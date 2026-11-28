@@ -1,0 +1,151 @@
+/*
+ * Tablet and short-desktop fit for the three Product View pages. The handoff
+ * composition lets the native preview run under the CTA band at 1024x768,
+ * 834x1194 and 1366x768, covering the device bottom and its note. These rules
+ * tighten spacing only, never text size. Outside the target sizes the page keeps
+ * its viewport height as a minimum but grows, so it scrolls instead of letting
+ * the CTA cover the preview.
+ * Selectors carry main.page so they win over site-v3.css regardless of chunk
+ * load order.
+ */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .site-v3 main.page:is(.choices, .records, .marketpass) .proof-tabs {
+    margin-bottom: 4px;
+  }
+  .site-v3 main.page:is(.choices, .records, .marketpass) .preview-column .themebar {
+    margin-bottom: 4px;
+  }
+  .site-v3 main.page:is(.choices, .records, .marketpass) .preview-column > .fineprint {
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 1001px) and (max-width: 1279px), (min-width: 1280px) and (max-height: 790px) {
+  .site-v3 main.page:is(.choices, .records, .marketpass) .preview-stage {
+    height: 372px;
+  }
+  .site-v3 main.page:is(.choices, .records, .marketpass) .ui-title {
+    margin-bottom: 6px;
+  }
+
+  .site-v3 main.page.choices .ui-pad {
+    padding: 9px 12px;
+  }
+  .site-v3 main.page.choices .price {
+    margin-top: 3px;
+    margin-bottom: 3px;
+  }
+  .site-v3 main.page.choices .fineprint {
+    margin-top: 5px;
+    margin-bottom: 4px;
+  }
+  .site-v3 main.page.choices .price-card .included-title {
+    margin-top: 7px;
+  }
+  .site-v3 main.page.choices .price-card .evidence-row {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .site-v3 main.page.choices .optional-product {
+    padding: 6px 8px;
+    margin-top: 5px;
+  }
+  .site-v3 main.page.choices .decisions {
+    margin-top: 5px;
+  }
+  .site-v3 main.page.choices .selection-total {
+    margin-top: 7px;
+    padding-top: 5px;
+  }
+
+  .site-v3 main.page.records .ui-pad {
+    padding: 9px 14px;
+  }
+  .site-v3 main.page.records .record-summary {
+    padding: 6px 10px;
+    margin-bottom: 3px;
+  }
+  .site-v3 main.page.records .record-lines .evidence-row {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .site-v3 main.page.records .record-bottom {
+    margin-top: 2px;
+    padding-top: 4px;
+  }
+
+  .site-v3 main.page.marketpass .vehicle-banner {
+    height: 68px;
+    min-height: 0;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .site-v3 main.page.marketpass .market-grid {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .site-v3 main.page.marketpass .market-grid .fineprint {
+    margin-top: 6px;
+  }
+  .site-v3 main.page.marketpass .market-grid .money-row {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .site-v3 main.page.marketpass .market-grid h3 {
+    margin-bottom: 4px;
+  }
+  .site-v3 main.page.marketpass .market-grid .evidence-row {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .site-v3 main.page.marketpass .market-grid .mock-button {
+    margin-top: 7px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1000px) {
+  .site-v3 main.page:is(.choices, .records, .marketpass) .split {
+    gap: 14px;
+  }
+  .site-v3 main.page:is(.choices, .records) .preview-stage {
+    height: 434px;
+  }
+
+  .site-v3 main.page.choices .ui-pad {
+    padding: 12px 17px;
+  }
+  .site-v3 main.page.choices .ui-title {
+    margin-bottom: 12px;
+  }
+  .site-v3 main.page.choices .optional-product {
+    padding: 8px 10px;
+    margin-top: 7px;
+  }
+  .site-v3 main.page.choices .selection-total {
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+
+  .site-v3 main.page.records .record-lines .evidence-row {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+@media (min-width: 1280px) and (max-height: 760px),
+  (min-width: 1280px) and (min-height: 951px) and (max-height: 1060px),
+  (min-width: 1001px) and (max-width: 1279px) and (max-height: 767px),
+  (min-width: 768px) and (max-width: 1000px) and (max-height: 1150px) {
+  .site-v3 main.page:is(.choices, .records, .marketpass) {
+    height: auto;
+    min-height: calc(100svh - 112px);
+  }
+  .site-v3 main.page:is(.choices, .records, .marketpass) > .split {
+    flex: 1 0 auto;
+  }
+}
+@media (min-width: 1280px) and (max-height: 760px) {
+  .site-v3 main.page:is(.choices, .records, .marketpass) {
+    min-height: calc(100svh - 100px);
+  }
+}

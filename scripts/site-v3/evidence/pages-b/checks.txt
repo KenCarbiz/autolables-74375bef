@@ -1,0 +1,210 @@
+PASS choices Desktop base fits without overlap docH=800 vh=800 clear=15
+PASS choices Desktop base no x-overflow docW=1280
+PASS choices Desktop ui fits without overlap docH=800 vh=800 clear=7
+PASS choices Desktop dark pressed 
+PASS choices Desktop device dark 
+PASS choices Desktop focus opposite 
+PASS choices Desktop blur restores 
+PASS choices Desktop optionals unselected 
+PASS choices Desktop subtotal $495 $495
+PASS choices Desktop accept pressed 
+PASS choices Desktop accepted fits without overlap docH=800 clear=7
+PASS choices Desktop no Passport in copy 
+PASS choices Desktop no console errors 
+INFO proto choices Desktop docH=800
+INFO proto choices Desktop-Interactive-light docH=800
+INFO proto choices Desktop-Interactive-dark docH=800
+PASS choices iPad base fits without overlap docH=768 vh=768 clear=15
+PASS choices iPad base no x-overflow docW=1024
+PASS choices iPad ui fits without overlap docH=768 vh=768 clear=5
+PASS choices iPad dark pressed 
+PASS choices iPad device dark 
+PASS choices iPad focus opposite 
+PASS choices iPad blur restores 
+PASS choices iPad optionals unselected 
+PASS choices iPad subtotal $495 $495
+PASS choices iPad accept pressed 
+PASS choices iPad accepted fits without overlap docH=768 clear=5
+PASS choices iPad no Passport in copy 
+PASS choices iPad no console errors 
+INFO proto choices iPad docH=768
+INFO proto choices iPad-Interactive-light docH=768
+INFO proto choices iPad-Interactive-dark docH=768
+PASS choices iPadPortrait base fits without overlap docH=1194 vh=1194 clear=24
+PASS choices iPadPortrait base no x-overflow docW=834
+PASS choices iPadPortrait ui fits without overlap docH=1194 vh=1194 clear=6
+PASS choices iPadPortrait dark pressed 
+PASS choices iPadPortrait device dark 
+PASS choices iPadPortrait focus opposite 
+PASS choices iPadPortrait blur restores 
+PASS choices iPadPortrait optionals unselected 
+PASS choices iPadPortrait subtotal $495 $495
+PASS choices iPadPortrait accept pressed 
+PASS choices iPadPortrait accepted fits without overlap docH=1194 clear=6
+PASS choices iPadPortrait no Passport in copy 
+PASS choices iPadPortrait no console errors 
+INFO proto choices iPadPortrait docH=1194
+INFO proto choices iPadPortrait-Interactive-light docH=1194
+INFO proto choices iPadPortrait-Interactive-dark docH=1194
+PASS choices Mobile base scrolls docH=1956 vh=844 clear=30
+PASS choices Mobile base no x-overflow docW=390
+PASS choices Mobile ui scrolls docH=2437 vh=844 clear=30
+PASS choices Mobile dark pressed 
+PASS choices Mobile device dark 
+PASS choices Mobile focus opposite 
+PASS choices Mobile blur restores 
+PASS choices Mobile optionals unselected 
+PASS choices Mobile subtotal $495 $495
+PASS choices Mobile accept pressed 
+PASS choices Mobile accepted scrolls docH=2437 clear=30
+PASS choices Mobile no Passport in copy 
+PASS choices Mobile no console errors 
+INFO proto choices Mobile docH=1956
+INFO proto choices Mobile-Interactive-light docH=2437
+INFO proto choices Mobile-Interactive-dark docH=2437
+PASS choices 1440 base fits without overlap docH=900 vh=900 clear=15
+PASS choices 1440 base no x-overflow docW=1440
+PASS choices 1440 ui fits without overlap docH=900 vh=900 clear=61
+PASS choices 1440 no console errors 
+INFO proto choices 1440 docH=900
+PASS choices 1366 base fits without overlap docH=768 vh=768 clear=15
+PASS choices 1366 base no x-overflow docW=1366
+PASS choices 1366 ui fits without overlap docH=768 vh=768 clear=9
+PASS choices 1366 no console errors 
+INFO proto choices 1366 docH=768
+PASS choices Short base scrolls without overlap docH=772 vh=640 clear=15
+PASS choices Short base no x-overflow docW=1280
+PASS choices Short ui scrolls without overlap docH=778 vh=640 clear=19
+PASS choices Short no console errors 
+PASS records Desktop base fits without overlap docH=800 vh=800 clear=15
+PASS records Desktop base no x-overflow docW=1280
+PASS records Desktop ui fits without overlap docH=800 vh=800 clear=7
+PASS records Desktop dark pressed 
+PASS records Desktop device dark 
+PASS records Desktop focus opposite 
+PASS records Desktop blur restores 
+PASS records Desktop dialog opens 
+PASS records Desktop dialog closes 
+PASS records Desktop no Passport in copy 
+PASS records Desktop no console errors 
+INFO proto records Desktop docH=800
+INFO proto records Desktop-Interactive-light docH=800
+INFO proto records Desktop-Interactive-dark docH=800
+PASS records iPad base fits without overlap docH=768 vh=768 clear=15
+PASS records iPad base no x-overflow docW=1024
+PASS records iPad ui fits without overlap docH=768 vh=768 clear=5
+PASS records iPad dark pressed 
+PASS records iPad device dark 
+PASS records iPad focus opposite 
+PASS records iPad blur restores 
+PASS records iPad dialog opens 
+PASS records iPad dialog closes 
+PASS records iPad no Passport in copy 
+PASS records iPad no console errors 
+INFO proto records iPad docH=768
+INFO proto records iPad-Interactive-light docH=768
+INFO proto records iPad-Interactive-dark docH=768
+PASS records iPadPortrait base fits without overlap docH=1194 vh=1194 clear=24
+PASS records iPadPortrait base no x-overflow docW=834
+PASS records iPadPortrait ui fits without overlap docH=1194 vh=1194 clear=4
+PASS records iPadPortrait dark pressed 
+PASS records iPadPortrait device dark 
+PASS records iPadPortrait focus opposite 
+PASS records iPadPortrait blur restores 
+PASS records iPadPortrait dialog opens 
+PASS records iPadPortrait dialog closes 
+PASS records iPadPortrait no Passport in copy 
+PASS records iPadPortrait no console errors 
+INFO proto records iPadPortrait docH=1194
+INFO proto records iPadPortrait-Interactive-light docH=1194
+INFO proto records iPadPortrait-Interactive-dark docH=1194
+PASS records Mobile base scrolls docH=1932 vh=844 clear=30
+PASS records Mobile base no x-overflow docW=390
+PASS records Mobile ui scrolls docH=2133 vh=844 clear=30
+PASS records Mobile dark pressed 
+PASS records Mobile device dark 
+PASS records Mobile focus opposite 
+PASS records Mobile blur restores 
+PASS records Mobile dialog opens 
+PASS records Mobile dialog closes 
+PASS records Mobile no Passport in copy 
+PASS records Mobile no console errors 
+INFO proto records Mobile docH=1932
+INFO proto records Mobile-Interactive-light docH=2133
+INFO proto records Mobile-Interactive-dark docH=2133
+PASS records 1440 base fits without overlap docH=900 vh=900 clear=15
+PASS records 1440 base no x-overflow docW=1440
+PASS records 1440 ui fits without overlap docH=900 vh=900 clear=61
+PASS records 1440 no console errors 
+INFO proto records 1440 docH=900
+PASS records 1366 base fits without overlap docH=768 vh=768 clear=15
+PASS records 1366 base no x-overflow docW=1366
+PASS records 1366 ui fits without overlap docH=768 vh=768 clear=8
+PASS records 1366 no console errors 
+INFO proto records 1366 docH=768
+PASS records Short base scrolls without overlap docH=772 vh=640 clear=15
+PASS records Short base no x-overflow docW=1280
+PASS records Short ui scrolls without overlap docH=775 vh=640 clear=15
+PASS records Short no console errors 
+PASS marketpass Desktop base fits without overlap docH=800 vh=800 clear=15
+PASS marketpass Desktop base no x-overflow docW=1280
+PASS marketpass Desktop ui fits without overlap docH=800 vh=800 clear=7
+PASS marketpass Desktop dark pressed 
+PASS marketpass Desktop device dark 
+PASS marketpass Desktop focus opposite 
+PASS marketpass Desktop blur restores 
+PASS marketpass Desktop no Passport in copy 
+PASS marketpass Desktop no console errors 
+INFO proto marketpass Desktop docH=800
+INFO proto marketpass Desktop-Interactive-light docH=800
+INFO proto marketpass Desktop-Interactive-dark docH=800
+PASS marketpass iPad base fits without overlap docH=768 vh=768 clear=15
+PASS marketpass iPad base no x-overflow docW=1024
+PASS marketpass iPad ui fits without overlap docH=768 vh=768 clear=5
+PASS marketpass iPad dark pressed 
+PASS marketpass iPad device dark 
+PASS marketpass iPad focus opposite 
+PASS marketpass iPad blur restores 
+PASS marketpass iPad no Passport in copy 
+PASS marketpass iPad no console errors 
+INFO proto marketpass iPad docH=768
+INFO proto marketpass iPad-Interactive-light docH=768
+INFO proto marketpass iPad-Interactive-dark docH=768
+PASS marketpass iPadPortrait base fits without overlap docH=1194 vh=1194 clear=24
+PASS marketpass iPadPortrait base no x-overflow docW=834
+PASS marketpass iPadPortrait ui fits without overlap docH=1194 vh=1194 clear=6
+PASS marketpass iPadPortrait dark pressed 
+PASS marketpass iPadPortrait device dark 
+PASS marketpass iPadPortrait focus opposite 
+PASS marketpass iPadPortrait blur restores 
+PASS marketpass iPadPortrait no Passport in copy 
+PASS marketpass iPadPortrait no console errors 
+INFO proto marketpass iPadPortrait docH=1194
+INFO proto marketpass iPadPortrait-Interactive-light docH=1194
+INFO proto marketpass iPadPortrait-Interactive-dark docH=1194
+PASS marketpass Mobile base scrolls docH=1920 vh=844 clear=30
+PASS marketpass Mobile base no x-overflow docW=390
+PASS marketpass Mobile ui scrolls docH=2265 vh=844 clear=30
+PASS marketpass Mobile dark pressed 
+PASS marketpass Mobile device dark 
+PASS marketpass Mobile focus opposite 
+PASS marketpass Mobile blur restores 
+PASS marketpass Mobile no Passport in copy 
+PASS marketpass Mobile no console errors 
+INFO proto marketpass Mobile docH=1920
+INFO proto marketpass Mobile-Interactive-light docH=2265
+INFO proto marketpass Mobile-Interactive-dark docH=2265
+PASS marketpass 1440 base fits without overlap docH=900 vh=900 clear=15
+PASS marketpass 1440 base no x-overflow docW=1440
+PASS marketpass 1440 ui fits without overlap docH=900 vh=900 clear=61
+PASS marketpass 1440 no console errors 
+INFO proto marketpass 1440 docH=900
+PASS marketpass 1366 base fits without overlap docH=768 vh=768 clear=15
+PASS marketpass 1366 base no x-overflow docW=1366
+PASS marketpass 1366 ui fits without overlap docH=768 vh=768 clear=8
+PASS marketpass 1366 no console errors 
+INFO proto marketpass 1366 docH=768
+PASS marketpass Short base scrolls without overlap docH=772 vh=640 clear=15
+PASS marketpass Short base no x-overflow docW=1280
+PASS marketpass Short ui scrolls without overlap docH=775 vh=640 clear=15
+PASS marketpass Short no console errors 
