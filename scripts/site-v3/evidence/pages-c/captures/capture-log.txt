@@ -1,0 +1,43 @@
+app recon Desktop doc 1280x800  
+proto recon Desktop doc 1280x800  
+app recon iPad doc 1024x768  
+proto recon iPad doc 1024x768  
+app recon iPadPortrait doc 834x1194  
+proto recon iPadPortrait doc 834x1194  
+app recon Mobile doc 390x2067 OVERFLOW-Y 
+proto recon Mobile doc 390x2067 OVERFLOW-Y 
+app recon 1440 doc 1440x900  
+proto recon 1440 doc 1440x900  
+app recon 1366 doc 1366x768  
+proto recon 1366 doc 1366x768  
+app recon Short doc 1280x768 OVERFLOW-Y 
+proto recon Short doc 1280x772 OVERFLOW-Y 
+app pricing Desktop doc 1280x800  
+proto pricing Desktop doc 1280x800  
+app pricing iPad doc 1024x768  
+proto pricing iPad doc 1024x768  
+app pricing iPadPortrait doc 834x1194  
+proto pricing iPadPortrait doc 834x1194  
+app pricing Mobile doc 390x2341 OVERFLOW-Y 
+proto pricing Mobile doc 390x2341 OVERFLOW-Y 
+app pricing 1440 doc 1440x900  
+proto pricing 1440 doc 1440x900  
+app pricing 1366 doc 1366x768  
+proto pricing 1366 doc 1366x768  
+app pricing Short doc 1280x772 OVERFLOW-Y 
+proto pricing Short doc 1280x848 OVERFLOW-Y 
+app access Desktop doc 1280x800  
+proto access Desktop doc 1280x800  
+app access iPad doc 1024x768  
+proto access iPad doc 1024x768  
+app access iPadPortrait doc 834x1194  
+proto access iPadPortrait doc 834x1194  
+app access Mobile doc 390x1780 OVERFLOW-Y 
+proto access Mobile doc 390x1764 OVERFLOW-Y 
+app access 1440 doc 1440x900  
+proto access 1440 doc 1440x900  
+app access 1366 doc 1366x768  
+proto access 1366 doc 1366x768  
+app access Short doc 1280x709 OVERFLOW-Y 
+proto access Short doc 1280x812 OVERFLOW-Y 
+blocked external requests: 29 fonts.googleapis.com

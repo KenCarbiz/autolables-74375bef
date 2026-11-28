@@ -1,0 +1,28 @@
+[
+ {
+  "url": "https://<project>.supabase.co/rest/v1/waitlist_signups",
+  "headers": {},
+  "body": {
+   "full_name": "Alex Morgan",
+   "email": "alex@example-dealer.test",
+   "phone": null,
+   "dealership_name": "Demo Motors",
+   "notes": "Workflow interest: Help me choose",
+   "source": "site_v3_dealer_inquiry",
+   "user_agent": "<ua>"
+  }
+ },
+ {
+  "url": "https://<project>.supabase.co/rest/v1/waitlist_signups",
+  "headers": {},
+  "body": {
+   "full_name": "Alex Morgan",
+   "email": "alex@example-dealer.test",
+   "phone": null,
+   "dealership_name": "Demo Motors",
+   "notes": "Workflow interest: Evidence & customer choices",
+   "source": "site_v3_dealer_inquiry",
+   "user_agent": "<ua>"
+  }
+ }
+]
