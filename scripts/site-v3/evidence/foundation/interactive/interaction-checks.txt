@@ -1,0 +1,78 @@
+PASS Desktop home dark pressed 
+PASS Desktop home device dark 
+PASS Desktop hover shows opposite 
+PASS Desktop leave restores 
+PASS Desktop focus shows opposite 
+PASS Desktop blur restores 
+PASS Desktop home connected-record no overflow docH=800
+PASS Desktop doc buyers 
+PASS Desktop doc buyers no overflow docH=800
+PASS Desktop doc new 
+PASS Desktop doc new no overflow docH=800
+PASS Desktop doc addendum 
+PASS Desktop doc addendum no overflow docH=800
+PASS Desktop doc used 
+PASS Desktop doc used no overflow docH=800
+PASS Desktop doc arrow key 
+PASS Desktop product escape false Product
+PASS Desktop dialog opens 
+PASS Desktop dialog closes 
+PASS Desktop no console errors 
+PASS iPad home dark pressed 
+PASS iPad home device dark 
+PASS iPad hover shows opposite 
+PASS iPad leave restores 
+PASS iPad focus shows opposite 
+PASS iPad blur restores 
+PASS iPad home connected-record no overflow docH=768
+PASS iPad doc buyers 
+PASS iPad doc buyers no overflow docH=768
+PASS iPad doc new 
+PASS iPad doc new no overflow docH=768
+PASS iPad doc addendum 
+PASS iPad doc addendum no overflow docH=768
+PASS iPad doc used 
+PASS iPad doc used no overflow docH=768
+PASS iPad doc arrow key 
+PASS iPad menu escape false Menu
+PASS iPad dialog opens 
+PASS iPad dialog closes 
+PASS iPad no console errors 
+PASS Portrait home dark pressed 
+PASS Portrait home device dark 
+PASS Portrait hover shows opposite 
+PASS Portrait leave restores 
+PASS Portrait focus shows opposite 
+PASS Portrait blur restores 
+PASS Portrait home connected-record no overflow docH=1194
+PASS Portrait doc buyers 
+PASS Portrait doc buyers no overflow docH=1194
+PASS Portrait doc new 
+PASS Portrait doc new no overflow docH=1194
+PASS Portrait doc addendum 
+PASS Portrait doc addendum no overflow docH=1194
+PASS Portrait doc used 
+PASS Portrait doc used no overflow docH=1194
+PASS Portrait doc arrow key 
+PASS Portrait menu escape false Menu
+PASS Portrait dialog opens 
+PASS Portrait dialog closes 
+PASS Portrait no console errors 
+PASS Mobile home dark pressed 
+PASS Mobile home device dark 
+PASS Mobile focus shows opposite 
+PASS Mobile blur restores 
+PASS Mobile home connected-record no overflow docH=2024
+PASS Mobile doc buyers 
+PASS Mobile doc buyers no overflow docH=2246
+PASS Mobile doc new 
+PASS Mobile doc new no overflow docH=2300
+PASS Mobile doc addendum 
+PASS Mobile doc addendum no overflow docH=2300
+PASS Mobile doc used 
+PASS Mobile doc used no overflow docH=2381
+PASS Mobile doc arrow key 
+PASS Mobile menu escape false Menu
+PASS Mobile dialog opens 
+PASS Mobile dialog closes 
+PASS Mobile no console errors 

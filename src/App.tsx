@@ -192,6 +192,18 @@ const PrepMobile = lazy(() => import("./pages/PrepMobile"));
 const ReconBoard = lazy(() => import("./pages/ReconBoard"));
 const ServiceInspection = lazy(() => import("./pages/ServiceInspection"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+// Marketing site V3, staged under /site-v3 until the owner approves a cutover
+// from the live Landing page.
+const SiteV3Layout = lazy(() => import("./site-v3/SiteV3Layout"));
+const HomeV3 = lazy(() => import("./site-v3/pages/HomeV3"));
+const DocumentsV3 = lazy(() => import("./site-v3/pages/DocumentsV3"));
+const InstallationV3 = lazy(() => import("./site-v3/pages/InstallationV3"));
+const ChoicesV3 = lazy(() => import("./site-v3/pages/ChoicesV3"));
+const RecordsV3 = lazy(() => import("./site-v3/pages/RecordsV3"));
+const MarketPassV3 = lazy(() => import("./site-v3/pages/MarketPassV3"));
+const ReconV3 = lazy(() => import("./site-v3/pages/ReconV3"));
+const PricingV3 = lazy(() => import("./site-v3/pages/PricingV3"));
+const DealerInquiryV3 = lazy(() => import("./site-v3/pages/DealerInquiryV3"));
 
 // Home and the work queue resolve to the screen that belongs to the person.
 // RoleHome maps the desk roles; technician and vendor are resolved here because
@@ -278,6 +290,17 @@ const App = () => (
                   <Routes>
                       <Route path="/" element={<Landing />} />
                       <Route path="/waitlist" element={<Waitlist />} />
+                      <Route path="/site-v3" element={<SiteV3Layout />}>
+                        <Route index element={<HomeV3 />} />
+                        <Route path="documents" element={<DocumentsV3 />} />
+                        <Route path="installation" element={<InstallationV3 />} />
+                        <Route path="choices" element={<ChoicesV3 />} />
+                        <Route path="records" element={<RecordsV3 />} />
+                        <Route path="marketpass" element={<MarketPassV3 />} />
+                        <Route path="used-inventory" element={<ReconV3 />} />
+                        <Route path="pricing" element={<PricingV3 />} />
+                        <Route path="dealer-inquiry" element={<DealerInquiryV3 />} />
+                      </Route>
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/terms" element={<Terms />} />
                       <Route path="/login" element={<Login />} />
