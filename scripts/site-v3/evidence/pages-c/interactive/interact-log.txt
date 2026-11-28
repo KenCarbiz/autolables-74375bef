@@ -1,0 +1,123 @@
+PASS Desktop recon dark pressed
+PASS Desktop recon device dark
+PASS Desktop recon hover shows light
+PASS Desktop recon leave restores dark
+PASS Desktop recon focus shows light
+PASS Desktop recon blur restores dark
+PASS Desktop recon dialog opens
+PASS Desktop recon dialog closes on Escape
+PASS Desktop recon -> inquiry preselects recon
+PASS Desktop recon no page errors
+PASS Desktop pricing dialog opens
+PASS Desktop pricing dialog closes
+PASS Desktop pricing -> inquiry shows plan
+PASS Desktop inquiry with plan fits docH=800
+PASS Desktop empty submit focuses name
+PASS Desktop empty submit sends nothing
+PASS Desktop name invalid
+PASS Desktop validation state has no overlap
+PASS Desktop validation state fits docH=800
+PASS Desktop failure shows error
+PASS Desktop failure shows no success
+PASS Desktop failure keeps values
+PASS Desktop error state has no overlap (scrolls if taller) docH=800
+PASS Desktop pending shows no success
+PASS Desktop pending disables submit
+PASS Desktop success after 201
+PASS Desktop success heading focused
+PASS Desktop payload mapping {"full_name":"Alex Morgan","email":"alex@example-dealer.test","phone":null,"dealership_name":"Demo Motors","notes":"Workflow interest: Evidence & customer choices","source":"site_v3_dealer_inquiry","user_agent":"<ua>"}
+PASS Desktop payload has no consent fields
+PASS Desktop success state fits docH=800
+PASS Desktop inquiry no page errors
+PASS iPad recon dark pressed
+PASS iPad recon device dark
+PASS iPad recon hover shows light
+PASS iPad recon leave restores dark
+PASS iPad recon focus shows light
+PASS iPad recon blur restores dark
+PASS iPad recon dialog opens
+PASS iPad recon dialog closes on Escape
+PASS iPad recon -> inquiry preselects recon
+PASS iPad recon no page errors
+PASS iPad pricing dialog opens
+PASS iPad pricing dialog closes
+PASS iPad pricing -> inquiry shows plan
+PASS iPad inquiry with plan fits docH=768
+PASS iPad empty submit focuses name
+PASS iPad empty submit sends nothing
+PASS iPad name invalid
+PASS iPad validation state has no overlap
+PASS iPad validation state fits docH=768
+PASS iPad failure shows error
+PASS iPad failure shows no success
+PASS iPad failure keeps values
+PASS iPad error state has no overlap (scrolls if taller) docH=768
+PASS iPad pending shows no success
+PASS iPad pending disables submit
+PASS iPad success after 201
+PASS iPad success heading focused
+PASS iPad payload mapping {"full_name":"Alex Morgan","email":"alex@example-dealer.test","phone":null,"dealership_name":"Demo Motors","notes":"Workflow interest: Evidence & customer choices","source":"site_v3_dealer_inquiry","user_agent":"<ua>"}
+PASS iPad payload has no consent fields
+PASS iPad success state fits docH=768
+PASS iPad inquiry no page errors
+PASS Portrait recon dark pressed
+PASS Portrait recon device dark
+PASS Portrait recon hover shows light
+PASS Portrait recon leave restores dark
+PASS Portrait recon focus shows light
+PASS Portrait recon blur restores dark
+PASS Portrait recon dialog opens
+PASS Portrait recon dialog closes on Escape
+PASS Portrait recon -> inquiry preselects recon
+PASS Portrait recon no page errors
+PASS Portrait pricing dialog opens
+PASS Portrait pricing dialog closes
+PASS Portrait pricing -> inquiry shows plan
+PASS Portrait inquiry with plan fits docH=1194
+PASS Portrait empty submit focuses name
+PASS Portrait empty submit sends nothing
+PASS Portrait name invalid
+PASS Portrait validation state has no overlap
+PASS Portrait validation state fits docH=1194
+PASS Portrait failure shows error
+PASS Portrait failure shows no success
+PASS Portrait failure keeps values
+PASS Portrait error state has no overlap (scrolls if taller) docH=1194
+PASS Portrait pending shows no success
+PASS Portrait pending disables submit
+PASS Portrait success after 201
+PASS Portrait success heading focused
+PASS Portrait payload mapping {"full_name":"Alex Morgan","email":"alex@example-dealer.test","phone":null,"dealership_name":"Demo Motors","notes":"Workflow interest: Evidence & customer choices","source":"site_v3_dealer_inquiry","user_agent":"<ua>"}
+PASS Portrait payload has no consent fields
+PASS Portrait success state fits docH=1194
+PASS Portrait inquiry no page errors
+PASS Mobile recon dark pressed
+PASS Mobile recon device dark
+PASS Mobile recon focus shows light
+PASS Mobile recon blur restores dark
+PASS Mobile recon dialog opens
+PASS Mobile recon dialog closes on Escape
+PASS Mobile recon -> inquiry preselects recon
+PASS Mobile recon no page errors
+PASS Mobile pricing dialog opens
+PASS Mobile pricing dialog closes
+PASS Mobile pricing -> inquiry shows plan
+PASS Mobile inquiry with plan fits docH=1810
+PASS Mobile empty submit focuses name
+PASS Mobile empty submit sends nothing
+PASS Mobile name invalid
+PASS Mobile validation state has no overlap
+PASS Mobile validation state fits docH=1799
+PASS Mobile failure shows error
+PASS Mobile failure shows no success
+PASS Mobile failure keeps values
+PASS Mobile error state has no overlap (scrolls if taller) docH=1818
+PASS Mobile pending shows no success
+PASS Mobile pending disables submit
+PASS Mobile success after 201
+PASS Mobile success heading focused
+PASS Mobile payload mapping {"full_name":"Alex Morgan","email":"alex@example-dealer.test","phone":null,"dealership_name":"Demo Motors","notes":"Workflow interest: Evidence & customer choices","source":"site_v3_dealer_inquiry","user_agent":"<ua>"}
+PASS Mobile payload has no consent fields
+PASS Mobile success state fits docH=1350
+PASS Mobile inquiry no page errors
+PASS no request left for an external host other than aborted ones aborted: GET fonts.googleapis.com
