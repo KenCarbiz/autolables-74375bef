@@ -80,3 +80,25 @@ export function pickWindowSticker(
     `${opts.functionsBase}/public-document-asset?slug=${encodeURIComponent(opts.slug)}&document_type=factory_sticker&asset_type=${asset}&redirect=1`;
   return { pdfUrl: addr("pdf"), thumbnailUrl: opts.hasThumbnail ? addr("thumbnail") : null, publishedAt: doc.published_at ?? null };
 }
+
+export type PageRequestTarget =
+  | { ok: true; slug: string; vin: null }
+  | { ok: true; slug: null; vin: string }
+  | { ok: false; error: "slug_required" | "vin_invalid" | "vin_requires_view_page" };
+
+/**
+ * Which listing a request names. A slug works for every view. A VIN is
+ * accepted only with view=page (which also requires the tenant binding), so
+ * AutoFilm can ask for its car in one call instead of first asking
+ * autofilm-feed for the slug.
+ */
+export function resolvePageRequestTarget(params: URLSearchParams): PageRequestTarget {
+  const slug = (params.get("slug") ?? "").trim();
+  if (slug) return slug.length > 120 ? { ok: false, error: "slug_required" } : { ok: true, slug, vin: null };
+  const vinRaw = (params.get("vin") ?? "").trim();
+  if (!vinRaw) return { ok: false, error: "slug_required" };
+  if (params.get("view") !== "page") return { ok: false, error: "vin_requires_view_page" };
+  const vin = vinRaw.toUpperCase();
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return { ok: false, error: "vin_invalid" };
+  return { ok: true, slug: null, vin };
+}
