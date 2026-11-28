@@ -317,6 +317,10 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
   const price = d.price;
   const mileage = (listing.mileage as number | null | undefined) ?? null;
   const title = `${listing.ymm ?? ""}${listing.trim ? ` ${listing.trim}` : ""}`;
+  const mcAttr = (listing.mc_attributes || {}) as Record<string, unknown>;
+  const stockNumber = [mcAttr.stock_no, mcAttr.stock_number, mcAttr.stock]
+    .map((v) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : ""))
+    .find((v) => v.length > 0 && v.length <= 32) || null;
 
   const saleCard = buildPassportSaleCard(d, condition);
   const avail = readPassportAvailability(listing);
@@ -359,6 +363,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
       vin: (listing.vin as string | null | undefined) || null,
       mileage,
       mileageDisplay: mileage != null ? `${num(mileage)} mi` : null,
+      stockNumber,
       trustBadgesDesktop,
       trustBadgesMobile,
     },
@@ -515,6 +520,13 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
           display: d.marketAvg != null ? fmt$(d.marketAvg) : "—",
           caption: d.marketCheckedAt ? "Provider estimate for this VIN" : "—",
         },
+        range: d.marketLow != null && d.marketHigh != null
+          ? {
+            low: { amount: d.marketLow, display: fmt$(d.marketLow) },
+            average: d.marketAvg != null ? { amount: d.marketAvg, display: fmt$(d.marketAvg) } : null,
+            high: { amount: d.marketHigh, display: fmt$(d.marketHigh) },
+          }
+          : null,
         retrievedLabel: marketCheckedLabel ? `Market data retrieved ${marketCheckedLabel}` : null,
         daysListed: {
           value: d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : null,
@@ -524,7 +536,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     } else {
       marketIntelligence = {
         unavailable: true, unavailableMessage: marketUnavailableCopy,
-        pricePosition: null, sample: null, vsMarket: null, estimatedMarketValue: null, retrievedLabel: null, daysListed: null,
+        pricePosition: null, sample: null, vsMarket: null, estimatedMarketValue: null, range: null, retrievedLabel: null, daysListed: null,
       };
     }
   }
@@ -572,6 +584,28 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     d.serviceCount > 0 ? { when: `${d.serviceCount} records`, title: "Regular service", detail: "Maintenance on record" } : null,
     { when: "Today", title: "Ready for you", detail: "Available at the dealership" },
   ].filter(Boolean)) as PvHistory["timeline"];
+  const histSource = d.historyReport ? historyReportName(d.historyReport.provider) : null;
+  const checkVerified = (key: string) => statusOf(key) === "verified";
+  const historyFacts = ([
+    d.ownerCount != null && d.ownerCount > 0 ? {
+      key: "owners" as const,
+      label: d.ownerCount === 1 ? "1 Owner" : `${d.ownerCount} Owners`,
+      sub: histSource ? `Reported by ${histSource}` : "Reported ownership",
+      verified: checkVerified("ownership"),
+    } : null,
+    d.accidentCount != null ? {
+      key: "accidents" as const,
+      label: d.accidentCount === 0 ? "No Accidents" : `${d.accidentCount} Accident${d.accidentCount === 1 ? "" : "s"}`,
+      sub: d.accidentCount === 0 ? "None reported" : "Reported on history",
+      verified: d.accidentCount === 0 && checkVerified("history"),
+    } : null,
+    d.titleStatus !== "unknown" ? {
+      key: "title" as const,
+      label: d.titleStatus === "clean" ? "Clean Title" : "Title Brand",
+      sub: d.titleStatus === "clean" ? (titleVerified ? "Verified" : "Reported") : "Reported on title",
+      verified: d.titleStatus === "clean" && titleVerified,
+    } : null,
+  ].filter(Boolean)) as PvHistory["facts"];
   const history: PvHistory = {
     card: {
       title: "History & Ownership",
@@ -580,6 +614,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     },
     ownerCount: d.ownerCount,
     timeline: (pv("historyReport") || pv("insights")) && timeline.length > 1 ? timeline : [],
+    facts: pv("historyReport") || pv("insights") ? historyFacts : [],
   };
 
   const specs: PvSpecs = {

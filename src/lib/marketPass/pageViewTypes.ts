@@ -64,6 +64,7 @@ export interface PvHero {
     vin: string | null;
     mileage: number | null;
     mileageDisplay: string | null;
+    stockNumber: string | null;
     trustBadgesDesktop: string[];
     trustBadgesMobile: string[];
   };
@@ -140,6 +141,7 @@ export interface PvMarketIntelligence {
   sample: { label: string; count: number | null; caption: string } | null;
   vsMarket: { display: string; caption: string; tone: PvTone } | null;
   estimatedMarketValue: { display: string; caption: string } | null;
+  range: { low: PvMoney; average: PvMoney | null; high: PvMoney } | null;
   retrievedLabel: string | null;
   daysListed: { value: number | null; caption: string } | null;
 }
@@ -175,6 +177,7 @@ export interface PvHistory {
   card: { title: "History & Ownership"; head: string; sub: string };
   ownerCount: number | null;
   timeline: { when: string; title: string; detail: string }[];
+  facts: { key: "owners" | "accidents" | "title"; label: string; sub: string; verified: boolean }[];
 }
 
 export interface PvSpecs {
