@@ -2,13 +2,14 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { decideMarketPassResponse, type MarketPassCaller } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
 import type { MarketPassRow } from "../_shared/factorySticker/lib/intelligence/marketPass/rowEvidence.ts";
-import { decidePageViewResponse, pickWindowSticker, type PublishedDocumentRow } from "../_shared/factorySticker/lib/marketPass/pageViewHandler.ts";
+import { decidePageViewResponse, pickWindowSticker, resolvePageRequestTarget, type PublishedDocumentRow } from "../_shared/factorySticker/lib/marketPass/pageViewHandler.ts";
 
 // ──────────────────────────────────────────────────────────────
 // marketpass-assessment  ·  MarketPass V2 (PROPOSED rules, NOT deployed)
 //
 //   GET /functions/v1/marketpass-assessment?slug=<slug>[&tenant_id=<uuid>][&audience=dealer]
 //   GET /functions/v1/marketpass-assessment?slug=<slug>&view=page&tenant_id=<uuid>   (x-lookup-secret required)
+//   GET /functions/v1/marketpass-assessment?vin=<VIN>&view=page&tenant_id=<uuid>     (same; the tenant's live listing for that VIN)
 //
 // view=page returns { ok, page, marketpass }: everything the customer Passport
 // renders, built server-side by the same functions the page calls
@@ -60,8 +61,8 @@ serve(async (req) => {
   if (!supabaseUrl || !serviceKey) return json(500, { error: "supabase_not_configured" });
 
   const url = new URL(req.url);
-  const slug = (url.searchParams.get("slug") ?? "").trim();
-  if (!slug || slug.length > 120) return json(400, { error: "slug_required" });
+  const target = resolvePageRequestTarget(url.searchParams);
+  if (!target.ok) return json(400, { error: target.error });
   const audience = url.searchParams.get("audience") === "dealer" ? "dealer" : "public";
   const viewPage = url.searchParams.get("view") === "page";
   if (viewPage && audience === "dealer") return json(400, { error: "view_page_is_public" });
@@ -78,6 +79,25 @@ serve(async (req) => {
 
   try {
     const admin = createClient(supabaseUrl, serviceKey);
+
+    let slug = target.slug ?? "";
+    if (target.vin) {
+      const { data: hit, error: hitErr } = await admin.from("vehicle_listings").select("slug")
+        .eq("tenant_id", expectedTenantId as string).eq("vin", target.vin).is("archived_at", null).maybeSingle();
+      if (hitErr) return json(500, { error: "lookup_failed" });
+      slug = String((hit as { slug?: string } | null)?.slug ?? "");
+      if (!slug) return json(404, { error: "not_found", vin: target.vin });
+    }
+
+    // The public row comes from public-listing-view; it starts now, while this
+    // function reads the listing, so the two run side by side.
+    const publicView = viewPage
+      ? fetch(`${supabaseUrl}/functions/v1/public-listing-view`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
+          body: JSON.stringify({ slug, internal: true }),
+        }).then(async (r) => ({ status: r.status, ok: r.ok, body: await r.json().catch(() => null) }), () => ({ status: 0, ok: false, body: null }))
+      : null;
 
     const { data, error } = await admin.rpc("get_vehicle_listing_by_slug", { _slug: slug });
     if (error) return json(500, { error: "lookup_failed" });
@@ -108,21 +128,11 @@ serve(async (req) => {
     if (viewPage) {
       if (!row || !row.vin || (expectedTenantId && row.tenant_id !== expectedTenantId)) return json(404, { error: "not_found" });
 
-      const viewRes = await fetch(`${supabaseUrl}/functions/v1/public-listing-view`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
-        body: JSON.stringify({ slug, internal: true }),
-      });
-      if (viewRes.status === 404) return json(404, { error: "not_found" });
-      if (!viewRes.ok) return json(502, { error: "public_view_unavailable" });
-      const publicRow = ((await viewRes.json().catch(() => null)) as { listing?: Record<string, unknown> } | null)?.listing ?? null;
-      if (!publicRow) return json(502, { error: "public_view_unavailable" });
-
       const listingSlug = String(row.slug ?? slug);
       let docs: PublishedDocumentRow[] = [];
       let hasPdf = false;
       let hasThumbnail = false;
-      try {
+      const docsRead = (async () => {
         let res = await admin.rpc("get_published_documents_public", { p_slug: listingSlug });
         if (res.error) res = await admin.rpc("get_published_documents_public", { _slug: listingSlug });
         docs = (Array.isArray(res.data) ? res.data : []) as PublishedDocumentRow[];
@@ -134,7 +144,13 @@ serve(async (req) => {
           };
           [hasPdf, hasThumbnail] = await Promise.all([asset("pdf"), asset("thumbnail")]);
         }
-      } catch { /* no sticker card rather than a broken one */ }
+      })().catch(() => { /* no sticker card rather than a broken one */ });
+
+      const [viewRes] = await Promise.all([publicView!, docsRead]);
+      if (viewRes.status === 404) return json(404, { error: "not_found" });
+      if (!viewRes.ok) return json(502, { error: "public_view_unavailable" });
+      const publicRow = (viewRes.body as { listing?: Record<string, unknown> } | null)?.listing ?? null;
+      if (!publicRow) return json(502, { error: "public_view_unavailable" });
       const windowSticker = pickWindowSticker(docs, { functionsBase: `${supabaseUrl}/functions/v1`, slug: listingSlug, hasPdf, hasThumbnail });
 
       const page = decidePageViewResponse({ row, publicRow, settings, caller, nowMs: Date.now(), expectedTenantId, windowSticker });

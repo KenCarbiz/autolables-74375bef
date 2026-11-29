@@ -405,3 +405,46 @@ describe("marketpass-assessment view=page is server-to-server only", () => {
     expect(gate).toMatch(/tenant_id_required/);
   });
 });
+
+describe.each(NAMES)("market range, stock number and history facts: %s", (name) => {
+  const row = FIXTURES[name];
+  const v = buildMarketPassPageView(row, { nowMs: NOW });
+  const o = oracle(row);
+  const statusOf = (k: string) => o.report.checks.find((c) => c.key === k)?.status;
+
+  it("the market range is the Passport's own low, average and high, or absent", () => {
+    const mi = v.marketIntelligence;
+    if (!mi || mi.unavailable) { expect(mi?.range ?? null).toBeNull(); return; }
+    if (o.d.marketLow == null || o.d.marketHigh == null) { expect(mi.range).toBeNull(); return; }
+    expect(mi.range!.low).toEqual({ amount: o.d.marketLow, display: fmt$(o.d.marketLow) });
+    expect(mi.range!.high).toEqual({ amount: o.d.marketHigh, display: fmt$(o.d.marketHigh) });
+    expect(mi.range!.average).toEqual(o.d.marketAvg != null ? { amount: o.d.marketAvg, display: fmt$(o.d.marketAvg) } : null);
+  });
+
+  it("the stock number is the listing's own, never invented", () => {
+    const mc = (o.listing.mc_attributes || {}) as Record<string, unknown>;
+    const own = [mc.stock_no, mc.stock_number, mc.stock].map((x) => (x == null ? "" : String(x).trim())).find(Boolean) || null;
+    expect(v.hero?.identity.stockNumber ?? null).toBe(own);
+  });
+
+  it("a history fact is verified only when its check is verified", () => {
+    for (const f of v.history?.facts ?? []) {
+      const check = f.key === "owners" ? "ownership" : f.key === "accidents" ? "history" : "title";
+      if (f.verified) expect(statusOf(check)).toBe("verified");
+      if (f.key === "title" && o.d.titleStatus !== "clean") expect(f.verified).toBe(false);
+      if (f.key === "accidents" && (o.d.accidentCount ?? 0) > 0) expect(f.verified).toBe(false);
+    }
+    if (o.d.ownerCount == null || o.d.ownerCount === 0) expect(v.history?.facts.some((f) => f.key === "owners")).toBeFalsy();
+    if (o.d.accidentCount == null) expect(v.history?.facts.some((f) => f.key === "accidents")).toBeFalsy();
+    if (o.d.titleStatus === "unknown") expect(v.history?.facts.some((f) => f.key === "title")).toBeFalsy();
+  });
+});
+
+describe("new fields are exercised by at least one fixture", () => {
+  const views = NAMES.map((n) => buildMarketPassPageView(FIXTURES[n], { nowMs: NOW }));
+  it("some fixture carries a range, a stock number and a history fact", () => {
+    expect(views.some((v) => v.marketIntelligence?.range)).toBe(true);
+    expect(views.some((v) => v.hero?.identity.stockNumber)).toBe(true);
+    expect(views.some((v) => (v.history?.facts.length ?? 0) > 0)).toBe(true);
+  });
+});

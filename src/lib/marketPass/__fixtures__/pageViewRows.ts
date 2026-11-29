@@ -28,7 +28,7 @@ export const pendingRow = (): Row => ({
 export const brandedTitleRow = (): Row => ({
   ...(MOCK_USED_FEE as Row),
   id: "mock-branded", slug: "sample-branded", vin: "3PCAJ5BB1PF113142",
-  mc_attributes: { ...(MOCK_USED_FEE.mc_attributes as Row), carfax_clean_title: false, accident_count: 1 },
+  mc_attributes: { ...(MOCK_USED_FEE.mc_attributes as Row), carfax_clean_title: false, accident_count: 1, stock_no: "P4417B" },
   title_verification: { status: "branded", verified_at: "2026-10-20T00:00:00.000Z", source: "nmvtis", brand_note: "Rebuilt" },
 });
 
