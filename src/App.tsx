@@ -59,7 +59,7 @@ const DocumentApprovalPage = lazy(() => import("./pages/DocumentApproval"));
 const ReconEstimateDetailPage = lazy(() => import("./pages/ReconEstimateDetail"));
 const LotCaptureQueue = lazy(() => import("./pages/LotCaptureQueue"));
 const Index = lazy(() => import("./pages/Index"));
-const Landing = lazy(() => import("./pages/Landing"));
+const MarketingSite = lazy(() => import("./marketing/MarketingSite"));
 const Waitlist = lazy(() => import("./pages/Waitlist"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -276,7 +276,15 @@ const App = () => (
                 <ScrollToTop />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
-                      <Route path="/" element={<Landing />} />
+                      <Route path="/" element={<MarketingSite page="home" />} />
+                      <Route path="/documents" element={<MarketingSite page="documents" />} />
+                      <Route path="/installation" element={<MarketingSite page="installation" />} />
+                      <Route path="/choices" element={<MarketingSite page="choices" />} />
+                      <Route path="/records" element={<MarketingSite page="records" />} />
+                      <Route path="/marketpass" element={<MarketingSite page="marketpass" />} />
+                      <Route path="/used-inventory" element={<MarketingSite page="recon" />} />
+                      <Route path="/pricing" element={<MarketingSite page="pricing" />} />
+                      <Route path="/dealer-inquiry" element={<MarketingSite page="access" />} />
                       <Route path="/waitlist" element={<Waitlist />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/terms" element={<Terms />} />
