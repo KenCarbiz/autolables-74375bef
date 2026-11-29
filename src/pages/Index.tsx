@@ -1518,7 +1518,7 @@ const Index = () => {
 
       {/* QR / Lead Capture Modal */}
       {settings.feature_lead_capture ? (
-        <LeadCaptureModal open={qrOpen} signingUrl={signingUrl} vehicleInfo={vehicle.ymm} onClose={() => setQrOpen(false)} />
+        <LeadCaptureModal open={qrOpen} addendumId={readyDealId} signingUrl={signingUrl} vehicleInfo={vehicle.ymm} vehicleVin={vehicle.vin} onClose={() => setQrOpen(false)} />
       ) : (
         <QRCodeModal
           open={qrOpen}

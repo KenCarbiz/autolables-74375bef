@@ -11,6 +11,7 @@ import {
 } from "../_shared/rooftopMatch.ts";
 import { classifyCondition } from "../_shared/vehicleCondition.ts";
 import { isDue, overdueBy, skipReason, hoursSinceSlot, CATCH_UP_HOURS } from "../_shared/syncSchedule.ts";
+import { scheduledTenantBody, shouldFanOutScheduledSync } from "../_shared/syncDispatch.ts";
 import { describeShape, shapeHash, type JsonType } from "../_shared/payloadShape.ts";
 import { classifyPinnedFeed, type PinnedFeedOutcome } from "../_shared/pinnedFeedOutcome.ts";
 import { resolveListingFeeBasis } from "../_shared/factorySticker/lib/market/listingFeeBasis.ts";
@@ -599,6 +600,26 @@ serve(async (req) => {
   return json(200, { ok: true, http: res.status, dealers });
   }
 
+  const keepAlive = (work: Promise<unknown>) => {
+    // deno-lint-ignore no-explicit-any
+    const er = (globalThis as any).EdgeRuntime;
+    if (er && typeof er.waitUntil === "function") er.waitUntil(work);
+  };
+  const followup = (path: string, timeoutMs: number) => {
+    const work = fetch(`${supabaseUrl}/functions/v1/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
+      body: "{}", signal: AbortSignal.timeout(timeoutMs),
+    }).then((r) => r.body?.cancel()).catch(() => undefined);
+    keepAlive(work);
+  };
+  if (isBatchCron && !body.tenant_id) {
+    const hour = new Date().getUTCHours();
+    const sweepHour = Number(Deno.env.get("ENRICH_SWEEP_HOUR_UTC") || "8");
+    if (hour === sweepHour) followup("enrich-sweep", 15000);
+    if (hour === 14) followup("get-ready-nudges", 20000);
+  }
+
   // ── Pick configs: allowed + enabled, and either a website domain OR a
   // resolved dealer_id (a dealer chosen from the finder has an id but may have
   // no domain). Manual run targets one tenant and bypasses the schedule (force).
@@ -670,6 +691,40 @@ serve(async (req) => {
       tenant_id: sk.tenant_id, started_at: now.toISOString(), status: "skipped",
       error_summary: sk.overdue_hours > 0 ? `overdue by ${sk.overdue_hours}h (${sk.reason})` : `skipped: ${sk.reason}`,
       raw: { reason: sk.reason, overdue_hours: sk.overdue_hours, last_run_at: sk.last_run_at },
+    });
+  }
+
+  if (shouldFanOutScheduledSync(body, isBatchCron) && due.length > 0) {
+    const dispatch = async (cfg: SyncConfig) => {
+      const startedAt = new Date().toISOString();
+      try {
+        const r = await fetch(`${supabaseUrl}/functions/v1/marketcheck-sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
+          body: JSON.stringify(scheduledTenantBody(cfg.tenant_id)),
+        });
+        await r.body?.cancel();
+        if (!r.ok) {
+          await logSyncRun({
+            tenant_id: cfg.tenant_id, started_at: startedAt, status: "failed",
+            http_status: r.status, error_summary: `scheduled dispatch returned HTTP ${r.status}`,
+            raw: { dispatch: "tenant", http: r.status },
+            errors: [{ code: "dispatch_http", message: `HTTP ${r.status}` }],
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        await logSyncRun({
+          tenant_id: cfg.tenant_id, started_at: startedAt, status: "failed",
+          error_summary: msg, raw: { dispatch: "tenant", exception: msg },
+          errors: [{ code: "dispatch_exception", message: msg }],
+        });
+      }
+    };
+    keepAlive(Promise.all(due.map((cfg) => dispatch(cfg))));
+    return json(202, {
+      ok: true, dispatched: due.length, tenants_due: due.length,
+      tenants_considered: reachable.length, skipped,
     });
   }
 
@@ -1812,7 +1867,7 @@ serve(async (req) => {
       // enrichment feature) would otherwise stay empty forever. Top up the queue
       // with this tenant's never-enriched VINs, capped per run, so the nightly
       // steadily backfills the whole lot instead of only churning fresh cars.
-      if (enrichQueue.length < ENRICH_CAP) {
+      if (body.enrich !== false && enrichQueue.length < ENRICH_CAP) {
         const { data: stale } = await admin.from("vehicle_listings")
           .select("vin").eq("tenant_id", cfg.tenant_id).is("enriched_at", null)
           .limit(ENRICH_CAP - enrichQueue.length);
@@ -1896,11 +1951,9 @@ serve(async (req) => {
   // concurrently pushed past MarketCheck's rate limit and comps/history came
   // back partial. Process one VIN at a time so each gets the full dataset.
   //
-  // This inline pass is bounded by the edge wall-clock (hence ENRICH_CAP ≈ 10),
-  // so it only chips away a slice per run — that is the NIGHTLY cron path. A
-  // manual "Re-pull full inventory" passes enrich:false because the browser
-  // then orchestrates a complete, rate-limit-safe enrich loop over EVERY VIN
-  // (no wall-clock limit, with live progress) — see MarketcheckDataHealthCard.
+  // Scheduled fan-out passes enrich:false so ingestion never waits on this
+  // sequential pass; enrich-sweep handles those vehicles independently. Manual
+  // admin syncs retain the bounded inline pass unless they explicitly opt out.
   const runInlineEnrich = body.enrich !== false;
   let enriched = 0;
   for (const e of runInlineEnrich ? enrichQueue : []) {
@@ -1913,34 +1966,6 @@ serve(async (req) => {
       if (r.ok) enriched++;
     } catch { /* best-effort — a failed enrich leaves the listing's prior data intact */ }
   }
-
-  // Once-daily full enrichment sweep. The inline pass above only covers new /
-  // re-priced cars (kept for immediacy); this self-chaining sweep backfills the
-  // entire inventory one VIN at a time on the shared MarketCheck key. Fire in a
-  // single configurable UTC hour; the sweep's cursor makes repeat triggers safe.
-  try {
-    const sweepHour = Number(Deno.env.get("ENRICH_SWEEP_HOUR_UTC") || "8");
-    if (new Date().getUTCHours() === sweepHour) {
-      fetch(`${supabaseUrl}/functions/v1/enrich-sweep`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
-        body: "{}", signal: AbortSignal.timeout(15000),
-      }).catch(() => { /* best-effort */ });
-    }
-  } catch { /* best-effort */ }
-
-  // Once-daily Get-Ready nudge digest. This runs hourly, so fire only in a single
-  // UTC hour; the nudge function self-throttles per tenant. Reuses our valid
-  // service-role context instead of a separate cron with its own auth.
-  try {
-    if (new Date().getUTCHours() === 14) {
-      fetch(`${supabaseUrl}/functions/v1/get-ready-nudges`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
-        body: "{}", signal: AbortSignal.timeout(20000),
-      }).catch(() => { /* best-effort */ });
-    }
-  } catch { /* best-effort */ }
 
   drainArtifactPosts();
   return json(200, {

@@ -6,9 +6,11 @@ import { useLeads } from "@/hooks/useLeads";
 import { useTenant } from "@/contexts/TenantContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
+import { toast } from "sonner";
 
 interface LeadCaptureModalProps {
   open: boolean;
+  addendumId: string | null;
   signingUrl: string;
   vehicleInfo: string;
   vehicleVin?: string;
@@ -21,7 +23,7 @@ interface LeadInfo {
   email: string;
 }
 
-const LeadCaptureModal = ({ open, signingUrl, vehicleInfo, vehicleVin, onClose }: LeadCaptureModalProps) => {
+const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVin, onClose }: LeadCaptureModalProps) => {
   const { settings } = useDealerSettings();
   const { currentStore } = useTenant();
   const { sendSigningLink, sending: smsSending, lastResult: smsResult } = useSmsDelivery();
@@ -59,25 +61,32 @@ const LeadCaptureModal = ({ open, signingUrl, vehicleInfo, vehicleVin, onClose }
   };
 
   const handleEmail = async () => {
-    if (!lead.email.trim()) return;
+    const to = lead.email.trim();
+    if (!to || !addendumId) return;
     setEmailing(true);
-    await handleCapture();
-    const dealerName = currentStore?.name || settings.dealer_name || "your dealership";
-    const html = `
-      <p>Hi ${lead.name || "there"},</p>
-      <p>Thanks for stopping by ${dealerName}. Here is the signing link for the vehicle you're interested in (${vehicleInfo}):</p>
-      <p><a href="${signingUrl}" style="display:inline-block;padding:10px 16px;background:#1E90FF;color:#fff;text-decoration:none;border-radius:6px">Review &amp; sign</a></p>
-      <p style="font-size:12px;color:#555">Or open directly: ${signingUrl}</p>
-      <p style="font-size:12px;color:#555">This link is specific to you. Please do not share it.</p>
-    `;
-    await supabase.functions.invoke("send-email", {
-      body: {
-        to: lead.email.trim(),
-        subject: `Your signing link for ${vehicleInfo}`,
-        html,
-      },
-    }).catch(() => { /* best-effort — lead still saved */ });
-    setEmailing(false);
+    try {
+      const saved = captured || await handleCapture();
+      if (!saved) {
+        toast.error("Save the customer's contact before emailing the link.");
+        return;
+      }
+      const { error } = await supabase.functions.invoke("send-email", {
+        body: {
+          template: "addendum_signing_link",
+          to: [to],
+          data: { addendum_id: addendumId },
+        },
+      });
+      if (error) {
+        toast.error("Email failed to send. Copy the link or try again.");
+        return;
+      }
+      toast.success(`Signing link emailed to ${to}`);
+    } catch {
+      toast.error("Email failed to send. Copy the link or try again.");
+    } finally {
+      setEmailing(false);
+    }
   };
 
   return (
@@ -129,7 +138,7 @@ const LeadCaptureModal = ({ open, signingUrl, vehicleInfo, vehicleVin, onClose }
 
             <button
               onClick={handleEmail}
-              disabled={emailing || !lead.email.trim()}
+              disabled={emailing || !lead.email.trim() || !addendumId}
               className="flex-1 min-w-[90px] py-2 bg-action text-primary-foreground rounded-lg text-sm font-semibold disabled:opacity-40"
             >
               {emailing ? "Sending…" : "Email Link"}
