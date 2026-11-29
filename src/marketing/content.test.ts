@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import {
+  MARKETING_PATHS,
+  MODAL_COPY,
+  paper,
+  qx60Adjusted,
+  qx60Demo,
+  qx60EquipmentTotal,
+  renderMarketingPage,
+  type MarketingPage,
+} from "./content";
+
+const pages = Object.keys(MARKETING_PATHS) as MarketingPage[];
+
+describe("AutoLabels.io marketing content", () => {
+  it("keeps the shared QX60 sample arithmetic", () => {
+    expect(qx60Demo.vin).toBe("5N1AL1F86VC331178");
+    expect(qx60EquipmentTotal).toBe(2344);
+    expect(qx60Adjusted).toBe(64679);
+    expect(qx60Demo.optional.price).toBe(494);
+  });
+
+  it("maps every page to a unique public path clear of the gated /recon board", () => {
+    const paths = Object.values(MARKETING_PATHS);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).not.toContain("/recon");
+  });
+
+  it("renders all nine pages with only internal routes or approved assets as links", () => {
+    for (const page of pages) {
+      const html = renderMarketingPage(page, "");
+      expect(html).toContain("<h1>");
+      const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+      for (const href of hrefs) expect(href.startsWith("/")).toBe(true);
+      expect(html).not.toMatch(/href="#/);
+    }
+  });
+
+  it("opens Customer Choices with no optional item selected", () => {
+    const html = renderMarketingPage("choices", "");
+    expect(html).toContain('<b id="added-total">$0</b>');
+    expect(html).not.toContain('aria-pressed="true" data-item');
+    expect(html.match(/data-election="(accept|decline)"[^>]*aria-pressed="false"/g)).toHaveLength(2);
+  });
+
+  it("carries only known plan and interest intents into the inquiry form", () => {
+    expect(renderMarketingPage("access", "?plan=unlimited")).toContain('name="plan" type="hidden" value="unlimited"');
+    expect(renderMarketingPage("access", "?interest=recon")).toContain('value="recon" selected');
+    const hostile = renderMarketingPage("access", '?plan="><script>x</script>&interest=<img>');
+    expect(hostile).toContain('name="plan" type="hidden" value=""');
+    expect(hostile).not.toContain("<script>x");
+  });
+
+  it("does not publish internal pricing notes or an AutoLabels price", () => {
+    const all = pages.map((p) => renderMarketingPage(p, "")).join("") + Object.values(MODAL_COPY).flat().join("");
+    expect(all).not.toMatch(/\$(899|999|399|599)\b/);
+    expect(all).toContain("Confirm current pricing");
+    expect(all).not.toMatch(/FTC[- ]approved|guaranteed compliance|CARS Act/i);
+  });
+
+  it("keeps the official Buyers Guide separate from dealer documents", () => {
+    expect(paper("buyers")).toContain("Official FTC form");
+    expect(paper("buyers")).not.toContain("wordmark");
+    expect(paper("used")).toContain("Not a substitute for the FTC Buyers Guide.");
+  });
+});
