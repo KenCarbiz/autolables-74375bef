@@ -175,6 +175,15 @@ serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey);
 
+    // The rooftop's price mismatch policy, read once. A failed read keeps the
+    // default (show, labelled unverified), which is today's behaviour.
+    let dealerSettings: unknown = null;
+    {
+      const { data: prof, error: profErr } = await admin
+        .from("dealer_profiles").select("settings").eq("tenant_id", tenantId).maybeSingle();
+      if (!profErr) dealerSettings = prof?.settings ?? null;
+    }
+
     const lp = parseListParams(url.searchParams);
     if (!lp.ok) return json(400, { error: lp.error });
     const listParams = lp.value;
@@ -288,6 +297,7 @@ serve(async (req) => {
 
       const vehicle = shapeLotRow(row, (fileRes.data as LotFeedFile | null) ?? null, {
         supabaseUrl,
+        dealerSettings,
         hasFactorySticker: ((docRes.data as unknown[]) ?? []).length > 0,
       });
 
@@ -418,6 +428,7 @@ serve(async (req) => {
       const vehicles = await Promise.all(page.map(async (r) => {
         const shaped = shapeLotRow(r, filesByVin.get(String(r.vin)) ?? null, {
           supabaseUrl,
+          dealerSettings,
           hasFactorySticker: stickerVehicleIds.has(String(r.id)),
         });
         shaped.detail_version = await detailVersion(r, snapByVehicle.get(String(r.id)) ?? null);

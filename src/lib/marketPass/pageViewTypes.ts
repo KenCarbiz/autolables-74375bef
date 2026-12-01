@@ -130,7 +130,12 @@ export interface PvVerification {
   totalChecks: number;
   verifiedChecks: number;
   summaryLine: string;
-  checks: { key: string; name: string; status: string; statusLabel: string }[];
+  checks: {
+    key: string; name: string; status: string; statusLabel: string;
+    /** Additive in 1.0.0; absent from older producers. */
+    sourceLabel?: string | null;
+    checkedDisplay?: string | null;
+  }[];
   footnote: string;
 }
 
@@ -337,6 +342,20 @@ export interface PvFooter {
   links: { label: string; path: string }[];
 }
 
+/**
+ * Where the advertised price came from. Additive in 1.0.0; absent from older
+ * producers. "verified" only for a dated check that matched; "conflict" means
+ * the rooftop withholds a mismatched price and every price figure in this view
+ * is already null; "hidden" means no publishable price.
+ */
+export interface PvPriceProof {
+  state: "verified" | "unverified" | "conflict" | "hidden";
+  sourceLabel: string | null;
+  checkedAt: string | null;
+  checkedDisplay: string | null;
+  governmentChargesNote: string | null;
+}
+
 export interface MarketPassPageView {
   contractVersion: typeof MARKETPASS_PAGE_CONTRACT_VERSION;
   audience: "public";
@@ -364,6 +383,7 @@ export interface MarketPassPageView {
   photos: PvPhotos | null;
   documents: PvDocuments | null;
   availability: PvAvailability | null;
+  priceProof?: PvPriceProof | null;
   stickyRail: PvStickyRail | null;
   footer: PvFooter | null;
 }

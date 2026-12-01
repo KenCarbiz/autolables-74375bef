@@ -20,6 +20,8 @@ import PassportTradeDrawer from "@/components/passport/PassportTradeDrawer";
 import PassportWindowStickerCard from "@/components/passport/PassportWindowStickerCard";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
 import VehiclePriceBreakdown from "@/components/passport/VehiclePriceBreakdown";
+import { listingPriceProof, priceProofLine } from "@/lib/passport/priceProofView";
+import { applyPriceProof } from "../../supabase/functions/_shared/priceProof";
 import AutoLabelsVerifiedCard from "@/components/passport/AutoLabelsVerifiedCard";
 import { buildPassportSaleCard } from "@/lib/passport/saleCard";
 import { availabilityCopy, readPassportAvailability, PURCHASE_ACTION_KEYS } from "../../supabase/functions/_shared/listingDisposition";
@@ -227,6 +229,10 @@ export default function VehiclePassportGoverned() {
   // fixture so the payment module can be reviewed; without it a preview shows
   // the Passport as a store with the estimator off. Never written anywhere.
   const previewEstimator = search.get("estimator") === "example";
+  // &priceproof=verified|unverified|conflict runs the server's price proof on
+  // the preview fixture so each price-source state can be reviewed. Synthetic,
+  // preview-only, never written.
+  const previewPriceProof = search.get("priceproof");
   const previewData = useMemo(() => {
     const base = (previewScenario === "review" ? MOCK_REVIEW_LISTING
       : previewScenario === "new2026" ? MOCK_NEW_2026
@@ -234,8 +240,15 @@ export default function VehiclePassportGoverned() {
       : previewScenario === "newmsrp" ? MOCK_NEW_MSRP
       : previewScenario === "usedfee" ? MOCK_USED_FEE
       : MOCK_LISTING) as unknown as VehicleListing;
-    return (previewEstimator ? { ...base, payment_estimator: previewEstimatorPayload() } : base) as VehicleListing;
-  }, [previewScenario, previewEstimator]);
+    const withEstimator = (previewEstimator ? { ...base, payment_estimator: previewEstimatorPayload() } : base) as unknown as Record<string, unknown>;
+    if (previewPriceProof !== "verified" && previewPriceProof !== "unverified" && previewPriceProof !== "conflict") return withEstimator as unknown as VehicleListing;
+    return applyPriceProof({
+      ...withEstimator,
+      price_parse_status: previewPriceProof === "verified" ? "ok" : previewPriceProof === "conflict" ? "warning" : null,
+      price_last_verified_at: previewPriceProof === "verified" ? "2026-11-30T06:15:00.000Z" : null,
+      price_source_url: previewPriceProof === "unverified" ? null : "https://preview.invalid/vdp",
+    }, previewPriceProof === "conflict" ? "withhold" : "show") as unknown as VehicleListing;
+  }, [previewScenario, previewEstimator, previewPriceProof]);
   const { listing, loading, notFound, rateLimited } = usePublicListing(rawSlug, { preview: isPreview, previewData });
 
   // The shared public-claim safeguard — the same decision PublicListing,
@@ -528,6 +541,10 @@ export default function VehiclePassportGoverned() {
   const isNew = condition === "new";
 
   const price = d.price;
+  // Where the price came from, decided server-side (_shared/priceProof.ts).
+  // Only a dated check that matched says "checked"; nothing prints without a price.
+  const priceProof = listingPriceProof(listing);
+  const priceProofText = price != null ? priceProofLine(priceProof) : null;
 
   // Itemized sale-price card — one shared mapper (buildPassportSaleCard) so the
   // live V3 passport and this governed passport build identical numbers, labels
@@ -912,6 +929,7 @@ export default function VehiclePassportGoverned() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Current Price</div>
                   <div className="mt-0.5 text-[32px] font-extrabold tabular-nums leading-none" style={{ color: NAVY }}>{price != null ? fmt$(price) : "—"}</div>
                 </>}
+            {purchasable && priceProofText && <p className="mt-2 text-[11px] leading-snug" style={{ color: SUB }} data-price-proof={priceProof?.state}>{priceProofText}</p>}
 
             {/* 6 — Payment module: driven by the store's payment estimator through the
                 shared resolver. Off: nothing renders. On with no matching rule: the
@@ -1694,6 +1712,7 @@ export default function VehiclePassportGoverned() {
                     </div>
                   )}
                   {purchasable && <p className="mt-3 text-[11px] leading-snug" style={{ color: SUB }}>Sales tax, title, registration and dealer-installed options are not included.</p>}
+                  {purchasable && priceProofText && <p className="mt-1 text-[11px] leading-snug" style={{ color: SUB }} data-price-proof={priceProof?.state}>{priceProofText}</p>}
 
                   {/* Fixed conversion hierarchy — each opens the complete existing V2 page. */}
                   {purchasable && <button onClick={actPrimary.onClick} className="mt-4 w-full h-11 rounded-xl inline-flex items-center justify-center gap-2 text-[14px] font-bold text-white" style={{ background: BLUE }}><Clock className="w-4 h-4" /> {actPrimary.label}</button>}
