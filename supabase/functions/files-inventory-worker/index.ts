@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { matchesLegacyServiceRole, readCredentials } from "../_shared/functionAuth.ts";
 import { PipelineError, processImportJob, reconcile, type Db } from "../_shared/filescom/pipeline.ts";
 import { isServiceOrCron } from "../_shared/supabase.ts";
+import { invokeFunction } from "../_shared/invoke.ts";
 
 // Files.com inventory worker. Invoked by pg_cron with the shared x-cron-secret
 // (every schedule here carries the anon key as its bearer and Vault holds no
@@ -55,5 +56,18 @@ Deno.serve(async (req) => {
       processed.push({ jobId: job.id, status: "failed", error: code });
     }
   }
-  return json(200, { ok: true, reconciled, processed });
+  // A feed apply is how a vehicle first enters, or is promoted into, a
+  // store's inventory, and the apply is SQL that runs no intake. Start the
+  // factory-sticker pipeline for what it added: the sweep is state-derived
+  // (no record, unfinished record, or a revived car), single-runner, and
+  // buys decodes for primary inventory only, under the MarketCheck policy.
+  let stickers: unknown = null;
+  if (processed.some((p) => p.status !== "failed")) {
+    const res = await invokeFunction(`${Deno.env.get("SUPABASE_URL")}/functions/v1/factory-sticker-orchestrate`, serviceKey, {
+      body: { action: "orchestrate_sweep", reason: "feed_apply", only_missing: true, limit: 500 },
+      timeoutMs: 15_000, maxRetries: 1, maxWaitMs: 3_000, deadlineMs: 20_000,
+    });
+    stickers = { status: res.status, ok: res.ok, ...(res.ok ? {} : { error: res.error }) };
+  }
+  return json(200, { ok: true, reconciled, processed, stickers });
 });

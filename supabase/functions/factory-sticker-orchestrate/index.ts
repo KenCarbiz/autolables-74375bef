@@ -38,13 +38,16 @@ import {
 } from "../_shared/factorySticker/render.ts";
 import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
 import { canonicalPassportUrl as passportUrlFor } from "../_shared/factorySticker/lib/reproduction.ts";
-import { structuredSheet } from "../_shared/neovinSheet.ts";
-import { shouldDecodeVin, MAX_SPEC_ATTEMPTS } from "../_shared/factorySticker/lib/sourceData.ts";
 import { AUTO_PUBLISH_POLICY_VERSION } from "../_shared/factorySticker/lib/autoPublish.ts";
 import { planGeneration, assessRenderedSticker } from "../_shared/factorySticker/lib/generationPlan.ts";
 import { REGENERATION_REASONS as REGENERATION_REASON_CODES } from "../_shared/factorySticker/lib/regenerationReason.ts";
 import { planDocumentFiling, recordStatusFor } from "../_shared/factorySticker/lib/documentFiling.ts";
 import { recordSourcePayload, refreshVehicleTruth } from "./truth.ts";
+import {
+  AUTOMATIC_REASONS, blockerText, stickerOutcome, type StickerBlockerCode, type StepVerdict,
+} from "../_shared/factorySticker/lib/autoGeneration.ts";
+import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
+import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
 import {
   countByStickerStatus, parseTruthRefreshMode, selectTruthRefreshWorklist,
   TRUTH_REFRESH_MIN_AGE_MS,
@@ -152,6 +155,22 @@ async function audit(admin: Admin, tenantId: string, action: string, recordId: s
 }
 
 // Guard-tolerant record write: the SQL transition guard may reject a status
+// One verdict per step in the per-VIN intake ledger, the record staff read
+// to see why a sticker is pending. Best-effort: the trace never fails a run.
+async function ledger(
+  admin: Admin, tenantId: string, vin: string, step: "vin_decode" | "factory_sticker",
+  v: StepVerdict, vehicleId: string, detail: Record<string, unknown> = {},
+) {
+  if (v.status === "skipped") return;
+  try {
+    await admin.rpc("record_ingest_step", {
+      p_tenant_id: tenantId, p_vin: vin, p_step: step, p_status: v.status,
+      p_reason: (v.code === "ok" ? v.detail : blockerText(v.code, v.detail)).slice(0, 1000),
+      p_vehicle_id: vehicleId, p_detail: { code: v.code, ...detail },
+    });
+  } catch { /* best-effort */ }
+}
+
 // move (terminal states). Retry without generation_status so the rest of the
 // patch (fingerprint, QA statuses, error text) is never lost to the guard.
 async function setRecord(admin: Admin, recordId: string, patch: Record<string, unknown>) {
@@ -349,6 +368,12 @@ async function orchestrateVehicle(
     force?: boolean; reason?: string;
     /** Permission-gated: retrieve provider data when none is saved. */
     allowSourceFetch?: boolean;
+    /**
+     * Automatic (service or cron) run for primary inventory: may ask
+     * MarketCheck for a missing build sheet, under every existing policy
+     * gate plus the cooldowns in autoGeneration.ts. Never set for a person.
+     */
+    autoFetch?: boolean;
     regeneration?: {
       reasonCode: string; reasonNotes: string | null;
       dataSource: "reuse" | "refresh"; userId: string | null;
@@ -378,6 +403,18 @@ async function orchestrateVehicle(
   // the → PENDING_DATA edge).
   if (record.generation_status === "SUPERSEDED") {
     return { vehicle_id: vehicleId, record_id: record.id, skipped: "superseded" };
+  }
+  // A vehicle back in stock re-enters the pipeline. The archive trigger
+  // parked its record when it left; nothing ever revived it, so a car that
+  // came back (or was promoted into primary inventory) never got a sticker.
+  if (record.generation_status === "ARCHIVED" && !listing.archived_at) {
+    await setRecord(admin, record.id, {
+      generation_status: "PENDING_DATA", attempt_count: 0, last_error: null,
+      review_required: false, review_reason: null,
+    });
+    await audit(admin, tenantId, "factory_sticker.revived", record.id, { vin, reason: opts.reason || "ingest" });
+    record.generation_status = "PENDING_DATA";
+    record.attempt_count = 0;
   }
   if (["FAILED_PERMANENT", "ARCHIVED"].includes(record.generation_status)) {
     if (!opts.force) return { vehicle_id: vehicleId, record_id: record.id, skipped: record.generation_status.toLowerCase() };
@@ -417,123 +454,52 @@ async function orchestrateVehicle(
     // operator pressing Generate on a vehicle that has no build sheet is
     // the one case where fetching is the only way forward, and that is an
     // explicit, permissioned, audited request rather than an implicit one.
-    let mc = (listing.mc_attributes || {}) as Record<string, unknown>;
-    let sheet = (mc.build_sheet || null) as Record<string, unknown> | null;
-    // Before paying: we already stored the complete raw provider response for
-    // every decode we have ever run, and nothing has ever read it back. A
-    // build sheet missing from mc_attributes does NOT mean we never decoded
-    // this VIN — the nightly feed sync used to delete the key outright. Try
-    // the durable copy first; it costs a select and closes the re-purchase
-    // loop that was re-billing the fleet.
-    if (!sheet) {
-      try {
-        const { data: snap } = await admin.from("neovin_snapshots")
-          .select("payload").eq("tenant_id", tenantId).eq("vin", vin)
-          .order("fetched_at", { ascending: false }).limit(1).maybeSingle();
-        const payload = (snap as { payload?: Record<string, unknown> } | null)?.payload;
-        if (payload) {
-          const rehydrated = structuredSheet(payload);
-          if (rehydrated) {
-            sheet = rehydrated;
-            mc = { ...mc, build_sheet: rehydrated };
-            await admin.from("vehicle_listings")
-              .update({ mc_attributes: mc }).eq("id", vehicleId);
-            listing.mc_attributes = mc;
-            await audit(admin, tenantId, "factory_sticker.source_rehydrated", record.id,
-              { vin, from: "neovin_snapshots" });
-          }
-        }
-      } catch { /* the paid path below is the fallback, not the other way round */ }
-    }
-    // Attempt cap. The two sweeps enforce MAX_SPEC_ATTEMPTS; this path did
-    // not, and never stamped the attempt either, so it was the one way to
-    // re-buy an undecodable VIN indefinitely — four times a night.
-    const decodeDecision = shouldDecodeVin(mc, MAX_SPEC_ATTEMPTS);
-    if (!sheet && opts.allowSourceFetch && !decodeDecision.decode) {
-      await setRecord(admin, record.id, {
-        generation_status: "PENDING_DATA",
-        last_error: `attempt_cap_reached: ${decodeDecision.reason}`,
-        review_required: false, review_reason: null,
-      });
-      return { vehicle_id: vehicleId, record_id: record.id, status: "PENDING_DATA", skipped: "no_build_sheet" };
-    }
-    if (!sheet && opts.allowSourceFetch) {
-      await setRecord(admin, record.id, { generation_status: "PENDING_DATA", last_error: null });
-      await audit(admin, tenantId, "factory_sticker.source_fetch_requested", record.id,
-        { vin, reason: "no_build_sheet", user_id: opts.regeneration?.userId ?? null });
-      let fetchDetail: string | null = null;
-      try {
+    // Factory data, in order: saved on this listing, saved NeoVIN response,
+    // then MarketCheck under policy (factoryDataResolver.ts).
+    const resolved = await resolveFactoryData(admin, {
+      tenantId, vehicleId, vin, listing,
+      mode: opts.allowSourceFetch ? "manual" : opts.autoFetch ? "auto" : "none",
+      fetchDecode: async () => {
+        await setRecord(admin, record.id, { generation_status: "PENDING_DATA", last_error: null });
+        await audit(admin, tenantId, "factory_sticker.source_fetch_requested", record.id,
+          { vin, reason: "no_build_sheet", automatic: !opts.allowSourceFetch, user_id: opts.regeneration?.userId ?? null });
         const res = await fetch(`${SUPABASE_URL}/functions/v1/marketcheck-specs`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}` },
-          body: JSON.stringify({ vin, tenant_id: tenantId, vehicle_id: vehicleId }),
-          // NeoVIN is asked strictly and then generically, 30s each, so the
-          // decode legitimately runs a minute. Without a deadline an
-          // unresponsive provider parks this await until the isolate is
-          // killed, which on a sweep burns the whole wall-clock budget on one
-          // row and leaves the rest of the worklist untouched.
-          signal: AbortSignal.timeout(60_000),
+          body: JSON.stringify({ vin, tenant_id: tenantId, vehicle_id: vehicleId, reuse_saved: !opts.allowSourceFetch }),
+          // NeoVIN is asked strictly and then generically, 30s each.
+          signal: AbortSignal.timeout(70_000),
         });
-        const payload = await res.json().catch(() => ({}));
-        fetchDetail = res.ok && payload?.ok !== false ? null : String(payload?.error || `http_${res.status}`);
-      } catch (e) {
-        fetchDetail = String((e as Error)?.message || e).slice(0, 200);
-      }
-      // Stamp the attempt from here. marketcheck-specs returns early without
-      // writing on a no-match, which is exactly the case the cap exists for.
-      // A retryable provider refusal is deliberately not counted.
-      try {
-        const { data: after } = await admin.from("vehicle_listings")
-          .select("mc_attributes").eq("id", vehicleId).maybeSingle();
-        const fresh = ((after?.mc_attributes ?? mc) || {}) as Record<string, unknown>;
-        await admin.from("vehicle_listings").update({
-          mc_attributes: {
-            ...fresh,
-            specs_attempts: (Number(fresh.specs_attempts) || 0) + 1,
-            specs_attempted_at: new Date().toISOString(),
-          },
-        }).eq("id", vehicleId);
-      } catch { /* the cap is the backstop */ }
-      await audit(admin, tenantId, "factory_sticker.source_fetch_completed", record.id,
-        { vin, ok: fetchDetail === null, detail: fetchDetail });
-      // Re-read: marketcheck-specs writes the decode back onto the listing.
-      const { data: refreshed } = await admin.from("vehicle_listings")
-        .select("mc_attributes").eq("id", vehicleId).maybeSingle();
-      mc = ((refreshed as { mc_attributes?: Record<string, unknown> } | null)?.mc_attributes || {}) as Record<string, unknown>;
-      sheet = (mc.build_sheet || null) as Record<string, unknown> | null;
-      if (!sheet) {
-        const reason = fetchDetail
-          ? `source_fetch_failed: ${fetchDetail}`
-          : "source_fetch_returned_no_build_sheet: the provider had no equipment breakout for this VIN";
-        // NOT review_required. Nothing was produced to review, and a human
-        // cannot make the provider answer. Flagging it as a pending review
-        // put the record in a state the operator could not clear and the
-        // sweep would not retry, so the same stale reason ("source fetch
-        // failed: provider quota exhausted") sat on the card indefinitely
-        // while the actual condition was simply "no data yet".
-        await setRecord(admin, record.id, {
-          generation_status: "PENDING_DATA", last_error: reason,
-          review_required: false, review_reason: null,
-        });
-        return {
-          vehicle_id: vehicleId, record_id: record.id, status: "PENDING_DATA",
-          skipped: "no_build_sheet", source_fetch: { ok: false, detail: fetchDetail },
-        };
-      }
-      listing.mc_attributes = mc;
+        return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})), rateLimited: res.status === 429 };
+      },
+    });
+    const mc = resolved.mc;
+    const sheet = resolved.sheet;
+    const blocker = resolved.blocker;
+    const sourceFetchAttempted = resolved.fetched;
+    listing.mc_attributes = mc;
+    if (resolved.source === "snapshot") {
+      await audit(admin, tenantId, "factory_sticker.source_rehydrated", record.id, { vin, from: "neovin_snapshots" });
     }
+    if (resolved.decodeVerdict) {
+      await audit(admin, tenantId, "factory_sticker.source_fetch_completed", record.id,
+        { vin, ok: resolved.decodeVerdict.code === "ok", code: resolved.decodeVerdict.code, detail: resolved.decodeVerdict.detail });
+      await ledger(admin, tenantId, vin, "vin_decode", resolved.decodeVerdict, vehicleId);
+    }
+
     if (!sheet) {
-      // Clear any stale review flag from an earlier failed run. This patch
-      // used to touch only status and last_error, so a review_reason written
-      // days ago survived every subsequent pass — which is why a card could
-      // show "Review: source_fetch_failed: provider_quota_exhausted" long
-      // after that had stopped being what was wrong.
+      const b = blocker ?? { code: "missing_factory_data" as StickerBlockerCode, detail: "no usable build sheet" };
+      // NOT review_required: nothing was produced to review, and a human
+      // cannot make the provider answer. The reason names the blocker.
       await setRecord(admin, record.id, {
         generation_status: "PENDING_DATA",
-        last_error: "awaiting_build_sheet: no saved NeoVIN build sheet on this listing yet. Use Generate to retrieve it.",
+        last_error: blockerText(b.code, b.detail),
         review_required: false, review_reason: null,
       });
-      return { vehicle_id: vehicleId, record_id: record.id, status: "PENDING_DATA", skipped: "no_build_sheet" };
+      return {
+        vehicle_id: vehicleId, record_id: record.id, status: "PENDING_DATA", skipped: "no_build_sheet",
+        blocker_code: b.code, blocker_detail: b.detail, source_fetch_attempted: sourceFetchAttempted,
+      };
     }
 
     // ── Shared truth snapshot ────────────────────────────────────────
@@ -630,6 +596,8 @@ async function orchestrateVehicle(
         vehicle_id: vehicleId, record_id: record.id, status: "REVIEW_REQUIRED",
         eligibility: eligibility.status, blocker: eligibility.blockerCode,
         reasons: eligibility.reasons,
+        blocker_code: "not_eligible", blocker_detail: `${eligibility.status}: ${eligibility.reasons.join("; ") || "not eligible"}`,
+        source_fetch_attempted: sourceFetchAttempted,
       };
     }
 
@@ -674,6 +642,8 @@ async function orchestrateVehicle(
       return {
         vehicle_id: vehicleId, record_id: record.id, status: "REVIEW_REQUIRED",
         selection: selection.selectionStatus, reasons: selection.reasons,
+        blocker_code: "template_unavailable", blocker_detail: reason,
+        source_fetch_attempted: sourceFetchAttempted,
       };
     }
     const { appliedOverride, canonicalOemId, profileFamily, theme, reconciliation } = genPlan;
@@ -689,6 +659,27 @@ async function orchestrateVehicle(
       await audit(admin, tenantId, "factory_sticker.template_override_discarded", record.id, {
         vin, requested: genPlan.overrideDiscarded.requested, reason: genPlan.overrideDiscarded.reason,
       });
+    }
+
+    // Approved manufacturer template, or nothing. The generic layout and
+    // another make's design never count as a factory sticker. An authorized
+    // manual override is a person's recorded decision and is honoured.
+    const manualOverride = !!appliedOverride && !appliedOverride.isAutomatic;
+    const approvedRoute = manualOverride ? null : approvedTemplateRoute(normalized.data, theme);
+    if (!manualOverride && !approvedRoute) {
+      const tb = templateBlocker(normalized.data);
+      await setRecord(admin, record.id, {
+        generation_status: "REVIEW_REQUIRED",
+        review_required: false, review_reason: blockerText("template_unavailable", tb.detail), last_error: null,
+        detected_make_value: make || null,
+        qa_metadata: { ...(record.qa_metadata || {}), template_blocker: { missing: tb.missing, routing: templateRouting.status } },
+      });
+      await audit(admin, tenantId, "factory_sticker.template_unavailable", record.id, { vin, missing: tb.missing });
+      return {
+        vehicle_id: vehicleId, record_id: record.id, status: "REVIEW_REQUIRED",
+        blocker_code: "template_unavailable", blocker_detail: tb.detail, missing_templates: tb.missing,
+        source_fetch_attempted: sourceFetchAttempted,
+      };
     }
 
     // Reconciliation is integer cents throughout — see reconcileMsrp.
@@ -793,6 +784,7 @@ async function orchestrateVehicle(
         return {
           vehicle_id: vehicleId, record_id: record.id, status: "READY_TO_GENERATE",
           renderer: "pending", reconciliation: reconciliationStatus, confidence: normalized.confidence,
+          blocker_code: "render_failed", blocker_detail: "renderer_pending",
         };
       }
       throw e;
@@ -812,6 +804,22 @@ async function orchestrateVehicle(
       },
     });
     const { qaChecks, qaPass, geometry, completeness, decision } = assessment;
+
+    // A brand-wide catalog route falls back to the generic layout when its
+    // content does not fit the template. For automatic generation that is
+    // not a factory sticker: nothing is filed and the blocker is named.
+    if (approvedRoute?.masterRouted && rendered.layout?.fit?.ok && !rendered.layout.fit.figmaMaster) {
+      const detail = `verified content did not fit the approved ${approvedRoute.key} template, and the generic layout is not used for factory stickers`;
+      await setRecord(admin, record.id, {
+        generation_status: "REVIEW_REQUIRED",
+        review_required: false, review_reason: blockerText("template_unavailable", detail), last_error: null,
+      });
+      await audit(admin, tenantId, "factory_sticker.template_unavailable", record.id, { vin, template: approvedRoute.key, fallback: "generic" });
+      return {
+        vehicle_id: vehicleId, record_id: record.id, status: "REVIEW_REQUIRED",
+        blocker_code: "template_unavailable", blocker_detail: detail, source_fetch_attempted: sourceFetchAttempted,
+      };
+    }
 
     // A sticker is exactly one page. Verified content that cannot fit one
     // readable page parks the record for an approved one-page layout
@@ -839,6 +847,8 @@ async function orchestrateVehicle(
       return {
         vehicle_id: vehicleId, record_id: record.id, status: "REVIEW_REQUIRED",
         reason: "one_page_review_required", fit: rendered.layout.fit,
+        blocker_code: "render_failed", blocker_detail: `one_page_review_required: ${rendered.layout.fit.detail ?? "content does not fit one page"}`,
+        source_fetch_attempted: sourceFetchAttempted,
       };
     }
     const qaPatch = {
@@ -937,7 +947,7 @@ async function orchestrateVehicle(
       truth,
     };
   } catch (e) {
-    const msg = String((e as Error)?.message || e).slice(0, 500);
+    const msg = blockerText("render_failed", String((e as Error)?.message || e));
     const attempts = (record.attempt_count || 0) + 1;
     const permanent = attempts >= MAX_RETRYABLE_ATTEMPTS;
     await setRecord(admin, record.id, {
@@ -1107,10 +1117,13 @@ serve(async (req) => {
       if (allowSourceFetch && !can(tenantId, "refresh_neovin")) {
         return json({ error: "insufficient_permission", detail: "retrieving provider data needs manager authority" }, 403);
       }
+      const runReason = action === "regenerate" ? `manual_regenerate:${reasonCode}` : String(body.reason || "ingest");
       const result = await orchestrateVehicle(admin, req, tenantId, vehicleId, {
         force,
         allowSourceFetch,
-        reason: action === "regenerate" ? `manual_regenerate:${reasonCode}` : String(body.reason || "ingest"),
+        // Only the pipeline itself (service role or cron) runs automatically.
+        autoFetch: !callerTenants && action === "orchestrate" && AUTOMATIC_REASONS.has(runReason),
+        reason: runReason,
         regeneration: action === "regenerate"
           ? { reasonCode: reasonCode as string, reasonNotes, dataSource, userId: callerUserId }
           : undefined,
@@ -1120,6 +1133,8 @@ serve(async (req) => {
         generated: !result.error && !result.skipped && !result.reused,
         ...(refresh ? { source_refresh: refresh } : {}),
         ...result,
+        // The verdict a caller records: a 200 is not a sticker.
+        outcome: stickerOutcome(result),
       });
     }
 
@@ -1494,6 +1509,9 @@ serve(async (req) => {
         rows = rows.filter((r) => {
           const rec = existing.get(r.id);
           if (!rec) return true;
+          // Every row here is an in-stock listing, so an ARCHIVED record means
+          // the car came back or was promoted: it re-enters, it is not settled.
+          if (rec.status === "ARCHIVED") return true;
           if (SWEEP_NEVER_RERUN_STATUSES.has(rec.status)) return false;
           if (rec.status === "REVIEW_REQUIRED") {
             // A REVIEW_REQUIRED record with no filed document is not a pending
@@ -1554,15 +1572,19 @@ serve(async (req) => {
               // so acquiring a missing sheet is a one-time cost per VIN rather
               // than a nightly one — but it is still money, so it is bounded
               // per run and never forces, so no review decision is overridden.
-              const mayFetch = fetchBudget > 0;
+              // Automatic, not operator, fetching: primary inventory only,
+              // every policy gate, and the per-VIN cooldowns. The run budget
+              // is charged for every provider attempt, fruitful or not.
+              const mayFetch = fetchBudget > 0 && (!callerTenants || can(String(row.tenant_id), "refresh_neovin"));
               const res = await orchestrateVehicle(admin, req, String(row.tenant_id), row.id, {
-                reason: "nightly_sweep",
-                allowSourceFetch: mayFetch,
+                reason: String(body.reason || "nightly_sweep"),
+                autoFetch: mayFetch,
               });
-              // Decrement on EVERY fetch-enabled pass. Charging the budget only
-              // when a sheet came back exempted precisely the fruitless calls
-              // the budget exists to bound, so fetch_limit bounded nothing.
-              if (mayFetch) fetchBudget--;
+              if (res.source_fetch_attempted === true) fetchBudget--;
+              // The sweep has no caller to record its verdict, so it files it.
+              if (row.vin && !res.skipped?.toString().match(/^(archived|superseded|failed_permanent|listing_not_found|tenant_mismatch|retry_budget_exhausted)$/)) {
+                await ledger(admin, String(row.tenant_id), String(row.vin).toUpperCase(), "factory_sticker", stickerOutcome(res), row.id, { via: "orchestrate_sweep" });
+              }
               const outcome = String(res.status || res.skipped || (res.error ? "error" : "unknown"));
               statuses[outcome] = (statuses[outcome] || 0) + 1;
               if (res.error) failed++;
