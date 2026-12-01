@@ -70,6 +70,7 @@ export const PAGE_VIEW_FILES = [
   "src/lib/passport/evidenceFingerprint.ts",
   "src/lib/passport/fuelEconomy.ts",
   "src/lib/passport/marketComparison.ts",
+  "src/lib/passport/priceProofView.ts",
   "src/lib/passport/saleCard.ts",
   "src/lib/passport/sellingPrice.ts",
   "src/lib/passport/verificationSummary.ts",

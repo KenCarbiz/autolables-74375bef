@@ -22,12 +22,13 @@ import { oemCoverageRows } from "@/lib/oemWarranty";
 import { availabilityCopy, readPassportAvailability, PURCHASE_ACTION_KEYS } from "../../../supabase/functions/_shared/listingDisposition";
 import { projectPublicListing } from "../../../supabase/functions/_shared/publicListingProjection";
 import { applyRecallProjection, scrubTitleVerification } from "../../../supabase/functions/_shared/lotFeedRow";
+import { listingPriceProof, checkSourceDisplay, proofDateDisplay } from "@/lib/passport/priceProofView";
 import {
   MARKETPASS_PAGE_CONTRACT_VERSION,
   type MarketPassPageView, type PvAbout, type PvAction, type PvActionCenter, type PvAvailability, type PvConfirmBeforePurchase,
   type PvDocumentLink, type PvDocuments, type PvEquipment, type PvFooter, type PvFuelEconomy, type PvHeader, type PvHero,
   type PvHistory, type PvMarketComparison, type PvMarketIntelligence, type PvMoney, type PvOverview, type PvPayment,
-  type PvPhotos, type PvPrice, type PvSimilarVehicles, type PvSpecs, type PvStickyRail, type PvStrengths,
+  type PvPhotos, type PvPrice, type PvPriceProof, type PvSimilarVehicles, type PvSpecs, type PvStickyRail, type PvStrengths,
   type PvTone, type PvVerification, type PvVerifiedCard, type PvWarranty, type PvWarrantyBar, type PvWhyBuy,
 } from "./pageViewTypes";
 
@@ -482,6 +483,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         name: VERIFICATION_CHECK_SHORT_LABEL[c.key] || c.name,
         status: c.status,
         statusLabel: VERIFICATION_STATUS_LABEL[c.status],
+        ...checkSourceDisplay(c),
       })),
       footnote: "AutoLabels Data-Verified Report — records aggregated across data sources. A pending check is never shown as verified.",
     }
@@ -820,6 +822,17 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     links: [{ label: "Privacy", path: "/privacy" }, { label: "Terms", path: "/terms" }],
   };
 
+  const proof = listingPriceProof(listing);
+  const priceProof: PvPriceProof | null = proof
+    ? {
+      state: proof.state,
+      sourceLabel: proof.source_label,
+      checkedAt: proof.checked_at,
+      checkedDisplay: proof.state === "verified" ? proofDateDisplay(proof.checked_at) : null,
+      governmentChargesNote: proof.state === "verified" || proof.state === "unverified" ? actionCenter.taxNote : null,
+    }
+    : null;
+
   return {
     contractVersion: MARKETPASS_PAGE_CONTRACT_VERSION,
     audience: "public",
@@ -847,6 +860,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     photos,
     documents,
     availability,
+    priceProof,
     stickyRail,
     footer,
   };

@@ -17,6 +17,8 @@
 // nested object at any depth does not survive.
 // ──────────────────────────────────────────────────────────────────────
 
+import { readPriceProof } from "./priceProof.ts";
+
 type Bag = Record<string, unknown>;
 const isBag = (v: unknown): v is Bag => v != null && typeof v === "object" && !Array.isArray(v);
 
@@ -95,6 +97,7 @@ export const PUBLIC_FIELD_CONSUMERS: Readonly<Record<string, string>> = {
   todays_price_custom: "Today's Price page",
   sticky_bottom_buttons: "sticky action rail",
   price_drop_watch: "Watch Price tile",
+  price_proof: "price card source and checked date (_shared/priceProof.ts)",
   ["market_value"]: "Market Intelligence: provider estimated value",
   ["market_position"]: "Market Intelligence: position label",
   ["market_checked_at"]: "Market Intelligence: our retrieval date",
@@ -301,5 +304,6 @@ export function projectPublicListing(row: unknown, opts?: { forFeed?: boolean })
   if ("dealer_similar" in out) out.dealer_similar = projectDealerSimilar(out.dealer_similar);
   if ("value_history" in out) out.value_history = projectValueHistory(out.value_history);
   if ("payment_estimate" in out) out.payment_estimate = projectPaymentEstimate(out.payment_estimate);
+  if ("price_proof" in out) out.price_proof = readPriceProof(out.price_proof);
   return scrubPrivateKeys(out);
 }
