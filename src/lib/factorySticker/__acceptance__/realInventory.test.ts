@@ -16,6 +16,7 @@ import { REPRODUCTION_BANNER, REPRODUCTION_DISCLOSURE, FACTORY_BUILD_UNVERIFIED 
 import { isRatingMetadata } from "../oem/sourceCorrections";
 import { REGENERATION_REASONS } from "../regenerationReason";
 import { validateTemplateOverride } from "../oem/selection";
+import { dropComboComponents } from "../../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 
 type Filed = Extract<Outcome, { kind: "filed" }>;
 
@@ -33,6 +34,10 @@ const sourceItems = (l: Listing): Set<string> => {
 const sourceOptionNames = (l: Listing): string[] => {
   const sheet = (l.mc_attributes.build_sheet ?? {}) as { options?: Array<{ name: string }> };
   return (sheet.options ?? []).map((o) => o.name);
+};
+const sourceOptionMsrps = (l: Listing): Array<number | null> => {
+  const sheet = (l.mc_attributes.build_sheet ?? {}) as { options?: Array<{ msrp?: number | null }> };
+  return (sheet.options ?? []).map((o) => (typeof o.msrp === "number" ? o.msrp : null));
 };
 
 const pageText = (o: Filed, page: number): string =>
@@ -74,7 +79,9 @@ const exactVariantRoute = (o: Outcome): boolean => {
 };
 
 const TRIM_TO_ITEMS = 56;
-const PUBLISHED_N = 35;
+// 37 since 2026-12-01: two 2027 QX60s whose decode lists a combined paint
+// option beside its parts now reconcile (dropComboComponents) and publish.
+const PUBLISHED_N = 37;
 const HELD_N = 0;
 
 /**
@@ -160,7 +167,7 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
       expect(untraceable(o)).toEqual([]);
       const options = new Set(sourceOptionNames(o.listing).map(norm));
       for (const opt of o.normalized.data.options) expect(options.has(norm(opt.name)), opt.name).toBe(true);
-      expect(o.normalized.data.options).toHaveLength(options.size === 0 ? 0 : sourceOptionNames(o.listing).length);
+      expect(o.normalized.data.options).toHaveLength(options.size === 0 ? 0 : dropComboComponents(sourceOptionNames(o.listing).map((name, i) => ({ name, msrp: sourceOptionMsrps(o.listing)[i] ?? null }))).length);
       expect(o.normalized.data.generic).toBe(false);
     });
 
@@ -226,7 +233,8 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
       const o = filedOf(vin);
       const v = fx.vehicles.find((x) => x.v === vin)!;
       const pricing = (v.bs!.pricing ?? {}) as { base_msrp?: number; destination_charge?: number; total_msrp?: number };
-      const optionSum = ((v.bs!.options ?? []) as Array<{ msrp?: number }>).reduce((a, x) => a + (x.msrp ?? 0), 0);
+      const optionSum = dropComboComponents(((v.bs!.options ?? []) as Array<{ name?: string; msrp?: number }>).map((x) => ({ name: String(x.name ?? ""), msrp: x.msrp ?? null })))
+        .reduce((a, x) => a + (x.msrp ?? 0), 0);
       expect(o.normalized.baseMsrp).toBe(pricing.base_msrp);
       expect(o.normalized.destinationCharge).toBe(pricing.destination_charge);
       expect(o.normalized.statedTotalMsrp).toBe(pricing.total_msrp);

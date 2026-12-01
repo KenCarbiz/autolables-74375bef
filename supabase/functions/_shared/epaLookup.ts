@@ -72,6 +72,10 @@ export async function lookupEpa(
     trans: transOf(String(l.mc.transmission ?? "")),
     cylinders: cylindersOf(String(l.mc.engine ?? "")),
     powertrain: listingPowertrain({ powertrainType: l.mc.powertrain_type, fuelType: l.mc.fuel_type, trim, model }),
+    decodedMpg: (() => {
+      const city = Number(l.mc.city_mpg), highway = Number(l.mc.highway_mpg);
+      return Number.isFinite(city) && city > 0 && Number.isFinite(highway) && highway > 0 ? { city, highway } : null;
+    })(),
   };
   try {
     const r = await matchEpa(facts, api);
