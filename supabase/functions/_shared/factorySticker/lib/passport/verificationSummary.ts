@@ -154,6 +154,9 @@ const FAMILY_META: Record<VerificationSourceFamily, {
     oem_warranty: { label: "OEM warranty", type: "Manufacturer coverage", provenance: "oem" },
     dealer: { label: "Dealer-provided records", type: "Dealership-entered", provenance: "dealer_provided" },
 };
+export function verificationFamilyLabel(family: VerificationSourceFamily): string {
+    return FAMILY_META[family]?.label ?? FAMILY_META.dealer.label;
+}
 export const PROVENANCE_LABEL: Record<EvidenceProvenance, string> = {
     oem: "OEM",
     government: "Government",

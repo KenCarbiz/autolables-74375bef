@@ -143,6 +143,8 @@ export interface PvVerification {
         name: string;
         status: string;
         statusLabel: string;
+        sourceLabel?: string | null;
+        checkedDisplay?: string | null;
     }[];
     footnote: string;
 }
@@ -418,6 +420,13 @@ export interface PvFooter {
         path: string;
     }[];
 }
+export interface PvPriceProof {
+    state: "verified" | "unverified" | "conflict" | "hidden";
+    sourceLabel: string | null;
+    checkedAt: string | null;
+    checkedDisplay: string | null;
+    governmentChargesNote: string | null;
+}
 export interface MarketPassPageView {
     contractVersion: typeof MARKETPASS_PAGE_CONTRACT_VERSION;
     audience: "public";
@@ -445,6 +454,7 @@ export interface MarketPassPageView {
     photos: PvPhotos | null;
     documents: PvDocuments | null;
     availability: PvAvailability | null;
+    priceProof?: PvPriceProof | null;
     stickyRail: PvStickyRail | null;
     footer: PvFooter | null;
 }

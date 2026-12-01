@@ -7,6 +7,7 @@ import { resolveCustomerPassportRouting, type PassportAgent } from "../_shared/p
 import { matchIihsAward, type IihsAward } from "../_shared/iihs-awards.ts";
 import { resolvePassportVersion } from "../_shared/passport-version.ts";
 import { projectPublicPaymentEstimator } from "../_shared/paymentEstimatorProjection.ts";
+import { applyPriceProof, resolvePriceMismatchPolicy, DEFAULT_PRICE_MISMATCH_POLICY, type PriceMismatchPolicy } from "../_shared/priceProof.ts";
 import { scrubTitleVerification, applyRecallProjection } from "../_shared/lotFeedRow.ts";
 import { projectPublicListing } from "../_shared/publicListingProjection.ts";
 import {
@@ -164,6 +165,7 @@ serve(async (req) => {
     // Dealer's price_label setting ({ preset, custom? }), captured here and
     // resolved to a display string after the dealer name is known below.
     let priceLabelSetting: Record<string, unknown> | null = null;
+    let priceMismatchPolicy: PriceMismatchPolicy = DEFAULT_PRICE_MISMATCH_POLICY;
 
     // ── Attach the dealer's passport sticky-button config (service role reads
     // dealer_profiles past RLS) so the anonymous passport can render it.
@@ -175,6 +177,7 @@ serve(async (req) => {
         if (s.sticky_bottom_buttons) row.sticky_bottom_buttons = s.sticky_bottom_buttons;
         // Price-drop watch opt-in is on unless the dealer turned it off.
         row.price_drop_watch = s.price_drop_watch_enabled !== false;
+        priceMismatchPolicy = resolvePriceMismatchPolicy(s, row.store_id);
         // Customer-facing price display mode (advertised_before_doc default vs
         // website_sale_price). Lets the passport show the dealer's chosen price.
         if (s.price_display_mode) row.price_display_mode = s.price_display_mode;
@@ -886,6 +889,10 @@ serve(async (req) => {
     // key, and free-form dealer content is scrubbed of dealer-only key names at
     // every depth. Comparables are no longer filtered by our own price: the
     // cohort is chosen upstream without reference to it.
+    // Price proof last, on the fully enriched row, so a withheld mismatched
+    // price also takes the price-history series attached above.
+    applyPriceProof(row, priceMismatchPolicy);
+
     let shipped: Record<string, unknown>;
     try {
       shipped = projectPublicListing(row);

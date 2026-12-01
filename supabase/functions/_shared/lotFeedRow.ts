@@ -24,6 +24,7 @@ import {
   type RecallRowInput,
 } from "./factorySticker/lib/vehicleTruth/recallView.ts";
 import { projectPublicListing } from "./publicListingProjection.ts";
+import { applyPriceProof, resolvePriceMismatchPolicy } from "./priceProof.ts";
 
 /** Never leaves the building. Everything else does. */
 export const LOT_FEED_DENY = new Set([
@@ -346,10 +347,15 @@ export function applyRecallProjection<T extends Record<string, unknown>>(row: T)
 }
 
 export function shapeLotRow(
-  row: any,
+  sourceRow: any,
   file?: LotFeedFile | null,
-  opts?: { supabaseUrl?: string; hasFactorySticker?: boolean },
+  opts?: { supabaseUrl?: string; hasFactorySticker?: boolean; dealerSettings?: unknown },
 ): Record<string, unknown> {
+  // Same price proof and mismatch policy as the shopper Passport, on a copy so
+  // the caller's row (detail_version hashes it) is untouched.
+  const row: any = sourceRow && typeof sourceRow === "object"
+    ? applyPriceProof({ ...sourceRow }, resolvePriceMismatchPolicy(opts?.dealerSettings, sourceRow.store_id))
+    : sourceRow;
   const mc = (row?.mc_attributes || {}) as Record<string, unknown>;
   const { year, make, model } = lotIdentity(row, file);
 

@@ -302,6 +302,11 @@ const FAMILY_META: Record<VerificationSourceFamily, { label: string; type: strin
   dealer: { label: "Dealer-provided records", type: "Dealership-entered", provenance: "dealer_provided" },
 };
 
+/** The public name of the source family a check consulted. */
+export function verificationFamilyLabel(family: VerificationSourceFamily): string {
+  return FAMILY_META[family]?.label ?? FAMILY_META.dealer.label;
+}
+
 export const PROVENANCE_LABEL: Record<EvidenceProvenance, string> = {
   oem: "OEM",
   government: "Government",
