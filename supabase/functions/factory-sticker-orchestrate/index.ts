@@ -48,6 +48,7 @@ import {
 } from "../_shared/factorySticker/lib/autoGeneration.ts";
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
+import { epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
 import {
   countByStickerStatus, parseTruthRefreshMode, selectTruthRefreshWorklist,
   TRUTH_REFRESH_MIN_AGE_MS,
@@ -97,7 +98,9 @@ const SWEEP_NEVER_RERUN_STATUSES = new Set([
 // Cross-tenant sweeps: the nightly cron has no tenant to name.
 const ALL_TENANT_SWEEP_ACTIONS = new Set(["orchestrate_sweep", "refresh_truth_sweep"]);
 const SWEEP_LOCK_KEY = "factory_sticker_sweep";
-const SWEEP_LOCK_TTL_SECONDS = 300;
+// Just over the 90s budget: a worker the runtime stops early never releases
+// the lock, and a 300s TTL then refused the next cron tick five minutes later.
+const SWEEP_LOCK_TTL_SECONDS = 120;
 const SWEEP_BUDGET_MS = 90_000;
 const SWEEP_MAX_ROWS = 2000;
 
@@ -500,6 +503,28 @@ async function orchestrateVehicle(
         vehicle_id: vehicleId, record_id: record.id, status: "PENDING_DATA", skipped: "no_build_sheet",
         blocker_code: b.code, blocker_detail: b.detail, source_fetch_attempted: sourceFetchAttempted,
       };
+    }
+
+    // ── EPA fuel economy. Every factory sticker carries the EPA figures, and
+    // the template choice needs the EPA fuel type, so a car without a verified
+    // record is looked up here (fueleconomy.gov: public, no key, no cost)
+    // using the decoded engine, drive and fuel facts. A miss leaves the
+    // stored row alone and names the refusal; it is retried after a day or
+    // as soon as a new decode lands.
+    if (epaLookupDue(listing, sourceFetchAttempted ? new Date().toISOString() : null)) {
+      const epa = await lookupEpa({ ymm: listing.ymm ?? null, trim: listing.trim ?? null, mc });
+      const checkedAt = new Date().toISOString();
+      if ("error" in epa) {
+        await admin.from("vehicle_listings").update({ epa_checked_at: checkedAt }).eq("id", vehicleId);
+        listing.epa_checked_at = checkedAt;
+        await audit(admin, tenantId, "factory_sticker.epa_unavailable", record.id, { vin, reason: epa.error });
+      } else {
+        await admin.from("vehicle_listings").update({ epa_economy: epa, epa_checked_at: epa.checkedAt }).eq("id", vehicleId);
+        listing.epa_economy = epa;
+        listing.epa_checked_at = epa.checkedAt;
+        await audit(admin, tenantId, "factory_sticker.epa_matched", record.id,
+          { vin, combined: epa.combined, fuel_type: epa.fuelType, matched: epa.matchedOption });
+      }
     }
 
     // ── Shared truth snapshot ────────────────────────────────────────
@@ -1529,6 +1554,17 @@ serve(async (req) => {
           }
           return onlyMissing ? SWEEP_RETRYABLE_STATUSES.has(rec.status) : true;
         });
+        // Least recently attempted first. A run can stop before it reaches
+        // the end of the list, and a car that lands back in review without a
+        // document stays on the list, so newest-listing-first order spent
+        // every run on the same blocked cars and never reached the rest.
+        const attemptedAt = (id: string) => {
+          const t = Date.parse(existing.get(id)?.updatedAt || "");
+          return Number.isFinite(t) ? t : 0;
+        };
+        rows = rows.map((r, i) => ({ r, i, t: attemptedAt(r.id) }))
+          .sort((a, b) => a.t - b.t || a.i - b.i)
+          .map((x) => x.r);
       }
 
       if (!rows.length) {
