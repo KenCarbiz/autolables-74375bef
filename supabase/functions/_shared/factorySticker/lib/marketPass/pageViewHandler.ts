@@ -86,7 +86,7 @@ export function resolvePageRequestTarget(params: URLSearchParams): PageRequestTa
     const vinRaw = (params.get("vin") ?? "").trim();
     if (!vinRaw)
         return { ok: false, error: "slug_required" };
-    if (params.get("view") !== "page")
+    if (params.get("view") !== "page" && params.get("view") !== "revision")
         return { ok: false, error: "vin_requires_view_page" };
     const vin = vinRaw.toUpperCase();
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))

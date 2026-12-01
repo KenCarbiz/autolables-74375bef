@@ -1,4 +1,5 @@
 import { decideMarketPassResponse } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
+import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
 import type { MarketPassRow } from "../_shared/factorySticker/lib/intelligence/marketPass/rowEvidence.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -507,8 +508,18 @@ serve(async (req) => {
       }
     } catch { /* history optional — Passport shows a pending state */ }
 
-    // Never trust feed-supplied inspection evidence. Only the scoped signed query below may attach it.
+    // Never trust feed-supplied inspection or recon evidence. Only the scoped
+    // signed/estimate reads below may attach it; it feeds the assessment only
+    // and is not in the public projection.
     delete row.signed_inspection;
+    delete row.recon_evidence;
+    if (row.vin && row.tenant_id) {
+      try {
+        const ev = await loadStoredVehicleEvidence(admin, String(row.tenant_id), String(row.vin));
+        row.signed_inspection = ev.signedInspection;
+        row.recon_evidence = ev.recon;
+      } catch { /* the assessment shows an unknown condition */ }
+    }
 
     // ── Customer-safe reconditioning & inspection summary (iPacket parity).
     // The service/prep/detail/install sign-offs are tenant-scoped; expose only
@@ -536,7 +547,6 @@ serve(async (req) => {
           admin.from("install_proofs").select("product_name, installer_company, photo_path, installed_at").eq("vehicle_vin", vinU).eq("tenant_id", row.tenant_id).eq("is_verified", true).order("installed_at", { ascending: false }).limit(20),
         ]);
         const inspRow = (insp.data || [])[0] as { form_type?: string; result?: string; signed_at?: string } | undefined;
-        row.signed_inspection = inspRow ? { result: inspRow.result, signed_at: inspRow.signed_at } : null;
         const prepRow = (prep.data || [])[0] as { install_photos?: unknown[]; accessories_installed?: unknown[]; signed_at?: string; inspection_passed?: boolean } | undefined;
         const detailRows = (detail.data || []) as { detail_types?: unknown[]; installs?: unknown[]; photos?: unknown[]; is_third_party?: boolean; provider_company?: string; signed_at?: string }[];
         const installRows = (installs.data || []) as { product_name?: string; installer_company?: string; photo_path?: string; installed_at?: string }[];
@@ -569,7 +579,7 @@ serve(async (req) => {
           : null;
 
         const recon = {
-          inspection: inspRow ? { type: inspectionType, passed: inspRow.result === "pass" ? true : inspRow.result === "fail" ? false : null, date: inspRow.signed_at || null } : null,
+          inspection: inspRow ? { type: inspectionType, passed: String(inspRow.result || "").toLowerCase() === "pass" ? true : String(inspRow.result || "").toLowerCase() === "fail" ? false : null, date: inspRow.signed_at || null } : null,
           detailed: detailRows.length > 0,
           detailDate: detailRows[0]?.signed_at || null,
           workItems: Array.from(new Set(items)).slice(0, 24),

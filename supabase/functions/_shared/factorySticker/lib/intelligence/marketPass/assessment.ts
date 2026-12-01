@@ -53,6 +53,7 @@ const ROW_KEYS = [
     "recall_check",
     "recall_payload",
     "signed_inspection",
+    "recon_evidence",
     "history_payload",
     "warranty_info",
     "in_service_date",
@@ -166,6 +167,20 @@ function evidenceFor(row: MarketPassRow, nowMs: number, facts: ReturnType<typeof
             ttlDays: 30,
             meaningVerified: true,
         });
+    if (condition.reasons.includes("recon_estimate_completed")) {
+        const at = stamp(row.recon_evidence?.completed_at);
+        out.push({
+            key: "recon",
+            label: "Reconditioning estimate completed",
+            source: "dealer_recon_estimate",
+            authority: "dealer_system",
+            retrievedAt: at,
+            observedAt: at,
+            freshness: f(at, null),
+            ttlDays: null,
+            meaningVerified: true,
+        });
+    }
     if (facts.identity.decodeSource !== "none")
         out.push({
             key: "factory_decode",

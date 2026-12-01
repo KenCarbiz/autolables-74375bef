@@ -33,7 +33,52 @@ export interface MarketPassRow extends ListingRowLike {
   title_verification?: unknown;
   view_count?: number | null;
   /** Server-attached, tenant/VIN-scoped signed record; never from the feed. */
-  signed_inspection?: { result?: string | null; signed_at?: string | null } | null;
+  signed_inspection?: SignedInspectionEvidence | null;
+  /** Server-attached, tenant/VIN-scoped latest reconditioning estimate; never from the feed. */
+  recon_evidence?: ReconEvidence | null;
+}
+
+/** Counts only: checklist labels, notes, names and signatures never reach the assessment. */
+export interface SignedInspectionEvidence {
+  result?: string | null;
+  signed_at?: string | null;
+  items?: { total: number; failed: number; na: number } | null;
+}
+
+export interface ReconEvidence {
+  status: string | null;
+  completed_at: string | null;
+  approved_items: number;
+  deferred_items: number;
+}
+
+/** Reduce a signed safety_inspections row to the counts the assessment may read. */
+export function summarizeSignedInspection(r: { result?: unknown; signed_at?: unknown; checklist?: unknown } | null | undefined): SignedInspectionEvidence | null {
+  if (!r) return null;
+  const list = Array.isArray(r.checklist) ? r.checklist : [];
+  const results = list.map((i) => (i && typeof i === "object" ? String((i as Bag).result ?? "").toLowerCase() : ""));
+  const items = results.length
+    ? { total: results.length, failed: results.filter((x) => x === "fail").length, na: results.filter((x) => x === "na").length }
+    : null;
+  return { result: typeof r.result === "string" ? r.result.toLowerCase() : null, signed_at: typeof r.signed_at === "string" ? r.signed_at : null, items };
+}
+
+/** Reduce the latest recon estimate and its lines to completion counts. */
+export function summarizeRecon(
+  est: { status?: unknown; updated_at?: unknown } | null | undefined,
+  lines: { approval_status?: unknown }[] | null | undefined,
+): ReconEvidence | null {
+  if (!est) return null;
+  const status = typeof est.status === "string" ? est.status : null;
+  if (!status || status === "voided") return null;
+  const ls = Array.isArray(lines) ? lines : [];
+  const of = (...k: string[]) => ls.filter((l) => k.includes(String(l?.approval_status ?? ""))).length;
+  return {
+    status,
+    completed_at: status === "completed" && typeof est.updated_at === "string" ? est.updated_at : null,
+    approved_items: of("approved", "auto_approved"),
+    deferred_items: of("deferred"),
+  };
 }
 
 type Bag = Record<string, unknown>;
@@ -125,18 +170,48 @@ export function unknownCondition(nowMs: number): ConditionSummary {
   };
 }
 
-/** A signed pass/fail summary proves an inspection exists, not unrecorded measurements. */
+/**
+ * A signed inspection proves an inspection exists and what its checklist
+ * recorded, not unrecorded measurements. Tire tread and brake readings are
+ * not captured by the signed checklist, so they stay empty. Recon counts come
+ * from the dealer's own estimate and mean "approved work on the estimate the
+ * dealer marked completed", not "every recon item".
+ */
 export function conditionFromRow(row: MarketPassRow, nowMs: number): ConditionSummary {
   const record = row.signed_inspection;
+  const recon = reconFromRow(row, nowMs);
   const at = stampOf(record?.signed_at);
-  if (!at || Date.parse(at) > nowMs || !["pass", "fail"].includes(record?.result ?? "")) return unknownCondition(nowMs);
+  const result = record?.result ?? "";
+  if (!at || Date.parse(at) > nowMs || !["pass", "fail", "conditional"].includes(result)) {
+    return recon ? { ...unknownCondition(nowMs), ...recon.fields, reasons: ["no_signed_inspection", ...recon.reasons] } : unknownCondition(nowMs);
+  }
   const freshness = resolveFreshness({ checkedAt: at, ttlDays: 30, nowMs });
+  const items = record?.items ?? null;
+  const reasons = [
+    result === "fail" ? "signed_inspection_failed" : result === "conditional" ? "signed_inspection_conditional" : "signed_inspection_passed",
+    items ? "inspection_checklist_counts" : "inspection_summary_only",
+  ];
+  if (items && items.failed > 0) reasons.push("inspection_items_failed");
   return {
     ...unknownCondition(nowMs),
     state: freshness.state === "current" ? "partial" : "unknown",
     source: "dealer_inspection", inspectionDate: at, freshness,
-    reasons: [record?.result === "fail" ? "signed_inspection_failed" : "signed_inspection_passed", "inspection_summary_only"],
+    ...(recon?.fields ?? {}),
+    reasons: [...reasons, ...(recon?.reasons ?? [])],
+    inspectionItems: items,
   };
+}
+
+// openItems stays null: zero deferred estimate lines is not evidence of no open
+// condition concerns, and the score would read 0 as exactly that.
+function reconFromRow(row: MarketPassRow, nowMs: number): { fields: Pick<ConditionSummary, "completedRecon" | "reconDeferred">; reasons: string[] } | null {
+  const r = row.recon_evidence;
+  if (!r || !r.status) return null;
+  const done = stampOf(r.completed_at);
+  if (r.status === "completed" && done && Date.parse(done) <= nowMs) {
+    return { fields: { completedRecon: r.approved_items, reconDeferred: r.deferred_items }, reasons: ["recon_estimate_completed"] };
+  }
+  return { fields: { completedRecon: null, reconDeferred: null }, reasons: ["recon_estimate_not_completed"] };
 }
 
 export function unknownProvenance(nowMs: number): ProvenanceSummary {

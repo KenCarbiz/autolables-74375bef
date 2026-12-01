@@ -42,7 +42,7 @@ const ROW_KEYS = [
   "vin", "ymm", "trim", "mileage", "condition", "price", "advertised_price_before_doc", "doc_fee", "website_sale_price",
   "website_price_term", "price_last_verified_at", "mc_attributes", "market_meta", "market_payload", "comparables",
   "recall_status", "recall_checked_at", "open_recall_count", "closed_recall_count", "recall_check", "recall_payload",
-  "signed_inspection", "history_payload", "warranty_info", "in_service_date", "title_verification", "updated_at", "archived_at",
+  "signed_inspection", "recon_evidence", "history_payload", "warranty_info", "in_service_date", "title_verification", "updated_at", "archived_at",
 ] as const;
 
 export function assessmentInputsHash(row: MarketPassRow, settings: unknown): string {
@@ -104,6 +104,13 @@ function evidenceFor(row: MarketPassRow, nowMs: number, facts: ReturnType<typeof
     retrievedAt: condition.inspectionDate, observedAt: condition.inspectionDate,
     freshness: condition.freshness.state, ttlDays: 30, meaningVerified: true,
   });
+  if (condition.reasons.includes("recon_estimate_completed")) {
+    const at = stamp(row.recon_evidence?.completed_at);
+    out.push({
+      key: "recon", label: "Reconditioning estimate completed", source: "dealer_recon_estimate", authority: "dealer_system",
+      retrievedAt: at, observedAt: at, freshness: f(at, null), ttlDays: null, meaningVerified: true,
+    });
+  }
   if (facts.identity.decodeSource !== "none") out.push({
     key: "factory_decode", label: "Factory build decode", source: facts.identity.decodeSource, authority: "manufacturer",
     retrievedAt: stamp(sheet.decoded_at), observedAt: null, freshness: facts.identity.freshness.state, ttlDays: facts.identity.freshness.ttlDays, meaningVerified: true,

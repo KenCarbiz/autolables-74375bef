@@ -113,7 +113,7 @@ describe("the public view is an allowlist, with the denylist as a backstop", () 
   it("applies recall and title shaping to the projected row, after projection", () => {
     const proj = view.indexOf("projectPublicListing(row)");
     const recall = view.indexOf("applyRecallProjection(shipped)");
-    const ret = view.indexOf("return json(200, { listing: shipped });");
+    const ret = view.indexOf("return json(200, { listing: shipped, marketpass:");
     expect(proj).toBeGreaterThan(-1);
     expect(recall).toBeGreaterThan(proj);
     expect(ret).toBeGreaterThan(recall);

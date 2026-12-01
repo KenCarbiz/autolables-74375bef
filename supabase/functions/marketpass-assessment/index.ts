@@ -1,4 +1,6 @@
 import { applyPriceProof, resolvePriceMismatchPolicy } from "../_shared/priceProof.ts";
+import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
+import { marketPassRevision } from "../_shared/factorySticker/lib/marketPass/revision.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { decideMarketPassResponse, type MarketPassCaller } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
@@ -11,6 +13,10 @@ import { decidePageViewResponse, pickWindowSticker, resolvePageRequestTarget, ty
 //   GET /functions/v1/marketpass-assessment?slug=<slug>[&tenant_id=<uuid>][&audience=dealer]
 //   GET /functions/v1/marketpass-assessment?slug=<slug>&view=page&tenant_id=<uuid>   (x-lookup-secret required)
 //   GET /functions/v1/marketpass-assessment?vin=<VIN>&view=page&tenant_id=<uuid>     (same; the tenant's live listing for that VIN)
+//   GET /functions/v1/marketpass-assessment?vin=<VIN>&view=revision&tenant_id=<uuid> (same auth; { ok, revision } or 404)
+//
+// view=revision is the cache check AutoFilm runs before serving a stored page:
+// the same digest view=page returns as `revision`, from stored rows only.
 //
 // view=page returns { ok, page, marketpass }: everything the customer Passport
 // renders, built server-side by the same functions the page calls
@@ -65,7 +71,8 @@ serve(async (req) => {
   const target = resolvePageRequestTarget(url.searchParams);
   if (!target.ok) return json(400, { error: target.error });
   const audience = url.searchParams.get("audience") === "dealer" ? "dealer" : "public";
-  const viewPage = url.searchParams.get("view") === "page";
+  const viewRevision = url.searchParams.get("view") === "revision";
+  const viewPage = url.searchParams.get("view") === "page" || viewRevision;
   if (viewPage && audience === "dealer") return json(400, { error: "view_page_is_public" });
   // view=page reads the row unthrottled (below), so only AutoFilm's server may
   // ask for it: the same shared secret autofilm-feed takes, and a tenant binding.
@@ -92,7 +99,7 @@ serve(async (req) => {
 
     // The public row comes from public-listing-view; it starts now, while this
     // function reads the listing, so the two run side by side.
-    const publicView = viewPage
+    const publicView = viewPage && !viewRevision
       ? fetch(`${supabaseUrl}/functions/v1/public-listing-view`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
@@ -129,14 +136,31 @@ serve(async (req) => {
     if (viewPage) {
       if (!row || !row.vin || (expectedTenantId && row.tenant_id !== expectedTenantId)) return json(404, { error: "not_found" });
 
+      // The page's cache key, from the same stored reads on both views.
+      const revisionOf = async (docRows: unknown[]): Promise<string> => {
+        const ev = await loadStoredVehicleEvidence(admin, String(row.tenant_id), String(row.vin));
+        const storeKey = String((row as unknown as { store_id?: string }).store_id || row.tenant_id);
+        const { data: estCfg } = await admin.from("passport_payment_estimator_settings").select("enabled, version, config")
+          .eq("tenant_id", row.tenant_id).eq("store_id", storeKey).maybeSingle();
+        return marketPassRevision({
+          row: row as unknown as Record<string, unknown>, settings, inspection: ev.markers.inspection, recon: ev.markers.recon,
+          documents: docRows, extra: { ...ev.markers, estimator: estCfg ?? null }, nowMs: Date.now(),
+        });
+      };
+      const listDocs = async () => {
+        const slugKey = String(row.slug ?? slug);
+        let res = await admin.rpc("get_published_documents_public", { p_slug: slugKey });
+        if (res.error) res = await admin.rpc("get_published_documents_public", { _slug: slugKey });
+        return (Array.isArray(res.data) ? res.data : []) as PublishedDocumentRow[];
+      };
+      if (viewRevision) return json(200, { ok: true, revision: await revisionOf(await listDocs()) });
+
       const listingSlug = String(row.slug ?? slug);
       let docs: PublishedDocumentRow[] = [];
       let hasPdf = false;
       let hasThumbnail = false;
       const docsRead = (async () => {
-        let res = await admin.rpc("get_published_documents_public", { p_slug: listingSlug });
-        if (res.error) res = await admin.rpc("get_published_documents_public", { _slug: listingSlug });
-        docs = (Array.isArray(res.data) ? res.data : []) as PublishedDocumentRow[];
+        docs = await listDocs();
         if (docs.some((r) => r.document_type === "factory_sticker")) {
           const asset = async (assetType: string): Promise<boolean> => {
             const { data: a } = await admin.rpc("get_published_document_asset", { _slug: listingSlug, _document_type: "factory_sticker", _asset_type: assetType });
@@ -155,16 +179,18 @@ serve(async (req) => {
       const windowSticker = pickWindowSticker(docs, { functionsBase: `${supabaseUrl}/functions/v1`, slug: listingSlug, hasPdf, hasThumbnail });
 
       const page = decidePageViewResponse({ row, publicRow, settings, caller, nowMs: Date.now(), expectedTenantId, windowSticker, publicAssessment: (viewRes.body as { marketpass?: unknown }).marketpass ?? null });
-      return json(page.status, page.body);
+      if (page.status !== 200) return json(page.status, page.body);
+      const revision = await revisionOf(docs).catch(() => null);
+      return json(200, { ...(page.body as Record<string, unknown>), revision });
     }
 
     if (row) {
       row.signed_inspection = null;
+      row.recon_evidence = null;
       if (row.vin && row.tenant_id) {
-        const { data: inspections } = await admin.from("safety_inspections").select("result,signed_at")
-          .eq("vin", row.vin.toUpperCase()).eq("tenant_id", row.tenant_id).eq("status", "signed")
-          .order("signed_at", { ascending: false }).limit(1);
-        row.signed_inspection = inspections?.[0] ?? null;
+        const ev = await loadStoredVehicleEvidence(admin, String(row.tenant_id), String(row.vin));
+        row.signed_inspection = ev.signedInspection;
+        row.recon_evidence = ev.recon;
       }
     }
     if (row) applyPriceProof(row as unknown as Record<string, unknown>, resolvePriceMismatchPolicy(settings, (row as unknown as { store_id?: unknown }).store_id));
