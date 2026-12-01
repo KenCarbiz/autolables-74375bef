@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { epaLookupDue, lookupEpa, EPA_RETRY_MS } from "./epaLookup.ts";
-import { EPA_MATCHER_VERSION, type EpaClient } from "./epaMatch.ts";
+import { epaLookupDue, lookupEpa, EPA_RETRY_MS } from "../../../supabase/functions/_shared/epaLookup.ts";
+import { EPA_MATCHER_VERSION, type EpaClient } from "../../../supabase/functions/_shared/epaMatch.ts";
 
 const NOW = Date.parse("2026-12-01T22:00:00Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchEpa, storedEpaConflict, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, type EpaClient, type EpaVehicle, type ListingFacts } from "./epaMatch.ts";
+import { matchEpa, storedEpaConflict, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, type EpaClient, type EpaVehicle, type ListingFacts } from "../../../supabase/functions/_shared/epaMatch.ts";
 
 type Menu = Record<string, { option: string; id: string; v: Partial<EpaVehicle> }[]>;
 
@@ -217,5 +217,41 @@ describe("stored records that contradict the car are caught", () => {
     expect(storedEpaConflict({ matchedOption: "2021 Jeep Grand Cherokee 2WD — Auto 8-spd, 6 cyl, 3.6 L", fuelType: "Regular" }, { powertrain: null, drive: null, liters: null })).toBeNull();
     expect(storedEpaConflict({ matchedOption: "2024 Toyota Venza AWD — Auto (AV-S6), 4 cyl, 2.5 L", fuelType: "Regular" }, { powertrain: "mild_hybrid", drive: "4", liters: "2.5" })).toBeNull();
     expect(storedEpaConflict({ matchedOption: "2024 Toyota Venza AWD — Auto (AV-S6), 4 cyl, 2.5 L", fuelType: "Regular" }, { powertrain: "hybrid", drive: "4", liters: "2.5" })).toBeNull();
+  });
+});
+
+describe("the VIN's own decoded MPG settles a tie", () => {
+  const SORENTO: Record<string, Record<string, { option: string; id: string; v: Partial<EpaVehicle> }[]>> = {
+    "2024 Kia": {
+      "Sorento AWD": [
+        { option: "Auto 8-spd, 4 cyl, 2.5 L", id: "s1", v: gas(23, 28, 25) },
+        { option: "Auto (AM-S8), 4 cyl, 2.5 L, Turbo", id: "s2", v: gas(21, 28, 24) },
+      ],
+    },
+  };
+  const sorento = (decodedMpg?: { city: number; highway: number } | null) =>
+    facts({ year: "2024", make: "Kia", model: "Sorento", trim: "S", liters: "2.5", drive: "4", powertrain: "gas", decodedMpg });
+
+  it("still refuses without the decode's MPG", async () => {
+    expect(await matchEpa(sorento(null), client(SORENTO))).toEqual({ refused: "ambiguous_option" });
+  });
+
+  it("picks the record whose city and highway equal the decode's", async () => {
+    const r = await matchEpa(sorento({ city: 23, highway: 28 }), client(SORENTO));
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.option).toBe("Auto 8-spd, 4 cyl, 2.5 L");
+    expect(r.basis.decode_mpg).toBe(true);
+    const turbo = await matchEpa(sorento({ city: 21, highway: 28 }), client(SORENTO, true));
+    if ("refused" in turbo) throw new Error(turbo.refused);
+    expect(turbo.option).toContain("Turbo");
+  });
+
+  it("refuses when the decode's MPG matches none of the records", async () => {
+    expect(await matchEpa(sorento({ city: 30, highway: 35 }), client(SORENTO))).toEqual({ refused: "ambiguous_option" });
+  });
+
+  it("never lets the decode's MPG override a powertrain contradiction", async () => {
+    const r = await matchEpa(facts({ year: "2022", make: "Ford", model: "F-150", drive: "4", powertrain: "gas", decodedMpg: { city: 76, highway: 61 } }), client());
+    expect(r).toEqual({ refused: "ambiguous_option" });
   });
 });

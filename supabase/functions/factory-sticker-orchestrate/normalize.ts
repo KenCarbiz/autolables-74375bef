@@ -53,6 +53,34 @@ const catMap = (obj: unknown): Record<string, string[]> => {
   return out;
 };
 
+const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Some decodes list a combined option ("Two-Tone + Super Premium Paint",
+ * $1,900) beside the options it combines ("Two-Tone Paint" $1,000, "Super
+ * Premium Paint" $900), which counts the paint twice and breaks the MSRP
+ * reconciliation. A component is dropped only when every part of the combined
+ * name is found in a separate option and those prices add up exactly to the
+ * combined price; anything less certain is left for review.
+ */
+export function dropComboComponents<T extends { name: string; msrp: number | null }>(options: T[]): T[] {
+  const drop = new Set<number>();
+  options.forEach((combo, ci) => {
+    if (combo.msrp == null || !combo.name.includes("+") || drop.has(ci)) return;
+    const parts = combo.name.split("+").map(nameKey).filter(Boolean);
+    if (parts.length < 2) return;
+    const used: number[] = [];
+    for (const part of parts) {
+      const idx = options.findIndex((o, i) => i !== ci && !used.includes(i) && !drop.has(i) && o.msrp != null && !o.name.includes("+")
+        && nameKey(o.name).includes(part));
+      if (idx < 0) return;
+      used.push(idx);
+    }
+    if (used.reduce((a, i) => a + (options[i].msrp as number), 0) === combo.msrp) used.forEach((i) => drop.add(i));
+  });
+  return drop.size ? options.filter((_, i) => !drop.has(i)) : options;
+}
+
 export function normalizeForSticker(
   listing: AnyRow,
   dealerSettings: Record<string, unknown>,
@@ -96,11 +124,11 @@ export function normalizeForSticker(
     contents: (Array.isArray(p?.contents) ? p.contents : []).map((c: unknown) => String(c ?? "")).filter(Boolean),
   })).filter((p: { name: string }) => p.name);
 
-  const options = (Array.isArray(sheet?.options) ? sheet!.options : []).filter(installed).map((o: AnyRow) => ({
+  const options = dropComboComponents((Array.isArray(sheet?.options) ? sheet!.options : []).filter(installed).map((o: AnyRow) => ({
     name: String(o?.name ?? ""),
     code: str(o?.code),
     msrp: num(o?.msrp),
-  })).filter((o: { name: string }) => o.name);
+  })).filter((o: { name: string }) => o.name));
 
   if (!sheet) missing.push("build_sheet");
   if (unverifiedOptions.length) missing.push("option_install_unverified");
