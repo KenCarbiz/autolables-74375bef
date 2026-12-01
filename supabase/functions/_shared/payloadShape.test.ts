@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { describeShape, detectDrift, shapeHash } from "./payloadShape.ts";
+import { describeShape, detectDrift, detectExtractionLoss, shapeHash } from "./payloadShape.ts";
 
 describe("describeShape", () => {
   it("records sorted top-level keys and the type of every dependency", () => {
@@ -44,10 +44,17 @@ describe("detectDrift", () => {
   });
 
   it("flags a dependency that changed JSON type", () => {
-    const findings = detectDrift(rich({ options_packages: "Cargo Package, Splash Guards" }), { parsedSheet: true });
+    const findings = detectDrift(rich({ installed_options_details: "Cargo Package, Splash Guards" }), { parsedSheet: true });
     const hit = findings.find((f) => f.kind === "dependency_retyped");
     expect(hit).toBeDefined();
-    expect(hit!.detail).toMatch(/options_packages arrived as string/);
+    expect(hit!.detail).toMatch(/installed_options_details arrived as string/);
+  });
+
+  it("accepts options_packages as the comma-separated code string the provider sends", () => {
+    // Every saved response that carries options_packages sends a string; the
+    // monitor used to report the documented shape as drift.
+    const findings = detectDrift(rich({ options_packages: "N10,H92,E10" }), { parsedSheet: true });
+    expect(findings.filter((f) => f.kind === "dependency_retyped")).toEqual([]);
   });
 
   it("accepts both documented shapes for features without complaining", () => {
@@ -78,5 +85,42 @@ describe("shapeHash", () => {
     const c = await shapeHash(describeShape({ vin: "X", features: {} }));
     expect(a).toBe(b);
     expect(a).not.toBe(c);
+  });
+});
+
+describe("detectExtractionLoss", () => {
+  const payload = {
+    options_packages: "P02,N10,ZZ9",
+    installed_options_details: [
+      { code: "P02", name: "Sensory Package", type: "P", msrp: "2650" },
+      { code: "N10", name: "Kick Plates", type: "O", msrp: "580" },
+    ],
+    warranty: { total: { duration: 48, distance: 60000 } },
+    msrp: "94590",
+  };
+
+  it("is silent when everything supplied reached the sheet", () => {
+    const sheet = {
+      packages: [{ code: "P02", name: "Sensory Package" }], options: [{ code: "N10", name: "Kick Plates" }],
+      warranty: { terms: [] }, pricing: { base_msrp: 94590 },
+    };
+    expect(detectExtractionLoss(payload, sheet).map((f) => f.reason)).toEqual(["installed_code_without_detail"]);
+  });
+
+  it("reports a supplied code that disappeared, a misrouted package and lost warranty and MSRP, with paths and counts", () => {
+    // The old parser's output for this payload: P02 filed as an option, N10 lost.
+    const sheet = { packages: [], options: [{ code: "P02", name: "Sensory Package" }] };
+    const findings = detectExtractionLoss(payload, sheet);
+    const by = Object.fromEntries(findings.map((f) => [f.reason, f]));
+    expect(by.installed_code_lost).toMatchObject({ kind: "partial_extraction_loss", path: "installed_options_details", count: 1 });
+    expect(by.installed_code_lost.detail).toContain("N10");
+    expect(by.package_not_routed).toMatchObject({ count: 1 });
+    expect(by.warranty_lost).toMatchObject({ path: "warranty" });
+    expect(by.base_msrp_lost).toMatchObject({ path: "msrp" });
+    expect(JSON.stringify(findings)).not.toMatch(/api_key|94590/);
+  });
+
+  it("reports nothing when there is no sheet; parse failure is detectDrift's finding", () => {
+    expect(detectExtractionLoss(payload, null)).toEqual([]);
   });
 });
