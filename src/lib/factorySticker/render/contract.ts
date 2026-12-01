@@ -799,6 +799,69 @@ function resolveVariantRoute(
   return { variantKey, masterRouted: !exact, build };
 }
 
+/**
+ * The owner-approved template automatic generation would render on, or null
+ * when only the generic layout is left. The generic layout and another
+ * make's design never count as a factory sticker for automatic generation.
+ */
+export interface ApprovedTemplateRoute {
+  key: string;
+  kind: "exact_variant" | "make_master" | "catalog_exact" | "catalog_brand";
+  /** A master or catalog route: success also needs the rendered page to carry the figmaMaster mark. */
+  masterRouted: boolean;
+}
+
+export function approvedTemplateRoute(data: FactoryStickerRenderData, theme: FactoryStickerTheme): ApprovedTemplateRoute | null {
+  const route = resolveVariantRoute(data, { ...theme, templateOverrideKey: null }, adaptRenderData(data));
+  if (!route) return null;
+  if (!route.masterRouted) return { key: route.variantKey, kind: "exact_variant", masterRouted: false };
+  if (CATALOG_LAYOUTS[route.variantKey] && getCatalogTemplate(route.variantKey)) {
+    return { key: route.variantKey, kind: route.fallbackToGeneric ? "catalog_brand" : "catalog_exact", masterRouted: true };
+  }
+  return { key: route.variantKey, kind: "make_master", masterRouted: true };
+}
+
+export interface TemplateBlocker {
+  code: "template_unavailable";
+  /** Each missing approval or template, named. */
+  missing: string[];
+  detail: string;
+}
+
+/** Why no approved template serves this vehicle, naming the approval or template that is missing. */
+export function templateBlocker(data: FactoryStickerRenderData): TemplateBlocker {
+  const make = data.identity.make.trim().toUpperCase() || "UNKNOWN MAKE";
+  const year = Number(data.identity.year);
+  const fuel = catalogFuelClass(data) ?? fuelClassOf(data.epa?.fuelType);
+  const missing: string[] = [];
+  if (data.generic) missing.push("the build data is a generic trim match, not this VIN's own build");
+  if (!fuel) missing.push("no fuel type on the record (EPA or NeoVIN), so no powertrain-matched template can be chosen");
+  const exact = resolveReferenceVariant({
+    make: data.identity.make, modelYear: Number.isFinite(year) ? year : null, model: data.identity.model,
+    trim: data.identity.trim, drivetrain: data.mechanical?.drivetrain ?? null, fuelType: data.epa?.fuelType ?? null,
+  });
+  if (exact.status === "matched" && exact.variant && MASTER_APPROVAL[exact.variant.key] === "pending_owner_approval") {
+    missing.push(`${exact.variant.key} matches this vehicle but is pending owner approval`);
+  }
+  const master = MAKE_WIDE_MASTERS[make];
+  if (master) {
+    if (MASTER_APPROVAL[master.variantKey] !== "approved") missing.push(`${master.variantKey} (${make} master) is pending owner approval`);
+    else if (!master.makeWide) missing.push(`${master.variantKey} serves only its own configuration, not every ${make}`);
+    else if (fuel && !master.fuel.includes(fuel)) missing.push(`${master.variantKey} is approved for ${master.fuel.join("/")} only; no approved ${make} ${fuel} template exists`);
+  }
+  const catalog = catalogResolutionFor(data);
+  if (catalog.status === "pending_match" && catalog.template) {
+    missing.push(`${catalog.template.id} matches this vehicle but is ${catalog.template.approval}`);
+  } else if (catalog.status === "configuration_unsupported") {
+    missing.push(...catalog.reasons.slice(0, 3).map((r) => `catalog: ${r}`));
+  } else if ((catalog.status === "approved_match" || catalog.status === "brand_match") && catalog.template && !CATALOG_LAYOUTS[catalog.template.id]) {
+    missing.push(`the layout for ${catalog.template.id} is not built`);
+  }
+  if (!master && catalog.status === "no_catalog_for_make") missing.push(`no approved ${make} template exists in the catalog`);
+  if (!missing.length) missing.push(`no approved ${make}${fuel ? ` ${fuel}` : ""} template serves this configuration`);
+  return { code: "template_unavailable", missing, detail: missing.join("; ") };
+}
+
 /** The layout production routing picks for this record: a variant or catalog key, or null for the generic layout. */
 export function productionLayoutKey(data: FactoryStickerRenderData, theme: FactoryStickerTheme): string | null {
   return resolveVariantRoute(data, theme, adaptRenderData(data))?.variantKey ?? null;

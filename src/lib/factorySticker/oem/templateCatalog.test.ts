@@ -32,10 +32,25 @@ const OWNER_APPROVED_2026_11_08: readonly string[] = [
   "volvo_2025_xc60_b5_awd_plus",
 ];
 
-describe("owner decision of 2026-11-08", () => {
-  it("approves exactly the 17 templates that were ready for review; the rest stay held", () => {
+// Ken approved the remaining ten built templates on 2026-12-01, to be used across each OEM brand.
+const OWNER_APPROVED_2026_12_01: readonly string[] = [
+  "buick_2026_envista_avenir",
+  "cadillac_2026_escalade_iql_premium_sport",
+  "chevrolet_2026_silverado_2500_high_country",
+  "ford_2026_f250",
+  "gmc_2026_sierra_3500_denali_ultimate",
+  "honda_2026_odyssey_touring",
+  "maserati_2026_granturismo_trofeo",
+  "ram_2026_2500_gas",
+  "ram_2026_2500_limited",
+  "rolls-royce_2026_spectre",
+];
+const OWNER_APPROVED = [...OWNER_APPROVED_2026_11_08, ...OWNER_APPROVED_2026_12_01].sort();
+
+describe("owner decisions of 2026-11-08 and 2026-12-01", () => {
+  it("approves every built template; only the unbuilt variant requests stay held", () => {
     for (const t of TEMPLATE_CATALOG) {
-      if (OWNER_APPROVED_2026_11_08.includes(t.id)) {
+      if (OWNER_APPROVED.includes(t.id)) {
         expect([t.approval, t.layoutStatus], t.id).toEqual(["approved", "approved"]);
         expect(isRoutable(t), t.id).toBe(true);
         expect(t.blockers, t.id).not.toContain("owner_exact_match_not_approved");
@@ -44,7 +59,7 @@ describe("owner decision of 2026-11-08", () => {
         expect(t.blockers, t.id).toContain("owner_exact_match_not_approved");
       }
     }
-    expect(TEMPLATE_CATALOG.filter(isRoutable).map((t) => t.id).sort()).toEqual([...OWNER_APPROVED_2026_11_08]);
+    expect(TEMPLATE_CATALOG.filter(isRoutable).map((t) => t.id).sort()).toEqual(OWNER_APPROVED);
     for (const b of BLOCKED_VARIANT_REQUESTS) expect([b.id, b.approval, b.layoutStatus]).toEqual([b.id, "pending_owner_approval", "not_started"]);
   });
 
@@ -64,7 +79,7 @@ describe("template catalog", () => {
       const superseded = t.id === "infiniti_2026_qx60_sport" || t.id === "nissan_2026_pathfinder_platinum";
       expect(t.approval).toBe(superseded ? "superseded_by_approved_master" : "pending_owner_approval");
       expect(isRoutable(t)).toBe(false);
-      if (!OWNER_APPROVED_2026_11_08.includes(t.id)) expect(t.blockers).toContain("owner_exact_match_not_approved");
+      if (!OWNER_APPROVED.includes(t.id)) expect(t.blockers).toContain("owner_exact_match_not_approved");
       expect(t.design.fileKey).toMatch(/^[A-Za-z0-9]{22}$/);
     }
   });
@@ -242,7 +257,7 @@ describe("template catalog", () => {
       expect(t.approval, id).toBe("pending_owner_approval");
       expect(t.page, id).toEqual({ widthPt: 1224, heightPt: 792, orientation: "landscape" });
       expect(t.blockers, id).not.toContain("layout_not_built");
-      if (!OWNER_APPROVED_2026_11_08.includes(id)) expect(t.blockers, id).toContain("owner_exact_match_not_approved");
+      if (!OWNER_APPROVED.includes(id)) expect(t.blockers, id).toContain("owner_exact_match_not_approved");
       expect(t.blockers, id).not.toContain("missing_source_artwork");
     }
   });
@@ -291,8 +306,8 @@ describe("brand-wide routing (owner decision 2026-11-21)", () => {
     expect(brandWideTemplate(kia({ modelYear: BRAND_WIDE_MIN_MODEL_YEAR - 1 }))).toBeNull();
     expect(brandWideTemplate(kia({ model: "Sorento Hybrid" }))).toBeNull();
     expect(brandWideTemplate(kia({ make: "Lexus", model: "NX 350h" }))).toBeNull();
-    expect(brandWideTemplate(kia({ make: "Honda", model: "Pilot" }))).toBeNull();
-    expect(resolveCatalogTemplate(kia({ make: "Honda", model: "Pilot" })).status).toBe("configuration_unsupported");
+    expect(brandWideTemplate(kia({ make: "Mazda", model: "CX-5" }))).toBeNull();
+    expect(brandWideTemplate(kia({ make: "Honda", model: "Pilot" }))?.id).toBe("honda_2026_odyssey_touring");
   });
 
   it("only ever returns routable templates of the vehicle's own make and fuel class", () => {

@@ -56,7 +56,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
   }
   if (provider === "marketcheck" && a.tenantId && a.vin) {
     const store = await admitStoreEnrichment(admin, a, product);
-    if (!store.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "store_policy" };
+    if (!store.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "store_policy", policyReason: store.reason ?? null };
   }
   try {
     const { data, error } = await admin.rpc("provider_call_admit", {

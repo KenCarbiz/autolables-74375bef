@@ -13,6 +13,8 @@ import { adminClient, SERVICE_KEY } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { flat, structuredSheet } from "../_shared/neovinSheet.ts";
 import { describeShape, detectDrift, shapeHash } from "../_shared/payloadShape.ts";
+import { isUsableBuildSheet } from "../_shared/factorySticker/lib/autoGeneration.ts";
+import { loadInventoryScope } from "../_shared/stickerScope.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const MC_BASE = "https://api.marketcheck.com/v2";
@@ -130,6 +132,107 @@ Deno.serve(async (req) => {
   }
 
 
+  // ── The exact listing this decode belongs to ───────────────────────
+  // Named by vehicle_id when the caller has one. Otherwise the tenant's
+  // in-stock row for the VIN, never an arbitrary one: a build sheet saved on
+  // an archived or duplicate row is invisible to the sticker that needs it.
+  // deno-lint-ignore no-explicit-any
+  let target: { id: string; mc_attributes: any; row?: any } | null = null;
+  if (vehicleId || tenantId) {
+    try {
+      let sel = admin.from("vehicle_listings").select("id, vin, mc_attributes, archived_at, updated_at, status, owning_store_id");
+      if (vehicleId) {
+        sel = sel.eq("id", vehicleId);
+        if (tenantId) sel = sel.eq("tenant_id", tenantId);
+      } else {
+        sel = sel.eq("vin", vin).eq("tenant_id", tenantId);
+      }
+      const { data: rows } = await sel.order("archived_at", { ascending: false, nullsFirst: true })
+        .order("updated_at", { ascending: false }).limit(1);
+      if (rows && rows[0]) target = { id: rows[0].id, mc_attributes: rows[0].mc_attributes, row: rows[0] };
+    } catch { /* no target: the decode still answers, nothing is saved */ }
+  }
+
+  // Verifies the sheet is actually on the listing after the write, so a
+  // caller never starts a sticker on data that never landed.
+  const verifySaved = async (): Promise<boolean> => {
+    if (!target) return false;
+    const { data, error } = await admin.from("vehicle_listings").select("mc_attributes").eq("id", target.id).maybeSingle();
+    return !error && isUsableBuildSheet((data?.mc_attributes as Record<string, unknown> | null)?.build_sheet);
+  };
+
+  // Records why this VIN has no sheet yet, so the automatic paths can wait
+  // out a refusal instead of asking again on every pass.
+  const stampOutcome = async (code: string) => {
+    if (!target) return;
+    try {
+      const { data } = await admin.from("vehicle_listings").select("mc_attributes").eq("id", target.id).maybeSingle();
+      const fresh = ((data?.mc_attributes ?? target.mc_attributes) || {}) as Record<string, unknown>;
+      await admin.from("vehicle_listings").update({
+        mc_attributes: { ...fresh, specs_last_outcome: { code, at: new Date().toISOString() } },
+      }).eq("id", target.id);
+    } catch { /* the cooldown is a courtesy; the policy gates still hold */ }
+  };
+
+  // ── Reuse before buying ─────────────────────────────────────────────
+  // reuse_saved: an automatic caller wants a usable sheet, not a new
+  // purchase. The listing's own sheet answers first, then the saved raw
+  // NeoVIN response for the same tenant and VIN.
+  if (body.reuse_saved === true && target) {
+    const savedSheet = (target.mc_attributes || {})?.build_sheet;
+    if (isUsableBuildSheet(savedSheet)) {
+      return json(200, {
+        ok: true, vin, reused: "listing",
+        factory_data: { usable: true, saved: true, source: "listing", listing_id: target.id },
+      });
+    }
+    if (tenantId) {
+      try {
+        const { data: snaps } = await admin.from("neovin_snapshots")
+          .select("payload, endpoint").eq("tenant_id", tenantId).eq("vin", vin)
+          .order("fetched_at", { ascending: false }).limit(3);
+        for (const snap of (snaps || []) as Array<{ payload?: Record<string, unknown>; endpoint?: string }>) {
+          if (!snap.payload || !String(snap.endpoint || "").includes("/neovin/")) continue;
+          // deno-lint-ignore no-explicit-any
+          const p = snap.payload as any;
+          const rebuilt = structuredSheet(p.build || p) ?? structuredSheet(p);
+          if (!isUsableBuildSheet(rebuilt)) continue;
+          const tier = String(snap.endpoint).includes("include_generic=true") ? "neovin_include_generic" : "neovin_strict";
+          const prev = (target.mc_attributes || {}) as Record<string, unknown>;
+          const pricing = ((rebuilt as Record<string, unknown>).pricing ?? {}) as Record<string, number>;
+          const { error: upErr } = await admin.from("vehicle_listings").update({
+            mc_attributes: {
+              ...prev,
+              ...(pricing.base_msrp ? { base_msrp: pricing.base_msrp } : {}),
+              ...(pricing.destination_charge ? { delivery_charges: pricing.destination_charge } : {}),
+              ...(pricing.total_msrp ? { total_msrp: pricing.total_msrp } : {}),
+              build_sheet: { ...rebuilt, request_tier: tier },
+              specs_source: "neovin",
+              specs_decoded_at: prev.specs_decoded_at ?? new Date().toISOString(),
+            },
+          }).eq("id", target.id);
+          const saved = !upErr && await verifySaved();
+          return json(200, {
+            ok: saved, vin, reused: "snapshot",
+            ...(saved ? {} : { error: "persist_failed", retryable: true }),
+            factory_data: { usable: true, saved, source: "snapshot", listing_id: target.id, ...(upErr ? { detail: upErr.message } : {}) },
+          });
+        }
+      } catch { /* fall through to the provider under its own policy */ }
+    }
+  }
+
+  // Automatic callers (reuse_saved) buy decodes for primary inventory only.
+  // Secondary, shared and competitor inventory never starts this spend, and
+  // an automatic decode with no listing to save to is pointless spend.
+  if (body.reuse_saved === true) {
+    if (!target || !tenantId) return json(200, { ok: false, error: "not_primary_inventory", policy_reason: "no_listing", retryable: false });
+    const scope = await loadInventoryScope(admin, tenantId, target.row ?? {});
+    if (!scope.primary) {
+      return json(200, { ok: false, error: "not_primary_inventory", policy_reason: scope.scope, retryable: false });
+    }
+  }
+
   const tried: { url: string; status: number | string }[] = [];
   // deno-lint-ignore no-explicit-any
   let payload: any = null;
@@ -157,6 +260,7 @@ Deno.serve(async (req) => {
   let providerRefused: number | null = null;
   // The month's budget said no: retryable, never an attempt spent on the VIN.
   let budgetDenied = false;
+  let refusal: { error: string; policy_reason: string | null } | null = null;
   for (let i = 0; i < endpoints.length; i++) {
     const url = endpoints[i];
     const isNeovin = url.includes("/neovin/");
@@ -164,7 +268,19 @@ Deno.serve(async (req) => {
       // Both NeoVIN calls are the slow, heavy ones; only the basic decoder
       // fallbacks get the short timeout.
       const gate = await admitProviderCall(admin, { url, caller: "marketcheck-specs", tenantId, vin });
-      if (!gate.admitted) { budgetDenied = true; break; }
+      if (!gate.admitted) {
+        budgetDenied = true;
+        // Named, not collapsed: a primary-store policy refusal, a budget cap
+        // and an account reservation each need a different fix.
+        refusal = gate.reason === "call_policy"
+          ? { error: "policy_denied", policy_reason: gate.policyReason ?? null }
+          : gate.reason === "store_policy"
+            ? { error: "store_policy_denied", policy_reason: gate.policyReason ?? null }
+            : gate.reason === "account_quota"
+              ? { error: "account_quota", policy_reason: gate.accountReason ?? null }
+              : { error: "budget_denied", policy_reason: String(gate.reason ?? "") || null };
+        break;
+      }
       const res = await fetch(url, { signal: AbortSignal.timeout(isNeovin ? 30000 : 12000) })
         .catch(async (e) => { await recordProviderCall(admin, gate.eventId, null); throw e; });
       await recordProviderCall(admin, gate.eventId, res.status, res.status === 429 ? await res.clone().text().catch(() => "") : null);
@@ -186,7 +302,11 @@ Deno.serve(async (req) => {
   }
 
   if (!payload) {
-    if (budgetDenied) return json(200, { ok: false, error: "budget_denied", retryable: true, tried });
+    if (budgetDenied) {
+      const r = refusal ?? { error: "budget_denied", policy_reason: null };
+      await stampOutcome(r.error);
+      return json(200, { ok: false, ...r, retryable: true, tried });
+    }
     // Retryable: the caller must NOT spend a decode attempt on this, and must
     // not finalize the vehicle as having no equipment.
     if (providerRefused !== null) {
@@ -197,10 +317,16 @@ Deno.serve(async (req) => {
       const kind = providerRefused === 429 ? "provider_rate_limited"
         : providerRefused === 401 ? "provider_unauthorized"
         : "provider_forbidden";
+      await stampOutcome(kind);
       return json(200, {
         ok: false, error: kind, retryable: true,
         provider_status: providerRefused, tried,
       });
+    }
+    // Every endpoint timed out: the provider never answered about this VIN.
+    if (tried.length && tried.every((t) => t.status === "timeout_or_network")) {
+      await stampOutcome("provider_timeout");
+      return json(200, { ok: false, error: "provider_timeout", retryable: true, tried });
     }
     return json(200, { ok: false, error: "no_endpoint_matched", tried });
   }
@@ -279,25 +405,13 @@ Deno.serve(async (req) => {
 
   // Best-effort merge into mc_attributes so the file + sticker pick it up,
   // isolated so a missing column never fails the decode response.
-  if (vehicleId || tenantId) {
+  let persistError: string | null = null;
+  if (target) {
     try {
-      const admin = adminClient();
-      // Target the row the CALLER named. Selecting on (vin[, tenant]) LIMIT 1
-      // with no ordering meant that when a VIN had more than one listing row
-      // — a draft from autocurb-sync or the DMS webhook alongside the
-      // published one — the build sheet landed on an arbitrary row, while the
-      // sticker workspace and the orchestrator both read the row addressed by
-      // vehicle_id and saw nothing.
-      let sel = admin.from("vehicle_listings").select("id, mc_attributes");
-      if (vehicleId) {
-        sel = sel.eq("id", vehicleId);
-        if (tenantId) sel = sel.eq("tenant_id", tenantId);
-      } else {
-        sel = sel.eq("vin", vin);
-        if (tenantId) sel = sel.eq("tenant_id", tenantId);
-      }
-      const { data: rows } = await sel.limit(1);
-      const row = rows && rows[0];
+      // Re-read the exact row resolved above, so a feed write that landed
+      // during the decode is merged rather than overwritten.
+      const { data: freshRow } = await admin.from("vehicle_listings").select("id, mc_attributes").eq("id", target.id).maybeSingle();
+      const row = freshRow ?? target;
       if (row) {
         const prev = (row.mc_attributes || {}) as Record<string, unknown>;
         // Backfill the decoded build fields (MPG, engine, drivetrain, …) too,
@@ -366,13 +480,17 @@ Deno.serve(async (req) => {
           // it, the retry happens exactly once.
           ...(strictAttempted ? { specs_strict_attempted: true } : {}),
           specs_decoded_at: new Date().toISOString(),
+          specs_last_outcome: { code: sheet ? "ok" : "no_build_sheet", at: new Date().toISOString() },
         };
         let upd = admin.from("vehicle_listings").update({ mc_attributes: merged }).eq("id", row.id);
         if (tenantId) upd = upd.eq("tenant_id", tenantId);
-        await upd;
+        const { error: upErr } = await upd;
+        if (upErr) persistError = upErr.message;
       }
-    } catch { /* mc_attributes may not be migrated yet */ }
+    } catch (e) { persistError = String((e as Error)?.message || e).slice(0, 200); }
   }
+  const usable = isUsableBuildSheet(sheet);
+  const saved = usable && !persistError && await verifySaved();
 
   // Diagnostics: surface what the decoder actually returned so an empty result
   // can be told apart from an extraction miss (payloadKeys/buildKeys show the
@@ -380,6 +498,13 @@ Deno.serve(async (req) => {
   // simply doesn't include per-vehicle equipment for this VIN).
   return json(200, {
     ok: true, vin, endpoint, options, features,
+    // What an automatic caller needs: is there a usable sheet, and is it on
+    // the listing. ok:true alone never meant either.
+    factory_data: {
+      usable, saved, source: "provider", listing_id: target?.id ?? null,
+      ...(usable ? {} : { reason: !sheet ? "no_build_sheet" : (sheet as Record<string, unknown>).generic === true ? "generic_trim_match" : "basic_decode_only" }),
+      ...(persistError ? { detail: persistError } : !target ? { detail: "no listing to save to" } : {}),
+    },
     buildSheet: sheet ? {
       packages: (sheet.packages as unknown[]).length,
       options: (sheet.options as unknown[]).length,

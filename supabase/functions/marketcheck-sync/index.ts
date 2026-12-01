@@ -105,7 +105,7 @@ const DECODE_OWNED_KEYS = [
   "installed_options_msrp", "factory_warranty", "msrp_variants", "msrp_label",
   "neovin_confidence", "dimensions_raw", "country", "electric_range", "taxonomy",
   "specs_source", "specs_strict_attempted", "specs_decoded_at",
-  "specs_attempts", "specs_attempted_at", "specs_no_build_sheet",
+  "specs_attempts", "specs_attempted_at", "specs_no_build_sheet", "specs_last_outcome",
 ] as const;
 
 function decodeOwned(prior: Record<string, unknown>): Record<string, unknown> {
@@ -1178,6 +1178,7 @@ serve(async (req) => {
         // vehicle_files); including it fails the whole write.
         const { data: vl } = await admin.from("vehicle_listings")
           .select("id").eq("tenant_id", cfg.tenant_id).eq("vin", vin).maybeSingle();
+        let rowId: string | null = (vl as { id?: string } | null)?.id ?? null;
         const patch: Record<string, unknown> = {
           tenant_id: cfg.tenant_id, vin, condition, feed_source: "marketcheck",
           // Keep the VDP url even when the feed carried no price, so the
@@ -1248,6 +1249,7 @@ serve(async (req) => {
             ...patch, store_id: cfg.tenant_id, slug: makeSlug(vin, ymm || undefined), status: "draft", sticker_snapshot: {},
           }).select("id").maybeSingle();
           if (!ins.error) {
+            rowId = ins.data?.id ?? null;
             listingsUpserted++;
             tenantNewListings++;
             newListings++;
@@ -1270,8 +1272,13 @@ serve(async (req) => {
           // Preserve options/features previously decoded by "Pull factory
           // options" (marketcheck-specs) — the syndication feed usually omits
           // them, so writing null on every sync was wiping that decoded data.
-          const { data: priorRow } = await admin.from("vehicle_listings")
-            .select("mc_attributes").eq("tenant_id", cfg.tenant_id).eq("vin", vin).maybeSingle();
+          // Read and write the one row this sync addressed (rowId). Keyed on
+          // (tenant, vin), a second row for the VIN made maybeSingle error,
+          // priorMc came back empty, and the write below then rebuilt every
+          // row for the VIN without its build sheet.
+          let priorSel = admin.from("vehicle_listings").select("mc_attributes").eq("tenant_id", cfg.tenant_id);
+          priorSel = rowId ? priorSel.eq("id", rowId) : priorSel.eq("vin", vin);
+          const { data: priorRow } = await priorSel.maybeSingle();
           const priorMc = (priorRow?.mc_attributes || {}) as Record<string, unknown>;
           const mcAttrs = {
             ...(b as Record<string, unknown>),
@@ -1329,8 +1336,9 @@ serve(async (req) => {
           };
           const enrich: Record<string, unknown> = { mc_attributes: mcAttrs };
           if (gallery.length) { enrich.photos = gallery; enrich.photo_count = gallery.length; }
-          await admin.from("vehicle_listings").update(enrich)
-            .eq("tenant_id", cfg.tenant_id).eq("vin", vin);
+          let enrichUpd = admin.from("vehicle_listings").update(enrich).eq("tenant_id", cfg.tenant_id);
+          enrichUpd = rowId ? enrichUpd.eq("id", rowId) : enrichUpd.eq("vin", vin);
+          await enrichUpd;
         } catch { /* photos / mc_attributes columns may not be migrated yet */ }
 
         // Keep the complete feed payload on the car and append a value

@@ -12,8 +12,8 @@ import {
   recordArtifactFailure,
   resetArtifactDispatchBudget,
   resetOemHarvestDedupe,
-} from "./intake-autoprovision";
-import { oemDocKeyFromYmm, oemDocKeyString, resolveOemMake } from "./oemDocKey";
+} from "../../../supabase/functions/_shared/intake-autoprovision";
+import { oemDocKeyFromYmm, oemDocKeyString, resolveOemMake } from "../../../supabase/functions/_shared/oemDocKey";
 
 // ── Fake supabase admin client ─────────────────────────────────────────
 // Chainable query builder that records writes per table and serves canned
@@ -75,7 +75,7 @@ function makeAdmin(rpcErrors: Record<string, string> = {}, rpcData: Record<strin
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-const okFetch = () => vi.fn(async () => ({ ok: true, status: 200 }));
+const okFetch = () => vi.fn(async (_url?: unknown, _init?: unknown) => ({ ok: true, status: 200 }));
 
 const OEM_BROCHURE_URL = "https://x.supabase.co/functions/v1/oem-brochure";
 const OEM_MANUAL_URL = "https://x.supabase.co/functions/v1/oem-owners-manual";
@@ -83,7 +83,7 @@ const isOemHarvest = (url: string) => url === OEM_BROCHURE_URL || url === OEM_MA
 
 /** A fetch fake that answers the OEM harvests with a real JSON body. */
 const harvestFetch = (body: unknown, status = 200) =>
-  vi.fn(async (url: unknown) => (isOemHarvest(String(url))
+  vi.fn(async (url: unknown, _init?: unknown) => (isOemHarvest(String(url))
     ? { ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) }
     : { ok: true, status: 200 }));
 
@@ -651,7 +651,7 @@ describe("ensureOemDocLinks", () => {
   });
 
   it("writes the verdict to the shared negative cache, but never for a throttle", async () => {
-    globalThis.fetch = vi.fn(async (url: unknown) => (isOemHarvest(String(url))
+    globalThis.fetch = vi.fn(async (url: unknown, _init?: unknown) => (isOemHarvest(String(url))
       ? { ok: false, status: 404, text: async () => JSON.stringify({ error: "brochure_not_found" }) }
       : { ok: true, status: 200 })) as unknown as typeof fetch;
     const { admin, rpcCalls } = makeAdmin();
@@ -667,7 +667,7 @@ describe("ensureOemDocLinks", () => {
     // brochure" would be the negative cache lying.
     resetOemHarvestDedupe();
     const { admin: admin2, rpcCalls: rpc2 } = makeAdmin();
-    globalThis.fetch = vi.fn(async (url: unknown) => (isOemHarvest(String(url))
+    globalThis.fetch = vi.fn(async (url: unknown, _init?: unknown) => (isOemHarvest(String(url))
       ? { ok: false, status: 429, text: async () => "Rate limit exceeded for function. Retry after 900ms." }
       : { ok: true, status: 200 })) as unknown as typeof fetch;
     await ensureOemDocLinks(admin2, "https://x.supabase.co", "svc", "t1", "VIN1", YMM);
@@ -676,7 +676,7 @@ describe("ensureOemDocLinks", () => {
   });
 
   it("does not open an exception for a model the manufacturer simply does not publish", async () => {
-    globalThis.fetch = vi.fn(async (url: unknown) => (isOemHarvest(String(url))
+    globalThis.fetch = vi.fn(async (url: unknown, _init?: unknown) => (isOemHarvest(String(url))
       ? { ok: false, status: 404, text: async () => JSON.stringify({ error: "make_not_supported" }) }
       : { ok: true, status: 200 })) as unknown as typeof fetch;
     const { admin, state } = makeAdmin();
@@ -689,7 +689,7 @@ describe("ensureOemDocLinks", () => {
     // oem-brochure answers 500 brochure_link_not_saved when the row did not
     // land. Reporting that as success is what left the passport empty while
     // the dealer was told the document was linked.
-    globalThis.fetch = vi.fn(async (url: unknown) => (isOemHarvest(String(url))
+    globalThis.fetch = vi.fn(async (url: unknown, _init?: unknown) => (isOemHarvest(String(url))
       ? { ok: false, status: 500, text: async () => JSON.stringify({ error: "brochure_link_not_saved" }) }
       : { ok: true, status: 200 })) as unknown as typeof fetch;
     const { admin, state, rpcCalls } = makeAdmin();
@@ -709,7 +709,7 @@ describe("ensureOemDocLinks", () => {
   it("does not claim a failure when the link landed after our client gave up", async () => {
     // The harvest is its own invocation and outlives our budget; the row is
     // the truth, so it is re-read before anything is called a failure.
-    globalThis.fetch = vi.fn(async (url: unknown) => (isOemHarvest(String(url))
+    globalThis.fetch = vi.fn(async (url: unknown, _init?: unknown) => (isOemHarvest(String(url))
       ? { ok: false, status: 500, text: async () => "boom" }
       : { ok: true, status: 200 })) as unknown as typeof fetch;
     const { admin, state } = makeAdmin();
@@ -764,10 +764,14 @@ describe("every artifact dispatch leaves a queryable row", () => {
     // Silence meaning both "fine" and "never happened" is the defect; a
     // success has to be written down for absence to mean anything.
     const byStep = new Map(rows.map((r) => [r.step, r]));
-    for (const step of ["form_pdfs", "oem_window_sticker", "vin_decode", "ingest_orchestrate", "description", "factory_sticker"]) {
+    for (const step of ["form_pdfs", "oem_window_sticker", "ingest_orchestrate", "description"]) {
       expect(byStep.get(step)?.status).toBe("succeeded");
     }
     expect(byStep.get("description")?.vehicleId).toBe("l1");
+    // A bare 200 is not a decode and not a sticker: neither may read as success.
+    expect(byStep.get("vin_decode")?.status).toBe("failed");
+    expect(byStep.get("vin_decode")?.reason).toMatch(/^missing_factory_data:/);
+    expect(byStep.get("factory_sticker")?.status).toBe("parked");
   });
 
   it("records a refusal with the function that refused and whether anything retries it", async () => {
@@ -888,5 +892,72 @@ describe("queueDescriptionRefresh", () => {
       .toContain("FAILED_RETRYABLE");
     expect(descriptionRefreshReason({ status: "READY", archived_at: fresh, updated_at: fresh }, now))
       .toContain("archived");
+  });
+});
+
+
+// ── Automatic factory sticker: the answer body decides, not the status ──
+describe("vin_decode and factory_sticker verdicts read the answer body", () => {
+  const bodyFetch = (bodies: Record<string, unknown>) => vi.fn(async (url: string) => {
+    const fn = String(url).split("/").pop() || "";
+    const body = fn in bodies ? bodies[fn] : {};
+    return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+  });
+  const run = async (bodies: Record<string, unknown>) => {
+    globalThis.fetch = bodyFetch(bodies) as unknown as typeof fetch;
+    const { admin, rpcCalls, tables } = makeAdmin();
+    await autoPreload(admin, "https://x.supabase.co", "svc", { tenantId: "t1", vin: "VIN123", ymm: null, listingId: "l1" });
+    await artifactPostsIdle();
+    return { byStep: new Map(ledgerRows(rpcCalls).map((r) => [r.step, r])), tables, fetch: globalThis.fetch as unknown as ReturnType<typeof vi.fn> };
+  };
+
+  it("asks marketcheck-specs to reuse a saved sheet before buying", async () => {
+    const { fetch } = await run({});
+    const call = fetch.mock.calls.find((c) => String(c[0]).endsWith("/marketcheck-specs"));
+    expect(JSON.parse(String((call?.[1] as { body?: string })?.body))).toMatchObject({ vehicle_id: "l1", reuse_saved: true });
+  });
+
+  it("HTTP 200 with ok:false is a named, retryable refusal, not a success", async () => {
+    const { byStep } = await run({ "marketcheck-specs": { ok: false, error: "store_policy_denied", policy_reason: "feed_only", retryable: true } });
+    expect(byStep.get("vin_decode")?.status).toBe("parked");
+    expect(byStep.get("vin_decode")?.reason).toMatch(/^policy_denied: .*feed_only/);
+  });
+
+  it("HTTP 200 with ok:false budget_denied stays retryable under its own name", async () => {
+    const { byStep } = await run({ "marketcheck-specs": { ok: false, error: "budget_denied", retryable: true } });
+    expect(byStep.get("vin_decode")?.status).toBe("parked");
+    expect(byStep.get("vin_decode")?.reason).toMatch(/^budget_denied:/);
+  });
+
+  it("HTTP 200 with ok:true but no build sheet is missing factory data", async () => {
+    const { byStep, tables } = await run({ "marketcheck-specs": { ok: true, buildSheet: null, factory_data: { usable: false, saved: false, reason: "no_build_sheet" } } });
+    expect(byStep.get("vin_decode")?.status).toBe("failed");
+    expect(byStep.get("vin_decode")?.reason).toMatch(/^missing_factory_data:/);
+    // A verdict nothing retries reaches the exception queue staff work.
+    expect(tables.vehicle_exceptions?.inserts[0]?.source_values).toMatchObject({ artifacts: { vin_decode: expect.stringMatching(/^missing_factory_data/) } });
+  });
+
+  it("a decoded sheet that never landed on the listing is a failed write", async () => {
+    const { byStep } = await run({ "marketcheck-specs": { ok: true, factory_data: { usable: true, saved: false, detail: "update refused" } } });
+    expect(byStep.get("vin_decode")?.status).toBe("parked");
+    expect(byStep.get("vin_decode")?.reason).toMatch(/^persist_failed:/);
+  });
+
+  it("succeeds only when a usable sheet is verified on the intended listing", async () => {
+    const { byStep } = await run({
+      "marketcheck-specs": { ok: true, factory_data: { usable: true, saved: true, source: "provider", listing_id: "l1" } },
+      "factory-sticker-orchestrate": { outcome: { status: "succeeded", code: "ok", detail: "document d1 generated" }, document_id: "d1" },
+    });
+    expect(byStep.get("vin_decode")?.status).toBe("succeeded");
+    expect(byStep.get("vin_decode")?.reason).toMatch(/verified on listing l1/);
+    expect(byStep.get("factory_sticker")?.status).toBe("succeeded");
+  });
+
+  it("a sticker run that parked for want of a template is not a success", async () => {
+    const { byStep } = await run({
+      "factory-sticker-orchestrate": { success: true, status: "REVIEW_REQUIRED", outcome: { status: "failed", code: "template_unavailable", detail: "buick_2026_envista matches but is pending_owner_approval" } },
+    });
+    expect(byStep.get("factory_sticker")?.status).toBe("failed");
+    expect(byStep.get("factory_sticker")?.reason).toMatch(/^template_unavailable: buick_2026_envista/);
   });
 });
