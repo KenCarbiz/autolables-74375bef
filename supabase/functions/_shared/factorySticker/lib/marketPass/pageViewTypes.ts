@@ -427,6 +427,24 @@ export interface PvPriceProof {
     checkedDisplay: string | null;
     governmentChargesNote: string | null;
 }
+export interface PvAssessment {
+    rulesStatus: "approved" | "proposed";
+    computedAt: string;
+    priceFairness: PvAssessmentIndicator;
+    vehicleConfidence: PvAssessmentIndicator;
+}
+export interface PvAssessmentIndicator {
+    label: string;
+    explanation: string;
+    state: string;
+    segmentIndex: number | null;
+    segments: {
+        index: number;
+        label: string;
+        color: string;
+    }[];
+    ariaLabel: string;
+}
 export interface MarketPassPageView {
     contractVersion: typeof MARKETPASS_PAGE_CONTRACT_VERSION;
     audience: "public";
@@ -455,6 +473,7 @@ export interface MarketPassPageView {
     documents: PvDocuments | null;
     availability: PvAvailability | null;
     priceProof?: PvPriceProof | null;
+    assessment?: PvAssessment | null;
     stickyRail: PvStickyRail | null;
     footer: PvFooter | null;
 }

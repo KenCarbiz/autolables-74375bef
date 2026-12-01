@@ -1,3 +1,5 @@
+import type { MarketPassPublicContract } from "../intelligence/marketPass/contracts";
+import { asPublicMarketPass } from "../intelligence/marketPass/publicContract";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import {
   derivePassport, fmt$, historyReportName, suppressPassportMarketClaim, compSampleView, listingEquipment,
@@ -43,6 +45,7 @@ export interface PageViewWindowSticker {
 
 export interface PageViewOptions {
   nowMs?: number;
+  assessment?: MarketPassPublicContract | null;
   windowSticker?: PageViewWindowSticker | null;
 }
 
@@ -287,13 +290,14 @@ const MARKET_UNAVAILABLE = "Market comparison temporarily unavailable. Vehicle i
 export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}): MarketPassPageView {
   const nowMs = opts.nowMs ?? Date.now();
   const listing = toPublicListing(row);
+  const assessment = asPublicMarketPass(opts.assessment, String(listing.vin));
   const L = listing as unknown as VehicleListing;
   const rawSlug = String(listing.slug ?? "");
 
   const marketClaim = publicMarketClaimForListing(listing as never);
   const marketUnavailableCopy = marketClaim.subjectPriceMissing ? MARKET_CLAIM_NO_SUBJECT_PRICE_MESSAGE : MARKET_UNAVAILABLE;
   const derived = derivePassport(L);
-  const d = marketClaim.show ? derived : suppressPassportMarketClaim(derived);
+  const d = marketClaim.show && !assessment ? derived : suppressPassportMarketClaim(derived);
   const gallery = listingGallery(listing);
   const pv = (id: string) => packetVisible(listing, id);
 
@@ -834,6 +838,15 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     : null;
 
   return {
+    assessment: (() => {
+      const a = assessment;
+      if (!a) return null;
+      const indicator = (i: Pick<MarketPassPublicContract["vehicleConfidence"], "label" | "explanation" | "state" | "segmentIndex" | "segments" | "ariaLabel">) => ({
+        label: i.label, explanation: i.explanation, state: i.state, segmentIndex: i.segmentIndex,
+        segments: i.segments.map(s => ({ index: s.index, label: s.label, color: s.color })), ariaLabel: i.ariaLabel,
+      });
+      return { rulesStatus: a.rulesStatus, computedAt: a.computedAt, priceFairness: indicator(a.priceFairness), vehicleConfidence: indicator(a.vehicleConfidence) };
+    })(),
     contractVersion: MARKETPASS_PAGE_CONTRACT_VERSION,
     audience: "public",
     vin: String(listing.vin ?? ""),
@@ -844,13 +857,13 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     hero,
     actionCenter,
     verification,
-    marketIntelligence,
+    marketIntelligence: assessment ? null : marketIntelligence,
     warranty,
     equipment,
     history,
     specs,
     strengths,
-    marketComparison,
+    marketComparison: assessment ? null : marketComparison,
     similarVehicles,
     fuelEconomy,
     whyBuy,

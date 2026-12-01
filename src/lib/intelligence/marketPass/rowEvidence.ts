@@ -32,6 +32,8 @@ export interface MarketPassRow extends ListingRowLike {
   comparables?: unknown;
   title_verification?: unknown;
   view_count?: number | null;
+  /** Server-attached, tenant/VIN-scoped signed record; never from the feed. */
+  signed_inspection?: { result?: string | null; signed_at?: string | null } | null;
 }
 
 type Bag = Record<string, unknown>;
@@ -120,6 +122,20 @@ export function unknownCondition(nowMs: number): ConditionSummary {
     state: "unknown", source: "none", inspectionDate: null, tires32nds: [], brakesMm: [], openItems: null,
     completedRecon: null, findings: [], reasons: ["no_inspection_reader_on_listing_row"],
     freshness: resolveFreshness({ checkedAt: null, ttlDays: null, nowMs }),
+  };
+}
+
+/** A signed pass/fail summary proves an inspection exists, not unrecorded measurements. */
+export function conditionFromRow(row: MarketPassRow, nowMs: number): ConditionSummary {
+  const record = row.signed_inspection;
+  const at = stampOf(record?.signed_at);
+  if (!at || Date.parse(at) > nowMs || !["pass", "fail"].includes(record?.result ?? "")) return unknownCondition(nowMs);
+  const freshness = resolveFreshness({ checkedAt: at, ttlDays: 30, nowMs });
+  return {
+    ...unknownCondition(nowMs),
+    state: freshness.state === "current" ? "partial" : "unknown",
+    source: "dealer_inspection", inspectionDate: at, freshness,
+    reasons: [record?.result === "fail" ? "signed_inspection_failed" : "signed_inspection_passed", "inspection_summary_only"],
   };
 }
 

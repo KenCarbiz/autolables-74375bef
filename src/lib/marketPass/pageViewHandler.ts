@@ -1,3 +1,4 @@
+import { asPublicMarketPass } from "../intelligence/marketPass/publicContract";
 // ── marketpass-assessment ?view=page decision, without Deno ─────────────────
 //
 // The edge function gathers the inputs (the raw listing row for the tenant
@@ -22,6 +23,8 @@ export interface PageViewRequest {
   row: MarketPassRow | null;
   /** The row public-listing-view ships to the Passport; the raw row stands in when absent. */
   publicRow?: Record<string, unknown> | null;
+  /** Server-generated envelope from public-listing-view, after its price-proof boundary. */
+  publicAssessment?: unknown;
   settings: unknown;
   caller: MarketPassCaller;
   nowMs: number;
@@ -41,18 +44,21 @@ export function decidePageViewResponse(req: PageViewRequest): PageViewResponse {
     return { status: 404, body: { error: "not_found" } };
   }
   if (row.status === "draft") return { status: 404, body: { error: "not_found" } };
+  if (req.publicRow?.vin != null && req.publicRow.vin !== row.vin) return { status: 404, body: { error: "not_found" } };
   if (req.publicRow && req.publicRow.tenant_id != null && req.publicRow.tenant_id !== row.tenant_id) {
     return { status: 404, body: { error: "not_found" } };
   }
 
-  const page = buildMarketPassPageView(req.publicRow ?? row, { nowMs: req.nowMs, windowSticker: req.windowSticker ?? null });
 
   // The flag is read in one place (decideMarketPassResponse); a 404 there
   // (flag off, or a listing that is not published) simply means no contract.
   const decision = decideMarketPassResponse({
     row, settings: req.settings, caller: req.caller, audience: "public", nowMs: req.nowMs, expectedTenantId: req.expectedTenantId,
   });
-  const marketpass: unknown = decision.status === 200 ? decision.body : null;
+  const marketpass = decision.status === 200
+    ? asPublicMarketPass(req.publicAssessment !== undefined ? req.publicAssessment : decision.body, row.vin)
+    : null;
+  const page = buildMarketPassPageView(req.publicRow ?? row, { nowMs: req.nowMs, windowSticker: req.windowSticker ?? null, assessment: marketpass });
   return { status: 200, body: { ok: true, page, marketpass } };
 }
 

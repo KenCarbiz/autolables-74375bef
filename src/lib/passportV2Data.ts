@@ -227,7 +227,7 @@ export interface PassportData {
   // public-listing-view from the dealer's prep/detail/install/inspection
   // sign-offs). Null until the dealership records reconditioning work.
   recon: {
-    inspection: { type: string | null; passed: boolean; date: string | null } | null;
+    inspection: { type: string | null; passed: boolean | null; date: string | null } | null;
     detailed: boolean;
     detailDate: string | null;
     workItems: string[];

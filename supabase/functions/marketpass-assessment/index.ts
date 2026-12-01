@@ -1,3 +1,4 @@
+import { applyPriceProof, resolvePriceMismatchPolicy } from "../_shared/priceProof.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { decideMarketPassResponse, type MarketPassCaller } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
@@ -153,10 +154,20 @@ serve(async (req) => {
       if (!publicRow) return json(502, { error: "public_view_unavailable" });
       const windowSticker = pickWindowSticker(docs, { functionsBase: `${supabaseUrl}/functions/v1`, slug: listingSlug, hasPdf, hasThumbnail });
 
-      const page = decidePageViewResponse({ row, publicRow, settings, caller, nowMs: Date.now(), expectedTenantId, windowSticker });
+      const page = decidePageViewResponse({ row, publicRow, settings, caller, nowMs: Date.now(), expectedTenantId, windowSticker, publicAssessment: (viewRes.body as { marketpass?: unknown }).marketpass ?? null });
       return json(page.status, page.body);
     }
 
+    if (row) {
+      row.signed_inspection = null;
+      if (row.vin && row.tenant_id) {
+        const { data: inspections } = await admin.from("safety_inspections").select("result,signed_at")
+          .eq("vin", row.vin.toUpperCase()).eq("tenant_id", row.tenant_id).eq("status", "signed")
+          .order("signed_at", { ascending: false }).limit(1);
+        row.signed_inspection = inspections?.[0] ?? null;
+      }
+    }
+    if (row) applyPriceProof(row as unknown as Record<string, unknown>, resolvePriceMismatchPolicy(settings, (row as unknown as { store_id?: unknown }).store_id));
     const decision = decideMarketPassResponse({ row, settings, caller, audience, nowMs: Date.now(), expectedTenantId });
     return json(decision.status, decision.body);
   } catch (_e) {

@@ -22,9 +22,12 @@ export default function MarketPassIndicators({ contract, synthetic = false }: { 
       <div className="mt-3 space-y-2 text-gray-600" style={{ fontSize: "12px" }}>
         <p data-explanation="price_fairness">{pf.explanation}</p>
         <p data-explanation="vehicle_confidence">{vc.explanation}</p>
+        {pf.comparables && <p>{pf.comparables.description}</p>}
+        {vc.findings.length > 0 && <div><h3 className="font-semibold text-gray-900">On record</h3><ul className="list-disc pl-4">{vc.findings.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
+        {vc.gaps.length > 0 && <div><h3 className="font-semibold text-gray-900">Confirm before purchase</h3><ul className="list-disc pl-4">{vc.gaps.map((g, i) => <li key={i}>{g}</li>)}</ul></div>}
       </div>
       <p className="mt-3 text-gray-400" style={{ fontSize: "10px" }}>
-        Proposed rules, not yet approved. Assessed {contract.computedAt.slice(0, 10)}.
+        {contract.rulesStatus === "approved" ? "Approved assessment rules" : "Proposed assessment rules"}. Assessed {contract.computedAt.slice(0, 10)}.
       </p>
     </section>
   );

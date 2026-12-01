@@ -11,7 +11,7 @@ import { resolveFreshness } from "../contracts.ts";
 import { MARKETPASS_ASSESSMENT_VERSION, MARKETPASS_DATA_CONFIDENCE_VERSION, MARKETPASS_RULES_STATUS, type DataConfidenceAssessment, type EvidenceProvenance, type MarketPassAssessment, type VehicleType, } from "./contracts.ts";
 import { buildMarketDesirability } from "./marketDesirability.ts";
 import { buildPriceFairness } from "./priceFairness.ts";
-import { documentationFromFacts, feedHistoryFlags, storedMarketEvidence, titleOdometerFromRow, unknownCondition, unknownProvenance, type MarketPassRow, } from "./rowEvidence.ts";
+import { documentationFromFacts, feedHistoryFlags, storedMarketEvidence, titleOdometerFromRow, conditionFromRow, unknownProvenance, type MarketPassRow, } from "./rowEvidence.ts";
 import { buildVehicleConfidence } from "./vehicleConfidence.ts";
 type Bag = Record<string, unknown>;
 const bag = (v: unknown): Bag => (v && typeof v === "object" && !Array.isArray(v) ? (v as Bag) : {});
@@ -52,6 +52,7 @@ const ROW_KEYS = [
     "closed_recall_count",
     "recall_check",
     "recall_payload",
+    "signed_inspection",
     "history_payload",
     "warranty_info",
     "in_service_date",
@@ -152,6 +153,19 @@ function evidenceFor(row: MarketPassRow, nowMs: number, facts: ReturnType<typeof
         ttlDays: facts.recall.freshness.ttlDays,
         meaningVerified: true,
     });
+    const condition = conditionFromRow(row, nowMs);
+    if (condition.inspectionDate)
+        out.push({
+            key: "inspection",
+            label: "Signed dealer inspection",
+            source: "dealer_inspection",
+            authority: "verified_inspection",
+            retrievedAt: condition.inspectionDate,
+            observedAt: condition.inspectionDate,
+            freshness: condition.freshness.state,
+            ttlDays: 30,
+            meaningVerified: true,
+        });
     if (facts.identity.decodeSource !== "none")
         out.push({
             key: "factory_decode",
@@ -199,9 +213,9 @@ export function buildMarketPassAssessment(input: MarketPassAssessmentInput): Mar
     const vehicleType: VehicleType = isNewCondition(row.condition) ? "new" : "used";
     const facts = listingFacts(row, nowMs);
     const titleOdometer = titleOdometerFromRow(row, nowMs);
-    const condition = unknownCondition(nowMs);
+    const condition = conditionFromRow(row, nowMs);
     const provenance = unknownProvenance(nowMs);
-    const documentation = documentationFromFacts(facts);
+    const documentation = { ...documentationFromFacts(facts), inspectionEvidenceOnFile: condition.inspectionDate ? true : null };
     const market = storedMarketEvidence(row, settings, facts, nowMs);
     const evidence = evidenceFor(row, nowMs, facts, market.providerRetrievedAt, market.selection.retrievedAt);
     const dc = buildDataConfidence({

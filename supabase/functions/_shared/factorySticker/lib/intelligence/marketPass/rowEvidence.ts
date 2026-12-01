@@ -24,6 +24,10 @@ export interface MarketPassRow extends ListingRowLike {
     comparables?: unknown;
     title_verification?: unknown;
     view_count?: number | null;
+    signed_inspection?: {
+        result?: string | null;
+        signed_at?: string | null;
+    } | null;
 }
 type Bag = Record<string, unknown>;
 const bag = (v: unknown): Bag => (v && typeof v === "object" && !Array.isArray(v) ? (v as Bag) : {});
@@ -97,6 +101,21 @@ export function unknownCondition(nowMs: number): ConditionSummary {
         findings: [],
         reasons: ["no_inspection_reader_on_listing_row"],
         freshness: resolveFreshness({ checkedAt: null, ttlDays: null, nowMs }),
+    };
+}
+export function conditionFromRow(row: MarketPassRow, nowMs: number): ConditionSummary {
+    const record = row.signed_inspection;
+    const at = stampOf(record?.signed_at);
+    if (!at || Date.parse(at) > nowMs || !["pass", "fail"].includes(record?.result ?? ""))
+        return unknownCondition(nowMs);
+    const freshness = resolveFreshness({ checkedAt: at, ttlDays: 30, nowMs });
+    return {
+        ...unknownCondition(nowMs),
+        state: freshness.state === "current" ? "partial" : "unknown",
+        source: "dealer_inspection",
+        inspectionDate: at,
+        freshness,
+        reasons: [record?.result === "fail" ? "signed_inspection_failed" : "signed_inspection_passed", "inspection_summary_only"],
     };
 }
 export function unknownProvenance(nowMs: number): ProvenanceSummary {

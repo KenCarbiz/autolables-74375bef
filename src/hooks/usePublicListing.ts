@@ -1,3 +1,5 @@
+import type { MarketPassPublicContract } from "@/lib/intelligence/marketPass/contracts";
+import { asPublicMarketPass } from "@/lib/intelligence/marketPass/publicContract";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +21,7 @@ export const publicListingKey = (slug: string) => ["public-listing", (slug || ""
 
 export interface UsePublicListingResult {
   listing: VehicleListing | null;
+  marketpass?: MarketPassPublicContract | null;
   loading: boolean;
   notFound: boolean;
   /**
@@ -41,6 +44,7 @@ export interface UsePublicListingResult {
 
 interface Fetched {
   listing: VehicleListing | null;
+  marketpass?: MarketPassPublicContract | null;
   rateLimited?: boolean;
 }
 
@@ -68,7 +72,7 @@ export function usePublicListing(
         throw error;
       }
       const row = (data as { listing?: VehicleListing } | null)?.listing ?? null;
-      return { listing: row };
+      return { listing: row, marketpass: row ? asPublicMarketPass(data?.marketpass, row.vin) : null };
     },
   });
 
@@ -95,5 +99,6 @@ export function usePublicListing(
     notFound: !query.isLoading && !rateLimited && (query.isError || query.data?.listing == null),
     rateLimited,
     marketClaim: governed.claim,
+    marketpass: query.data?.marketpass ?? null,
   };
 }
