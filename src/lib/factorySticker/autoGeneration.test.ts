@@ -8,6 +8,7 @@ import {
   approvedTemplateRoute, buildRenderLayout, templateBlocker, type FactoryStickerRenderData,
 } from "./render/contract";
 import { infinitiBenchmark, themeFor } from "./render/__fixtures__/renderData";
+import { pinCatalogPending } from "./render/__fixtures__/catalogState";
 
 const SHEET = { packages: [{ name: "Essential Package", contents: [] }], options: [], key_features: {}, standard: {}, generic: false, pricing: { base_msrp: 41000, total_msrp: 47000 } };
 const ok200 = (data: unknown) => ({ ok: true, status: 200, data });
@@ -160,10 +161,13 @@ describe("approved manufacturer templates only; the generic layout is never succ
     expect(approvedTemplateRoute(d, theme)).toBeNull();
     expect(templateBlocker(d).detail).toMatch(/infiniti-2026-qx60-sport-awd is approved for gasoline only; no approved INFINITI hybrid template/);
   });
-  it("a template pending owner approval is named as the missing approval", () => {
+  describe("a template pending owner approval is named as the missing approval", () => {
+    pinCatalogPending(["buick_2026_envista_avenir"]);
+    it("Buick Envista while pending", () => {
     const d = rec("Buick", 2026, "Envista", "SUV", "Regular Gasoline");
     expect(approvedTemplateRoute(d, theme)).toBeNull();
     expect(templateBlocker(d).missing.join(" ")).toMatch(/buick_2026_envista_avenir matches this vehicle but is pending_owner_approval/);
+  });
   });
   it("a make with no approved template, a missing fuel type and a generic build are each blocked by name", () => {
     expect(approvedTemplateRoute(rec("Polestar", 2025, "2", "Sedan", "Electricity"), theme)).toBeNull();
