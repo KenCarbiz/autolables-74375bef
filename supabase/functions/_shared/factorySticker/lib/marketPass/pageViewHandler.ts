@@ -2,12 +2,14 @@
 // Mirror of src/lib/marketPass/pageViewHandler.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { asPublicMarketPass } from "../intelligence/marketPass/publicContract.ts";
 import { decideMarketPassResponse, type MarketPassCaller } from "../intelligence/marketPass/handler.ts";
 import type { MarketPassRow } from "../intelligence/marketPass/rowEvidence.ts";
 import { buildMarketPassPageView, type PageViewWindowSticker } from "./pageView.ts";
 export interface PageViewRequest {
     row: MarketPassRow | null;
     publicRow?: Record<string, unknown> | null;
+    publicAssessment?: unknown;
     settings: unknown;
     caller: MarketPassCaller;
     nowMs: number;
@@ -27,10 +29,11 @@ export function decidePageViewResponse(req: PageViewRequest): PageViewResponse {
     }
     if (row.status === "draft")
         return { status: 404, body: { error: "not_found" } };
+    if (req.publicRow?.vin != null && req.publicRow.vin !== row.vin)
+        return { status: 404, body: { error: "not_found" } };
     if (req.publicRow && req.publicRow.tenant_id != null && req.publicRow.tenant_id !== row.tenant_id) {
         return { status: 404, body: { error: "not_found" } };
     }
-    const page = buildMarketPassPageView(req.publicRow ?? row, { nowMs: req.nowMs, windowSticker: req.windowSticker ?? null });
     const decision = decideMarketPassResponse({
         row,
         settings: req.settings,
@@ -39,7 +42,10 @@ export function decidePageViewResponse(req: PageViewRequest): PageViewResponse {
         nowMs: req.nowMs,
         expectedTenantId: req.expectedTenantId,
     });
-    const marketpass: unknown = decision.status === 200 ? decision.body : null;
+    const marketpass = decision.status === 200
+        ? asPublicMarketPass(req.publicAssessment !== undefined ? req.publicAssessment : decision.body, row.vin)
+        : null;
+    const page = buildMarketPassPageView(req.publicRow ?? row, { nowMs: req.nowMs, windowSticker: req.windowSticker ?? null, assessment: marketpass });
     return { status: 200, body: { ok: true, page, marketpass } };
 }
 export interface PublishedDocumentRow {
@@ -80,7 +86,7 @@ export function resolvePageRequestTarget(params: URLSearchParams): PageRequestTa
     const vinRaw = (params.get("vin") ?? "").trim();
     if (!vinRaw)
         return { ok: false, error: "slug_required" };
-    if (params.get("view") !== "page")
+    if (params.get("view") !== "page" && params.get("view") !== "revision")
         return { ok: false, error: "vin_requires_view_page" };
     const vin = vinRaw.toUpperCase();
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))

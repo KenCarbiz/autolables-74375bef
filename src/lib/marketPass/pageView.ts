@@ -1,3 +1,5 @@
+import type { MarketPassPublicContract } from "../intelligence/marketPass/contracts";
+import { asPublicMarketPass } from "../intelligence/marketPass/publicContract";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import {
   derivePassport, fmt$, historyReportName, suppressPassportMarketClaim, compSampleView, listingEquipment,
@@ -43,6 +45,7 @@ export interface PageViewWindowSticker {
 
 export interface PageViewOptions {
   nowMs?: number;
+  assessment?: MarketPassPublicContract | null;
   windowSticker?: PageViewWindowSticker | null;
 }
 
@@ -126,6 +129,7 @@ const attentionLine = (c: ReportCheck): string => {
       if (c.key === "odometer" && miles != null) return `${miles.toLocaleString(LOCALE)} mi reported · history not verified`;
       if (c.key === "vin" && c.facts?.formatValid) return "VIN on record · decode not verified";
       if (c.key === "title" && c.facts?.dealerPolicy) return "Not available · dealer policy only";
+      if (c.key === "market" && c.facts?.assessedBy === "marketpass") return "Not rated · see MarketPass";
       return "Not available · no source data";
     }
     default: return "";
@@ -287,17 +291,18 @@ const MARKET_UNAVAILABLE = "Market comparison temporarily unavailable. Vehicle i
 export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}): MarketPassPageView {
   const nowMs = opts.nowMs ?? Date.now();
   const listing = toPublicListing(row);
+  const assessment = asPublicMarketPass(opts.assessment, String(listing.vin));
   const L = listing as unknown as VehicleListing;
   const rawSlug = String(listing.slug ?? "");
 
   const marketClaim = publicMarketClaimForListing(listing as never);
   const marketUnavailableCopy = marketClaim.subjectPriceMissing ? MARKET_CLAIM_NO_SUBJECT_PRICE_MESSAGE : MARKET_UNAVAILABLE;
   const derived = derivePassport(L);
-  const d = marketClaim.show ? derived : suppressPassportMarketClaim(derived);
+  const d = marketClaim.show && !assessment ? derived : suppressPassportMarketClaim(derived);
   const gallery = listingGallery(listing);
   const pv = (id: string) => packetVisible(listing, id);
 
-  const report = deriveVerificationReport(d, L);
+  const report = deriveVerificationReport(d, L, assessment ? { state: assessment.priceFairness.state, label: assessment.priceFairness.label, computedAt: assessment.computedAt } : null);
   const vShow = report.valid && report.totalChecks > 0;
   const vTotal = report.totalChecks;
   const vVerified = report.verifiedChecks;
@@ -834,6 +839,15 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     : null;
 
   return {
+    assessment: (() => {
+      const a = assessment;
+      if (!a) return null;
+      const indicator = (i: Pick<MarketPassPublicContract["vehicleConfidence"], "label" | "explanation" | "state" | "segmentIndex" | "segments" | "ariaLabel">) => ({
+        label: i.label, explanation: i.explanation, state: i.state, segmentIndex: i.segmentIndex,
+        segments: i.segments.map(s => ({ index: s.index, label: s.label, color: s.color })), ariaLabel: i.ariaLabel,
+      });
+      return { rulesStatus: a.rulesStatus, computedAt: a.computedAt, priceFairness: indicator(a.priceFairness), vehicleConfidence: indicator(a.vehicleConfidence) };
+    })(),
     contractVersion: MARKETPASS_PAGE_CONTRACT_VERSION,
     audience: "public",
     vin: String(listing.vin ?? ""),
@@ -844,13 +858,13 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     hero,
     actionCenter,
     verification,
-    marketIntelligence,
+    marketIntelligence: assessment ? null : marketIntelligence,
     warranty,
     equipment,
     history,
     specs,
     strengths,
-    marketComparison,
+    marketComparison: assessment ? null : marketComparison,
     similarVehicles,
     fuelEconomy,
     whyBuy,

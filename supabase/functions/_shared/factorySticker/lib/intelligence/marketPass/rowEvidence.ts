@@ -24,6 +24,57 @@ export interface MarketPassRow extends ListingRowLike {
     comparables?: unknown;
     title_verification?: unknown;
     view_count?: number | null;
+    signed_inspection?: SignedInspectionEvidence | null;
+    recon_evidence?: ReconEvidence | null;
+}
+export interface SignedInspectionEvidence {
+    result?: string | null;
+    signed_at?: string | null;
+    items?: {
+        total: number;
+        failed: number;
+        na: number;
+    } | null;
+}
+export interface ReconEvidence {
+    status: string | null;
+    completed_at: string | null;
+    approved_items: number;
+    deferred_items: number;
+}
+export function summarizeSignedInspection(r: {
+    result?: unknown;
+    signed_at?: unknown;
+    checklist?: unknown;
+} | null | undefined): SignedInspectionEvidence | null {
+    if (!r)
+        return null;
+    const list = Array.isArray(r.checklist) ? r.checklist : [];
+    const results = list.map((i) => (i && typeof i === "object" ? String((i as Bag).result ?? "").toLowerCase() : ""));
+    const items = results.length
+        ? { total: results.length, failed: results.filter((x) => x === "fail").length, na: results.filter((x) => x === "na").length }
+        : null;
+    return { result: typeof r.result === "string" ? r.result.toLowerCase() : null, signed_at: typeof r.signed_at === "string" ? r.signed_at : null, items };
+}
+export function summarizeRecon(est: {
+    status?: unknown;
+    updated_at?: unknown;
+} | null | undefined, lines: {
+    approval_status?: unknown;
+}[] | null | undefined): ReconEvidence | null {
+    if (!est)
+        return null;
+    const status = typeof est.status === "string" ? est.status : null;
+    if (!status || status === "voided")
+        return null;
+    const ls = Array.isArray(lines) ? lines : [];
+    const of = (...k: string[]) => ls.filter((l) => k.includes(String(l?.approval_status ?? ""))).length;
+    return {
+        status,
+        completed_at: status === "completed" && typeof est.updated_at === "string" ? est.updated_at : null,
+        approved_items: of("approved", "auto_approved"),
+        deferred_items: of("deferred"),
+    };
 }
 type Bag = Record<string, unknown>;
 const bag = (v: unknown): Bag => (v && typeof v === "object" && !Array.isArray(v) ? (v as Bag) : {});
@@ -98,6 +149,46 @@ export function unknownCondition(nowMs: number): ConditionSummary {
         reasons: ["no_inspection_reader_on_listing_row"],
         freshness: resolveFreshness({ checkedAt: null, ttlDays: null, nowMs }),
     };
+}
+export function conditionFromRow(row: MarketPassRow, nowMs: number): ConditionSummary {
+    const record = row.signed_inspection;
+    const recon = reconFromRow(row, nowMs);
+    const at = stampOf(record?.signed_at);
+    const result = record?.result ?? "";
+    if (!at || Date.parse(at) > nowMs || !["pass", "fail", "conditional"].includes(result)) {
+        return recon ? { ...unknownCondition(nowMs), ...recon.fields, reasons: ["no_signed_inspection", ...recon.reasons] } : unknownCondition(nowMs);
+    }
+    const freshness = resolveFreshness({ checkedAt: at, ttlDays: 30, nowMs });
+    const items = record?.items ?? null;
+    const reasons = [
+        result === "fail" ? "signed_inspection_failed" : result === "conditional" ? "signed_inspection_conditional" : "signed_inspection_passed",
+        items ? "inspection_checklist_counts" : "inspection_summary_only",
+    ];
+    if (items && items.failed > 0)
+        reasons.push("inspection_items_failed");
+    return {
+        ...unknownCondition(nowMs),
+        state: freshness.state === "current" ? "partial" : "unknown",
+        source: "dealer_inspection",
+        inspectionDate: at,
+        freshness,
+        ...(recon?.fields ?? {}),
+        reasons: [...reasons, ...(recon?.reasons ?? [])],
+        inspectionItems: items,
+    };
+}
+function reconFromRow(row: MarketPassRow, nowMs: number): {
+    fields: Pick<ConditionSummary, "completedRecon" | "reconDeferred">;
+    reasons: string[];
+} | null {
+    const r = row.recon_evidence;
+    if (!r || !r.status)
+        return null;
+    const done = stampOf(r.completed_at);
+    if (r.status === "completed" && done && Date.parse(done) <= nowMs) {
+        return { fields: { completedRecon: r.approved_items, reconDeferred: r.deferred_items }, reasons: ["recon_estimate_completed"] };
+    }
+    return { fields: { completedRecon: null, reconDeferred: null }, reasons: ["recon_estimate_not_completed"] };
 }
 export function unknownProvenance(nowMs: number): ProvenanceSummary {
     return {

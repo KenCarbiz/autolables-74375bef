@@ -97,3 +97,21 @@ export function assertPublicContractClean(contract: unknown): void {
 export function toDealerContract(a: MarketPassAssessment): MarketPassDealerContract {
   return { contractVersion: MARKETPASS_DEALER_CONTRACT_VERSION, audience: "dealer", assessment: a };
 }
+
+/** Fail closed on unsupported/dealer/mismatched envelopes before rendering server results. */
+export function asPublicMarketPass(body: unknown, vin?: string | null): MarketPassPublicContract | null {
+  if (!body || typeof body !== "object" || Array.isArray(body) || findForbiddenKey(body)) return null;
+  const c = body as Partial<MarketPassPublicContract>;
+  if (c.audience !== "public" || c.contractVersion !== MARKETPASS_PUBLIC_CONTRACT_VERSION) return null;
+  if (!c.vehicle || (vin && c.vehicle.vin !== vin) || typeof c.computedAt !== "string") return null;
+  for (const indicator of [c.priceFairness, c.vehicleConfidence]) {
+    if (!indicator || typeof indicator.label !== "string" || typeof indicator.explanation !== "string" ||
+      !Array.isArray(indicator.segments) || !Array.isArray(indicator.evidence) ||
+      !indicator.segments.every(s => s && typeof s.index === "number" && typeof s.label === "string" && typeof s.color === "string")) return null;
+  }
+  if (!Array.isArray(c.vehicleConfidence?.findings) || !Array.isArray(c.vehicleConfidence?.gaps) ||
+    ![...c.vehicleConfidence.findings, ...c.vehicleConfidence.gaps].every(x => typeof x === "string")) return null;
+  if (c.priceFairness?.comparables && typeof c.priceFairness.comparables.description !== "string") return null;
+  if (!Number.isFinite(Date.parse(c.computedAt))) return null;
+  return c as MarketPassPublicContract;
+}

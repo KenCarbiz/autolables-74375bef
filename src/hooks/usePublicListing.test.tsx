@@ -64,3 +64,16 @@ describe("usePublicListing", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 });
+
+import { buildMarketPassAssessment } from "@/lib/intelligence/marketPass/assessment";
+import { toPublicContract } from "@/lib/intelligence/marketPass/publicContract";
+import { NOW, settings, usedRow } from "@/lib/intelligence/marketPass/__fixtures__/rows";
+it("shares the server public assessment with the listing without another fetch", async () => {
+  const row = usedRow();
+  const contract = toPublicContract(buildMarketPassAssessment({ row, settings: settings(), nowMs: NOW }));
+  invoke.mockResolvedValue({ data: { listing: row, marketpass: contract }, error: null });
+  const { result } = renderHook(() => usePublicListing(row.slug!), { wrapper });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.marketpass).toEqual(contract);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});

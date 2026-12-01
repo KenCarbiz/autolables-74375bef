@@ -339,6 +339,10 @@ export interface ConditionSummary {
   findings: ConditionFinding[];
   reasons: string[];
   freshness: Freshness;
+  /** Checklist counts from the signed inspection, when its checklist was recorded. */
+  inspectionItems?: { total: number; failed: number; na: number } | null;
+  /** Lines the dealer deferred on a completed reconditioning estimate. */
+  reconDeferred?: number | null;
 }
 
 export const PROVENANCE_DESIGNATIONS = [

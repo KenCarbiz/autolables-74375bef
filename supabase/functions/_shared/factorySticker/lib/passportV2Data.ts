@@ -271,7 +271,7 @@ export interface PassportData {
     recon: {
         inspection: {
             type: string | null;
-            passed: boolean;
+            passed: boolean | null;
             date: string | null;
         } | null;
         detailed: boolean;

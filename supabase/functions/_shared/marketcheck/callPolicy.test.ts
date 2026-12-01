@@ -127,3 +127,22 @@ describe("admitProviderCall honors the switch", () => {
     expect(r.admitted).toBe(true);
   });
 });
+
+import { catalogProductForUrl } from "./catalogKeys";
+describe("catalog product keys (2026-12-01)", () => {
+  it("maps the documented options-packages path before the NeoVIN prefix", () => {
+    expect(catalogProductForUrl("https://api.marketcheck.com/v2/decode/car/neovin/1N4AZ1CP0LC000001/options-packages")).toBe("available_options_packages");
+    expect(catalogProductForUrl("https://api.marketcheck.com/v2/decode/car/neovin/1N4AZ1CP0LC000001/specs")).toBe("neovin");
+    expect(catalogProductForUrl("https://api.marketcheck.com/v2/predict/car/us/marketcheck_price/comparables/decode")).toBe("price_premium_plus");
+  });
+});
+
+describe("unpriced MarketCheck endpoints", () => {
+  it("refuses an endpoint with no planning price before any gate or quota is touched", async () => {
+    const rpc = vi.fn();
+    const r = await admitProviderCall({ rpc } as never, { url: "https://api.marketcheck.com/v2/sold-vehicles/summary?x=1", caller: "test" } as never);
+    expect(r.admitted).toBe(false);
+    expect(r.reason).toBe("unpriced_product");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

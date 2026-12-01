@@ -1,3 +1,4 @@
+import MarketPassIndicators from "@/components/passport/next/MarketPassIndicators";
 import { identityFromListing } from "@/lib/factorySticker/vehicleIdentity";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
@@ -249,7 +250,7 @@ export default function VehiclePassportGoverned() {
       price_source_url: previewPriceProof === "unverified" ? null : "https://preview.invalid/vdp",
     }, previewPriceProof === "conflict" ? "withhold" : "show") as unknown as VehicleListing;
   }, [previewScenario, previewEstimator, previewPriceProof]);
-  const { listing, loading, notFound, rateLimited } = usePublicListing(rawSlug, { preview: isPreview, previewData });
+  const { listing, loading, notFound, rateLimited, marketpass } = usePublicListing(rawSlug, { preview: isPreview, previewData });
 
   // The shared public-claim safeguard — the same decision PublicListing,
   // TrustStrip and MarketValueReport reach. Data wiring only: with
@@ -268,8 +269,10 @@ export default function VehiclePassportGoverned() {
   const d = useMemo(() => {
     if (!listing) return null;
     const derived = derivePassport(listing);
+    // The server assessment owns the price judgment when available.
+    if (marketpass) return suppressPassportMarketClaim(derived);
     return marketClaim.show ? derived : suppressPassportMarketClaim(derived);
-  }, [listing, marketClaim.show]);
+  }, [listing, marketClaim.show, marketpass]);
   const gallery = useMemo(() => (listing ? listingGallery(listing) : []), [listing]);
   // Whether this car reads as a good price is decided in one place for the
   // whole app; this page keeps its own palette and only asks which tone
@@ -462,7 +465,7 @@ export default function VehiclePassportGoverned() {
   // Report renders. Every verification status/count the shopper sees on this
   // passport (hero "AutoLabels Verified" card, "Verified Vehicle Data" module,
   // mobile + desktop) is derived from this one report so they can never diverge.
-  const report = deriveVerificationReport(d, listing);
+  const report = deriveVerificationReport(d, listing, marketpass ? { state: marketpass.priceFairness.state, label: marketpass.priceFairness.label, computedAt: marketpass.computedAt } : null);
   const vShow = report.valid && report.totalChecks > 0;
   const vTotal = report.totalChecks;
   const vVerified = report.verifiedChecks;
@@ -1006,8 +1009,10 @@ export default function VehiclePassportGoverned() {
             </section>
           )}
 
+          {marketpass && <div className="px-4 pt-6"><MarketPassIndicators contract={marketpass} /></div>}
+
           {/* 10 — Market Intelligence */}
-          {pv("marketValue") && marketPos && (
+          {!marketpass && pv("marketValue") && marketPos && (
             <section className="px-4 pt-6" data-module="market">
               <div className="flex items-baseline justify-between gap-3">
                 <H>Market Intelligence</H>
@@ -1466,7 +1471,7 @@ export default function VehiclePassportGoverned() {
                 </section>
 
                 {/* Market Intelligence — one unified full-width module. */}
-                <section className={`${CARD} p-5`} data-module="market" aria-label="Market intelligence">
+                {marketpass ? <MarketPassIndicators contract={marketpass} /> : <section className={`${CARD} p-5`} data-module="market" aria-label="Market intelligence">
                   <div className="flex items-center justify-between gap-3">
                     <div className="text-[14px] font-extrabold" style={{ color: NAVY }}>Market Intelligence</div>
                     <button onClick={() => openPanel("comparable-vehicles")} className="text-[13px] font-bold inline-flex items-center gap-1 hover:underline" style={{ color: BLUE }}>Comparable vehicles <ChevronRight className="w-4 h-4" /></button>
@@ -1487,7 +1492,7 @@ export default function VehiclePassportGoverned() {
                   ) : (
                     <p className="mt-3 text-[13px]" style={{ color: SUB }}>{marketUnavailableCopy}</p>
                   )}
-                </section>
+                </section>}
 
                 {/* Window Sticker entry point — published versions only. */}
                 {windowSticker && (
@@ -1546,7 +1551,7 @@ export default function VehiclePassportGoverned() {
                       <div className="text-[14px] font-extrabold" style={{ color: NAVY }}>Market Comparison</div>
                       {mc.mode !== "unavailable" && <button onClick={() => { firePhaseE("market_methodology_opened"); openPanel("price-history"); }} className="text-[13px] font-bold inline-flex items-center gap-1 hover:underline" style={{ color: BLUE }}>View Market Details <ChevronRight className="w-4 h-4" /></button>}
                     </div>
-                    {mc.mode === "unavailable" ? (
+                    {marketpass ? (<p className="mt-3 text-[13px]" style={{ color: SUB }}>{marketpass.priceFairness.explanation}</p>) : mc.mode === "unavailable" ? (
                       <p className="mt-3 text-[13px]" style={{ color: SUB }}>{marketUnavailableCopy}</p>
                     ) : (
                       <>

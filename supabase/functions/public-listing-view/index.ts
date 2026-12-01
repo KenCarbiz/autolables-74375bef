@@ -1,3 +1,6 @@
+import { decideMarketPassResponse } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
+import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
+import type { MarketPassRow } from "../_shared/factorySticker/lib/intelligence/marketPass/rowEvidence.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { htmlEscape } from "../_shared/http.ts";
@@ -164,6 +167,7 @@ serve(async (req) => {
 
     // Dealer's price_label setting ({ preset, custom? }), captured here and
     // resolved to a display string after the dealer name is known below.
+    let assessmentSettings: unknown = {};
     let priceLabelSetting: Record<string, unknown> | null = null;
     let priceMismatchPolicy: PriceMismatchPolicy = DEFAULT_PRICE_MISMATCH_POLICY;
 
@@ -174,6 +178,7 @@ serve(async (req) => {
         const { data: prof } = await admin
           .from("dealer_profiles").select("settings").eq("tenant_id", row.tenant_id).maybeSingle();
         const s = (prof?.settings ?? {}) as Record<string, unknown>;
+        assessmentSettings = s;
         if (s.sticky_bottom_buttons) row.sticky_bottom_buttons = s.sticky_bottom_buttons;
         // Price-drop watch opt-in is on unless the dealer turned it off.
         row.price_drop_watch = s.price_drop_watch_enabled !== false;
@@ -503,6 +508,19 @@ serve(async (req) => {
       }
     } catch { /* history optional — Passport shows a pending state */ }
 
+    // Never trust feed-supplied inspection or recon evidence. Only the scoped
+    // signed/estimate reads below may attach it; it feeds the assessment only
+    // and is not in the public projection.
+    delete row.signed_inspection;
+    delete row.recon_evidence;
+    if (row.vin && row.tenant_id) {
+      try {
+        const ev = await loadStoredVehicleEvidence(admin, String(row.tenant_id), String(row.vin));
+        row.signed_inspection = ev.signedInspection;
+        row.recon_evidence = ev.recon;
+      } catch { /* the assessment shows an unknown condition */ }
+    }
+
     // ── Customer-safe reconditioning & inspection summary (iPacket parity).
     // The service/prep/detail/install sign-offs are tenant-scoped; expose only
     // shopper-appropriate facts (what was done, dates, photos) — never names,
@@ -561,7 +579,7 @@ serve(async (req) => {
           : null;
 
         const recon = {
-          inspection: inspRow ? { type: inspectionType, passed: (inspRow.result || "").toLowerCase() !== "fail", date: inspRow.signed_at || null } : null,
+          inspection: inspRow ? { type: inspectionType, passed: String(inspRow.result || "").toLowerCase() === "pass" ? true : String(inspRow.result || "").toLowerCase() === "fail" ? false : null, date: inspRow.signed_at || null } : null,
           detailed: detailRows.length > 0,
           detailDate: detailRows[0]?.signed_at || null,
           workItems: Array.from(new Set(items)).slice(0, 24),
@@ -911,7 +929,13 @@ serve(async (req) => {
     // the model line's campaign context ships labelled as model-level.
     applyRecallProjection(shipped);
 
-    return json(200, { listing: shipped });
+    // Compute after price proof: a withheld price cannot survive inside an assessment.
+    // The public contract has its own field-by-field allowlist; raw settings/evidence never ship.
+    const decision = decideMarketPassResponse({
+      row: row as unknown as MarketPassRow, settings: assessmentSettings,
+      caller: { userId: null, memberTenantIds: [] }, audience: "public", nowMs: Date.now(),
+    });
+    return json(200, { listing: shipped, marketpass: decision.status === 200 ? decision.body : null });
   } catch (err) {
     return json(500, { error: err instanceof Error ? err.message : "unknown error" });
   }

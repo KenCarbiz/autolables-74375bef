@@ -477,7 +477,12 @@ function readRecall(listing: VehicleListing): RecallSignals {
         },
     };
 }
-export function deriveVerificationReport(d: PassportData, listing: VehicleListing): VerificationReport {
+export interface VerificationMarketAssessment {
+    state: string;
+    label: string;
+    computedAt: string | null;
+}
+export function deriveVerificationReport(d: PassportData, listing: VehicleListing, assessment?: VerificationMarketAssessment | null): VerificationReport {
     const reportTime = d.marketCheckedAt || (listing as unknown as {
         updated_at?: string;
     }).updated_at || null;
@@ -778,6 +783,22 @@ export function deriveVerificationReport(d: PassportData, listing: VehicleListin
     })());
     checks.push((() => {
         const s = src("live_market");
+        if (assessment) {
+            const rated = assessment.state === "assessed" || assessment.state === "qualified";
+            return {
+                key: "market",
+                name: "Market value",
+                ...s,
+                material: false,
+                highSeverity: false,
+                status: (rated ? "verified" : "unavailable") as VerificationStatus,
+                finding: rated ? `MarketPass Price Fairness: ${assessment.label}.` : null,
+                reviewNote: null,
+                evidence: [{ label: "MarketPass Price Fairness", value: assessment.label }],
+                facts: { assessedBy: "marketpass", priceFairnessState: assessment.state },
+                checkedAt: rated ? assessment.computedAt : null,
+            } as ReportCheck;
+        }
         const known = d.marketAvg != null;
         const status: VerificationStatus = known ? "verified" : "unavailable";
         const below = d.belowMarket != null && d.belowMarket > 0 ? d.belowMarket : null;

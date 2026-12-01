@@ -8,7 +8,7 @@ export type CapabilityStatus = "active" | "shadow" | "entitlement_blocked" | "au
 export type CapabilityTrigger = "scheduled" | "intake" | "material_event" | "operator" | "valuation_writer" | "never";
 export type AuthorityClass = "inventory_state" | "factory_build" | "market_evidence" | "listing_history" | "title_history" | "safety" | "offer_context" | "acquisition";
 export type ContractStatus = "documented" | "verified" | "legacy" | "unlocated";
-export type ContractSource = "handoff-2026-10-21" | "mcp-schema-2026-10-27" | "owner-change-order-2026-10-27" | "code";
+export type ContractSource = "handoff-2026-10-21" | "mcp-schema-2026-10-27" | "owner-change-order-2026-10-27" | "provider-docs-2026-12-01" | "code";
 export interface RequestContract {
     required: string[];
     alwaysSend: string[];
@@ -280,7 +280,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         cadence: { intake: false, refresh: true },
         ttlHours: 24 * 30,
         cacheKey: ["cohort", "state", "window"],
-        defaultCostUsd: 0.0025,
+        defaultCostUsd: 0.006,
         entitlement: "recent_inventory",
         maxRetries: 2,
         rateLimitStrategy: "serial",
@@ -390,19 +390,19 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         key: "available_options_packages",
         provider: "marketcheck",
         product: "Available Options Packages",
-        path: "/v2/options/packages",
+        path: "/v2/decode/car/neovin/{vin}/options-packages",
         billingProduct: "available_options_packages",
-        contract: "unlocated",
-        contractSource: "owner-change-order-2026-10-27",
-        reference: `${MC_DOCS}/vehicle-specs/neovin`,
+        contract: "documented",
+        contractSource: "provider-docs-2026-12-01",
+        reference: `${MC_DOCS}/vehicle-specs/available-options`,
         appliesTo: { new: "optional", used: "optional", autocurb: "no" },
         ownership: "autolabels",
         status: "not_active",
         triggers: ["intake", "operator"],
         cadence: { intake: true, refresh: false },
         ttlHours: 24 * 90,
-        cacheKey: ["year", "make", "model", "trim"],
-        defaultCostUsd: 0.002,
+        cacheKey: ["vin"],
+        defaultCostUsd: 0.02,
         entitlement: "available_options_packages",
         maxRetries: 0,
         rateLimitStrategy: "none",
@@ -412,7 +412,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         authority: "factory_build",
         influences: influence({ marketContext: true }),
         publicBrowseMayTrigger: false,
-        notes: "Named by the 2026-10-27 change order; path not yet read from the docs. AVAILABLE is never INSTALLED: this feeds configuration comparison, package explanation and missing-build investigation, and may never verify equipment on the subject VIN.",
+        notes: "Documented GET /v2/decode/car/neovin/{vin}/options-packages (needs a NeoVIN decode for the VIN); returns available_options_packages [{code,name,msrp}] offered for the VIN at time of sale. Installed equipment comes from NeoVIN installed_options_details instead. AVAILABLE is never INSTALLED: this feeds configuration comparison, package explanation and missing-build investigation, and may never verify equipment on the subject VIN.",
     },
     {
         key: "price_base",
@@ -447,7 +447,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         provider: "marketcheck",
         product: "MarketCheck Price (Premium, comparables)",
         path: "/v2/predict/car/us/marketcheck_price/comparables",
-        billingProduct: "price_prediction",
+        billingProduct: "price_premium",
         contract: "documented",
         contractSource: "mcp-schema-2026-10-27",
         reference: `${MC_DOCS}/market-insights/marketcheck-price`,
@@ -458,7 +458,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         cadence: { intake: false, refresh: true },
         ttlHours: 24 * 7,
         cacheKey: ["vin", "miles", "dealer_type", "is_certified", "zip"],
-        defaultCostUsd: 0.07,
+        defaultCostUsd: 0.09,
         entitlement: "price_prediction_premium",
         maxRetries: 0,
         rateLimitStrategy: "none",
@@ -480,7 +480,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         provider: "marketcheck",
         product: "MarketCheck Price (Premium Plus)",
         path: "/v2/predict/car/us/marketcheck_price/comparables/decode",
-        billingProduct: "price_prediction",
+        billingProduct: "price_premium_plus",
         contract: "documented",
         contractSource: "handoff-2026-10-21",
         reference: `${MC_DOCS}/market-insights/marketcheck-price`,
@@ -491,7 +491,7 @@ export const PROVIDER_CAPABILITIES: readonly ProviderCapability[] = [
         cadence: { intake: true, refresh: false },
         ttlHours: 24 * 7,
         cacheKey: ["vin", "miles", "dealer_type", "is_certified", "zip"],
-        defaultCostUsd: 0.07,
+        defaultCostUsd: 0.13,
         entitlement: "price_prediction_premium_plus",
         maxRetries: 0,
         rateLimitStrategy: "none",

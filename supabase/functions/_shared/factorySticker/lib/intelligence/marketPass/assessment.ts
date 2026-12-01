@@ -11,7 +11,7 @@ import { resolveFreshness } from "../contracts.ts";
 import { MARKETPASS_ASSESSMENT_VERSION, MARKETPASS_DATA_CONFIDENCE_VERSION, MARKETPASS_RULES_STATUS, type DataConfidenceAssessment, type EvidenceProvenance, type MarketPassAssessment, type VehicleType, } from "./contracts.ts";
 import { buildMarketDesirability } from "./marketDesirability.ts";
 import { buildPriceFairness } from "./priceFairness.ts";
-import { documentationFromFacts, feedHistoryFlags, storedMarketEvidence, titleOdometerFromRow, unknownCondition, unknownProvenance, type MarketPassRow, } from "./rowEvidence.ts";
+import { documentationFromFacts, feedHistoryFlags, storedMarketEvidence, titleOdometerFromRow, conditionFromRow, unknownProvenance, type MarketPassRow, } from "./rowEvidence.ts";
 import { buildVehicleConfidence } from "./vehicleConfidence.ts";
 type Bag = Record<string, unknown>;
 const bag = (v: unknown): Bag => (v && typeof v === "object" && !Array.isArray(v) ? (v as Bag) : {});
@@ -52,6 +52,9 @@ const ROW_KEYS = [
     "closed_recall_count",
     "recall_check",
     "recall_payload",
+    "signed_inspection",
+    "recon_evidence",
+    "price_proof",
     "history_payload",
     "warranty_info",
     "in_service_date",
@@ -152,6 +155,33 @@ function evidenceFor(row: MarketPassRow, nowMs: number, facts: ReturnType<typeof
         ttlDays: facts.recall.freshness.ttlDays,
         meaningVerified: true,
     });
+    const condition = conditionFromRow(row, nowMs);
+    if (condition.inspectionDate)
+        out.push({
+            key: "inspection",
+            label: "Signed dealer inspection",
+            source: "dealer_inspection",
+            authority: "verified_inspection",
+            retrievedAt: condition.inspectionDate,
+            observedAt: condition.inspectionDate,
+            freshness: condition.freshness.state,
+            ttlDays: 30,
+            meaningVerified: true,
+        });
+    if (condition.reasons.includes("recon_estimate_completed")) {
+        const at = stamp(row.recon_evidence?.completed_at);
+        out.push({
+            key: "recon",
+            label: "Reconditioning estimate completed",
+            source: "dealer_recon_estimate",
+            authority: "dealer_system",
+            retrievedAt: at,
+            observedAt: at,
+            freshness: f(at, null),
+            ttlDays: null,
+            meaningVerified: true,
+        });
+    }
     if (facts.identity.decodeSource !== "none")
         out.push({
             key: "factory_decode",
@@ -194,14 +224,43 @@ export function identityConflicts(advertisedTrim: string | null | undefined, ide
         return [];
     return trim.every((w) => version.has(w)) ? [] : ["trim_decode_conflict"];
 }
+export const WITHHELD_PRICE_FAIRNESS_TEXT = "Price fairness is not shown while the dealer confirms this vehicle's advertised price.";
+function withheldPriceFairness<T extends {
+    state: string;
+    label: string;
+    explanation: string;
+    explanationWithoutPrice?: string;
+    segmentIndex: number | null;
+    reasons: string[];
+    deltaDollars: number | null;
+    deltaPct: number | null;
+    benchmarkValue: number | null;
+    comparisonPrice?: number | null;
+}>(pf: T, row: MarketPassRow): T {
+    if (bag((row as unknown as Bag).price_proof).state !== "conflict")
+        return pf;
+    return {
+        ...pf,
+        state: "unavailable",
+        label: "Price being confirmed",
+        segmentIndex: null,
+        explanation: WITHHELD_PRICE_FAIRNESS_TEXT,
+        explanationWithoutPrice: WITHHELD_PRICE_FAIRNESS_TEXT,
+        deltaDollars: null,
+        deltaPct: null,
+        benchmarkValue: null,
+        comparisonPrice: null,
+        reasons: ["asking_price_withheld", ...pf.reasons.filter((r) => r !== "asking_price_withheld")],
+    };
+}
 export function buildMarketPassAssessment(input: MarketPassAssessmentInput): MarketPassAssessment {
     const { row, settings, nowMs } = input;
     const vehicleType: VehicleType = isNewCondition(row.condition) ? "new" : "used";
     const facts = listingFacts(row, nowMs);
     const titleOdometer = titleOdometerFromRow(row, nowMs);
-    const condition = unknownCondition(nowMs);
+    const condition = conditionFromRow(row, nowMs);
     const provenance = unknownProvenance(nowMs);
-    const documentation = documentationFromFacts(facts);
+    const documentation = { ...documentationFromFacts(facts), inspectionEvidenceOnFile: condition.inspectionDate ? true : null };
     const market = storedMarketEvidence(row, settings, facts, nowMs);
     const evidence = evidenceFor(row, nowMs, facts, market.providerRetrievedAt, market.selection.retrievedAt);
     const dc = buildDataConfidence({
@@ -233,7 +292,7 @@ export function buildMarketPassAssessment(input: MarketPassAssessmentInput): Mar
         computedAt: new Date(nowMs).toISOString(),
         inputsHash: assessmentInputsHash(row, settings),
         vehicle: { vin: facts.identity.vin, vehicleType, tenantId: row.tenant_id ?? null, slug: row.slug ?? null },
-        priceFairness: buildPriceFairness({ vehicleType, facts, market, nowMs, evidence }),
+        priceFairness: withheldPriceFairness(buildPriceFairness({ vehicleType, facts, market, nowMs, evidence }), row),
         vehicleConfidence: buildVehicleConfidence({
             vehicleType,
             identity: facts.identity,

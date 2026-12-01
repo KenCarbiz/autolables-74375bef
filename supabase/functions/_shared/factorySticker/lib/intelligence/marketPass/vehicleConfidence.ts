@@ -45,6 +45,21 @@ function collect(input: VehicleConfidenceInput): Collected {
         out.adverse.push(r.publicStatement);
     if (c.findings.some((x) => x.severity === "major" && !x.resolved))
         out.adverse.push("A major condition finding is still open.");
+    const items = c.inspectionItems;
+    const itemNote = items ? ` (${items.total - items.na - items.failed} of ${items.total - items.na} checklist items passed)` : "";
+    if (c.reasons.includes("signed_inspection_failed"))
+        out.review.push(`The signed dealer inspection records a failed result${itemNote}. Confirm that corrections have been completed.`);
+    else if (c.reasons.includes("signed_inspection_conditional"))
+        out.review.push(`The signed dealer inspection records a conditional result${itemNote}. Ask the dealer which conditions apply.`);
+    else if (c.reasons.includes("signed_inspection_passed")) {
+        if (items && items.failed > 0)
+            out.review.push(`The signed dealer inspection records a passed result, but ${items.failed} checklist item${items.failed === 1 ? "" : "s"} failed. Confirm they were corrected.`);
+        else
+            out.findings.push(`A signed dealer inspection records a passed result${itemNote}; tire and brake measurements are not on record.`);
+    }
+    if (c.reasons.includes("recon_estimate_completed") && c.completedRecon != null) {
+        out.findings.push(`The dealer's reconditioning estimate is marked completed with ${c.completedRecon} approved item${c.completedRecon === 1 ? "" : "s"}.`);
+    }
     if (input.vehicleType === "used") {
         if (t.state === "ADVERSE")
             out.adverse.push(t.publicStatement);
@@ -73,7 +88,7 @@ function collect(input: VehicleConfidenceInput): Collected {
         else if (t.state === "VERIFIED_NO_ADVERSE_REPORTED")
             out.findings.push(t.publicStatement);
         if (c.state !== "verified")
-            out.gaps.push("Current condition has not been verified by an inspection.");
+            out.gaps.push(c.state === "partial" ? "A signed inspection summary is on file; detailed current condition has not been verified." : "Current condition has not been verified by an inspection.");
     }
     for (const conflict of input.dataConfidence.conflicts) {
         if (conflict === "odometer_conflict" || conflict === "odometer_rollback_indicated")
@@ -92,6 +107,9 @@ function collect(input: VehicleConfidenceInput): Collected {
         out.gaps.push("The exact factory build for this VIN has not been verified.");
     else
         out.gaps.push("The VIN decode is not from factory build data.");
+    if (c.reasons.includes("recon_estimate_completed") && (c.reconDeferred ?? 0) > 0) {
+        out.gaps.push(`${c.reconDeferred} reconditioning item${c.reconDeferred === 1 ? " was" : "s were"} deferred on the dealer's estimate.`);
+    }
     return out;
 }
 const CONFLICT_SENTENCES: Record<string, string> = {
@@ -195,7 +213,7 @@ export function buildVehicleConfidence(input: VehicleConfidenceInput): VehicleCo
         findings: [...c.adverse, ...c.review, ...c.findings],
         gaps: c.gaps,
         reasons,
-        evidence: input.evidence.filter((e) => ["title", "recall", "factory_decode"].includes(e.key)),
+        evidence: input.evidence.filter((e) => ["title", "recall", "factory_decode", "inspection", "recon"].includes(e.key)),
         internal: {
             vehicleScore: score.score,
             vehicleScoreVersion: score.version,

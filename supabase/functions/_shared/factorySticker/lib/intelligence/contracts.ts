@@ -288,6 +288,12 @@ export interface ConditionSummary {
     findings: ConditionFinding[];
     reasons: string[];
     freshness: Freshness;
+    inspectionItems?: {
+        total: number;
+        failed: number;
+        na: number;
+    } | null;
+    reconDeferred?: number | null;
 }
 export const PROVENANCE_DESIGNATIONS = [
     "known_since_new",
