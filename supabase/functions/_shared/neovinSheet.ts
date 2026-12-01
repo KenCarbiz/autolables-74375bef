@@ -173,7 +173,8 @@ export function structuredSheet(payload: any): Record<string, unknown> | null {
 
   const packages: { name: string; code?: string; msrp?: number; contents: string[] }[] = [];
   // Same list under any of the names the provider has been observed to use.
-  const firstArray = (...vals: unknown[]) => vals.find((v) => Array.isArray(v) && v.length) as unknown[] | undefined;
+  // deno-lint-ignore no-explicit-any
+  const firstArray = (...vals: unknown[]) => vals.find((v) => Array.isArray(v) && v.length) as any[] | undefined;
   const pkgSrc = firstArray(src.options_packages, src.option_packages, src.packages) ?? [];
   for (const p of pkgSrc) {
     const name = flat(p);
