@@ -151,7 +151,7 @@ export interface AdmitResult {
   monthCalls: number | null;
   cap: number | null;
   reserve: number | null;
-  reason: AdmissionReason | "gate_unavailable" | "call_policy";
+  reason: AdmissionReason | "gate_unavailable" | "call_policy" | "unpriced_product";
   /** Which MarketCheck call-policy rule refused, when one did. */
   policyReason?: string | null;
   /** The account-wide reservation (migration 0007), when one was taken. */

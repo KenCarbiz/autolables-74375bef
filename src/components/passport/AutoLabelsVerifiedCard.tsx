@@ -64,6 +64,7 @@ const attentionLine = (c: ReportCheck): string => {
       if (c.key === "odometer" && miles != null) return `${miles.toLocaleString("en-US")} mi reported · history not verified`;
       if (c.key === "vin" && c.facts?.formatValid) return "VIN on record · decode not verified";
       if (c.key === "title" && c.facts?.dealerPolicy) return "Not available · dealer policy only";
+      if (c.key === "market" && c.facts?.assessedBy === "marketpass") return "Not rated · see MarketPass";
       return "Not available · no source data";
     }
     default: return "";

@@ -30,6 +30,9 @@ describe("the customer page and AutoFilm use the same server assessment", () => 
     expect(body.marketpass.priceFairness.state).toBe("unavailable");
     expect(body.marketpass.priceFairness.deltaDollars).toBeNull();
     expect(body.marketpass.priceFairness.explanation).not.toMatch(/\$[\d,]+/);
+    expect(body.marketpass.priceFairness.label).toBe("Price being confirmed");
+    expect(body.marketpass.priceFairness.explanation).toMatch(/dealer confirms/);
+    expect(JSON.stringify(body.marketpass)).not.toMatch(/\$[\d,]{3,}/);
   });
   it("does not rebuild an absent envelope from raw prices", () => {
     const body = decidePageViewResponse({ ...req, publicAssessment: null }).body as any;

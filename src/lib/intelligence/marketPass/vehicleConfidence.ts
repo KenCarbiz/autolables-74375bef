@@ -64,7 +64,6 @@ function collect(input: VehicleConfidenceInput): Collected {
   }
   if (c.reasons.includes("recon_estimate_completed") && c.completedRecon != null) {
     out.findings.push(`The dealer's reconditioning estimate is marked completed with ${c.completedRecon} approved item${c.completedRecon === 1 ? "" : "s"}.`);
-    if ((c.reconDeferred ?? 0) > 0) out.gaps.push(`${c.reconDeferred} reconditioning item${c.reconDeferred === 1 ? " was" : "s were"} deferred on the dealer's estimate.`);
   }
 
   if (input.vehicleType === "used") {
@@ -96,6 +95,10 @@ function collect(input: VehicleConfidenceInput): Collected {
   if (identity.factoryVerified) out.findings.push("Factory build record matched to this VIN.");
   else if (!isExactIdentity(identity.matchLevel)) out.gaps.push("The exact factory build for this VIN has not been verified.");
   else out.gaps.push("The VIN decode is not from factory build data.");
+  // Last, so the headline explanation (first gap) stays the larger gap.
+  if (c.reasons.includes("recon_estimate_completed") && (c.reconDeferred ?? 0) > 0) {
+    out.gaps.push(`${c.reconDeferred} reconditioning item${c.reconDeferred === 1 ? " was" : "s were"} deferred on the dealer's estimate.`);
+  }
   return out;
 }
 

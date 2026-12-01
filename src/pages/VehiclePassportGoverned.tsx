@@ -465,7 +465,7 @@ export default function VehiclePassportGoverned() {
   // Report renders. Every verification status/count the shopper sees on this
   // passport (hero "AutoLabels Verified" card, "Verified Vehicle Data" module,
   // mobile + desktop) is derived from this one report so they can never diverge.
-  const report = deriveVerificationReport(d, listing);
+  const report = deriveVerificationReport(d, listing, marketpass ? { state: marketpass.priceFairness.state, label: marketpass.priceFairness.label, computedAt: marketpass.computedAt } : null);
   const vShow = report.valid && report.totalChecks > 0;
   const vTotal = report.totalChecks;
   const vVerified = report.verifiedChecks;

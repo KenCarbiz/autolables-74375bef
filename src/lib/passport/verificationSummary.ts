@@ -661,7 +661,10 @@ function readRecall(listing: VehicleListing): RecallSignals {
  * Evaluates a fixed catalog of checks against real listing data, maps each to a
  * five-state customer status, and derives all counts from that single list.
  */
-export function deriveVerificationReport(d: PassportData, listing: VehicleListing): VerificationReport {
+/** The shared server assessment's Price Fairness, when it is served; it owns the market judgment. */
+export interface VerificationMarketAssessment { state: string; label: string; computedAt: string | null }
+
+export function deriveVerificationReport(d: PassportData, listing: VehicleListing, assessment?: VerificationMarketAssessment | null): VerificationReport {
   const reportTime = d.marketCheckedAt || (listing as unknown as { updated_at?: string }).updated_at || null;
   const isNew = String((listing as unknown as { condition?: string }).condition || "").toLowerCase() === "new";
   const recall = readRecall(listing);
@@ -933,9 +936,23 @@ export function deriveVerificationReport(d: PassportData, listing: VehicleListin
     };
   })());
 
-  // 7 — Market value (Live market data)
+  // 7 — Market value (Live market data). When the shared MarketPass
+  // assessment is served it owns the price judgment, so this row reports that
+  // result instead of a second, competing market figure.
   checks.push((() => {
     const s = src("live_market");
+    if (assessment) {
+      const rated = assessment.state === "assessed" || assessment.state === "qualified";
+      return {
+        key: "market", name: "Market value", ...s, material: false, highSeverity: false,
+        status: (rated ? "verified" : "unavailable") as VerificationStatus,
+        finding: rated ? `MarketPass Price Fairness: ${assessment.label}.` : null,
+        reviewNote: null,
+        evidence: [{ label: "MarketPass Price Fairness", value: assessment.label }],
+        facts: { assessedBy: "marketpass", priceFairnessState: assessment.state },
+        checkedAt: rated ? assessment.computedAt : null,
+      } as ReportCheck;
+    }
     const known = d.marketAvg != null;
     const status: VerificationStatus = known ? "verified" : "unavailable";
     const below = d.belowMarket != null && d.belowMarket > 0 ? d.belowMarket : null;

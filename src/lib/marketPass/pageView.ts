@@ -129,6 +129,7 @@ const attentionLine = (c: ReportCheck): string => {
       if (c.key === "odometer" && miles != null) return `${miles.toLocaleString(LOCALE)} mi reported · history not verified`;
       if (c.key === "vin" && c.facts?.formatValid) return "VIN on record · decode not verified";
       if (c.key === "title" && c.facts?.dealerPolicy) return "Not available · dealer policy only";
+      if (c.key === "market" && c.facts?.assessedBy === "marketpass") return "Not rated · see MarketPass";
       return "Not available · no source data";
     }
     default: return "";
@@ -301,7 +302,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
   const gallery = listingGallery(listing);
   const pv = (id: string) => packetVisible(listing, id);
 
-  const report = deriveVerificationReport(d, L);
+  const report = deriveVerificationReport(d, L, assessment ? { state: assessment.priceFairness.state, label: assessment.priceFairness.label, computedAt: assessment.computedAt } : null);
   const vShow = report.valid && report.totalChecks > 0;
   const vTotal = report.totalChecks;
   const vVerified = report.verifiedChecks;

@@ -4,7 +4,7 @@
 // error, an answer it cannot read, a provider the database admits only because
 // it has no budget ("ungated"), or a caller with no gate at all all mean no
 // provider call. The refusal is logged without the URL, which carries keys.
-import { billingProductForUrl, MC_CALL_PRICE_USD } from "./mcCost.ts";
+import { billingProductForUrl, isUnpricedProduct, MC_CALL_PRICE_USD } from "./mcCost.ts";
 import { outcomeForAnswer, parseAdmitRow, settlementForAnswer, type AdmitResult, type ProviderCallOutcome } from "./providerBudgetPolicy.ts";
 import { catalogProductForUrl, requestDedupeKey } from "./marketcheck/catalogKeys.ts";
 import { readQuotaHeaders } from "./marketcheck/responseSemantics.ts";
@@ -49,6 +49,12 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
   }
   const provider = a.provider || "marketcheck";
   const product = a.product || billingProductForUrl(a.url);
+  // An endpoint we cannot price is not treated as free: refuse it unless the
+  // caller states its own estimate for this call.
+  if (provider === "marketcheck" && a.estimatedCostUsd === undefined && isUnpricedProduct(product)) {
+    console.warn(`provider budget: marketcheck ${product} has no planning price (${a.caller}): refused`);
+    return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "unpriced_product" };
+  }
   if (provider === "marketcheck") {
     const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product });
     if (!policy.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "call_policy", policyReason: policy.reason };

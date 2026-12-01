@@ -59,8 +59,6 @@ function collect(input: VehicleConfidenceInput): Collected {
     }
     if (c.reasons.includes("recon_estimate_completed") && c.completedRecon != null) {
         out.findings.push(`The dealer's reconditioning estimate is marked completed with ${c.completedRecon} approved item${c.completedRecon === 1 ? "" : "s"}.`);
-        if ((c.reconDeferred ?? 0) > 0)
-            out.gaps.push(`${c.reconDeferred} reconditioning item${c.reconDeferred === 1 ? " was" : "s were"} deferred on the dealer's estimate.`);
     }
     if (input.vehicleType === "used") {
         if (t.state === "ADVERSE")
@@ -109,6 +107,9 @@ function collect(input: VehicleConfidenceInput): Collected {
         out.gaps.push("The exact factory build for this VIN has not been verified.");
     else
         out.gaps.push("The VIN decode is not from factory build data.");
+    if (c.reasons.includes("recon_estimate_completed") && (c.reconDeferred ?? 0) > 0) {
+        out.gaps.push(`${c.reconDeferred} reconditioning item${c.reconDeferred === 1 ? " was" : "s were"} deferred on the dealer's estimate.`);
+    }
     return out;
 }
 const CONFLICT_SENTENCES: Record<string, string> = {

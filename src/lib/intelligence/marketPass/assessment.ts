@@ -42,7 +42,7 @@ const ROW_KEYS = [
   "vin", "ymm", "trim", "mileage", "condition", "price", "advertised_price_before_doc", "doc_fee", "website_sale_price",
   "website_price_term", "price_last_verified_at", "mc_attributes", "market_meta", "market_payload", "comparables",
   "recall_status", "recall_checked_at", "open_recall_count", "closed_recall_count", "recall_check", "recall_payload",
-  "signed_inspection", "recon_evidence", "history_payload", "warranty_info", "in_service_date", "title_verification", "updated_at", "archived_at",
+  "signed_inspection", "recon_evidence", "price_proof", "history_payload", "warranty_info", "in_service_date", "title_verification", "updated_at", "archived_at",
 ] as const;
 
 export function assessmentInputsHash(row: MarketPassRow, settings: unknown): string {
@@ -142,6 +142,23 @@ export function identityConflicts(advertisedTrim: string | null | undefined, ide
   return trim.every((w) => version.has(w)) ? [] : ["trim_decode_conflict"];
 }
 
+export const WITHHELD_PRICE_FAIRNESS_TEXT = "Price fairness is not shown while the dealer confirms this vehicle's advertised price.";
+
+/**
+ * A price the rooftop's mismatch policy withheld (price proof "conflict") is
+ * not a missing or invalid price: say why there is no rating, and carry no
+ * figure. The price fields are already gone from the row by this point.
+ */
+function withheldPriceFairness<T extends { state: string; label: string; explanation: string; explanationWithoutPrice?: string; segmentIndex: number | null; reasons: string[]; deltaDollars: number | null; deltaPct: number | null; benchmarkValue: number | null; comparisonPrice?: number | null }>(pf: T, row: MarketPassRow): T {
+  if (bag((row as unknown as Bag).price_proof).state !== "conflict") return pf;
+  return {
+    ...pf, state: "unavailable", label: "Price being confirmed", segmentIndex: null,
+    explanation: WITHHELD_PRICE_FAIRNESS_TEXT, explanationWithoutPrice: WITHHELD_PRICE_FAIRNESS_TEXT,
+    deltaDollars: null, deltaPct: null, benchmarkValue: null, comparisonPrice: null,
+    reasons: ["asking_price_withheld", ...pf.reasons.filter((r) => r !== "asking_price_withheld")],
+  };
+}
+
 export function buildMarketPassAssessment(input: MarketPassAssessmentInput): MarketPassAssessment {
   const { row, settings, nowMs } = input;
   const vehicleType: VehicleType = isNewCondition(row.condition) ? "new" : "used";
@@ -177,7 +194,7 @@ export function buildMarketPassAssessment(input: MarketPassAssessmentInput): Mar
     computedAt: new Date(nowMs).toISOString(),
     inputsHash: assessmentInputsHash(row, settings),
     vehicle: { vin: facts.identity.vin, vehicleType, tenantId: row.tenant_id ?? null, slug: row.slug ?? null },
-    priceFairness: buildPriceFairness({ vehicleType, facts, market, nowMs, evidence }),
+    priceFairness: withheldPriceFairness(buildPriceFairness({ vehicleType, facts, market, nowMs, evidence }), row),
     vehicleConfidence: buildVehicleConfidence({
       vehicleType, identity: facts.identity, titleOdometer, feedFlags: feedHistoryFlags(row), condition, provenance,
       recall: facts.recall, documentation, dataConfidence: dc, evidence,

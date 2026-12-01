@@ -104,6 +104,8 @@ const attentionLine = (c: ReportCheck): string => {
                 return "VIN on record \u00B7 decode not verified";
             if (c.key === "title" && c.facts?.dealerPolicy)
                 return "Not available \u00B7 dealer policy only";
+            if (c.key === "market" && c.facts?.assessedBy === "marketpass")
+                return "Not rated \u00B7 see MarketPass";
             return "Not available \u00B7 no source data";
         }
         default: return "";
@@ -272,7 +274,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     const d = marketClaim.show && !assessment ? derived : suppressPassportMarketClaim(derived);
     const gallery = listingGallery(listing);
     const pv = (id: string) => packetVisible(listing, id);
-    const report = deriveVerificationReport(d, L);
+    const report = deriveVerificationReport(d, L, assessment ? { state: assessment.priceFairness.state, label: assessment.priceFairness.label, computedAt: assessment.computedAt } : null);
     const vShow = report.valid && report.totalChecks > 0;
     const vTotal = report.totalChecks;
     const vVerified = report.verifiedChecks;

@@ -11,35 +11,46 @@
 // through the provider registry's `effectiveCost`, which lets tenant
 // configuration override any value here.
 
-/** Per-call list price in USD, keyed by the product each endpoint bills under. */
+/**
+ * Per-call planning price in USD, keyed by the product each endpoint bills
+ * under. 2026-12-01 reconciliation against marketcheck.com/pricing.md
+ * (generated 2026-11-17) and the owner's 2026-12-01 list: where the two
+ * disagree the HIGHER figure is used, so an estimate never understates spend
+ * until an account invoice settles the rate. See MC_PRICE_SOURCE.
+ */
 export const MC_CALL_PRICE_USD: Record<string, number> = {
   dealer_inventory_syndication: 1.0,
   inventory_search: 0.002,
   dealer_api: 0.0025,
   vin_history: 0.006,
-  // 2026-10-27: Market Days Supply and Inferred Sales Stats were 0.006 in the
-  // 2026-08-01 capture; both are now listed at 0.002. Past Inventory Search
-  // (recents) moved from 0.006 to 0.0025.
   market_days_supply: 0.002,
-  recent_inventory: 0.0025,
+  // Public page $0.0025 (Past Inventory Search); owner list $0.006.
+  recent_inventory: 0.006,
   sales_stats: 0.002,
+  // Public page lists one $0.07 rate for every MarketCheck Price tier; the
+  // owner list gives Base $0.07, Premium $0.09, Premium Plus $0.13.
   price_prediction: 0.07,
+  price_premium: 0.09,
+  price_premium_plus: 0.13,
   neovin: 0.08,
   basic_vin_decode: 0.0015,
   auto_recalls: 0.07,
   cached_images: 0.001,
   oem_incentive: 0.2,
-  // 2026-10-27: newly priced products.
   marketmatch: 0.35,
   auction: 0.008,
   fsbo: 0.01,
   vindata_generate: 0.49,
-  available_options_packages: 0.002,
-  unknown: 0,
+  // Public page $0.002; owner list $0.02.
+  available_options_packages: 0.02,
 };
 
 export const MC_PRICE_SOURCE =
-  "marketcheck.com/apis public list, captured 2026-08-01, revised 2026-10-27 from the owner change order (unverified against the live page from this environment)";
+  "planning estimates: marketcheck.com/pricing.md (generated 2026-11-17, read 2026-12-01) reconciled with the owner's 2026-12-01 list, higher figure kept; not account-verified";
+
+/** A product with no planning price. Estimates name it and the gate refuses it. */
+export const isUnpricedProduct = (product: string, prices: Record<string, number> = MC_CALL_PRICE_USD): boolean =>
+  product === "unknown" || typeof prices[product] !== "number";
 
 /**
  * Map a MarketCheck URL to the product it bills under. Path order matters:
@@ -57,7 +68,14 @@ export function billingProductForUrl(url: string): string {
   if (path.includes("/sales/car") || path.includes("/sold/car")) return "sales_stats";
   if (path.includes("/marketmatch/")) return "marketmatch";
   if (path.includes("/vindata/generate-report")) return "vindata_generate";
-  if (path.includes("/predict/car/")) return "price_prediction";
+  if (path.includes("/predict/car/")) {
+    if (path.includes("/comparables/decode")) return "price_premium_plus";
+    if (path.includes("/comparables")) return "price_premium";
+    return "price_prediction";
+  }
+  // Documented 2026-12: GET /v2/decode/car/neovin/{vin}/options-packages. It
+  // sits under the NeoVIN prefix but is its own, cheaper product.
+  if (path.includes("/options-packages") || (path.includes("/options/") && path.includes("packages"))) return "available_options_packages";
   if (path.includes("/decode/car/neovin/")) return "neovin";
   if (path.includes("/decode/car/")) return "basic_vin_decode";
   if (path.includes("/recall/car/") || path.includes("/autorecalls/")) return "auto_recalls";
@@ -93,6 +111,8 @@ export interface CostEstimate {
   priceSource: string;
   /** True when any call hit an endpoint we have no list price for. */
   hasUnpricedCalls: boolean;
+  /** Products counted at $0 above because no price is known; never "free". */
+  unpricedProducts: string[];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -123,6 +143,7 @@ export function estimateCost(
     breakdown,
     projectedMonthlyUsd: round2(estimatedUsd * runsPerMonth),
     priceSource: MC_PRICE_SOURCE,
-    hasUnpricedCalls: Object.keys(meter.calls).some((p) => p === "unknown" || prices[p] === undefined),
+    hasUnpricedCalls: Object.keys(meter.calls).some((p) => isUnpricedProduct(p, prices)),
+    unpricedProducts: Object.keys(meter.calls).filter((p) => isUnpricedProduct(p, prices)).sort(),
   };
 }
