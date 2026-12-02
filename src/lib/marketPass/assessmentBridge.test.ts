@@ -17,7 +17,9 @@ describe("the customer page and AutoFilm use the same server assessment", () => 
     const r = decidePageViewResponse({ ...req, publicAssessment: contract });
     const body = r.body as any;
     expect(body.marketpass).toEqual(contract);
-    expect(body.page.marketIntelligence).toBeNull();
+    // One market judgment: the assessment's. Facts may stay; no position or above/below figure.
+    const mi = body.page.marketIntelligence;
+    if (mi) { expect(mi.pricePosition).toBeNull(); expect(mi.vsMarket).toBeNull(); expect(mi.estimatedMarketValue).toBeNull(); }
     expect(body.page.marketComparison).toBeNull();
     expect(body.page.assessment.priceFairness.explanation).toBe(contract.priceFairness.explanation);
     expect(body.page.assessment.vehicleConfidence.label).toBe(contract.vehicleConfidence.label);
