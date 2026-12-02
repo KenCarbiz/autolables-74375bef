@@ -125,7 +125,7 @@ export function listingPowertrain(input: { powertrainType?: unknown; fuelType?: 
   const pt = String(input.powertrainType ?? "").trim().toUpperCase();
   const fuel = String(input.fuelType ?? "").trim().toLowerCase();
   const text = `${input.model ?? ""} ${input.trim ?? ""}`.toLowerCase();
-  if (pt === "BEV" || pt === "EV" || fuel === "electric") return "ev";
+  if (pt === "BEV" || pt === "EV" || fuel === "electric" || (fuel === "electricity" && !pt)) return "ev";
   if (pt === "PHEV" || /\b(4xe|plug-?in|phev|energi|prime)\b/.test(text)) return "phev";
   if (pt === "HEV" || pt === "FHEV" || /\bhybrid\b/.test(text)) return "hybrid";
   if (pt === "MHEV") return "mild_hybrid";

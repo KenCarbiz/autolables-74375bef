@@ -3,7 +3,7 @@
 // built). fueleconomy.gov is public domain and needs no key, so it costs
 // nothing to run it the moment a car is ingested or decoded.
 import {
-  matchEpa, listingPowertrain, litersOf, driveOf, transOf, cylindersOf,
+  matchEpa, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, recordPowertrain,
   EPA_MATCHER_VERSION, VERIFIED_MATCHERS, type EpaClient, type MatchResult,
 } from "./epaMatch.ts";
 
@@ -20,6 +20,9 @@ export interface EpaRecord {
   co2TailpipeGpm: number | null;
   ghgScore: number | null;
   rangeMiles: number | null;
+  // Present (even if null) when the official EV fields have been checked.
+  kwhPer100Miles?: number | null;
+  chargeTimeHours?: number | null;
   fuelType: string | null;
   atvType: string | null;
   matchBasis: MatchResult["basis"];
@@ -33,6 +36,12 @@ const num = (v: any): number | null => {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
   return Number.isFinite(n) && n > 0 ? n : null;
 };
+
+// The service can return numeric strings or zero for unavailable figures.
+const evMetric = (v: unknown): number | null =>
+  typeof v === "number" || typeof v === "string"
+    ? Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null
+    : null;
 
 // fueleconomy.gov returns a bare object for a single menu item and an array
 // for many: normalize both shapes.
@@ -91,6 +100,9 @@ export async function lookupEpa(
       co2TailpipeGpm: num(v.co2TailpipeGpm),
       ghgScore: num(v.ghgScore),
       rangeMiles: num(v.rangeA) ?? num(v.range),
+      ...(recordPowertrain(v) === "ev"
+        ? { kwhPer100Miles: evMetric(v.combE), chargeTimeHours: evMetric(v.charge240) }
+        : {}),
       fuelType: v.fuelType ? String(v.fuelType) : null,
       atvType: v.atvType ? String(v.atvType) : null,
       matchBasis: r.basis,
@@ -111,7 +123,8 @@ export const EPA_RETRY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * True when a sticker run should look the car up before building: it holds
- * an unverified record, or no record and no check in the last day. A check
+ * an unverified record, a legacy EV missing the charge/consumption fields,
+ * or no record and no check in the last day. A check
  * made before the car's NeoVIN decode landed does not count: the decode
  * supplies the engine, drive and fuel facts the matcher needs to choose.
  */
@@ -121,7 +134,19 @@ export function epaLookupDue(
   now: number = Date.now(),
 ): boolean {
   const rec = (l.epa_economy && typeof l.epa_economy === "object") ? l.epa_economy as Record<string, unknown> : null;
-  if (rec && verifiedEpaRecord(rec) && !rec.error) return false;
+  if (rec && verifiedEpaRecord(rec) && !rec.error) {
+    const isEv = String(rec.atvType ?? "").trim().toLowerCase() === "ev"
+      || String(rec.fuelType ?? "").trim().toLowerCase() === "electricity";
+    if (!isEv || ("kwhPer100Miles" in rec && "chargeTimeHours" in rec)) return false;
+
+    // First repair is immediate. A failed lookup stamps the listing without
+    // replacing its verified record; throttle that case to one retry per day.
+    const lastAttempt = Date.parse(l.epa_checked_at ?? "");
+    const lastMatch = Date.parse(String(rec.checkedAt ?? ""));
+    return !Number.isFinite(lastAttempt)
+      || (Number.isFinite(lastMatch) && lastAttempt <= lastMatch)
+      || now - lastAttempt >= EPA_RETRY_MS;
+  }
   if (rec) return true;
   const checked = l.epa_checked_at ? Date.parse(l.epa_checked_at) : NaN;
   if (!Number.isFinite(checked)) return true;

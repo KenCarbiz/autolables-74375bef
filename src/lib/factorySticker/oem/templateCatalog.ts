@@ -100,6 +100,8 @@ export interface CatalogTemplate {
   layoutStatus: CatalogLayoutStatus;
   /** An approved master already serves this configuration; the catalog template is a separate candidate. */
   existingMasterKey?: string;
+  /** Regulatory-panel layouts cannot be inherited by another configuration. */
+  exactConfigurationOnly?: true;
   blockers: readonly CatalogBlockerCode[];
 }
 
@@ -172,6 +174,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     match: { modelYears: [2026], modelPattern: "^escaladeiq", bodyClasses: ["SUV"], fuelClasses: ["ev"], },
     approval: "approved",
     layoutStatus: "approved",
+    exactConfigurationOnly: true,
     blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "missing_source_artwork", "parts_content_not_wired", "warranty_terms_not_wired", "carb_mdv_class_unverified"],
   },
   {
@@ -186,6 +189,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     match: { modelYears: [2026], modelPattern: "^silverado2500", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
     approval: "approved",
     layoutStatus: "approved",
+    exactConfigurationOnly: true,
     blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
   },
   {
@@ -228,6 +232,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     match: { modelYears: [2026], modelPattern: "^f250(superduty)?(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
     approval: "approved",
     layoutStatus: "approved",
+    exactConfigurationOnly: true,
     blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
   },
   {
@@ -242,6 +247,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     match: { modelYears: [2026], modelPattern: "^sierra3500", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
     approval: "approved",
     layoutStatus: "approved",
+    exactConfigurationOnly: true,
     blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
   },
   {
@@ -408,6 +414,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     match: { modelYears: [2026], modelPattern: "^(ram)?2500(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
     approval: "approved",
     layoutStatus: "approved",
+    exactConfigurationOnly: true,
     blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
   },
   {
@@ -422,6 +429,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     match: { modelYears: [2026], modelPattern: "^(ram)?2500(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["gasoline"], decodeGasolineFuel: true, },
     approval: "approved",
     layoutStatus: "approved",
+    exactConfigurationOnly: true,
     blockers: ["font_substitution", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
   },
   {
@@ -719,13 +727,18 @@ export const BRAND_WIDE_MIN_MODEL_YEAR = 2013;
  * Owner decision (2026-11-21): an approved template also serves every other
  * vehicle of its make with the same fuel class, from the current EPA label
  * era on. A template whose body class matches the vehicle is preferred.
+ * CARB-panel layouts are an exception: the same fuel type is not evidence
+ * that the other vehicle uses the same regulatory label. Exact matches are
+ * still evaluated by resolveCatalogTemplate before reaching this fallback.
  */
 export function brandWideTemplate(v: CatalogVehicleInput): CatalogTemplate | null {
   const make = token(v.make);
   const fuel = v.fuelClass;
   if (!make || !fuel || v.modelYear === null || v.modelYear < BRAND_WIDE_MIN_MODEL_YEAR) return null;
   if (fuel !== "hybrid" && fuel !== "phev" && fuel !== "ev" && ELECTRIFIED_NAME.test(`${v.model ?? ""} ${v.trim ?? ""}`)) return null;
-  const pool = TEMPLATE_CATALOG.filter((t) => t.canonicalMake === make && isRoutable(t) && t.match.fuelClasses.includes(fuel));
+  const pool = TEMPLATE_CATALOG.filter((t) =>
+    t.canonicalMake === make && isRoutable(t) && t.match.fuelClasses.includes(fuel)
+    && !t.exactConfigurationOnly);
   if (!pool.length) return null;
   const body = normalizeBodyClass(v.bodyClass);
   return (body ? pool.find((t) => t.match.bodyClasses.includes(body)) : undefined) ?? pool[0];

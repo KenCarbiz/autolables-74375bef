@@ -13,6 +13,15 @@ describe("epaLookupDue", () => {
   it("skips a car with a verified record", () => {
     expect(epaLookupDue({ epa_economy: verified, epa_checked_at: ago(40 * 86400000) }, ago(1000), NOW)).toBe(false);
   });
+  it("repairs an already verified EV record once without disturbing verified gas", () => {
+    const lastMatch = ago(1000);
+    const ev = { ...verified, fuelType: "Electricity", checkedAt: lastMatch };
+    expect(epaLookupDue({ epa_economy: ev, epa_checked_at: lastMatch }, null, NOW)).toBe(true);
+    expect(epaLookupDue({ epa_economy: ev, epa_checked_at: ago(500) }, null, NOW)).toBe(false);
+    expect(epaLookupDue({ epa_economy: ev, epa_checked_at: ago(EPA_RETRY_MS) }, null, NOW + EPA_RETRY_MS)).toBe(true);
+    expect(epaLookupDue({ epa_economy: { ...ev, kwhPer100Miles: null, chargeTimeHours: null }, epa_checked_at: lastMatch }, null, NOW)).toBe(false);
+    expect(epaLookupDue({ epa_economy: { ...verified, fuelType: "Premium Gasoline", checkedAt: lastMatch }, epa_checked_at: lastMatch }, null, NOW)).toBe(false);
+  });
   it("re-checks a record from an unverified matcher", () => {
     expect(epaLookupDue({ epa_economy: { matcherVersion: "epa-match-v1" }, epa_checked_at: ago(1000) }, null, NOW)).toBe(true);
   });
@@ -54,12 +63,23 @@ describe("lookupEpa", () => {
       expect(r.combined).toBe(22);
       expect(r.fuelType).toBe("Premium");
       expect(r.matcherVersion).toBe(EPA_MATCHER_VERSION);
+      expect(r).not.toHaveProperty("kwhPer100Miles");
+      expect(r).not.toHaveProperty("chargeTimeHours");
     }
   });
 
   it("refuses rather than guesses when the engine is unknown and the options disagree", async () => {
     const r = await lookupEpa({ ymm: "2018 INFINITI Q50", trim: null, mc: { drivetrain: "RWD" } }, q50);
     expect("error" in r).toBe(true);
+  });
+
+  it("records unavailable EV metrics as null rather than printing zero or inventing values", async () => {
+    const ev = client({ "EQS 450 Plus": [{
+      option: "Automatic (A1)", id: "44785",
+      v: { atvType: "EV", fuelType: "Electricity", comb08: "97", combE: "0.0", charge240: "" },
+    }] });
+    const r = await lookupEpa({ ymm: "2022 Mercedes-Benz EQS 450 Plus", trim: "450 Plus", mc: { fuel_type: "Electricity" } }, ev);
+    expect(r).toMatchObject({ kwhPer100Miles: null, chargeTimeHours: null });
   });
 
   it("reports a network failure as timeout_or_network", async () => {
