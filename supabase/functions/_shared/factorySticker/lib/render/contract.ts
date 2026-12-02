@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/contract.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { oemFonts } from "./oemFontAssets.ts";
 import type { ConfidenceLevel, EquipmentCategory, FactoryStickerData, ReconciliationStatus, StandardEquipmentGroup, StickerOption, StickerPackage, VehicleCondition, } from "../types.ts";
 import { resolveOem } from "../oem/identity.ts";
 import { classifyStandardItem } from "../equipment.ts";
@@ -815,7 +816,7 @@ export type { CatalogTemplate };
 function titleCase(s: string): string {
     return s.trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 }
-export async function runRenderPipeline(data: FactoryStickerRenderData, theme: FactoryStickerTheme, pdfLib: PdfLibModule): Promise<FactoryStickerRenderResult> {
+export async function runRenderPipeline(data: FactoryStickerRenderData, theme: FactoryStickerTheme, pdfLib: PdfLibModule, fontkit?: unknown): Promise<FactoryStickerRenderResult> {
     const model = buildRenderLayout(data, theme);
     const layout = {
         pages: model.pages.length,
@@ -828,6 +829,12 @@ export async function runRenderPipeline(data: FactoryStickerRenderData, theme: F
     if (!model.fit.ok) {
         return { pdfBytes: new Uint8Array(0), previewSvg: "", layout };
     }
-    const pdfBytes = await realizePdf(model, pdfLib);
-    return { pdfBytes, previewSvg: layoutToSvg(model), layout };
+    const route = fontkit ? catalogResolutionFor(data) : null;
+    const key = route?.template?.id;
+    const matched = route?.status === "approved_match"
+        && (key === "ram_2026_2500_gas" || key === "ram_2026_2500_limited")
+        && productionLayoutKey(data, theme) === key && model.fit.figmaMaster;
+    const type = matched ? { kit: fontkit, faces: await oemFonts(), used: new Map() } : undefined;
+    const pdfBytes = await realizePdf(model, pdfLib, type);
+    return { pdfBytes, previewSvg: layoutToSvg(model, type), layout };
 }

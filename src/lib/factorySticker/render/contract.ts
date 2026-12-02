@@ -1,3 +1,4 @@
+import { oemFonts } from "./oemFontAssets.ts";
 // The renderer side of the orchestrator contract. Declares the frozen
 // FactoryStickerRenderData/Theme/Result shapes (mirrored by
 // supabase/functions/_shared/factorySticker/render.ts, which re-exports
@@ -929,6 +930,7 @@ export async function runRenderPipeline(
   data: FactoryStickerRenderData,
   theme: FactoryStickerTheme,
   pdfLib: PdfLibModule,
+  fontkit?: unknown,
 ): Promise<FactoryStickerRenderResult> {
   const model = buildRenderLayout(data, theme);
   const layout = {
@@ -942,6 +944,12 @@ export async function runRenderPipeline(
   if (!model.fit.ok) {
     return { pdfBytes: new Uint8Array(0), previewSvg: "", layout };
   }
-  const pdfBytes = await realizePdf(model, pdfLib);
-  return { pdfBytes, previewSvg: layoutToSvg(model), layout };
+  const route = fontkit ? catalogResolutionFor(data) : null;
+  const key = route?.template?.id;
+  const matched = route?.status === "approved_match"
+    && (key === "ram_2026_2500_gas" || key === "ram_2026_2500_limited")
+    && productionLayoutKey(data, theme) === key && model.fit.figmaMaster;
+  const type = matched ? { kit: fontkit, faces: await oemFonts(), used: new Map() } : undefined;
+  const pdfBytes = await realizePdf(model, pdfLib, type);
+  return { pdfBytes, previewSvg: layoutToSvg(model, type), layout };
 }

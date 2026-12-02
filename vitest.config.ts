@@ -10,6 +10,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
+      "tests/edge/**/*.test.ts",
       // Deno-free shared edge-function modules are unit-tested here too.
       "supabase/functions/_shared/**/*.{test,spec}.ts",
     ],

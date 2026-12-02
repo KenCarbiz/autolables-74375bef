@@ -20,6 +20,7 @@ export interface PdfColor {
 
 export interface PdfFontLike {
   widthOfTextAtSize?(text: string, size: number): number;
+  getCharacterSet?(): number[];
 }
 
 export interface PdfPageLike {
@@ -50,7 +51,8 @@ export type PdfImageLike = object;
 
 export interface PdfDocumentLike {
   addPage(size: [number, number]): PdfPageLike;
-  embedFont(font: string): Promise<PdfFontLike>;
+  embedFont(font: string | Uint8Array, options?: { subset: boolean }): Promise<PdfFontLike>;
+  registerFontkit?(fontkit: unknown): void;
   embedPng(png: Uint8Array): Promise<PdfImageLike>;
   setTitle(title: string): void;
   setProducer(producer: string): void;
@@ -80,7 +82,12 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise<Uint8Array> {
+export interface EmbeddedTypography {
+  kit: unknown;
+  faces: readonly [Uint8Array, Uint8Array];
+  used: Map<TextPrimitive, number>;
+}
+export async function realizePdf(model: LayoutModel, lib: PdfLibModule, type?: EmbeddedTypography): Promise<Uint8Array> {
   if (!model.fit.ok) throw new Error(`one_page_review_required: ${model.fit.detail}`);
   if (model.pages.length !== 1) throw new Error(`one_page_only: layout has ${model.pages.length} pages`);
   const doc = await lib.PDFDocument.create();
@@ -90,6 +97,14 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
     bold: await doc.embedFont(lib.StandardFonts.HelveticaBold),
     numeric: await doc.embedFont(lib.StandardFonts.Courier),
   };
+  let custom: Array<{ font: PdfFontLike; glyphs: Set<number> }> = [];
+  if (type && doc.registerFontkit) {
+    doc.registerFontkit(type.kit);
+    custom = await Promise.all(type.faces.map(async (bytes) => {
+      const font = await doc.embedFont(bytes, { subset: true });
+      return { font, glyphs: new Set(font.getCharacterSet?.()) };
+    }));
+  }
   const color = (hex: string): PdfColor => {
     const [r, g, b] = hexToRgb(hex);
     return lib.rgb(r, g, b);
@@ -102,6 +117,21 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
     const x0 = t.align === "right" ? t.x - width : t.align === "center" ? t.x - width / 2 : t.x;
     const y = model.height - t.y;
     const fill = color(t.color);
+    const face = t.font === "numeric" ? undefined : custom[t.font === "body" ? 0 : 1];
+    if (type && face && !spacing && !/REPRODUCTION|^PAGE |ORIGINAL MANUFACTURER LABEL/i.test(t.str)
+        && [...t.str].every((ch) => face.glyphs.has(ch.codePointAt(0)!))) {
+      const natural = face.font.widthOfTextAtSize?.(t.str, t.size) ?? 0;
+      if (natural > 0 && width > 0) {
+        const size = Math.min(t.size, t.size * width / natural);
+        if (size >= 5.5 || t.size < 5.5 && size === t.size) {
+          const actual = natural * size / t.size;
+          const x = t.align === "right" ? t.x - actual : t.align === "center" ? t.x - actual / 2 : t.x;
+          page.drawText(t.str, { x, y, size, font: face.font, color: fill });
+          type.used.set(t, size);
+          return;
+        }
+      }
+    }
     if (spacing > 0) {
       let cx = x0;
       for (const ch of t.str) {
