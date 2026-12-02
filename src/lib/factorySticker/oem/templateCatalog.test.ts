@@ -45,9 +45,11 @@ const OWNER_APPROVED_2026_12_01: readonly string[] = [
   "ram_2026_2500_limited",
   "rolls-royce_2026_spectre",
 ];
-const OWNER_APPROVED = [...OWNER_APPROVED_2026_11_08, ...OWNER_APPROVED_2026_12_01].sort();
+// Ken approved the two Mercedes-Benz Letter templates on 2026-12-02.
+const OWNER_APPROVED_2026_12_02: readonly string[] = ["mercedes_benz_2019_gla_250", "mercedes_benz_2022_eqs"];
+const OWNER_APPROVED = [...OWNER_APPROVED_2026_11_08, ...OWNER_APPROVED_2026_12_01, ...OWNER_APPROVED_2026_12_02].sort();
 
-describe("owner decisions of 2026-11-08 and 2026-12-01", () => {
+describe("owner decisions of 2026-11-08, 2026-12-01 and 2026-12-02", () => {
   it("approves every built template; only the unbuilt variant requests stay held", () => {
     for (const t of TEMPLATE_CATALOG) {
       if (OWNER_APPROVED.includes(t.id)) {
