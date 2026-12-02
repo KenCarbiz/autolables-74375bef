@@ -115,13 +115,20 @@ function paintPricing(p: Painter, d: FactoryStickerData, m: Ym): boolean {
 function paintBottom(p: Painter, d: FactoryStickerData, input: FirstPageContext["input"], m: Ym): boolean {
     const f = d.factory;
     R(p, X(42), m(862), X(581), m(1045) - m(862), PAPER, 1.1);
+    const originalDealer = dealerLines(d).slice(0, 4);
+    const dealerNameTop = m(890);
+    const dealerLineH = 10;
+    if (dealerNameTop + dealerLineH * originalDealer.length + 4 < m(923))
+        R(p, X(42), m(923), X(406), 0.8, BROWN);
+    R(p, X(42), m(981), X(406), 0.8, BROWN);
+    R(p, X(347), m(862), 0.8, m(1045) - m(862), BROWN);
     R(p, X(448), m(921), X(175), 0.9, BROWN);
     R(p, X(448), m(980), X(175), 0.9, BROWN);
     R(p, X(448), m(862), 0.9, m(980) - m(862), BROWN);
-    T(p, "SOLD TO", X(56), m(872), 7.4, "bold");
+    T(p, "SOLD TO", X(50), m(869), 7.4, "bold");
     if (f.dealerCode)
         T(p, f.dealerCode.toUpperCase(), X(56) + 44, m(872), 7.4, "bold");
-    dealerLines(d).slice(0, 4).forEach((l, i) => T(p, l, X(60), m(890) + i * 10, 7.6, "body"));
+    originalDealer.forEach((l, i) => T(p, l, X(55), dealerNameTop + i * dealerLineH, fitSize(l, "body", 7.6, X(283), 5.8), "body"));
     const origin = f.finalAssemblyPoint ?? f.assemblyPlant;
     if (origin) {
         T(p, "FINAL ASSEMBLY PLANT", X(459), m(872), 6, "body", { color: BROWN });
@@ -139,13 +146,13 @@ function paintBottom(p: Painter, d: FactoryStickerData, input: FirstPageContext[
     R(p, X(945), m(868), X(448), m(922) - m(868), PAPER, 1.3);
     T(p, d.vehicle.vin, X(1169), m(871), 8.4, "bold", { align: "center" });
     if (input.layout.barcodePayload)
-        p.barcode(X(955), m(888), X(428), m(918) - m(888), input.layout.barcodePayload, INK);
+        p.barcode(X(1027), m(888), X(292), m(918) - m(888), input.layout.barcodePayload, INK);
     const wTop = m(928);
     R(p, X(945), wTop, X(544), m(1045) - wTop, PAPER, 1.4);
     R(p, X(1496), wTop, X(149), m(1045) - wTop, PAPER, 1.3);
     T(p, "AUTOLABELS", X(1570), wTop + 14, 8, "bold", { align: "center" });
     wrap("VIN-specific reproduction", "body", 7, X(128)).forEach((line, i) => T(p, line, X(1570), wTop + 27 + 8.5 * i, 7, "body", { align: "center" }));
-    p.path("M10 0 L20 18 L0 18 Z", X(956), wTop + 8, 20, 18, null, INK, 1.6);
+    p.path("M10 0 L20 18 L0 18 Z", X(956), wTop + 8, 20, 18, "#FFDF55", INK, 1.2);
     T(p, "!", X(956) + 10, wTop + 14, 10, "bold", { align: "center" });
     const warning = "WARNING: Operating, servicing and maintaining a passenger vehicle, pickup truck, van, or off-road vehicle can expose you to chemicals including engine exhaust, carbon monoxide, phthalates, and lead, which are known to the State of California to cause cancer and birth defects or other reproductive harm. To minimize exposure, avoid breathing exhaust, do not idle the engine except as necessary, service your vehicle in a well-ventilated area and wear gloves or wash your hands frequently when servicing your vehicle. For more information go to www.P65Warnings.ca.gov/passenger-vehicle.";
     for (const size of [8.1, 7.5, 7, 6.5, 6, 5.8]) {
@@ -187,21 +194,22 @@ const spec: TabloidSpec = {
         if (d.vehicle.fuelType)
             paintFuelPump(p, X(1436), g.y(68), 18);
         const safetyTop = m(514);
-        paintCatalogSafety(p, d, X(945), safetyTop, X(448), m(862) - safetyTop, { rowStretch: 1.16 });
+        paintCatalogSafety(p, d, X(945), safetyTop, X(448), m(862) - safetyTop, { rowStretch: 1.16, lincolnGeometry: true });
         R(p, X(1400), safetyTop, X(245), m(819) - safetyTop, PAPER, 1.3);
         T(p, "VEHICLE RECORD", X(1414), safetyTop + 14, 10, "bold");
         wrap("Equipment and pricing shown are limited to the source data available for this vehicle.", "body", 8, X(217)).forEach((line, i) => T(p, line, X(1414), safetyTop + 32 + i * 11, 8, "body"));
         const passportUrl = d.document.passportUrl.trim();
         let recordY = safetyTop + 66;
-        for (const [label, value] of [
+        const recordRows: Array<[
+            string,
+            string | null | undefined
+        ]> = [
             ["VIN", d.vehicle.vin],
             ["MODEL", [d.vehicle.year, d.vehicle.make, d.vehicle.model].filter(Boolean).join(" ")],
-            ...(!passportUrl ? [
-                ["TRIM", d.vehicle.trim],
-                ["DRIVETRAIN", d.vehicle.drivetrain],
-                ["EXTERIOR", colorText(d.vehicle.exteriorColor, d.vehicle.exteriorColorCode)],
-            ] : []),
-        ]) {
+        ];
+        if (!passportUrl)
+            recordRows.push(["TRIM", d.vehicle.trim], ["DRIVETRAIN", d.vehicle.drivetrain], ["EXTERIOR", colorText(d.vehicle.exteriorColor, d.vehicle.exteriorColorCode)]);
+        for (const [label, value] of recordRows) {
             if (!value)
                 continue;
             R(p, X(1414), recordY - 5, X(217), 0.7, BROWN);

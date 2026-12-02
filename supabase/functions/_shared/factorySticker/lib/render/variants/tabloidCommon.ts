@@ -295,6 +295,11 @@ export interface SafetyOpts {
     noteSize: number;
     footSize: number;
     stretch?: number;
+    regRowsPt?: Partial<Record<number, number>>;
+    starPitchPt?: number;
+    starSizePt?: number;
+    starXPt?: number;
+    rulePt?: number;
 }
 export function paintSafetyPanel(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, o: SafetyOpts): void {
     const r = d.regulatory;
@@ -319,14 +324,22 @@ export function paintSafetyPanel(p: Painter, d: FactoryStickerData, x: number, y
     const subX = x + w * o.subFrac;
     const valX = x + w * o.valFrac;
     const cell = (v: number | string, top: number): void => {
-        if (typeof v === "number")
+        if (typeof v === "number" && o.starPitchPt !== undefined && o.starSizePt !== undefined) {
+            const startX = o.starXPt === undefined ? valX : x + o.starXPt / DISPLAY_PT;
+            for (let i = 0; i < v; i++)
+                starsAt(p, startX + i * o.starPitchPt / DISPLAY_PT, top + 1, 1, o.starSizePt / DISPLAY_PT);
+        }
+        else if (typeof v === "number")
             starsAt(p, valX, top + 1, v, o.labelSize * 1.05);
         else
             tx(p, v, valX, top, o.labelSize, "bold");
     };
-    const at = (off: number): number => bodyTop + off * s;
+    const at = (off: number): number => {
+        const measured = o.regRowsPt?.[off];
+        return bodyTop + (measured === undefined ? off * s : measured / DISPLAY_PT);
+    };
     const note = (str: string, off: number): void => tx(p, str, L, at(off), o.noteSize, "body");
-    const rule = (off: number): void => bx(p, L, at(off), w - 22, 2, INK);
+    const rule = (off: number): void => bx(p, L, at(off), w - 22, o.rulePt === undefined ? 2 : o.rulePt / DISPLAY_PT, INK);
     tx(p, "Overall Vehicle Score", L, at(5), o.labelSize, "bold");
     cell(value(r.overallRating), at(5));
     note("Based on the combined ratings of frontal, side and rollover.", 28);

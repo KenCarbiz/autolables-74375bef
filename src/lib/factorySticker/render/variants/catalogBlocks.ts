@@ -202,15 +202,20 @@ export function isNhtsaRated(d: FactoryStickerData): boolean {
   return r.nhtsaStatus === "VERIFIED" && ratings.some((n) => n !== undefined && n > 0);
 }
 
-export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: { footSize?: number; rowStretch?: number } = {}): void {
+export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: { footSize?: number; rowStretch?: number; lincolnGeometry?: boolean } = {}): void {
   const r = d.regulatory;
   if (isNhtsaRated(d)) {
-    const footerH = 60;
-    const headerH = 30;
+    const footerH = opts.lincolnGeometry ? 73 : 60;
+    const headerH = opts.lincolnGeometry ? 36 : 30;
     const body = Q(h) - headerH - footerH;
     paintSafetyPanel(p, d, Q(x), Q(y), Q(w), Q(h), {
-      headerH, footerH, subFrac: 0.29, valFrac: 0.57,
-      titleSize: opts.footSize !== undefined ? 16.6 : 19, labelSize: 14.5, noteSize: 10.2, footSize: opts.footSize ?? 11.6, stretch: Math.min(opts.rowStretch ?? 1.04, body / 244),
+      headerH, footerH, subFrac: opts.lincolnGeometry ? 0.276 : 0.29, valFrac: 0.57,
+      titleSize: opts.footSize !== undefined ? 16.6 : 19, labelSize: 14.5, noteSize: 10.2,
+      footSize: opts.footSize ?? 11.6, stretch: Math.min(opts.rowStretch ?? 1.04, body / 244),
+      ...(opts.lincolnGeometry ? {
+        regRowsPt: { 67: 50.5, 71: 57, 95: 70.5, 145: 104.5, 149: 111.5, 173: 124.5, 206: 151, 210: 159, 232: 172 },
+        starPitchPt: 18, starSizePt: 10.8, starXPt: 188, rulePt: 2.3,
+      } : {}),
     });
     return;
   }
