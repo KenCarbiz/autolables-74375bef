@@ -514,6 +514,8 @@ export const MAX_EXTRA_COLUMNS = 2;
 export interface FirstPageResult {
   rest: FlowEntry[];
   printed: string[];
+  /** The template reserves a dedicated, visible notice area on page one. */
+  embeddedDisclosure?: boolean;
 }
 
 export function placedResult(entries: FlowEntry[], rest: FlowEntry[]): FirstPageResult {
@@ -578,7 +580,7 @@ export function assembleTabloid(input: VariantRenderInput, spec: TabloidSpec): L
     const p = new Painter(drawn);
     paintBanner(p, "PAGE 1 OF 1");
     spec.paintFirst(p, ctx);
-    paintDisclosure(p, disclosure, footerTop);
+    if (!probe.embeddedDisclosure) paintDisclosure(p, disclosure, footerTop);
     const model: LayoutModel = {
       width: TABLOID_WIDTH,
       height: TABLOID_HEIGHT,

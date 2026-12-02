@@ -74,7 +74,7 @@ const GAL = (r: FactoryStickerData["regulatory"]): number | undefined =>
   r.gallonsPer100Miles ?? (r.combinedMpg !== undefined && r.combinedMpg > 0 ? 100 / r.combinedMpg : undefined);
 
 /** Fuel economy and environment panel; (ox, oy) is its top-left corner in reference pixels. */
-export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: number, oy: number, opts: { flexFuel?: boolean; scale?: number } = {}): void {
+export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: number, oy: number, opts: { flexFuel?: boolean; scale?: number; externalPassportBadge?: boolean } = {}): void {
   const grow = (size: number): number => (opts.scale ? Math.max(1, 5.5 / (size * opts.scale)) : 1);
   const flex = opts.flexFuel === true && d.regulatory.flexFuel === true;
   const r = d.regulatory;
@@ -185,7 +185,7 @@ export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: 
   T(p, "fueleconomy.gov", X(12), footBottom - 36, 20, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", X(12), footBottom - 12, 7.5, "bold", { color: PAPER });
   const url = d.document.passportUrl.trim();
-  if (url) {
+  if (url && !opts.externalPassportBadge) {
     const qx = X(EPA_PANEL_W) - 4 - PASSPORT_QR_PT;
     const qy = footBottom - 3 - PASSPORT_QR_PT;
     R(p, qx, qy, PASSPORT_QR_PT, PASSPORT_QR_PT, PAPER);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isDue, overdueBy, skipReason, hoursSinceSlot, slotDayOfWeek, CATCH_UP_HOURS } from "./syncSchedule";
+import { isDue, overdueBy, skipReason, hoursSinceSlot, slotDayOfWeek, CATCH_UP_HOURS } from "../../../supabase/functions/_shared/syncSchedule";
 
 // The gate used to be `now.getUTCHours() !== cfg.run_hour`, which gives a
 // tenant exactly one chance per cadence period. One missed hourly tick and a

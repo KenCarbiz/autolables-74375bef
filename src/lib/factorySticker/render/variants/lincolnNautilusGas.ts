@@ -7,7 +7,7 @@
 // the California Air Resources Board panel, so the layout is its own, built on
 // the shared EPA and safety panels. Geometry is written in the reference's 100
 // dpi pixels (1700 x 1100) and mapped by X() and Ym(), which keeps horizontals
-// and compresses verticals to clear the mandatory banner and disclosure.
+// and reserves space for the mandatory banner and disclosure.
 //
 // Every printed value comes from render data. The Lincoln star is an
 // alpha-masked raster extracted from the reference PDF. The Lincoln app,
@@ -20,11 +20,12 @@
 
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, type LayoutModel } from "../layout.ts";
+import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER } from "../../reproduction.ts";
 import { VARIANT_LOGOS } from "./logoArtwork.ts";
 import { INK, PAPER, type VariantLayoutBuilder } from "./shared.ts";
-import { R, T, wrap } from "./hyundaiTucsonGas.ts";
+import { PASSPORT_QR_PT, R, T, wrap } from "./hyundaiTucsonGas.ts";
 import {
-  TABLOID_HEIGHT, TABLOID_WIDTH, assembleTabloid, buildSections, colorText, dealerLines, flow, paintPlaced, placedResult,
+  TABLOID_HEIGHT, TABLOID_WIDTH, assembleTabloid, buildSections, colorText, dealerLines, disclosureLines, flow, paintPlaced, placedResult,
   priceRowsWithoutColors, toEntries, totalMsrp, warrantySection,
   type FirstPageContext, type FirstPageResult, type FlowStyle, type TabloidSpec,
 } from "./tabloidCommon.ts";
@@ -35,6 +36,24 @@ import { placeRows } from "./priceColumns.ts";
 export const LINCOLN_NAUTILUS_GAS_ID = "lincoln_2026_nautilus_premiere";
 
 const BROWN = "#463738";
+const PASS_NAVY = "#0C2251";
+const PASS_SAPPHIRE = "#1C53C7";
+const PASS_PALE = "#EAF0FF";
+
+function paintMarketPassBadge(p: Painter, url: string, x: number, y: number): void {
+  const w = 156, h = 80;
+  p.rect(x, y, w, h, PASS_PALE, PASS_SAPPHIRE, 0.8);
+  R(p, x, y, w, 4, PASS_SAPPHIRE);
+  const qrX = x + w - 6 - PASSPORT_QR_PT, qrY = y + 9;
+  // The entire vector square, including its four-module margin, is untouched.
+  R(p, qrX, qrY, PASSPORT_QR_PT, PASSPORT_QR_PT, PAPER);
+  p.qr(qrX, qrY, PASSPORT_QR_PT, url, INK);
+  T(p, "AUTOLABELS", x + 8, y + 12, 6.8, "bold", { color: PASS_SAPPHIRE });
+  T(p, "MarketPASS", x + 8, y + 24, 11, "bold", { color: PASS_NAVY });
+  wrap(PASSPORT_QR_CAPTION, "body", 7.4, 65).forEach((line, i) =>
+    T(p, line, x + 8, y + 44 + i * 9, 7.4, "body", { color: PASS_NAVY }));
+}
+
 const EQ_STYLE: FlowStyle = { size: 12.6, lh: 14.0, hang: 5, inset: 9 };
 const FRAME_TOP = 45;
 const FRAME_BOTTOM = 1053;
@@ -53,7 +72,7 @@ function paintHeader(p: Painter, d: FactoryStickerData, m: Ym): void {
   p.image(logo.png, logo.assetId, X(135) - w / 2, m(75), w, h);
   T(p, "VEHICLE DESCRIPTION", X(233), m(61), 7.4, "bold", { color: PAPER });
   const name = [v.make, v.model].filter(Boolean).join(" ").toUpperCase();
-  if (name) T(p, name, X(233), m(80), fitSize(name, "bold", 25, X(490), 14), "bold", { color: PAPER });
+  if (name) T(p, name, X(231), m(79), fitSize(name, "bold", 26.7, X(490), 14), "bold", { color: PAPER });
   if (/^[A-HJ-NPR-Z0-9]{17}$/.test(v.vin)) {
     T(p, v.vin.slice(-8), X(915), m(63), 23, "bold", { align: "right", color: PAPER });
   }
@@ -108,20 +127,20 @@ function paintPricing(p: Painter, d: FactoryStickerData, m: Ym): boolean {
   T(p, "PRICE INFORMATION", L, m(456), 8, "bold");
   R(p, L, m(456) + 9, X(125), 0.8, INK);
   const row = (label: string, value: string, i: number): void => {
-    const y = m(474) + i * 11 + (i >= 2 ? 8 : 0);
+    const y = m(474) + i * 10 + (i >= 2 ? 7 : 0);
     T(p, label, L, y, 7.6, "body");
     T(p, value, Rt, y, value === "NOT AVAILABLE" ? 6 : 7.6, "body", { align: "right" });
   };
   row("BASE PRICE", plain(pr.baseMsrp), 0);
   row("TOTAL OPTIONS/OTHER", plain(optionsTotalOf(d)), 1);
-  R(p, X(830), m(474) + 2 * 11 + 2, X(95), 0.8, INK);
+  R(p, X(830), m(474) + 2 * 10 + 2, X(95), 0.8, INK);
   row("TOTAL VEHICLE & OPTIONS/OTHER", plain(msrpWithOptions(d)), 2);
   row("DESTINATION & DELIVERY", plain(pr.destinationCharge), 3);
   if (pr.gasGuzzlerTax !== undefined) row("GAS GUZZLER TAX", plain(pr.gasGuzzlerTax), 4);
   return true;
 }
 
-function paintBottom(p: Painter, d: FactoryStickerData, input: FirstPageContext["input"], m: Ym): void {
+function paintBottom(p: Painter, d: FactoryStickerData, input: FirstPageContext["input"], m: Ym): boolean {
   const f = d.factory;
   R(p, X(42), m(862), X(581), m(1045) - m(862), PAPER, 1.1);
   R(p, X(448), m(921), X(175), 0.9, BROWN);
@@ -158,16 +177,25 @@ function paintBottom(p: Painter, d: FactoryStickerData, input: FirstPageContext[
   p.path("M10 0 L20 18 L0 18 Z", X(956), wTop + 8, 20, 18, null, INK, 1.6);
   T(p, "!", X(956) + 10, wTop + 14, 10, "bold", { align: "center" });
   const warning = "WARNING: Operating, servicing and maintaining a passenger vehicle, pickup truck, van, or off-road vehicle can expose you to chemicals including engine exhaust, carbon monoxide, phthalates, and lead, which are known to the State of California to cause cancer and birth defects or other reproductive harm. To minimize exposure, avoid breathing exhaust, do not idle the engine except as necessary, service your vehicle in a well-ventilated area and wear gloves or wash your hands frequently when servicing your vehicle. For more information go to www.P65Warnings.ca.gov/passenger-vehicle.";
-  wrap(warning, "body", 7, X(478)).forEach((l, i) => T(p, l, X(1000), wTop + 6 + i * 8, 7, "body"));
+  for (const size of [8.1, 7.5, 7, 6.5, 6, 5.8]) {
+    const lines = wrap(warning, "body", size, X(478));
+    const pitch = size + 1;
+    if (lines.length * pitch + 9 > m(1045) - wTop) continue;
+    lines.forEach((l, i) => T(p, l, X(1000), wTop + 6 + i * pitch, size, "body"));
+    return true;
+  }
+  return false;
 }
 
 const spec: TabloidSpec = {
   eqStyle: EQ_STYLE,
   paintFirst(p: Painter, ctx: FirstPageContext): FirstPageResult | null {
     const { d, input } = ctx;
-    const bottom = ctx.footerTop * 0.612 - 6;
-    // Anchor equipment to the verified 17 x 11 sheet. Compress only the
-    // utility footer so the conspicuous reproduction disclosure stays below.
+    const noticeLines = disclosureLines(input).flatMap((text) => wrap(text, "body", 8.1, X(825)));
+    const embeddedDisclosure = noticeLines.length <= 12;
+    const noticeTop = X(842) - (25 + 10 * noticeLines.length);
+    const bottom = embeddedDisclosure ? X(1063) : ctx.footerTop * 0.612 - 6;
+    // Long dealer notices still use the standard, chassis-wide disclosed footer.
     const pivot = 860;
     const m: Ym = (px) => px <= pivot ? X(px) : X(pivot) + (px - pivot) * (bottom - X(pivot)) / (FRAME_BOTTOM - pivot);
     R(p, X(35), m(FRAME_TOP), X(1630), m(FRAME_BOTTOM) - m(FRAME_TOP), BROWN);
@@ -178,10 +206,10 @@ const spec: TabloidSpec = {
     T(p, "STANDARD EQUIPMENT", X(50), m(190), 8, "bold");
     T(p, "INCLUDED AT NO EXTRA CHARGE", X(50) + 99, m(190), 8, "bold");
     R(p, X(50) + 99, m(190) + 9, X(215), 0.8, INK);
-    paintBottom(p, d, input, m);
+    if (!paintBottom(p, d, input, m)) return null;
 
     const g = makeGrid(m(60), 60, m(60) + 0.715 * 450, 510);
-    paintCatalogEpa(p, d, g, 945, 60);
+    paintCatalogEpa(p, d, g, 945, 60, { externalPassportBadge: true });
     if (d.regulatory.epaStatus === "VERIFIED" && d.regulatory.combinedMpg !== undefined) {
       paintFuelPump(p, X(956), g.y(150), 24);
     }
@@ -194,13 +222,16 @@ const spec: TabloidSpec = {
     T(p, "VEHICLE RECORD", X(1414), safetyTop + 14, 10, "bold");
     wrap("Equipment and pricing shown are limited to the source data available for this vehicle.",
       "body", 8, X(217)).forEach((line, i) => T(p, line, X(1414), safetyTop + 32 + i * 11, 8, "body"));
-    let recordY = safetyTop + 81;
+    const passportUrl = d.document.passportUrl.trim();
+    let recordY = safetyTop + 66;
     for (const [label, value] of [
       ["VIN", d.vehicle.vin],
       ["MODEL", [d.vehicle.year, d.vehicle.make, d.vehicle.model].filter(Boolean).join(" ")],
-      ["TRIM", d.vehicle.trim],
-      ["DRIVETRAIN", d.vehicle.drivetrain],
-      ["EXTERIOR", colorText(d.vehicle.exteriorColor, d.vehicle.exteriorColorCode)],
+      ...(!passportUrl ? [
+        ["TRIM", d.vehicle.trim],
+        ["DRIVETRAIN", d.vehicle.drivetrain],
+        ["EXTERIOR", colorText(d.vehicle.exteriorColor, d.vehicle.exteriorColorCode)],
+      ] : []),
     ]) {
       if (!value) continue;
       R(p, X(1414), recordY - 5, X(217), 0.7, BROWN);
@@ -209,6 +240,7 @@ const spec: TabloidSpec = {
       lines.forEach((line, i) => T(p, line, X(1414), recordY + 11 + i * 8.8, 7.8, "body"));
       recordY += 27 + Math.max(lines.length - 1, 0) * 8.8;
     }
+    if (passportUrl) paintMarketPassBadge(p, passportUrl, X(1414), m(701));
     R(p, X(1400), m(827), X(245), m(922) - m(827), PAPER, 1.3);
     T(p, "REPRODUCTION INFORMATION", X(1414), m(837), 8, "bold");
     wrap("Verify details against the original manufacturer label.", "body", 7.5, X(216))
@@ -239,9 +271,15 @@ const spec: TabloidSpec = {
       x: Q(X(n === 4 ? anchors[i][0] : 50 + i * (w + gap))),
       w: Q(X(n === 4 ? anchors[i][1] : w)), top: Q(m(y0)), bottom: Q(m(y1)),
     }));
-    const { placed, rest } = flow(entries, [...region(217, 432), ...region(630, 856)], ctx.style);
+    const equipmentBottom = embeddedDisclosure ? (noticeTop - 9) / PX : 856;
+    const { placed, rest } = flow(entries, [...region(217, 432), ...region(630, equipmentBottom)], ctx.style);
     paintPlaced(p, placed, ctx.style, { bullet: "dot" });
-    return placedResult(entries, rest);
+    if (embeddedDisclosure) {
+      p.rect(X(50), noticeTop, X(872), X(842) - noticeTop, "#F7F5F5", BROWN, 0.7);
+      T(p, REPRODUCTION_BANNER, X(60), noticeTop + 6, 9.1, "bold");
+      noticeLines.forEach((line, i) => T(p, line, X(60), noticeTop + 19 + 10 * i, 8.1, "body"));
+    }
+    return { ...placedResult(entries, rest), embeddedDisclosure };
   },
 };
 
