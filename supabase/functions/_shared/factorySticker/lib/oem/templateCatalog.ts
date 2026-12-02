@@ -7,7 +7,7 @@ export type CatalogApproval = "pending_owner_approval" | "approved" | "supersede
 export type CatalogLayoutStatus = "not_started" | "in_progress" | "sample_ready" | "approved";
 export type CatalogFuelClass = "gasoline" | "hybrid" | "phev" | "ev" | "diesel";
 export type CatalogBodyClass = "SUV" | "SEDAN" | "PICKUP" | "MINIVAN" | "COUPE" | "CONVERTIBLE" | "WAGON" | "HATCHBACK" | "VAN";
-export type CatalogBlockerCode = "font_substitution" | "ocr_unverified" | "sample_machine_readable_artwork_not_reproduced" | "owner_exact_match_not_approved" | "layout_not_built" | "served_by_approved_master" | "reference_is_2025" | "marked_online_copy" | "missing_source_artwork" | "no_text_layer_in_reference" | "range_chart_pending" | "carb_panel_pending" | "carb_mdv_class_unverified" | "reference_msrp_unreconciled" | "powertrain_rule_unverified" | "page_size_nonstandard" | "reference_stored_rotated" | "epa_panel_scaled" | "epa_scale_scan_rebuilt" | "hope_on_wheels_artwork_not_reproduced" | "nhtsa_ratings_not_wired" | "parts_content_not_wired" | "warranty_terms_not_wired" | "ev_figures_not_wired" | "missing_oem_gasoline_reference" | "reference_altered_vehicle";
+export type CatalogBlockerCode = "font_substitution" | "ocr_unverified" | "sample_machine_readable_artwork_not_reproduced" | "owner_exact_match_not_approved" | "layout_not_built" | "served_by_approved_master" | "reference_is_2025" | "marked_online_copy" | "missing_source_artwork" | "no_text_layer_in_reference" | "range_chart_pending" | "carb_panel_pending" | "carb_mdv_class_unverified" | "reference_msrp_unreconciled" | "powertrain_rule_unverified" | "page_size_nonstandard" | "reference_stored_rotated" | "epa_panel_scaled" | "epa_scale_scan_rebuilt" | "hope_on_wheels_artwork_not_reproduced" | "nhtsa_ratings_not_wired" | "parts_content_not_wired" | "warranty_terms_not_wired" | "ev_figures_not_wired" | "missing_oem_gasoline_reference" | "reference_altered_vehicle" | "third_party_sample_reference";
 export interface CatalogMatchRule {
     modelYears: readonly number[];
     modelPattern: string;
@@ -29,14 +29,14 @@ export interface CatalogTemplate {
         model: string;
         trim: string;
     };
-    referenceStatus: "2026_factory_example" | "2026_marked_online_copy" | "2025_reference_only";
+    referenceStatus: "2026_factory_example" | "2026_marked_online_copy" | "2025_reference_only" | "owner_supplied_sample";
     page: {
         widthPt: number;
         heightPt: number;
         orientation: "landscape" | "portrait";
     };
     referencePdf: string;
-    design: {
+    design?: {
         fileKey: string;
         masterNodeId: string;
     };
@@ -298,6 +298,32 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         approval: "approved",
         layoutStatus: "approved",
         blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "parts_content_not_wired", "warranty_terms_not_wired", "reference_msrp_unreconciled"],
+    },
+    {
+        id: "mercedes_benz_2022_eqs",
+        brand: "Mercedes-Benz",
+        canonicalMake: "MERCEDESBENZ",
+        source: { modelYear: 2022, model: "EQS", trim: "EQS 450+" },
+        referenceStatus: "owner_supplied_sample",
+        page: { widthPt: 792, heightPt: 612, orientation: "landscape" },
+        referencePdf: "Mercedes-Benz_2022_EQS_owner_sample.jpg",
+        match: { modelYears: [2022], modelPattern: "^eqs(sedan)?$", bodyClasses: ["SEDAN"], fuelClasses: ["ev"], },
+        approval: "approved",
+        layoutStatus: "approved",
+        blockers: ["third_party_sample_reference", "font_substitution", "ocr_unverified", "parts_content_not_wired"],
+    },
+    {
+        id: "mercedes_benz_2019_gla_250",
+        brand: "Mercedes-Benz",
+        canonicalMake: "MERCEDESBENZ",
+        source: { modelYear: 2019, model: "GLA", trim: "GLA 250" },
+        referenceStatus: "owner_supplied_sample",
+        page: { widthPt: 792, heightPt: 612, orientation: "landscape" },
+        referencePdf: "Mercedes-Benz_2019_GLA_250_owner_sample.png",
+        match: { modelYears: [2019], modelPattern: "^gla(class)?$", bodyClasses: ["SUV"], fuelClasses: ["gasoline"], },
+        approval: "approved",
+        layoutStatus: "approved",
+        blockers: ["third_party_sample_reference", "font_substitution", "ocr_unverified", "parts_content_not_wired"],
     },
     {
         id: "mitsubishi_2026_outlander_sport_s",

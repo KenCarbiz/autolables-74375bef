@@ -45,9 +45,11 @@ const OWNER_APPROVED_2026_12_01: readonly string[] = [
   "ram_2026_2500_limited",
   "rolls-royce_2026_spectre",
 ];
-const OWNER_APPROVED = [...OWNER_APPROVED_2026_11_08, ...OWNER_APPROVED_2026_12_01].sort();
+// Ken approved the two Mercedes-Benz Letter templates on 2026-12-02.
+const OWNER_APPROVED_2026_12_02: readonly string[] = ["mercedes_benz_2019_gla_250", "mercedes_benz_2022_eqs"];
+const OWNER_APPROVED = [...OWNER_APPROVED_2026_11_08, ...OWNER_APPROVED_2026_12_01, ...OWNER_APPROVED_2026_12_02].sort();
 
-describe("owner decisions of 2026-11-08 and 2026-12-01", () => {
+describe("owner decisions of 2026-11-08, 2026-12-01 and 2026-12-02", () => {
   it("approves every built template; only the unbuilt variant requests stay held", () => {
     for (const t of TEMPLATE_CATALOG) {
       if (OWNER_APPROVED.includes(t.id)) {
@@ -72,25 +74,26 @@ describe("owner decisions of 2026-11-08 and 2026-12-01", () => {
 describe("template catalog", () => {
   pinCatalogPending();
 
-  it("holds the 28 handoff templates and the Ram 2500 gasoline template built from its verified label: 27 pending owner approval, 2 superseded by approved masters, none approved", () => {
-    expect(TEMPLATE_CATALOG).toHaveLength(29);
-    expect(new Set(TEMPLATE_CATALOG.map((t) => t.id)).size).toBe(29);
+  it("holds the 28 handoff templates, the Ram 2500 gasoline template built from its verified label and the two Mercedes-Benz owner-sample templates: 29 pending owner approval, 2 superseded by approved masters, none approved", () => {
+    expect(TEMPLATE_CATALOG).toHaveLength(31);
+    expect(new Set(TEMPLATE_CATALOG.map((t) => t.id)).size).toBe(31);
     for (const t of TEMPLATE_CATALOG) {
       const superseded = t.id === "infiniti_2026_qx60_sport" || t.id === "nissan_2026_pathfinder_platinum";
       expect(t.approval).toBe(superseded ? "superseded_by_approved_master" : "pending_owner_approval");
       expect(isRoutable(t)).toBe(false);
       if (!OWNER_APPROVED.includes(t.id)) expect(t.blockers).toContain("owner_exact_match_not_approved");
-      expect(t.design.fileKey).toMatch(/^[A-Za-z0-9]{22}$/);
+      if (t.design) expect(t.design.fileKey).toMatch(/^[A-Za-z0-9]{22}$/);
+      else expect(t.referenceStatus).toBe("owner_supplied_sample");
     }
   });
 
-  it("keeps three gasoline heavy-duty requests blocked: 32 entries, none built; only verified labels clear the reference blocker", () => {
-    expect(CATALOG_ENTRY_COUNT).toBe(32);
+  it("keeps three gasoline heavy-duty requests blocked: 34 entries, none built; only verified labels clear the reference blocker", () => {
+    expect(CATALOG_ENTRY_COUNT).toBe(34);
     expect(BLOCKED_VARIANT_REQUESTS.map((b) => b.id)).toEqual([
       "ford_2026_f250_gas", "chevrolet_2026_silverado_2500hd_gas", "gmc_2026_sierra_3500hd_gas",
     ]);
     const ids = new Set([...TEMPLATE_CATALOG, ...BLOCKED_VARIANT_REQUESTS].map((t) => t.id));
-    expect(ids.size).toBe(32);
+    expect(ids.size).toBe(34);
     for (const b of BLOCKED_VARIANT_REQUESTS) {
       expect(b.approval).toBe("pending_owner_approval");
       expect(b.layoutStatus).toBe("not_started");
