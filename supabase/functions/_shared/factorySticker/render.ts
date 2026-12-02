@@ -14,6 +14,7 @@
 // ──────────────────────────────────────────────────────────────────────
 
 import * as pdfLib from "https://esm.sh/pdf-lib@1.17.1";
+import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1";
 import {
   RENDERER_VERSION,
   resolveRenderProfile,
@@ -75,5 +76,5 @@ export async function renderFactorySticker(
   data: FactoryStickerRenderData,
   theme: FactoryStickerTheme,
 ): Promise<FactoryStickerRenderResult> {
-  return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule);
+  return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule, fontkit);
 }

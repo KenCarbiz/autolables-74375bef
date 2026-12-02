@@ -4,6 +4,8 @@
 
 import { encodeCode128 } from "./code128.ts";
 import { encodeQrMatrix } from "./qrMatrix.ts";
+import { OEM_FACE } from "./oemFontAssets.ts";
+import type { EmbeddedTypography } from "./toPdf.ts";
 import type { LayoutFont, LayoutModel } from "./layout.ts";
 
 const esc = (s: string): string =>
@@ -11,7 +13,7 @@ const esc = (s: string): string =>
 
 const num = (n: number): string => String(Math.round(n * 100) / 100);
 
-export function layoutToSvg(model: LayoutModel): string {
+export function layoutToSvg(model: LayoutModel, type?: EmbeddedTypography): string {
   if (model.pages.length !== 1) throw new Error(`one_page_only: layout has ${model.pages.length} pages`);
   const totalH = model.height;
   const family = (font: LayoutFont): string =>
@@ -23,6 +25,12 @@ export function layoutToSvg(model: LayoutModel): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${model.width}" height="${num(totalH)}" viewBox="0 0 ${model.width} ${num(totalH)}">`,
   );
 
+  if (type?.used.size) {
+    const base64 = (b: Uint8Array) => btoa(Array.from(b, (v) => String.fromCharCode(v)).join(""));
+    parts.push("<style>" + type.faces.map((b, i) =>
+      `@font-face{font-family:'${OEM_FACE}';src:url(data:font/ttf;base64,${base64(b)}) format('truetype');font-weight:${i ? 700 : 400}}`
+    ).join("") + "</style>");
+  }
   model.pages.forEach((page, pi) => {
     const oy = 0;
     parts.push(`<g data-page="${pi + 1}">`);
@@ -33,9 +41,10 @@ export function layoutToSvg(model: LayoutModel): string {
       if (prim.kind === "text") {
         const anchor = prim.align === "right" ? "end" : prim.align === "center" ? "middle" : "start";
         const spacing = prim.charSpacing ? ` letter-spacing="${num(prim.charSpacing)}"` : "";
+        const custom = type?.used.get(prim);
         parts.push(
-          `<text x="${num(prim.x)}" y="${num(oy + prim.y)}" font-size="${num(prim.size)}" ` +
-            `font-family="${esc(family(prim.font))}" font-weight="${weight(prim.font)}" ` +
+          `<text x="${num(prim.x)}" y="${num(oy + prim.y)}" font-size="${num(custom ?? prim.size)}" ` +
+            `font-family="${esc(custom ? OEM_FACE : family(prim.font))}" font-weight="${weight(prim.font)}" ` +
             `fill="${esc(prim.color)}" text-anchor="${anchor}"${spacing}>${esc(prim.str)}</text>`,
         );
       } else if (prim.kind === "rule") {

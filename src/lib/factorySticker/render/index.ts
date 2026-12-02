@@ -4,6 +4,7 @@
 // pdf-lib binding.
 
 import * as pdfLib from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import { RENDERER_VERSION, runRenderPipeline } from "./contract.ts";
 import type {
   FactoryStickerRenderData,
@@ -27,5 +28,5 @@ export async function renderFactorySticker(
   data: FactoryStickerRenderData,
   theme: FactoryStickerTheme,
 ): Promise<FactoryStickerRenderResult> {
-  return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule);
+  return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule, fontkit);
 }

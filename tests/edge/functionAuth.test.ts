@@ -19,7 +19,7 @@ import {
   WRITER_AUTH_HEADER, WRITER_AUTH_ENV_NAME, CLIENT_VISIBLE_ENV_PREFIXES,
   isClientVisibleEnvName,
   DENY_UNAUTHENTICATED, DENY_NOT_A_MEMBER, DENY_MISCONFIGURED,
-} from "./functionAuth.ts";
+} from "../../supabase/functions/_shared/functionAuth.ts";
 
 /** Source with comments removed, so a guard cannot fire on documentation. */
 const stripComments = (src: string): string =>
