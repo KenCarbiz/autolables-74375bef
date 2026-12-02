@@ -202,7 +202,7 @@ export function isNhtsaRated(d: FactoryStickerData): boolean {
   return r.nhtsaStatus === "VERIFIED" && ratings.some((n) => n !== undefined && n > 0);
 }
 
-export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: { footSize?: number } = {}): void {
+export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: { footSize?: number; rowStretch?: number } = {}): void {
   const r = d.regulatory;
   if (isNhtsaRated(d)) {
     const footerH = 60;
@@ -210,7 +210,7 @@ export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number,
     const body = Q(h) - headerH - footerH;
     paintSafetyPanel(p, d, Q(x), Q(y), Q(w), Q(h), {
       headerH, footerH, subFrac: 0.29, valFrac: 0.57,
-      titleSize: opts.footSize !== undefined ? 16.6 : 19, labelSize: 14.5, noteSize: 10.2, footSize: opts.footSize ?? 11.6, stretch: Math.min(1.04, body / 244),
+      titleSize: opts.footSize !== undefined ? 16.6 : 19, labelSize: 14.5, noteSize: 10.2, footSize: opts.footSize ?? 11.6, stretch: Math.min(opts.rowStretch ?? 1.04, body / 244),
     });
     return;
   }

@@ -183,6 +183,7 @@ export function isNhtsaRated(d: FactoryStickerData): boolean {
 }
 export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: {
     footSize?: number;
+    rowStretch?: number;
 } = {}): void {
     const r = d.regulatory;
     if (isNhtsaRated(d)) {
@@ -198,7 +199,7 @@ export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number,
             labelSize: 14.5,
             noteSize: 10.2,
             footSize: opts.footSize ?? 11.6,
-            stretch: Math.min(1.04, body / 244),
+            stretch: Math.min(opts.rowStretch ?? 1.04, body / 244),
         });
         return;
     }

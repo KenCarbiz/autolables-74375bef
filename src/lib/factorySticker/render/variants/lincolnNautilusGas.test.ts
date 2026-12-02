@@ -1,3 +1,7 @@
+import { it, expect } from "vitest";
+import { renderFactorySticker } from "../index";
+import { themeFor } from "../__fixtures__/renderData";
+import { productionLayoutKey } from "../contract";
 import { describeCatalogTemplate } from "../__fixtures__/catalogTemplateSuite";
 import { LINCOLN_REFERENCE_VIN, lincolnListing, lincolnReferenceMatchData, lincolnRenderData } from "../__fixtures__/lincoln";
 import { LINCOLN_NAUTILUS_GAS_ID } from "./lincolnNautilusGas";
@@ -26,4 +30,17 @@ describeCatalogTemplate({
     { label: "other model", patch: (d) => ({ ...d, identity: { ...d.identity, model: "Aviator" } }) },
     { label: "sedan body", patch: (d) => ({ ...d, bodyClass: "Sedan" }) },
   ],
+});
+
+it("exports the saved-data Lincoln layout with its own provenance and no OEM advertisements", async () => {
+  const data = lincolnReferenceMatchData(lincolnRenderData());
+  const theme = themeFor("Lincoln");
+  expect(productionLayoutKey(data, theme)).toBe(LINCOLN_NAUTILUS_GAS_ID);
+  const result = await renderFactorySticker(data, theme);
+  expect(result.layout).toMatchObject({ pages: 1, widthPt: 1224, heightPt: 792, fit: { ok: true } });
+  expect(result.layout.drawnStrings).toEqual(expect.arrayContaining([
+    LINCOLN_REFERENCE_VIN, "VEHICLE RECORD", "REPRODUCTION INFORMATION", "$56,990.00",
+    "REPRODUCTION WINDOW STICKER - NOT AN ORIGINAL MANUFACTURER LABEL",
+  ]));
+  expect(result.layout.drawnStrings.join(" ")).not.toMatch(/Download the Lincoln app|Lincoln Protect|RAMP ONE/);
 });
