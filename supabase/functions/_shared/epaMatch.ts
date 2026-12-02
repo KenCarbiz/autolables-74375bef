@@ -15,10 +15,10 @@
 //     is matched. No EPA data is better than another vehicle's EPA data.
 // Pure apart from the injected EPA client, so tests drive it with fixtures.
 
-export const EPA_MATCHER_VERSION = "epa-match-v5";
+export const EPA_MATCHER_VERSION = "epa-match-v6";
 // Matchers whose stored records were checked against the car (powertrain,
 // drive, engine, transmission); the sweep does not redo or clear them.
-export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v3", "epa-match-v4", "epa-match-v5"];
+export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v3", "epa-match-v4", "epa-match-v5", "epa-match-v6"];
 
 export type Powertrain = "ev" | "phev" | "hybrid" | "mild_hybrid" | "gas" | "diesel";
 export type Drive = "4" | "2";
@@ -170,6 +170,13 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
   if (!models.length) {
     const first = norm(f.model.split(/\s+/)[0] ?? "");
     models = first ? all.filter((m) => norm(m.split(/\s+/)[0] ?? "") === first) : [];
+  }
+  // A family name such as "C-Class" never appears on EPA's menu, which lists
+  // the badge ("C300 4matic"). Fall back to the trim only when it reads as a
+  // badge (letters and a number), so a trim like "S" or "XLT" never widens it.
+  const badge = norm(f.trim ?? "");
+  if (!models.length && badge.length >= 3 && /[a-z]/.test(badge) && /\d/.test(badge)) {
+    models = all.filter((m) => norm(m).startsWith(badge));
   }
   if (!models.length) return { refused: "no_model_match" };
 

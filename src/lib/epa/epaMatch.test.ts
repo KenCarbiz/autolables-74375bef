@@ -255,3 +255,42 @@ describe("the VIN's own decoded MPG settles a tie", () => {
     expect(r).toEqual({ refused: "ambiguous_option" });
   });
 });
+
+describe("a family model name falls back to the badge in the trim", () => {
+  const benz = (o: { option: string; id: string; v: Partial<EpaVehicle> }) => [o];
+  const MB: Record<string, Menu> = {
+    "2021 Mercedes-Benz": {
+      "C300": benz({ option: "Auto 9-spd, 4 cyl, 2.0 L, Turbo", id: "m1", v: gas(23, 33, 26) }),
+      "C300 4matic": benz({ option: "Auto 9-spd, 4 cyl, 2.0 L, Turbo", id: "m2", v: gas(22, 31, 25) }),
+      "C300 4matic Coupe": benz({ option: "Auto 9-spd, 4 cyl, 2.0 L, Turbo", id: "m3", v: gas(21, 29, 24) }),
+      "AMG C43 4matic": benz({ option: "Auto 9-spd, 6 cyl, 3.0 L, Turbo", id: "m4", v: gas(19, 25, 21) }),
+      "S580 4matic": benz({ option: "Auto 9-spd, 8 cyl, 4.0 L, Turbo", id: "m5", v: gas(17, 25, 20) }),
+    },
+  };
+  const cClass = (o: Partial<ListingFacts>) =>
+    facts({ year: "2021", make: "Mercedes-Benz", model: "C-Class", trim: "C 300", liters: "2.0", drive: "4", powertrain: "gas", cylinders: 4, ...o });
+
+  it("matches a C-Class C 300 4MATIC sedan to the C300 4matic record", async () => {
+    const r = await matchEpa(cClass({}), client(MB));
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.model).toBe("C300 4matic");
+    expect(r.vehicle.id).toBe("m2");
+  });
+
+  it("matches the rear-wheel-drive car to the plain C300 record", async () => {
+    const r = await matchEpa(cClass({ drive: "2" }), client(MB, true));
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("m1");
+  });
+
+  it("never widens on a trim that is not a badge", async () => {
+    expect(await matchEpa(cClass({ trim: "S" }), client(MB))).toEqual({ refused: "no_model_match" });
+    expect(await matchEpa(cClass({ trim: "Premium" }), client(MB))).toEqual({ refused: "no_model_match" });
+  });
+
+  it("leaves a model that already matches on its own name alone", async () => {
+    const r = await matchEpa(facts({ year: "2022", make: "Ford", model: "F-150", trim: "XL 2.7", liters: "2.7", drive: "4", powertrain: "gas" }), client());
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.model).toBe("F150 Pickup 4WD");
+  });
+});
