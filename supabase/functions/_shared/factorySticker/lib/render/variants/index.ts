@@ -29,6 +29,7 @@ import { JEEP_WRANGLER_GAS_ID, buildJeepWranglerGasLayout } from "./jeepWrangler
 import { LETTER_VARIANT_CONFIGS, buildLetterVariantLayout } from "./letterMonroney.ts";
 import { buildMitsubishiOutlanderLayout } from "./mitsubishiOutlander.ts";
 import { KIA_SORENTO_GAS_ID, buildKiaSorentoGasLayout } from "./kiaSorentoGas.ts";
+import { MERCEDES_BENZ_EV_ID, MERCEDES_BENZ_GAS_ID, buildMercedesBenzLetterLayout } from "./mercedesBenzLetter.ts";
 import { MITSUBISHI_OUTLANDER_SPORT_ID, buildMitsubishiOutlanderSportLayout } from "./mitsubishiOutlanderSport.ts";
 import { SUBARU_FORESTER_GAS_ID, buildSubaruForesterGasLayout } from "./subaruForesterGas.ts";
 import { ALFA_ROMEO_GIULIA_GAS_ID, buildAlfaRomeoGiuliaGasLayout } from "./alfaRomeoGiuliaGas.ts";
@@ -75,6 +76,8 @@ export const CATALOG_LAYOUTS: Partial<Record<string, VariantLayoutBuilder>> = {
     [MASERATI_GRANTURISMO_GAS_ID]: buildMaseratiGranTurismoGasLayout,
     [LINCOLN_NAUTILUS_GAS_ID]: buildLincolnNautilusGasLayout,
     [ASTON_MARTIN_VANTAGE_ROADSTER_GAS_ID]: buildAstonMartinVantageRoadsterGasLayout,
+    [MERCEDES_BENZ_EV_ID]: buildMercedesBenzLetterLayout,
+    [MERCEDES_BENZ_GAS_ID]: buildMercedesBenzLetterLayout,
     [INFINITI_QX60_SPORT_ID]: buildInfinitiQx60SportLayout,
     [NISSAN_PATHFINDER_PLATINUM_ID]: buildNissanPathfinderPlatinumLayout,
 };
