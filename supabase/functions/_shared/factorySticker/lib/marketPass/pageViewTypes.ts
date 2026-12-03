@@ -44,6 +44,7 @@ export interface PvVerifiedCard {
 }
 export interface PvHero {
     gallery: {
+        cutoutUrl?: string | null;
         images: string[];
         count: number;
         hasVideo: boolean;
@@ -299,13 +300,15 @@ export interface PvSimilarVehicle {
     miles: number | null;
     distanceMiles: number | null;
     detailLine: string;
-    price: PvMoney;
+    price: PvMoney | null;
+    href?: string;
     priceDelta: number;
     priceDeltaLabel: string;
     matchLabel: string;
     image: string | null;
 }
 export interface PvSimilarVehicles {
+    scope?: "store_inventory";
     count: number;
     items: PvSimilarVehicle[];
     emptyHeadline: string | null;

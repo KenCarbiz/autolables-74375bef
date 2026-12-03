@@ -915,7 +915,23 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         history,
         specs,
         strengths,
-        marketComparison: assessment ? null : marketComparison,
+        marketComparison: assessment
+            ? price != null && marketComparison.listingSeries.length >= 2
+                ? {
+                    ...marketComparison,
+                    marketValueLabel: null,
+                    marketValue: null,
+                    diffText: null,
+                    diffTone: null,
+                    diffPercent: null,
+                    marketSeries: [],
+                    hasMarketSeries: false,
+                    staticPosition: null,
+                    staticPositionNote: null,
+                    chartSummary: "Recorded advertised prices for this vehicle.",
+                }
+                : null
+            : marketComparison,
         similarVehicles,
         fuelEconomy,
         whyBuy,
