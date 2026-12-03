@@ -135,6 +135,9 @@ export interface PvVerification {
     /** Additive in 1.0.0; absent from older producers. */
     sourceLabel?: string | null;
     checkedDisplay?: string | null;
+    /** Additive in 1.0.0: the check's own evidence sentence, and what the shopper can do next. */
+    finding?: string | null;
+    nextStep?: string | null;
   }[];
   footnote: string;
 }

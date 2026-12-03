@@ -145,6 +145,8 @@ export interface PvVerification {
         statusLabel: string;
         sourceLabel?: string | null;
         checkedDisplay?: string | null;
+        finding?: string | null;
+        nextStep?: string | null;
     }[];
     footnote: string;
 }

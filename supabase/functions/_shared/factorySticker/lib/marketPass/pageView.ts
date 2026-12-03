@@ -163,6 +163,9 @@ export function collectDocumentLinks(listing: Row, d: PassportData): PvDocumentL
         });
     }
     const brand = identityFromListing(listing as never).make;
+    const vehicleYear = Number(String(listing.ymm ?? "").match(/\b(19|20)\d{2}\b/)?.[0]) || null;
+    const yearLabel = (y: number | undefined) => (!y ? "" : vehicleYear && y !== vehicleYear ? ` (${y} model year, reference)` : ` (${y})`);
+    const why = (y: number | undefined, kind: string, own: string) => y && vehicleYear && y !== vehicleYear ? `No ${vehicleYear} ${kind} is on file. This is the ${y} ${kind}, shown for reference; details can differ between model years.` : own;
     const hist = d.historyReport && packetVisible(listing, "historyReport") ? d.historyReport : null;
     if (hist) {
         rows.push({
@@ -185,13 +188,13 @@ export function collectDocumentLinks(listing: Row, d: PassportData): PvDocumentL
     if (brochure?.url && packetVisible(listing, "brochure")) {
         rows.push({
             key: "brochure",
-            title: `Official ${brand.toUpperCase()} Brochure${brochure.year ? ` (${brochure.year})` : ""}`,
+            title: `Official ${brand.toUpperCase()} Brochure${yearLabel(brochure.year)}`,
             source: `${brand} (manufacturer)`,
             scope: "Model-level",
             availability: "External source",
             url: brochure.url,
             external: true,
-            why: "The manufacturer's own description of this model year's trims, packages and equipment.",
+            why: why(brochure.year, "brochure", "The manufacturer's own description of this model year's trims, packages and equipment."),
         });
     }
     const manual = (listing as {
@@ -204,13 +207,13 @@ export function collectDocumentLinks(listing: Row, d: PassportData): PvDocumentL
     if (manual?.url && packetVisible(listing, "ownersManual") && !manualStored) {
         rows.push({
             key: "manual",
-            title: `Official ${brand.toUpperCase()} Owner's Manual${manual.year ? ` (${manual.year})` : ""}`,
+            title: `Official ${brand.toUpperCase()} Owner's Manual${yearLabel(manual.year)}`,
             source: `${brand} (manufacturer)`,
             scope: "Model-level",
             availability: "External source",
             url: manual.url,
             external: true,
-            why: "Operating, maintenance and warning information for this model year.",
+            why: why(manual.year, "owner's manual", "Operating, maintenance and warning information for this model year."),
         });
     }
     const oemSticker = listing.oem_sticker_url as string | null | undefined;
@@ -232,6 +235,8 @@ function warrantyBars(d: PassportData, listing: Row, isNew: boolean, nowMs: numb
     const w = d.warranty;
     const mileage = listing.mileage as number | null | undefined;
     const calc = (months?: number | null, miles?: number | null) => {
+        if (!isNew && !w.in_service_date)
+            return { pct: null, label: null };
         let timePct: number | null = null, monthsLeft: number | null = null;
         if (w.in_service_date && months) {
             const end = new Date(w.in_service_date);
@@ -260,6 +265,44 @@ function warrantyBars(d: PassportData, listing: Row, isNew: boolean, nowMs: numb
             bars.push({ key: "powertrain", label: "Powertrain", percent: ptw.pct, text: ptw.label });
     }
     return bars;
+}
+const ASK = "Ask the dealership ";
+const UNAVAILABLE_NEXT: Record<string, string> = {
+    vin: "Compare the VIN on the vehicle with the VIN on this report.",
+    history: `${ASK}for a vehicle history report.`,
+    ownership: `${ASK}for a vehicle history report.`,
+    odometer: `${ASK}for the odometer record.`,
+    title: `${ASK}to show you the title before you buy.`,
+    recall: "Check this VIN at nhtsa.gov/recalls or ask the dealership.",
+    market: `${ASK}how this price compares with similar vehicles.`,
+    warranty: `${ASK}to confirm the in-service date and remaining coverage.`,
+};
+export function checkNextStep(c: Pick<ReportCheck, "key" | "status">): string | null {
+    switch (c.status) {
+        case "verified": return null;
+        case "dealer_attested": return "This is the dealership's own statement. Ask for the record behind it.";
+        case "needs_attention":
+        case "needs_confirmation": return "Review this with the dealership before you buy.";
+        default: return UNAVAILABLE_NEXT[c.key] ?? `${ASK}to confirm this before you buy.`;
+    }
+}
+export function marketFactsBesideAssessment(d: PassportData, publishable: boolean, unavailableMessage: string): PvMarketIntelligence {
+    const blank = { pricePosition: null, vsMarket: null, estimatedMarketValue: null };
+    if (!publishable || d.marketBasisWeak || d.marketLow == null || d.marketHigh == null || d.marketHigh <= d.marketLow) {
+        return { ...blank, unavailable: true, unavailableMessage, sample: null, range: null, retrievedLabel: null, daysListed: null };
+    }
+    const sample = compSampleView(d.marketMeta);
+    const checked = dateDisplay(d.marketCheckedAt || d.marketMeta.checkedAt);
+    const dom = d.dom != null ? { value: d.dom, caption: "this car, per listing feed" } : d.marketMeta.avgDom != null ? { value: d.marketMeta.avgDom, caption: "avg, comparable listings" } : null;
+    return {
+        ...blank,
+        unavailable: false,
+        unavailableMessage: null,
+        sample: { label: sample.analyzed ? "Listings analyzed" : "Matching listings", count: sample.n, caption: sample.caption },
+        range: { low: money(d.marketLow), average: moneyOrNull(d.marketAvg), high: money(d.marketHigh) },
+        retrievedLabel: checked ? `Market data retrieved ${checked}` : null,
+        daysListed: dom,
+    };
 }
 const MARKET_UNAVAILABLE = "Market comparison temporarily unavailable. Vehicle information and dealer pricing remain available.";
 export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}): MarketPassPageView {
@@ -458,6 +501,8 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
                 status: c.status,
                 statusLabel: VERIFICATION_STATUS_LABEL[c.status],
                 ...checkSourceDisplay(c),
+                finding: c.finding,
+                nextStep: checkNextStep(c),
             })),
             footnote: "AutoLabels Data-Verified Report \u2014 records aggregated across data sources. A pending check is never shown as verified.",
         }
@@ -563,6 +608,11 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         count: equipItems.length,
         availableAccessories: pv("warranty") ? accessories : [],
     };
+    const ownershipStatus = statusOf("ownership");
+    const ownershipCheck = report.checks.find((c) => c.key === "ownership");
+    const ownershipSub = ownershipStatus === "verified" && ownershipCheck ? `Verified · ${checkSourceDisplay(ownershipCheck).sourceLabel}`
+        : ownershipStatus === "dealer_attested" ? "Dealer attested, not independently verified"
+            : "Reported, not independently verified";
     const mfgYear = (listing.ymm as string || "").split(" ")[0];
     const timeline = ([
         /^\d{4}$/.test(mfgYear) ? { when: mfgYear, title: "Manufactured", detail: "Factory production" } : null,
@@ -570,7 +620,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         d.ownerCount != null ? {
             when: d.ownerCount === 0 ? "New" : d.ownerCount === 1 ? "Single owner" : `${d.ownerCount} owners`,
             title: d.ownerCount === 0 ? "You'd be the first owner" : "Ownership",
-            detail: d.ownerCount === 0 ? "No prior owners" : "Reported ownership on record",
+            detail: d.ownerCount === 0 ? "No prior owners" : ownershipSub,
         } : null,
         d.serviceCount > 0 ? { when: `${d.serviceCount} records`, title: "Regular service", detail: "Maintenance on record" } : null,
         { when: "Today", title: "Ready for you", detail: "Available at the dealership" },
@@ -581,7 +631,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         d.ownerCount != null && d.ownerCount > 0 ? {
             key: "owners" as const,
             label: d.ownerCount === 1 ? "1 Owner" : `${d.ownerCount} Owners`,
-            sub: histSource ? `Reported by ${histSource}` : "Reported ownership",
+            sub: ownershipSub,
             verified: checkVerified("ownership"),
         } : null,
         d.accidentCount != null ? {
@@ -615,7 +665,9 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         ] => !!r[1]).map(([label, value]) => ({ label, value })),
     };
     const strengthItems = ([
-        d.ownerCount === 1 ? `One owner reported${d.historyReport ? ` (${historyReportName(d.historyReport.provider)})` : ""}` : d.ownerCount != null && d.ownerCount > 1 ? `${d.ownerCount} owners reported` : null,
+        d.ownerCount != null && d.ownerCount > 0
+            ? `${d.ownerCount === 1 ? "One owner" : `${d.ownerCount} owners`}${ownershipStatus === "verified" && ownershipCheck ? ` (${checkSourceDisplay(ownershipCheck).sourceLabel})` : ownershipStatus === "dealer_attested" ? ", as stated by the dealership" : " reported"}`
+            : null,
         mileage != null ? `${num(mileage)} reported miles` : null,
         listing.trim ? `${listing.trim} trim` : null,
         recallVerified ? "No open recalls for this VIN" : null,
@@ -857,7 +909,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         hero,
         actionCenter,
         verification,
-        marketIntelligence: assessment ? null : marketIntelligence,
+        marketIntelligence: assessment ? marketFactsBesideAssessment(derived, marketClaim.show && pv("marketValue"), marketUnavailableCopy) : marketIntelligence,
         warranty,
         equipment,
         history,

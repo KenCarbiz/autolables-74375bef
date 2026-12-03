@@ -836,7 +836,9 @@ export function deriveVerificationReport(d: PassportData, listing: VehicleListin
             finding: !known ? null
                 : d.warrantyExpired
                     ? "Factory warranty term has ended based on the in-service date and mileage on record."
-                    : `Factory warranty coverage on record: ${d.warrantyStr}.`,
+                    : !isNew && !d.warranty?.in_service_date
+                        ? `Original factory warranty terms on record: ${d.warrantyStr}. Remaining coverage depends on the in-service date, which has not been confirmed.`
+                        : `Factory warranty coverage on record: ${d.warrantyStr}.`,
             reviewNote: null,
             evidence: [
                 { label: "Estimated coverage", value: d.warrantyStr },

@@ -757,7 +757,9 @@ serve(async (req) => {
           .order("model_year", { ascending: false, nullsFirst: false })
           .limit(6);
         const rows = (held || []) as { storage_path: string; model_year?: number | null }[];
-        const pick = (yr ? rows.find((r) => r.model_year === yr) : rows[0]) || rows[0];
+        // Only the copy for the year the link is labelled with. Falling back to
+        // the newest held copy served a 2025 PDF under a 2023 label.
+        const pick = yr ? rows.find((r) => r.model_year === yr) : rows.find((r) => r.model_year == null) ?? rows[0];
         if (!pick?.storage_path) return null;
         // Signed per request, never stored: a signed URL kept on the row is
         // what made published cars serve dead links once it aged out.
@@ -794,7 +796,7 @@ serve(async (req) => {
           rows.find((r) => r.year != null && yr != null && Math.abs(r.year - yr) <= 2) ||
           rows.find((r) => r.year == null);
         if (pick) {
-          const held = await hostedDoc("brochure", mk, md, yr);
+          const held = await hostedDoc("brochure", mk, md, pick.year);
           row.oem_brochure = {
             url: held?.url ?? pick.url, title: pick.title, year: pick.year,
             hosted: !!held, manufacturer_url: pick.url,
@@ -828,7 +830,7 @@ serve(async (req) => {
           rows.find((r) => r.year != null && yr != null && Math.abs(r.year - yr) <= 2) ||
           rows.find((r) => r.year == null);
         if (pick) {
-          const held = await hostedDoc("owners_manual", mk, md, yr);
+          const held = await hostedDoc("owners_manual", mk, md, pick.year);
           row.oem_owners_manual = {
             url: held?.url ?? pick.url, title: pick.title, year: pick.year,
             hosted: !!held, manufacturer_url: pick.url,
