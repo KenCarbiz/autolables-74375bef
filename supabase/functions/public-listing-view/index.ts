@@ -1,11 +1,14 @@
 import { decideMarketPassResponse } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
 import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
 import type { MarketPassRow } from "../_shared/factorySticker/lib/intelligence/marketPass/rowEvidence.ts";
+import { asPublicMarketPass } from "../_shared/factorySticker/lib/intelligence/marketPass/publicContract.ts";
+import { buildMarketPassPageView } from "../_shared/factorySticker/lib/marketPass/pageView.ts";
+import { loadMarketPassInventory } from "./marketpassInventory.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { htmlEscape } from "../_shared/http.ts";
 import { resolveAllowedOrigin } from "../_shared/security.ts";
-import { normalizeReceiptVin, projectVinDecodeReceipts, VIN_DECODE_RECEIPT_LIMIT, VIN_DECODE_RECEIPT_SELECT } from "../_shared/vinDecodeReceipt.ts";
+import { normalizeReceiptVin, projectVinDecodeReceipts, VIN_DECODE_RECEIPT_LIMIT, VIN_DECODE_RECEIPT_SELECT } from "./vinDecodeReceipt.ts";
 import { resolveCustomerPassportRouting, type PassportAgent } from "../_shared/passport-routing.ts";
 import { matchIihsAward, type IihsAward } from "../_shared/iihs-awards.ts";
 import { resolvePassportVersion } from "../_shared/passport-version.ts";
@@ -86,7 +89,7 @@ serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return json(500, { error: "supabase not configured" });
 
-    const { slug, session, internal } = await req.json().catch(() => ({}));
+    const { slug, session, internal, marketPassPage } = await req.json().catch(() => ({}));
     if (!slug || typeof slug !== "string") return json(400, { error: "slug required" });
     const sessionId = typeof session === "string" ? session.slice(0, 80) : "";
 
@@ -497,11 +500,29 @@ serve(async (req) => {
     // (an ascending fetch freezes long-listed cars in their oldest window),
     // re-sorted oldest→newest for the client.
     try {
-      if (row.vin) {
+      if (row.vin && marketPassPage === true) {
+        // Use selling-store website observations for the mirrored history.
+        // The tenant/VIN value history can mix rooftops and provider estimates.
+        delete row.value_history;
+        const sellingStore = row.owning_store_id || row.store_id;
+        if (row.tenant_id && sellingStore) {
+          const { data: observations } = await admin.from("advertised_prices")
+            .select("captured_at, advertised_price")
+            .eq("tenant_id", row.tenant_id).eq("store_id", sellingStore)
+            .eq("vin", String(row.vin).toUpperCase()).eq("source_channel", "website")
+            .gt("advertised_price", 0).order("captured_at", { ascending: false }).limit(60);
+          if (Array.isArray(observations)) {
+            row.value_history = observations.reverse().map((point) => ({
+              captured_at: point.captured_at, listing_price: point.advertised_price,
+            }));
+          }
+        }
+      } else if (row.vin) {
         const { data: hist } = await admin
           .from("vehicle_value_history")
           .select("captured_at, market_value, listing_price, below_market, position")
           .eq("vin", String(row.vin).toUpperCase())
+          .eq("tenant_id", row.tenant_id)
           .order("captured_at", { ascending: false })
           .limit(60);
         if (Array.isArray(hist) && hist.length) row.value_history = hist.reverse();
@@ -604,7 +625,7 @@ serve(async (req) => {
     // Package data from each sibling's build_sheet lets the client position
     // alternatives as higher/lower-equipped.
     try {
-      if (row.tenant_id) {
+      if (row.tenant_id && marketPassPage !== true) {
         const { data: sibs } = await admin
           .from("vehicle_listings")
           .select("slug, ymm, trim, price, mileage, condition, hero_image_url, mc_attributes, key_specs")
@@ -678,7 +699,7 @@ serve(async (req) => {
     // (or, with no session, once per VIN / 6h) so the salesperson gets a real
     // heads-up without being buried by repeat opens, refreshes, or scrapers.
     try {
-      if (row.tenant_id && !isInternal) {
+      if (row.tenant_id && !isInternal && marketPassPage !== true) {
         const { data: prof } = await admin
           .from("dealer_profiles").select("settings").eq("tenant_id", row.tenant_id).maybeSingle();
         const s = (prof?.settings ?? {}) as Record<string, unknown>;
@@ -880,7 +901,7 @@ serve(async (req) => {
     // ── VIN decode receipts. The Passport's identity check verifies only
     // against a decoder's own record of the VIN it decoded. Stored snapshots
     // only: a read, never a decoder call and never a write. See
-    // _shared/vinDecodeReceipt.ts for what ships and what is dropped.
+    // vinDecodeReceipt.ts for what ships and what is dropped.
     try {
       const vinKey = normalizeReceiptVin(row.vin);
       row.vin_decode_receipts = [];
@@ -937,7 +958,14 @@ serve(async (req) => {
       row: row as unknown as MarketPassRow, settings: assessmentSettings,
       caller: { userId: null, memberTenantIds: [] }, audience: "public", nowMs: Date.now(),
     });
-    return json(200, { listing: shipped, marketpass: decision.status === 200 ? decision.body : null });
+    const assessment = decision.status === 200 ? decision.body : null;
+    if (marketPassPage !== true) return json(200, { listing: shipped, marketpass: assessment });
+
+    // The mirror uses the shared, already governed listing and public evidence.
+    // Joining owned inventory is a database read under the same public policy.
+    const page = buildMarketPassPageView(shipped, { assessment: asPublicMarketPass(assessment, String(row.vin)) });
+    page.similarVehicles = await loadMarketPassInventory(admin, row, assessmentSettings);
+    return json(200, { listing: shipped, marketpass: assessment, marketPassPage: page });
   } catch (err) {
     return json(500, { error: err instanceof Error ? err.message : "unknown error" });
   }

@@ -53,6 +53,8 @@ export interface PvVerifiedCard {
 
 export interface PvHero {
   gallery: {
+    /** Optional published artwork for this exact VIN. */
+    cutoutUrl?: string | null;
     images: string[];
     count: number;
     hasVideo: boolean;
@@ -233,7 +235,9 @@ export interface PvSimilarVehicle {
   miles: number | null;
   distanceMiles: number | null;
   detailLine: string;
-  price: PvMoney;
+  price: PvMoney | null;
+  /** Internal destination for approved, published store inventory only. */
+  href?: string;
   priceDelta: number;
   priceDeltaLabel: string;
   matchLabel: string;
