@@ -308,6 +308,7 @@ export interface PvSimilarVehicle {
     image: string | null;
 }
 export interface PvSimilarVehicles {
+    scope?: "store_inventory";
     count: number;
     items: PvSimilarVehicle[];
     emptyHeadline: string | null;

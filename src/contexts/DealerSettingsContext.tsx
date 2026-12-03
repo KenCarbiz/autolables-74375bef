@@ -1,3 +1,4 @@
+import type { MarketPassPilot } from "../../supabase/functions/public-listing-view/marketpassPilot";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -353,6 +354,7 @@ export interface DealerSettings {
    *  Surfaced on the passport as the dealer's own claim, never as a verified
    *  title-record check, and never over a reported brand. */
   title_policy_no_branded: boolean;
+  marketpass_public_pilot?: MarketPassPilot | null;
   // Vehicle Passport dealership-trust content (dealer-entered; rendered on the
   // public passport's "Why Buy From This Dealership" + "What Owners Say"). All
   // optional — each badge/review only shows when the dealer provides it.

@@ -8,6 +8,9 @@ import { governPublicListing } from "@/lib/passport/publicSurface";
 import type { PublicClaimDecision } from "@/lib/market/publicClaim";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import type { MarketPassPageView } from "@/lib/marketPass/pageViewTypes";
+import { parseMarketPassPilot, type MarketPassPilot } from "../../supabase/functions/public-listing-view/marketpassPilot";
+
+type PublicPilot = Pick<MarketPassPilot, "layout" | "theme">;
 
 // Shared, cached fetch for the public Vehicle Passport (`public-listing-view`).
 //
@@ -24,6 +27,7 @@ export interface UsePublicListingResult {
   listing: VehicleListing | null;
   marketpass?: MarketPassPublicContract | null;
   marketPassPage?: MarketPassPageView | null;
+  marketPassPilot?: PublicPilot | null;
   loading: boolean;
   notFound: boolean;
   /**
@@ -48,6 +52,7 @@ interface Fetched {
   listing: VehicleListing | null;
   marketpass?: MarketPassPublicContract | null;
   marketPassPage?: MarketPassPageView | null;
+  marketPassPilot?: PublicPilot | null;
   rateLimited?: boolean;
 }
 
@@ -78,11 +83,14 @@ export function usePublicListing(
       }
       const row = (data as { listing?: VehicleListing } | null)?.listing ?? null;
       const page = data?.marketPassPage as MarketPassPageView | undefined;
+      const validPage = row && page?.audience === "public" && page.contractVersion === "marketpass-page-1.0.0"
+        && page.vin === row.vin && page.slug === row.slug ? page : null;
+      const pilot = validPage && data?.marketPassPilot ? parseMarketPassPilot({ ...data.marketPassPilot, vin: row?.vin }) : null;
       return {
         listing: row,
         marketpass: row ? asPublicMarketPass(data?.marketpass, row.vin) : null,
-        marketPassPage: row && page?.audience === "public" && page.contractVersion === "marketpass-page-1.0.0"
-          && page.vin === row.vin && page.slug === row.slug ? page : null,
+        marketPassPage: validPage,
+        marketPassPilot: pilot ? { layout: pilot.layout, theme: pilot.theme } : null,
       };
     },
   });
@@ -112,5 +120,6 @@ export function usePublicListing(
     marketClaim: governed.claim,
     marketpass: query.data?.marketpass ?? null,
     marketPassPage: query.data?.marketPassPage ?? null,
+    marketPassPilot: query.data?.marketPassPilot ?? null,
   };
 }

@@ -301,16 +301,10 @@ const App = () => (
                       <Route path="/onboarding" element={<Onboarding />} />
                       <Route path="/scan" element={<ScanPage />} />
                       <Route path="/vehicle/:vin" element={<VehicleVinRedirect />} />
-                      {/* Canonical Passport at /v/:slug — always the V3 passport
-                          for every vehicle (VehiclePassportRoute). */}
+                      {/* The canonical customer URL opts into MarketPASS only for the configured pilot VIN. */}
                       <Route path="/v/:slug" element={<VehiclePassportRoute />} />
-                      {/* /v3/:slug renders the SAME VehiclePassportV3 in place (no
-                          redirect) so the address bar reads /v3/ for admin/dealer
-                          "view" links. /v/:slug stays the canonical customer URL the
-                          window-sticker QR encodes; both render V3. */}
+                      {/* Direct path to the governed Passport for review and fallback. */}
                       <Route path="/v3/:slug" element={<VehiclePassportRoute />} />
-                      {/* Draft only — the next-version design against real
-                          vehicle data. Not the customer URL. */}
                       <Route path="/v-next/:slug" element={<VehiclePassportNext />} />
                       <Route path="/v/:slug/verification" element={<VehiclePassportVerification />} />
                       <Route path="/v/:slug/documents" element={<VehiclePassportDocuments />} />

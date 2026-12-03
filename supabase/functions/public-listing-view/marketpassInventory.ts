@@ -24,7 +24,7 @@ function identity(row: Row) {
 
 /** Raw market comparables have no path into this shopping list. */
 export async function loadMarketPassInventory(db: Admin, subject: Row, settings: unknown): Promise<PvSimilarVehicles> {
-  const empty: PvSimilarVehicles = { count: 0, items: [], emptyHeadline: "No close matches in our inventory", emptyBody: null };
+  const empty: PvSimilarVehicles = { scope: "store_inventory", count: 0, items: [], emptyHeadline: "No close matches in our inventory", emptyBody: null };
   const tenantId = str(subject.tenant_id);
   const home = str(subject.owning_store_id) || str(subject.store_id);
   const condition = str(subject.condition).toLowerCase();

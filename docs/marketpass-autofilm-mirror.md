@@ -1,8 +1,15 @@
 # AutoLabels MarketPASS mirror
 
-The preview at `/v-next/:slug` reuses the AutoFilm layouts from revision `1437f172de45df3e34f8c488e8ed365d5f4bbf11` under AutoLabels branding. The public Passport routes stay on their current release. The preview and its real-VIN data require both the web build and `public-listing-view` in the same review environment.
+The preview at `/v-next/:slug` reuses the AutoFilm layouts from revision `1437f172de45df3e34f8c488e8ed365d5f4bbf11` under AutoLabels branding. The canonical `/v/:slug` uses this experience for a published VIN enrolled in the dealer’s MarketPASS pilot. `/v3/:slug` remains the governed Passport fallback. The preview and real-VIN data require both the web build and `public-listing-view` in the same environment.
 
 Open `/v-next/demo?preview=1&scenario=usedfee` for a fixture. Choose Overview, Advisor Connect, Verified Report, Scenic Showcase or Intelligence Dashboard. Add `controls=0` for a clean capture. At widths below 768 px, the AutoFilm Classic arrangement is the phone fallback. Use `scenario=new2026`, `scenario=sparse` and `scenario=review` to see other evidence and pricing states.
+
+## Pilot release
+
+1. Deploy AutoLabels `public-listing-view` first. Verify the preview request returns a MarketPASS page bound to the VIN and slug.
+2. Deploy AutoLabels `marketpass-assessment`. AutoFilm now receives the same price history and approved inventory and checks their revision before serving cached data.
+3. Publish the AutoLabels web build. In Administration → Customer Experience → Customer previews, an admin can preview the selected published VIN and save one layout and theme for its canonical link. Turn off the pilot to roll back. The existing Passport kill switch also disables the pilot.
+4. For Harte’s QX50, check withheld and reconciled price states, store-only inventory priority, sister-store revocation and working return paths from the customer actions.
 
 ## Passport V2 data review
 

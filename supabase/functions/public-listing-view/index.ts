@@ -3,7 +3,9 @@ import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
 import type { MarketPassRow } from "../_shared/factorySticker/lib/intelligence/marketPass/rowEvidence.ts";
 import { asPublicMarketPass } from "../_shared/factorySticker/lib/intelligence/marketPass/publicContract.ts";
 import { buildMarketPassPageView } from "../_shared/factorySticker/lib/marketPass/pageView.ts";
-import { loadMarketPassInventory } from "./marketpassInventory.ts";
+import { loadMarketPassSources } from "./marketpassSources.ts";
+import { publicMarketPassPilot } from "./marketpassPilot.ts";
+import { packetVisible } from "../_shared/factorySticker/lib/packetModules.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { htmlEscape } from "../_shared/http.ts";
@@ -89,7 +91,7 @@ serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return json(500, { error: "supabase not configured" });
 
-    const { slug, session, internal, marketPassPage } = await req.json().catch(() => ({}));
+    const { slug, session, internal, marketPassPage, expectedTenantId } = await req.json().catch(() => ({}));
     if (!slug || typeof slug !== "string") return json(400, { error: "slug required" });
     const sessionId = typeof session === "string" ? session.slice(0, 80) : "";
 
@@ -107,8 +109,9 @@ serve(async (req) => {
     // so it is trusted: it is not a shopper view, so it is not throttled, not
     // counted, and never notifies the dealer.
     const isInternal = internal === true && bearer === serviceKey;
+    if (marketPassPage === "revision" && !isInternal) return json(401, { error: "unauthorized" });
     let isAuthenticated = false;
-    if (bearer && bearer !== anonKey) {
+    if (!isInternal && bearer && bearer !== anonKey) {
       const { data: who } = await admin.auth.getUser(bearer).catch(() => ({ data: null }));
       isAuthenticated = !!who?.user;
     }
@@ -166,7 +169,14 @@ serve(async (req) => {
         row = Array.isArray(retry.data) ? retry.data[0] : retry.data;
       }
     }
-    if (!row) return json(404, { error: "not_found" });
+    if (!row || (isInternal && expectedTenantId && row.tenant_id !== expectedTenantId)) {
+      return json(404, { error: "not_found" });
+    }
+    if (marketPassPage === "revision") {
+      const { data: profile } = await admin.from("dealer_profiles").select("settings").eq("tenant_id", row.tenant_id).maybeSingle();
+      const { revision } = await loadMarketPassSources(admin, row, profile?.settings ?? {});
+      return json(200, { marketPassSourcesRevision: revision });
+    }
 
     // Dealer's price_label setting ({ preset, custom? }), captured here and
     // resolved to a display string after the dealer name is known below.
@@ -495,28 +505,12 @@ serve(async (req) => {
       row.price_label = resolved;
     } catch { /* label optional — passport defaults to "Our Price" */ }
 
-    // ── Attach real captured price/market history for this VIN (Passport V2
-    // Price History). Read-only, service role; the MOST RECENT 60 snapshots
-    // (an ascending fetch freezes long-listed cars in their oldest window),
-    // re-sorted oldest→newest for the client.
+    // Start the same stored reads AutoFilm uses for cache invalidation.
+    const pilot = publicMarketPassPilot(assessmentSettings, row);
+    const marketPassSources = marketPassPage === true || pilot ? loadMarketPassSources(admin, row, assessmentSettings) : null;
     try {
-      if (row.vin && marketPassPage === true) {
-        // Use selling-store website observations for the mirrored history.
-        // The tenant/VIN value history can mix rooftops and provider estimates.
+      if (marketPassPage === true) {
         delete row.value_history;
-        const sellingStore = row.owning_store_id || row.store_id;
-        if (row.tenant_id && sellingStore) {
-          const { data: observations } = await admin.from("advertised_prices")
-            .select("captured_at, advertised_price")
-            .eq("tenant_id", row.tenant_id).eq("store_id", sellingStore)
-            .eq("vin", String(row.vin).toUpperCase()).eq("source_channel", "website")
-            .gt("advertised_price", 0).order("captured_at", { ascending: false }).limit(60);
-          if (Array.isArray(observations)) {
-            row.value_history = observations.reverse().map((point) => ({
-              captured_at: point.captured_at, listing_price: point.advertised_price,
-            }));
-          }
-        }
       } else if (row.vin) {
         const { data: hist } = await admin
           .from("vehicle_value_history")
@@ -959,13 +953,27 @@ serve(async (req) => {
       caller: { userId: null, memberTenantIds: [] }, audience: "public", nowMs: Date.now(),
     });
     const assessment = decision.status === 200 ? decision.body : null;
-    if (marketPassPage !== true) return json(200, { listing: shipped, marketpass: assessment });
+    if (!marketPassSources) return json(200, { listing: shipped, marketpass: assessment });
 
     // The mirror uses the shared, already governed listing and public evidence.
     // Joining owned inventory is a database read under the same public policy.
-    const page = buildMarketPassPageView(shipped, { assessment: asPublicMarketPass(assessment, String(row.vin)) });
-    page.similarVehicles = await loadMarketPassInventory(admin, row, assessmentSettings);
-    return json(200, { listing: shipped, marketpass: assessment, marketPassPage: page });
+    const sources = await marketPassSources;
+    const proof = shipped.price_proof as { state?: string } | undefined;
+    const pageInput = { ...shipped, value_history: proof && proof.state !== "conflict" && proof.state !== "hidden"
+      && packetVisible(shipped, "marketValue") ? sources.observations : [] };
+    const page = buildMarketPassPageView(pageInput, { assessment: asPublicMarketPass(assessment, String(row.vin)) });
+    page.similarVehicles = sources.inventory;
+    // Leave the canonical listing envelope usable for legacy routes and action
+    // pages. Explicit mirror reads only need the governed inventory offers.
+    if (marketPassPage === true) {
+      delete shipped.comparables;
+      delete shipped.group_similar;
+      delete shipped.dealer_similar;
+    }
+    return json(200, {
+      listing: shipped, marketpass: assessment, marketPassPage: page, marketPassPilot: pilot,
+      ...(isInternal ? { marketPassSourcesRevision: sources.revision } : {}),
+    });
   } catch (err) {
     return json(500, { error: err instanceof Error ? err.message : "unknown error" });
   }

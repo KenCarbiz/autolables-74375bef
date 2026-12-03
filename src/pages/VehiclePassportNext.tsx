@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MarketPassPage, type MarketPassAction } from "@/components/marketpass/MarketPassPage";
-import { MP_LAYOUTS, type MarketPassLayoutId } from "@/components/marketpass/marketpass-layouts/config";
+import { MP_LAYOUTS, mpLayoutChoice, type MarketPassLayoutId } from "@/components/marketpass/marketpass-layouts/config";
 import { AssessmentCard } from "@/components/marketpass/marketpass-layouts/report";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
@@ -10,6 +10,7 @@ import { trackCustomerCtaClicked } from "@/lib/engagement/customerEngagement";
 import { toAutoFilmDisplay } from "@/components/marketpass/displayTypes";
 import { buildMarketPassPageView, type MarketPassPageView } from "@/lib/marketPass/pageView";
 import { previewMarketPassContract } from "@/lib/passport/marketPassPreview";
+import { packetVisible } from "@/lib/packetModules";
 import { buildPassportActionPath } from "@/lib/passportReturn";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import { MOCK_LISTING, MOCK_NEW_2026, MOCK_SPARSE, MOCK_NEW_MSRP, MOCK_USED_FEE } from "./VehiclePassportV3";
@@ -53,22 +54,24 @@ function withPublishedSticker(page: MarketPassPageView, sticker: ReturnType<type
   };
 }
 
-export default function VehiclePassportNext() {
+export default function VehiclePassportNext({ customer = false }: { customer?: boolean } = {}) {
   const { slug = "" } = useParams<{ slug: string }>();
   const location = useLocation();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const [shareStatus, setShareStatus] = useState("");
-  const fixture = search.get("preview") === "1" || search.has("showcase");
+  const fixture = !customer && (search.get("preview") === "1" || search.has("showcase"));
   const scenario = search.get("scenario") || "used";
   const previewData = (fixtures[scenario] ?? MOCK_LISTING) as VehicleListing;
   const layoutParam = search.get("mpLayout");
-  const layout = layoutParam === "classic" ? null : (MP_LAYOUTS.find((item) => item.id === layoutParam)?.id ?? "01-overview");
-  const theme = search.get("mpTheme") === "dark" ? "dark" : "light";
-  const { listing, marketpass, marketPassPage, loading, rateLimited } = usePublicListing(slug, {
-    preview: fixture, previewData, marketPassPage: true,
+  const { listing, marketpass, marketPassPage, marketPassPilot, loading, rateLimited } = usePublicListing(slug, {
+    preview: fixture, previewData, marketPassPage: !customer,
   });
-  const { sticker } = usePublishedWindowSticker(listing?.slug, !fixture);
+  const { layout, theme } = customer
+    ? mpLayoutChoice(marketPassPilot)
+    : { layout: layoutParam === "classic" ? null : (MP_LAYOUTS.find((item) => item.id === layoutParam)?.id ?? "01-overview"),
+      theme: mpLayoutChoice({ layout: null, theme: search.get("mpTheme") ?? "light" }).theme };
+  const { sticker } = usePublishedWindowSticker(listing?.slug, !fixture && packetVisible(listing, "oemSticker"));
 
   const assessment = useMemo(() => {
     if (!listing) return null;
@@ -110,7 +113,7 @@ export default function VehiclePassportNext() {
       trackCustomerCtaClicked({
         storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin,
         source: "passport", surface: "vehicle_passport",
-        metadata: { cta: kind, passport_version: "next" },
+        metadata: { cta: kind, passport_version: customer ? "marketpass" : "next" },
       });
     }
     const target = new URL(buildPassportActionPath(currentSlug, actionSections[kind], returnTo, fixture), window.location.origin);
@@ -118,7 +121,7 @@ export default function VehiclePassportNext() {
     navigate(target.pathname + target.search);
   };
 
-  const select = (key: string, value: MarketPassLayoutId | "classic" | "light" | "dark") => {
+  const select = (key: string, value: MarketPassLayoutId | "classic" | "light" | "dark" | "auto") => {
     setSearch((current) => {
       const next = new URLSearchParams(current);
       next.set(key, value);
@@ -128,27 +131,30 @@ export default function VehiclePassportNext() {
 
   return (
     <main className="al-mp-preview" data-preview-theme={theme}>
-      <Helmet><title>MarketPASS preview | AutoLabels</title><meta name="robots" content="noindex, nofollow" /></Helmet>
+      <Helmet>
+        <title>{customer && view?.hero?.identity.title ? `${view.hero.identity.title} | MarketPASS` : "MarketPASS preview | AutoLabels"}</title>
+        {!customer && <meta name="robots" content="noindex, nofollow" />}
+      </Helmet>
       <MarketPassPage
         view={view}
         status={loading ? "loading" : view ? "ready" : "unavailable"}
         assessment={displayAssessment}
         ratings={displayAssessment ? <AssessmentCard mp={displayAssessment} /> : null}
         title="MarketPASS" byline="powered by AutoLabels" fallbackDealer={dealer}
-        onClose={() => navigate(legacyPath)}
+        onClose={() => navigate(customer ? `/v3/${encodeURIComponent(currentSlug)}${location.search}` : legacyPath)}
         onAction={(kind) => { void action(kind); }}
         layout={layout} theme={theme} standalone
       />
       {rateLimited && <p className="al-mp-message" role="status">Too many requests. Please wait a minute and try again.</p>}
       {shareStatus && <p className="al-mp-message" role="status">{shareStatus}</p>}
-      {search.get("controls") !== "0" && (
+      {!customer && search.get("controls") !== "0" && (
         <aside className="al-mp-controls" aria-label="MarketPASS preview settings">
           <label>Layout <select value={layout ?? "classic"} onChange={(event) => select("mpLayout", event.target.value as MarketPassLayoutId | "classic")}>
             {MP_LAYOUTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             <option value="classic">Classic</option>
           </select></label>
-          <label>Theme <select value={theme} onChange={(event) => select("mpTheme", event.target.value === "dark" ? "dark" : "light")}>
-            <option value="light">Light</option><option value="dark">Dark</option>
+          <label>Theme <select value={search.get("mpTheme") === "auto" ? "auto" : theme} onChange={(event) => select("mpTheme", event.target.value === "dark" || event.target.value === "auto" ? event.target.value : "light")}>
+            <option value="light">Light</option><option value="dark">Dark</option><option value="auto">Match device</option>
           </select></label>
           {fixture && <span>Sample vehicle</span>}
         </aside>
