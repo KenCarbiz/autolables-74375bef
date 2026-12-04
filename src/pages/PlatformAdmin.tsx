@@ -72,7 +72,12 @@ const PlatformAdmin = () => {
       <PageBody>
         <PageHeader
           title="Platform Console"
-          actions={tab === "tenants" ? <LinkButton variant="primary" to="/platform-admin?tab=tenants&new=1">Add tenant</LinkButton> : undefined}
+          actions={
+            <>
+              <LinkButton variant="secondary" to="/platform-console/brand/link-previews">Link previews</LinkButton>
+              {tab === "tenants" && <LinkButton variant="primary" to="/platform-admin?tab=tenants&new=1">Add tenant</LinkButton>}
+            </>
+          }
         />
         <LocalTabs
           label="Platform sections"
