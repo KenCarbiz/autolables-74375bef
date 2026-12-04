@@ -184,8 +184,8 @@ const Trust = () => {
           </p>
           <p>
             General privacy and data-handling questions can also go to{" "}
-            <a className="text-primary underline" href="mailto:privacy@autolabels.io">
-              privacy@autolabels.io
+            <a className="text-primary underline" href="mailto:sales@autocurb.io">
+              sales@autocurb.io
             </a>
             .
           </p>
