@@ -92,3 +92,8 @@ verify_jwt = false
 # Supabase JWT. Authentication is the X-Files-Signature-V2 HMAC in the handler.
 [functions.files-inventory-notify]
 verify_jwt = false
+
+# link-previews answers the homepage og:image for share crawlers, which send no
+# JWT. Settings reads and writes re-check has_role admin in the function.
+[functions.link-previews]
+verify_jwt = false
