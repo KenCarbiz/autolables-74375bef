@@ -7,6 +7,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { toast } from "sonner";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 interface LeadCaptureModalProps {
   open: boolean;
@@ -155,6 +156,12 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
             )}
           </div>
 
+          {settings.feature_sms && (
+            <>
+              <p className="text-[10px] text-muted-foreground">Send texts only to customers who have agreed to receive them.</p>
+              <LegalNotice sms className="text-[10px] text-muted-foreground leading-snug" />
+            </>
+          )}
           {smsResult && (
             <p className={`text-[10px] ${smsResult.success ? "text-teal" : "text-red"}`}>
               {smsResult.message}

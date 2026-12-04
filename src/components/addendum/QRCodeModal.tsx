@@ -2,6 +2,7 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { ShieldCheck, Check, Smartphone, Mail, Link2, MessageSquare, Monitor } from "lucide-react";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 export interface ComplianceReceiptItem {
   label: string;
@@ -174,6 +175,12 @@ const QRCodeModal = ({
               {sending ? "Sending…" : "Text"}
             </button>
           </div>
+        )}
+        {smsOpen && onSendSms && (
+          <>
+            <p className="text-[10px] text-muted-foreground">Send texts only to customers who have agreed to receive them.</p>
+            <LegalNotice sms className="text-[10px] text-muted-foreground leading-snug" />
+          </>
         )}
 
         {emailOpen && onSendEmail && (

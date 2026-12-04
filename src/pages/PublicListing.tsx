@@ -21,6 +21,8 @@ import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { legacyMarketView, type LegacyListingFields } from "@/lib/market/surfaceCompat";
 import { publicMarketClaimForListing } from "@/lib/market/publicClaim";
 import { resolvePriceAvailability, CONTACT_DEALER_FOR_PRICE } from "@/lib/passport/priceAvailability";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
 // PublicListing — /v/:slug
@@ -193,6 +195,7 @@ const InquiryModal = ({
                 ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 : <><Send className="w-4 h-4" /> Send Message</>}
             </button>
+            <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-3 leading-snug" />
           </>
         )}
       </div>
@@ -781,15 +784,16 @@ const PublicListingBody = () => {
         </div>
 
         {/* FOOTER */}
-        <footer className="flex justify-between items-center px-[22px] py-[22px] border-t border-[#eceef0]">
+        <footer className="flex flex-wrap justify-between items-center gap-x-6 gap-y-3 px-[22px] py-[22px] border-t border-[#eceef0]">
           <div className="flex items-center gap-2">
             {(dealer.logo_url as string) ? <img src={dealer.logo_url as string} alt={dealerName} className="h-8" /> : <Logo className="h-8" />}
           </div>
           <div className="text-xs text-[#9aa0a8]">© {new Date().getFullYear()} {dealerName}. All rights reserved.</div>
-          <div className="flex gap-6 text-xs text-[#6b727a]">
-            <a href="/privacy" className="text-[#6b727a] no-underline">Privacy Policy</a>
-            <a href="/terms" className="text-[#6b727a] no-underline">Terms of Use</a>
-          </div>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#6b727a]">
+            {LEGAL_LINKS.map((l) => (
+              <a key={l.path} href={l.path} className="text-[#6b727a] no-underline">{l.label}</a>
+            ))}
+          </nav>
         </footer>
       </div>
 

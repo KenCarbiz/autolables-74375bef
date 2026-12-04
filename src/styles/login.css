@@ -704,8 +704,14 @@
 
 .login-legal {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   font-size: 13px;
+}
+
+.login-legal-item {
+  display: inline-flex;
+  align-items: center;
 }
 
 .login-legal a {

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import Seo from "@/components/Seo";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 import "@/styles/login.css";
 import LoginHero from "@/components/login/LoginHero";
 import {
@@ -412,10 +413,12 @@ const Login = () => {
 
         <div className="login-auth-footer">
           <nav className="login-legal" aria-label="Legal">
-            <Link to="/privacy">Privacy</Link>
-            <span className="login-legal-sep" aria-hidden="true">|</span>
-            <Link to="/terms">Terms</Link>
-            <span className="login-legal-sep" aria-hidden="true">|</span>
+            {LEGAL_LINKS.map((l) => (
+              <span key={l.path} className="login-legal-item">
+                <Link to={l.path}>{l.label}</Link>
+                <span className="login-legal-sep" aria-hidden="true">|</span>
+              </span>
+            ))}
             <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("AutoLabels support")}`}>
               Support
             </a>

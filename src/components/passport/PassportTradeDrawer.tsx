@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import { PassportSlideOver, CARD } from "./PassportSlideOver";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────────────
 // PassportTradeDrawer — "Value My Trade", over the passport.
@@ -361,6 +362,7 @@ export default function PassportTradeDrawer({ open, onClose, listing, dealerName
               text or email. Message and data rates may apply. Reply STOP to opt out of texts at any time. Consent is
               not a condition of purchase.
             </p>
+            <LegalNotice sms className="text-[11px] leading-snug" />
           </div>
         );
 

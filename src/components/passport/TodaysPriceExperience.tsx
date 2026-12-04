@@ -24,6 +24,7 @@ import {
   creditImpactCopy, estimateDueAtSigning, contactConsentCopy,
   PAYMENT_CALC_VERSION, type PaymentCalculationSnapshot,
 } from "@/lib/payment/disclosure";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // This calculator performs NO credit-bureau inquiry. The "no credit impact"
 // assertion is gated on this flag so the copy stays truthful if a soft pull
@@ -582,6 +583,7 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
               {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> {copy.cta}</>}
             </button>
             <p className="text-[11px] text-[#94A3B8] text-center mt-2.5">By submitting, you agree to be contacted by the dealership about this vehicle.</p>
+            <LegalNotice sms className="text-[11px] text-[#94A3B8] text-center mt-1 leading-snug" />
             <p className="text-[11px] text-[#64748B] text-center mt-1 inline-flex w-full items-center justify-center gap-1.5"><Lock className="w-3 h-3 shrink-0" /> {copy.reassurance}</p>
           </div>
 

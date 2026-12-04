@@ -8,6 +8,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight, CheckCircle2, ShieldCheck, Car, QrCode, Package, CalendarClock,
 } from "lucide-react";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 const ROLES = [
   "Dealer Principal / Owner", "General Manager", "GSM / Sales Manager",
@@ -478,6 +479,7 @@ const Waitlist = () => {
                     <p className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-[#64748B]">
                       <ShieldCheck className="h-3.5 w-3.5" /> No spam. We'll only use this to configure your AutoLabels early-access setup.
                     </p>
+                    <LegalNotice className="mt-1 text-[11px] text-[#64748B] leading-snug" />
 
                     {/* Rollout box */}
                     <div className="mt-5 rounded-2xl border border-[#E6EAF0] bg-[#F4F6FA] p-4">

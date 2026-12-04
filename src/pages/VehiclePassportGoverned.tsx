@@ -50,6 +50,7 @@ import { trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
 import Logo from "@/components/brand/Logo";
 import { presentLegacyPosition } from "@/lib/market/presentation";
 import { publicMarketClaimForListing, MARKET_CLAIM_NO_SUBJECT_PRICE_MESSAGE } from "@/lib/market/publicClaim";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // One shared sticky offset for the desktop header + action center so they can
 // never disagree (header height 64 + 24 gap).
@@ -1289,11 +1290,11 @@ export default function VehiclePassportGoverned() {
             {d.dealerPhone && (
               <a href={`tel:${d.dealerPhone}`} className="inline-flex items-center gap-1.5 text-[13px] font-bold" style={{ color: BLUE }}><Phone className="w-4 h-4" /> Need help? Call {d.dealerPhone}</a>
             )}
-            <div className="mt-3 flex items-center justify-center gap-4 text-[12px] font-semibold" style={{ color: SUB }}>
-              <a href="/privacy" className="hover:underline">Privacy</a>
-              <span style={{ color: "#CBD5E1" }}>·</span>
-              <a href="/terms" className="hover:underline">Terms</a>
-            </div>
+            <nav aria-label="Legal" className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] font-semibold" style={{ color: SUB }}>
+              {LEGAL_LINKS.map((l) => (
+                <a key={l.path} href={l.path} className="hover:underline">{l.label}</a>
+              ))}
+            </nav>
             {dealerName && <p className="mt-3 text-[11px]" style={{ color: SUB }}>Vehicle offered by {dealerName}. Confirm current availability, price and details with the dealership.</p>}
           </footer>
 
@@ -1770,6 +1771,13 @@ export default function VehiclePassportGoverned() {
               routing={d.contactRouting}
               vehicle={{ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin }}
             />}
+            <footer className="max-w-[1520px] mx-auto px-6 pb-8 text-center">
+              <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] font-semibold" style={{ color: SUB }}>
+                {LEGAL_LINKS.map((l) => (
+                  <a key={l.path} href={l.path} className="hover:underline">{l.label}</a>
+                ))}
+              </nav>
+            </footer>
           </div>
         );
       })()}

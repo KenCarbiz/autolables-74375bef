@@ -889,7 +889,10 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     helpLine: d.dealerPhone ? `Need help? Call ${d.dealerPhone}` : null,
     dealerPhone: d.dealerPhone || null,
     offeredBy: dealerName ? `Vehicle offered by ${dealerName}. Confirm current availability, price and details with the dealership.` : null,
-    links: [{ label: "Privacy", path: "/privacy" }, { label: "Terms", path: "/terms" }],
+    links: [
+      { label: "Terms of Service", path: "/terms" }, { label: "Privacy Policy", path: "/privacy" }, { label: "SMS Terms", path: "/sms-terms" },
+      { label: "Cookie Notice", path: "/cookies" }, { label: "Your Privacy Choices", path: "/privacy-choices" },
+    ],
   };
 
   const proof = listingPriceProof(listing);

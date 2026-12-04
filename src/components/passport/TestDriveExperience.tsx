@@ -12,6 +12,7 @@ import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { AutoLabelsSpecIcon, SpecIconBadge, type AutoLabelsSpecIconKey } from "@/components/icons/AutoLabelsSpecIcons";
 import { smsConsentCopy } from "@/lib/payment/disclosure";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
 // Schedule a Test Drive — premium action page on the passport system, a
@@ -470,6 +471,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
                 <AutoLabelsSpecIcon name="lock" className="w-3.5 h-3.5 shrink-0" accent="currentColor" />
                 Your information is shared with this dealership to respond to your request.
               </p>
+              <LegalNotice sms className="text-[11px] text-[#8CA3BC] text-center mt-1 leading-snug" />
           </div>
         </div>
 
