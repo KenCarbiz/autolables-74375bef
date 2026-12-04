@@ -27,6 +27,7 @@ import { usePublicListing } from "@/hooks/usePublicListing";
 import VerificationReportDock from "@/components/passport/VerificationReportDock";
 import { CARD } from "@/lib/passportTokens";
 import { trackCustomerEngagement, type CustomerEngagementEventType } from "@/lib/engagement/customerEngagement";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // ──────────────────────────────────────────────────────────────
 // VehiclePassportVerification — /v/:slug/verification
@@ -714,10 +715,11 @@ const MobileVerification = ({
           </p>
           <div className="flex items-center justify-between pt-2.5 border-t border-[#EEF1F4]">
             <Logo variant="full" size={18} />
-            <div className="flex items-center gap-4 text-[13px] font-semibold text-[#2563EB]">
-              <a href="/privacy" className="hover:underline">Privacy</a>
-              <a href="/terms" className="hover:underline">Terms</a>
-            </div>
+            <nav aria-label="Legal" className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[13px] font-semibold text-[#2563EB]">
+              {LEGAL_LINKS.map((l) => (
+                <a key={l.path} href={l.path} className="hover:underline">{l.label}</a>
+              ))}
+            </nav>
           </div>
         </div>
       </main>

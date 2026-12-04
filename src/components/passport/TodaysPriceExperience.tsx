@@ -21,9 +21,10 @@ import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { resolveTodaysPrice } from "@/lib/todaysPrice";
 import {
-  creditImpactCopy, estimateDueAtSigning, contactConsentCopy,
+  creditImpactCopy, estimateDueAtSigning, contactConsentCopy, smsConsentNoteMarker,
   PAYMENT_CALC_VERSION, type PaymentCalculationSnapshot,
 } from "@/lib/payment/disclosure";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // This calculator performs NO credit-bureau inquiry. The "no credit impact"
 // assertion is gated on this flag so the copy stays truthful if a soft pull
@@ -331,7 +332,7 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
         store_id: listing.store_id, name: name.trim(), email: email.trim() || "", phone: phone.trim() || "",
         vehicle_interest: `${listing.ymm || "Vehicle"} (Today's Price)`,
         vehicle_vin: listing.vin, source: src, status: "new",
-        notes: `[intent=todays_price] Passport V2 — Today's Price · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${paymentSnapshot ? `\n[payment_calculation]${JSON.stringify(paymentSnapshot)}` : ""}`,
+        notes: `[intent=todays_price] Passport V2 — Today's Price · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${paymentSnapshot ? `\n[payment_calculation]${JSON.stringify(paymentSnapshot)}` : ""}${smsConsentNoteMarker(method)}`,
       };
       const routedPayload = {
         ...basePayload, sub_source: "contact",
@@ -582,6 +583,7 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
               {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> {copy.cta}</>}
             </button>
             <p className="text-[11px] text-[#94A3B8] text-center mt-2.5">By submitting, you agree to be contacted by the dealership about this vehicle.</p>
+            <LegalNotice sms className="text-[11px] text-[#94A3B8] text-center mt-1 leading-snug" />
             <p className="text-[11px] text-[#64748B] text-center mt-1 inline-flex w-full items-center justify-center gap-1.5"><Lock className="w-3 h-3 shrink-0" /> {copy.reassurance}</p>
           </div>
 

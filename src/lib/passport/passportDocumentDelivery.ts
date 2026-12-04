@@ -6,6 +6,8 @@ import {
   trackCustomerCtaClicked,
   trackLeadSubmitted,
 } from "@/lib/engagement/customerEngagement";
+import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
+import { redactPrivateUrl, redactReferrer } from "../../../supabase/functions/record-engagement/privateUrlRedaction";
 
 export type PassportDeliverySettings = {
   id?: string;
@@ -157,8 +159,10 @@ export const requestPassportDocumentDelivery = async (input: PassportDocumentReq
       autocurb_handoff: buildAutoCurbHandoff(settings, input),
       session_id: sessionId,
       visitor_id: visitorId,
-      referrer: typeof document !== "undefined" ? document.referrer || null : null,
-      landing_url: typeof window !== "undefined" ? window.location.href : null,
+      referrer: typeof document !== "undefined" && !isGlobalPrivacyControlOn()
+        ? redactReferrer(document.referrer, typeof window !== "undefined" ? window.location.host : null)
+        : null,
+      landing_url: typeof window !== "undefined" && !isGlobalPrivacyControlOn() ? redactPrivateUrl(window.location.href) : null,
       user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
       metadata: input.metadata || {},
     })

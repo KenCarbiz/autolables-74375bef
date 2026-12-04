@@ -1,4 +1,4 @@
-import LegalPage, { Section, Sub, List } from "@/components/legal/LegalPage";
+import LegalPage, { Section, List, Sub, ILink, Mail, LEGAL_CONTACTS as C } from "@/components/legal/LegalPage";
 
 const Privacy = () => (
   <LegalPage
@@ -6,169 +6,181 @@ const Privacy = () => (
     path="/privacy"
     intro={
       <p>
-        This Privacy Policy explains how AutoLabels.io ("AutoLabels," "we," "us," or "our") collects,
-        uses, shares, and protects information in connection with our window-sticker, dealer addendum,
-        electronic signing, Buyers Guide, and compliance platform (the "Services"). It applies to
-        dealership customers who use the Services and to consumers who receive documents, text messages,
-        or electronic signing requests through a dealership that uses AutoLabels.
+        AutoCurb LLC operates AutoLabels (autolabels.io). This policy explains what personal information we
+        handle when you view a Vehicle Passport, submit a form, receive a text, sign a document, or use a
+        dealer account, and who is responsible for it.
       </p>
     }
   >
-    <Section n={1} title="Who We Are / Data Controller">
-      <p>
-        AutoLabels provides software that dealerships use to generate, deliver, and electronically sign
-        vehicle documents. When you purchase or transact with a dealership, that <strong>dealership (the
-        "Dealer") is the party you are transacting with and is the controller of your personal
-        information</strong>. AutoLabels acts as the Dealer's <strong>service provider / processor</strong>,
-        handling information on the Dealer's behalf and under their instructions. Where this policy
-        references "[Dealer]," it means the specific dealership you interacted with.
-      </p>
-    </Section>
-
-    <Section n={2} title="Information We Collect">
+    <Section id="roles" n={1} title="Who we are and roles">
+      <p>AutoCurb LLC operates AutoLabels (autolabels.io). Our role depends on whose information it is.</p>
       <List
         items={[
-          <><strong>Vehicle data</strong> — VIN, year/make/model/trim, mileage, options, pricing, and related listing or sticker data.</>,
-          <><strong>Customer contact information</strong> — name, phone number, email, and (where provided) mailing address.</>,
-          <><strong>E-signature and signing metadata</strong> — your electronic signature, consent records, IP address, timestamp, device/user-agent, and a tamper-evident content hash of the document you signed.</>,
-          <><strong>Documents generated</strong> — addendums, Buyers Guides, disclosures, and related records created or signed through the Services.</>,
-          <><strong>Dealer account data</strong> — for dealership users: name, business email, role, and dealership profile/settings.</>,
-          <><strong>Usage and device data</strong> — log data, IP address, and standard analytics needed to operate and secure the Services.</>,
+          <><strong>Dealership customers (consumers).</strong> For information about shoppers and buyers that
+            reaches AutoLabels through a dealership, such as form submissions, signed documents and
+            vehicle-interest activity, the participating dealership is the business or controller and AutoCurb
+            LLC is its service provider or processor, acting on the dealer&apos;s instructions. The dealership&apos;s
+            own privacy notice also applies, and consumer requests about that data can be sent to the dealership
+            or to us at <Mail to={C.privacy} />, and we will route them.</>,
+          <><strong>Dealer staff, our own marketing visitors, and sales inquiries.</strong> For dealer staff
+            accounts, visitors to the AutoLabels marketing pages, and demonstration or sales inquiries,
+            AutoCurb LLC is the business or controller.</>,
         ]}
       />
     </Section>
 
-    <Section n={3} title="How We Use Your Information">
-      <List
-        items={[
-          "Generate, deliver, and electronically sign vehicle documents at the Dealer's direction.",
-          "Send document links, signing confirmations, and document-related follow-ups (including by text message — see Section 4).",
-          "Verify advertised pricing and disclosures, and maintain a tamper-evident audit record of the transaction.",
-          "Provide, secure, support, and improve the Services.",
-          "Comply with legal, regulatory, and record-retention obligations.",
-        ]}
-      />
-      <p>We do not use consumer personal information for our own advertising, and we never sell it.</p>
-    </Section>
-
-    <Section id="sms-consent" n={4} title="Text Message (SMS/MMS) Consent & Communication">
-      <p>
-        By providing your phone number in connection with a vehicle purchase or document from [Dealer],
-        you consent to receive autodialed and/or pre-recorded SMS/MMS text messages from [Dealer] —
-        including links to review and electronically sign your dealer addendum and related documents,
-        signing confirmations, and document-related follow-ups. <strong>Consent is not a condition of
-        purchase.</strong> Message frequency varies (up to approximately 10 messages per month). Message
-        and data rates may apply. <strong>Reply STOP to opt out</strong> (you will receive a one-time
-        confirmation); <strong>reply HELP for help.</strong> Your consent is documented at the time you
-        provide your number and retained in our records. We do not sell, rent, or share your mobile
-        number or opt-in consent with third parties or affiliates for their marketing or promotional
-        purposes. Supported carriers include AT&amp;T, Verizon, T-Mobile, and most major U.S. carriers;
-        carriers are not liable for delayed or undelivered messages.
-      </p>
-      <p className="text-[13px] text-muted-foreground">
-        <strong>Mobile opt-in data and consent are never shared with or sold to third parties or
-        affiliates for their marketing or promotional purposes.</strong>
-      </p>
-    </Section>
-
-    <Section n={5} title="Electronic Records & E-Signature">
-      <p>
-        Documents signed through the Services are captured as electronic records under the federal E-SIGN
-        Act and applicable state Uniform Electronic Transactions Act (UETA) laws. When you sign, we record
-        your consent to do business electronically along with your signature, the document's content hash,
-        your IP address, a timestamp, and device information. These records establish that the signed
-        document was presented to and accepted by you, and are retained as described in Section 8. You may
-        request a paper copy of any document you signed (see our Terms of Service for how to request a copy
-        or withdraw consent to electronic records).
-      </p>
-    </Section>
-
-    <Section n={6} title="How We Share Your Information">
-      <p>We share information only as needed to provide the Services:</p>
-      <List
-        items={[
-          <><strong>With the Dealer</strong> you transacted with, who controls your information.</>,
-          <><strong>With sub-processors</strong> that operate the Services on our behalf, under contract and confidentiality — including our SMS/messaging provider, electronic-signature provider, and cloud hosting/infrastructure provider.</>,
-          <><strong>For legal reasons</strong> — to comply with law, enforce our agreements, or protect rights, safety, and security.</>,
-          <><strong>In a business transfer</strong> — in connection with a merger, acquisition, or sale of assets, subject to this policy.</>,
-        ]}
-      />
-      <p>
-        We do <strong>not</strong> sell your personal information. <strong>Mobile opt-in data and consent
-        are never shared with or sold to third parties or affiliates for their marketing or promotional
-        purposes.</strong>
-      </p>
-    </Section>
-
-    <Section n={7} title="Data Security">
-      <p>
-        We use administrative, technical, and physical safeguards designed to protect information,
-        including encryption in transit, access controls, and tamper-evident audit logging of signed
-        documents. No method of transmission or storage is completely secure, and we cannot guarantee
-        absolute security.
-      </p>
-    </Section>
-
-    <Section n={8} title="Data Retention">
-      <p>
-        We retain signed documents, disclosures, and the associated consent and audit records for as long
-        as needed to provide the Services and to meet the Dealer's applicable federal and state
-        record-retention requirements — <strong>typically at least seven (7) years</strong> for motor
-        vehicle sale and disclosure records, or longer where law requires. Other personal information is
-        retained only as long as necessary for the purposes described in this policy or as required by law.
-      </p>
-    </Section>
-
-    <Section n={9} title="Your Rights">
-      <p>
-        Depending on where you live, you may have rights to access, correct, delete, or obtain a copy of
-        your personal information, and to opt out of certain processing. Because the Dealer is the
-        controller of your transaction data, please direct rights requests to the Dealer; AutoLabels will
-        assist the Dealer in fulfilling valid requests. You can also contact us using Section 12 below.
-      </p>
-      <Sub title="California (CCPA/CPRA)">
+    <Section n={2} title="Information we collect">
+      <Sub title="From you">
+        <List
+          items={[
+            "Contact details and messages you enter in a form: name, email, phone, a preferred way to be contacted, an optional message, and ZIP code where you provide or we are given one.",
+            "Trade-in details you enter for Value My Trade, such as VIN, mileage and condition, and test-drive or reservation requests.",
+            "Signing information: your signature, initials, selections, and your consent to sign electronically.",
+            "For dealer staff: account details such as name, work email, role and dealership.",
+            "For demo requests on our marketing pages: name, work email, dealership, optional phone and workflow interest.",
+          ]}
+        />
+      </Sub>
+      <Sub title="From the dealership">
         <p>
-          California residents have the right to know what personal information is collected, used, shared,
-          or sold; to access and delete personal information; to correct inaccurate information; to limit
-          use of sensitive personal information; and to be free from discrimination for exercising these
-          rights. <strong>We do not sell or share personal information for cross-context behavioral
-          advertising.</strong> You may submit a request as described in Section 12.
+          The dealership supplies vehicle, inventory, pricing, fee, add-on and document information, customer
+          records it holds (for example a name and phone number for a signing link), and the dealer settings
+          that control what a Vehicle Passport shows.
         </p>
       </Sub>
-      <Sub title="Connecticut (CTDPA)">
+      <Sub title="From vehicle-data providers">
         <p>
-          Connecticut residents have the right to confirm whether we process their personal data; to
-          access, correct, and delete it; to obtain a portable copy; and to opt out of targeted
-          advertising, sale of personal data, and certain profiling. We do not sell personal data or use
-          it for targeted advertising. You may appeal a declined request and submit requests as described
-          in Section 12.
+          We receive vehicle information tied to a VIN (specifications and equipment, market comparison data,
+          recalls, safety and fuel-economy data, window-sticker images, and trade valuations). This is
+          information about vehicles, not people, but it may be linked to a person when a dealership records
+          the vehicle against a customer or deal.
+        </p>
+      </Sub>
+      <Sub title="Automatically">
+        <List
+          items={[
+            "On Vehicle Passport and listing pages: events such as page opens, section views, scroll depth, time on page, photo and document views, clicks on actions such as call, text, reserve and share, and form opens and submissions, tied to a random visitor ID and session ID, with the page address and referring site. Private link tokens and search or query details are removed from the page address and referring site before they are stored.",
+            "With those events our server records the IP address, browser, device and operating system, and an approximate location (country, region, city) derived from network headers.",
+            "If your browser sends a Global Privacy Control signal, these events are not sent and no returning-visitor ID is stored.",
+            "At signing: the IP address (which our page looks up through a third-party service), browser user agent, language, and time.",
+            "Standard server logs and the technical information in your browser request.",
+          ]}
+        />
+        <p>
+          See the <ILink to="/cookies">Cookie &amp; Tracking Notice</ILink> for the browser storage involved.
         </p>
       </Sub>
     </Section>
 
-    <Section n={10} title="Children's Privacy">
+    <Section n={3} title="How we use it">
+      <List
+        items={[
+          "To show you the Vehicle Passport, deliver requested documents, route your inquiry to the dealership, and let you sign documents.",
+          "To send texts and emails you or the dealership initiate, such as a signing link, a verification code, or an alert to the dealership about your inquiry.",
+          "To give dealerships engagement information about how shoppers use their Vehicle Passports and QR codes.",
+          "To keep a tamper-evident signing record and meet legal retention needs.",
+          "To operate, secure, debug and improve the Services, prevent fraud and abuse, and comply with law.",
+          "For dealer staff and marketing visitors: to provide accounts and billing support, respond to inquiries and request demos.",
+        ]}
+      />
+    </Section>
+
+    <Section n={4} title="AI-assisted features">
       <p>
-        The Services are intended for dealerships and adult consumers transacting for a vehicle. We do not
-        knowingly collect personal information from children under 13 (or under the age required by
-        applicable law). If you believe a child has provided us information, please contact us and we will
-        delete it.
+        Dealers can use an AI description writer. It sends vehicle details (such as year, make, model, trim,
+        equipment, price and dealership instructions) to an AI provider (Anthropic and, where the dealer
+        selects it, OpenAI, or an AI gateway operated by Lovable) to draft a vehicle description that the
+        dealer reviews. The consumer contact details in forms, signing records and texts are not part of
+        those requests. We have not verified each AI provider&apos;s data-use terms for this deployment, so we do
+        not state here whether those providers may use submitted vehicle text for training.
       </p>
     </Section>
 
-    <Section n={11} title="Changes to This Policy">
+    <Section n={5} title="How we share it">
+      <List
+        items={[
+          <><strong>The dealership</strong> you interact with receives your form submissions, signing records and engagement activity about its vehicles.</>,
+          <><strong>Service providers (sub-processors)</strong> that process data for us: Supabase (database, authentication, file storage and server functions); Lovable (application hosting); Signal House (text-message delivery, receiving your phone number and the message text); Resend, or SendGrid where configured (email delivery, receiving the recipient address and message); and, for vehicle-data and dealer features, MarketCheck, Black Book, VinAudit and MonroneyLabels, which receive VINs and vehicle details, not your contact information; the AI providers named above; Firecrawl, which renders dealer web pages; Google Places (a dealership&apos;s public review rating); and Stripe for dealer billing. The U.S. government sources NHTSA and EPA are queried by VIN or vehicle. We have not verified each provider&apos;s contract terms or data-use terms and do not state them here.</>,
+          <><strong>Other services your browser contacts:</strong> Google Fonts (your IP address and browser request) and ipify (your IP address during signing).</>,
+          <><strong>Legal and safety:</strong> where required by law or legal process, or to protect rights, safety and the Services.</>,
+          <><strong>Business transfers:</strong> if AutoCurb LLC is involved in a merger, financing, or sale of assets, information may transfer under this policy.</>,
+        ]}
+      />
+    </Section>
+
+    <Section n={6} title="No sale; no targeted advertising">
       <p>
-        We may update this Privacy Policy from time to time. When we do, we will revise the "Last updated"
-        date above and, where appropriate, provide additional notice. Your continued use of the Services
-        after an update means you accept the revised policy.
+        AutoLabels does not sell personal information for money and does not share it for cross-context
+        behavioral advertising. We do not load advertising pixels or advertising networks on our pages, and
+        we do not give mobile numbers or text opt-in consent to third parties for their marketing. Dealerships
+        are separate businesses and may use their own tools; their practices are described in their own notices.
       </p>
     </Section>
 
-    <Section n={12} title="Contact Us">
+    <Section n={7} title="Cookies and similar technologies">
       <p>
-        Questions or privacy requests? Email <a href="mailto:sales@autocurb.io" className="font-medium text-blue-600 hover:underline">sales@autocurb.io</a>.
-        For requests about a specific transaction, please also contact the dealership you transacted with,
-        who controls your information.
+        Details of what is stored in your browser and why are in the <ILink to="/cookies">Cookie &amp; Tracking Notice</ILink>.
       </p>
+    </Section>
+
+    <Section n={8} title="Retention">
+      <p>
+        We keep information while the dealer account is active and as the law requires. We do not state a fixed
+        retention period for each category. Signed-document archives record a retention date, but no
+        automatic deletion runs today, so deletion happens on request (see Your Privacy Choices) rather
+        than on a schedule.
+      </p>
+    </Section>
+
+    <Section n={9} title="Security and data-exposure reports">
+      <p>
+        We use access controls, tenant separation, and encrypted connections designed to protect information.
+        No system is perfectly secure. Report a suspected data exposure to <Mail to={C.privacy} />.
+      </p>
+    </Section>
+
+    <Section id="rights" n={10} title="Your rights">
+      <p>
+        Depending on where you live, including under California (CCPA/CPRA) and Connecticut (CTDPA) law, you
+        may have the right to know and access personal information, correct it, delete it, receive a portable
+        copy, opt out of sale, sharing and targeted advertising, limit use of sensitive personal information,
+        and not be discriminated against for exercising rights. Because the dealership is usually the
+        controller of consumer data, we will help route or fulfil requests on its behalf.
+      </p>
+      <p>
+        Global Privacy Control: when your browser sends a Global Privacy Control signal, our Vehicle Passport pages
+        do not send engagement events and do not store a returning-visitor ID. Delivering the page, handling
+        a form you submit, and keeping a signing record continue. Other requests can be made by email.
+      </p>
+    </Section>
+
+    <Section n={11} title="How to exercise rights">
+      <p>
+        Use <ILink to="/privacy-choices">Your Privacy Choices</ILink> or email <Mail to={C.privacy} />. We
+        verify identity by matching the details you give to our records and may ask for more. An authorized
+        agent may submit a request with your written permission. If we deny a request, you may appeal by
+        emailing <Mail to={C.privacy} /> with the subject &quot;Appeal.&quot; For text opt-outs, see the <ILink to="/sms-terms">SMS Terms</ILink>.
+      </p>
+    </Section>
+
+    <Section n={12} title="Children">
+      <p>The Services are not directed to people under 18, and we do not knowingly collect their information.</p>
+    </Section>
+
+    <Section n={13} title="Changes">
+      <p>We may update this policy. The date at the top shows the latest version; material changes will be noted on this page.</p>
+    </Section>
+
+    <Section n={14} title="Contact">
+      <List
+        items={[
+          <><Mail to={C.privacy} />: privacy rights requests, appeals, tracking and cookie questions, data-exposure concerns.</>,
+          <><Mail to={C.support} />: help, text-message HELP, opt-out assistance, misuse and abuse reports.</>,
+          <><Mail to={C.legal} />: contractual notices, formal disputes, legal process.</>,
+          <><Mail to={C.billing} />: dealer subscriptions, cancellations, refunds, billing disputes.</>,
+          <><Mail to={C.sales} />: sales and demonstrations only.</>,
+        ]}
+      />
     </Section>
   </LegalPage>
 );

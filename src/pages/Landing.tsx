@@ -26,6 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // ──────────────────────────────────────────────────────────────
 // Landing — Wave 35. Pre-launch / waitlist positioning.
@@ -2083,8 +2084,7 @@ const FOOTER_COLS: { title: string; links: { label: string; href?: string; to?: 
     links: [
       { label: "Request early access", to: "/waitlist" },
       { label: "Sign in", to: "/login" },
-      { label: "Privacy", to: "/privacy" },
-      { label: "Terms", to: "/terms" },
+      ...LEGAL_LINKS.map((l) => ({ label: l.label, to: l.path })),
     ],
   },
 ];

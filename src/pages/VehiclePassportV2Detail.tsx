@@ -26,6 +26,7 @@ import TestDriveExperience from "@/components/passport/TestDriveExperience";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { MOCK_LISTING } from "./VehiclePassportV3";
 import { presentLegacyPosition } from "@/lib/market/presentation";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
 // VehiclePassportV2Detail — /passport-v2/:vehicleSlug/:section
@@ -213,6 +214,7 @@ const LeadForm = ({
         {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> {cta}</>}
       </button>
       <p className="text-[11px] text-slate-400 text-center mt-3">By submitting, you agree to be contacted by the dealership about this vehicle.</p>
+      <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
     </Card>
   );
 };
@@ -522,6 +524,7 @@ const ReserveExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
             {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><ShieldCheck className="w-5 h-5" /> Request Vehicle Hold</>}
           </button>
           <p className="text-[11.5px] text-slate-500 text-center mt-3">No payment collected. A dealership representative will confirm availability before placing the vehicle on hold.</p>
+          <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
           <p className="text-[11px] text-slate-400 text-center mt-1.5 inline-flex w-full items-center justify-center gap-1.5 flex-wrap"><Lock className="w-3 h-3 text-slate-400 shrink-0" /> Secure request · No online payment · Dealer-confirmed availability</p>
         </Card>
         </div>
@@ -854,6 +857,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
             {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> Ask About This {shortModel}</>}
           </button>
           <p className="text-[11.5px] text-slate-500 text-center mt-3">No obligation. A dealership representative will reply by your preferred contact method.</p>
+          <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
           <p className="text-[11px] text-slate-400 text-center mt-1.5 inline-flex w-full items-center justify-center gap-1.5 flex-wrap"><Lock className="w-3 h-3 text-slate-400 shrink-0" /> Secure request · Dealer-reviewed inquiry · No obligation</p>
         </Card>
         </div>

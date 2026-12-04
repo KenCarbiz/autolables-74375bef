@@ -2,6 +2,8 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { ShieldCheck, Check, Smartphone, Mail, Link2, MessageSquare, Monitor } from "lucide-react";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
+import LegalNotice from "@/components/legal/LegalNotice";
+import { STAFF_SMS_CONSENT_LABEL } from "@/lib/payment/disclosure";
 
 export interface ComplianceReceiptItem {
   label: string;
@@ -38,10 +40,11 @@ const QRCodeModal = ({
   const [smsOpen, setSmsOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [sending, setSending] = useState(false);
+  const [staffConfirmedTextConsent, setStaffConfirmedTextConsent] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const sendSms = async () => {
-    if (!phone.trim() || !onSendSms) return;
+    if (!phone.trim() || !onSendSms || !staffConfirmedTextConsent) return;
     setSending(true);
     try {
       await onSendSms(phone.trim());
@@ -168,12 +171,21 @@ const QRCodeModal = ({
             />
             <button
               onClick={sendSms}
-              disabled={sending || !phone.trim()}
+              disabled={sending || !phone.trim() || !staffConfirmedTextConsent}
               className="h-10 px-4 rounded-lg bg-teal text-primary-foreground text-sm font-semibold disabled:opacity-50"
             >
               {sending ? "Sending…" : "Text"}
             </button>
           </div>
+        )}
+        {smsOpen && onSendSms && (
+          <>
+            <label className="flex items-start gap-2 text-left text-[11px] text-foreground leading-snug cursor-pointer">
+              <input type="checkbox" checked={staffConfirmedTextConsent} onChange={(e) => setStaffConfirmedTextConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{STAFF_SMS_CONSENT_LABEL}</span>
+            </label>
+            <LegalNotice sms className="text-[10px] text-muted-foreground leading-snug" />
+          </>
         )}
 
         {emailOpen && onSendEmail && (

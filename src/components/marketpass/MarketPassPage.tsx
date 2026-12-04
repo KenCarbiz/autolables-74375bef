@@ -743,7 +743,7 @@ function Footer({ f, updated }: { f: NonNullable<MarketPassPageView['footer']>; 
       {f.helpLine && (tel ? <a href={`tel:${tel}`} style={{ ...body, color: tok.orangeText, fontWeight: 700, textDecoration: 'none' }}>{f.helpLine}</a> : <p style={body}>{f.helpLine}</p>)}
       {f.offeredBy && <p style={small}>{f.offeredBy}</p>}
       {updated && <p style={small}>Vehicle data updated {updated}.</p>}
-      {f.links.length > 0 && <nav aria-label="Legal" style={{ display: 'flex', gap: u(16) }}>{f.links.map((l) => <a key={l.path} href={l.path} style={{ ...small, color: tok.muted }}>{l.label}</a>)}</nav>}
+      {f.links.length > 0 && <nav aria-label="Legal" style={{ display: 'flex', flexWrap: 'wrap', gap: u(16) }}>{f.links.map((l) => <a key={l.path} href={l.path} style={{ ...small, color: tok.muted }}>{l.label}</a>)}</nav>}
     </footer>
   )
 }

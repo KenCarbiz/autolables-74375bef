@@ -6,8 +6,11 @@ import SignaturePad from "@/components/addendum/SignaturePad";
 import K208Checklist, { K208_ITEMS, k208Answered, k208Result, k208Checklist, type K208Mark } from "@/components/service/K208Checklist";
 import { K208_CERTIFICATION_TEXT } from "@/data/ctK208Form";
 import { PDI_ITEMS, PDI_CERTIFICATION_TEXT } from "@/data/pdiForm";
-import { buildConsentRecord, hashPayload, fetchClientIp } from "@/lib/esign";
+
+import { buildDisplayedConsentRecord, hashPayload, fetchClientIp } from "@/lib/esign";
 import { CheckCircle2, Loader2, ShieldCheck, Sparkles, ChevronRight, Upload, X, AlertTriangle, ArrowLeft, Camera, Wrench, ClipboardCheck } from "lucide-react";
+
+const DETAIL_SIGNOFF_CONSENT_TEXT = "I confirm the work recorded above was performed on this vehicle and the information is accurate.";
 
 // Remember the signer's name per device + station so a tech/detailer signing
 // 20 cars a day doesn't retype it every time.
@@ -306,7 +309,7 @@ function PdiStation({ token, ctx, onDone }: { token: string; ctx: Ctx; onDone: (
     const { data, error } = await (supabase as any).rpc("submit_pdi_signoff", {
       _token: token, _checklist: checklist, _result: result, _notes: notes || null,
       _performer_name: name.trim(), _performer_role: role, _signature_data: sig, _content_hash: content_hash,
-      _esign_consent: buildConsentRecord(), _ip: ip, _user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+      _esign_consent: buildDisplayedConsentRecord("pdi_signoff", PDI_CERTIFICATION_TEXT), _ip: ip, _user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
     });
     setBusy(false);
     if (!error && (data as { ok?: boolean })?.ok) { saveName("pdi", name); onDone(); }
@@ -396,7 +399,7 @@ function ServiceStation({ token, ctx, onDone }: { token: string; ctx: Ctx; onDon
     const { data, error } = await (supabase as any).rpc("submit_safety_inspection", {
       _token: token, _checklist: checklist, _result: result, _failure_notes: failureNotes || null, _notes: notes || null,
       _documents: docs, _inspector_name: name.trim(), _signature_data: sig, _content_hash: content_hash,
-      _esign_consent: buildConsentRecord(), _ip: ip, _user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+      _esign_consent: buildDisplayedConsentRecord("k208_safety_inspection", K208_CERTIFICATION_TEXT), _ip: ip, _user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
     });
     setBusy(false);
     if (!error && (data as { ok?: boolean })?.ok) { saveName("service", name); onDone(); }
@@ -471,7 +474,7 @@ function DetailStation({ token, ctx, onDone }: { token: string; ctx: Ctx; onDone
       _token: token, _detail_types: detail_types, _installs: installPayload, _is_third_party: thirdParty,
       _provider_company: thirdParty ? company.trim() : null, _provider_contact: thirdParty ? contact.trim() : null,
       _performer_name: name.trim(), _signature_data: sig, _photos: photos, _notes: notes || null,
-      _content_hash: content_hash, _esign_consent: buildConsentRecord(), _ip: ip,
+      _content_hash: content_hash, _esign_consent: buildDisplayedConsentRecord("detail_signoff", DETAIL_SIGNOFF_CONSENT_TEXT), _ip: ip,
       _user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null, _performer_role: role,
     });
     setBusy(false);
@@ -578,7 +581,7 @@ function DetailStation({ token, ctx, onDone }: { token: string; ctx: Ctx; onDone
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Notes (optional) — tap a chip above or type" className="w-full rounded-lg border border-border bg-background p-3 text-sm" />
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder={thirdParty ? "Your name" : "Your full name"} className="w-full h-11 rounded-lg border border-border bg-background px-3 text-sm" />
         <SignaturePad label="Signature" subtitle="Sign to confirm the work above was completed." value={sig} type={sigType} onChange={(d, t) => { setSig(d); setSigType(t); }} />
-        <ConsentRow text="I confirm the work recorded above was performed on this vehicle and the information is accurate." checked={consent} onChange={setConsent} />
+        <ConsentRow text={DETAIL_SIGNOFF_CONSENT_TEXT} checked={consent} onChange={setConsent} />
       </div>
 
       {missingPhoto && <p className="text-center text-xs text-amber-600 font-semibold">Add a photo for each pre-install item before submitting.</p>}

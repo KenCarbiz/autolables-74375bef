@@ -278,7 +278,7 @@ export function CompareDrawer({ open, onClose, current }: { open: boolean; onClo
         ))}
       </ol>
       <p className="text-[14px] leading-[20px] text-adm-muted">Platform features are for platform staff and are not part of any dealer tier.</p>
-      <a href="mailto:support@autolabels.io" className={LINK}>Contact support about a different plan</a>
+      <a href="mailto:support@autocurb.io" className={LINK}>Contact support about a different plan</a>
     </DetailDrawer>
   );
 }
