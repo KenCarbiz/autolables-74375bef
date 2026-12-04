@@ -17,7 +17,7 @@ import {
   IconSpinner,
 } from "@/components/login/LoginIcons";
 
-const SUPPORT_EMAIL = "hello@autolabels.io";
+const SUPPORT_EMAIL = "sales@autocurb.io";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Client-side throttle. The Supabase auth endpoint has its own rate

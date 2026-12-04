@@ -165,7 +165,7 @@ const Privacy = () => (
 
     <Section n={12} title="Contact Us">
       <p>
-        Questions or privacy requests? Email <a href="mailto:privacy@autolabels.io" className="font-medium text-blue-600 hover:underline">privacy@autolabels.io</a>.
+        Questions or privacy requests? Email <a href="mailto:sales@autocurb.io" className="font-medium text-blue-600 hover:underline">sales@autocurb.io</a>.
         For requests about a specific transaction, please also contact the dealership you transacted with,
         who controls your information.
       </p>

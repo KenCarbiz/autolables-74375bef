@@ -1207,7 +1207,6 @@ const SHOWCASE_ADDENDUM = {
     name: "Harte INFINITI Inc.",
     address: "150 Weston Street",
     addressLine2: "Hartford, Connecticut 06120",
-    phone: "(203) 509-5054",
     website: "www.harteinfiniti.com",
     logoUrl: "/harte-infiniti-logo.png",
   },

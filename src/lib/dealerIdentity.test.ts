@@ -21,7 +21,7 @@ const settings = {
 
 const store = (over: Partial<DealerIdentityStore>): DealerIdentityStore => ({
   id: "loc-1", name: "Example Import", address: "150 Weston Street", city: "Hartford",
-  state: "CT", zip: "06120", phone: "2035095054", logo_url: "https://cdn.example.com/import.png",
+  state: "CT", zip: "06120", phone: "8605550142", logo_url: "https://cdn.example.com/import.png",
   is_active: true, ...over,
 });
 
@@ -91,7 +91,7 @@ describe("resolveDealerIdentity", () => {
     const stores = [store({ id: "loc-1", name: "Example Import" }), store({ id: "loc-2", name: "Example Honda", phone: "8601110000", logo_url: "https://cdn.example.com/honda.png" })];
     const id = resolveDealerIdentity({ settings, stores, vehicleStoreId: "loc-1", activeStoreId: "loc-2" });
     expect(id.displayName).toBe("Example Import");
-    expect(id.phone).toBe("(203) 509-5054");
+    expect(id.phone).toBe("(860) 555-0142");
     expect(id.logoUrl).toBe("https://cdn.example.com/import.png");
     expect(id.sources.name).toBe("vehicle_location");
   });

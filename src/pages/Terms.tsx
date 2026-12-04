@@ -69,7 +69,7 @@ const Terms = () => (
       </p>
       <List
         items={[
-          <><strong>Right to a paper copy.</strong> You may request a paper copy of any document you signed by contacting the dealership or emailing <a href="mailto:support@autolabels.io" className="font-medium text-blue-600 hover:underline">support@autolabels.io</a>.</>,
+          <><strong>Right to a paper copy.</strong> You may request a paper copy of any document you signed by contacting the dealership or emailing <a href="mailto:sales@autocurb.io" className="font-medium text-blue-600 hover:underline">sales@autocurb.io</a>.</>,
           <><strong>Withdrawing consent.</strong> You may withdraw consent to transact electronically before signing; doing so may mean the dealership completes the document on paper instead. Withdrawal does not affect the validity of documents already signed.</>,
           <><strong>Hardware/software.</strong> To access and retain electronic records you need a device with a modern web browser, internet access, and the ability to view and save PDF documents.</>,
         ]}
@@ -113,10 +113,8 @@ const Terms = () => (
 
     <Section n={9} title="Contact">
       <p>
-        Questions about these Terms? Email{" "}
-        <a href="mailto:legal@autolabels.io" className="font-medium text-blue-600 hover:underline">legal@autolabels.io</a>.
-        For help with a document or signing request, email{" "}
-        <a href="mailto:support@autolabels.io" className="font-medium text-blue-600 hover:underline">support@autolabels.io</a>{" "}
+        Questions about these Terms, or help with a document or signing request? Email{" "}
+        <a href="mailto:sales@autocurb.io" className="font-medium text-blue-600 hover:underline">sales@autocurb.io</a>{" "}
         or contact the dealership you transacted with.
       </p>
     </Section>
