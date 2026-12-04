@@ -11431,6 +11431,71 @@ export type Database = {
           },
         ]
       }
+      site_link_preview_history: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          next: NonNullable<Json>
+          previous: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          next: NonNullable<Json>
+          previous: NonNullable<Json>
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          next?: NonNullable<Json>
+          previous?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      site_link_previews: {
+        Row: {
+          anchor_at: string | null
+          cadence: string
+          mode: string
+          revision: number
+          rotation_ids: string[]
+          singleton: boolean
+          start_id: string
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anchor_at?: string | null
+          cadence?: string
+          mode?: string
+          revision?: number
+          rotation_ids?: string[]
+          singleton?: boolean
+          start_id?: string
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          anchor_at?: string | null
+          cadence?: string
+          mode?: string
+          revision?: number
+          rotation_ids?: string[]
+          singleton?: boolean
+          start_id?: string
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       source_authority_rules: {
         Row: {
           auto_replace_override: boolean
