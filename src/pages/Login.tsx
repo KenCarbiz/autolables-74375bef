@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import Seo from "@/components/Seo";
-import { LEGAL_LINKS } from "@/components/legal/legalLinks";
+import { LEGAL_LINKS, LEGAL_CONTACTS } from "@/components/legal/legalLinks";
 import "@/styles/login.css";
 import LoginHero from "@/components/login/LoginHero";
 import {
@@ -18,7 +18,7 @@ import {
   IconSpinner,
 } from "@/components/login/LoginIcons";
 
-const SUPPORT_EMAIL = "sales@autocurb.io";
+const SUPPORT_EMAIL = LEGAL_CONTACTS.support;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Client-side throttle. The Supabase auth endpoint has its own rate
@@ -209,9 +209,9 @@ const Login = () => {
 
       <div className="login-auth">
         <p className="login-auth-eyebrow">
-          Trusted by dealerships
+          Dealer sign-in
           <br />
-          Nationwide
+          AutoLabels
         </p>
 
         <form ref={formRef} onSubmit={handleSubmit} noValidate className="login-card">
@@ -395,7 +395,7 @@ const Login = () => {
               <div className="login-secure">
                 <span className="login-secure-inner">
                   <IconLock />
-                  Secure dealership access
+                  Dealer sign-in only
                 </span>
               </div>
               <p className="login-access">
@@ -414,10 +414,7 @@ const Login = () => {
         <div className="login-auth-footer">
           <nav className="login-legal" aria-label="Legal">
             {LEGAL_LINKS.map((l) => (
-              <span key={l.path} className="login-legal-item">
-                <Link to={l.path}>{l.label}</Link>
-                <span className="login-legal-sep" aria-hidden="true">|</span>
-              </span>
+              <Link key={l.path} to={l.path}>{l.label}</Link>
             ))}
             <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("AutoLabels support")}`}>
               Support

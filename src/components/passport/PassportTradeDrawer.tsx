@@ -359,7 +359,7 @@ export default function PassportTradeDrawer({ open, onClose, listing, dealerName
             />
             <p className="text-[11px] leading-relaxed" style={{ color: SUB }}>
               By submitting you agree that {dealerName} may contact you about this vehicle and your trade by phone,
-              text or email. Message and data rates may apply. Reply STOP to opt out of texts at any time. Consent is
+              text or email. Texts are sent through the AutoLabels Dealer Messages program. Message and data rates may apply. Reply STOP to opt out of texts at any time. Consent is
               not a condition of purchase.
             </p>
             <LegalNotice sms className="text-[11px] leading-snug" />

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { redactPrivatePathsInText, redactPrivateUrl, redactReferrer } from "./privateUrlRedaction.ts";
 
 // ──────────────────────────────────────────────────────────────
 // record-engagement
@@ -163,7 +164,7 @@ const buildRow = (
     if (metaKeys >= 20) break;
     const key = str(k, 60);
     if (!key) continue;
-    if (typeof v === "string") metadata[key] = str(v, 300);
+    if (typeof v === "string") metadata[key] = str(redactPrivatePathsInText(v), 300);
     else if (typeof v === "number" || typeof v === "boolean" || v === null) metadata[key] = v;
     else continue; // drop nested objects/arrays — analytics metadata is flat scalars
     metaKeys++;
@@ -189,11 +190,11 @@ const buildRow = (
     event_type: eventType,
     document_type: str(e.document_type, 120),
     document_id: str(e.document_id, 200),
-    document_title: str(e.document_title, 300),
+    document_title: str(redactPrivatePathsInText(typeof e.document_title === "string" ? e.document_title : null), 300),
     packet_id: str(e.packet_id, 200),
     qr_token: str(e.qr_token, 200),
-    referrer: str(e.referrer, 2000),
-    landing_url: str(e.landing_url, 2000),
+    referrer: str(redactReferrer(typeof e.referrer === "string" ? e.referrer : null), 2000),
+    landing_url: str(redactPrivateUrl(typeof e.landing_url === "string" ? e.landing_url : null), 2000),
     user_agent: str(ua, 2000),
     ip_address: ip,
     device_type: device.device_type,
@@ -223,6 +224,9 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return json(200, { ok: true, inserted: 0 });
+
+    // Global Privacy Control: honor the header even if a client sent events anyway.
+    if (req.headers.get("sec-gpc") === "1") return json(200, { ok: true, inserted: 0 });
 
     const body = await req.json().catch(() => ({}));
     // deno-lint-ignore no-explicit-any

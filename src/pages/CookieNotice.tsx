@@ -42,15 +42,16 @@ const CookieNotice = () => (
         items={[
           <><code>autolabels_engagement_visitor_id</code> (local storage): a random ID that recognizes a returning browser.</>,
           <><code>al_passport_sid</code> (session storage): a random ID for one visit.</>,
-          <><code>al_passport_experiment_v1</code> (local storage): which variant of a page test your browser was shown, if a test is running.</>,
+          <><code>al_passport_experiment_v1</code> (local storage): which variant of a page test your browser was shown. The code that assigns it is not called by any page today, so it is not normally set.</>,
         ]}
       />
       <p>
         With these IDs we record events such as page and section views, scroll depth, time on page, clicks
         and form submissions, and our server adds your IP address, browser, device and approximate location.
-        The dealership sees this activity for its own vehicles. The same measurement may also write to a
-        browser <code>dataLayer</code> array on the page; AutoLabels does not load a tag manager or third-party
-        analytics script.
+        The page address and referring site are stored with private link tokens and query details removed.
+        The dealership sees this activity for its own vehicles. One experimental page layout (/v-next) also
+        writes events to a browser <code>dataLayer</code> array; AutoLabels does not load a tag manager or
+        third-party analytics script.
       </p>
     </Section>
 
@@ -68,9 +69,11 @@ const CookieNotice = () => (
     <Section n={6} title="Controlling storage and Global Privacy Control">
       <p>
         You can clear or block cookies and site storage in your browser settings; the tracker then issues a
-        new random ID the next time you visit, and some features may not remember your choices. Our pages do
-        not currently read the Global Privacy Control or Do Not Track signal, and our measurement runs without
-        an on-page consent banner. To ask us to stop or delete activity tied to your browser, see{" "}
+        new random ID the next time you visit, and some features may not remember your choices. When your browser
+        sends a Global Privacy Control signal, the Vehicle Passport measurement above is turned off and no
+        returning-visitor ID is stored; scanning a QR code still records a scan count (without your browser
+        details), because the scan resolves the vehicle page. We do not read the Do Not Track signal, and our
+        measurement otherwise runs without an on-page consent banner. To ask us to stop or delete activity tied to your browser, see{" "}
         <ILink to="/privacy-choices">Your Privacy Choices</ILink>.
       </p>
     </Section>

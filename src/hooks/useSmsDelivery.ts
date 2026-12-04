@@ -1,19 +1,16 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useTenant } from "@/contexts/TenantContext";
 
 interface SmsResult {
   success: boolean;
   message: string;
 }
 
-// SMS hook. In production this calls a Supabase Edge Function that forwards to
-// Signal House. Until that is configured, it queues the intent locally.
+// SMS hook. Calls the send-sms edge function, which forwards to Signal House.
+// Nothing is queued in the browser: a text that was not accepted is reported as failed.
 export const useSmsDelivery = () => {
   const [sending, setSending] = useState(false);
   const [lastResult, setLastResult] = useState<SmsResult | null>(null);
-  const { tenant } = useTenant();
-  const queueKey = `sms_queue:${tenant?.id || "none"}`;
 
   const sendSigningLink = async (phone: string, signingUrl: string, vehicleInfo: string): Promise<SmsResult> => {
     setSending(true);
@@ -28,8 +25,6 @@ export const useSmsDelivery = () => {
 
     const message = `Review & sign your ${vehicleInfo} addendum: ${signingUrl}`;
 
-    // Try the live Signal House path first. Fall back to the local queue if
-    // the function isn't deployed or Signal House isn't configured yet.
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {
         body: { to: cleaned, body: message },
@@ -41,23 +36,11 @@ export const useSmsDelivery = () => {
         return result;
       }
     } catch {
-      /* fall through to queue */
+      /* reported as failed below */
     }
 
-    const smsQueue = JSON.parse(localStorage.getItem(queueKey) || "[]");
-    smsQueue.push({
-      id: crypto.randomUUID(),
-      to: cleaned,
-      body: message,
-      signing_url: signingUrl,
-      vehicle: vehicleInfo,
-      status: "queued",
-      created_at: new Date().toISOString(),
-    });
-    localStorage.setItem(queueKey, JSON.stringify(smsQueue));
-
     setSending(false);
-    const result = { success: true, message: `Queued for ${formatPhone(cleaned)}. Connect Signal House to send live.` };
+    const result = { success: false, message: `Text to ${formatPhone(cleaned)} could not be sent. Copy the link or try again.` };
     setLastResult(result);
     return result;
   };

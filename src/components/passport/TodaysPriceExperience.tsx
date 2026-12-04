@@ -21,7 +21,7 @@ import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { resolveTodaysPrice } from "@/lib/todaysPrice";
 import {
-  creditImpactCopy, estimateDueAtSigning, contactConsentCopy,
+  creditImpactCopy, estimateDueAtSigning, contactConsentCopy, smsConsentNoteMarker,
   PAYMENT_CALC_VERSION, type PaymentCalculationSnapshot,
 } from "@/lib/payment/disclosure";
 import LegalNotice from "@/components/legal/LegalNotice";
@@ -332,7 +332,7 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
         store_id: listing.store_id, name: name.trim(), email: email.trim() || "", phone: phone.trim() || "",
         vehicle_interest: `${listing.ymm || "Vehicle"} (Today's Price)`,
         vehicle_vin: listing.vin, source: src, status: "new",
-        notes: `[intent=todays_price] Passport V2 — Today's Price · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${paymentSnapshot ? `\n[payment_calculation]${JSON.stringify(paymentSnapshot)}` : ""}`,
+        notes: `[intent=todays_price] Passport V2 — Today's Price · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${paymentSnapshot ? `\n[payment_calculation]${JSON.stringify(paymentSnapshot)}` : ""}${smsConsentNoteMarker(method)}`,
       };
       const routedPayload = {
         ...basePayload, sub_source: "contact",

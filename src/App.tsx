@@ -11,6 +11,7 @@ import { TenantProvider } from "@/contexts/TenantContext";
 import { AuditProvider } from "@/contexts/AuditContext";
 import AppShell from "@/components/layout/AppShell";
 import { LEGAL_ALIASES } from "@/components/legal/legalLinks";
+import GlobalLegalFooter from "@/components/legal/GlobalLegalFooter";
 import RouteCapabilityGuard from "@/components/layout/RouteCapabilityGuard";
 import ThemeInjector from "@/components/layout/ThemeInjector";
 import ErrorBoundary from "@/components/layout/ErrorBoundary";
@@ -483,6 +484,7 @@ const App = () => (
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
+                <GlobalLegalFooter />
               </BrowserRouter>
             </AuditProvider>
           </DealerSettingsProvider>

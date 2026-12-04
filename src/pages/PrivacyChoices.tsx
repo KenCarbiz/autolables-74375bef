@@ -54,8 +54,9 @@ const PrivacyChoices = () => (
         advertising, and runs no advertising pixels, so there is no sale or sharing to switch off. If you
         want us to stop recording or to delete the first-party activity tied to your browser, say so in your
         request and include the visitor ID shown in your browser storage if you can (see the{" "}
-        <ILink to="/cookies">Cookie &amp; Tracking Notice</ILink>). Our pages do not read Global Privacy
-        Control signals yet.
+        <ILink to="/cookies">Cookie &amp; Tracking Notice</ILink>). If your browser sends a Global
+        Privacy Control signal, our Vehicle Passport pages turn off engagement measurement and do not store a
+        returning-visitor ID.
       </p>
     </Section>
 

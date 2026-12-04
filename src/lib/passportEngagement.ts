@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
 
 // ──────────────────────────────────────────────────────────────────────
 // usePassportEngagement — measures how long a shopper spends on each passport
@@ -30,7 +31,7 @@ export function usePassportEngagement(slug: string | undefined, activePanel: str
   useEffect(() => { panelRef.current = activePanel; }, [activePanel]);
 
   useEffect(() => {
-    if (!enabled || !slug || typeof window === "undefined") return;
+    if (!enabled || !slug || typeof window === "undefined" || isGlobalPrivacyControlOn()) return;
 
     const ratios = new Map<Element, { module: string; ratio: number }>();
     let mostVisible: string | null = null;

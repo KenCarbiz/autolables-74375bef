@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import SignaturePad from "@/components/addendum/SignaturePad";
 import { K208_INSPECTION_CATEGORIES, K208_CERTIFICATION_TEXT } from "@/data/ctK208Form";
-import { buildConsentRecord, hashPayload, fetchClientIp } from "@/lib/esign";
+import { buildDisplayedConsentRecord, hashPayload, fetchClientIp } from "@/lib/esign";
 import { CheckCircle2, Loader2, ShieldCheck, Upload, X, AlertTriangle, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { OUTCOME_LABELS, type RecallOutcome } from "@/hooks/useRecallTask";
@@ -115,7 +115,7 @@ export default function ServiceSignoff() {
       _inspector_name: inspectorName.trim(),
       _signature_data: signature,
       _content_hash: content_hash,
-      _esign_consent: buildConsentRecord(),
+      _esign_consent: buildDisplayedConsentRecord("k208_safety_inspection", K208_CERTIFICATION_TEXT),
       _ip: ip,
       _user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
     });

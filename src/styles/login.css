@@ -706,12 +706,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
   font-size: 13px;
-}
-
-.login-legal-item {
-  display: inline-flex;
-  align-items: center;
 }
 
 .login-legal a {
@@ -722,12 +719,6 @@
 
 .login-legal a:hover {
   text-decoration: underline;
-}
-
-.login-legal-sep {
-  margin: 0 8px;
-  color: #AEBBCB;
-  user-select: none;
 }
 
 .login-tagline {

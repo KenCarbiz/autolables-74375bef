@@ -30,7 +30,7 @@ const FEATURES = [
 ];
 
 const TRUST_ROW = [
-  { icon: "/secure_compliance_cloud_icon_transparent.svg", title: "Secure dealership onboarding", body: "We never sell your information or share it with other stores." },
+  { icon: "/secure_compliance_cloud_icon_transparent.svg", title: "Dealership onboarding", body: "We do not sell your information. See the Privacy Policy for how requests and demo information are handled." },
   { icon: "/ftc_aligned_addendums_icon_transparent.svg", title: "Built for automotive compliance workflows", body: "Designed around real dealership label, addendum, and disclosure processes." },
   { icon: "/foreman_signoff_icon_transparent.svg", title: "Early-access spots reviewed manually", body: "We onboard the right stores the right way." },
 ];

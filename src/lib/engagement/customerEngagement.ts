@@ -1,4 +1,10 @@
 import { getActivePassportExperiment } from "@/lib/experiments/passportExperiment";
+import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
+import {
+  redactPrivatePathsInText,
+  redactPrivateUrl,
+  redactReferrer,
+} from "../../../supabase/functions/record-engagement/privateUrlRedaction";
 
 export type CustomerEngagementSource = "passport" | "window_sticker_qr" | "website" | "email" | "sms" | "direct" | "unknown";
 export type CustomerEngagementSurface = "vehicle_passport" | "window_sticker" | "public_listing" | "document_packet" | "document_viewer" | "lead_form" | "unknown";
@@ -87,7 +93,7 @@ export const getEngagementSessionId = () => {
 };
 
 export const getEngagementVisitorId = () => {
-  if (typeof window === "undefined") return randomId("visitor");
+  if (typeof window === "undefined" || isGlobalPrivacyControlOn()) return randomId("visitor");
   const existing = localStorage.getItem(VISITOR_KEY);
   if (existing) return existing;
   const id = randomId("visitor");
@@ -112,7 +118,17 @@ const detectDeviceType = () => {
 // the UI path.
 const ENGAGEMENT_ENDPOINT = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/record-engagement`;
 
+const cleanMetadata = (meta: Record<string, unknown> | undefined) => {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(meta || {})) out[k] = typeof v === "string" ? redactPrivatePathsInText(v) : v;
+  return out;
+};
+
+// A Global Privacy Control signal turns the tracker off entirely: none of these
+// events is needed to deliver a page, a form or a signing request, which each
+// persist through their own write path.
 export const trackCustomerEngagement = async (payload: CustomerEngagementPayload) => {
+  if (isGlobalPrivacyControlOn()) return;
   try {
     // Ambient experiment tag — if this visitor is enrolled in the passport A/B,
     // stamp the variant on EVERY event (exposures and conversions alike) so the
@@ -138,10 +154,12 @@ export const trackCustomerEngagement = async (payload: CustomerEngagementPayload
       document_title: payload.documentTitle || null,
       packet_id: payload.packetId || null,
       qr_token: payload.qrToken || null,
-      referrer: typeof document !== "undefined" ? document.referrer || null : null,
-      landing_url: typeof window !== "undefined" ? window.location.href : null,
+      referrer: typeof document !== "undefined"
+        ? redactReferrer(document.referrer, typeof window !== "undefined" ? window.location.host : null)
+        : null,
+      landing_url: typeof window !== "undefined" ? redactPrivateUrl(window.location.href) : null,
       device_type: detectDeviceType(),
-      metadata: { ...(ambient || {}), ...(payload.metadata || {}) },
+      metadata: { ...(ambient || {}), ...cleanMetadata(payload.metadata) },
     };
     const bodyText = JSON.stringify({ event });
 

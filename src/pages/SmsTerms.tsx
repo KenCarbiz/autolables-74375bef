@@ -33,7 +33,10 @@ const SmsTerms = () => (
       <p>
         By giving your mobile number to the dealership for a signing link or document request, or by
         entering it to receive a verification code, you agree to receive these messages at that number.
-        Consent is not a condition of purchasing any vehicle, product or service.
+        On a Vehicle Passport form, choosing Text and submitting shows the consent wording for the
+        AutoLabels Dealer Messages program next to the button. Where dealership staff enter a number for you,
+        staff confirm in the app that you agreed. Consent is not a condition of purchasing any vehicle,
+        product or service.
       </p>
     </Section>
 

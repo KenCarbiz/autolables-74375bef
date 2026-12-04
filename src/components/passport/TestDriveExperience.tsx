@@ -11,7 +11,7 @@ import { resolvePassportBack, passportForwardPath } from "@/lib/passportReturn";
 import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { AutoLabelsSpecIcon, SpecIconBadge, type AutoLabelsSpecIconKey } from "@/components/icons/AutoLabelsSpecIcons";
-import { smsConsentCopy } from "@/lib/payment/disclosure";
+import { smsConsentCopyV2, smsConsentNoteMarker } from "@/lib/payment/disclosure";
 import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
@@ -266,7 +266,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
         store_id: listing.store_id, name: name.trim(), email: email.trim() || "", phone: phone.trim() || "",
         vehicle_interest: `${listing.ymm || "Vehicle"} (Test Drive)`,
         vehicle_vin: listing.vin, source: src, status: "new",
-        notes: `[intent=test_drive] Passport V2 — Test Drive · ${extras}${message.trim() ? `: ${message.trim()}` : ""}`,
+        notes: `[intent=test_drive] Passport V2 — Test Drive · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${smsConsentNoteMarker(method)}`,
       };
       const routedPayload = {
         ...basePayload,
@@ -455,7 +455,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
               {method === "text" && (
                 <label className="flex items-start gap-2.5 mt-4 cursor-pointer">
                   <input type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0B6FEA] shrink-0" aria-label="Agree to receive text messages" />
-                  <span className="text-[11.5px] text-[#64748B] leading-snug">{smsConsentCopy(d.dealerName || "the dealership")}</span>
+                  <span className="text-[11.5px] text-[#64748B] leading-snug">{smsConsentCopyV2(d.dealerName || "the dealership")}</span>
                 </label>
               )}
 

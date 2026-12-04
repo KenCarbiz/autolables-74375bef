@@ -59,8 +59,9 @@ const Privacy = () => (
       <Sub title="Automatically">
         <List
           items={[
-            "On Vehicle Passport and listing pages: events such as page opens, section views, scroll depth, time on page, photo and document views, clicks on actions such as call, text, reserve and share, and form opens and submissions, tied to a random visitor ID and session ID.",
+            "On Vehicle Passport and listing pages: events such as page opens, section views, scroll depth, time on page, photo and document views, clicks on actions such as call, text, reserve and share, and form opens and submissions, tied to a random visitor ID and session ID, with the page address and referring site. Private link tokens and search or query details are removed from the page address and referring site before they are stored.",
             "With those events our server records the IP address, browser, device and operating system, and an approximate location (country, region, city) derived from network headers.",
+            "If your browser sends a Global Privacy Control signal, these events are not sent and no returning-visitor ID is stored.",
             "At signing: the IP address (which our page looks up through a third-party service), browser user agent, language, and time.",
             "Standard server logs and the technical information in your browser request.",
           ]}
@@ -99,7 +100,7 @@ const Privacy = () => (
       <List
         items={[
           <><strong>The dealership</strong> you interact with receives your form submissions, signing records and engagement activity about its vehicles.</>,
-          <><strong>Service providers (sub-processors)</strong> that process data for us: Supabase (database, authentication, file storage and server functions); Lovable (application hosting); Signal House (text-message delivery, receiving your phone number and the message text); Resend, or SendGrid where configured (email delivery, receiving the recipient address and message); and, for vehicle-data and dealer features, MarketCheck, Black Book, VinAudit and MonroneyLabels, which receive VINs and vehicle details, not your contact information; the AI providers named above; Firecrawl, which renders dealer web pages; and Stripe for dealer billing. The U.S. government sources NHTSA and EPA are queried by VIN or vehicle.</>,
+          <><strong>Service providers (sub-processors)</strong> that process data for us: Supabase (database, authentication, file storage and server functions); Lovable (application hosting); Signal House (text-message delivery, receiving your phone number and the message text); Resend, or SendGrid where configured (email delivery, receiving the recipient address and message); and, for vehicle-data and dealer features, MarketCheck, Black Book, VinAudit and MonroneyLabels, which receive VINs and vehicle details, not your contact information; the AI providers named above; Firecrawl, which renders dealer web pages; Google Places (a dealership&apos;s public review rating); and Stripe for dealer billing. The U.S. government sources NHTSA and EPA are queried by VIN or vehicle. We have not verified each provider&apos;s contract terms or data-use terms and do not state them here.</>,
           <><strong>Other services your browser contacts:</strong> Google Fonts (your IP address and browser request) and ipify (your IP address during signing).</>,
           <><strong>Legal and safety:</strong> where required by law or legal process, or to protect rights, safety and the Services.</>,
           <><strong>Business transfers:</strong> if AutoCurb LLC is involved in a merger, financing, or sale of assets, information may transfer under this policy.</>,
@@ -124,10 +125,10 @@ const Privacy = () => (
 
     <Section n={8} title="Retention">
       <p>
-        We keep information as long as needed for the purposes above and as the dealership instructs, including
-        retaining signed documents for the period required by law, which is generally at least two years.
-        Specific retention periods for each category are set by the dealership and our operating procedures
-        and may change.
+        We keep information while the dealer account is active and as the law requires. We do not state a fixed
+        retention period for each category. Signed-document archives record a retention date, but no
+        automatic deletion runs today, so deletion happens on request (see Your Privacy Choices) rather
+        than on a schedule.
       </p>
     </Section>
 
@@ -147,9 +148,9 @@ const Privacy = () => (
         controller of consumer data, we will help route or fulfil requests on its behalf.
       </p>
       <p>
-        Global Privacy Control: our pages do not currently read browser Global Privacy Control signals. Because
-        we do not sell or share information for advertising, there is nothing to opt out of in this way, and
-        you can make any request by email.
+        Global Privacy Control: when your browser sends a Global Privacy Control signal, our Vehicle Passport pages
+        do not send engagement events and do not store a returning-visitor ID. Delivering the page, handling
+        a form you submit, and keeping a signing record continue. Other requests can be made by email.
       </p>
     </Section>
 
