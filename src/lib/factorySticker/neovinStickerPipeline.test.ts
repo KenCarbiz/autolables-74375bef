@@ -408,3 +408,46 @@ describe("a sheet written by the old extractor that was not rebuilt", () => {
     expect(out.assessment.decision.blockers.map((b) => b.code)).toContain("build_sheet_stale");
   }, 120_000);
 });
+
+describe("a combined option listed beside its parts", () => {
+  // Synthetic: the shape two real 2027 QX60 decodes take, where the combined
+  // paint option and the options it combines are all listed as installed.
+  const payload = {
+    ...QX80_PARTIAL_BUILD_SPECS,
+    msrp: "60000", delivery_charges: "1500", combined_msrp: "63400", installed_options_msrp: "1900",
+    build_specs_msrp: "63400", mc_msrp: "63400", original_msrp: "63400", msrp_label: "build_specs_msrp",
+    record_source: "build_specs",
+    options_packages: "TTP,TT,SP",
+    exterior_color: { base: "White", code: "QAB", confidence: "1.0", msrp: "", name: "Moonbow Blue" },
+    installed_options_details: [
+      { code: "TTP", name: "Two-Tone + Super Premium Paint", msrp: "1900", sale_price: "1900", type: "O", verified: true, confidence: "High", rule: "Unspecified" },
+      { code: "TT", name: "Two-Tone Paint", msrp: "1000", sale_price: "1000", type: "O", verified: true, confidence: "High", rule: "Unspecified" },
+      { code: "SP", name: "Super Premium Paint", msrp: "900", sale_price: "900", type: "O", verified: true, confidence: "High", rule: "Unspecified" },
+    ],
+  };
+
+  it("prints and counts the combined charge once in the orchestrator path", () => {
+    const { normalized, plan: p } = plan(listingFor(payload, "2027 INFINITI QX60", "Autograph"));
+    const audit = ready(p).reconciliation.audit;
+    expect(normalized.data.options.map((o) => o.name)).toEqual(["Two-Tone + Super Premium Paint"]);
+    expect(audit.itemizedMsrp).toBe(1900);
+    expect(audit.calculatedTotal).toBe(63400);
+    expect(audit.status).toBe("MATCHED");
+  });
+
+  it("does the same in the library normalizer", () => {
+    const data = normalizeNeovin({
+      listing: {
+        id: "veh-c", vin: String(payload.vin), ymm: "2027 INFINITI QX60", condition: "new",
+        mc_attributes: { specs_source: "neovin", options: [], build_sheet: structuredSheet(payload) as Record<string, unknown> },
+      },
+      dealer: { tenantId: "t1", name: "Dealer" },
+      document: {
+        documentId: "d1", passportUrl: "https://autolabels.io/v/x", templateVersion: "1.0.0",
+        rendererVersion: "1.0.0", dataVersion: "1", generatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    });
+    expect(data.equipment.options.map((o) => o.name)).toEqual(["Two-Tone + Super Premium Paint"]);
+    expect(data.pricing.calculatedTotalMsrp).toBe(63400);
+  });
+});

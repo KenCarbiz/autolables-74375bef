@@ -11,7 +11,7 @@ import { Al97Dialog, Al97Frame, Banner, KeyVals, useFixtureCopy } from "@/compon
 
 export interface WorkerSetupFixture { account: string; store: string | null; workerSchedule: "found" | "not_found" | null }
 
-export const WORKER_APPROVAL_REASON = "The worker schedule is applied by hand from supabase/manual/files_inventory_worker_schedule.sql after Ken approves it. Nothing on this page can enable it.";
+export const WORKER_APPROVAL_REASON = "The worker schedule is applied by hand from supabase/manual/files_inventory_worker_schedule.sql after the platform owner approves it. Nothing on this page can enable it.";
 
 export default function WorkerSetupPage() {
   const fx = useViewFixture<WorkerSetupFixture>("al97-worker");

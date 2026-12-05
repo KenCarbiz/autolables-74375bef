@@ -230,8 +230,8 @@ const ActivatePaywall = ({ app, tenant, entitlement }: Props) => {
           </p>
           <p>
             Need help?{" "}
-            <a href="mailto:hello@autolabels.io" className="text-[#1E90FF] hover:underline">
-              hello@autolabels.io
+            <a href="mailto:support@autocurb.io" className="text-[#1E90FF] hover:underline">
+              support@autocurb.io
             </a>
           </p>
         </div>

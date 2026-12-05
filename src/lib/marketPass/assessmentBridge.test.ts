@@ -17,11 +17,24 @@ describe("the customer page and AutoFilm use the same server assessment", () => 
     const r = decidePageViewResponse({ ...req, publicAssessment: contract });
     const body = r.body as any;
     expect(body.marketpass).toEqual(contract);
-    expect(body.page.marketIntelligence).toBeNull();
+    // One market judgment: the assessment's. Facts may stay; no position or above/below figure.
+    const mi = body.page.marketIntelligence;
+    if (mi) { expect(mi.pricePosition).toBeNull(); expect(mi.vsMarket).toBeNull(); expect(mi.estimatedMarketValue).toBeNull(); }
     expect(body.page.marketComparison).toBeNull();
     expect(body.page.assessment.priceFairness.explanation).toBe(contract.priceFairness.explanation);
     expect(body.page.assessment.vehicleConfidence.label).toBe(contract.vehicleConfidence.label);
     expect(JSON.stringify(body.page.assessment)).not.toMatch(/dataConfidence|marketDesirability|tenant_id/);
+  });
+  it("keeps the subject's advertised-price observations separate from the assessment", () => {
+    const publicRow = { ...row, value_history: [
+      { captured_at: "2026-06-01T00:00:00Z", listing_price: 26000, market_value: 34000 },
+      { captured_at: "2026-06-05T00:00:00Z", listing_price: 25000, market_value: 35000 },
+    ] };
+    const result = decidePageViewResponse({ ...req, publicRow, publicAssessment: contract });
+    expect(result.body).toMatchObject({ page: { marketComparison: {
+      listingSeries: [{ at: "2026-06-01", value: 26000 }, { at: "2026-06-05", value: 25000 }],
+      marketSeries: [], marketValue: null, diffText: null, staticPosition: null,
+    } } });
   });
   it("never forwards a withheld asking price through the assessment", () => {
     const hidden = applyPriceProof({ ...row, price_parse_status: "warning" }, "withhold");

@@ -10,7 +10,8 @@ import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type Drivetrai
 import { driveOf, listingPowertrain, litersOf, storedEpaConflict } from "../_shared/epaMatch.ts";
 import { hasBuiltCatalogTemplates, usesDecodeGasolineFuel } from "../_shared/factorySticker/lib/oem/templateCatalog.ts";
 import type { FactoryStickerRenderData } from "../_shared/factorySticker/lib/render/contract.ts";
-import { REFERENCE_TOTAL_LABELS, type MsrpAudit, type MsrpAuditItem } from "../_shared/factorySticker/lib/pricing.ts";
+import { REFERENCE_TOTAL_LABELS, comboComponentIndexes, type MsrpAudit, type MsrpAuditItem } from "../_shared/factorySticker/lib/pricing.ts";
+export { dropComboComponents } from "../_shared/factorySticker/lib/pricing.ts";
 import { reconcileMsrp } from "../_shared/factorySticker/lib/autoPublish.ts";
 import type { MsrpAuditExtras } from "../_shared/factorySticker/lib/generationPlan.ts";
 import { originalWarrantyTerms } from "../_shared/factorySticker/lib/warrantyTerms.ts";
@@ -148,8 +149,9 @@ export function normalizeForSticker(
     const included = x?.included === true || String(x?.price_status ?? "").toLowerCase() === "included";
     const contents = (Array.isArray(x?.contents) ? x.contents : []).map((c: unknown) => String(c ?? "")).filter(Boolean);
     const flags = obj(canonicalByCode.get(String(code ?? "").toUpperCase())?.flags) ?? {};
+    let audit: MsrpAuditItem | null = null;
     if (name) {
-      auditItems.push({
+      audit = {
         code, name, msrp,
         kind: isPackage ? "package" : str(x?.kind) ?? "option",
         providerType: str(x?.provider_type ?? x?.type),
@@ -159,11 +161,12 @@ export function normalizeForSticker(
         ...(included ? { included: true } : {}),
         ...(x?.on_sticker_unpriced === true || flags.on_sticker_unpriced === true ? { unpricedOnSticker: true } : {}),
         ...(isPackage && contents.length ? { contents } : {}),
-      });
+      };
+      auditItems.push(audit);
       if (verified === false) unverifiedOptions.push(name);
       else if (dealerInstalled) dealerInstalledItems.push(name);
     }
-    return { name, code, msrp, included, contents, printed: !!name && verified !== false && !dealerInstalled };
+    return { name, code, msrp, included, contents, audit, printed: !!name && verified !== false && !dealerInstalled };
   };
   const packages = (Array.isArray(sheet?.packages) ? sheet!.packages : []).map((p: AnyRow) => readItem(p, true))
     .filter((p: { printed: boolean }) => p.printed)
@@ -171,11 +174,19 @@ export function normalizeForSticker(
       name: p.name, code: p.code, msrp: p.msrp, contents: p.contents,
       ...(p.msrp === null && !p.included ? { unpriced: true } : {}),
     }));
-  const options = (Array.isArray(sheet?.options) ? sheet!.options : []).map((o: AnyRow) => readItem(o, false))
-    .filter((o: { printed: boolean }) => o.printed)
+  const printedOptions = (Array.isArray(sheet?.options) ? sheet!.options : []).map((o: AnyRow) => readItem(o, false))
+    .filter((o: { printed: boolean }) => o.printed);
+  // A combined option and its listed parts are one charge: the parts leave
+  // both the printed list and the audit, so neither counts it twice.
+  const comboIdx = comboComponentIndexes(printedOptions);
+  const options = printedOptions.filter((_: unknown, i: number) => !comboIdx.has(i))
     .map((o: { name: string; code: string | null; msrp: number | null; included: boolean }) => ({
       name: o.name, code: o.code, msrp: o.msrp, ...(o.included ? { included: true } : {}),
     }));
+  if (comboIdx.size) {
+    const parts = new Set(printedOptions.filter((_: unknown, i: number) => comboIdx.has(i)).map((o: { audit: MsrpAuditItem | null }) => o.audit));
+    for (let i = auditItems.length - 1; i >= 0; i--) if (parts.has(auditItems[i])) auditItems.splice(i, 1);
+  }
 
   if (!sheet) missing.push("build_sheet");
   if (unverifiedOptions.length) missing.push("option_install_unverified");

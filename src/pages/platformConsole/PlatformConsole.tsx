@@ -35,6 +35,8 @@ export const CONSOLE_ROUTES: { pattern: string; view: View }[] = [
   { pattern: `${CONSOLE_BASE}/data/vehicles/:vehicleId`, view: lazy(() => import("./views/LineageView")) },
   { pattern: `${CONSOLE_BASE}/data/ratings`, view: lazy(() => import("./views/RatingsView")) },
   // end builder A
+  { pattern: `${CONSOLE_BASE}/brand`, view: lazy(() => import("./views/LinkPreviewsView")) },
+  { pattern: `${CONSOLE_BASE}/brand/link-previews`, view: lazy(() => import("./views/LinkPreviewsView")) },
 ];
 
 export function matchConsoleRoute(path: string) {

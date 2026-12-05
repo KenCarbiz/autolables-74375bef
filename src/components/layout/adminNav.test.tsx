@@ -132,7 +132,7 @@ describe("buildAdminNavSections — the rail's eight groups", () => {
     expect(get("compliance")).toEqual(["Compliance"]);
     expect(get("reports")).toEqual(["Reports"]);
     expect(get("administration")).toEqual(["Administration"]);
-    expect(get("platform")).toEqual(["Platform console"]);
+    expect(get("platform")).toEqual(["Platform console", "Link previews"]);
   });
 
   it("omits Administration when no admin tab is permitted, includes it otherwise", () => {

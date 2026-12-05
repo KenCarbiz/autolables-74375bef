@@ -1,5 +1,6 @@
 import { applyPriceProof, resolvePriceMismatchPolicy } from "../_shared/priceProof.ts";
 import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
+import { packetVisible } from "../_shared/factorySticker/lib/packetModules.ts";
 import { marketPassRevision } from "../_shared/factorySticker/lib/marketPass/revision.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -99,11 +100,11 @@ serve(async (req) => {
 
     // The public row comes from public-listing-view; it starts now, while this
     // function reads the listing, so the two run side by side.
-    const publicView = viewPage && !viewRevision
+    const publicView = viewPage
       ? fetch(`${supabaseUrl}/functions/v1/public-listing-view`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
-          body: JSON.stringify({ slug, internal: true }),
+          body: JSON.stringify({ slug, internal: true, expectedTenantId, marketPassPage: viewRevision ? "revision" : true }),
         }).then(async (r) => ({ status: r.status, ok: r.ok, body: await r.json().catch(() => null) }), () => ({ status: 0, ok: false, body: null }))
       : null;
 
@@ -137,14 +138,14 @@ serve(async (req) => {
       if (!row || !row.vin || (expectedTenantId && row.tenant_id !== expectedTenantId)) return json(404, { error: "not_found" });
 
       // The page's cache key, from the same stored reads on both views.
-      const revisionOf = async (docRows: unknown[]): Promise<string> => {
+      const revisionOf = async (docRows: unknown[], sources: string): Promise<string> => {
         const ev = await loadStoredVehicleEvidence(admin, String(row.tenant_id), String(row.vin));
         const storeKey = String((row as unknown as { store_id?: string }).store_id || row.tenant_id);
         const { data: estCfg } = await admin.from("passport_payment_estimator_settings").select("enabled, version, config")
           .eq("tenant_id", row.tenant_id).eq("store_id", storeKey).maybeSingle();
         return marketPassRevision({
           row: row as unknown as Record<string, unknown>, settings, inspection: ev.markers.inspection, recon: ev.markers.recon,
-          documents: docRows, extra: { ...ev.markers, estimator: estCfg ?? null }, nowMs: Date.now(),
+          documents: docRows, extra: { ...ev.markers, estimator: estCfg ?? null, sources }, nowMs: Date.now(),
         });
       };
       const listDocs = async () => {
@@ -153,7 +154,13 @@ serve(async (req) => {
         if (res.error) res = await admin.rpc("get_published_documents_public", { _slug: slugKey });
         return (Array.isArray(res.data) ? res.data : []) as PublishedDocumentRow[];
       };
-      if (viewRevision) return json(200, { ok: true, revision: await revisionOf(await listDocs()) });
+      if (viewRevision) {
+        const [viewRes, docs] = await Promise.all([publicView!, listDocs()]);
+        if (viewRes.status === 404) return json(404, { error: "not_found" });
+        const sources = viewRes.body?.marketPassSourcesRevision;
+        if (!viewRes.ok || typeof sources !== "string") return json(502, { error: "marketpass_revision_unavailable" });
+        return json(200, { ok: true, revision: await revisionOf(docs, sources) });
+      }
 
       const listingSlug = String(row.slug ?? slug);
       let docs: PublishedDocumentRow[] = [];
@@ -176,12 +183,25 @@ serve(async (req) => {
       if (!viewRes.ok) return json(502, { error: "public_view_unavailable" });
       const publicRow = (viewRes.body as { listing?: Record<string, unknown> } | null)?.listing ?? null;
       if (!publicRow) return json(502, { error: "public_view_unavailable" });
-      const windowSticker = pickWindowSticker(docs, { functionsBase: `${supabaseUrl}/functions/v1`, slug: listingSlug, hasPdf, hasThumbnail });
+      const windowSticker = packetVisible(publicRow, "oemSticker")
+        ? pickWindowSticker(docs, { functionsBase: `${supabaseUrl}/functions/v1`, slug: listingSlug, hasPdf, hasThumbnail }) : null;
 
       const page = decidePageViewResponse({ row, publicRow, settings, caller, nowMs: Date.now(), expectedTenantId, windowSticker, publicAssessment: (viewRes.body as { marketpass?: unknown }).marketpass ?? null });
       if (page.status !== 200) return json(page.status, page.body);
-      const revision = await revisionOf(docs).catch(() => null);
-      return json(200, { ...(page.body as Record<string, unknown>), revision });
+      const body = page.body as { page: { similarVehicles: unknown; marketComparison: unknown }; marketpass: unknown };
+      const sharedPage = viewRes.body?.marketPassPage;
+      const sources = viewRes.body?.marketPassSourcesRevision;
+      if (typeof sources === "string" && sharedPage?.vin === row.vin && sharedPage.slug === listingSlug) {
+        body.page.similarVehicles = sharedPage.similarVehicles ?? null;
+        body.page.marketComparison = sharedPage.marketComparison ?? null;
+      } else {
+        // During a mixed deployment the older producer cannot attest inventory
+        // scope or selling-store history. Keep the rest of the report usable.
+        body.page.similarVehicles = null;
+        body.page.marketComparison = null;
+      }
+      const revision = typeof sources === "string" ? await revisionOf(docs, sources).catch(() => null) : null;
+      return json(200, { ...body, revision });
     }
 
     if (row) {

@@ -819,3 +819,6 @@ html:has(#original-addendum-dialog[open]) {
 }
 .alm .alm-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .alm button:disabled{cursor:progress;opacity:.7}
+.alm .site-footer>div{flex-wrap:wrap;row-gap:4px}
+@media(min-width:768px) and (max-width:1279px){.alm .site-footer{height:auto;min-height:48px;padding-top:8px;padding-bottom:8px}.alm .site-footer>div{gap:4px 14px}}
+@media(max-width:767px){.alm .site-footer>div{gap:8px 16px}}

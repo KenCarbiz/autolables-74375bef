@@ -7,6 +7,8 @@ import { useTenant } from "@/contexts/TenantContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { toast } from "sonner";
+import LegalNotice from "@/components/legal/LegalNotice";
+import { STAFF_SMS_CONSENT_VERSION, STAFF_SMS_CONSENT_LABEL } from "@/lib/payment/disclosure";
 
 interface LeadCaptureModalProps {
   open: boolean;
@@ -31,6 +33,7 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
   const [lead, setLead] = useState<LeadInfo>({ name: "", phone: "", email: "" });
   const [captured, setCaptured] = useState(false);
   const [emailing, setEmailing] = useState(false);
+  const [staffConfirmedTextConsent, setStaffConfirmedTextConsent] = useState(false);
 
   if (!open) return null;
 
@@ -48,14 +51,14 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
       source: "qr_scan",
       signing_url: signingUrl,
       status: "new",
-      notes: "",
+      notes: staffConfirmedTextConsent ? `[sms_consent=${STAFF_SMS_CONSENT_VERSION}]` : "",
     });
     if (saved) setCaptured(true);
     return saved;
   };
 
   const handleSms = async () => {
-    if (!lead.phone.trim()) return;
+    if (!lead.phone.trim() || !staffConfirmedTextConsent) return;
     await handleCapture();
     await sendSigningLink(lead.phone, signingUrl, vehicleInfo);
   };
@@ -147,7 +150,7 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
             {settings.feature_sms && (
               <button
                 onClick={handleSms}
-                disabled={smsSending || !lead.phone.trim()}
+                disabled={smsSending || !lead.phone.trim() || !staffConfirmedTextConsent}
                 className="flex-1 min-w-[90px] py-2 bg-action text-primary-foreground rounded-lg text-sm font-semibold disabled:opacity-40"
               >
                 {smsSending ? "Sending…" : "Send SMS"}
@@ -155,6 +158,15 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
             )}
           </div>
 
+          {settings.feature_sms && (
+            <>
+              <label className="flex items-start gap-2 text-left text-[11px] text-foreground leading-snug cursor-pointer">
+                <input type="checkbox" checked={staffConfirmedTextConsent} onChange={(e) => setStaffConfirmedTextConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{STAFF_SMS_CONSENT_LABEL}</span>
+              </label>
+              <LegalNotice sms className="text-[10px] text-muted-foreground leading-snug" />
+            </>
+          )}
           {smsResult && (
             <p className={`text-[10px] ${smsResult.success ? "text-teal" : "text-red"}`}>
               {smsResult.message}

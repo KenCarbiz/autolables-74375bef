@@ -15,10 +15,10 @@
 //     is matched. No EPA data is better than another vehicle's EPA data.
 // Pure apart from the injected EPA client, so tests drive it with fixtures.
 
-export const EPA_MATCHER_VERSION = "epa-match-v4";
+export const EPA_MATCHER_VERSION = "epa-match-v6";
 // Matchers whose stored records were checked against the car (powertrain,
 // drive, engine, transmission); the sweep does not redo or clear them.
-export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v3", "epa-match-v4"];
+export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v3", "epa-match-v4", "epa-match-v5", "epa-match-v6"];
 
 export type Powertrain = "ev" | "phev" | "hybrid" | "mild_hybrid" | "gas" | "diesel";
 export type Drive = "4" | "2";
@@ -34,6 +34,13 @@ export interface ListingFacts {
   /** "manual" or "auto" from the decode; the EPA menu often lists both for one engine. */
   trans?: Trans | null;
   cylinders?: number | null;
+  /**
+   * City and highway MPG stated by this VIN's own decode. Used only to choose
+   * between EPA records that all fit the car but differ in MPG (a turbo and a
+   * non-turbo engine of the same size, a trim-specific hybrid rating): the
+   * record whose figures equal the decode's is this car's.
+   */
+  decodedMpg?: { city: number; highway: number } | null;
 }
 
 export type Trans = "manual" | "auto";
@@ -76,6 +83,8 @@ export interface MatchResult {
     drive: Drive | null;
     liters: string | null;
     candidates: number;
+    /** True when the decode's own MPG chose between records that disagreed. */
+    decode_mpg?: true;
   };
 }
 
@@ -162,6 +171,13 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
     const first = norm(f.model.split(/\s+/)[0] ?? "");
     models = first ? all.filter((m) => norm(m.split(/\s+/)[0] ?? "") === first) : [];
   }
+  // A family name such as "C-Class" never appears on EPA's menu, which lists
+  // the badge ("C300 4matic"). Fall back to the trim only when it reads as a
+  // badge (letters and a number), so a trim like "S" or "XLT" never widens it.
+  const badge = norm(f.trim ?? "");
+  if (!models.length && badge.length >= 3 && /[a-z]/.test(badge) && /\d/.test(badge)) {
+    models = all.filter((m) => norm(m).startsWith(badge));
+  }
   if (!models.length) return { refused: "no_model_match" };
 
   const trimWords = new Set(words(f.trim ?? ""));
@@ -211,10 +227,12 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
   pool.sort((a, b) => b.score - a.score || (a.model + a.option.text < b.model + b.option.text ? -1 : 1));
   const top = pool.filter((c) => c.score === pool[0].score);
 
-  const verified: { c: Candidate; v: EpaVehicle; rp: Powertrain }[] = [];
+  const decoded = f.decodedMpg && f.decodedMpg.city > 0 && f.decodedMpg.highway > 0 ? f.decodedMpg : null;
+  const fetchLimit = decoded ? maxFetches * 2 : maxFetches;
+  let verified: { c: Candidate; v: EpaVehicle; rp: Powertrain }[] = [];
   let fetches = 0;
   for (const c of top) {
-    if (fetches >= maxFetches) return { refused: "ambiguous_option" };
+    if (fetches >= fetchLimit) return { refused: "ambiguous_option" };
     fetches++;
     const v = await api.vehicle(c.option.value);
     if (!v || v.id == null) continue;
@@ -223,6 +241,11 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
     verified.push({ c, v, rp });
   }
   if (!verified.length) return { refused: "powertrain_unverified" };
+  let decodeChose = false;
+  if (decoded && new Set(verified.map((x) => mpgKey(x.v))).size > 1) {
+    const same = verified.filter((x) => Number(x.v.city08) === decoded.city && Number(x.v.highway08) === decoded.highway);
+    if (same.length && new Set(same.map((x) => mpgKey(x.v))).size === 1) { verified = same; decodeChose = true; }
+  }
   if (new Set(verified.map((x) => mpgKey(x.v))).size > 1) return { refused: "ambiguous_option" };
   if (!f.powertrain && new Set(verified.map((x) => x.rp)).size > 1) return { refused: "ambiguous_powertrain" };
 
@@ -238,6 +261,7 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
       drive: f.drive,
       liters: f.liters,
       candidates: candidates.length,
+      ...(decodeChose ? { decode_mpg: true as const } : {}),
     },
   };
 }

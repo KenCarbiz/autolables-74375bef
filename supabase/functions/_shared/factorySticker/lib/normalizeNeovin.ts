@@ -6,7 +6,7 @@ import { parseYmm } from "./ymm.ts";
 import type { ConfidenceLevel, FactoryStickerData, SourceClassification, StickerWarranty, VehicleCondition, VerificationStatus, } from "./types.ts";
 import { vinNormalize } from "./validate.ts";
 import { buildEquipment, type RawOptionInput, type RawPackageInput, type RawStandardItem } from "./equipment.ts";
-import { REFERENCE_TOTAL_LABELS, derivePriceStatus, reconcileMsrp, type PricedComponent } from "./pricing.ts";
+import { REFERENCE_TOTAL_LABELS, comboComponentIndexes, derivePriceStatus, reconcileMsrp, type PricedComponent } from "./pricing.ts";
 import { originalWarrantyTerms } from "./warrantyTerms.ts";
 export class VinMismatchError extends Error {
     readonly listingVin: string;
@@ -226,7 +226,13 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
         for (const name of nameList(listing.features))
             standard.push({ name });
     }
-    const equipmentResult = buildEquipment({ standard, packages, options, make });
+    const comboIdx = comboComponentIndexes(options.map((o) => ({ name: o.name, msrp: typeof o.price === "number" ? o.price : null })));
+    const equipmentResult = buildEquipment({
+        standard,
+        packages,
+        options: comboIdx.size ? options.filter((_, i) => !comboIdx.has(i)) : options,
+        make,
+    });
     const sheetPricing = (sheet?.pricing && typeof sheet.pricing === "object"
         ? sheet.pricing
         : {}) as Record<string, unknown>;

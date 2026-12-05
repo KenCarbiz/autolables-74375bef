@@ -21,6 +21,7 @@ import { runComplianceRedTeam, summarizeRedTeam } from "@/lib/complianceRedTeam"
 import { isSb766Applicable, type FinancingDisclosure } from "@/lib/sb766";
 import SB766DisclosurePanel from "@/components/addendum/SB766DisclosurePanel";
 import TransactionAuditRecord from "@/components/addendum/TransactionAuditRecord";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 interface ProductSnapshot {
   id: string;
@@ -1359,6 +1360,7 @@ const MobileSigning = () => {
               </p>
             </div>
           </button>
+          <LegalNotice sms className="text-[11px] text-muted-foreground text-center leading-snug" />
         </div>
 
         {/* Signature */}

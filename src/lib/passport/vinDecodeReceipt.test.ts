@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   projectVinDecodeReceipts, VIN_DECODE_RECEIPT_SELECT, VIN_DECODE_RECEIPT_LIMIT,
-} from "../../../supabase/functions/_shared/vinDecodeReceipt.ts";
+} from "../../../supabase/functions/public-listing-view/vinDecodeReceipt.ts";
 import { PUBLIC_VIEW_DENY } from "../../../supabase/functions/_shared/lotFeedRow.ts";
 import { resolveVinDecode } from "./verificationSummary";
 import type { VehicleListing } from "@/hooks/useVehicleListing";

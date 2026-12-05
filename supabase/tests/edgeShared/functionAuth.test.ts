@@ -547,6 +547,9 @@ describe("edge function gateway configuration", () => {
       // Files.com folder webhooks carry no Supabase JWT; the receiver
       // verifies X-Files-Signature-V2 against FILESCOM_WEBHOOK_SECRET.
       "files-inventory-notify": false,
+      // Share crawlers fetch the homepage og:image with no JWT. Settings
+      // reads and writes re-check has_role admin inside the function.
+      "link-previews": false,
     });
   });
 

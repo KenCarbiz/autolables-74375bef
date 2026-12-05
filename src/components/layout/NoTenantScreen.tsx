@@ -63,7 +63,7 @@ const NoTenantScreen = () => {
         </div>
 
         <p className="text-[11px] text-muted-foreground pt-2">
-          Not the platform operator? <a href="mailto:hello@autolabels.io?subject=AutoLabels.io%20access%20request" className="text-[#1E90FF] hover:underline">Email for access</a>.
+          Not the platform operator? <a href="mailto:support@autocurb.io?subject=AutoLabels.io%20access%20request" className="text-[#1E90FF] hover:underline">Email for access</a>.
         </p>
       </div>
     </div>

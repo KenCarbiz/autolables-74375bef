@@ -7,6 +7,10 @@ import { passportSessionId } from "@/lib/passportEngagement";
 import { governPublicListing } from "@/lib/passport/publicSurface";
 import type { PublicClaimDecision } from "@/lib/market/publicClaim";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
+import type { MarketPassPageView } from "@/lib/marketPass/pageViewTypes";
+import { parseMarketPassPilot, type MarketPassPilot } from "../../supabase/functions/public-listing-view/marketpassPilot";
+
+type PublicPilot = Pick<MarketPassPilot, "layout" | "theme">;
 
 // Shared, cached fetch for the public Vehicle Passport (`public-listing-view`).
 //
@@ -22,6 +26,8 @@ export const publicListingKey = (slug: string) => ["public-listing", (slug || ""
 export interface UsePublicListingResult {
   listing: VehicleListing | null;
   marketpass?: MarketPassPublicContract | null;
+  marketPassPage?: MarketPassPageView | null;
+  marketPassPilot?: PublicPilot | null;
   loading: boolean;
   notFound: boolean;
   /**
@@ -45,23 +51,27 @@ export interface UsePublicListingResult {
 interface Fetched {
   listing: VehicleListing | null;
   marketpass?: MarketPassPublicContract | null;
+  marketPassPage?: MarketPassPageView | null;
+  marketPassPilot?: PublicPilot | null;
   rateLimited?: boolean;
 }
 
 export function usePublicListing(
   slug: string | undefined,
-  opts?: { preview?: boolean; previewData?: VehicleListing | null },
+  opts?: { preview?: boolean; previewData?: VehicleListing | null; marketPassPage?: boolean },
 ): UsePublicListingResult {
   const key = (slug || "").trim();
   const query = useQuery({
-    queryKey: publicListingKey(key),
+    queryKey: opts?.marketPassPage ? [...publicListingKey(key), "marketpass-page"] : publicListingKey(key),
     enabled: !!key && !opts?.preview,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     retry: (count, err) => !(err as { rateLimited?: boolean })?.rateLimited && count < 1,
     queryFn: async (): Promise<Fetched> => {
       const session = (() => { try { return passportSessionId(); } catch { return undefined; } })();
-      const { data, error } = await supabase.functions.invoke("public-listing-view", { body: { slug: key, session } });
+      const { data, error } = await supabase.functions.invoke("public-listing-view", {
+        body: { slug: key, session, ...(opts?.marketPassPage ? { marketPassPage: true } : {}) },
+      });
       // A 404 from the edge function means the slug isn't a real listing — surface
       // that as a clean not-found sentinel instead of throwing (throwing bubbles up
       // as an unhandled runtime error in project monitoring / blank-screen alerts).
@@ -72,7 +82,16 @@ export function usePublicListing(
         throw error;
       }
       const row = (data as { listing?: VehicleListing } | null)?.listing ?? null;
-      return { listing: row, marketpass: row ? asPublicMarketPass(data?.marketpass, row.vin) : null };
+      const page = data?.marketPassPage as MarketPassPageView | undefined;
+      const validPage = row && page?.audience === "public" && page.contractVersion === "marketpass-page-1.0.0"
+        && page.vin === row.vin && page.slug === row.slug ? page : null;
+      const pilot = validPage && data?.marketPassPilot ? parseMarketPassPilot({ ...data.marketPassPilot, vin: row?.vin }) : null;
+      return {
+        listing: row,
+        marketpass: row ? asPublicMarketPass(data?.marketpass, row.vin) : null,
+        marketPassPage: validPage,
+        marketPassPilot: pilot ? { layout: pilot.layout, theme: pilot.theme } : null,
+      };
     },
   });
 
@@ -100,5 +119,7 @@ export function usePublicListing(
     rateLimited,
     marketClaim: governed.claim,
     marketpass: query.data?.marketpass ?? null,
+    marketPassPage: query.data?.marketPassPage ?? null,
+    marketPassPilot: query.data?.marketPassPilot ?? null,
   };
 }

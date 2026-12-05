@@ -42,6 +42,8 @@ Transactions Act (UETA) provisions treat your electronic signature as
 legally equivalent to a handwritten signature for this purpose.
 `.trim();
 
+export const ESIGN_CONSENT_VERSION_V1 = "v1-2026-04";
+
 export interface EsignConsentRecord {
   version: string;
   consent_text: string;
@@ -54,7 +56,7 @@ export interface EsignConsentRecord {
 }
 
 export const buildConsentRecord = (): EsignConsentRecord => ({
-  version: "v1-2026-04",
+  version: ESIGN_CONSENT_VERSION_V1,
   consent_text: ESIGN_CONSENT_TEXT,
   consented_at: new Date().toISOString(),
   user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
@@ -62,6 +64,29 @@ export const buildConsentRecord = (): EsignConsentRecord => ({
   paper_copy_notice: true,
   withdraw_right_notice: true,
   hardware_notice: true,
+});
+
+export const DISPLAYED_CONSENT_VERSION = "v2-2026-12";
+
+export interface DisplayedConsentRecord {
+  version: string;
+  surface: string;
+  consent_text: string;
+  consented_at: string;
+  user_agent: string;
+  language: string;
+}
+
+// For sign-off screens that show their own certification sentence instead of
+// the full E-SIGN disclosure: the stored text is exactly the sentence the
+// signer saw, under a version that never collides with v1-2026-04 rows.
+export const buildDisplayedConsentRecord = (surface: string, displayedText: string): DisplayedConsentRecord => ({
+  version: `${DISPLAYED_CONSENT_VERSION}:${surface}`,
+  surface,
+  consent_text: displayedText,
+  consented_at: new Date().toISOString(),
+  user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
+  language: typeof navigator !== "undefined" ? navigator.language : "en-US",
 });
 
 // Canonical JSON stringifier — keys sorted deterministically so the

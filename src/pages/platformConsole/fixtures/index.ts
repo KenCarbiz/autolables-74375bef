@@ -28,6 +28,9 @@ const NOW = Date.parse("2026-10-31T09:30:00Z");
 const base = (id: string, views: Record<string, unknown>, extra: Partial<ConsoleFixture> = {}): ConsoleFixture => ({ id, views, now: NOW, environment: "PRODUCTION", ...extra });
 
 export const CONSOLE_FIXTURES: Record<string, ConsoleFixtureEntry> = {
+  // Link previews loads through its own function; the harness stubs that request.
+  "D-link-previews": { path: "/platform-console/brand/link-previews", frame: "desktop", fixture: base("D-link-previews", {}) },
+  "M-link-previews": { path: "/platform-console/brand/link-previews", frame: "phone", fixture: base("M-link-previews", {}) },
   "D01-overview": { path: "/platform-console", frame: "desktop", fixture: base("D01-overview", { overview: OVERVIEW_FIXTURE }) },
   "T01-overview": { path: "/platform-console", frame: "tablet", fixture: base("T01-overview", { overview: OVERVIEW_FIXTURE }) },
   "M01-overview": { path: "/platform-console", frame: "phone", fixture: base("M01-overview", { overview: OVERVIEW_PHONE_FIXTURE }) },

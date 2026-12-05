@@ -8,6 +8,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight, CheckCircle2, ShieldCheck, Car, QrCode, Package, CalendarClock,
 } from "lucide-react";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 const ROLES = [
   "Dealer Principal / Owner", "General Manager", "GSM / Sales Manager",
@@ -29,7 +30,7 @@ const FEATURES = [
 ];
 
 const TRUST_ROW = [
-  { icon: "/secure_compliance_cloud_icon_transparent.svg", title: "Secure dealership onboarding", body: "We never sell your information or share it with other stores." },
+  { icon: "/secure_compliance_cloud_icon_transparent.svg", title: "Dealership onboarding", body: "We do not sell your information. See the Privacy Policy for how requests and demo information are handled." },
   { icon: "/ftc_aligned_addendums_icon_transparent.svg", title: "Built for automotive compliance workflows", body: "Designed around real dealership label, addendum, and disclosure processes." },
   { icon: "/foreman_signoff_icon_transparent.svg", title: "Early-access spots reviewed manually", body: "We onboard the right stores the right way." },
 ];
@@ -199,7 +200,7 @@ const Waitlist = () => {
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
-                href={`mailto:hello@autolabels.io?subject=${encodeURIComponent(`AutoLabels setup call — ${f.dealership_name || "my dealership"}`)}`}
+                href={`mailto:sales@autocurb.io?subject=${encodeURIComponent(`AutoLabels setup call — ${f.dealership_name || "my dealership"}`)}`}
                 className="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-xl bg-[#2563EB] px-7 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,0.6)] transition hover:-translate-y-0.5 hover:bg-[#1D4ED8]"
               >
                 <CalendarClock className="h-4 w-4" /> Book a setup call
@@ -461,7 +462,7 @@ const Waitlist = () => {
 
                     {error && (
                       <p role="alert" className="mt-4 text-sm font-medium text-rose-600">
-                        {error}{error.includes("email us") && <> <a href="mailto:hello@autolabels.io" className="underline">hello@autolabels.io</a></>}
+                        {error}{error.includes("email us") && <> <a href="mailto:sales@autocurb.io" className="underline">sales@autocurb.io</a></>}
                       </p>
                     )}
 
@@ -478,6 +479,7 @@ const Waitlist = () => {
                     <p className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-[#64748B]">
                       <ShieldCheck className="h-3.5 w-3.5" /> No spam. We'll only use this to configure your AutoLabels early-access setup.
                     </p>
+                    <LegalNotice className="mt-1 text-[11px] text-[#64748B] leading-snug" />
 
                     {/* Rollout box */}
                     <div className="mt-5 rounded-2xl border border-[#E6EAF0] bg-[#F4F6FA] p-4">

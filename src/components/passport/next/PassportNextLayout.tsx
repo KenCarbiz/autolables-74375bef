@@ -30,6 +30,7 @@
    | 'unavailable' | 'error'. Missing data NEVER renders as a positive fact.
    ========================================================================== */
 
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 import React, { useState, useRef, useEffect, useCallback, createContext, useContext } from "react";
 import {
   ChevronLeft, ChevronRight, Bell, User, Menu, Maximize2, CheckCircle2, Clock,
@@ -1117,12 +1118,16 @@ function PassportBody({ rootRef, data, dealer, marketPass }: {
 
           <footer className="text-center py-4">
             <p className="text-gray-400" style={{ fontSize: "10px" }}>
-              Secured &amp; Private · No Obligation
+              No Obligation
             </p>
             <p className="text-gray-400 mt-0.5" style={{ fontSize: "10px" }}>
-              Powered by auto<span className="font-semibold">(LABELS)</span> ·{" "}
-              <a href="#privacy" className="underline">Privacy</a>
+              Powered by auto<span className="font-semibold">(LABELS)</span>, operated by AutoCurb LLC
             </p>
+            <nav aria-label="Legal" className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-gray-400" style={{ fontSize: "10px" }}>
+              {LEGAL_LINKS.map((l) => (
+                <a key={l.path} href={l.path} className="underline">{l.label}</a>
+              ))}
+            </nav>
             <p className="text-gray-400 mt-1 px-4 leading-relaxed" style={{ fontSize: "9px" }}>
               VIN {vehicle.vin} · Stock {vehicle.stock}. Verification reflects information returned by third-party
               sources at the time shown. Items marked Pending or Not available have not been confirmed.

@@ -10,6 +10,8 @@ import { DealerSettingsProvider } from "@/contexts/DealerSettingsContext";
 import { TenantProvider } from "@/contexts/TenantContext";
 import { AuditProvider } from "@/contexts/AuditContext";
 import AppShell from "@/components/layout/AppShell";
+import { LEGAL_ALIASES } from "@/components/legal/legalLinks";
+import GlobalLegalFooter from "@/components/legal/GlobalLegalFooter";
 import RouteCapabilityGuard from "@/components/layout/RouteCapabilityGuard";
 import ThemeInjector from "@/components/layout/ThemeInjector";
 import ErrorBoundary from "@/components/layout/ErrorBoundary";
@@ -63,6 +65,9 @@ const MarketingSite = lazy(() => import("./marketing/MarketingSite"));
 const Waitlist = lazy(() => import("./pages/Waitlist"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
+const SmsTerms = lazy(() => import("./pages/SmsTerms"));
+const CookieNotice = lazy(() => import("./pages/CookieNotice"));
+const PrivacyChoices = lazy(() => import("./pages/PrivacyChoices"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AdminV2 = lazy(() => import("./pages/AdminV2"));
@@ -288,6 +293,12 @@ const App = () => (
                       <Route path="/waitlist" element={<Waitlist />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/terms" element={<Terms />} />
+                      <Route path="/sms-terms" element={<SmsTerms />} />
+                      <Route path="/cookies" element={<CookieNotice />} />
+                      <Route path="/privacy-choices" element={<PrivacyChoices />} />
+                      {LEGAL_ALIASES.map((a) => (
+                        <Route key={a.from} path={a.from} element={<Navigate to={a.to} replace />} />
+                      ))}
                       <Route path="/login" element={<Login />} />
                       <Route path="/reset-password" element={<ResetPassword />} />
                       <Route path="/sign/:token" element={<MobileSigning />} />
@@ -301,16 +312,10 @@ const App = () => (
                       <Route path="/onboarding" element={<Onboarding />} />
                       <Route path="/scan" element={<ScanPage />} />
                       <Route path="/vehicle/:vin" element={<VehicleVinRedirect />} />
-                      {/* Canonical Passport at /v/:slug — always the V3 passport
-                          for every vehicle (VehiclePassportRoute). */}
+                      {/* The canonical customer URL opts into MarketPASS only for the configured pilot VIN. */}
                       <Route path="/v/:slug" element={<VehiclePassportRoute />} />
-                      {/* /v3/:slug renders the SAME VehiclePassportV3 in place (no
-                          redirect) so the address bar reads /v3/ for admin/dealer
-                          "view" links. /v/:slug stays the canonical customer URL the
-                          window-sticker QR encodes; both render V3. */}
+                      {/* Direct path to the governed Passport for review and fallback. */}
                       <Route path="/v3/:slug" element={<VehiclePassportRoute />} />
-                      {/* Draft only — the next-version design against real
-                          vehicle data. Not the customer URL. */}
                       <Route path="/v-next/:slug" element={<VehiclePassportNext />} />
                       <Route path="/v/:slug/verification" element={<VehiclePassportVerification />} />
                       <Route path="/v/:slug/documents" element={<VehiclePassportDocuments />} />
@@ -479,6 +484,7 @@ const App = () => (
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
+                <GlobalLegalFooter />
               </BrowserRouter>
             </AuditProvider>
           </DealerSettingsProvider>

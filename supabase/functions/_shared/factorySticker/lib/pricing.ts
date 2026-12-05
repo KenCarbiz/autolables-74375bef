@@ -114,6 +114,38 @@ export interface MsrpAudit {
     calculatedCents: number | null;
     statedCents: number | null;
 }
+const comboNameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function comboComponentIndexes(options: Array<{
+    name: string;
+    msrp: number | null;
+}>): Set<number> {
+    const drop = new Set<number>();
+    options.forEach((combo, ci) => {
+        if (combo.msrp == null || !combo.name.includes("+") || drop.has(ci))
+            return;
+        const parts = combo.name.split("+").map(comboNameKey).filter(Boolean);
+        if (parts.length < 2)
+            return;
+        const used: number[] = [];
+        for (const part of parts) {
+            const idx = options.findIndex((o, i) => i !== ci && !used.includes(i) && !drop.has(i) && o.msrp != null && !o.name.includes("+")
+                && comboNameKey(o.name).includes(part));
+            if (idx < 0)
+                return;
+            used.push(idx);
+        }
+        if (used.reduce((a, i) => a + (options[i].msrp as number), 0) === combo.msrp)
+            used.forEach((i) => drop.add(i));
+    });
+    return drop;
+}
+export function dropComboComponents<T extends {
+    name: string;
+    msrp: number | null;
+}>(options: T[]): T[] {
+    const drop = comboComponentIndexes(options);
+    return drop.size ? options.filter((_, i) => !drop.has(i)) : options;
+}
 export const toCents = (dollars: number | null | undefined): number | null => {
     if (dollars === null || dollars === undefined)
         return null;

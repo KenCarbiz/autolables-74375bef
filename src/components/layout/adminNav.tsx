@@ -33,6 +33,7 @@ import {
   Settings,
   ShieldCheck,
   Terminal,
+  Share2,
   Users,
   Wrench,
   type LucideIcon,
@@ -383,6 +384,8 @@ export function buildAdminNavSections({ badges, anyAdminTab, role }: BuildNavOpt
       pinned: true,
       items: [
         { label: "Platform console", assetIcon: "145AC", path: "/platform-admin", icon: Terminal, requireAdmin: true, match: underSegment("/platform-admin") },
+        // Ken asked for the homepage share-artwork page in the rail (Dec 4).
+        { label: "Link previews", assetIcon: "046AC", path: "/platform-console/brand/link-previews", icon: Share2, requireAdmin: true, match: underSegment("/platform-console/brand") },
       ],
     },
   ];

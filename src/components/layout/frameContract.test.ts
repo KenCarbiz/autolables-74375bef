@@ -67,7 +67,7 @@ describe("every frame destination resolves to a registered route", () => {
       const leaves = sections.flatMap((s) => s.items.map((i) => i.path));
       expect(leaves.length).toBeGreaterThan(0);
       for (const href of leaves) {
-        const expected: Layout = href === "/platform-admin" ? "platform" : "gated";
+        const expected: Layout = href === "/platform-admin" || href.startsWith("/platform-console/") ? "platform" : "gated";
         expect([href, layoutOf(href)]).toEqual([href, expected]);
         expect([href, adminTabResolves(href)]).toEqual([href, true]);
       }

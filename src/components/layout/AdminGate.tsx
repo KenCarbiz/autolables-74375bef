@@ -59,7 +59,7 @@ const AdminGate = ({ children }: Props) => {
             You're signed in as <span className="font-mono">{user.email}</span>, but this
             account doesn't have platform-admin privileges. If you manage a dealership,
             go to your dashboard. If you believe you should have admin access, contact
-            hello@autolabels.io.
+            support@autocurb.io.
           </p>
           <div className="flex items-center justify-center gap-2">
             <button
