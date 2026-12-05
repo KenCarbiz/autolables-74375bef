@@ -34,7 +34,7 @@ export const brandedTitleRow = (): Row => ({
 
 /** Every row the page view is exercised against, by name. */
 export const pageViewFixtures = (): Record<string, Row> => ({
-  used: { ...(MOCK_LISTING as Row), condition: "used", id: "mock-used", slug: "sample-used", vin: "5N1AL1F83VC332077", mileage: 21500 },
+  used: { ...(MOCK_LISTING as Row), condition: "used", id: "mock-used", slug: "sample-used", vin: "5N1AL1F83VC332077", mileage: 21500, market_checked_at: new Date(NOW - 2 * 86_400_000).toISOString() },
   new2026: MOCK_NEW_2026 as Row,
   newMsrp: MOCK_NEW_MSRP as Row,
   usedFee: MOCK_USED_FEE as Row,

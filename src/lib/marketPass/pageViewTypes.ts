@@ -94,9 +94,24 @@ export type PvPrice =
     totalAdvertisedPrice: PvMoney;
     youSave: PvMoney | null;
     reconciles: boolean;
+    /** Additive. What the savings are measured against and whether the dealer fee is inside them. */
+    savings?: PvSavingsBasis | null;
   }
   | { mode: "headline"; heading: "Today's Sale Price"; mobileHeading: "Current Price"; total: PvMoney | null }
   | { mode: "last_advertised"; label: string; amount: PvMoney | null; note: string };
+
+export interface PvSavingsBasis {
+  anchor: "msrp" | "market_value";
+  /** verified_factory_build: the NeoVIN-verified MSRP of this exact build equals the anchor. listing_record: the anchor is the listing's own figure, not verified for this build. */
+  anchorSource: "verified_factory_build" | "listing_record";
+  anchorAmount: PvMoney;
+  /** anchor - Vehicle Selling Price (fee excluded). */
+  beforeFees: PvMoney;
+  /** anchor - Total Advertised Price (fee included); equals youSave when shown. */
+  afterFees: PvMoney;
+  feeIncluded: boolean;
+  line: string;
+}
 
 export interface PvPayment {
   state: "off" | "unavailable" | "available";
@@ -154,6 +169,13 @@ export interface PvMarketIntelligence {
   range: { low: PvMoney; average: PvMoney | null; high: PvMoney } | null;
   retrievedLabel: string | null;
   daysListed: { value: number | null; caption: string } | null;
+  /** Additive. current: retrieved inside the TTL; stale: on record but too old to show; unknown: no retrieval date. */
+  freshness?: { state: "current" | "stale" | "unknown"; retrievedAt: string | null; retrievedDisplay: string | null; ttlDays: number } | null;
+  /** Additive. What range.average is; it is a provider estimate for this VIN, never an arithmetic average. */
+  averageLabel?: string | null;
+  rangeLabel?: string | null;
+  /** Additive. Market days supply from the same retrieval, shown beside days listed. */
+  marketDaysSupply?: { value: number; caption: string } | null;
 }
 
 export interface PvWarrantyBar {
@@ -226,6 +248,9 @@ export interface PvMarketComparison {
   sampleLine: string | null;
   retrievedLine: string | null;
   limitation: string | null;
+  /** Additive. Which dated observations the listing line is drawn from; one channel per line. */
+  seriesSource?: "feed" | "website" | "listing_history" | null;
+  seriesSourceLabel?: string | null;
 }
 
 export interface PvSimilarVehicle {
@@ -368,8 +393,26 @@ export interface PvPriceProof {
 export interface PvAssessment {
   rulesStatus: "approved" | "proposed";
   computedAt: string;
-  priceFairness: PvAssessmentIndicator;
+  priceFairness: PvAssessmentIndicator & { comparison?: PvPriceComparison | null };
   vehicleConfidence: PvAssessmentIndicator;
+}
+
+/**
+ * Additive. The one price comparison a layout may print, only when Price
+ * Fairness is assessed. Every figure reconciles: price - benchmark = signed
+ * delta, and percent = |delta| / benchmark rounded to one decimal.
+ */
+export interface PvPriceComparison {
+  price: PvMoney;
+  priceLabel: string;
+  benchmark: PvMoney;
+  benchmarkLabel: string;
+  benchmarkIsEstimate: boolean;
+  difference: PvMoney;
+  percent: number;
+  percentDisplay: string;
+  direction: "below" | "above" | "at";
+  line: string;
 }
 export interface PvAssessmentIndicator {
   label: string;

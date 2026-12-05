@@ -961,7 +961,10 @@ serve(async (req) => {
     const proof = shipped.price_proof as { state?: string } | undefined;
     const pageInput = { ...shipped, value_history: proof && proof.state !== "conflict" && proof.state !== "hidden"
       && packetVisible(shipped, "marketValue") ? sources.observations : [] };
-    const page = buildMarketPassPageView(pageInput, { assessment: asPublicMarketPass(assessment, String(row.vin)) });
+    const page = buildMarketPassPageView(pageInput, {
+      assessment: asPublicMarketPass(assessment, String(row.vin)),
+      priceHistorySource: pageInput.value_history.length ? sources.historyChannel : null,
+    });
     page.similarVehicles = sources.inventory;
     // Leave the canonical listing envelope usable for legacy routes and action
     // pages. Explicit mirror reads only need the governed inventory offers.

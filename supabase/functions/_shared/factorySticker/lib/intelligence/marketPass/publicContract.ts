@@ -43,6 +43,7 @@ export function toPublicContract(a: MarketPassAssessment): MarketPassPublicContr
         deltaDollars: pf.state === "assessed" ? pf.deltaDollars : null,
         deltaPct: pf.state === "assessed" ? pf.deltaPct : null,
         deltaDenominator: pf.state === "assessed" ? pf.deltaDenominator : null,
+        comparisonPrice: pf.state === "assessed" ? pf.comparisonPrice : null,
         comparables: pf.comparables ? {
             analyzedCount: pf.comparables.analyzedCount,
             totalSearchMatches: pf.comparables.totalSearchMatches,
@@ -104,6 +105,9 @@ export function asPublicMarketPass(body: unknown, vin?: string | null): MarketPa
         ![...c.vehicleConfidence.findings, ...c.vehicleConfidence.gaps].every(x => typeof x === "string"))
         return null;
     if (c.priceFairness?.comparables && typeof c.priceFairness.comparables.description !== "string")
+        return null;
+    const cp = c.priceFairness?.comparisonPrice;
+    if (cp != null && (typeof cp !== "number" || !Number.isFinite(cp)))
         return null;
     if (!Number.isFinite(Date.parse(c.computedAt)))
         return null;
