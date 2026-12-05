@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { normalizeForSticker, type NormalizeResult } from "../../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 import {
-  planGeneration, assessRenderedSticker,
+  planGeneration, assessRenderedSticker, sourceCaptureUnconfirmed,
   type GenerationPlan, type RenderAssessment, type StoredTemplateOverride,
 } from "../generationPlan.ts";
 import { planDocumentFiling, recordStatusFor, type FilingPlan, type FiledDocumentRow } from "../documentFiling.ts";
@@ -67,8 +67,13 @@ export type Listing = Record<string, unknown> & {
 
 /** The saved vehicle_listings row the orchestrator would have read. */
 export function buildListing(fx: Fixture, v: FixtureVehicle): Listing {
+  // These sheets predate source_snapshot: their saved responses exist in
+  // production, but no sheet records which one. legacy_unknown says exactly that.
   const sheet = v.bs
-    ? { ...v.bs, standard: expand(fx, v.sh ? `S${v.sh}` : null), key_features: expand(fx, v.kh ? `K${v.kh}` : null) }
+    ? {
+      ...v.bs, standard: expand(fx, v.sh ? `S${v.sh}` : null), key_features: expand(fx, v.kh ? `K${v.kh}` : null),
+      source_snapshot: { id: null, payload_hash: null, endpoint: null, request_tier: null, fetched_at: null, capture_status: "legacy_unknown" },
+    }
     : undefined;
   return {
     vin: v.v, slug: v.s, ymm: v.y, trim: v.t, condition: "new",
@@ -194,6 +199,7 @@ export async function runOrchestrate(listing: Listing, store: Store, opts: RunOp
     };
   const assessment = assessRenderedSticker({
     vin, hasBuildSheet: true, normalized, plan, canonicalPassportUrl: passportUrl,
+    sourceCaptureUnconfirmed: sourceCaptureUnconfirmed(sheet, store.docs.some((d) => d.document_status === "published")),
     layout: {
       pages: rendered.layout.pages, widthPt: rendered.layout.widthPt,
       heightPt: rendered.layout.heightPt, drawnStrings: rendered.layout.drawnStrings,

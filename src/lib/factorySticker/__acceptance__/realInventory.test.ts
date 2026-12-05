@@ -74,7 +74,12 @@ const exactVariantRoute = (o: Outcome): boolean => {
 };
 
 const TRIM_TO_ITEMS = 56;
-const PUBLISHED_N = 35;
+// Was 35. Fourteen of these real build sheets state an exterior-color charge
+// (e.g. 900) that no installed paint item carries (Premium Paint 695, or no
+// paint line at all); the combined total agrees only because the provider built
+// it from the same itemization, so the paint charge is unproven and the MSRP
+// audit holds them with paint_charge_not_itemized.
+const PUBLISHED_N = 21;
 const HELD_N = 0;
 
 /**
@@ -317,19 +322,25 @@ describe("document versioning and publication controls through manual generation
       return o?.kind === "filed" && pred(o);
     });
 
-  const corrected = (l: Listing): Listing => ({
-    ...l,
-    mc_attributes: {
-      ...l.mc_attributes,
-      build_sheet: {
-        ...(l.mc_attributes.build_sheet as Record<string, unknown>),
-        colors: {
-          exterior: { code: "ZZZ", name: "Corrected Exterior Name" },
-          interior: { code: "G", name: "Corrected Interior Name" },
+  // A name correction only: the exterior color's stated charge is kept, so a
+  // vehicle held by the MSRP audit (paint_charge_not_itemized) stays held.
+  const corrected = (l: Listing): Listing => {
+    const sheet = l.mc_attributes.build_sheet as Record<string, unknown>;
+    const exterior = ((sheet.colors as Record<string, unknown> | undefined)?.exterior ?? {}) as Record<string, unknown>;
+    return {
+      ...l,
+      mc_attributes: {
+        ...l.mc_attributes,
+        build_sheet: {
+          ...sheet,
+          colors: {
+            exterior: { ...(exterior.msrp !== undefined ? { msrp: exterior.msrp } : {}), code: "ZZZ", name: "Corrected Exterior Name" },
+            interior: { code: "G", name: "Corrected Interior Name" },
+          },
         },
       },
-    },
-  });
+    };
+  };
 
   const invariants = (store: Store): void => {
     expect(publishedDocs(store).length).toBeLessThanOrEqual(1);

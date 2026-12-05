@@ -236,7 +236,7 @@ export default function FactoryStickerCard({
   const verification = record?.verification_status ? VERIFICATION_LABEL[record.verification_status] : null;
   const recon = record?.reconciliation_status || null;
   const reconTone: keyof typeof PILL_TONE =
-    recon === "MATCHED" ? "emerald" : recon === "MINOR_VARIANCE" ? "amber" : recon === "REVIEW_REQUIRED" ? "rose" : "slate";
+    recon === "MATCHED" ? "emerald" : recon === "MINOR_VARIANCE" || recon === "CALCULATED_UNVERIFIED" ? "amber" : recon === "REVIEW_REQUIRED" ? "rose" : "slate";
   const docPublished = doc?.document_status === "published";
   const summary = loading ? "Loading" : loadError ? "Could not load" : !record ? "No record yet" : [status?.label, doc ? `v${doc.version}` : null, record.review_required ? "needs review" : null].filter(Boolean).join(", ");
   const failed = record?.generation_status === "FAILED_RETRYABLE" || record?.generation_status === "FAILED_PERMANENT";

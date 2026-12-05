@@ -16,92 +16,87 @@
 // Never auto-publishable, in any combination:
 //   * no VIN-specific manufacturer build sheet,
 //   * a conflict between trusted sources (make, condition),
-//   * MSRP arithmetic that does not reconcile,
+//   * MSRP arithmetic that does not reconcile, or a calculated total no
+//     source total confirms (CALCULATED_UNVERIFIED),
+//   * a new sticker whose saved provider response was never confirmed,
 //   * a brand with no registered, renderable template,
 //   * a vehicle the reproduction rules do not permit,
 //   * a failed QA/geometry/content-completeness check.
 
 import type { SelectionDowngrade, SelectionStatus } from "./oem/selection.ts";
+import {
+  MSRP_MATCH_TOLERANCE_CENTS, MSRP_MINOR_TOLERANCE_CENTS, auditFactoryMsrp, describeMsrpReasons, fromCents,
+  type MsrpAudit, type MsrpAuditInput, type MsrpAuditStatus,
+} from "./pricing.ts";
 
 // Part of the generation fingerprint. Bumping it re-decides every record on
 // its next orchestration instead of letting a stale REVIEW_REQUIRED sit
 // behind a fingerprint that no longer reflects the policy that produced it.
-export const AUTO_PUBLISH_POLICY_VERSION = "2026-11-07.1";
+// 2026-12-01.1: MSRP agreement is checked against the provider subtotal and
+// every labelled reference total, and a new sticker needs a confirmed source capture.
+export const AUTO_PUBLISH_POLICY_VERSION = "2026-12-01.1";
 
 // ── Money ────────────────────────────────────────────────────────────
-// Every comparison below is integer cents. Dollar figures arrive as JSON
-// numbers, so they are converted once, at the edge, and never added as
-// floats: 53350.1 + 2450.2 + 1095.3 is not 56895.6 in binary floating point,
-// and a sticker that reconciles or does not on that difference is not a
-// sticker anyone can stand behind.
+// Every comparison is integer cents (see pricing.ts): dollar figures arrive as
+// JSON numbers and are converted once, at the edge, never added as floats.
+// 53350.1 + 2450.2 + 1095.3 is not 56895.6 in binary floating point, and a
+// sticker that reconciles or does not on that difference is not a sticker
+// anyone can stand behind.
 
-export const toCents = (dollars: number | null | undefined): number | null => {
-  if (dollars === null || dollars === undefined) return null;
-  const n = Number(dollars);
-  if (!Number.isFinite(n)) return null;
-  return Math.round(n * 100);
-};
-
-export const fromCents = (cents: number | null): number | null =>
-  cents === null ? null : Math.round(cents) / 100;
+export { toCents, fromCents } from "./pricing.ts";
 
 /** Exact-match tolerance, in cents. Five dollars, as the pipeline has always used. */
-export const RECONCILIATION_MATCH_TOLERANCE_CENTS = 500;
+export const RECONCILIATION_MATCH_TOLERANCE_CENTS = MSRP_MATCH_TOLERANCE_CENTS;
 /** Above this the difference is a discrepancy a human has to look at. */
-export const RECONCILIATION_MINOR_TOLERANCE_CENTS = 10_000;
+export const RECONCILIATION_MINOR_TOLERANCE_CENTS = MSRP_MINOR_TOLERANCE_CENTS;
 
-export type ReconciliationStatus =
-  | "MATCHED"
-  | "MINOR_VARIANCE"
-  | "REVIEW_REQUIRED"
-  | "INSUFFICIENT_DATA";
+export type ReconciliationStatus = MsrpAuditStatus;
 
 export interface MsrpReconciliation {
   status: ReconciliationStatus;
-  /** Absolute difference in integer cents; null when it could not be computed. */
+  /** Largest absolute difference among the comparisons that disagree, in integer cents; null when nothing was compared. */
   differenceCents: number | null;
   /** The same figure as an exact two-decimal number, for storage and display. */
   difference: number | null;
   computedCents: number | null;
+  /** The provider's combined total, in cents. */
   statedCents: number | null;
+  /** Every comparison, reason code and listed item, stored in qa_metadata. */
+  audit: MsrpAudit;
 }
 
-export interface MsrpInputs {
+export interface MsrpInputs extends Omit<MsrpAuditInput, "baseMsrp" | "destinationCharge" | "itemizedMsrp" | "providerCombinedTotal"> {
   baseMsrp: number | null;
+  /** Pre-summed itemized options; ignored when `items` is supplied. */
   optionsTotal: number | null;
   destinationCharge: number | null;
   statedTotalMsrp: number | null;
 }
 
 /**
- * Base + options + destination against the manufacturer-stated total.
- *
- * Absent components are NOT treated as zero-and-fine: a missing destination
- * charge makes the computed total short by exactly the destination charge,
- * which is a discrepancy, and it is reported as one rather than papered over.
+ * The shared MSRP audit (pricing.ts auditFactoryMsrp) in the shape the
+ * orchestrator stores. Absent components are NOT treated as zero-and-fine: a
+ * missing destination charge makes the computed total short by exactly the
+ * destination charge, which is a discrepancy, and it is reported as one. A
+ * total with no source figure to compare against is CALCULATED_UNVERIFIED,
+ * never MATCHED.
  */
 export function reconcileMsrp(input: MsrpInputs): MsrpReconciliation {
-  const base = toCents(input.baseMsrp);
-  const stated = toCents(input.statedTotalMsrp);
-  if (base === null || stated === null) {
-    return {
-      status: "INSUFFICIENT_DATA",
-      differenceCents: null, difference: null,
-      computedCents: null, statedCents: stated,
-    };
-  }
-  const computed = base + (toCents(input.optionsTotal) ?? 0) + (toCents(input.destinationCharge) ?? 0);
-  const differenceCents = Math.abs(computed - stated);
-  const status: ReconciliationStatus =
-    differenceCents <= RECONCILIATION_MATCH_TOLERANCE_CENTS ? "MATCHED"
-    : differenceCents <= RECONCILIATION_MINOR_TOLERANCE_CENTS ? "MINOR_VARIANCE"
-    : "REVIEW_REQUIRED";
+  const { baseMsrp, optionsTotal, destinationCharge, statedTotalMsrp, ...rest } = input;
+  const audit = auditFactoryMsrp({
+    ...rest,
+    baseMsrp,
+    destinationCharge,
+    itemizedMsrp: optionsTotal,
+    providerCombinedTotal: statedTotalMsrp,
+  });
   return {
-    status,
-    differenceCents,
-    difference: fromCents(differenceCents),
-    computedCents: computed,
-    statedCents: stated,
+    status: audit.status,
+    differenceCents: audit.differenceCents,
+    difference: fromCents(audit.differenceCents),
+    computedCents: audit.calculatedCents,
+    statedCents: audit.statedCents,
+    audit,
   };
 }
 
@@ -163,6 +158,8 @@ export type AutoPublishBlockerCode =
   | "template_override_active"
   | "msrp_incomplete"
   | "msrp_does_not_reconcile"
+  | "msrp_unverified"
+  | "source_capture_unconfirmed"
   | "passport_url_missing"
   | "layout_incomplete"
   | "page_geometry_failed"
@@ -209,6 +206,8 @@ export interface AutoPublishInput {
   epaAvailable?: boolean;
   /** Set when the saved EPA match contradicts this VIN's decode: "powertrain", "drivetrain" or "engine". */
   epaConflict?: string | null;
+  /** A new sticker (nothing published yet) whose saved provider response is missing or failed to store. */
+  sourceCaptureUnconfirmed?: boolean;
 }
 
 export interface AutoPublishDecision {
@@ -260,14 +259,26 @@ export function evaluateAutoPublish(input: AutoPublishInput): AutoPublishDecisio
       "a manager pinned this template by hand, so the document they steered is theirs to approve");
   }
 
-  if (input.reconciliation.status === "INSUFFICIENT_DATA") {
+  const rec = input.reconciliation;
+  if (rec.status === "INSUFFICIENT_DATA") {
     block("msrp_incomplete",
       "the manufacturer base MSRP and total MSRP are not both on the record, so the price table cannot be checked");
-  } else if (input.reconciliation.status !== "MATCHED") {
+  } else if (rec.status === "CALCULATED_UNVERIFIED") {
+    block("msrp_unverified",
+      `base plus options plus destination comes to $${money(rec.computedCents)}, `
+      + "but the decode carries no manufacturer total to check it against");
+  } else if (rec.status !== "MATCHED") {
+    // Unverified options have their own blocker below; naming them twice only blurs the reason.
+    const why = describeMsrpReasons(rec.audit).filter((r) => !r.startsWith("unverified_items_present"));
     block("msrp_does_not_reconcile",
-      `base plus options plus destination comes to $${money(input.reconciliation.computedCents)} `
-      + `but the manufacturer record states $${money(input.reconciliation.statedCents)} `
-      + `(off by $${money(input.reconciliation.differenceCents)})`);
+      `base plus options plus destination comes to $${money(rec.computedCents)}, which the manufacturer `
+      + `figures do not confirm: ${list(why, 6) || `off by $${money(rec.differenceCents)}`}`);
+  }
+
+  if (input.sourceCaptureUnconfirmed) {
+    block("source_capture_unconfirmed",
+      "the provider response this build sheet was read from is not confirmed as saved, so the sheet cannot be "
+      + "re-checked against its source; re-run the decode from the saved response or confirm the sheet by hand");
   }
 
   if (!input.canonicalPassportUrl) {

@@ -19,7 +19,13 @@ import type { CatalogResolution } from "./oem/templateCatalog.ts";
 import { fitOk } from "./render/layout.ts";
 import { checkRenderedCompleteness, type CompletenessReport } from "./render/completeness.ts";
 import type { ResolvedThemeProfile } from "./oem/profiles.ts";
-import { evaluateAutoPublish, reconcileMsrp, type AutoPublishDecision, type MsrpReconciliation } from "./autoPublish.ts";
+import {
+  AUTO_PUBLISH_POLICY_VERSION, evaluateAutoPublish, reconcileMsrp,
+  type AutoPublishDecision, type MsrpInputs, type MsrpReconciliation,
+} from "./autoPublish.ts";
+
+/** Everything the shared MSRP audit reads beyond the four headline figures. */
+export type MsrpAuditExtras = Omit<MsrpInputs, "baseMsrp" | "optionsTotal" | "destinationCharge" | "statedTotalMsrp">;
 
 export interface NormalizedForPlan {
   data: FactoryStickerRenderData;
@@ -30,6 +36,107 @@ export interface NormalizedForPlan {
   statedTotalMsrp: number | null;
   /** Decoded options not proven on this VIN; any one holds the document for review. */
   unverifiedOptions?: string[];
+  /** Installed items, provider subtotal and labelled reference totals for the MSRP audit. */
+  msrpInputs?: MsrpAuditExtras;
+}
+
+/** The headline figures plus the audit extras, exactly as reconcileMsrp reads them. */
+export const msrpInputsOf = (normalized: NormalizedForPlan): MsrpInputs => ({
+  ...(normalized.msrpInputs ?? {}),
+  baseMsrp: normalized.baseMsrp,
+  optionsTotal: normalized.optionsTotal,
+  destinationCharge: normalized.destinationCharge,
+  statedTotalMsrp: normalized.statedTotalMsrp,
+});
+
+// ── Source provenance ────────────────────────────────────────────────
+
+export interface SourceProvenance {
+  parser: string | null;
+  parser_version: number | string | null;
+  source_snapshot_id: string | null;
+  payload_hash: string | null;
+  capture_status: string | null;
+}
+
+const text = (v: unknown): string | null => {
+  const s = typeof v === "string" ? v.trim() : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
+  return s || null;
+};
+
+/** Which parser read which saved provider response into this build sheet. */
+export function sourceProvenanceOf(sheet: Record<string, unknown> | null | undefined): SourceProvenance {
+  const snap = (sheet?.source_snapshot && typeof sheet.source_snapshot === "object"
+    ? sheet.source_snapshot : null) as Record<string, unknown> | null;
+  const version = sheet?.parser_version;
+  return {
+    parser: text(sheet?.parser),
+    parser_version: typeof version === "number" && Number.isFinite(version) ? version : text(version),
+    source_snapshot_id: text(snap?.id),
+    payload_hash: text(snap?.payload_hash),
+    capture_status: text(snap?.capture_status),
+  };
+}
+
+/**
+ * True when a sticker that has nothing published yet would be built from a
+ * sheet whose provider response was never confirmed as saved: no
+ * source_snapshot at all, or a capture that failed. A vehicle that already
+ * has a published document is not held by this; its document stays as is.
+ */
+export function sourceCaptureUnconfirmed(
+  sheet: Record<string, unknown> | null | undefined,
+  hasPublishedDocument: boolean,
+): boolean {
+  if (hasPublishedDocument || !sheet) return false;
+  const snap = sheet.source_snapshot;
+  if (!snap || typeof snap !== "object") return true;
+  return text((snap as Record<string, unknown>).capture_status) === "failed";
+}
+
+export interface FingerprintInput {
+  data: FactoryStickerRenderData;
+  templateFamilyId: string;
+  templateVersion: string;
+  rendererVersion: string;
+  theme: FactoryStickerTheme;
+  passportUrl: string | null;
+  templateOverride: string | null;
+  sheet: Record<string, unknown> | null | undefined;
+}
+
+/**
+ * What the generation fingerprint hashes: the render data, every version
+ * knob, the publication policy, and the parser and saved response the build
+ * sheet came from. A parser upgrade or a re-captured response therefore
+ * regenerates, even when the printed data happens to be identical.
+ */
+export function generationFingerprintPayload(input: FingerprintInput): Record<string, unknown> {
+  const source = sourceProvenanceOf(input.sheet);
+  return {
+    data: input.data,
+    template_family_id: input.templateFamilyId,
+    template_version: input.templateVersion,
+    renderer_version: input.rendererVersion,
+    oem_theme_id: input.theme.oemThemeId,
+    oem_theme_version: input.theme.oemThemeVersion,
+    logo_asset_id: input.theme.logoAssetId,
+    logo_asset_version: input.theme.logoAssetVersion,
+    passport_url: input.passportUrl,
+    template_override: input.templateOverride,
+    // The publication policy is an input to the outcome, so it belongs in
+    // the fingerprint. Without it, relaxing a gate never reached the fleet:
+    // every record already parked in REVIEW_REQUIRED matched its own stored
+    // fingerprint, took the reuse path, and was re-reported under the policy
+    // that had blocked it — forever.
+    auto_publish_policy_version: AUTO_PUBLISH_POLICY_VERSION,
+    source: {
+      parser: source.parser,
+      parser_version: source.parser_version,
+      source_snapshot_id: source.source_snapshot_id,
+      payload_hash: source.payload_hash,
+    },
+  };
 }
 
 export interface StoredTemplateOverride {
@@ -162,12 +269,7 @@ export function planGeneration(input: GenerationPlanInput): GenerationPlan {
       ? appliedOverride.templateKey : null,
   };
 
-  const reconciliation = reconcileMsrp({
-    baseMsrp: normalized.baseMsrp,
-    optionsTotal: normalized.optionsTotal,
-    destinationCharge: normalized.destinationCharge,
-    statedTotalMsrp: normalized.statedTotalMsrp,
-  });
+  const reconciliation = reconcileMsrp(msrpInputsOf(normalized));
 
   return {
     kind: "ready", eligibility, selection, referenceVariant, storedOverride,
@@ -204,6 +306,8 @@ export function assessRenderedSticker(input: {
   plan: ReadyPlan;
   canonicalPassportUrl: string | null;
   layout: RenderedLayoutFacts;
+  /** See sourceCaptureUnconfirmed. */
+  sourceCaptureUnconfirmed?: boolean;
 }): RenderAssessment {
   const { normalized, plan, layout, vin, canonicalPassportUrl } = input;
   const { selection, eligibility, appliedOverride, reconciliation } = plan;
@@ -282,6 +386,7 @@ export function assessRenderedSticker(input: {
     unverifiedOptions: normalized.unverifiedOptions ?? [],
     epaAvailable: completenessData.epa != null,
     epaConflict: normalized.data.neovin?.epaConflict ?? null,
+    sourceCaptureUnconfirmed: input.sourceCaptureUnconfirmed === true,
   });
   return {
     qaChecks,

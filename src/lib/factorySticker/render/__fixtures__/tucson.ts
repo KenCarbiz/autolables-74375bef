@@ -63,6 +63,8 @@ export function tucsonListings(): TucsonListing[] {
       ...v.mc_attributes,
       build_sheet: {
         ...v.build_sheet,
+        // Saved before sheets recorded their source response (see source_snapshot).
+        source_snapshot: { id: null, payload_hash: null, endpoint: null, request_tier: null, fetched_at: null, capture_status: "legacy_unknown" },
         standard: { ...v.standardExtra, STANDARD: patch(fx.sharedStandard, v.standardPatch) },
         key_features: { STANDARD: patch(fx.sharedKeyFeatures, v.keyPatch) },
       },

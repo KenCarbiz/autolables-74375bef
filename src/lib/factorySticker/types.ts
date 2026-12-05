@@ -71,7 +71,9 @@ export type ReconciliationStatus =
   | "MATCHED"
   | "MINOR_VARIATION"
   | "REVIEW_REQUIRED"
-  | "INSUFFICIENT_DATA";
+  | "INSUFFICIENT_DATA"
+  /** A total calculated from components with no source total to check it against. */
+  | "CALCULATED_UNVERIFIED";
 
 export interface StickerPricing {
   currency: "USD";
@@ -89,6 +91,8 @@ export interface StickerPricing {
   sourceReportedTotalMsrp?: number;
   reconciliationDifference?: number;
   reconciliationStatus: ReconciliationStatus;
+  /** MSRP audit reason codes (pricing.ts auditFactoryMsrp); absent when there are none. */
+  reconciliationReasons?: string[];
 }
 
 export type EpaStatus = "VERIFIED" | "UNAVAILABLE" | "NOT_APPLICABLE";

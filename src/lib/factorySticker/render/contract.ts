@@ -147,7 +147,14 @@ export interface FactoryStickerRenderData {
     /** Manufacturer-labeled import costs; only when on the source price record. */
     importCharge?: number | null;
   };
-  packages: Array<{ name: string; code: string | null; msrp: number | null; contents: string[] }>;
+  packages: Array<{
+    name: string;
+    code: string | null;
+    msrp: number | null;
+    contents: string[];
+    /** The source supplied no price: prints as not priced, never as INCLUDED or $0. */
+    unpriced?: boolean;
+  }>;
   options: Array<{
     name: string;
     code: string | null;
@@ -249,7 +256,8 @@ export interface FactoryStickerRenderData {
     zip: string | null;
     phone: string | null;
   };
-  /** Verified factory warranty summary lines; omit entirely when unverified. */
+  /** Verified factory warranty summary lines; omit entirely when unverified.
+   *  These are the ORIGINAL new-vehicle terms, never coverage remaining. */
   warranty?: {
     basic: string | null;
     powertrain: string | null;
@@ -369,7 +377,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
     ...(p.code !== null ? { code: p.code } : {}),
     name: p.name,
     ...(p.msrp !== null ? { price: p.msrp } : {}),
-    priceStatus: p.msrp !== null ? "PRICED" : "INCLUDED",
+    priceStatus: p.msrp !== null ? "PRICED" : p.unpriced ? "UNAVAILABLE" : "INCLUDED",
     features: p.contents,
   }));
   const options: StickerOption[] = d.options.map((o) => ({
