@@ -3,6 +3,7 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import { parseYmm } from "../ymm.ts";
+import { auditFactoryMsrp } from "../pricing.ts";
 import type { CandidateFact, Confidence, SourceKind } from "./precedence.ts";
 import { capConfidence } from "./precedence.ts";
 export interface TruthListingRow {
@@ -118,11 +119,19 @@ export function candidatesFromListing(listing: TruthListingRow, options: IngestO
         const opts = (Array.isArray(sheet.options) ? sheet.options : []) as Array<Record<string, unknown>>;
         push(out, "factory_packages", nameList(packages), sheetSource, confidence, sheetAt, recordId);
         push(out, "factory_options", nameList(opts), sheetSource, confidence, sheetAt, recordId);
-        const optionsTotal = [...packages, ...opts]
-            .map((item) => num(item.msrp ?? item.price) ?? 0)
-            .reduce((sum, n) => sum + n, 0);
-        if (optionsTotal > 0) {
-            push(out, "factory_options_total", optionsTotal, sheetSource, confidence, sheetAt, recordId);
+        const itemized = auditFactoryMsrp({
+            items: [...packages.map((p): Record<string, unknown> => ({ ...p, kind: "package" })), ...opts].map((item) => ({
+                name: String(item.name ?? ""),
+                code: str(item.code) ?? null,
+                kind: str(item.kind) ?? null,
+                msrp: num(item.msrp ?? item.price) ?? null,
+                verified: item.verified === false || item.verified === "false" ? false : null,
+                dealerInstalled: item.dealer_installed === true || item.dio === true,
+                contents: Array.isArray(item.contents) ? item.contents.map(String) : [],
+            })),
+        }).itemizedMsrp;
+        if (itemized !== null && itemized > 0) {
+            push(out, "factory_options_total", itemized, sheetSource, confidence, sheetAt, recordId);
         }
         const standard: string[] = [];
         for (const src of [sheet.key_features, sheet.standard]) {

@@ -44,6 +44,9 @@ const money = z
   .min(0, "price must not be negative")
   .max(MAX_PLAUSIBLE_PRICE, "price is implausibly large");
 
+// A manufacturer credit prints as a negative amount on the price list.
+const signedMoney = z.number().finite().min(-MAX_PLAUSIBLE_PRICE).max(MAX_PLAUSIBLE_PRICE);
+
 const mpg = z.number().finite().positive().max(300);
 const epaRating = z.number().finite().min(1).max(10);
 const nhtsaRating = z.number().finite().min(1).max(5);
@@ -83,7 +86,7 @@ const packageSchema = z
     code: cleanStr.optional(),
     name: cleanStr,
     description: cleanStr.optional(),
-    price: money.optional(),
+    price: signedMoney.optional(),
     priceStatus: priceStatusSchema,
     features: z.array(cleanStr),
   })
@@ -95,7 +98,7 @@ const optionSchema = z
     code: cleanStr.optional(),
     name: cleanStr,
     description: cleanStr.optional(),
-    price: money.optional(),
+    price: signedMoney.optional(),
     priceStatus: priceStatusSchema,
   })
   .strict()
@@ -145,14 +148,15 @@ const stickerSchema = z
       .object({
         currency: z.literal("USD"),
         baseMsrp: money.optional(),
-        packagesTotal: money.optional(),
-        optionsTotal: money.optional(),
-        factoryInstalledTotal: money.optional(),
+        packagesTotal: signedMoney.optional(),
+        optionsTotal: signedMoney.optional(),
+        factoryInstalledTotal: signedMoney.optional(),
         destinationCharge: money.optional(),
         calculatedTotalMsrp: money.optional(),
         sourceReportedTotalMsrp: money.optional(),
         reconciliationDifference: z.number().finite().min(-MAX_PLAUSIBLE_PRICE).max(MAX_PLAUSIBLE_PRICE).optional(),
-        reconciliationStatus: z.enum(["MATCHED", "MINOR_VARIATION", "REVIEW_REQUIRED", "INSUFFICIENT_DATA"]),
+        reconciliationStatus: z.enum(["MATCHED", "MINOR_VARIATION", "REVIEW_REQUIRED", "INSUFFICIENT_DATA", "CALCULATED_UNVERIFIED"]),
+        reconciliationReasons: z.array(cleanStr).optional(),
       })
       .strict(),
     regulatory: z

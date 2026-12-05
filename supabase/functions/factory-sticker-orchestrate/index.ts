@@ -39,7 +39,12 @@ import {
 import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
 import { canonicalPassportUrl as passportUrlFor } from "../_shared/factorySticker/lib/reproduction.ts";
 import { AUTO_PUBLISH_POLICY_VERSION } from "../_shared/factorySticker/lib/autoPublish.ts";
-import { planGeneration, assessRenderedSticker } from "../_shared/factorySticker/lib/generationPlan.ts";
+import { describeMsrpReasons } from "../_shared/factorySticker/lib/pricing.ts";
+import {
+  planGeneration, assessRenderedSticker, generationFingerprintPayload, sourceCaptureUnconfirmed, sourceProvenanceOf,
+  staleSheetReasons,
+} from "../_shared/factorySticker/lib/generationPlan.ts";
+import { NEOVIN_PARSER_VERSION } from "../_shared/neovinExtract.ts";
 import { REGENERATION_REASONS as REGENERATION_REASON_CODES } from "../_shared/factorySticker/lib/regenerationReason.ts";
 import { planDocumentFiling, recordStatusFor } from "../_shared/factorySticker/lib/documentFiling.ts";
 import { recordSourcePayload, refreshVehicleTruth } from "./truth.ts";
@@ -715,35 +720,40 @@ async function orchestrateVehicle(
     // decision is evaluateAutoPublish (via assessRenderedSticker) below, once
     // QA has actually run.
     const preRenderBlocking = reconciliationStatus === "REVIEW_REQUIRED" || !canonicalPassportUrl;
+    // The reason codes are the actionable part: which figure disagrees, which
+    // item has no price, which reference total the itemization does not reach.
+    const msrpReviewReason = reconciliationStatus === "REVIEW_REQUIRED"
+      ? `msrp_review_required: ${describeMsrpReasons(reconciliation.audit).join("; ")}`
+      : null;
     if (preRenderBlocking) {
       await audit(admin, tenantId, "factory_sticker.review_required", record.id,
-        { vin, reconciliation: reconciliationStatus, has_passport_url: !!canonicalPassportUrl });
+        { vin, reconciliation: reconciliationStatus, reasons: reconciliation.audit.reasons, has_passport_url: !!canonicalPassportUrl });
     }
+
+    // A new sticker must be traceable to the saved provider response it was
+    // read from. One already published keeps its document either way.
+    const { data: publishedDocs } = await admin.from("generated_documents")
+      .select("id").eq("tenant_id", tenantId).eq("vehicle_id", vehicleId)
+      .eq("document_type", "factory_sticker").eq("document_status", "published").limit(1);
+    const captureUnconfirmed = sourceCaptureUnconfirmed(sheet as Record<string, unknown>, (publishedDocs || []).length > 0);
 
     // ── Existing OEM provider sticker: recorded as the original-document
     // reference, but per §25 the generated record is still produced — the
     // two artifacts serve different classifications.
     const oemOriginalUrl = String(listing.oem_sticker_url || "").trim() || null;
 
-    // ── Fingerprint: stable inputs + every version knob + the passport URL.
-    const fingerprint = await sha256Hex(JSON.stringify({
+    // ── Fingerprint: stable inputs + every version knob + the passport URL
+    // + the policy version + the parser and saved response behind the sheet.
+    const fingerprint = await sha256Hex(JSON.stringify(generationFingerprintPayload({
       data: normalized.data,
-      template_family_id: profileFamily,
-      template_version: TEMPLATE_VERSION,
-      renderer_version: FACTORY_STICKER_RENDERER_VERSION,
-      oem_theme_id: theme.oemThemeId,
-      oem_theme_version: theme.oemThemeVersion,
-      logo_asset_id: theme.logoAssetId,
-      logo_asset_version: theme.logoAssetVersion,
-      passport_url: canonicalPassportUrl,
-      template_override: appliedOverride?.templateKey ?? null,
-      // The publication policy is an input to the outcome, so it belongs in
-      // the fingerprint. Without it, relaxing a gate never reached the fleet:
-      // every record already parked in REVIEW_REQUIRED matched its own stored
-      // fingerprint, took the reuse path below, and was re-reported under the
-      // policy that had blocked it — forever.
-      auto_publish_policy_version: AUTO_PUBLISH_POLICY_VERSION,
-    }));
+      templateFamilyId: profileFamily,
+      templateVersion: TEMPLATE_VERSION,
+      rendererVersion: FACTORY_STICKER_RENDERER_VERSION,
+      theme,
+      passportUrl: canonicalPassportUrl,
+      templateOverride: appliedOverride?.templateKey ?? null,
+      sheet: sheet as Record<string, unknown>,
+    })));
 
     const basePatch: Record<string, unknown> = {
       vin,
@@ -754,7 +764,7 @@ async function orchestrateVehicle(
       reconciliation_status: reconciliationStatus,
       reconciliation_difference: reconciliationDifference,
       review_required: preRenderBlocking,
-      review_reason: null,
+      review_reason: msrpReviewReason,
       normalized_data_json: normalized.data,
       canonical_oem_id: canonicalOemId,
       detected_make_value: make || null,
@@ -778,6 +788,10 @@ async function orchestrateVehicle(
         ...(oemOriginalUrl ? { oem_original_url: oemOriginalUrl, oem_original_classification: "ORIGINAL_OEM_DOCUMENT" } : {}),
         // The feed's own value is kept next to any manufacturer-rule correction.
         source_corrections: normalized.sourceCorrections,
+        // Every comparison, reason code and listed item behind reconciliation_status.
+        msrp_reconciliation: reconciliation.audit,
+        dealer_installed_items: normalized.dealerInstalledItems,
+        source_provenance: { ...sourceProvenanceOf(sheet as Record<string, unknown>), capture_unconfirmed: captureUnconfirmed },
       },
     };
 
@@ -819,6 +833,8 @@ async function orchestrateVehicle(
     await setRecord(admin, record.id, { generation_status: "RUNNING_QA" });
     const assessment = assessRenderedSticker({
       vin, hasBuildSheet: !!sheet, normalized, plan: genPlan, canonicalPassportUrl,
+      sourceCaptureUnconfirmed: captureUnconfirmed,
+      staleSheetReasons: staleSheetReasons(sheet as Record<string, unknown>, NEOVIN_PARSER_VERSION),
       layout: {
         pages: Number(rendered.layout?.pages ?? 0),
         widthPt: Number(rendered.layout?.widthPt ?? 0),

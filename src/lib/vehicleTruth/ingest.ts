@@ -13,6 +13,7 @@
 // build data.
 
 import { parseYmm } from "../factorySticker/ymm.ts";
+import { auditFactoryMsrp } from "../factorySticker/pricing.ts";
 import type { CandidateFact, Confidence, SourceKind } from "./precedence.ts";
 import { capConfidence } from "./precedence.ts";
 
@@ -194,11 +195,21 @@ export function candidatesFromListing(
     push(out, "factory_packages", nameList(packages), sheetSource, confidence, sheetAt, recordId);
     push(out, "factory_options", nameList(opts), sheetSource, confidence, sheetAt, recordId);
 
-    const optionsTotal = [...packages, ...opts]
-      .map((item) => num(item.msrp ?? item.price) ?? 0)
-      .reduce((sum, n) => sum + n, 0);
-    if (optionsTotal > 0) {
-      push(out, "factory_options_total", optionsTotal, sheetSource, confidence, sheetAt, recordId);
+    // The sticker's itemized subtotal, by the same rules (pricing.ts): unique
+    // items, credits netted, unverified and dealer-installed items left out.
+    const itemized = auditFactoryMsrp({
+      items: [...packages.map((p): Record<string, unknown> => ({ ...p, kind: "package" })), ...opts].map((item) => ({
+        name: String(item.name ?? ""),
+        code: str(item.code) ?? null,
+        kind: str(item.kind) ?? null,
+        msrp: num(item.msrp ?? item.price) ?? null,
+        verified: item.verified === false || item.verified === "false" ? false : null,
+        dealerInstalled: item.dealer_installed === true || item.dio === true,
+        contents: Array.isArray(item.contents) ? item.contents.map(String) : [],
+      })),
+    }).itemizedMsrp;
+    if (itemized !== null && itemized > 0) {
+      push(out, "factory_options_total", itemized, sheetSource, confidence, sheetAt, recordId);
     }
 
     const standard: string[] = [];

@@ -86,10 +86,17 @@ describe("money is integer cents, never float", () => {
 });
 
 describe("MSRP reconciliation", () => {
-  it("needs both manufacturer anchors to say anything at all", () => {
-    expect(reconcileMsrp({
+  // Was: both cases INSUFFICIENT_DATA. A base with no stated total now
+  // calculates a total and says plainly that nothing confirmed it
+  // (CALCULATED_UNVERIFIED), which still never publishes; without a base
+  // there is no total at all.
+  it("never calls a total MATCHED without a source total to compare it with", () => {
+    const unverified = reconcileMsrp({
       baseMsrp: 53_350, optionsTotal: null, destinationCharge: 1_195, statedTotalMsrp: null,
-    }).status).toBe("INSUFFICIENT_DATA");
+    });
+    expect(unverified.status).toBe("CALCULATED_UNVERIFIED");
+    expect(unverified.computedCents).toBe(5_454_500);
+    expect(unverified.difference).toBeNull();
     expect(reconcileMsrp({
       baseMsrp: null, optionsTotal: null, destinationCharge: null, statedTotalMsrp: 56_995,
     }).status).toBe("INSUFFICIENT_DATA");
@@ -322,13 +329,41 @@ describe("evaluateAutoPublish", () => {
     })).toContain("msrp_does_not_reconcile");
   });
 
+  // Was: a missing stated total reported msrp_incomplete. It now reports the
+  // calculated-but-unconfirmed total under its own code; a missing base is
+  // still msrp_incomplete.
   it("blocks when one of the two MSRP anchors is missing", () => {
     expect(codes({
       ...clean(),
       reconciliation: reconcileMsrp({
         baseMsrp: 50_000, optionsTotal: null, destinationCharge: null, statedTotalMsrp: null,
       }),
+    })).toContain("msrp_unverified");
+    expect(codes({
+      ...clean(),
+      reconciliation: reconcileMsrp({
+        baseMsrp: null, optionsTotal: null, destinationCharge: 1_000, statedTotalMsrp: 51_000,
+      }),
     })).toContain("msrp_incomplete");
+  });
+
+  it("blocks a matching combined total when a labelled reference total disagrees, naming the reference", () => {
+    const d = evaluateAutoPublish({
+      ...clean(),
+      reconciliation: reconcileMsrp({
+        baseMsrp: 94_590, optionsTotal: 1_370, destinationCharge: 2_245, statedTotalMsrp: 98_205,
+        referenceTotals: { build_specs_msrp: 101_505 }, msrpLabel: "build_specs_msrp",
+      }),
+    });
+    expect(d.autoPublish).toBe(false);
+    expect(d.blockers.map((b) => b.code)).toContain("msrp_does_not_reconcile");
+    expect(d.reviewReason).toContain("reference_total_differs:build_specs_msrp");
+    expect(d.reviewReason).toContain("+$3,300.00");
+  });
+
+  it("holds a new sticker whose source capture is unconfirmed", () => {
+    expect(codes({ ...clean(), sourceCaptureUnconfirmed: true })).toContain("source_capture_unconfirmed");
+    expect(codes({ ...clean(), sourceCaptureUnconfirmed: false })).not.toContain("source_capture_unconfirmed");
   });
 
   it("blocks when the brand has no template the engine can render", () => {

@@ -25,6 +25,8 @@ export function isUsableBuildSheet(sheet: unknown): boolean {
     const s = sheet as Record<string, unknown>;
     if (s.generic === true)
         return false;
+    if (s.sticker_sufficient === false)
+        return false;
     if (s.source === "basic_decode" || s.request_tier === "basic_decoder")
         return false;
     const has = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === "object" && Object.keys(v as object).length > 0;

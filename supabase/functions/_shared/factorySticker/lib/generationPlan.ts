@@ -12,7 +12,8 @@ import type { CatalogResolution } from "./oem/templateCatalog.ts";
 import { fitOk } from "./render/layout.ts";
 import { checkRenderedCompleteness, type CompletenessReport } from "./render/completeness.ts";
 import type { ResolvedThemeProfile } from "./oem/profiles.ts";
-import { evaluateAutoPublish, reconcileMsrp, type AutoPublishDecision, type MsrpReconciliation } from "./autoPublish.ts";
+import { AUTO_PUBLISH_POLICY_VERSION, evaluateAutoPublish, reconcileMsrp, type AutoPublishDecision, type MsrpInputs, type MsrpReconciliation, } from "./autoPublish.ts";
+export type MsrpAuditExtras = Omit<MsrpInputs, "baseMsrp" | "optionsTotal" | "destinationCharge" | "statedTotalMsrp">;
 export interface NormalizedForPlan {
     data: FactoryStickerRenderData;
     confidence: "HIGH" | "MEDIUM" | "LOW";
@@ -21,6 +22,90 @@ export interface NormalizedForPlan {
     optionsTotal: number | null;
     statedTotalMsrp: number | null;
     unverifiedOptions?: string[];
+    msrpInputs?: MsrpAuditExtras;
+}
+export const msrpInputsOf = (normalized: NormalizedForPlan): MsrpInputs => ({
+    ...(normalized.msrpInputs ?? {}),
+    baseMsrp: normalized.baseMsrp,
+    optionsTotal: normalized.optionsTotal,
+    destinationCharge: normalized.destinationCharge,
+    statedTotalMsrp: normalized.statedTotalMsrp,
+});
+export interface SourceProvenance {
+    parser: string | null;
+    parser_version: number | string | null;
+    source_snapshot_id: string | null;
+    payload_hash: string | null;
+    capture_status: string | null;
+}
+const text = (v: unknown): string | null => {
+    const s = typeof v === "string" ? v.trim() : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
+    return s || null;
+};
+export function sourceProvenanceOf(sheet: Record<string, unknown> | null | undefined): SourceProvenance {
+    const snap = (sheet?.source_snapshot && typeof sheet.source_snapshot === "object"
+        ? sheet.source_snapshot : null) as Record<string, unknown> | null;
+    const version = sheet?.parser_version;
+    return {
+        parser: text(sheet?.parser),
+        parser_version: typeof version === "number" && Number.isFinite(version) ? version : text(version),
+        source_snapshot_id: text(snap?.id),
+        payload_hash: text(snap?.payload_hash),
+        capture_status: text(snap?.capture_status),
+    };
+}
+export function sourceCaptureUnconfirmed(sheet: Record<string, unknown> | null | undefined, hasPublishedDocument: boolean): boolean {
+    if (hasPublishedDocument || !sheet)
+        return false;
+    const snap = sheet.source_snapshot;
+    if (!snap || typeof snap !== "object")
+        return true;
+    return text((snap as Record<string, unknown>).capture_status) === "failed";
+}
+export function staleSheetReasons(sheet: Record<string, unknown> | null | undefined, currentParserVersion: number): Array<"missing_parser_version" | "older_parser_version"> {
+    if (!sheet)
+        return [];
+    const source = text(sheet.source);
+    if (source && source !== "neovin" && source !== "basic_decode")
+        return [];
+    if (sheet.parser_version === null || sheet.parser_version === undefined)
+        return ["missing_parser_version"];
+    const v = Number(sheet.parser_version);
+    if (!Number.isFinite(v))
+        return ["missing_parser_version"];
+    return v < currentParserVersion ? ["older_parser_version"] : [];
+}
+export interface FingerprintInput {
+    data: FactoryStickerRenderData;
+    templateFamilyId: string;
+    templateVersion: string;
+    rendererVersion: string;
+    theme: FactoryStickerTheme;
+    passportUrl: string | null;
+    templateOverride: string | null;
+    sheet: Record<string, unknown> | null | undefined;
+}
+export function generationFingerprintPayload(input: FingerprintInput): Record<string, unknown> {
+    const source = sourceProvenanceOf(input.sheet);
+    return {
+        data: input.data,
+        template_family_id: input.templateFamilyId,
+        template_version: input.templateVersion,
+        renderer_version: input.rendererVersion,
+        oem_theme_id: input.theme.oemThemeId,
+        oem_theme_version: input.theme.oemThemeVersion,
+        logo_asset_id: input.theme.logoAssetId,
+        logo_asset_version: input.theme.logoAssetVersion,
+        passport_url: input.passportUrl,
+        template_override: input.templateOverride,
+        auto_publish_policy_version: AUTO_PUBLISH_POLICY_VERSION,
+        source: {
+            parser: source.parser,
+            parser_version: source.parser_version,
+            source_snapshot_id: source.source_snapshot_id,
+            payload_hash: source.payload_hash,
+        },
+    };
 }
 export interface StoredTemplateOverride {
     template_key?: string;
@@ -142,12 +227,7 @@ export function planGeneration(input: GenerationPlanInput): GenerationPlan {
         templateOverrideKey: appliedOverride && !appliedOverride.isAutomatic
             ? appliedOverride.templateKey : null,
     };
-    const reconciliation = reconcileMsrp({
-        baseMsrp: normalized.baseMsrp,
-        optionsTotal: normalized.optionsTotal,
-        destinationCharge: normalized.destinationCharge,
-        statedTotalMsrp: normalized.statedTotalMsrp,
-    });
+    const reconciliation = reconcileMsrp(msrpInputsOf(normalized));
     return {
         kind: "ready",
         eligibility,
@@ -200,6 +280,8 @@ export function assessRenderedSticker(input: {
     plan: ReadyPlan;
     canonicalPassportUrl: string | null;
     layout: RenderedLayoutFacts;
+    sourceCaptureUnconfirmed?: boolean;
+    staleSheetReasons?: string[];
 }): RenderAssessment {
     const { normalized, plan, layout, vin, canonicalPassportUrl } = input;
     const { selection, eligibility, appliedOverride, reconciliation } = plan;
@@ -269,6 +351,8 @@ export function assessRenderedSticker(input: {
         unverifiedOptions: normalized.unverifiedOptions ?? [],
         epaAvailable: completenessData.epa != null,
         epaConflict: normalized.data.neovin?.epaConflict ?? null,
+        sourceCaptureUnconfirmed: input.sourceCaptureUnconfirmed === true,
+        staleSheetReasons: input.staleSheetReasons ?? [],
     });
     return {
         qaChecks,

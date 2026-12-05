@@ -10,6 +10,11 @@ import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type Drivetrai
 import { driveOf, listingPowertrain, litersOf, storedEpaConflict } from "../_shared/epaMatch.ts";
 import { hasBuiltCatalogTemplates, usesDecodeGasolineFuel } from "../_shared/factorySticker/lib/oem/templateCatalog.ts";
 import type { FactoryStickerRenderData } from "../_shared/factorySticker/lib/render/contract.ts";
+import { REFERENCE_TOTAL_LABELS, comboComponentIndexes, type MsrpAudit, type MsrpAuditItem } from "../_shared/factorySticker/lib/pricing.ts";
+export { dropComboComponents } from "../_shared/factorySticker/lib/pricing.ts";
+import { reconcileMsrp } from "../_shared/factorySticker/lib/autoPublish.ts";
+import type { MsrpAuditExtras } from "../_shared/factorySticker/lib/generationPlan.ts";
+import { originalWarrantyTerms } from "../_shared/factorySticker/lib/warrantyTerms.ts";
 
 // deno-lint-ignore no-explicit-any
 type AnyRow = Record<string, any>;
@@ -20,11 +25,18 @@ export interface NormalizeResult {
   missing: string[];
   /** Options and packages the decode marks verified=false: available for the model, not proven on this VIN. Never printed as installed. */
   unverifiedOptions: string[];
+  /** Dealer-installed items: never on the factory document or in its subtotal; listed for the audit. */
+  dealerInstalledItems: string[];
   /** From build_sheet.pricing when present (sticker-grade fields). */
   baseMsrp: number | null;
   destinationCharge: number | null;
+  /** Itemized factory MSRP: unique installed items, credits negative, $0 kept, unknown prices left out. */
   optionsTotal: number | null;
   statedTotalMsrp: number | null;
+  /** Everything else the MSRP audit reads (installed items, provider subtotal, labelled reference totals). */
+  msrpInputs: MsrpAuditExtras;
+  /** The shared MSRP audit over these inputs (the same call planGeneration makes). */
+  msrpAudit: MsrpAudit;
   /** Source values replaced under a recorded manufacturer rule, and decoder
    *  metadata removed from the equipment list. Persisted for audit. */
   sourceCorrections: {
@@ -41,6 +53,35 @@ const str = (v: unknown): string | null => {
   const s = String(v ?? "").trim();
   return s || null;
 };
+/** An item price as supplied: "" / null / absent → null (unknown); "0" → 0; "-500" → -500 (credit). */
+const amount = (v: unknown): number | null => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  const s = v.replace(/[,$\s]/g, "");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+const obj = (v: unknown): AnyRow | null => (v && typeof v === "object" && !Array.isArray(v) ? v as AnyRow : null);
+const verifiedOf = (v: unknown): boolean | null =>
+  v === true || v === "true" ? true : v === false || v === "false" ? false : null;
+
+// Item fields whose disagreement across provider collections leaves the price table unproven.
+const PRICE_CONFLICT_FIELDS = new Set(["msrp", "sale_price", "name", "verified", "provider_type"]);
+
+/**
+ * Original factory warranty terms from the decode, as printable lines (see
+ * originalWarrantyTerms). These are the terms when new, never coverage remaining.
+ */
+export function factoryWarrantyLines(value: unknown): NonNullable<FactoryStickerRenderData["warranty"]> | null {
+  const t = originalWarrantyTerms(value);
+  return t
+    ? {
+      basic: t.basic ?? null, powertrain: t.powertrain ?? null, corrosion: t.corrosion ?? null,
+      roadside: t.roadside ?? null, emissions: t.emissions ?? null,
+    }
+    : null;
+}
 
 const catMap = (obj: unknown): Record<string, string[]> => {
   const out: Record<string, string[]> = {};
@@ -53,34 +94,6 @@ const catMap = (obj: unknown): Record<string, string[]> => {
   return out;
 };
 
-const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-
-/**
- * Some decodes list a combined option ("Two-Tone + Super Premium Paint",
- * $1,900) beside the options it combines ("Two-Tone Paint" $1,000, "Super
- * Premium Paint" $900), which counts the paint twice and breaks the MSRP
- * reconciliation. A component is dropped only when every part of the combined
- * name is found in a separate option and those prices add up exactly to the
- * combined price; anything less certain is left for review.
- */
-export function dropComboComponents<T extends { name: string; msrp: number | null }>(options: T[]): T[] {
-  const drop = new Set<number>();
-  options.forEach((combo, ci) => {
-    if (combo.msrp == null || !combo.name.includes("+") || drop.has(ci)) return;
-    const parts = combo.name.split("+").map(nameKey).filter(Boolean);
-    if (parts.length < 2) return;
-    const used: number[] = [];
-    for (const part of parts) {
-      const idx = options.findIndex((o, i) => i !== ci && !used.includes(i) && !drop.has(i) && o.msrp != null && !o.name.includes("+")
-        && nameKey(o.name).includes(part));
-      if (idx < 0) return;
-      used.push(idx);
-    }
-    if (used.reduce((a, i) => a + (options[i].msrp as number), 0) === combo.msrp) used.forEach((i) => drop.add(i));
-  });
-  return drop.size ? options.filter((_, i) => !drop.has(i)) : options;
-}
-
 export function normalizeForSticker(
   listing: AnyRow,
   dealerSettings: Record<string, unknown>,
@@ -91,6 +104,14 @@ export function normalizeForSticker(
   const sheet = (mc.build_sheet || null) as AnyRow | null;
   const pricing = (sheet?.pricing || {}) as AnyRow;
   const missing: string[] = [];
+  // Factory and mechanical facts belong to the decode. The inventory sync
+  // rewrites the top-level copies from its feed every night and records a
+  // disagreement in field_conflicts, so decoded_facts is read first.
+  const decoded = obj(mc.decoded_facts);
+  const fact = (key: string): unknown => {
+    const d = decoded?.[key];
+    return d !== null && d !== undefined && String(d).trim() !== "" ? d : mc[key];
+  };
 
   const condRaw = String(listing.condition || "used").toLowerCase();
   const condition: "new" | "used" | "cpo" =
@@ -110,25 +131,62 @@ export function normalizeForSticker(
 
   // NeoVIN marks an option verified=false when it is only available for the
   // model; printing it under installed options would misstate the build.
+  // Dealer-installed items never belong on the factory document. Prices are
+  // read as supplied: an explicit $0 stays 0, a credit stays negative and an
+  // unknown price stays null (printed as not priced, never as $0).
+  const canonical = obj(sheet?.canonical);
+  const canonicalItems = (Array.isArray(canonical?.installed) ? canonical!.installed : []) as AnyRow[];
+  const canonicalByCode = new Map(canonicalItems.filter((i) => str(i?.code)).map((i) => [String(i.code).trim().toUpperCase(), i]));
   const unverifiedOptions: string[] = [];
-  const installed = (x: AnyRow): boolean => {
-    if (x?.verified !== false && x?.verified !== "false") return true;
+  const dealerInstalledItems: string[] = [];
+  const auditItems: MsrpAuditItem[] = [];
+  const readItem = (x: AnyRow, isPackage: boolean) => {
     const name = String(x?.name ?? "").trim();
-    if (name) unverifiedOptions.push(name);
-    return false;
+    const code = str(x?.code);
+    const msrp = amount(x?.msrp ?? x?.price);
+    const verified = verifiedOf(x?.verified);
+    const dealerInstalled = x?.dealer_installed === true || x?.dio === true;
+    const included = x?.included === true || String(x?.price_status ?? "").toLowerCase() === "included";
+    const contents = (Array.isArray(x?.contents) ? x.contents : []).map((c: unknown) => String(c ?? "")).filter(Boolean);
+    const flags = obj(canonicalByCode.get(String(code ?? "").toUpperCase())?.flags) ?? {};
+    let audit: MsrpAuditItem | null = null;
+    if (name) {
+      audit = {
+        code, name, msrp,
+        kind: isPackage ? "package" : str(x?.kind) ?? "option",
+        providerType: str(x?.provider_type ?? x?.type),
+        salePrice: amount(x?.sale_price),
+        verified,
+        ...(dealerInstalled ? { dealerInstalled: true } : {}),
+        ...(included ? { included: true } : {}),
+        ...(x?.on_sticker_unpriced === true || flags.on_sticker_unpriced === true ? { unpricedOnSticker: true } : {}),
+        ...(isPackage && contents.length ? { contents } : {}),
+      };
+      auditItems.push(audit);
+      if (verified === false) unverifiedOptions.push(name);
+      else if (dealerInstalled) dealerInstalledItems.push(name);
+    }
+    return { name, code, msrp, included, contents, audit, printed: !!name && verified !== false && !dealerInstalled };
   };
-  const packages = (Array.isArray(sheet?.packages) ? sheet!.packages : []).filter(installed).map((p: AnyRow) => ({
-    name: String(p?.name ?? ""),
-    code: str(p?.code),
-    msrp: num(p?.msrp),
-    contents: (Array.isArray(p?.contents) ? p.contents : []).map((c: unknown) => String(c ?? "")).filter(Boolean),
-  })).filter((p: { name: string }) => p.name);
-
-  const options = dropComboComponents((Array.isArray(sheet?.options) ? sheet!.options : []).filter(installed).map((o: AnyRow) => ({
-    name: String(o?.name ?? ""),
-    code: str(o?.code),
-    msrp: num(o?.msrp),
-  })).filter((o: { name: string }) => o.name));
+  const packages = (Array.isArray(sheet?.packages) ? sheet!.packages : []).map((p: AnyRow) => readItem(p, true))
+    .filter((p: { printed: boolean }) => p.printed)
+    .map((p: { name: string; code: string | null; msrp: number | null; included: boolean; contents: string[] }) => ({
+      name: p.name, code: p.code, msrp: p.msrp, contents: p.contents,
+      ...(p.msrp === null && !p.included ? { unpriced: true } : {}),
+    }));
+  const printedOptions = (Array.isArray(sheet?.options) ? sheet!.options : []).map((o: AnyRow) => readItem(o, false))
+    .filter((o: { printed: boolean }) => o.printed);
+  // A combined option and its listed parts are one charge: the parts leave
+  // both the printed list and the audit, so neither counts it twice.
+  const comboIdx = comboComponentIndexes(printedOptions);
+  const options = printedOptions.filter((_: unknown, i: number) => !comboIdx.has(i))
+    .map((o: { name: string; code: string | null; msrp: number | null; included: boolean }) => ({
+      name: o.name, code: o.code, msrp: o.msrp, ...(o.included ? { included: true } : {}),
+    }));
+  if (comboIdx.size) {
+    const parts = new Set(printedOptions.filter((_: unknown, i: number) => comboIdx.has(i)).map((o: { audit: MsrpAuditItem | null }) => o.audit));
+    for (let i = auditItems.length - 1; i >= 0; i--) if (parts.has(auditItems[i])) auditItems.splice(i, 1);
+  }
 
   if (!sheet) missing.push("build_sheet");
   if (unverifiedOptions.length) missing.push("option_install_unverified");
@@ -147,10 +205,47 @@ export function normalizeForSticker(
   // (vehicleTruth/ingest.ts, normalizeNeovin.ts) already refuse it; this is
   // the path that actually renders the PDF, so it has to refuse it too.
   const statedTotalMsrp = num(pricing.total_msrp);
-  const itemMsrps = [...packages, ...options].map((x) => x.msrp).filter((n): n is number => n != null);
-  const optionsTotal = itemMsrps.length ? itemMsrps.reduce((a, b) => a + b, 0) : null;
   if (!baseMsrp) missing.push("base_msrp");
   if (!destinationCharge) missing.push("destination_charge");
+
+  // Everything else the MSRP audit compares. Each figure keeps the
+  // provider's own label; the canonical extraction wins over the legacy
+  // lifted copies because it keeps an explicit 0 the lifted copy drops.
+  const cPricing = obj(canonical?.pricing) ?? {};
+  const variants = obj(cPricing.variants) ?? obj(sheet?.msrp_variants) ?? obj(mc.msrp_variants) ?? {};
+  const referenceTotals = Object.fromEntries(
+    REFERENCE_TOTAL_LABELS.flatMap((label) => (num(variants[label]) !== null ? [[label, num(variants[label])!]] : [])),
+  );
+  const providerOptionsTotal = canonical && "installed_options_msrp" in cPricing
+    ? amount(cPricing.installed_options_msrp)
+    : amount(sheet?.installed_options_msrp ?? mc.installed_options_msrp);
+  const taxes = (obj(cPricing.taxes) ?? {}) as Record<string, number>;
+  const charges = Object.fromEntries(Object.entries(taxes).filter(([k, v]) => /guzzler/i.test(k) && Number(v) > 0));
+  const otherTaxes = Object.fromEntries(Object.entries(taxes).filter(([k]) => !/guzzler/i.test(k)));
+  const gasGuzzlerTax = Object.values(charges).reduce((s, v) => s + Number(v), 0) || null;
+  const exterior = obj(sheet?.colors?.exterior) ?? obj(canonical?.colors?.exterior);
+  const completeness = obj(canonical?.completeness) ?? {};
+  const recordSource = str(obj(canonical?.coverage)?.record_source) ?? str(obj(sheet?.taxonomy)?.record_source)
+    ?? str(obj(mc.taxonomy)?.record_source);
+  const msrpInputs: MsrpAuditExtras = {
+    items: auditItems,
+    providerOptionsTotal,
+    referenceTotals,
+    msrpLabel: str(cPricing.msrp_label) ?? str(sheet?.msrp_label) ?? str(mc.msrp_label),
+    exteriorColorMsrp: amount(exterior?.msrp),
+    codesWithoutDetail: (Array.isArray(completeness.codes_without_detail) ? completeness.codes_without_detail : [])
+      .map((c: unknown) => String(c ?? "")).filter(Boolean),
+    conflictedItems: canonicalItems
+      .filter((i) => (Array.isArray(i?.conflicts) ? i.conflicts : []).some((c: AnyRow) => PRICE_CONFLICT_FIELDS.has(String(c?.field))))
+      .map((i) => [str(i.code), str(i.name)].filter(Boolean).join(" ")),
+    recordPartial: obj(canonical?.coverage)?.partial === true || /^partial/i.test(recordSource ?? ""),
+    recordCountry: str(canonical?.record_country) ?? null,
+    charges,
+    otherTaxes,
+    discounts: (obj(cPricing.discounts) ?? {}) as Record<string, number>,
+  };
+  const msrpAudit = reconcileMsrp({ ...msrpInputs, baseMsrp, optionsTotal: null, destinationCharge, statedTotalMsrp }).audit;
+  const optionsTotal = msrpAudit.itemizedMsrp;
 
   const colorOf = (c: unknown) => {
     if (typeof c === "string") return { name: str(c), code: null };
@@ -203,17 +298,17 @@ export function normalizeForSticker(
   // The shared matcher's verdict on the saved EPA row against this car's own decode (catalog makes only).
   const epaConflict = epa && hasBuiltCatalogTemplates(identity.make)
     ? storedEpaConflict(epaRow, {
-      powertrain: listingPowertrain({ powertrainType: mc.powertrain_type, fuelType: mc.fuel_type, trim: listing.trim, model: identity.model }),
-      drive: driveOf(str(mc.drivetrain) ?? str(sheet?.mechanical?.drivetrain)),
-      liters: litersOf(str(mc.engine) ?? str(sheet?.mechanical?.engine)),
+      powertrain: listingPowertrain({ powertrainType: mc.powertrain_type, fuelType: fact("fuel_type"), trim: listing.trim, model: identity.model }),
+      drive: driveOf(str(fact("drivetrain")) ?? str(sheet?.mechanical?.drivetrain)),
+      liters: litersOf(str(fact("engine")) ?? str(sheet?.mechanical?.engine)),
       text: `${identity.model ?? ""} ${listing.trim ?? ""}`,
     })
     : null;
 
-  const drive = decideDrivetrain({ ...identity, source: str(mc.drivetrain) ?? str(sheet?.mechanical?.drivetrain) });
+  const drive = decideDrivetrain({ ...identity, source: str(fact("drivetrain")) ?? str(sheet?.mechanical?.drivetrain) });
   const mechanical = {
-    engine: str(mc.engine) ?? str(sheet?.mechanical?.engine),
-    transmission: str(mc.transmission) ?? str(sheet?.mechanical?.transmission),
+    engine: str(fact("engine")) ?? str(sheet?.mechanical?.engine),
+    transmission: str(fact("transmission")) ?? str(sheet?.mechanical?.transmission),
     drivetrain: drive.value,
   };
   const standard = splitRatingMetadata(catMap(sheet?.standard));
@@ -239,6 +334,8 @@ export function normalizeForSticker(
 
   const confidence: NormalizeResult["confidence"] =
     !sheet || generic ? "LOW" : baseMsrp ? "HIGH" : "MEDIUM";
+  // Original factory terms only, and only from a VIN-specific decode.
+  const warranty = generic ? null : factoryWarrantyLines(sheet?.warranty ?? canonical?.warranty ?? mc.factory_warranty);
 
   return {
     data: {
@@ -251,7 +348,9 @@ export function normalizeForSticker(
         destinationCharge,
         optionsTotal,
         totalMsrp: statedTotalMsrp,
+        ...(gasGuzzlerTax ? { gasGuzzlerTax } : {}),
       },
+      ...(warranty ? { warranty } : {}),
       packages,
       options,
       standardEquipment: standard.equipment,
@@ -260,7 +359,7 @@ export function normalizeForSticker(
       assembly,
       mechanical,
       stockNumber,
-      bodyClass: str(mc.body_type),
+      bodyClass: str(fact("body_type")),
       epa,
       dealer,
       passportUrl,
@@ -277,8 +376,8 @@ export function normalizeForSticker(
                 ...Object.values(catMap(sheet?.key_features)).flat().filter(isRatingMetadata),
               ],
               madeIn: str(mc.made_in),
-              ...(/diesel/i.test(String(mc.fuel_type ?? "")) || (!epa && usesDecodeGasolineFuel(identity.make, identity.model) && /^(gasoline|unleaded|regular|premium|midgrade)\b/i.test(String(mc.fuel_type ?? "").trim()) && !/electric|hybrid|diesel/i.test(String(mc.fuel_type ?? "")))
-                ? { fuelType: String(mc.fuel_type) } : {}),
+              ...(/diesel/i.test(String(fact("fuel_type") ?? "")) || (!epa && usesDecodeGasolineFuel(identity.make, identity.model) && /^(gasoline|unleaded|regular|premium|midgrade)\b/i.test(String(fact("fuel_type") ?? "").trim()) && !/electric|hybrid|diesel/i.test(String(fact("fuel_type") ?? "")))
+                ? { fuelType: String(fact("fuel_type")) } : {}),
               ...(epaConflict ? { epaConflict } : {}),
               ...(/^(HEV|FHEV)$/i.test(String(mc.powertrain_type ?? "").trim()) ? { hybridDecode: true as const } : {}),
             },
@@ -288,10 +387,13 @@ export function normalizeForSticker(
     confidence,
     missing,
     unverifiedOptions,
+    dealerInstalledItems,
     baseMsrp,
     destinationCharge,
     optionsTotal,
     statedTotalMsrp,
+    msrpInputs,
+    msrpAudit,
     sourceCorrections: {
       drivetrain: drive.ruleId && drive.evidence ? { source: drive.sourceValue, printed: drive.value, ruleId: drive.ruleId, evidence: drive.evidence } : null,
       ratingMetadataRemoved: standard.ratingMetadata,

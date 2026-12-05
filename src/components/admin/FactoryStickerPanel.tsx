@@ -58,7 +58,7 @@ const humanize = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) =>
 const fmtMoney = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 const statusTone = (s: string): Tone => (s === "PUBLISHED" ? "success" : s.startsWith("FAILED") ? "danger" : ["REVIEW_REQUIRED", "PENDING_DATA"].includes(s) ? "warning" : ["SUPERSEDED", "ARCHIVED"].includes(s) ? "neutral" : "info");
-const reconTone = (s: string): Tone => (s === "MATCHED" ? "success" : s === "MINOR_VARIANCE" ? "warning" : s === "REVIEW_REQUIRED" ? "danger" : "neutral");
+const reconTone = (s: string): Tone => (s === "MATCHED" ? "success" : s === "MINOR_VARIANCE" || s === "CALCULATED_UNVERIFIED" ? "warning" : s === "REVIEW_REQUIRED" ? "danger" : "neutral");
 
 type RowAction = "approve_publish" | "unpublish" | "regenerate";
 

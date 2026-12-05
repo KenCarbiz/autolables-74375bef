@@ -102,7 +102,14 @@ describe("structuredSheet carries the promoted fields", () => {
     expect(sheet!.source).toBe("neovin");
   });
 
-  it("does not turn extras alone into a build sheet", () => {
-    expect(structuredSheet({ warranty: { basic: { months: 48 } }, record_confidence: 1 })).toBeNull();
+  it("keeps a warranty-only response as useful facts that are not enough for a sticker", () => {
+    // Throwing the whole response away lost the factory warranty with it.
+    // It is kept, and marked so nothing prints a sticker from it.
+    const sheet = structuredSheet({ warranty: { basic: { months: 48 } }, record_confidence: 1 });
+    expect(sheet).not.toBeNull();
+    expect(sheet!.sticker_sufficient).toBe(false);
+    expect(sheet!.equipment_absent).toBe(true);
+    expect(sheet!.pricing).toBeUndefined();
+    expect((sheet!.warranty as { terms: unknown[] }).terms).toEqual([{ type: "basic", months: 48 }]);
   });
 });

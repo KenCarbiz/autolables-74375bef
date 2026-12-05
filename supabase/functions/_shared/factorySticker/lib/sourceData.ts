@@ -13,15 +13,22 @@ export interface SourceDataState {
 export const MAX_SPEC_ATTEMPTS = 3;
 export interface DecodeDecision {
     decode: boolean;
-    reason: "no_build_sheet" | "already_decoded" | "attempt_cap_reached" | "generic_sheet_never_asked_strictly";
+    reason: "no_build_sheet" | "already_decoded" | "attempt_cap_reached" | "generic_sheet_never_asked_strictly" | "facts_only_sheet";
     attempts: number;
 }
 const isGenericSheet = (sheet: unknown): boolean => !!sheet && typeof sheet === "object"
     && (sheet as Record<string, unknown>).generic === true;
+const isFactsOnlySheet = (sheet: unknown): boolean => !!sheet && typeof sheet === "object"
+    && (sheet as Record<string, unknown>).sticker_sufficient === false;
 export function shouldDecodeVin(mcAttributes: SourceDataState | null | undefined, maxAttempts = MAX_SPEC_ATTEMPTS): DecodeDecision {
     const mc = mcAttributes ?? {};
     const attempts = Number(mc.specs_attempts) || 0;
     const hasBuildSheet = !!mc.build_sheet;
+    if (hasBuildSheet && isFactsOnlySheet(mc.build_sheet) && !isGenericSheet(mc.build_sheet)) {
+        if (attempts >= maxAttempts)
+            return { decode: false, reason: "attempt_cap_reached", attempts };
+        return { decode: true, reason: "facts_only_sheet", attempts };
+    }
     if (hasBuildSheet) {
         const genericAndNeverAskedStrictly = isGenericSheet(mc.build_sheet) && mc.specs_strict_attempted !== true;
         if (genericAndNeverAskedStrictly && attempts < maxAttempts) {
@@ -34,5 +41,6 @@ export function shouldDecodeVin(mcAttributes: SourceDataState | null | undefined
     return { decode: true, reason: "no_build_sheet", attempts };
 }
 export function hasStickerSourceData(mcAttributes: SourceDataState | null | undefined): boolean {
-    return !!(mcAttributes ?? {}).build_sheet;
+    const sheet = (mcAttributes ?? {}).build_sheet;
+    return !!sheet && !isFactsOnlySheet(sheet);
 }

@@ -1222,7 +1222,10 @@ function paintPricingSplit(p: Painter, y: number, ctx: BuildContext): number {
       : [];
     if (includeLines.length) {
       ly += 2;
-      p.text("MSRP INCLUDES", px, ly, 8, "bold", BLACK, { charSpacing: 0.4 });
+      // On a used or CPO record these are the terms the original MSRP bought,
+      // never coverage remaining; the heading says so.
+      const includesHeading = input.data.vehicle.condition === "NEW" ? "MSRP INCLUDES" : "MSRP INCLUDED WHEN NEW";
+      p.text(includesHeading, px, ly, 8, "bold", BLACK, { charSpacing: 0.4 });
       for (const line of includeLines) {
         const wrapped = wrapText(line.toUpperCase(), "body", 6.8, leftW - 12);
         wrapped.forEach((seg, si) => {

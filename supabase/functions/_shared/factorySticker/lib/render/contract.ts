@@ -108,6 +108,7 @@ export interface FactoryStickerRenderData {
         code: string | null;
         msrp: number | null;
         contents: string[];
+        unpriced?: boolean;
     }>;
     options: Array<{
         name: string;
@@ -320,7 +321,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
         ...(p.code !== null ? { code: p.code } : {}),
         name: p.name,
         ...(p.msrp !== null ? { price: p.msrp } : {}),
-        priceStatus: p.msrp !== null ? "PRICED" : "INCLUDED",
+        priceStatus: p.msrp !== null ? "PRICED" : p.unpriced ? "UNAVAILABLE" : "INCLUDED",
         features: p.contents,
     }));
     const options: StickerOption[] = d.options.map((o) => ({

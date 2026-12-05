@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { normalizeForSticker } from "../../../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 import type { FactoryStickerRenderData } from "../contract.ts";
 import { canonicalPassportUrl } from "../../reproduction.ts";
+import { NEOVIN_PARSER_ID, NEOVIN_PARSER_VERSION } from "../../../../../supabase/functions/_shared/neovinExtract.ts";
 
 interface CatalogRecord {
   vin: string;
@@ -26,7 +27,17 @@ export function recordListing(file: string): CatalogListing {
   const r = JSON.parse(readFileSync(join(__dirname, file), "utf8")) as CatalogRecord;
   return {
     vin: r.vin, slug: r.slug, ymm: r.ymm, trim: r.trim, condition: r.condition,
-    mc_attributes: { body_type: r.body_type, build_sheet: r.build_sheet, ...r.mc_extra },
+    mc_attributes: {
+      body_type: r.body_type,
+      // Saved before sheets recorded their source response (see source_snapshot);
+      // stands in for the rebuilt sheet, since the stale hold has its own tests.
+      build_sheet: {
+        ...r.build_sheet,
+        source_snapshot: { id: null, payload_hash: null, endpoint: null, request_tier: null, fetched_at: null, capture_status: "legacy_unknown" },
+        parser: NEOVIN_PARSER_ID, parser_version: NEOVIN_PARSER_VERSION,
+      },
+      ...r.mc_extra,
+    },
     epa_economy: r.epa_economy,
   };
 }

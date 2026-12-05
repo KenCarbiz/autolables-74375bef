@@ -57,6 +57,10 @@ type QaShape = {
         blocker_code?: string;
     };
     checks?: Record<string, boolean>;
+    msrp_reconciliation?: {
+        reasons?: string[];
+        calculatedTotal?: number | null;
+    };
 };
 export function buildStickerBlockers(input: BlockerInput): StickerBlocker[] {
     const qa = (input.qaMetadata || {}) as QaShape;
@@ -120,6 +124,23 @@ export function buildStickerBlockers(input: BlockerInput): StickerBlocker[] {
                 : "Confirm the manufacturer on the Vehicle File, or choose a compatible template below and regenerate.",
         });
     }
+    const msrpReasons = qa.msrp_reconciliation?.reasons ?? [];
+    if (input.reconciliationStatus === "CALCULATED_UNVERIFIED") {
+        const calc = qa.msrp_reconciliation?.calculatedTotal;
+        out.push({
+            code: "OEM_PRICING_UNVERIFIED",
+            title: "No manufacturer total to check the price table against",
+            severity: "blocking",
+            affectedField: "Total MSRP",
+            currentValue: calc != null ? `calculated ${money(calc)}` : null,
+            conflictingValue: msrpReasons.length ? msrpReasons.join("; ") : null,
+            source,
+            retrievedAt,
+            correctionPermitted: true,
+            requiredPermission: "window_sticker.override_source_data",
+            recommendedResolution: "Confirm the total MSRP from the manufacturer's sticker or invoice, then regenerate. A calculated total is never published as verified.",
+        });
+    }
     if (input.reconciliationStatus === "REVIEW_REQUIRED" || input.reconciliationStatus === "MINOR_VARIANCE") {
         const diff = input.reconciliationDifference;
         out.push({
@@ -128,7 +149,7 @@ export function buildStickerBlockers(input: BlockerInput): StickerBlocker[] {
             severity: input.reconciliationStatus === "REVIEW_REQUIRED" ? "blocking" : "warning",
             affectedField: "Total MSRP",
             currentValue: diff != null ? `off by ${money(diff)}` : null,
-            conflictingValue: input.reviewReason ?? null,
+            conflictingValue: msrpReasons.length ? msrpReasons.join("; ") : input.reviewReason ?? null,
             source,
             retrievedAt,
             correctionPermitted: true,
