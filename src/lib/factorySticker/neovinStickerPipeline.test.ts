@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { structuredSheet } from "../../../supabase/functions/_shared/neovinSheet.ts";
 import {
   PACKAGES_AND_EDGE_PRICES, QX80_PARTIAL_BUILD_SPECS,
-} from "../../../supabase/functions/_shared/__fixtures__/neovinResponses.ts";
+} from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 import { normalizeForSticker } from "../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 import {
   generationFingerprintPayload, planGeneration, sourceCaptureUnconfirmed, sourceProvenanceOf,

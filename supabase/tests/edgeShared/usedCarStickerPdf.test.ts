@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { renderUsedCarStickerPdf } from "./usedCarStickerPdf.ts";
+import { renderUsedCarStickerPdf } from "../../functions/_shared/usedCarStickerPdf.ts";
 import {
   buildUsedVehicleWindowSticker,
   type UsedStickerInput,
-} from "./factorySticker/lib/documents/usedVehicleWindowSticker.ts";
+} from "../../functions/_shared/factorySticker/lib/documents/usedVehicleWindowSticker.ts";
 
 // vitest.config.ts aliases the pinned esm.sh pdf-lib URL to the npm package,
 // so this exercises the REAL renderer — the same code the edge function runs,

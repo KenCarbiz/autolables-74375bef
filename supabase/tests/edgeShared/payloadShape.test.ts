@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { describeShape, detectDrift, detectExtractionLoss, shapeHash } from "./payloadShape.ts";
+import { describeShape, detectDrift, detectExtractionLoss, shapeHash } from "../../functions/_shared/payloadShape.ts";
 
 describe("describeShape", () => {
   it("records sorted top-level keys and the type of every dependency", () => {

@@ -3,7 +3,7 @@ import {
   captureNeovinResponse, raiseVehicleException, redactSecrets, requestTierOf, sanitizeEndpoint, responseTextHash, sourceSnapshotOf,
 } from "../../../supabase/functions/_shared/neovinCapture.ts";
 import { fakeAdmin } from "./__fixtures__/fakeAdmin.ts";
-import { QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses.ts";
+import { QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 import { QX80_VIN, TENANT } from "./__fixtures__/neovinRecovery.ts";
 
 const SECRET = "MCKEY-SECRET-123";

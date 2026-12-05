@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchEpa, storedEpaConflict, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, type EpaClient, type EpaVehicle, type ListingFacts } from "./epaMatch.ts";
+import { matchEpa, storedEpaConflict, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, type EpaClient, type EpaVehicle, type ListingFacts } from "../../functions/_shared/epaMatch.ts";
 
 type Menu = Record<string, { option: string; id: string; v: Partial<EpaVehicle> }[]>;
 

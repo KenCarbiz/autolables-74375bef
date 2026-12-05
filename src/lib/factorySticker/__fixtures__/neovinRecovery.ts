@@ -6,7 +6,7 @@
 // MSRP, one package code) and a later US record (confidence 95), both saved
 // for the same tenant and VIN.
 
-import { QX80_PARTIAL_BUILD_SPECS } from "../../../../supabase/functions/_shared/__fixtures__/neovinResponses.ts";
+import { QX80_PARTIAL_BUILD_SPECS } from "../../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 
 export const QX80_VIN = QX80_PARTIAL_BUILD_SPECS.vin;
 export const TENANT = "3f0f97f5-0000-4000-8000-000000000001";

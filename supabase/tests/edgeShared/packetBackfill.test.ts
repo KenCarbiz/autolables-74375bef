@@ -21,7 +21,7 @@ import {
   type AttemptRow,
   type ListingRow,
   type InvokeLike,
-} from "./packetBackfill.ts";
+} from "../../functions/_shared/packetBackfill.ts";
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-07-29T09:40:00.000Z");

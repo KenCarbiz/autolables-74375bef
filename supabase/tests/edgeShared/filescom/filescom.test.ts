@@ -5,9 +5,9 @@ import { resolve } from "node:path";
 import {
   assertConnectorWrite, authorizePlatformAdmin, canonicalInboundPath, intakeStatus, approvalDecision, checkDownloadedContent, downloadFileContents, FILESCOM_ORIGIN,
   parseNotifyBody, sameVersion, sha256Hex, verifySignatureV2, providerPath, canonicalFromProvider, API_FOLDER_LIST_PATH,
-} from "./policy";
-import { parseCsv } from "./csv";
-import { VAUTO_HEADERS, compareIdentity, parseMoney, runDryRun } from "./dryRun";
+} from "../../../functions/_shared/filescom/policy";
+import { parseCsv } from "../../../functions/_shared/filescom/csv";
+import { VAUTO_HEADERS, compareIdentity, parseMoney, runDryRun } from "../../../functions/_shared/filescom/dryRun";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const SECRET = "test-verification-token";
@@ -85,7 +85,7 @@ describe("authorization and quarantine", () => {
     expect(() => assertConnectorWrite("inventory_feed_runs")).not.toThrow();
   });
   it("the admin function writes vehicle_listings nowhere and calls no provider other than Files.com", () => {
-    const src = readFileSync(resolve(__dirname, "../../files-inventory-admin/index.ts"), "utf8");
+    const src = readFileSync(resolve("supabase/functions/_shared/filescom", "../../files-inventory-admin/index.ts"), "utf8");
     expect(src).not.toMatch(/from\("vehicle_listings"\)\.(insert|update|upsert|delete)/);
     expect(src).not.toMatch(/marketcheck\.com|MARKETCHECK_API|marketcheck-|functions\.invoke/i);
     expect(src).not.toMatch(/x-dms-tenant/i);
@@ -243,7 +243,7 @@ describe("binding approval", () => {
 });
 
 describe("admin handler source guards", () => {
-  const src = readFileSync(resolve(__dirname, "../../files-inventory-admin/index.ts"), "utf8");
+  const src = readFileSync(resolve("supabase/functions/_shared/filescom", "../../files-inventory-admin/index.ts"), "utf8");
   it("approval CAS pins id, status, tenant and proposed_at, and checks every connector write", () => {
     expect(src).toMatch(/\.eq\("id", b!\.id\)\.eq\("status", "pending"\)\.eq\("tenant_id", b!\.tenant_id!\)\.eq\("proposed_at", b!\.proposed_at!\)/);
     const unchecked = src.split("\n").filter((l) => /^\s*await write\(/.test(l));

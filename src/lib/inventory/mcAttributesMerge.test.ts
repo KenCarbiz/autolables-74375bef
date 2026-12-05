@@ -6,7 +6,7 @@ import {
 } from "../../../supabase/functions/_shared/mcAttributesMerge.ts";
 import { structuredSheet } from "../../../supabase/functions/_shared/neovinSheet.ts";
 import { liftedFromSheet } from "../../../supabase/functions/_shared/neovinRecovery.ts";
-import { QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses.ts";
+import { QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 
 const NOW = "2026-12-02T03:00:00.000Z";
 const LATER = "2026-12-03T03:00:00.000Z";

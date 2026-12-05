@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { autoFetchDecision, isUsableBuildSheet } from "./autoGeneration";
 import { hasStickerSourceData, MAX_SPEC_ATTEMPTS, shouldDecodeVin } from "./sourceData";
 import { structuredSheet } from "../../../supabase/functions/_shared/neovinSheet";
-import { FACTS_ONLY, QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses";
+import { FACTS_ONLY, QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses";
 
 // A facts-only sheet keeps warranty, colors and ratings from a response that
 // carried no equipment and no factory pricing. It is worth keeping and is not

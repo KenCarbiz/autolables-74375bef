@@ -4,7 +4,7 @@
 // stub from the synthetic fixtures.
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { fakeAdmin } from "./__fixtures__/fakeAdmin.ts";
-import { FACTS_ONLY, PACKAGES_AND_EDGE_PRICES, QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses.ts";
+import { FACTS_ONLY, PACKAGES_AND_EDGE_PRICES, QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 import { LISTING_ID, QX80_OLD_SHEET, QX80_SNAPSHOT_CA, QX80_SNAPSHOT_US, QX80_VIN, TENANT } from "./__fixtures__/neovinRecovery.ts";
 import { NEOVIN_PARSER_VERSION } from "../../../supabase/functions/_shared/neovinExtract.ts";
 

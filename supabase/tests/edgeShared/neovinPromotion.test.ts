@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { promoteNeovinExtras, structuredSheet } from "./neovinSheet.ts";
+import { promoteNeovinExtras, structuredSheet } from "../../functions/_shared/neovinSheet.ts";
 
 // Synthetic payloads only. The shapes are the ones the handoff names; none of
 // the values is a production vehicle.

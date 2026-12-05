@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveFactoryData, type DecodeAnswer } from "../../../supabase/functions/_shared/factoryDataResolver";
 import { fakeAdmin as strictAdmin } from "./__fixtures__/fakeAdmin";
 import { NEOVIN_PARSER_VERSION } from "../../../supabase/functions/_shared/neovinExtract";
-import { QX80_PARTIAL_BUILD_SPECS, FACTS_ONLY } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses";
+import { QX80_PARTIAL_BUILD_SPECS, FACTS_ONLY } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses";
 import {
   LISTING_ID, OTHER_TENANT, QX80_OLD_SHEET, QX80_SNAPSHOT_CA, QX80_SNAPSHOT_US, QX80_VIN, TENANT,
 } from "./__fixtures__/neovinRecovery";

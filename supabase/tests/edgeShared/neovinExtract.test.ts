@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { amount, extractNeovin, NEOVIN_PARSER_VERSION } from "./neovinExtract.ts";
-import { structuredSheet } from "./neovinSheet.ts";
-import { isUsableBuildSheet } from "./factorySticker/lib/autoGeneration.ts";
+import { amount, extractNeovin, NEOVIN_PARSER_VERSION } from "../../functions/_shared/neovinExtract.ts";
+import { structuredSheet } from "../../functions/_shared/neovinSheet.ts";
+import { isUsableBuildSheet } from "../../functions/_shared/factorySticker/lib/autoGeneration.ts";
 import {
   AVAILABLE_ONLY, FACTS_ONLY, OVERLAPPING_COLLECTIONS, PACKAGES_AND_EDGE_PRICES, QX80_PARTIAL_BUILD_SPECS,
 } from "./__fixtures__/neovinResponses.ts";

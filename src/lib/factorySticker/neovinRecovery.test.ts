@@ -7,7 +7,7 @@ import { NEOVIN_PARSER_VERSION } from "../../../supabase/functions/_shared/neovi
 import { structuredSheet } from "../../../supabase/functions/_shared/neovinSheet.ts";
 import { isUsableBuildSheet } from "../../../supabase/functions/_shared/factorySticker/lib/autoGeneration.ts";
 import { fakeAdmin } from "./__fixtures__/fakeAdmin.ts";
-import { FACTS_ONLY, QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses.ts";
+import { FACTS_ONLY, QX80_PARTIAL_BUILD_SPECS } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 import {
   LISTING_ID, OTHER_TENANT, QX80_OLD_SHEET, QX80_SNAPSHOT_CA, QX80_SNAPSHOT_US, QX80_VIN, TENANT,
 } from "./__fixtures__/neovinRecovery.ts";

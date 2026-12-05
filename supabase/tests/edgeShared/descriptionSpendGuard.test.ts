@@ -4,11 +4,11 @@ import { join } from "node:path";
 import {
   computeCost, parsePricingOverrides, registerPricing, clearPricingOverrides,
   pricingFor, isPriced, PRICING_TABLE, PRICING_TABLE_VERSION, PRICING_OVERRIDE_VERSION,
-} from "./description-cost";
+} from "../../functions/_shared/description-cost";
 import {
   coerceBudgetConfig, parseSpendUsage, withUsageFloor, budgetUnavailable,
   evaluateBudget, DEFAULT_BUDGET, collectTriggeredLimits,
-} from "./description-budget";
+} from "../../functions/_shared/description-budget";
 
 // The two halves of one defect: 506 calls made against a 500/day hard stop
 // that never refused, on a ledger where every row recorded an unknown cost
@@ -17,7 +17,7 @@ import {
 afterEach(() => clearPricingOverrides());
 
 const orchestrator = readFileSync(
-  join(__dirname, "../description-orchestrate/index.ts"), "utf8");
+  join("supabase/functions/_shared", "../description-orchestrate/index.ts"), "utf8");
 
 describe("operator-supplied pricing", () => {
   it("prices a model the built-in table has never heard of", () => {
