@@ -20,6 +20,12 @@ verify_jwt = false
 [functions.signalhouse-webhook]
 verify_jwt = false
 
+# email-unsubscribe is opened from the link in a commercial email, with no
+# Supabase session. It authenticates by a signed token and only ever adds a
+# suppression row.
+[functions.email-unsubscribe]
+verify_jwt = false
+
 # autofilm-feed is the sister-app inventory feed, authenticated by the same
 # shared secret header vehicle-lookup uses (x-lookup-secret, or x-autofilm-key).
 # AutoFilm sends no Authorization header and mints no Supabase JWT, so leaving

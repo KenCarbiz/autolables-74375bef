@@ -550,6 +550,9 @@ describe("edge function gateway configuration", () => {
       // Share crawlers fetch the homepage og:image with no JWT. Settings
       // reads and writes re-check has_role admin inside the function.
       "link-previews": false,
+      // Opened from an email link with no session; authenticates by an
+      // HMAC-signed token and can only append a suppression row.
+      "email-unsubscribe": false,
     });
   });
 

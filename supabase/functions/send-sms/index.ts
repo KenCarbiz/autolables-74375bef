@@ -5,6 +5,7 @@ import {
   sendSignalHouseSms,
   toSignalHouseNumber,
 } from "../_shared/signalhouse.ts";
+import { checkSuppression, gateHttpStatus } from "../_shared/messaging_gate.ts";
 
 // ──────────────────────────────────────────────────────────────
 // send-sms · forwards a signing-link SMS to Signal House.
@@ -94,6 +95,13 @@ serve(async (req) => {
         message: "user-JWT senders may only text contacts within their tenants",
       }, 403);
     }
+  }
+
+  // Runs for every caller, service role included, immediately before the
+  // provider call. A blocked or unverifiable recipient is never reported sent.
+  const gate = await checkSuppression(admin, { phone: to });
+  if (!gate.allow) {
+    return json({ success: false, error: "suppressed", reason: gate.reason }, gateHttpStatus(gate));
   }
 
   try {

@@ -1,0 +1,255 @@
+// Test cases shared by the vitest suite (messagingCompliance.test.ts) and the
+// Deno runner (messagingCompliance_test.ts). Only local imports, so Deno needs
+// no network and no remote assert library.
+
+import { classifyInboundSms, toE164 } from "../_shared/smsKeywords.ts";
+import { checkSuppression, type GateDb } from "../_shared/messaging_gate.ts";
+import { recordInboundOptOut } from "../_shared/smsOptOut.ts";
+import {
+  prepareCommercialEmail,
+  signUnsubscribeToken,
+  verifyUnsubscribeToken,
+} from "../_shared/commercialEmail.ts";
+
+export interface Asserts {
+  equal: (actual: unknown, expected: unknown, msg?: string) => void;
+  ok: (value: unknown, msg?: string) => void;
+}
+export type RegisterTest = (name: string, fn: () => void | Promise<void>) => void;
+
+type Row = Record<string, unknown>;
+
+// Minimal in-memory stand-in for the supabase-js builder used by the gate.
+const fakeDb = (tables: Record<string, Row[]>, opts: { error?: boolean; throws?: boolean; nonArray?: boolean } = {}) => {
+  const inserted: Array<{ table: string; row: Row }> = [];
+  const db = {
+    from(table: string) {
+      const filters: Array<(r: Row) => boolean> = [];
+      let orderKeys: Array<{ col: string; asc: boolean }> = [];
+      let max = Infinity;
+      const run = () => {
+        if (opts.throws) throw new Error("boom");
+        if (opts.error) return { data: null, error: { message: "relation does not exist" } };
+        if (opts.nonArray) return { data: null, error: null };
+        let rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
+        for (const k of [...orderKeys].reverse()) {
+          rows = [...rows].sort((a, b) => {
+            const av = a[k.col] as number | string, bv = b[k.col] as number | string;
+            return (av < bv ? -1 : av > bv ? 1 : 0) * (k.asc ? 1 : -1);
+          });
+        }
+        return { data: rows.slice(0, max), error: null };
+      };
+      const q = {
+        select: () => q,
+        eq: (col: string, v: unknown) => { filters.push((r) => r[col] === v); return q; },
+        in: (col: string, vs: unknown[]) => { filters.push((r) => vs.includes(r[col])); return q; },
+        order: (col: string, o?: { ascending?: boolean }) => { orderKeys.push({ col, asc: o?.ascending !== false }); return q; },
+        limit: (n: number) => { max = n; return q; },
+        insert: (row: Row) => {
+          inserted.push({ table, row });
+          const dup = table === "sms_opt_out_events" && row.message_id &&
+            (tables[table] ?? []).some((r) => r.message_id === row.message_id && r.event === row.event);
+          return Promise.resolve({ error: dup ? { code: "23505" } : null });
+        },
+        then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
+          try { return Promise.resolve(run()).then(res, rej); } catch (e) { return Promise.reject(e).then(res, rej); }
+        },
+      };
+      return q;
+    },
+  };
+  return { db: db as unknown as GateDb, inserted };
+};
+
+const SECRET = "test-unsubscribe-secret";
+const PHONE = "+12035550100";
+
+export const registerMessagingComplianceCases = (test: RegisterTest, a: Asserts) => {
+  const kind = (s: string | null) => classifyInboundSms(s).kind;
+  const event = (s: string) => classifyInboundSms(s).event;
+
+  test("STOP-class keywords match the whole message, case and punctuation insensitive", () => {
+    for (const s of ["STOP", "stop", " Stop. ", "STOPALL", "STOP ALL", "stop  all!", "UNSUBSCRIBE", "Cancel", "END", "quit", "REVOKE", "OPT OUT", "opt-out"]) {
+      a.equal(event(s), "stop", `expected stop for "${s}"`);
+    }
+  });
+
+  test("STOP keywords inside a longer sentence do not opt out", () => {
+    for (const s of ["please don't stop the sale", "when does the sale end", "I want to cancel my appointment tomorrow", "quit playing"]) {
+      a.equal(kind(s), "none", `expected none for "${s}"`);
+    }
+  });
+
+  test("natural-language withdrawals are stop events; wrong number is its own event", () => {
+    for (const s of ["Stop texting me", "please do not text me again", "Don't text this number", "remove me from your list", "Unsubscribe me", "dont message me"]) {
+      a.equal(event(s), "stop", `expected stop for "${s}"`);
+    }
+    a.equal(event("wrong number"), "wrong_number");
+    a.equal(event("Sorry, you have the wrong number."), "wrong_number");
+  });
+
+  test("HELP never suppresses; START and UNSTOP only produce a start event", () => {
+    a.equal(kind("HELP"), "help");
+    a.equal(event("help"), null);
+    a.equal(event("START"), "start");
+    a.equal(event("unstop"), "start");
+    a.equal(kind("I want to start the paperwork"), "none");
+    a.equal(kind(""), "none");
+    a.equal(kind(null), "none");
+  });
+
+  test("toE164 normalises and rejects short numbers", () => {
+    a.equal(toE164("(203) 555-0100"), PHONE);
+    a.equal(toE164("12035550100"), PHONE);
+    a.equal(toE164("+12035550100"), PHONE);
+    a.equal(toE164("5550100"), null);
+    a.equal(toE164(null), null);
+  });
+
+  test("gate blocks a phone whose newest event is a stop", async () => {
+    const { db } = fakeDb({ sms_opt_out_events: [{ id: 1, phone: PHONE, event: "stop", recorded_at: "2026-01-01" }] });
+    const d = await checkSuppression(db, { phone: "2035550100" });
+    a.equal(d.allow, false);
+    a.equal(d.reason, "opted_out");
+  });
+
+  test("a start only clears a stop when it is newer", async () => {
+    const stopThenStart = fakeDb({ sms_opt_out_events: [
+      { id: 1, phone: PHONE, event: "stop", recorded_at: "2026-01-01" },
+      { id: 2, phone: PHONE, event: "start", recorded_at: "2026-02-01" },
+    ] });
+    a.equal((await checkSuppression(stopThenStart.db, { phone: PHONE })).allow, true);
+    const startThenStop = fakeDb({ sms_opt_out_events: [
+      { id: 1, phone: PHONE, event: "start", recorded_at: "2026-01-01" },
+      { id: 2, phone: PHONE, event: "stop", recorded_at: "2026-02-01" },
+    ] });
+    const d = await checkSuppression(startThenStop.db, { phone: PHONE });
+    a.equal(d.allow, false);
+    a.equal(d.reason, "opted_out");
+  });
+
+  test("wrong_number, carrier_refused and rep_reported all block", async () => {
+    for (const [ev, reason] of [["wrong_number", "wrong_number"], ["carrier_refused", "opted_out"], ["rep_reported", "opted_out"]]) {
+      const { db } = fakeDb({ sms_opt_out_events: [{ id: 1, phone: PHONE, event: ev, recorded_at: "2026-01-01" }] });
+      const d = await checkSuppression(db, { phone: PHONE });
+      a.equal(d.allow, false, ev);
+      a.equal(d.reason, reason, ev);
+    }
+  });
+
+  test("a clean phone and a clean email are allowed", async () => {
+    const { db } = fakeDb({ sms_opt_out_events: [], email_suppressions: [] });
+    a.equal((await checkSuppression(db, { phone: PHONE, email: "a@b.com" })).allow, true);
+  });
+
+  test("a suppressed email is blocked regardless of case", async () => {
+    const { db } = fakeDb({ email_suppressions: [{ id: 1, email: "shopper@example.com" }] });
+    const d = await checkSuppression(db, { email: " Shopper@Example.com " });
+    a.equal(d.allow, false);
+    a.equal(d.reason, "opted_out");
+  });
+
+  test("gate fails closed on query error, thrown error, malformed result and empty target", async () => {
+    for (const opts of [{ error: true }, { throws: true }, { nonArray: true }]) {
+      const { db } = fakeDb({}, opts);
+      const d = await checkSuppression(db, { phone: PHONE });
+      a.equal(d.allow, false, JSON.stringify(opts));
+      a.equal(d.reason, "lookup_unavailable", JSON.stringify(opts));
+      const e = await checkSuppression(db, { email: "a@b.com" });
+      a.equal(e.allow, false, JSON.stringify(opts));
+    }
+    const { db } = fakeDb({});
+    a.equal((await checkSuppression(db, {})).allow, false);
+    a.equal((await checkSuppression(db, { phone: "123" })).allow, false);
+  });
+
+  test("inbound STOP records a stop event attributed to the single matching tenant", async () => {
+    const { db, inserted } = fakeDb({ leads: [{ phone: "(203) 555-0100", tenant_id: "t1" }] });
+    const out = await recordInboundOptOut(db, { fromNumber: "12035550100", body: "STOP", messageId: "m1", receivedAt: "2026-12-01T10:00:00Z" });
+    a.equal(out.recorded, true);
+    const row = inserted.find((i) => i.table === "sms_opt_out_events")?.row;
+    a.ok(row, "event inserted");
+    a.equal(row?.phone, PHONE);
+    a.equal(row?.event, "stop");
+    a.equal(row?.keyword, "STOP");
+    a.equal(row?.tenant_id, "t1");
+    a.equal(row?.message_id, "m1");
+    a.equal(row?.source_product, "autolabels");
+  });
+
+  test("a number matching leads in two tenants is recorded tenant-null", async () => {
+    const { db, inserted } = fakeDb({ leads: [{ phone: "2035550100", tenant_id: "t1" }, { phone: "2035550100", tenant_id: "t2" }] });
+    await recordInboundOptOut(db, { fromNumber: PHONE, body: "stop", messageId: "m2", receivedAt: null });
+    a.equal(inserted[0].row.tenant_id, null);
+  });
+
+  test("inbound HELP and ordinary replies record nothing; START records a start", async () => {
+    const help = fakeDb({});
+    const h = await recordInboundOptOut(help.db, { fromNumber: PHONE, body: "HELP", messageId: "m3", receivedAt: null });
+    a.equal(h.recorded, false);
+    a.equal(help.inserted.length, 0);
+    const chat = fakeDb({});
+    await recordInboundOptOut(chat.db, { fromNumber: PHONE, body: "What time do you close?", messageId: "m4", receivedAt: null });
+    a.equal(chat.inserted.length, 0);
+    const start = fakeDb({});
+    const s = await recordInboundOptOut(start.db, { fromNumber: PHONE, body: "START", messageId: "m5", receivedAt: null });
+    a.equal(s.recorded, true);
+    a.equal(start.inserted[0].row.event, "start");
+  });
+
+  test("a redelivered message id is a duplicate, not a second event", async () => {
+    const { db } = fakeDb({ sms_opt_out_events: [{ id: 1, phone: PHONE, event: "stop", message_id: "m1" }] });
+    const out = await recordInboundOptOut(db, { fromNumber: PHONE, body: "STOP", messageId: "m1", receivedAt: null });
+    a.equal(out.recorded, false);
+    a.equal((out as { reason?: string }).reason, "duplicate");
+  });
+
+  test("unsubscribe token round-trips and lowercases the address", async () => {
+    const t = await signUnsubscribeToken({ email: "Shopper@Example.com", tenantId: "t1" }, SECRET);
+    const claims = await verifyUnsubscribeToken(t, SECRET);
+    a.equal(claims?.email, "shopper@example.com");
+    a.equal(claims?.tenantId, "t1");
+  });
+
+  test("tampered, forged or unkeyed unsubscribe tokens are rejected", async () => {
+    const t = await signUnsubscribeToken({ email: "a@b.com", tenantId: null }, SECRET);
+    const [payload, sig] = t.split(".");
+    const forgedPayload = btoa(JSON.stringify({ v: 1, e: "victim@b.com", t: null })).replace(/=+$/, "");
+    a.equal(await verifyUnsubscribeToken(`${forgedPayload}.${sig}`, SECRET), null, "payload swap");
+    a.equal(await verifyUnsubscribeToken(`${payload}.${sig.slice(0, -2)}AA`, SECRET), null, "signature edit");
+    a.equal(await verifyUnsubscribeToken(t, "other-secret"), null, "wrong secret");
+    a.equal(await verifyUnsubscribeToken(t, ""), null, "no secret");
+    a.equal(await verifyUnsubscribeToken("garbage", SECRET), null, "garbage");
+    a.equal(await verifyUnsubscribeToken(null, SECRET), null, "null");
+  });
+
+  const settings = { dealer_name: "Harte Infiniti", dealer_address: "1 Main St, Hartford, CT 06103" };
+  const base = { html: "<p>Hello</p>", recipient: "a@b.com", tenantId: "t1", functionsBaseUrl: "https://x.supabase.co/functions/v1", secret: SECRET };
+
+  test("commercial email carries footer, postal address, unsubscribe link and one-click headers", async () => {
+    const r = await prepareCommercialEmail({ ...base, settings });
+    a.ok(r.ok, "prepared");
+    if (!r.ok) return;
+    a.ok(r.html.includes("Harte Infiniti"), "dealer name");
+    a.ok(r.html.includes("1 Main St, Hartford, CT 06103"), "postal address");
+    a.ok(r.html.includes("Unsubscribe"), "unsubscribe text");
+    a.ok(r.html.includes(r.unsubscribeUrl.replace(/&/g, "&amp;")), "unsubscribe url in body");
+    a.equal(r.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
+    a.ok(r.headers["List-Unsubscribe"].startsWith("<https://x.supabase.co/functions/v1/email-unsubscribe?t="), "List-Unsubscribe");
+    const token = new URL(r.unsubscribeUrl).searchParams.get("t");
+    a.equal((await verifyUnsubscribeToken(token, SECRET))?.email, "a@b.com");
+  });
+
+  test("commercial email is held without a mapped sender or without a working unsubscribe secret", async () => {
+    const noAddr = await prepareCommercialEmail({ ...base, settings: { dealer_name: "Harte Infiniti", dealer_address: "" } });
+    a.equal(noAddr.ok, false);
+    a.equal(noAddr.ok ? "" : noAddr.hold, "sender_unmapped");
+    const placeholder = await prepareCommercialEmail({ ...base, settings: { dealer_name: "Your Dealership", dealer_address: "1 Main St" } });
+    a.equal(placeholder.ok ? "" : placeholder.hold, "sender_unmapped");
+    const noProfile = await prepareCommercialEmail({ ...base, settings: null });
+    a.equal(noProfile.ok ? "" : noProfile.hold, "sender_unmapped");
+    const noSecret = await prepareCommercialEmail({ ...base, settings, secret: undefined });
+    a.equal(noSecret.ok ? "" : noSecret.hold, "unsubscribe_unconfigured");
+  });
+};

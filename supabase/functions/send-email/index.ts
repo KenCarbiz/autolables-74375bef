@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { htmlEscape } from "../_shared/http.ts";
 import { constantTimeEquals } from "../_shared/functionAuth.ts";
+import { checkSuppression, gateHttpStatus } from "../_shared/messaging_gate.ts";
 import { isAllowedRedirectUrl, resolveAllowedOrigin } from "../_shared/security.ts";
 
 const corsHeaders = {
@@ -58,6 +59,12 @@ serve(async (req) => {
     let from = isServiceRole && typeof body.from === "string" ? body.from : undefined;
     let replyTo = isServiceRole && typeof body.replyTo === "string" ? body.replyTo : undefined;
     let attachments = isServiceRole ? body.attachments : undefined;
+    const extraHeaders: Record<string, string> | undefined = isServiceRole && body.headers && typeof body.headers === "object"
+      ? Object.fromEntries(
+          Object.entries(body.headers as Record<string, unknown>)
+            .filter(([k, v]) => typeof v === "string" && /^[A-Za-z0-9-]+$/.test(k) && !/[\r\n]/.test(v as string)),
+        ) as Record<string, string>
+      : undefined;
 
     // ── Strict template + role + recipient enforcement for user-JWT callers ──
     // Arbitrary subject/HTML/from/attachments are restricted exclusively to
@@ -262,6 +269,32 @@ serve(async (req) => {
       );
     }
 
+    // Suppression gate: every caller, service role included, immediately
+    // before the provider call. Suppressed recipients are dropped; if none are
+    // left, or the ledger cannot be read, nothing is sent and the response is
+    // not a success.
+    const recipientList = (Array.isArray(to) ? to : [to]).map((e) => String(e || "").trim()).filter(Boolean);
+    const allowedRecipients: string[] = [];
+    const suppressedRecipients: Array<{ reason: string }> = [];
+    for (const recipient of recipientList) {
+      const gate = await checkSuppression(admin, { email: recipient });
+      if (gate.allow) {
+        allowedRecipients.push(recipient);
+      } else if (gate.reason === "lookup_unavailable") {
+        return new Response(JSON.stringify({ success: false, error: "suppressed", reason: gate.reason }), {
+          status: gateHttpStatus(gate), headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } else {
+        suppressedRecipients.push({ reason: gate.reason });
+      }
+    }
+    if (allowedRecipients.length === 0) {
+      return new Response(JSON.stringify({
+        success: false, error: "suppressed", reason: suppressedRecipients[0]?.reason ?? "lookup_unavailable",
+      }), { status: suppressedRecipients.length ? 403 : 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    to = allowedRecipients;
+
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const sendgridKey = Deno.env.get("SENDGRID_API_KEY");
 
@@ -277,13 +310,14 @@ serve(async (req) => {
           html,
           reply_to: replyTo,
           attachments,
+          headers: extraHeaders,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         return new Response(JSON.stringify({ error: "Resend error", details: data }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      return new Response(JSON.stringify({ success: true, id: data.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ success: true, id: data.id, suppressed_count: suppressedRecipients.length }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (sendgridKey) {
@@ -296,6 +330,7 @@ serve(async (req) => {
           from: { email: from || "noreply@autocurb.io", name: "Autocurb" },
           subject,
           content: [{ type: "text/html", value: html }],
+          ...(extraHeaders ? { headers: extraHeaders } : {}),
         }),
       });
       if (!res.ok) {

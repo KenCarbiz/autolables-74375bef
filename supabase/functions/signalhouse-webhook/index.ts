@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { toSignalHouseNumber } from "../_shared/signalhouse.ts";
+import { recordInboundOptOut } from "../_shared/smsOptOut.ts";
 
 // ──────────────────────────────────────────────────────────────
 // signalhouse-webhook · inbound messages and delivery receipts.
@@ -108,6 +109,19 @@ const persist = async (payload: WebhookPayload) => {
     occurred_at: occurredAt,
     meta,
   });
+
+  // Opt-out handling runs only for inbound messages. The carrier sends the
+  // STOP/HELP confirmation itself; nothing is texted from here. The webhook is
+  // unsigned, so this records a withdrawal (always the safe direction); START
+  // is recorded as an event and only counts when it is newer than the STOP.
+  if (INBOUND_EVENTS.test(event)) {
+    await recordInboundOptOut(admin, {
+      fromNumber: rawFrom,
+      body: pick(meta, "messageBody", "body", "text"),
+      messageId: identifier,
+      receivedAt: occurredAt,
+    });
+  }
 
   // 23505 is the dedupe index doing its job on a redelivered event. The index
   // is on COALESCE() expressions, which PostgREST's on_conflict cannot name,

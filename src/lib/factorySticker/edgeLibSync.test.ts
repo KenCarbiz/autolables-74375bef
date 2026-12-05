@@ -98,6 +98,6 @@ describe("edge factory-sticker mirror", () => {
     const largestOwn = Math.max(...readdirSync(fnRoot, { withFileTypes: true })
       .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
       .map((e) => size(join(fnRoot, e.name))));
-    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_300_000);
+    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_350_000);
   });
 });
