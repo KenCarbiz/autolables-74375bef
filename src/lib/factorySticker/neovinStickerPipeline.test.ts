@@ -11,9 +11,10 @@ import {
 } from "../../../supabase/tests/edgeShared/__fixtures__/neovinResponses.ts";
 import { normalizeForSticker } from "../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 import {
-  generationFingerprintPayload, planGeneration, sourceCaptureUnconfirmed, sourceProvenanceOf,
+  generationFingerprintPayload, planGeneration, sourceCaptureUnconfirmed, sourceProvenanceOf, staleSheetReasons,
   type GenerationPlan,
 } from "./generationPlan";
+import { NEOVIN_PARSER_VERSION } from "../../../supabase/functions/_shared/neovinExtract.ts";
 import { adaptRenderData, type FactoryStickerTheme } from "./render/contract";
 import { normalizeNeovin } from "./normalizeNeovin";
 import { validateStickerData } from "./validate";
@@ -316,5 +317,94 @@ describe("source capture gate (source_capture_unconfirmed)", () => {
     if (again.kind !== "filed") throw new Error("expected a filed document");
     expect(again.assessment.decision.blockers.map((b) => b.code)).not.toContain("source_capture_unconfirmed");
     expect(publishedDocs(published)).toHaveLength(1);
+  }, 120_000);
+});
+
+describe("a decode record from another market", () => {
+  // The QX80's earlier saved response is a Canadian record: its MSRP and
+  // destination are in that market's terms. Synthetic copy of that shape.
+  const canadian = {
+    ...QX80_PARTIAL_BUILD_SPECS,
+    country: "CA",
+    record_confidence: "0",
+    msrp: "107995",
+    delivery_charges: "2495",
+    combined_msrp: "111240",
+    installed_options_msrp: "750",
+    options_packages: "P10",
+    installed_options_details: [
+      { code: "P10", confidence: "High", msrp: "750", name: "Metallic Paint", rule: "Excludes", sale_price: "750", type: "O", verified: true },
+    ],
+    exterior_color: { base: "Gray", code: "KCN", confidence: "0.74", msrp: "750", name: "Dynamic Metal Metallic" },
+  };
+
+  it("is held for review even when its own totals agree", () => {
+    const { plan: p } = plan(listingFor(canadian, "2027 INFINITI QX80", "Luxe"));
+    const rec = ready(p).reconciliation;
+    expect(rec.audit.reasons).toContain("provider_record_non_us_market");
+    expect(rec.status).toBe("REVIEW_REQUIRED");
+  });
+
+  it("does not flag the US record", () => {
+    const { plan: p } = plan(listingFor(QX80_PARTIAL_BUILD_SPECS, "2027 INFINITI QX80", "Luxe"));
+    expect(ready(p).reconciliation.audit.reasons).not.toContain("provider_record_non_us_market");
+  });
+});
+
+describe("a sheet written by the old extractor that was not rebuilt", () => {
+  // The QX80's stored sheet as the old parser wrote it (synthetic copy of that
+  // shape): three options, no packages, combined total only. It drops the
+  // build_specs_msrp reference, so its own figures agree and the audit alone
+  // cannot see the $3,300 gap.
+  const legacySheet = {
+    source: "neovin", generic: false, decoded_at: "2026-09-06T03:17:42.084Z",
+    options: [
+      { code: "N10", name: "INFINITI Radiant Silver Illuminated Kick Plates", msrp: 580 },
+      { code: "H92", name: "USB Charging Cable Set (PIO)", msrp: 95 },
+      { code: "E10", name: "Premium Paint", msrp: 695 },
+    ],
+    packages: [],
+    pricing: { base_msrp: 94590, destination_charge: 2245, total_msrp: 98205 },
+    colors: { exterior: { code: "KCN", name: "Dynamic Metal", msrp: 695 } },
+  };
+
+  it("names why it is stale; current and non-NeoVIN sheets are not judged", () => {
+    expect(staleSheetReasons(legacySheet, NEOVIN_PARSER_VERSION)).toEqual(["missing_parser_version"]);
+    expect(staleSheetReasons({ ...legacySheet, parser_version: 1 }, NEOVIN_PARSER_VERSION)).toEqual(["older_parser_version"]);
+    expect(staleSheetReasons(structuredSheet(QX80_PARTIAL_BUILD_SPECS), NEOVIN_PARSER_VERSION)).toEqual([]);
+    expect(staleSheetReasons({ ...legacySheet, source: "oem_sticker_upload" }, NEOVIN_PARSER_VERSION)).toEqual([]);
+  });
+
+  it("is never published on its own word, even though its figures agree", () => {
+    const listing = {
+      id: "veh-legacy", vin: "JN8AZ3BEXV9730011", slug: "legacy", ymm: "2027 INFINITI QX80", trim: "Luxe", condition: "new",
+      mc_attributes: { specs_source: "neovin", make: "INFINITI", build_sheet: legacySheet },
+      epa_economy: EPA_GASOLINE,
+    };
+    const { plan: p } = plan(listing as ReturnType<typeof listingFor>);
+    const rec = ready(p).reconciliation;
+    expect(rec.status).toBe("MATCHED");
+    const d = evaluateAutoPublish({
+      hasBuildSheet: true, eligibility: { eligible: true, status: "eligible_new", reasons: [] },
+      selection: { selectionStatus: "selected", downgrades: [], conflictingFields: [], hasTemplateDefinition: true },
+      templateOverrideActive: false, reconciliation: rec, confidence: "HIGH",
+      canonicalPassportUrl: "https://autolabels.io/v/x", qaChecks: {},
+      completeness: { pass: true, code: "OK", missing: [], miscounted: [] },
+      geometry: { pass: true, code: "OK", reasons: [] },
+      staleSheetReasons: staleSheetReasons(legacySheet, NEOVIN_PARSER_VERSION),
+    });
+    expect(d.autoPublish).toBe(false);
+    expect(d.blockers.map((b) => b.code)).toEqual(["build_sheet_stale"]);
+    expect(d.reviewReason).toContain("missing_parser_version");
+  });
+
+  it("holds a real-inventory listing kept in its stored form through the production steps", async () => {
+    const fx = loadFixture();
+    const vehicle = fx.vehicles.find((v) => v.bs);
+    if (!vehicle) throw new Error("fixture has no vehicle with a build sheet");
+    const out = await runOrchestrate(buildListing(fx, vehicle, { legacyParser: true }), newStore());
+    if (out.kind !== "filed") throw new Error(`expected a filed document, got ${out.kind}`);
+    expect(out.autoPublish).toBe(false);
+    expect(out.assessment.decision.blockers.map((b) => b.code)).toContain("build_sheet_stale");
   }, 120_000);
 });

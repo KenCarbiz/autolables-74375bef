@@ -62,7 +62,7 @@ export function selectionAllowsAutoPublish(selection: SelectionFacts): boolean {
         return false;
     return selection.downgrades.every((d) => AUTO_PUBLISHABLE_DOWNGRADES.has(d));
 }
-export type AutoPublishBlockerCode = "build_sheet_absent" | "not_eligible" | "template_unresolved" | "template_override_active" | "msrp_incomplete" | "msrp_does_not_reconcile" | "msrp_unverified" | "source_capture_unconfirmed" | "passport_url_missing" | "layout_incomplete" | "page_geometry_failed" | "one_page_review_required" | "qa_failed" | "low_confidence" | "option_install_unverified" | "epa_record_missing" | "epa_match_conflict";
+export type AutoPublishBlockerCode = "build_sheet_absent" | "not_eligible" | "template_unresolved" | "template_override_active" | "msrp_incomplete" | "msrp_does_not_reconcile" | "msrp_unverified" | "source_capture_unconfirmed" | "build_sheet_stale" | "passport_url_missing" | "layout_incomplete" | "page_geometry_failed" | "one_page_review_required" | "qa_failed" | "low_confidence" | "option_install_unverified" | "epa_record_missing" | "epa_match_conflict";
 export interface AutoPublishBlocker {
     code: AutoPublishBlockerCode;
     detail: string;
@@ -104,6 +104,7 @@ export interface AutoPublishInput {
     epaAvailable?: boolean;
     epaConflict?: string | null;
     sourceCaptureUnconfirmed?: boolean;
+    staleSheetReasons?: string[];
 }
 export interface AutoPublishDecision {
     autoPublish: boolean;
@@ -157,6 +158,11 @@ export function evaluateAutoPublish(input: AutoPublishInput): AutoPublishDecisio
     if (input.sourceCaptureUnconfirmed) {
         block("source_capture_unconfirmed", "the provider response this build sheet was read from is not confirmed as saved, so the sheet cannot be "
             + "re-checked against its source; re-run the decode from the saved response or confirm the sheet by hand");
+    }
+    if (input.staleSheetReasons?.length) {
+        block("build_sheet_stale", `the build sheet was read by an older NeoVIN extractor (${input.staleSheetReasons.join(", ")}) and could not be `
+            + "rebuilt from the saved response, so packages, credits and the provider's reference totals it may have dropped "
+            + "cannot be checked; rebuild it from the saved response before publishing");
     }
     if (!input.canonicalPassportUrl) {
         block("passport_url_missing", "this vehicle has no public passport address, so the QR code on the sticker would resolve to nothing");

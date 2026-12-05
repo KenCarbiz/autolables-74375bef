@@ -94,6 +94,25 @@ export function sourceCaptureUnconfirmed(
   return text((snap as Record<string, unknown>).capture_status) === "failed";
 }
 
+/**
+ * Why a NeoVIN build sheet predates the current extractor. Older parsers
+ * dropped packages, credits and the provider's reference totals, so a sheet
+ * they wrote cannot show whether its MSRP is complete; it is held until it is
+ * rebuilt from its saved response. Sheets from any other source are not judged.
+ */
+export function staleSheetReasons(
+  sheet: Record<string, unknown> | null | undefined,
+  currentParserVersion: number,
+): Array<"missing_parser_version" | "older_parser_version"> {
+  if (!sheet) return [];
+  const source = text(sheet.source);
+  if (source && source !== "neovin" && source !== "basic_decode") return [];
+  if (sheet.parser_version === null || sheet.parser_version === undefined) return ["missing_parser_version"];
+  const v = Number(sheet.parser_version);
+  if (!Number.isFinite(v)) return ["missing_parser_version"];
+  return v < currentParserVersion ? ["older_parser_version"] : [];
+}
+
 export interface FingerprintInput {
   data: FactoryStickerRenderData;
   templateFamilyId: string;
@@ -308,6 +327,8 @@ export function assessRenderedSticker(input: {
   layout: RenderedLayoutFacts;
   /** See sourceCaptureUnconfirmed. */
   sourceCaptureUnconfirmed?: boolean;
+  /** See staleSheetReasons. */
+  staleSheetReasons?: string[];
 }): RenderAssessment {
   const { normalized, plan, layout, vin, canonicalPassportUrl } = input;
   const { selection, eligibility, appliedOverride, reconciliation } = plan;
@@ -387,6 +408,7 @@ export function assessRenderedSticker(input: {
     epaAvailable: completenessData.epa != null,
     epaConflict: normalized.data.neovin?.epaConflict ?? null,
     sourceCaptureUnconfirmed: input.sourceCaptureUnconfirmed === true,
+    staleSheetReasons: input.staleSheetReasons ?? [],
   });
   return {
     qaChecks,

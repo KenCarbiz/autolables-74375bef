@@ -62,6 +62,19 @@ export function sourceCaptureUnconfirmed(sheet: Record<string, unknown> | null |
         return true;
     return text((snap as Record<string, unknown>).capture_status) === "failed";
 }
+export function staleSheetReasons(sheet: Record<string, unknown> | null | undefined, currentParserVersion: number): Array<"missing_parser_version" | "older_parser_version"> {
+    if (!sheet)
+        return [];
+    const source = text(sheet.source);
+    if (source && source !== "neovin" && source !== "basic_decode")
+        return [];
+    if (sheet.parser_version === null || sheet.parser_version === undefined)
+        return ["missing_parser_version"];
+    const v = Number(sheet.parser_version);
+    if (!Number.isFinite(v))
+        return ["missing_parser_version"];
+    return v < currentParserVersion ? ["older_parser_version"] : [];
+}
 export interface FingerprintInput {
     data: FactoryStickerRenderData;
     templateFamilyId: string;
@@ -268,6 +281,7 @@ export function assessRenderedSticker(input: {
     canonicalPassportUrl: string | null;
     layout: RenderedLayoutFacts;
     sourceCaptureUnconfirmed?: boolean;
+    staleSheetReasons?: string[];
 }): RenderAssessment {
     const { normalized, plan, layout, vin, canonicalPassportUrl } = input;
     const { selection, eligibility, appliedOverride, reconciliation } = plan;
@@ -338,6 +352,7 @@ export function assessRenderedSticker(input: {
         epaAvailable: completenessData.epa != null,
         epaConflict: normalized.data.neovin?.epaConflict ?? null,
         sourceCaptureUnconfirmed: input.sourceCaptureUnconfirmed === true,
+        staleSheetReasons: input.staleSheetReasons ?? [],
     });
     return {
         qaChecks,

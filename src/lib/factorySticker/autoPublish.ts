@@ -160,6 +160,7 @@ export type AutoPublishBlockerCode =
   | "msrp_does_not_reconcile"
   | "msrp_unverified"
   | "source_capture_unconfirmed"
+  | "build_sheet_stale"
   | "passport_url_missing"
   | "layout_incomplete"
   | "page_geometry_failed"
@@ -208,6 +209,8 @@ export interface AutoPublishInput {
   epaConflict?: string | null;
   /** A new sticker (nothing published yet) whose saved provider response is missing or failed to store. */
   sourceCaptureUnconfirmed?: boolean;
+  /** Set when the NeoVIN sheet was written by an older extractor and was not rebuilt. */
+  staleSheetReasons?: string[];
 }
 
 export interface AutoPublishDecision {
@@ -279,6 +282,13 @@ export function evaluateAutoPublish(input: AutoPublishInput): AutoPublishDecisio
     block("source_capture_unconfirmed",
       "the provider response this build sheet was read from is not confirmed as saved, so the sheet cannot be "
       + "re-checked against its source; re-run the decode from the saved response or confirm the sheet by hand");
+  }
+
+  if (input.staleSheetReasons?.length) {
+    block("build_sheet_stale",
+      `the build sheet was read by an older NeoVIN extractor (${input.staleSheetReasons.join(", ")}) and could not be `
+      + "rebuilt from the saved response, so packages, credits and the provider's reference totals it may have dropped "
+      + "cannot be checked; rebuild it from the saved response before publishing");
   }
 
   if (!input.canonicalPassportUrl) {

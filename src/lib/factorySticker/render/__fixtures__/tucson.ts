@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { normalizeForSticker } from "../../../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 import type { FactoryStickerRenderData } from "../contract.ts";
 import { canonicalPassportUrl } from "../../reproduction.ts";
+import { NEOVIN_PARSER_ID, NEOVIN_PARSER_VERSION } from "../../../../../supabase/functions/_shared/neovinExtract.ts";
 
 type Op =
   | { op: "remove"; item: string }
@@ -65,6 +66,8 @@ export function tucsonListings(): TucsonListing[] {
         ...v.build_sheet,
         // Saved before sheets recorded their source response (see source_snapshot).
         source_snapshot: { id: null, payload_hash: null, endpoint: null, request_tier: null, fetched_at: null, capture_status: "legacy_unknown" },
+        // Stands in for the rebuilt sheet; the stale hold has its own tests.
+        parser: NEOVIN_PARSER_ID, parser_version: NEOVIN_PARSER_VERSION,
         standard: { ...v.standardExtra, STANDARD: patch(fx.sharedStandard, v.standardPatch) },
         key_features: { STANDARD: patch(fx.sharedKeyFeatures, v.keyPatch) },
       },

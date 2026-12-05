@@ -42,7 +42,9 @@ import { AUTO_PUBLISH_POLICY_VERSION } from "../_shared/factorySticker/lib/autoP
 import { describeMsrpReasons } from "../_shared/factorySticker/lib/pricing.ts";
 import {
   planGeneration, assessRenderedSticker, generationFingerprintPayload, sourceCaptureUnconfirmed, sourceProvenanceOf,
+  staleSheetReasons,
 } from "../_shared/factorySticker/lib/generationPlan.ts";
+import { NEOVIN_PARSER_VERSION } from "../_shared/neovinExtract.ts";
 import { REGENERATION_REASONS as REGENERATION_REASON_CODES } from "../_shared/factorySticker/lib/regenerationReason.ts";
 import { planDocumentFiling, recordStatusFor } from "../_shared/factorySticker/lib/documentFiling.ts";
 import { recordSourcePayload, refreshVehicleTruth } from "./truth.ts";
@@ -807,6 +809,7 @@ async function orchestrateVehicle(
     const assessment = assessRenderedSticker({
       vin, hasBuildSheet: !!sheet, normalized, plan: genPlan, canonicalPassportUrl,
       sourceCaptureUnconfirmed: captureUnconfirmed,
+      staleSheetReasons: staleSheetReasons(sheet as Record<string, unknown>, NEOVIN_PARSER_VERSION),
       layout: {
         pages: Number(rendered.layout?.pages ?? 0),
         widthPt: Number(rendered.layout?.widthPt ?? 0),
