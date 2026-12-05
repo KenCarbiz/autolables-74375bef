@@ -24,11 +24,35 @@ interface QueryResult {
 // deno-lint-ignore no-explicit-any
 export type GateDb = { from: (table: string) => any };
 
-const BLOCKING_SMS_EVENTS = new Set(["stop", "carrier_refused", "rep_reported", "wrong_number"]);
+export interface SmsEventRow {
+  id?: number | null;
+  event?: string | null;
+  provider_received_at?: string | null;
+  recorded_at?: string | null;
+}
 
-export const decideSmsEvent = (event: string | null | undefined): GateDecision => {
-  if (event === "wrong_number") return { allow: false, reason: "wrong_number" };
-  if (event && BLOCKING_SMS_EVENTS.has(event)) return { allow: false, reason: "opted_out" };
+const effectiveMs = (r: SmsEventRow): number => {
+  const t = Date.parse(String(r.provider_received_at || r.recorded_at || ""));
+  return Number.isNaN(t) ? 0 : t;
+};
+
+// wrong_number, rep_reported and carrier_refused are never cleared by a START.
+// A START clears only a STOP, and only when it is strictly newer by the
+// provider's own message time (recorded_at when the provider sent none); a tie
+// keeps the number blocked.
+export const decideSmsHistory = (rows: SmsEventRow[]): GateDecision => {
+  if (rows.some((r) => r.event === "wrong_number")) return { allow: false, reason: "wrong_number" };
+  if (rows.some((r) => r.event === "rep_reported" || r.event === "carrier_refused")) {
+    return { allow: false, reason: "opted_out" };
+  }
+  let lastStop = -Infinity;
+  let lastStart = -Infinity;
+  for (const r of rows) {
+    const t = effectiveMs(r);
+    if (r.event === "stop" && t > lastStop) lastStop = t;
+    if (r.event === "start" && t > lastStart) lastStart = t;
+  }
+  if (lastStop > -Infinity && lastStart <= lastStop) return { allow: false, reason: "opted_out" };
   return { allow: true, reason: "not_suppressed" };
 };
 
@@ -47,14 +71,11 @@ export const checkSuppression = async (
       if (!phone) return unavailable;
       const res: QueryResult = await db
         .from("sms_opt_out_events")
-        .select("event")
+        .select("id,event,provider_received_at,recorded_at")
         .eq("phone", phone)
-        .order("recorded_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(1);
+        .limit(1000);
       if (res.error || !Array.isArray(res.data)) return unavailable;
-      const latest = (res.data[0] as { event?: string } | undefined)?.event;
-      const decision = decideSmsEvent(latest);
+      const decision = decideSmsHistory(res.data as SmsEventRow[]);
       if (!decision.allow) return decision;
     }
 

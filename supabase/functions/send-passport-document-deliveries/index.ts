@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { isServiceOrCron } from "../_shared/supabase.ts";
+import { checkSuppression } from "../_shared/messaging_gate.ts";
 
 type DeliveryOutboxRow = {
   id: string;
@@ -168,7 +169,17 @@ const resendSend = async (payload: { to: string | string[]; subject: string; htm
   return json as { id?: string };
 };
 
-const sendEmail = async (request: DeliveryRequest, settings: PassportSettings | null, row: DeliveryOutboxRow) => {
+const sendEmail = async (
+  supabase: ReturnType<typeof createClient>,
+  request: DeliveryRequest,
+  settings: PassportSettings | null,
+  row: DeliveryOutboxRow,
+) => {
+  const gate = await checkSuppression(supabase, { email: row.recipient || request.customer_email });
+  if (!gate.allow) {
+    if (gate.reason === "lookup_unavailable") throw new DeferError("Suppression list is unavailable");
+    throw new CancelSignal("Recipient has opted out of email");
+  }
   const dealerName = String(request.vehicle_of_interest?.dealerName || request.vehicle_of_interest?.dealer_name || "the dealership");
   const subjectTemplate = row.subject || settings?.email_subject_template || "Your vehicle information packet from {{dealer_name}}";
   const subject = template(subjectTemplate, {
@@ -349,7 +360,7 @@ serve(async (req) => {
 
         const result = row.channel === "sales_notification"
           ? await sendSalesNotification(supabase, requestRecord, settings, row)
-          : await sendEmail(requestRecord, settings, row);
+          : await sendEmail(supabase, requestRecord, settings, row);
         const now = new Date().toISOString();
 
         await supabase

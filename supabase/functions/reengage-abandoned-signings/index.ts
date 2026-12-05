@@ -132,6 +132,23 @@ serve(async (req) => {
     });
     if (!prepared.ok) { held += 1; continue; }
 
+    // The dedupe row is written before the send: if it cannot be written the
+    // addendum is skipped, so a failure can never produce a second reminder.
+    // A transient provider failure therefore costs the reminder, by design.
+    const { error: claimError } = await admin.rpc("record_signing_reengagement", {
+      _addendum_id: c.addendum_id,
+      _channel: "email",
+      _details: {
+        to: c.customer_email,
+        opened_at: c.opened_at,
+      },
+    });
+    if (claimError) {
+      console.error("reengage-abandoned-signings dedupe write failed", claimError);
+      held += 1;
+      continue;
+    }
+
     const emailRes = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
       method: "POST",
       headers: {
@@ -146,21 +163,7 @@ serve(async (req) => {
       }),
     }).catch(() => null);
 
-    const ok = !!emailRes && emailRes.ok;
-    if (ok) sent += 1; else failed += 1;
-
-    // Always log the attempt so the 72h cooldown kicks in even if
-    // the provider transiently failed. Better to under-send than to
-    // keep retrying every cron tick on the same bad address.
-    await admin.rpc("record_signing_reengagement", {
-      _addendum_id: c.addendum_id,
-      _channel: "email",
-      _details: {
-        to: c.customer_email,
-        opened_at: c.opened_at,
-        email_ok: ok,
-      },
-    }).catch(() => { /* best-effort */ });
+    if (emailRes && emailRes.ok) sent += 1; else failed += 1;
   }
 
   return json(200, {

@@ -81,12 +81,16 @@ export interface SenderIdentity {
   postalAddress: string;
 }
 
+const PLACEHOLDER_NAMES = new Set(["your dealership", "dealership", "n/a", "na", "tbd", "none", "-", "."]);
+
 // Dealer identity comes from dealer_profiles.settings. A commercial email with
 // no dealer name or no postal address is held (reason sender_unmapped).
 export const resolveSenderIdentity = (settings: Record<string, unknown> | null | undefined): SenderIdentity | null => {
   const name = typeof settings?.dealer_name === "string" ? settings.dealer_name.trim() : "";
   const address = typeof settings?.dealer_address === "string" ? settings.dealer_address.trim() : "";
-  if (!name || !address || name === "Your Dealership") return null;
+  if (!name || !address) return null;
+  if (PLACEHOLDER_NAMES.has(name.toLowerCase())) return null;
+  if (address.length < 8 || !/\d/.test(address) || !/[a-z]/i.test(address)) return null;
   return { dealerName: name.slice(0, 120), postalAddress: address.slice(0, 240) };
 };
 

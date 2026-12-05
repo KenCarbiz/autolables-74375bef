@@ -49,7 +49,7 @@ const fakeDb = (tables: Record<string, Row[]>, opts: { error?: boolean; throws?:
         insert: (row: Row) => {
           inserted.push({ table, row });
           const dup = table === "sms_opt_out_events" && row.message_id &&
-            (tables[table] ?? []).some((r) => r.message_id === row.message_id && r.event === row.event);
+            (tables[table] ?? []).some((r) => r.message_id === row.message_id && r.phone === row.phone && r.event === row.event);
           return Promise.resolve({ error: dup ? { code: "23505" } : null });
         },
         then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
@@ -129,6 +129,37 @@ export const registerMessagingComplianceCases = (test: RegisterTest, a: Asserts)
     a.equal(d.reason, "opted_out");
   });
 
+  test("a start older by the provider's own time cannot beat a newer stop, however late it arrives", async () => {
+    const { db } = fakeDb({ sms_opt_out_events: [
+      { id: 1, phone: PHONE, event: "stop", provider_received_at: "2026-01-02T10:00:00Z", recorded_at: "2026-01-02T10:00:01Z" },
+      { id: 2, phone: PHONE, event: "start", provider_received_at: "2026-01-01T10:00:00Z", recorded_at: "2026-01-05T10:00:00Z" },
+    ] });
+    a.equal((await checkSuppression(db, { phone: PHONE })).allow, false);
+    const newer = fakeDb({ sms_opt_out_events: [
+      { id: 1, phone: PHONE, event: "stop", provider_received_at: "2026-01-02T10:00:00Z", recorded_at: "2026-01-05T10:00:00Z" },
+      { id: 2, phone: PHONE, event: "start", provider_received_at: "2026-01-03T10:00:00Z", recorded_at: "2026-01-03T10:00:01Z" },
+    ] });
+    a.equal((await checkSuppression(newer.db, { phone: PHONE })).allow, true);
+  });
+
+  test("a start at the same instant as a stop does not reopen the number", async () => {
+    const { db } = fakeDb({ sms_opt_out_events: [
+      { id: 1, phone: PHONE, event: "stop", recorded_at: "2026-01-01T10:00:00Z" },
+      { id: 2, phone: PHONE, event: "start", recorded_at: "2026-01-01T10:00:00Z" },
+    ] });
+    a.equal((await checkSuppression(db, { phone: PHONE })).allow, false);
+  });
+
+  test("a later start never clears wrong_number, rep_reported or carrier_refused", async () => {
+    for (const ev of ["wrong_number", "rep_reported", "carrier_refused"]) {
+      const { db } = fakeDb({ sms_opt_out_events: [
+        { id: 1, phone: PHONE, event: ev, recorded_at: "2026-01-01T10:00:00Z" },
+        { id: 2, phone: PHONE, event: "start", recorded_at: "2026-02-01T10:00:00Z" },
+      ] });
+      a.equal((await checkSuppression(db, { phone: PHONE })).allow, false, ev);
+    }
+  });
+
   test("wrong_number, carrier_refused and rep_reported all block", async () => {
     for (const [ev, reason] of [["wrong_number", "wrong_number"], ["carrier_refused", "opted_out"], ["rep_reported", "opted_out"]]) {
       const { db } = fakeDb({ sms_opt_out_events: [{ id: 1, phone: PHONE, event: ev, recorded_at: "2026-01-01" }] });
@@ -205,6 +236,21 @@ export const registerMessagingComplianceCases = (test: RegisterTest, a: Asserts)
     a.equal((out as { reason?: string }).reason, "duplicate");
   });
 
+  test("the same message id from a different phone is not a duplicate", async () => {
+    const { db } = fakeDb({ sms_opt_out_events: [{ id: 1, phone: PHONE, event: "stop", message_id: "m1" }] });
+    const out = await recordInboundOptOut(db, { fromNumber: "+12035550199", body: "STOP", messageId: "m1", receivedAt: null });
+    a.equal(out.recorded, true);
+  });
+
+  test("a failed ledger write throws so the webhook can refuse the delivery", async () => {
+    const { db } = fakeDb({});
+    // deno-lint-ignore no-explicit-any
+    (db as any).from = () => ({ select: () => ({ in: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }), insert: () => Promise.resolve({ error: { code: "XX000" } }) });
+    let threw = false;
+    try { await recordInboundOptOut(db, { fromNumber: PHONE, body: "STOP", messageId: "m7", receivedAt: null }); } catch { threw = true; }
+    a.ok(threw, "write error propagates");
+  });
+
   test("unsubscribe token round-trips and lowercases the address", async () => {
     const t = await signUnsubscribeToken({ email: "Shopper@Example.com", tenantId: "t1" }, SECRET);
     const claims = await verifyUnsubscribeToken(t, SECRET);
@@ -247,6 +293,10 @@ export const registerMessagingComplianceCases = (test: RegisterTest, a: Asserts)
     a.equal(noAddr.ok ? "" : noAddr.hold, "sender_unmapped");
     const placeholder = await prepareCommercialEmail({ ...base, settings: { dealer_name: "Your Dealership", dealer_address: "1 Main St" } });
     a.equal(placeholder.ok ? "" : placeholder.hold, "sender_unmapped");
+    for (const [name, address] of [["Dealership", "1 Main St, Hartford, CT"], ["dealership", "1 Main St, Hartford, CT"], ["Harte Infiniti", "x"], ["Harte Infiniti", "."], ["Harte Infiniti", "N/A"], ["Harte Infiniti", "TBD"]]) {
+      const r = await prepareCommercialEmail({ ...base, settings: { dealer_name: name, dealer_address: address } });
+      a.equal(r.ok ? "" : r.hold, "sender_unmapped", `${name} / ${address}`);
+    }
     const noProfile = await prepareCommercialEmail({ ...base, settings: null });
     a.equal(noProfile.ok ? "" : noProfile.hold, "sender_unmapped");
     const noSecret = await prepareCommercialEmail({ ...base, settings, secret: undefined });

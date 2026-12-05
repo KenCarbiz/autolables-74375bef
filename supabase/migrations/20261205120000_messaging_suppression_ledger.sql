@@ -2,8 +2,8 @@
 --
 -- Append-only record of SMS opt-out events and email suppressions, shaped to
 -- the shared consent data contract (section C) so the three AutoCurb products
--- can mirror one another. Nothing here deletes or rewrites history: the newest
--- event per phone decides, and a `start` only clears a `stop` when it is newer.
+-- can mirror one another. Nothing here deletes or rewrites history: a `start`
+-- clears only a `stop`, and only when it is newer by the provider's message time.
 --
 -- Apply manually (see CLAUDE.md, migrations are not auto-applied). Deploy this
 -- BEFORE the send-sms / send-email functions that call the suppression gate:
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.sms_opt_out_events (
   keyword              TEXT,
   message_id           TEXT,
   reported_by          TEXT,
-  tenant_id            UUID REFERENCES public.tenants(id) ON DELETE SET NULL,
+  tenant_id            UUID,
   source_product       TEXT NOT NULL DEFAULT 'autolabels',
   provider_received_at TIMESTAMPTZ,
   recorded_at          TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -29,15 +29,20 @@ CREATE INDEX IF NOT EXISTS idx_sms_opt_out_events_tenant
   ON public.sms_opt_out_events (tenant_id, recorded_at DESC)
   WHERE tenant_id IS NOT NULL;
 
--- A redelivered provider webhook must not write a second event.
-CREATE UNIQUE INDEX IF NOT EXISTS uq_sms_opt_out_events_message_event
-  ON public.sms_opt_out_events (message_id, event)
+-- A redelivered provider webhook must not write a second event. Scoped to the
+-- phone so one identifier shared by two numbers cannot reject the second STOP.
+-- tenant_id is a plain uuid with no foreign key: ON DELETE SET NULL would issue
+-- an UPDATE, which the append-only trigger rejects, so a tenant could not be
+-- deleted once it had ledger rows.
+DROP INDEX IF EXISTS public.uq_sms_opt_out_events_message_event;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sms_opt_out_events_message_phone_event
+  ON public.sms_opt_out_events (message_id, phone, event)
   WHERE message_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.email_suppressions (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   email       TEXT NOT NULL CHECK (email = lower(email) AND email ~ '^[^@\s]+@[^@\s]+$'),
-  tenant_id   UUID REFERENCES public.tenants(id) ON DELETE SET NULL,
+  tenant_id   UUID,
   reason      TEXT NOT NULL CHECK (reason IN ('unsubscribe', 'complaint', 'bounce', 'rep_reported')),
   source      TEXT NOT NULL,
   recorded_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -114,8 +119,9 @@ CREATE POLICY "Tenant members read email suppressions"
     )
   );
 
--- True when the newest SMS event for the phone is a stop-class event, or the
--- email has any suppression row. Identity-based, so it applies to every
+-- True when the phone has a wrong_number / rep_reported / carrier_refused event,
+-- or a stop not cleared by a strictly newer start, or the email has any
+-- suppression row. Identity-based, so it applies to every
 -- tenant: an opt-out given to one dealer is honoured by all sends.
 CREATE OR REPLACE FUNCTION public.messaging_suppressed(p_phone TEXT, p_email TEXT)
 RETURNS BOOLEAN
@@ -127,7 +133,8 @@ AS $$
 DECLARE
   v_digits TEXT;
   v_phone  TEXT;
-  v_event  TEXT;
+  v_stop   TIMESTAMPTZ;
+  v_start  TIMESTAMPTZ;
 BEGIN
   IF p_phone IS NOT NULL AND btrim(p_phone) <> '' THEN
     v_digits := regexp_replace(p_phone, '\D', '', 'g');
@@ -137,13 +144,22 @@ BEGIN
       v_phone := '+' || v_digits;
     END IF;
 
-    SELECT e.event INTO v_event
-      FROM public.sms_opt_out_events e
-     WHERE e.phone = v_phone
-     ORDER BY e.recorded_at DESC, e.id DESC
-     LIMIT 1;
+    IF EXISTS (
+      SELECT 1 FROM public.sms_opt_out_events e
+       WHERE e.phone = v_phone
+         AND e.event IN ('wrong_number', 'rep_reported', 'carrier_refused')
+    ) THEN
+      RETURN TRUE;
+    END IF;
 
-    IF v_event IN ('stop', 'carrier_refused', 'rep_reported', 'wrong_number') THEN
+    SELECT max(COALESCE(e.provider_received_at, e.recorded_at)) INTO v_stop
+      FROM public.sms_opt_out_events e
+     WHERE e.phone = v_phone AND e.event = 'stop';
+    SELECT max(COALESCE(e.provider_received_at, e.recorded_at)) INTO v_start
+      FROM public.sms_opt_out_events e
+     WHERE e.phone = v_phone AND e.event = 'start';
+
+    IF v_stop IS NOT NULL AND (v_start IS NULL OR v_start <= v_stop) THEN
       RETURN TRUE;
     END IF;
   END IF;

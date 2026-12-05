@@ -59,4 +59,41 @@ describe("messaging compliance wiring (source guards)", () => {
   it("the webhook records opt-outs for inbound messages", () => {
     expect(fn("signalhouse-webhook/index.ts")).toContain("recordInboundOptOut(");
   });
+
+  it("re-engagement writes its dedupe row before sending, checks the error, and never calls .catch on the rpc", () => {
+    const src = fn("reengage-abandoned-signings/index.ts");
+    const claim = src.indexOf('admin.rpc("record_signing_reengagement"');
+    const send = src.indexOf("/functions/v1/send-email`");
+    expect(claim).toBeGreaterThan(-1);
+    expect(send).toBeGreaterThan(claim);
+    expect(src).toMatch(/const \{ error: claimError \} = await admin\.rpc\(/);
+    expect(src.slice(claim, send)).toMatch(/if \(claimError\)[\s\S]*continue;/);
+    expect(src).not.toMatch(/record_signing_reengagement"[\s\S]{0,300}\}\)\.catch/);
+  });
+
+  it("the passport verification code SMS and the customer packet email run the gate before the provider call", () => {
+    const sms = fn("verify-passport-document-request/index.ts");
+    const smsGate = sms.indexOf("checkSuppression(supabase, { phone })");
+    expect(smsGate).toBeGreaterThan(-1);
+    expect(sms.indexOf("await sendSms(phone, smsBody)")).toBeGreaterThan(smsGate);
+    const mail = fn("send-passport-document-deliveries/index.ts");
+    const mailGate = mail.indexOf("checkSuppression(supabase, { email:");
+    expect(mailGate).toBeGreaterThan(-1);
+    expect(mail.indexOf("return await resendSend({", mailGate)).toBeGreaterThan(mailGate);
+  });
+
+  it("the webhook awaits the opt-out write and answers 500 when it fails", () => {
+    const src = fn("signalhouse-webhook/index.ts");
+    const awaited = src.indexOf("await recordOptOut(payload)");
+    expect(awaited).toBeGreaterThan(-1);
+    expect(src.indexOf("opt-out not recorded", awaited)).toBeGreaterThan(awaited);
+    expect(src.indexOf("persist(payload)")).toBeGreaterThan(awaited);
+  });
+
+  it("the ledger migration keeps tenant_id FK-free and scopes the dedupe index to the phone", () => {
+    const sql = readFileSync(join(__dirname, "../../../supabase/migrations/20261205120000_messaging_suppression_ledger.sql"), "utf8");
+    expect(sql).not.toMatch(/REFERENCES public\.tenants/);
+    expect(sql).toMatch(/uq_sms_opt_out_events_message_phone_event[\s\S]*?\(message_id, phone, event\)/);
+    expect(sql).toContain("COALESCE(e.provider_received_at, e.recorded_at)");
+  });
 });

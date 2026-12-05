@@ -10,14 +10,15 @@ import { recordInboundOptOut } from "../_shared/smsOptOut.ts";
 //   POST /functions/v1/signalhouse-webhook
 //   Header: X-Api-Key: <SIGNALHOUSE_WEBHOOK_SECRET>
 //   Body:   { timestamp, event, identifier, metaData }
-//   Returns: 200 {"ok":true} before any work is done.
+//   Returns: 200 {"ok":true}; 500 when an inbound opt-out could not be
+//   written, so the provider redelivers it. Everything else runs after the 200.
 //
 // Two rules come straight from how Signal House delivers these:
 //
 //   • The receiver has 3 SECONDS. A delivery that exceeds it is recorded as a
 //     failure and resent up to three times, so any work done before
 //     responding turns a healthy handler into duplicate events. Acknowledge
-//     first, persist in waitUntil.
+//     first, persist in waitUntil (the opt-out write is the one awaited step).
 //
 //   • Payloads are UNSIGNED — no HMAC, no signature header. X-Api-Key proves
 //     only that the caller knew a secret we gave out, so nothing here may take
@@ -110,23 +111,42 @@ const persist = async (payload: WebhookPayload) => {
     meta,
   });
 
-  // Opt-out handling runs only for inbound messages. The carrier sends the
-  // STOP/HELP confirmation itself; nothing is texted from here. The webhook is
-  // unsigned, so this records a withdrawal (always the safe direction); START
-  // is recorded as an event and only counts when it is newer than the STOP.
-  if (INBOUND_EVENTS.test(event)) {
-    await recordInboundOptOut(admin, {
-      fromNumber: rawFrom,
-      body: pick(meta, "messageBody", "body", "text"),
-      messageId: identifier,
-      receivedAt: occurredAt,
-    });
-  }
-
   // 23505 is the dedupe index doing its job on a redelivered event. The index
   // is on COALESCE() expressions, which PostgREST's on_conflict cannot name,
   // so the duplicate is swallowed here rather than upserted away.
   if (error && error.code !== "23505") throw error;
+};
+
+const eventTimestamp = (payload: WebhookPayload): string | null => {
+  const ts = str(payload.timestamp);
+  if (!ts) return null;
+  const parsed = new Date(ts);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+};
+
+// Awaited before the response, unlike persist(): a STOP that cannot be written
+// must answer non-2xx so Signal House redelivers it. One lead lookup and one
+// insert, well inside the 3 second receiver budget.
+const recordOptOut = async (payload: WebhookPayload) => {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) throw new Error("service credentials are not configured");
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const meta = (payload.metaData ?? {}) as Record<string, unknown>;
+  const event = str(payload.event) || "UNKNOWN";
+  if (!INBOUND_EVENTS.test(event)) return;
+  const identifier = str(payload.identifier)
+    ?? pick(meta, "messageId", "id", "_id", "campaignId", "brandId");
+  // The unsigned webhook records a withdrawal (the safe direction); START is
+  // recorded as an event and only counts when newer than the STOP.
+  await recordInboundOptOut(admin, {
+    fromNumber: pick(meta, "senderPhoneNumber", "from", "fromNumber"),
+    body: pick(meta, "messageBody", "body", "text"),
+    messageId: identifier,
+    receivedAt: eventTimestamp(payload),
+  });
 };
 
 serve(async (req) => {
@@ -143,6 +163,13 @@ serve(async (req) => {
 
   let payload: WebhookPayload = {};
   try { payload = await req.json(); } catch { /* empty */ }
+
+  try {
+    await recordOptOut(payload);
+  } catch (err) {
+    console.error("signalhouse-webhook opt-out write failed", err);
+    return json({ error: "opt-out not recorded" }, 500);
+  }
 
   const work = persist(payload).catch((err) => {
     console.error("signalhouse-webhook persist failed", err);

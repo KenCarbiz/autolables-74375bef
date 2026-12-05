@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { sendSignalHouseSms } from "../_shared/signalhouse.ts";
 import { constantTimeEquals } from "../_shared/functionAuth.ts";
+import { checkSuppression, gateHttpStatus } from "../_shared/messaging_gate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -135,6 +136,13 @@ serve(async (req) => {
       if (latestMs > 0 && (Date.now() - latestMs) < RESEND_COOLDOWN_MS) {
         return new Response(JSON.stringify({ ok: false, error: "Please wait before requesting another code" }), {
           status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const gate = await checkSuppression(supabase, { phone });
+      if (!gate.allow) {
+        return new Response(JSON.stringify({ ok: false, error: gate.reason }), {
+          status: gateHttpStatus(gate),
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
