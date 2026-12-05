@@ -393,7 +393,13 @@ export function savingsBasisView(card: {
     feeLabel: string | null;
     customerSavings: number | null;
     showSavings: boolean;
-}, isNew: boolean, verifiedFactoryMsrp: number | null): PvSavingsBasis | null {
+}, isNew: boolean, verifiedFactoryMsrp: number | null, market: {
+    freshness: {
+        state: string;
+        retrievedDisplay: string | null;
+    };
+    weak: boolean;
+} = { freshness: { state: "unknown", retrievedDisplay: null }, weak: false }): PvSavingsBasis | null {
     const anchor = card.lines.find((l) => l.role === "anchor")?.amount ?? null;
     if (!card.showSavings || anchor == null || card.customerSavings == null)
         return null;
@@ -405,7 +411,10 @@ export function savingsBasisView(card: {
     const feeIncluded = card.feeAmount != null && card.feeAmount > 0;
     const source = isNew
         ? verified ? "MSRP is the factory figure for this exact build." : "MSRP is the dealership's listed figure and is not verified against this vehicle's factory build."
-        : "The market value reference is a provider estimate, not a transaction price.";
+        : market.weak ? "The market value reference is a model-wide estimate, not a value for this vehicle's configuration."
+            : market.freshness.state === "current" && market.freshness.retrievedDisplay ? `The market value reference is a provider estimate retrieved ${market.freshness.retrievedDisplay}, not a transaction price.`
+                : market.freshness.state === "stale" && market.freshness.retrievedDisplay ? `The market value reference is a provider estimate retrieved ${market.freshness.retrievedDisplay} and not refreshed since; it is not a transaction price.`
+                    : "The market value reference is a provider estimate with no retrieval date; it is not a transaction price.";
     const line = feeIncluded
         ? `You save ${fmt$(afterFees)} off ${anchorWord} after the ${fmt$(card.feeAmount as number)} ${(card.feeLabel || "dealer fee").toLowerCase()} is added (${fmt$(beforeFees)} before the fee). ${source}`
         : `You save ${fmt$(afterFees)} off ${anchorWord}. ${source}`;
@@ -534,7 +543,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
             totalAdvertisedPrice: money(saleCard.totalAdvertisedPrice),
             youSave: saleCard.showSavings && saleCard.customerSavings != null ? money(saleCard.customerSavings) : null,
             reconciles: true,
-            savings: savingsBasisView(saleCard, isNew, verifiedFactoryMsrp),
+            savings: savingsBasisView(saleCard, isNew, verifiedFactoryMsrp, { freshness: marketFresh, weak: d.marketBasisWeak }),
         };
     }
     else {
@@ -1026,10 +1035,10 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
                 segments: i.segments.map(s => ({ index: s.index, label: s.label, color: s.color })),
                 ariaLabel: i.ariaLabel,
             });
-            const comparison = priceComparisonView(a.priceFairness, {
-                amount: saleCard?.feeAmount ?? null,
-                label: saleCard?.feeLabel ?? null,
-            });
+            const cp = a.priceFairness.comparisonPrice;
+            const comparison = purchasable && saleCard && cp != null && Math.round(saleCard.vehicleSellingPrice) === Math.round(cp)
+                ? priceComparisonView(a.priceFairness, { amount: saleCard.feeAmount ?? null, label: saleCard.feeLabel ?? null })
+                : null;
             return { rulesStatus: a.rulesStatus, computedAt: a.computedAt, priceFairness: { ...indicator(a.priceFairness), comparison }, vehicleConfidence: indicator(a.vehicleConfidence) };
         })(),
         contractVersion: MARKETPASS_PAGE_CONTRACT_VERSION,

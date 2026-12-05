@@ -33,7 +33,8 @@ const SEGMENT_FOR_LABEL: Record<Exclude<DealRatingLabel, "unavailable">, number>
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const money = (n: number) => `$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
-const pct = (n: number) => `${Math.abs(n).toFixed(1)}%`;
+// One rounding, from the printed dollars: the page's comparison line uses the same.
+const pctOf = (delta: number, price: number) => { const bench = price - delta; return `${(bench > 0 ? Math.round((Math.abs(delta) / bench) * 1000) / 10 : 0).toFixed(1)}%`; };
 
 const TIER_TEXT: Record<string, string> = {
   A: "same model year, make, model, trim and certification class, mileage within 20% (or 5,000 miles), within 50 miles",
@@ -156,7 +157,7 @@ function usedFairness(input: PriceFairnessInput): PriceFairnessAssessment {
   if (state === "assessed" && segmentIndex != null && deal.deltaDollars != null && deal.deltaPct != null) {
     label = segments[segmentIndex].label;
     const dir = deal.deltaDollars < 0 ? "below" : deal.deltaDollars > 0 ? "above" : "at";
-    const amount = dir === "at" ? "Priced at" : `Priced ${money(deal.deltaDollars)} (${pct(deal.deltaPct)}) ${dir}`;
+    const amount = dir === "at" ? "Priced at" : `Priced ${money(deal.deltaDollars)} (${pctOf(deal.deltaDollars, Math.round(basis.vehicleComparisonPrice as number))}) ${dir}`;
     explanation = `${amount} the AutoLabels market value estimate, which is calculated from ${comps?.analyzedCount ?? 0} comparable listings${comps?.geography.radiusMiles ? ` within ${comps.geography.radiusMiles} miles` : ""}. The estimate is not a transaction price.`;
     const basisText = `the AutoLabels market value estimate, which is calculated from ${comps?.analyzedCount ?? 0} comparable listings${comps?.geography.radiusMiles ? ` within ${comps.geography.radiusMiles} miles` : ""}. The estimate is not a transaction price.`;
     explanationWithoutPrice = `${dir === "at" ? "Priced at" : `Priced ${dir}`} ${basisText}`;
@@ -231,7 +232,7 @@ function newFairness(input: PriceFairnessInput): PriceFairnessAssessment {
   let explanationWithoutPrice: string;
   if (segmentIndex != null && deltaDollars != null && deltaPct != null && verifiedMsrp != null) {
     label = segments[segmentIndex].label;
-    const rel = deltaDollars === 0 ? "equal to" : `${money(deltaDollars)} (${pct(deltaPct)}) ${deltaDollars < 0 ? "below" : "above"}`;
+    const rel = deltaDollars === 0 ? "equal to" : `${money(deltaDollars)} (${pctOf(deltaDollars, Math.round(price as number))}) ${deltaDollars < 0 ? "below" : "above"}`;
     explanation = `Priced ${rel} the factory MSRP of ${money(verifiedMsrp)} for this exact build. This compares the price with the manufacturer's sticker, not with other vehicles for sale.`;
     explanationWithoutPrice = `Priced ${deltaDollars === 0 ? "equal to" : deltaDollars < 0 ? "below" : "above"} the factory MSRP for this exact build. This compares the price with the manufacturer's sticker, not with other vehicles for sale.`;
   } else if (state === "qualified") {
