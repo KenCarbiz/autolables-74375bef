@@ -103,3 +103,9 @@ verify_jwt = false
 # JWT. Settings reads and writes re-check has_role admin in the function.
 [functions.link-previews]
 verify_jwt = false
+
+# consent-capture is called by shoppers on the public Passport, which have no
+# Supabase session. Customer grants are bound to a server-issued single-use
+# nonce and the listing row; staff_attest verifies the staff JWT in the handler.
+[functions.consent-capture]
+verify_jwt = false

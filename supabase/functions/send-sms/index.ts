@@ -6,6 +6,7 @@ import {
   toSignalHouseNumber,
 } from "../_shared/signalhouse.ts";
 import { checkSuppression, gateHttpStatus } from "../_shared/messaging_gate.ts";
+import { decideGrant, type GrantDecision } from "../_shared/consentGrant.ts";
 
 // ──────────────────────────────────────────────────────────────
 // send-sms · forwards a signing-link SMS to Signal House.
@@ -25,6 +26,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+// "shadow" logs the grant ledger decision and never blocks. No live customer
+// has a grant yet; flip to "enforce" only after the ledger backfill is verified.
+const CONSENT_GRANT_ENFORCEMENT: "shadow" | "enforce" = "shadow";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -62,6 +67,7 @@ serve(async (req) => {
   // Mirrors send-email: user-JWT callers may only text phone numbers
   // already stored against a tenant they are an accepted member of.
   // Service-role callers (cron, internal jobs) bypass this gate.
+  let callerTenantIds: string[] = [];
   if (!isServiceRole && callerUserId) {
     const { data: memberships } = await admin
       .from("tenant_members")
@@ -69,6 +75,7 @@ serve(async (req) => {
       .eq("user_id", callerUserId)
       .not("accepted_at", "is", null);
     const tenantIds = (memberships || []).map((m: { tenant_id: string }) => m.tenant_id);
+    callerTenantIds = tenantIds;
     if (tenantIds.length === 0) {
       return json({ success: false, error: "caller has no tenant memberships" }, 403);
     }
@@ -102,6 +109,20 @@ serve(async (req) => {
   const gate = await checkSuppression(admin, { phone: to });
   if (!gate.allow) {
     return json({ success: false, error: "suppressed", reason: gate.reason }, gateHttpStatus(gate));
+  }
+
+  let grant: GrantDecision = { ok: false, reason: "sender_unmapped" };
+  try {
+    for (const tenantId of callerTenantIds) {
+      grant = await decideGrant(admin, { phone: to, tenantId, channel: "sms", purpose: "inquiry" });
+      if (grant.ok) break;
+    }
+  } catch {
+    grant = { ok: false, reason: "lookup_unavailable" };
+  }
+  console.log(`[send-sms] consent_grant mode=${CONSENT_GRANT_ENFORCEMENT} ok=${grant.ok} reason=${grant.reason}`);
+  if (CONSENT_GRANT_ENFORCEMENT === "enforce" && !grant.ok) {
+    return json({ success: false, error: "consent_required", reason: grant.reason }, 403);
   }
 
   try {

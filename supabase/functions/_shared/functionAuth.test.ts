@@ -541,6 +541,9 @@ describe("edge function gateway configuration", () => {
       "packet-backfill": true,
       "oem-document-store": true,
       "market-valuation-write": false,
+      // Shoppers have no session; customer grants need a server-issued nonce
+      // and staff_attest verifies the staff JWT in the handler.
+      "consent-capture": false,
       // Signal House mints no Supabase JWT; the function authenticates the
       // delivery itself against SIGNALHOUSE_WEBHOOK_SECRET.
       "signalhouse-webhook": false,

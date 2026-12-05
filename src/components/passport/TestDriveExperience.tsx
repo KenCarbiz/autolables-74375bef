@@ -12,6 +12,7 @@ import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { AutoLabelsSpecIcon, SpecIconBadge, type AutoLabelsSpecIconKey } from "@/components/icons/AutoLabelsSpecIcons";
 import { smsConsentCopyV2, smsConsentNoteMarker } from "@/lib/payment/disclosure";
+import { recordPassportSmsConsent } from "@/lib/consentCapture";
 import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
@@ -284,6 +285,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
       let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
       if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
       if (insErr) throw insErr;
+      if (method === "text") void recordPassportSmsConsent({ slug: listing.slug, surface: "passport_test_drive", phone: phone.trim(), consentText: smsConsentCopyV2(d.dealerName || "the dealership"), interaction: "checkbox" });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "test_drive", event: "test_drive_form_submitted", requested_date: date || null, requested_window: window_ || null, contact_method: method, idempotency_key: idempotencyKey, routing_target_type: (routing?.routingTargetType as string) ?? null } });
       supabase.functions.invoke("lead-alert", {
         body: { slug: listing.slug, vin: listing.vin, intent: "test_drive", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact" },

@@ -11,6 +11,15 @@ import {
   verifyUnsubscribeToken,
 } from "../_shared/commercialEmail.ts";
 import { handleUnsubscribe } from "../_shared/unsubscribePage.ts";
+import {
+  decideFromEvents,
+  decideGrant,
+  lastForwardedHop,
+  matchSmsDisclosure,
+  planGrant,
+  SMS_PROGRAM_NAME,
+  type ConsentEventRow,
+} from "../_shared/consentGrant.ts";
 
 export interface Asserts {
   equal: (actual: unknown, expected: unknown, msg?: string) => void;
@@ -332,5 +341,74 @@ export const registerMessagingComplianceCases = (test: RegisterTest, a: Asserts)
     a.ok((await button.text()).includes("You are unsubscribed"));
     a.equal(calls.length, 2);
     a.equal(calls[0], token);
+  });
+  const sms = (name: string) =>
+    `By selecting Text and submitting, you agree to receive text messages from ${name} about this vehicle at the number provided, sent through the ${SMS_PROGRAM_NAME} program. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. The SMS Terms and Privacy Policy are linked below.`;
+  const ev = (o: Partial<ConsentEventRow>): ConsentEventRow => ({
+    event_id: "e", event_type: "grant", channel: "sms", purpose: "inquiry",
+    disclosure_verified: true, created_at: "2026-12-01T00:00:00Z", ...o,
+  });
+
+  test("consent template matches for any dealer name and captures it", () => {
+    a.equal(matchSmsDisclosure(sms("Harte Infiniti"))?.dealerName, "Harte Infiniti");
+    a.equal(matchSmsDisclosure(sms("the dealership"))?.dealerName, "the dealership");
+  });
+
+  test("a tampered consent text is not verified and grants nothing", () => {
+    a.equal(matchSmsDisclosure(sms("Harte Infiniti").replace("Consent is not a condition", "Consent is a condition")), null);
+    a.equal(matchSmsDisclosure(sms("Harte Infiniti") + " Also marketing."), null);
+    a.equal(matchSmsDisclosure(sms("Harte Infiniti").replace("Reply STOP to opt out, ", "")), null);
+    const plan = planGrant("passport_test_drive", sms("A").replace("Message frequency varies. ", ""), true);
+    a.equal(plan.verified, false);
+    a.equal(plan.grants.length, 0);
+  });
+
+  test("an unchecked or declined box records the selection and grants nothing", () => {
+    const plan = planGrant("passport_test_drive", sms("Harte Infiniti"), false);
+    a.equal(plan.verified, true);
+    a.equal(plan.grants.length, 0);
+    a.equal(plan.selection, [{ part: "sms", selected: false }]);
+  });
+
+  test("a selected box grants sms for the surface purposes only, never marketing or voice_ai", () => {
+    const td = planGrant("passport_test_drive", sms("Harte Infiniti"), true);
+    a.equal(td.grants, [{ channel: "sms", purpose: "inquiry" }, { channel: "sms", purpose: "appointment" }]);
+    const tp = planGrant("passport_todays_price", sms("Harte Infiniti"), true);
+    a.equal(tp.grants, [{ channel: "sms", purpose: "inquiry" }]);
+  });
+
+  test("newest event wins: a later withdrawal blocks, a later grant restores", () => {
+    const grant = ev({ event_id: "g1", created_at: "2026-12-01T00:00:00Z" });
+    const out = ev({ event_id: "w1", event_type: "withdrawal", purpose: null, created_at: "2026-12-02T00:00:00Z" });
+    const again = ev({ event_id: "g2", created_at: "2026-12-03T00:00:00Z" });
+    a.equal(decideFromEvents([grant], "sms", "inquiry"), { ok: true, reason: "authorized_grant", eventId: "g1" });
+    a.equal(decideFromEvents([grant, out], "sms", "inquiry"), { ok: false, reason: "opted_out" });
+    a.equal(decideFromEvents([out, grant, again], "sms", "inquiry"), { ok: true, reason: "authorized_grant", eventId: "g2" });
+  });
+
+  test("an unverified grant, another purpose or another channel does not authorize", () => {
+    a.equal(decideFromEvents([], "sms", "inquiry"), { ok: false, reason: "consent_missing" });
+    a.equal(decideFromEvents([ev({ disclosure_verified: false })], "sms", "inquiry").ok, false);
+    a.equal(decideFromEvents([ev({ purpose: "appointment" })], "sms", "inquiry"), { ok: false, reason: "consent_scope_mismatch" });
+    a.equal(decideFromEvents([ev({ channel: "email" })], "sms", "inquiry").ok, false);
+  });
+
+  test("grant lookup is scoped to the tenant and fails closed on a read error", async () => {
+    const rows = [{ event_id: "g1", event_type: "grant", channel: "sms", purpose: "inquiry", disclosure_verified: true, created_at: "2026-12-01T00:00:00Z", phone: PHONE, legal_sender_id: "t1" }];
+    const ok = await decideGrant(fakeDb({ consent_events: rows }).db, { phone: PHONE, tenantId: "t1", channel: "sms", purpose: "inquiry" });
+    a.equal(ok.ok, true);
+    const other = await decideGrant(fakeDb({ consent_events: rows }).db, { phone: PHONE, tenantId: "t2", channel: "sms", purpose: "inquiry" });
+    a.equal(other, { ok: false, reason: "consent_missing" });
+    const unmapped = await decideGrant(fakeDb({ consent_events: rows }).db, { phone: PHONE, tenantId: null, channel: "sms", purpose: "inquiry" });
+    a.equal(unmapped, { ok: false, reason: "sender_unmapped" });
+    const broken = await decideGrant(fakeDb({}, { error: true }).db, { phone: PHONE, tenantId: "t1", channel: "sms", purpose: "inquiry" });
+    a.equal(broken, { ok: false, reason: "lookup_unavailable" });
+  });
+
+  test("the recorded IP is the proxy-appended last hop, not a client-supplied first hop", () => {
+    const h = (v: string | null) => ({ get: () => v });
+    a.equal(lastForwardedHop(h("6.6.6.6, 203.0.113.9")), "203.0.113.9");
+    a.equal(lastForwardedHop(h("203.0.113.9")), "203.0.113.9");
+    a.equal(lastForwardedHop(h(null)), "");
   });
 };
