@@ -3,7 +3,7 @@ import {
   buildStoresReport, defaultStore, isExtendedList, parseListParams, planList,
   resolveListingStore, resolveOwners, shapeFeedRow, storeBelongs, unresolvedListings, listingOnlyListings,
   type FeedMeta, type FeedStore, type ListingMeta,
-} from "./autofilmFeedStores";
+} from "../../functions/_shared/autofilmFeedStores";
 
 const TENANT = "3f0f97f5-4151-4e32-88ef-e2d6fc5a3142";
 const OTHER_TENANT = "11111111-1111-4111-8111-111111111111";
@@ -369,7 +369,7 @@ describe("autofilm-feed handler", () => {
       { id: "i3", store_id: sid(3), vin: "1HGCM00000000GONE", presence: "missing", feed_price_status: "unknown" },
     ];
     DB.vehicle_files = []; DB.generated_documents = []; DB.vehicle_snapshots = [];
-    await import("../autofilm-feed/index");
+    await import("../../functions/autofilm-feed/index");
   });
 
   it("rejects a bad secret", async () => {

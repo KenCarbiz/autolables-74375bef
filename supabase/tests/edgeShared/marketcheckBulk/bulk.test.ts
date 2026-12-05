@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { coerceValue, compareSchemas, validateRecord, type FeedSchema, type FieldSchema } from "./schema";
-import { BulkFeedError, decompress, limitBytes, lines, type ResourceLimits } from "./stream";
-import { csvAdapter, ingestRecords, jsonlAdapter, parquetAdapter, type ParquetReader } from "./adapters";
-import { deliveryTimeline, evaluateDelivery, type Delivery } from "./delivery";
-import { verifyBulkWebhook } from "./webhookAuth";
+import { coerceValue, compareSchemas, validateRecord, type FeedSchema, type FieldSchema } from "../../../functions/_shared/marketcheckBulk/schema";
+import { BulkFeedError, decompress, limitBytes, lines, type ResourceLimits } from "../../../functions/_shared/marketcheckBulk/stream";
+import { csvAdapter, ingestRecords, jsonlAdapter, parquetAdapter, type ParquetReader } from "../../../functions/_shared/marketcheckBulk/adapters";
+import { deliveryTimeline, evaluateDelivery, type Delivery } from "../../../functions/_shared/marketcheckBulk/delivery";
+import { verifyBulkWebhook } from "../../../functions/_shared/marketcheckBulk/webhookAuth";
 
 const enc = new TextEncoder();
 function chunked(data: string | Uint8Array, size: number): ReadableStream<Uint8Array> {

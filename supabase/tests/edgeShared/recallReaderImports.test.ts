@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRecallProjection } from "./lotFeedRow.ts";
+import { applyRecallProjection } from "../../functions/_shared/lotFeedRow.ts";
 
 // The edge tree cannot import from src/, so the reader lives in the mirrored
 // truth layer. This is the cheapest possible proof that both edge readers
@@ -20,7 +20,7 @@ describe("edge recall readers resolve the mirrored reader", () => {
   });
 
   it("is the same module description-core reads its recall fact through", async () => {
-    const core = await import("./description-core.ts");
+    const core = await import("../../functions/_shared/description-core.ts");
     expect(typeof core.buildFacts === "function" || typeof core === "object").toBe(true);
   });
 });

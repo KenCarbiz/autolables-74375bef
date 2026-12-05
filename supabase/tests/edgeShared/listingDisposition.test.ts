@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availabilityCopy, deriveListingDisposition, readPassportAvailability } from "./listingDisposition";
+import { availabilityCopy, deriveListingDisposition, readPassportAvailability } from "../../functions/_shared/listingDisposition";
 
 const live = { status: "published", archived_at: null, archive_reason: null, published_at: "2026-10-01T00:00:00Z" };
 const leftFeed = { status: "archived", archived_at: "2026-10-20T00:00:00Z", archive_reason: "left_feed", published_at: "2026-09-01T00:00:00Z" };

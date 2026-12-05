@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   WINDOW_MAX_EMPTY_RENDERS, documentIsSettled, findVehiclesNeedingForms,
-} from "./complianceFormsSweep.ts";
+} from "../../functions/_shared/complianceFormsSweep.ts";
 
 type Row = Record<string, unknown>;
 

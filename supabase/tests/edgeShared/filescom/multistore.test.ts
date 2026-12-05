@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { VAUTO_HEADERS } from "./dryRun";
-import { decidePartition, diffAgainstStore, shrinkGuard, parseCondition, parseFeedDate, parsePhotoList, partitionFeed, type MappingRef } from "./partition";
-import { processImportJob, partitionDryRun, reconcile, type Db, type Query } from "./pipeline";
-import { approvalDecision, assertConnectorWrite, FILESCOM_ORIGIN } from "./policy";
-import { admitProviderCall } from "../providerBudget";
+import { VAUTO_HEADERS } from "../../../functions/_shared/filescom/dryRun";
+import { decidePartition, diffAgainstStore, shrinkGuard, parseCondition, parseFeedDate, parsePhotoList, partitionFeed, type MappingRef } from "../../../functions/_shared/filescom/partition";
+import { processImportJob, partitionDryRun, reconcile, type Db, type Query } from "../../../functions/_shared/filescom/pipeline";
+import { approvalDecision, assertConnectorWrite, FILESCOM_ORIGIN } from "../../../functions/_shared/filescom/policy";
+import { admitProviderCall } from "../../../functions/_shared/providerBudget";
 
 const H = [...VAUTO_HEADERS];
 type Rec = Partial<Record<(typeof VAUTO_HEADERS)[number], string>>;
