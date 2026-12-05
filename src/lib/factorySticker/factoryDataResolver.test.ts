@@ -1,8 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveFactoryData, type DecodeAnswer } from "../../../supabase/functions/_shared/factoryDataResolver";
+import { fakeAdmin as strictAdmin } from "./__fixtures__/fakeAdmin";
+import { NEOVIN_PARSER_VERSION } from "../../../supabase/functions/_shared/neovinExtract";
+import { QX80_PARTIAL_BUILD_SPECS, FACTS_ONLY } from "../../../supabase/functions/_shared/__fixtures__/neovinResponses";
+import {
+  LISTING_ID, OTHER_TENANT, QX80_OLD_SHEET, QX80_SNAPSHOT_CA, QX80_SNAPSHOT_US, QX80_VIN, TENANT,
+} from "./__fixtures__/neovinRecovery";
 
 const SHEET = { packages: [{ name: "Essential Package", contents: [] }], options: [], key_features: {}, standard: {}, generic: false, pricing: { base_msrp: 41000 } };
-const SNAP_PAYLOAD = { options_packages: [{ name: "Sensory Package", msrp: 2000, options: ["Bose audio"] }], msrp: 41000, base_msrp: 39000, year: 2018, make: "INFINITI", model: "Q50" };
+// A saved response is only ever rebuilt onto a listing whose VIN it names.
+const SNAP_PAYLOAD = { vin: "JN1EV7AR9JM433665", options_packages: [{ name: "Sensory Package", msrp: 2000, options: ["Bose audio"] }], msrp: 41000, base_msrp: 39000, year: 2018, make: "INFINITI", model: "Q50" };
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 
 type Row = Record<string, unknown>;
@@ -183,5 +190,69 @@ describe("automatic decodes: primary inventory only, refusals stay retryable and
     const b = await resolveFactoryData(fakeAdmin(w), input(w, "auto", f));
     expect(b.source).toBe("listing");
     expect(f).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("stale saved sheets are rebuilt from the saved response, never re-bought", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type R = Record<string, unknown>;
+  const qx80World = (mc: R, snapshots: R[] = [QX80_SNAPSHOT_CA, QX80_SNAPSHOT_US]) => ({
+    vehicle_listings: [{ id: LISTING_ID, tenant_id: TENANT, vin: QX80_VIN, owning_store_id: null, archived_at: null, mc_attributes: mc }],
+    neovin_snapshots: snapshots,
+  });
+  const qx80Input = (db: { vehicle_listings: R[] }, mode: "manual" | "auto" | "none", fetchDecode = vi.fn(async (): Promise<DecodeAnswer> => answer({ ok: false, error: "budget_denied" }))) => ({
+    tenantId: TENANT, vehicleId: LISTING_ID, vin: QX80_VIN, listing: { ...db.vehicle_listings[0] }, mode, fetchDecode, nowMs: NOW,
+  });
+
+  it("an old-parser sheet is rebuilt from the saved US response with zero fetch calls", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const db = qx80World({ build_sheet: QX80_OLD_SHEET });
+    const inp = qx80Input(db, "auto");
+    const r = await resolveFactoryData(strictAdmin(db), inp);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(inp.fetchDecode).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ source: "snapshot", fetched: false, blocker: null, evidence: { snapshot_id: "snap-us-0906", parser_version: NEOVIN_PARSER_VERSION } });
+    const mc = db.vehicle_listings[0].mc_attributes as R;
+    expect(mc.build_sheet).toMatchObject({ parser_version: NEOVIN_PARSER_VERSION, source_snapshot: { id: "snap-us-0906" }, pricing: { base_msrp: 94590 } });
+    expect(mc.decoded_facts).toMatchObject({ source_snapshot_id: "snap-us-0906" });
+    expect(r.sheet).toEqual(mc.build_sheet);
+  });
+
+  it("another tenant's response for the same VIN is never read, and every query is tenant-scoped", async () => {
+    const foreign = { ...QX80_SNAPSHOT_US, id: "foreign", tenant_id: OTHER_TENANT, payload: { ...QX80_PARTIAL_BUILD_SPECS, msrp: "1" } };
+    const db = qx80World({ build_sheet: QX80_OLD_SHEET }, [foreign, QX80_SNAPSHOT_CA]);
+    const admin = strictAdmin(db);
+    const r = await resolveFactoryData(admin, qx80Input(db, "none"));
+    expect(r.evidence?.snapshot_id).not.toBe("foreign");
+    expect((db.vehicle_listings[0].mc_attributes as R).build_sheet).not.toMatchObject({ pricing: { base_msrp: 1 } });
+    for (const op of admin.log.filter((o) => o.table === "neovin_snapshots" || o.table === "vehicle_listings")) {
+      expect(op.filters).toContainEqual(["eq", "tenant_id", TENANT]);
+    }
+  });
+
+  it("keeps the usable old sheet when the rebuild cannot be written, and still buys nothing", async () => {
+    const db = qx80World({ build_sheet: QX80_OLD_SHEET });
+    const admin = strictAdmin(db, { update: () => ({ data: null, error: { message: "write refused" } }) });
+    const inp = qx80Input(db, "auto");
+    const r = await resolveFactoryData(admin, inp);
+    expect(inp.fetchDecode).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ source: "listing", sheet: QX80_OLD_SHEET, blocker: null, evidence: { state: "persistence_failed" } });
+  });
+
+  it("carries reviewed overrides through the rebuild verbatim", async () => {
+    const overrides = { reviewed_by: "u1", fields: { "options.E10.msrp": 695 } };
+    const db = qx80World({ build_sheet: { ...QX80_OLD_SHEET, reviewed_overrides: overrides } });
+    await resolveFactoryData(strictAdmin(db), qx80Input(db, "none"));
+    expect(((db.vehicle_listings[0].mc_attributes as R).build_sheet as R).reviewed_overrides).toEqual(overrides);
+  });
+
+  it("a facts-only sheet is not a decoded build: the policy-gated decode still runs", async () => {
+    const factsOnly = { ...QX80_OLD_SHEET, packages: [], options: [], key_features: {}, standard: {}, pricing: undefined, sticker_sufficient: false, parser_version: NEOVIN_PARSER_VERSION };
+    const db = { vehicle_listings: [{ id: LISTING_ID, tenant_id: TENANT, vin: FACTS_ONLY.vin, owning_store_id: null, archived_at: null, mc_attributes: { build_sheet: factsOnly } }], neovin_snapshots: [] };
+    const fetchDecode = vi.fn(async (): Promise<DecodeAnswer> => answer({ ok: false, error: "budget_denied", retryable: true }));
+    const r = await resolveFactoryData(strictAdmin(db), { ...qx80Input(db, "manual", fetchDecode), vin: FACTS_ONLY.vin });
+    expect(fetchDecode).toHaveBeenCalledTimes(1);
+    expect(r.blocker?.code).toBe("budget_denied");
   });
 });

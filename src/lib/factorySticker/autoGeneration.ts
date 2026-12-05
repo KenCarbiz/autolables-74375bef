@@ -40,13 +40,15 @@ export const blockerText = (code: StickerBlockerCode, detail: string): string =>
 
 /**
  * A build sheet a factory sticker may be generated from: a structured NeoVIN
- * record for this VIN. A typical-for-trim (generic) match and a basic-decoder
- * answer carry no VIN-specific build and are never usable.
+ * record for this VIN. A typical-for-trim (generic) match, a basic-decoder
+ * answer and a facts-only sheet (warranty or colors with no equipment or
+ * factory pricing, marked sticker_sufficient: false) are never usable.
  */
 export function isUsableBuildSheet(sheet: unknown): boolean {
   if (!sheet || typeof sheet !== "object" || Array.isArray(sheet)) return false;
   const s = sheet as Record<string, unknown>;
   if (s.generic === true) return false;
+  if (s.sticker_sufficient === false) return false;
   if (s.source === "basic_decode" || s.request_tier === "basic_decoder") return false;
   const has = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === "object" && Object.keys(v as object).length > 0;
   return has(s.packages) || has(s.options) || has(s.key_features) || has(s.standard) || has(s.pricing);

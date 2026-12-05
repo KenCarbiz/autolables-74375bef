@@ -12,20 +12,31 @@ import { json, preflight } from "../_shared/http.ts";
 import { adminClient, SERVICE_KEY } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { flat, structuredSheet } from "../_shared/neovinSheet.ts";
-import { describeShape, detectDrift, shapeHash } from "../_shared/payloadShape.ts";
+import { describeShape, detectDrift, detectExtractionLoss, shapeHash, type DriftFinding } from "../_shared/payloadShape.ts";
 import { isUsableBuildSheet } from "../_shared/factorySticker/lib/autoGeneration.ts";
 import { loadInventoryScope } from "../_shared/stickerScope.ts";
+import {
+  captureNeovinResponse, raiseVehicleException, redactSecrets, requestTierOf, sanitizeEndpoint, sourceSnapshotOf,
+  type CaptureResult,
+} from "../_shared/neovinCapture.ts";
+import { decodedFactsFrom, liftedFromSheet, listingCountryOf, recoverListingFromSnapshots } from "../_shared/neovinRecovery.ts";
+import { NEOVIN_PARSER_VERSION } from "../_shared/neovinExtract.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const MC_BASE = "https://api.marketcheck.com/v2";
 
 const validVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
-const redact = (u: string) => u.replace(/api_key=[^&]+/, "api_key=***");
 
-const sha256Hex = async (text: string): Promise<string> => {
-  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
-};
+// Extraction-loss reasons that mean our parser dropped what the provider
+// sent. installed_code_without_detail is the provider's gap, not ours.
+const PARSER_LOSS_REASONS = new Set(["installed_code_lost", "package_not_routed", "warranty_lost", "base_msrp_lost"]);
+
+// What the shape ledger and the drift exception keep of a finding: reason
+// codes, paths and counts. `detail` can name option codes, so it stays out.
+const ledgerFinding = (f: DriftFinding) => ({
+  kind: f.kind, ...(f.reason ? { reason: f.reason } : {}), ...(f.path ? { path: f.path } : {}),
+  ...(f.count != null ? { count: f.count } : {}),
+});
 
 // Pull every array that looks like an option/equipment/feature list out of a
 // decode payload, wherever MarketCheck nests it (the shape varies by plan).
@@ -140,7 +151,7 @@ Deno.serve(async (req) => {
   let target: { id: string; mc_attributes: any; row?: any } | null = null;
   if (vehicleId || tenantId) {
     try {
-      let sel = admin.from("vehicle_listings").select("id, vin, mc_attributes, archived_at, updated_at, status, owning_store_id");
+      let sel = admin.from("vehicle_listings").select("id, tenant_id, vin, mc_attributes, archived_at, updated_at, status, owning_store_id, dealer_snapshot");
       if (vehicleId) {
         sel = sel.eq("id", vehicleId);
         if (tenantId) sel = sel.eq("tenant_id", tenantId);
@@ -149,16 +160,33 @@ Deno.serve(async (req) => {
       }
       const { data: rows } = await sel.order("archived_at", { ascending: false, nullsFirst: true })
         .order("updated_at", { ascending: false }).limit(1);
-      if (rows && rows[0]) target = { id: rows[0].id, mc_attributes: rows[0].mc_attributes, row: rows[0] };
+      // A row for another VIN is never this decode's target: its sheet and
+      // its saved responses would describe a different vehicle.
+      if (rows && rows[0] && String(rows[0].vin || vin).toUpperCase() === vin) {
+        target = { id: rows[0].id, mc_attributes: rows[0].mc_attributes, row: rows[0] };
+      }
     } catch { /* no target: the decode still answers, nothing is saved */ }
   }
 
+  // Every read and write below is scoped to the listing's tenant: the
+  // caller's tenant, or for a service call naming only the vehicle, the
+  // listing's own.
+  const scopeTenant: string | null = tenantId ?? (target?.row?.tenant_id as string | undefined) ?? null;
+  const listingQuery = (cols: string) => {
+    let q = admin.from("vehicle_listings").select(cols).eq("id", target!.id);
+    if (scopeTenant) q = q.eq("tenant_id", scopeTenant);
+    return q;
+  };
+
   // Verifies the sheet is actually on the listing after the write, so a
-  // caller never starts a sticker on data that never landed.
-  const verifySaved = async (): Promise<boolean> => {
+  // caller never starts a sticker on data that never landed. With a hash, the
+  // sheet must be the one extracted from that response.
+  const verifySaved = async (expectedHash: string | null = null): Promise<boolean> => {
     if (!target) return false;
-    const { data, error } = await admin.from("vehicle_listings").select("mc_attributes").eq("id", target.id).maybeSingle();
-    return !error && isUsableBuildSheet((data?.mc_attributes as Record<string, unknown> | null)?.build_sheet);
+    const { data, error } = await listingQuery("mc_attributes").maybeSingle();
+    const sheet = (data?.mc_attributes as Record<string, unknown> | null)?.build_sheet as Record<string, unknown> | undefined;
+    if (error || !isUsableBuildSheet(sheet)) return false;
+    return expectedHash === null || ((sheet?.source_snapshot ?? {}) as Record<string, unknown>).payload_hash === expectedHash;
   };
 
   // Records why this VIN has no sheet yet, so the automatic paths can wait
@@ -166,59 +194,53 @@ Deno.serve(async (req) => {
   const stampOutcome = async (code: string) => {
     if (!target) return;
     try {
-      const { data } = await admin.from("vehicle_listings").select("mc_attributes").eq("id", target.id).maybeSingle();
+      const { data } = await listingQuery("mc_attributes").maybeSingle();
       const fresh = ((data?.mc_attributes ?? target.mc_attributes) || {}) as Record<string, unknown>;
-      await admin.from("vehicle_listings").update({
+      let upd = admin.from("vehicle_listings").update({
         mc_attributes: { ...fresh, specs_last_outcome: { code, at: new Date().toISOString() } },
       }).eq("id", target.id);
+      if (scopeTenant) upd = upd.eq("tenant_id", scopeTenant);
+      await upd;
     } catch { /* the cooldown is a courtesy; the policy gates still hold */ }
   };
 
   // ── Reuse before buying ─────────────────────────────────────────────
   // reuse_saved: an automatic caller wants a usable sheet, not a new
-  // purchase. The listing's own sheet answers first, then the saved raw
-  // NeoVIN response for the same tenant and VIN.
+  // purchase. The listing's own sheet answers first; a sheet from an older
+  // parser, or one that names no saved response, is rebuilt from the best
+  // saved response for the same tenant and VIN (neovinRecovery.ts), and the
+  // old sheet stays when the rebuild is unusable or does not land.
   if (body.reuse_saved === true && target) {
     const savedSheet = (target.mc_attributes || {})?.build_sheet;
-    if (isUsableBuildSheet(savedSheet)) {
+    const captured = (sheet: unknown) => {
+      const ss = ((sheet as Record<string, unknown> | null)?.source_snapshot ?? null) as Record<string, unknown> | null;
+      return !!ss?.id && ss.capture_status !== "failed";
+    };
+    if (scopeTenant) {
+      const rec = await recoverListingFromSnapshots(admin, {
+        tenantId: scopeTenant, vehicleId: target.id, vin, mc: (target.mc_attributes || {}) as Record<string, unknown>,
+        listingCountry: listingCountryOf(target.row ?? {}),
+      });
+      if (rec.sheet) {
+        const source = rec.status === "rebuilt" ? "snapshot" : "listing";
+        return json(200, {
+          ok: true, vin, reused: source,
+          factory_data: { usable: true, saved: true, persisted: captured(rec.sheet), source, listing_id: target.id },
+          source_evidence: rec.evidence,
+        });
+      }
+      if (rec.status === "persistence_failed") {
+        return json(200, {
+          ok: false, vin, reused: "snapshot", error: "persist_failed", retryable: true,
+          factory_data: { usable: true, saved: false, persisted: false, source: "snapshot", listing_id: target.id, detail: rec.evidence.detail },
+          source_evidence: rec.evidence,
+        });
+      }
+    } else if (isUsableBuildSheet(savedSheet)) {
       return json(200, {
         ok: true, vin, reused: "listing",
-        factory_data: { usable: true, saved: true, source: "listing", listing_id: target.id },
+        factory_data: { usable: true, saved: true, persisted: captured(savedSheet), source: "listing", listing_id: target.id },
       });
-    }
-    if (tenantId) {
-      try {
-        const { data: snaps } = await admin.from("neovin_snapshots")
-          .select("payload, endpoint").eq("tenant_id", tenantId).eq("vin", vin)
-          .order("fetched_at", { ascending: false }).limit(3);
-        for (const snap of (snaps || []) as Array<{ payload?: Record<string, unknown>; endpoint?: string }>) {
-          if (!snap.payload || !String(snap.endpoint || "").includes("/neovin/")) continue;
-          // deno-lint-ignore no-explicit-any
-          const p = snap.payload as any;
-          const rebuilt = structuredSheet(p.build || p) ?? structuredSheet(p);
-          if (!isUsableBuildSheet(rebuilt)) continue;
-          const tier = String(snap.endpoint).includes("include_generic=true") ? "neovin_include_generic" : "neovin_strict";
-          const prev = (target.mc_attributes || {}) as Record<string, unknown>;
-          const pricing = ((rebuilt as Record<string, unknown>).pricing ?? {}) as Record<string, number>;
-          const { error: upErr } = await admin.from("vehicle_listings").update({
-            mc_attributes: {
-              ...prev,
-              ...(pricing.base_msrp ? { base_msrp: pricing.base_msrp } : {}),
-              ...(pricing.destination_charge ? { delivery_charges: pricing.destination_charge } : {}),
-              ...(pricing.total_msrp ? { total_msrp: pricing.total_msrp } : {}),
-              build_sheet: { ...rebuilt, request_tier: tier },
-              specs_source: "neovin",
-              specs_decoded_at: prev.specs_decoded_at ?? new Date().toISOString(),
-            },
-          }).eq("id", target.id);
-          const saved = !upErr && await verifySaved();
-          return json(200, {
-            ok: saved, vin, reused: "snapshot",
-            ...(saved ? {} : { error: "persist_failed", retryable: true }),
-            factory_data: { usable: true, saved, source: "snapshot", listing_id: target.id, ...(upErr ? { detail: upErr.message } : {}) },
-          });
-        }
-      } catch { /* fall through to the provider under its own policy */ }
     }
   }
 
@@ -237,7 +259,11 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   let payload: any = null;
   let endpoint = "";
-  let payloadStatus = 0;
+  // Every successful JSON response is archived as soon as it is parsed, before
+  // it is probed or chosen, so a response that loses the selection is still
+  // kept. `selectedCapture` is the archive of the response that was chosen.
+  const captures: Array<CaptureResult & { http_status: number }> = [];
+  let selectedCapture: CaptureResult | null = null;
   // NeoVIN (endpoint 0) carries the equipment breakout but is the slow, heavy
   // call — a tight timeout makes it fall through to the basic decoder that
   // returns core specs with ZERO equipment, which then writes options=null and
@@ -284,20 +310,32 @@ Deno.serve(async (req) => {
       const res = await fetch(url, { signal: AbortSignal.timeout(isNeovin ? 30000 : 12000) })
         .catch(async (e) => { await recordProviderCall(admin, gate.eventId, null); throw e; });
       await recordProviderCall(admin, gate.eventId, res.status, res.status === 429 ? await res.clone().text().catch(() => "") : null);
-      tried.push({ url: redact(url), status: res.status });
+      tried.push({ url: sanitizeEndpoint(url), status: res.status });
       if (i === 0) strictAttempted = true;
       if (res.status === 401 || res.status === 403 || res.status === 429) {
         providerRefused = res.status;
         continue;
       }
       if (!res.ok) continue;
-      const data = await res.json().catch(() => null);
+      const responseText = await res.text().catch(() => null);
+      let data: unknown = null;
+      try { data = responseText ? JSON.parse(responseText) : null; } catch { data = null; }
       if (data == null) continue;
+      const capture = await captureNeovinResponse(admin, {
+        tenantId: scopeTenant, vehicleId: target?.id ?? vehicleId, vin, url,
+        requestTier: requestTierOf(url), httpStatus: res.status, payload: data, responseText,
+        fetchedAt: new Date().toISOString(), context: { caller: "marketcheck-specs", attempt: i },
+      });
+      captures.push({ ...capture, http_status: res.status });
+      if (capture.status === "failed") {
+        console.error(`neovin capture failed for ${vin} (${capture.endpoint}): ${capture.errorCode} ${capture.error ?? ""}`);
+      }
       const probe = extractLists(data);
-      if (probe.options.length || probe.features.length) { payload = data; endpoint = redact(url); payloadStatus = res.status; break; }
-      if (!payload) { payload = data; endpoint = redact(url); payloadStatus = res.status; } // keep specs-only as a fallback, keep looking
-    } catch (_e) {
-      tried.push({ url: redact(url), status: "timeout_or_network" });
+      if (probe.options.length || probe.features.length) { payload = data; endpoint = capture.endpoint; selectedCapture = capture; break; }
+      if (!payload) { payload = data; endpoint = capture.endpoint; selectedCapture = capture; } // keep specs-only as a fallback, keep looking
+    } catch (e) {
+      tried.push({ url: sanitizeEndpoint(url), status: "timeout_or_network" });
+      console.warn(`marketcheck-specs ${vin}: ${redactSecrets((e as Error)?.message ?? e)}`);
     }
   }
 
@@ -331,21 +369,13 @@ Deno.serve(async (req) => {
     return json(200, { ok: false, error: "no_endpoint_matched", tried });
   }
 
-  // ── Complete provider capture: capture FIRST, extract SECOND ─────────
-  // The FULL raw decode response is persisted to neovin_snapshots before any
-  // extraction runs, so an extractor bug or coverage gap can never lose
-  // provider data (the raw payload is otherwise discarded when this request
-  // ends). Best-effort + error-swallowing: capture must never fail the
-  // decode. Identical re-pulls dedupe on (tenant_id, vin, payload_hash).
-  try {
-    const hash = await sha256Hex(JSON.stringify(payload));
-    await admin.from("neovin_snapshots").upsert({
-      tenant_id: tenantId, vehicle_id: vehicleId, vin,
-      endpoint, payload, payload_hash: hash,
-      http_status: payloadStatus || null,
-      raw_key_count: payload && typeof payload === "object" ? Object.keys(payload).length : null,
-    }, { onConflict: "tenant_id,vin,payload_hash", ignoreDuplicates: true });
-  } catch { /* capture is best-effort; the table may not be migrated yet */ }
+  // The selected response was archived in the loop above, before it was
+  // probed or chosen (neovinCapture.ts). A failed archive is its own state:
+  // the decode may still be saved, marked capture_status "failed" so the
+  // sticker gate holds it for review, and it is never reported as persisted.
+  const capture = selectedCapture!;
+  const captureConfirmed = capture.status === "stored" || capture.status === "deduplicated";
+  const failedCaptures = captures.filter((c) => c.status === "failed");
 
   const { options, features } = extractLists(payload);
   // Unwrap first: the merge below already knew the payload may be wrapped
@@ -357,11 +387,15 @@ Deno.serve(async (req) => {
   const parsedSheet = structuredSheet(build) ?? structuredSheet(payload);
   // Which request produced this record, so a reader never takes a basic
   // decoder answer or an include_generic fallback for a strict NeoVIN decode.
-  const requestTier = !endpoint.includes("/neovin/") ? "basic_decoder"
-    : endpoint.includes("include_generic=true") ? "neovin_include_generic" : "neovin_strict";
-  const sheet = parsedSheet
-    ? { ...parsedSheet, request_tier: requestTier, ...(requestTier === "basic_decoder" ? { source: "basic_decode" } : {}) }
+  const requestTier = capture.requestTier ?? "basic_decoder";
+  const sheet: Record<string, unknown> | null = parsedSheet
+    ? {
+      ...parsedSheet, request_tier: requestTier, ...(requestTier === "basic_decoder" ? { source: "basic_decode" } : {}),
+      decoded_at: capture.fetchedAt,
+      source_snapshot: sourceSnapshotOf(capture),
+    }
     : null;
+  const stickerSufficient = !!sheet && sheet.sticker_sufficient !== false;
 
   // Shape drift alarm. We have always captured the raw response and never
   // examined it, so the day NeoVIN changed shape we found out from a dealer
@@ -369,48 +403,74 @@ Deno.serve(async (req) => {
   // had answered 200 for. This asks the one question that separates the two
   // cases: did the provider send nothing (a coverage gap — stop retrying), or
   // did it send something we failed to read (our bug — never re-buy it)?
+  // A sheet that kept only part of what was sent is the third case: those
+  // findings go to the ledger and, when the loss is ours, to the exception.
   // Best-effort: an alarm must never fail the decode it is watching.
   try {
     const shape = describeShape(build);
     const hash = await shapeHash(shape);
+    const loss = detectExtractionLoss(payload, sheet);
     const { data: seen } = await admin.rpc("record_provider_payload_shape", {
       _provider: "marketcheck_neovin",
       _endpoint: endpoint || "decode-neovin",
       _shape_hash: hash,
       _key_names: shape.keys,
       _dependency_types: shape.dependencyTypes,
-      _findings: [],
+      _findings: loss.map(ledgerFinding),
       _parse_failed: !sheet,
       _sample_vin: vin,
     });
     const row = Array.isArray(seen) ? seen[0] as { is_new?: boolean; prior_keys?: string[] } : null;
-    const findings = detectDrift(shape, { parsedSheet: !!sheet, priorKeys: row?.prior_keys ?? null });
-    // Raise once per NEW shape, not once per vehicle — otherwise a schema
-    // change would open one exception per car in the fleet.
-    if (findings.length && row?.is_new && tenantId) {
-      await admin.from("vehicle_exceptions").upsert({
-        tenant_id: tenantId, vin, exception_type: "provider_payload_drift",
-        severity: findings.some((f) => f.kind === "parse_failure") ? "high" : "medium",
-        title: "Provider response shape changed",
-        explanation: "MarketCheck/NeoVIN returned a response shape this decoder has not seen before. "
-          + findings.map((f) => f.detail).join(" · "),
-        source_values: { shape_hash: hash, keys: shape.keys, findings, endpoint },
+    const drift = detectDrift(shape, { parsedSheet: !!sheet, priorKeys: row?.prior_keys ?? null });
+    const ourLoss = loss.filter((f) => PARSER_LOSS_REASONS.has(f.reason ?? ""));
+    // A new shape raises once per shape, not once per vehicle; a parser loss
+    // is about this vehicle's sheet and raises for it.
+    if (scopeTenant && ((drift.length && row?.is_new) || ourLoss.length)) {
+      const findings = [...drift, ...loss];
+      await raiseVehicleException(admin, {
+        tenant_id: scopeTenant, vin, vehicle_listing_id: target?.id ?? null, exception_type: "provider_payload_drift",
+        severity: drift.some((f) => f.kind === "parse_failure") || ourLoss.length ? "high" : "medium",
+        title: ourLoss.length ? "Decoded build sheet lost provider data" : "Provider response shape changed",
+        explanation: (ourLoss.length
+          ? "The NeoVIN response carried data the build sheet does not: "
+          : "MarketCheck/NeoVIN returned a response shape this decoder has not seen before. ")
+          + [...drift.map((f) => f.detail), ...loss.map((f) => `${f.reason} at ${f.path} (${f.count})`)].join(" · "),
+        source_values: { shape_hash: hash, keys: shape.keys, findings: findings.map(ledgerFinding), endpoint, snapshot_id: capture.snapshotId },
         recommended_action: "Compare the stored neovin_snapshots payload for this VIN against the decoder's "
           + "expected keys. Equipment may be silently missing from window stickers until the decoder is updated.",
-        status: "open",
-      }, { onConflict: "tenant_id,vin,exception_type", ignoreDuplicates: true });
-      console.warn(`payload drift ${hash}: ${findings.map((f) => `${f.kind} — ${f.detail}`).join(" | ")}`);
+      });
+      console.warn(`payload drift ${hash}: ${findings.map((f) => `${f.kind}${f.reason ? `/${f.reason}` : ""}`).join(" | ")}`);
     }
   } catch { /* the alarm is best-effort; it must never break the decode */ }
+
+  if (failedCaptures.length && scopeTenant) {
+    await raiseVehicleException(admin, {
+      tenant_id: scopeTenant, vin, vehicle_listing_id: target?.id ?? null, exception_type: "neovin_capture_failed",
+      severity: "high",
+      title: "NeoVIN response was not archived",
+      explanation: `The paid decode answered but ${failedCaptures.length} response(s) could not be saved to neovin_snapshots: `
+        + failedCaptures.map((c) => `${c.requestTier ?? "unknown"} ${c.errorCode}: ${c.error ?? ""}`).join(" · "),
+      source_values: {
+        captures: failedCaptures.map((c) => ({ endpoint: c.endpoint, request_tier: c.requestTier, payload_hash: c.payloadHash, error_code: c.errorCode, http_status: c.http_status })),
+        selected_capture_status: capture.status,
+      },
+      recommended_action: "Check that the neovin_snapshots capture migration is applied and the table accepts service-role "
+        + "inserts. The window sticker for this VIN is held for review until its source response is archived; do not "
+        + "re-buy the decode to fix this.",
+    });
+  }
 
   // Best-effort merge into mc_attributes so the file + sticker pick it up,
   // isolated so a missing column never fails the decode response.
   let persistError: string | null = null;
+  let keptPrevious = false;
+  const outcomeCode = !sheet ? "no_build_sheet" : !captureConfirmed ? "capture_failed" : !stickerSufficient ? "facts_only" : "ok";
   if (target) {
     try {
       // Re-read the exact row resolved above, so a feed write that landed
       // during the decode is merged rather than overwritten.
-      const { data: freshRow } = await admin.from("vehicle_listings").select("id, mc_attributes").eq("id", target.id).maybeSingle();
+      const { data: freshRow, error: readErr } = await listingQuery("id, mc_attributes").maybeSingle();
+      if (readErr) throw new Error(readErr.message);
       const row = freshRow ?? target;
       if (row) {
         const prev = (row.mc_attributes || {}) as Record<string, unknown>;
@@ -439,39 +499,30 @@ Deno.serve(async (req) => {
         // decoder answered (NeoVIN timed out / 4xx'd), keep null so NeoVIN is
         // retried later rather than finalizing the car with no equipment.
         const neovinAnswered = endpoint.includes("neovin");
-        // Lift the extracted Monroney pricing to the top level of
-        // mc_attributes. Every consumer — the sticker normalizer, the truth
-        // layer — reads mc.base_msrp there, so leaving it only inside
-        // build_sheet.pricing filed the numbers where nothing looks and the
-        // sticker rendered with no MSRP.
-        const sheetPricing = (sheet?.pricing ?? {}) as Record<string, number>;
-        const liftedPricing: Record<string, unknown> = {};
-        if (sheetPricing.base_msrp) liftedPricing.base_msrp = sheetPricing.base_msrp;
-        if (sheetPricing.destination_charge) liftedPricing.delivery_charges = sheetPricing.destination_charge;
-        if (sheetPricing.total_msrp) liftedPricing.total_msrp = sheetPricing.total_msrp;
-        // The fields NeoVIN has always sent and nothing read (warranty, the
-        // options subtotal, labelled MSRP variants, provider confidence,
-        // dimensions, country, EV range, taxonomy). Lifted beside the pricing
-        // so the same consumers find them; every key here must also be in
-        // marketcheck-sync's DECODE_OWNED_KEYS or the nightly rebuild deletes it.
-        const extras = (sheet ?? {}) as Record<string, unknown>;
-        if (extras.installed_options_msrp != null) liftedPricing.installed_options_msrp = extras.installed_options_msrp;
-        if (extras.warranty) liftedPricing.factory_warranty = extras.warranty;
-        if (extras.msrp_variants) liftedPricing.msrp_variants = extras.msrp_variants;
-        if (extras.msrp_label) liftedPricing.msrp_label = extras.msrp_label;
-        if (extras.confidence) liftedPricing.neovin_confidence = extras.confidence;
-        if (extras.dimensions_raw) liftedPricing.dimensions_raw = extras.dimensions_raw;
-        if (extras.country) liftedPricing.country = extras.country;
-        if (extras.electric_range != null) liftedPricing.electric_range = extras.electric_range;
-        if (extras.taxonomy) liftedPricing.taxonomy = extras.taxonomy;
+        // A usable sheet is never replaced by an unusable one (facts only,
+        // generic, basic decoder); the new response is archived either way.
+        const prevSheet = prev.build_sheet as Record<string, unknown> | null | undefined;
+        keptPrevious = !!sheet && isUsableBuildSheet(prevSheet) && !isUsableBuildSheet(sheet);
+        const nextSheet = sheet && !keptPrevious
+          ? { ...sheet, ...(prevSheet && prevSheet.reviewed_overrides !== undefined ? { reviewed_overrides: prevSheet.reviewed_overrides } : {}) }
+          : prevSheet ?? null;
+        // Lift the extracted Monroney pricing and the extras NeoVIN has always
+        // sent (warranty, options subtotal, MSRP variants, confidence,
+        // dimensions, country, EV range, taxonomy) to the top level, where the
+        // sticker normalizer and the truth layer read them.
+        const lifted = keptPrevious ? {} : liftedFromSheet(sheet);
+        const decodedFacts = neovinAnswered
+          ? decodedFactsFrom(build, { snapshotId: capture.snapshotId, decodedAt: capture.fetchedAt, parserVersion: NEOVIN_PARSER_VERSION })
+          : null;
 
         const merged = {
           ...prev,
           ...fill,
-          ...liftedPricing,
+          ...lifted,
+          ...(decodedFacts ? { decoded_facts: decodedFacts } : {}),
           options: options.length ? options : (neovinAnswered ? (prev.options ?? []) : (prev.options ?? null)),
           features: features.length ? features : (neovinAnswered ? (prev.features ?? []) : (prev.features ?? null)),
-          build_sheet: sheet ?? prev.build_sheet ?? null,
+          build_sheet: nextSheet,
           // Records which decoder answered, so a generic match is never later
           // mistaken for manufacturer build data.
           ...(neovinAnswered ? { specs_source: "neovin" } : {}),
@@ -480,17 +531,20 @@ Deno.serve(async (req) => {
           // it, the retry happens exactly once.
           ...(strictAttempted ? { specs_strict_attempted: true } : {}),
           specs_decoded_at: new Date().toISOString(),
-          specs_last_outcome: { code: sheet ? "ok" : "no_build_sheet", at: new Date().toISOString() },
+          specs_last_outcome: { code: outcomeCode, at: new Date().toISOString() },
         };
         let upd = admin.from("vehicle_listings").update({ mc_attributes: merged }).eq("id", row.id);
-        if (tenantId) upd = upd.eq("tenant_id", tenantId);
+        if (scopeTenant) upd = upd.eq("tenant_id", scopeTenant);
         const { error: upErr } = await upd;
-        if (upErr) persistError = upErr.message;
+        if (upErr) persistError = redactSecrets(upErr.message).slice(0, 200);
       }
-    } catch (e) { persistError = String((e as Error)?.message || e).slice(0, 200); }
+    } catch (e) { persistError = redactSecrets((e as Error)?.message || e).slice(0, 200); }
   }
   const usable = isUsableBuildSheet(sheet);
-  const saved = usable && !persistError && await verifySaved();
+  const saved = usable && !keptPrevious && !persistError && await verifySaved(capture.payloadHash);
+  // Fully persisted only when the raw response AND the listing write are both confirmed.
+  const persisted = saved && captureConfirmed;
+  if (persistError) console.error(`marketcheck-specs ${vin}: listing write failed: ${persistError}`);
 
   // Diagnostics: surface what the decoder actually returned so an empty result
   // can be told apart from an extraction miss (payloadKeys/buildKeys show the
@@ -498,18 +552,35 @@ Deno.serve(async (req) => {
   // simply doesn't include per-vehicle equipment for this VIN).
   return json(200, {
     ok: true, vin, endpoint, options, features,
-    // What an automatic caller needs: is there a usable sheet, and is it on
-    // the listing. ok:true alone never meant either.
+    // What an automatic caller needs: is there a usable sheet, is it on the
+    // listing, and is the response it came from archived. ok:true alone
+    // never meant any of them.
     factory_data: {
-      usable, saved, source: "provider", listing_id: target?.id ?? null,
-      ...(usable ? {} : { reason: !sheet ? "no_build_sheet" : (sheet as Record<string, unknown>).generic === true ? "generic_trim_match" : "basic_decode_only" }),
-      ...(persistError ? { detail: persistError } : !target ? { detail: "no listing to save to" } : {}),
+      usable, saved, persisted, source: "provider", listing_id: target?.id ?? null,
+      capture_status: capture.status,
+      ...(usable ? {} : {
+        reason: !sheet ? "no_build_sheet" : sheet.generic === true ? "generic_trim_match"
+          : requestTier === "basic_decoder" ? "basic_decode_only" : !stickerSufficient ? "facts_only" : "not_usable",
+      }),
+      ...(keptPrevious ? { detail: "the saved usable sheet was kept; the new response is not usable" }
+        : persistError ? { detail: persistError } : !target ? { detail: "no listing to save to" } : {}),
     },
+    capture: {
+      status: capture.status, snapshot_id: capture.snapshotId, payload_hash: capture.payloadHash,
+      endpoint: capture.endpoint, request_tier: capture.requestTier, fetched_at: capture.fetchedAt,
+      ...(capture.errorCode ? { error_code: capture.errorCode, error: capture.error } : {}),
+    },
+    captures: captures.map((c) => ({
+      status: c.status, snapshot_id: c.snapshotId, payload_hash: c.payloadHash, endpoint: c.endpoint,
+      request_tier: c.requestTier, http_status: c.http_status, ...(c.errorCode ? { error_code: c.errorCode } : {}),
+    })),
     buildSheet: sheet ? {
       packages: (sheet.packages as unknown[]).length,
       options: (sheet.options as unknown[]).length,
       keyFeatureCategories: Object.keys(sheet.key_features as Record<string, unknown>).length,
       generic: sheet.generic,
+      sticker_sufficient: stickerSufficient,
+      parser_version: sheet.parser_version,
     } : null,
     optionCount: options.length + features.length, build,
     payloadKeys: payload && typeof payload === "object" ? Object.keys(payload) : [],
