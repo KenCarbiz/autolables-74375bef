@@ -54,6 +54,28 @@ describe("captureNeovinResponse", () => {
     });
   });
 
+  it("still archives the response when the capture-metadata columns are not migrated yet", async () => {
+    const admin = fakeAdmin({}, {
+      insert: (_t, rows) => ("request_tier" in rows[0]
+        ? { data: null, error: { code: "PGRST204", message: "Could not find the 'capture_context' column of 'neovin_snapshots' in the schema cache" } }
+        : undefined),
+    });
+    const c = await captureNeovinResponse(admin, input());
+    expect(c.status).toBe("stored");
+    expect(c.snapshotId).toMatch(/^neovin_snapshots-/);
+    const inserts = admin.log.filter((o) => o.op === "insert");
+    expect(inserts).toHaveLength(2);
+    expect(inserts[1].rows![0]).not.toHaveProperty("request_tier");
+    expect(inserts[1].rows![0]).toMatchObject({ payload_hash: c.payloadHash, payload: QX80_PARTIAL_BUILD_SPECS });
+  });
+
+  it("any other insert error is a failed capture, not a retry", async () => {
+    const admin = fakeAdmin({}, { insert: () => ({ data: null, error: { code: "42501", message: "permission denied" } }) });
+    const c = await captureNeovinResponse(admin, input());
+    expect(c.status).toBe("failed");
+    expect(admin.log.filter((o) => o.op === "insert")).toHaveLength(1);
+  });
+
   it("a unique violation resolves the existing row's id by tenant, VIN and hash", async () => {
     const hash = await responseTextHash(TEXT);
     const admin = fakeAdmin(

@@ -149,7 +149,13 @@ export async function captureNeovinResponse(admin: Admin, input: CaptureInput): 
       response_bytes: new TextEncoder().encode(text).length,
       capture_context: { ...(input.context ?? {}), hash_basis: hashBasis },
     };
-    const { data, error } = await admin.from("neovin_snapshots").insert(row).select("id");
+    let { data, error } = await admin.from("neovin_snapshots").insert(row).select("id");
+    if (error && isMissingColumn(error)) {
+      // Before the capture-metadata migration is applied the three new
+      // columns do not exist; the response itself is still archived.
+      const { request_tier: _t, response_bytes: _b, capture_context: _c, ...core } = row;
+      ({ data, error } = await admin.from("neovin_snapshots").insert(core).select("id"));
+    }
     if (error) {
       if (String((error as { code?: unknown }).code ?? "") === "23505") return await resolveExisting("unique violation");
       return failed(String((error as { code?: unknown }).code ?? "insert_error") || "insert_error", error);
@@ -161,6 +167,13 @@ export async function captureNeovinResponse(admin: Admin, input: CaptureInput): 
     return failed("capture_threw", e);
   }
 }
+
+const isMissingColumn = (error: unknown): boolean => {
+  const e = error as { code?: unknown; message?: unknown };
+  const code = String(e?.code ?? "");
+  return code === "PGRST204" || code === "42703"
+    || /column .*(request_tier|response_bytes|capture_context)/i.test(String(e?.message ?? ""));
+};
 
 /** build_sheet.source_snapshot for a capture (CONTRACT shape). */
 export function sourceSnapshotOf(c: CaptureResult): {
