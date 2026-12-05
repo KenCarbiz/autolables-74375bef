@@ -52,11 +52,13 @@ export type MsrpReasonCode =
   | "combined_total_differs"
   | `reference_total_differs:${string}`
   | "provider_record_partial"
+  | "provider_record_non_us_market"
   | "paint_charge_not_itemized"
   | "unverified_items_present";
 
 /** Reasons that leave the itemization itself unproven: any one holds the total for review. */
 const ITEMIZATION_GAPS: ReadonlySet<string> = new Set([
+  "provider_record_non_us_market",
   "installed_item_unpriced",
   "installed_code_without_detail",
   "installed_item_conflict",
@@ -119,6 +121,10 @@ export interface MsrpAuditInput {
   conflictedItems?: string[];
   /** The provider marks its record partial (record_source partial_*). */
   recordPartial?: boolean;
+  /** The decode record's market ("USA", "CA"). A record from another market
+   *  can carry another currency and that market's equipment, so it never
+   *  prints as this vehicle's US MSRP without review. */
+  recordCountry?: string | null;
 }
 
 export type ComparisonStatus = "MATCHED" | "MINOR_VARIANCE" | "REVIEW_REQUIRED";
@@ -381,6 +387,7 @@ export function auditFactoryMsrp(input: MsrpAuditInput): MsrpAudit {
   // that agrees with it; the combined total is built from the same rows.
   const independentlyConfirmed = comparisons.some((c) => c.role === "reference_total" && c.status === "MATCHED");
   if (input.recordPartial) reason("provider_record_partial");
+  if (input.recordCountry && !/^(US|USA|UNITED STATES)$/i.test(input.recordCountry.trim())) reason("provider_record_non_us_market");
 
   const totals = comparisons.filter((c) => c.role !== "options_subtotal");
   const worst: ComparisonStatus | null = comparisons.some((c) => c.status === "REVIEW_REQUIRED") ? "REVIEW_REQUIRED"
@@ -452,6 +459,7 @@ export function describeMsrpReasons(audit: MsrpAudit): string[] {
     if (code === "installed_code_without_detail") return `${code} (${list(audit.items.codesWithoutDetail)})`;
     if (code === "installed_item_conflict") return `${code} (${list(audit.items.conflicts)})`;
     if (code === "unverified_items_present") return `${code} (${list(audit.items.unverified)})`;
+    if (code === "provider_record_non_us_market") return `${code} (the saved decode is not a US-market record; its prices may be in another currency)`;
     if (code === "paint_charge_not_itemized" && audit.paint.exteriorColorMsrp !== null) {
       return `${code} (exterior color ${money(audit.paint.exteriorColorMsrp)} has no matching installed paint item)`;
     }
@@ -492,6 +500,10 @@ export interface MsrpReconciliationInput {
   codesWithoutDetail?: string[];
   conflictedItems?: string[];
   recordPartial?: boolean;
+  /** The decode record's market ("USA", "CA"). A record from another market
+   *  can carry another currency and that market's equipment, so it never
+   *  prints as this vehicle's US MSRP without review. */
+  recordCountry?: string | null;
   unverifiedItems?: PricedComponent[];
   dealerInstalledItems?: PricedComponent[];
   otherTaxes?: Record<string, number>;
@@ -606,6 +618,7 @@ export function reconcileMsrp(input: MsrpReconciliationInput): MsrpReconciliatio
     codesWithoutDetail: input.codesWithoutDetail,
     conflictedItems: input.conflictedItems,
     recordPartial: input.recordPartial,
+    recordCountry: input.recordCountry,
   });
 
   const base: MsrpReconciliation = {

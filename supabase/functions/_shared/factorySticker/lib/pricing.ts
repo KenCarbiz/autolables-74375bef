@@ -10,8 +10,9 @@ export class PricingInputError extends Error {
     }
 }
 export type MsrpAuditStatus = "MATCHED" | "MINOR_VARIANCE" | "REVIEW_REQUIRED" | "INSUFFICIENT_DATA" | "CALCULATED_UNVERIFIED";
-export type MsrpReasonCode = "base_msrp_missing" | "destination_missing" | "installed_item_unpriced" | "installed_code_without_detail" | "installed_item_conflict" | "options_subtotal_differs" | "combined_total_differs" | `reference_total_differs:${string}` | "provider_record_partial" | "paint_charge_not_itemized" | "unverified_items_present";
+export type MsrpReasonCode = "base_msrp_missing" | "destination_missing" | "installed_item_unpriced" | "installed_code_without_detail" | "installed_item_conflict" | "options_subtotal_differs" | "combined_total_differs" | `reference_total_differs:${string}` | "provider_record_partial" | "provider_record_non_us_market" | "paint_charge_not_itemized" | "unverified_items_present";
 const ITEMIZATION_GAPS: ReadonlySet<string> = new Set([
+    "provider_record_non_us_market",
     "installed_item_unpriced",
     "installed_code_without_detail",
     "installed_item_conflict",
@@ -50,6 +51,7 @@ export interface MsrpAuditInput {
     codesWithoutDetail?: string[];
     conflictedItems?: string[];
     recordPartial?: boolean;
+    recordCountry?: string | null;
 }
 export type ComparisonStatus = "MATCHED" | "MINOR_VARIANCE" | "REVIEW_REQUIRED";
 export interface MsrpComparison {
@@ -354,6 +356,8 @@ export function auditFactoryMsrp(input: MsrpAuditInput): MsrpAudit {
     const independentlyConfirmed = comparisons.some((c) => c.role === "reference_total" && c.status === "MATCHED");
     if (input.recordPartial)
         reason("provider_record_partial");
+    if (input.recordCountry && !/^(US|USA|UNITED STATES)$/i.test(input.recordCountry.trim()))
+        reason("provider_record_non_us_market");
     const totals = comparisons.filter((c) => c.role !== "options_subtotal");
     const worst: ComparisonStatus | null = comparisons.some((c) => c.status === "REVIEW_REQUIRED") ? "REVIEW_REQUIRED"
         : comparisons.some((c) => c.status === "MINOR_VARIANCE") ? "MINOR_VARIANCE"
@@ -427,6 +431,8 @@ export function describeMsrpReasons(audit: MsrpAudit): string[] {
             return `${code} (${list(audit.items.conflicts)})`;
         if (code === "unverified_items_present")
             return `${code} (${list(audit.items.unverified)})`;
+        if (code === "provider_record_non_us_market")
+            return `${code} (the saved decode is not a US-market record; its prices may be in another currency)`;
         if (code === "paint_charge_not_itemized" && audit.paint.exteriorColorMsrp !== null) {
             return `${code} (exterior color ${money(audit.paint.exteriorColorMsrp)} has no matching installed paint item)`;
         }
@@ -459,6 +465,7 @@ export interface MsrpReconciliationInput {
     codesWithoutDetail?: string[];
     conflictedItems?: string[];
     recordPartial?: boolean;
+    recordCountry?: string | null;
     unverifiedItems?: PricedComponent[];
     dealerInstalledItems?: PricedComponent[];
     otherTaxes?: Record<string, number>;
@@ -567,6 +574,7 @@ export function reconcileMsrp(input: MsrpReconciliationInput): MsrpReconciliatio
         codesWithoutDetail: input.codesWithoutDetail,
         conflictedItems: input.conflictedItems,
         recordPartial: input.recordPartial,
+        recordCountry: input.recordCountry,
     });
     const base: MsrpReconciliation = {
         currency: "USD",

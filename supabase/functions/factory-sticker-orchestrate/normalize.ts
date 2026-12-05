@@ -228,6 +228,7 @@ export function normalizeForSticker(
       .filter((i) => (Array.isArray(i?.conflicts) ? i.conflicts : []).some((c: AnyRow) => PRICE_CONFLICT_FIELDS.has(String(c?.field))))
       .map((i) => [str(i.code), str(i.name)].filter(Boolean).join(" ")),
     recordPartial: obj(canonical?.coverage)?.partial === true || /^partial/i.test(recordSource ?? ""),
+    recordCountry: str(canonical?.record_country) ?? null,
     charges,
     otherTaxes,
     discounts: (obj(cPricing.discounts) ?? {}) as Record<string, number>,

@@ -300,6 +300,7 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
         .some((c) => ["msrp", "sale_price", "name", "verified", "provider_type"].includes(String(c.field))))
       .map((i) => [str(i.code), str(i.name)].filter(Boolean).join(" ")),
     recordPartial: objOf(canonical?.coverage)?.partial === true || /^partial/i.test(recordSource ?? ""),
+    recordCountry: str(canonical?.record_country) ?? null,
     otherTaxes: Object.fromEntries(Object.entries(taxes).filter(([k]) => !/guzzler/i.test(k))),
     discounts: (objOf(cPricing.discounts) ?? {}) as Record<string, number>,
   });
