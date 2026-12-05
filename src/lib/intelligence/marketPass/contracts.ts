@@ -271,6 +271,8 @@ export interface PublicPriceFairness extends PublicIndicator {
   deltaDollars: number | null;
   deltaPct: number | null;
   deltaDenominator: PriceFairnessAssessment["deltaDenominator"];
+  /** Additive and optional. The price the delta was measured from (vehicle price before dealer fees and add-ons), only when assessed. */
+  comparisonPrice?: number | null;
   comparables: PublicComparableSummary | null;
 }
 

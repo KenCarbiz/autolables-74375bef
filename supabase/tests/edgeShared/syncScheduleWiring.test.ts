@@ -7,7 +7,7 @@ import { join } from "node:path";
 // there was no way to distinguish a rooftop that never ran from one that ran
 // and legitimately found nothing. Both halves are pinned here.
 
-const sync = readFileSync(join(__dirname, "..", "marketcheck-sync", "index.ts"), "utf8");
+const sync = readFileSync(join("supabase/functions/_shared", "..", "marketcheck-sync", "index.ts"), "utf8");
 
 describe("the sync reads its schedule from the tested module", () => {
   it("imports the shared scheduler", () => {

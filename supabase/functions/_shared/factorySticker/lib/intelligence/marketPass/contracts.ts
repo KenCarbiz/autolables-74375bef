@@ -227,6 +227,7 @@ export interface PublicPriceFairness extends PublicIndicator {
     deltaDollars: number | null;
     deltaPct: number | null;
     deltaDenominator: PriceFairnessAssessment["deltaDenominator"];
+    comparisonPrice?: number | null;
     comparables: PublicComparableSummary | null;
 }
 export interface PublicVehicleConfidence extends PublicIndicator {

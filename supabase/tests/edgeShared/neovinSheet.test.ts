@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { structuredSheet } from "./neovinSheet.ts";
+import { structuredSheet } from "../../functions/_shared/neovinSheet.ts";
 
 // These are the first tests this logic has ever had. It shipped behind a
 // Deno.serve() and was never executed by any test in the repo, which is how a

@@ -37,7 +37,7 @@ describe("the public contract is an allowlist", () => {
     expect(Object.keys(c).sort()).toEqual(["assessmentVersion", "audience", "computedAt", "contractVersion", "inputsHash", "priceFairness", "rulesStatus", "vehicle", "vehicleConfidence"]);
     expect(Object.keys(c.vehicle).sort()).toEqual(["vehicleType", "vin"]);
     expect(Object.keys(c.priceFairness).sort()).toEqual([
-      "ariaLabel", "basis", "benchmarkIsEstimate", "benchmarkLabel", "comparables", "deltaDenominator", "deltaDollars",
+      "ariaLabel", "basis", "benchmarkIsEstimate", "benchmarkLabel", "comparables", "comparisonPrice", "deltaDenominator", "deltaDollars",
       "deltaPct", "evidence", "explanation", "explanationWithoutPrice", "label", "segmentIndex", "segments", "state", "version",
     ]);
     expect(Object.keys(c.vehicleConfidence).sort()).toEqual([

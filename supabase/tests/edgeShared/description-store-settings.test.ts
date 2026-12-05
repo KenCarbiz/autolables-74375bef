@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyStoreOverrides, loadStoreSettings, renderVehicleSettings, STORE_OVERRIDABLE_KEYS } from "./description-store-settings.ts";
-import { formatMoney, VAUTO_GATE_VERSION } from "./vauto-export-gate.ts";
+import { applyStoreOverrides, loadStoreSettings, renderVehicleSettings, STORE_OVERRIDABLE_KEYS } from "../../functions/_shared/description-store-settings.ts";
+import { formatMoney, VAUTO_GATE_VERSION } from "../../functions/_shared/vauto-export-gate.ts";
 
 const settingsSql = readFileSync("supabase/proposed/20261109000000_description_store_settings.sql", "utf8");
 const gateSql = readFileSync("supabase/proposed/20261109000100_vauto_export_gate.sql", "utf8");
