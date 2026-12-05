@@ -10,6 +10,7 @@ import {
   signUnsubscribeToken,
   verifyUnsubscribeToken,
 } from "../_shared/commercialEmail.ts";
+import { handleUnsubscribe } from "../_shared/unsubscribePage.ts";
 
 export interface Asserts {
   equal: (actual: unknown, expected: unknown, msg?: string) => void;
@@ -301,5 +302,35 @@ export const registerMessagingComplianceCases = (test: RegisterTest, a: Asserts)
     a.equal(noProfile.ok ? "" : noProfile.hold, "sender_unmapped");
     const noSecret = await prepareCommercialEmail({ ...base, settings, secret: undefined });
     a.equal(noSecret.ok ? "" : noSecret.hold, "unsubscribe_unconfigured");
+  });
+  test("opening an unsubscribe link (GET, as a link scanner does) records nothing", async () => {
+    const token = await signUnsubscribeToken({ email: "a@b.com", tenantId: "t1" }, SECRET);
+    const calls: Array<string | null> = [];
+    const record = async (t: string | null) => { calls.push(t); return { ok: true, status: 200 }; };
+    const url = `https://x.supabase.co/functions/v1/email-unsubscribe?t=${encodeURIComponent(token)}`;
+    const get = await handleUnsubscribe(new Request(url), { secret: SECRET, record });
+    a.equal(get.status, 200);
+    a.equal(calls.length, 0, "GET must not record");
+    const html = await get.text();
+    a.ok(html.includes('<form method="post"'), "GET page posts to unsubscribe");
+    const bad = await handleUnsubscribe(new Request(url.replace("?t=", "?t=x")), { secret: SECRET, record });
+    a.equal(bad.status, 400);
+    const unset = await handleUnsubscribe(new Request(url), { secret: undefined, record });
+    a.equal(unset.status, 503);
+    a.equal(calls.length, 0, "no GET ever records");
+  });
+
+  test("POST records: one-click from the mailbox provider gets JSON, the page button gets HTML", async () => {
+    const token = await signUnsubscribeToken({ email: "a@b.com", tenantId: "t1" }, SECRET);
+    const calls: Array<string | null> = [];
+    const record = async (t: string | null) => { calls.push(t); return { ok: true, status: 200 }; };
+    const url = `https://x.supabase.co/functions/v1/email-unsubscribe?t=${encodeURIComponent(token)}`;
+    const oneClick = await handleUnsubscribe(new Request(url, { method: "POST", body: "List-Unsubscribe=One-Click", headers: { "content-type": "application/x-www-form-urlencoded" } }), { secret: SECRET, record });
+    a.equal(oneClick.status, 200);
+    a.equal(oneClick.headers.get("content-type"), "application/json");
+    const button = await handleUnsubscribe(new Request(url, { method: "POST", headers: { accept: "text/html" } }), { secret: SECRET, record });
+    a.ok((await button.text()).includes("You are unsubscribed"));
+    a.equal(calls.length, 2);
+    a.equal(calls[0], token);
   });
 };
