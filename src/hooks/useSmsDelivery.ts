@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { DealerSettingsContext } from "@/contexts/DealerSettingsContext";
+import { buildSigningLinkSms, isUsableDealerName } from "@/lib/smsTemplates";
 
 interface SmsResult {
   success: boolean;
@@ -11,6 +13,7 @@ interface SmsResult {
 export const useSmsDelivery = () => {
   const [sending, setSending] = useState(false);
   const [lastResult, setLastResult] = useState<SmsResult | null>(null);
+  const dealerName = useContext(DealerSettingsContext)?.settings.dealer_name;
 
   const sendSigningLink = async (phone: string, signingUrl: string, vehicleInfo: string): Promise<SmsResult> => {
     setSending(true);
@@ -23,7 +26,14 @@ export const useSmsDelivery = () => {
       return result;
     }
 
-    const message = `Review & sign your ${vehicleInfo} addendum: ${signingUrl}`;
+    if (!isUsableDealerName(dealerName)) {
+      const result = { success: false, message: "Add your dealership name in Settings before sending texts." };
+      setLastResult(result);
+      setSending(false);
+      return result;
+    }
+
+    const message = buildSigningLinkSms(dealerName, vehicleInfo, signingUrl);
 
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {

@@ -140,7 +140,7 @@ serve(async (req) => {
       }
       const code = newCode();
       const codeHash = await hashCode(requestId, phone, code);
-      const smsBody = `Your AutoLabels vehicle packet verification code is ${code}. It expires in 10 minutes.`;
+      const smsBody = `Your AutoLabels vehicle packet verification code is ${code}. It expires in 10 minutes. Reply STOP to opt out.`;
       const sent = await sendSms(phone, smsBody);
 
       const { error: insertError } = await supabase.from("passport_sms_verifications").insert({

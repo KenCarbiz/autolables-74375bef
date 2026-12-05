@@ -595,7 +595,7 @@ interface DealerSettingsContextType {
   lastSaveError: string | null;
 }
 
-const DealerSettingsContext = createContext<DealerSettingsContextType | undefined>(undefined);
+export const DealerSettingsContext = createContext<DealerSettingsContextType | undefined>(undefined);
 
 // ──────────────────────────────────────────────────────────────
 // Tenant-scoped dealer_profiles row is the source of truth.
