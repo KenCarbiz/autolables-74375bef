@@ -21,6 +21,7 @@ import { CUSTOMER_UNAVAILABLE_MESSAGE, chargeTreatment, formatPayment, estimateA
 import { identityFromListing } from "@/lib/factorySticker/vehicleIdentity";
 import { publicMarketClaimForListing, MARKET_CLAIM_NO_SUBJECT_PRICE_MESSAGE } from "@/lib/market/publicClaim";
 import { oemCoverageRows } from "@/lib/oemWarranty";
+import { listingFacts } from "../intelligence/readModels/listingFacts";
 import { availabilityCopy, readPassportAvailability, PURCHASE_ACTION_KEYS } from "../../../supabase/functions/_shared/listingDisposition";
 import { projectPublicListing } from "../../../supabase/functions/_shared/publicListingProjection";
 import { applyRecallProjection, scrubTitleVerification } from "../../../supabase/functions/_shared/lotFeedRow";
@@ -30,7 +31,7 @@ import {
   type MarketPassPageView, type PvAbout, type PvAction, type PvActionCenter, type PvAvailability, type PvConfirmBeforePurchase,
   type PvDocumentLink, type PvDocuments, type PvEquipment, type PvFooter, type PvFuelEconomy, type PvHeader, type PvHero,
   type PvHistory, type PvMarketComparison, type PvMarketIntelligence, type PvMoney, type PvOverview, type PvPayment,
-  type PvPhotos, type PvPrice, type PvPriceProof, type PvSimilarVehicles, type PvSpecs, type PvStickyRail, type PvStrengths,
+  type PvPhotos, type PvPrice, type PvPriceComparison, type PvPriceProof, type PvSavingsBasis, type PvSimilarVehicles, type PvSpecs, type PvStickyRail, type PvStrengths,
   type PvTone, type PvVerification, type PvVerifiedCard, type PvWarranty, type PvWarrantyBar, type PvWhyBuy,
 } from "./pageViewTypes";
 
@@ -47,6 +48,8 @@ export interface PageViewOptions {
   nowMs?: number;
   assessment?: MarketPassPublicContract | null;
   windowSticker?: PageViewWindowSticker | null;
+  /** Which dated advertised_prices channel value_history was read from (public-listing-view). */
+  priceHistorySource?: "feed" | "website" | null;
 }
 
 type Row = Record<string, unknown>;
@@ -313,26 +316,128 @@ export function checkNextStep(c: Pick<ReportCheck, "key" | "status">): string | 
   }
 }
 
+/** Provider market facts (range, VIN estimate, sample, days supply) older than this are not shown as current. Same TTL the assessment gives the provider estimate. */
+export const MARKET_FACTS_TTL_DAYS = 14;
+const DAY_MS = 86_400_000;
+
+export function marketFreshness(checkedAt: string | null | undefined, nowMs: number): NonNullable<PvMarketIntelligence["freshness"]> {
+  const t = checkedAt ? Date.parse(checkedAt) : NaN;
+  if (!Number.isFinite(t)) return { state: "unknown", retrievedAt: null, retrievedDisplay: null, ttlDays: MARKET_FACTS_TTL_DAYS };
+  const iso = new Date(t).toISOString();
+  return { state: nowMs - t <= MARKET_FACTS_TTL_DAYS * DAY_MS ? "current" : "stale", retrievedAt: iso, retrievedDisplay: dateDisplay(iso), ttlDays: MARKET_FACTS_TTL_DAYS };
+}
+
+export const marketStaleMessage = (retrievedDisplay: string | null): string =>
+  `The market data on record${retrievedDisplay ? ` was retrieved ${retrievedDisplay} and` : ""} is out of date, so no market range or comparison is shown. Vehicle information and dealer pricing remain available.`;
+const MARKET_UNDATED_MESSAGE = "The market data on record has no retrieval date, so no market range or comparison is shown. Vehicle information and dealer pricing remain available.";
+
+const unavailableMarket = (message: string, freshness: PvMarketIntelligence["freshness"] = null): PvMarketIntelligence => ({
+  unavailable: true, unavailableMessage: message, pricePosition: null, sample: null, vsMarket: null, estimatedMarketValue: null,
+  range: null, retrievedLabel: null, daysListed: null, freshness, averageLabel: null, rangeLabel: null, marketDaysSupply: null,
+});
+
+const daysListedOf = (d: PassportData): PvMarketIntelligence["daysListed"] =>
+  d.dom != null ? { value: d.dom, caption: "this car, per listing feed" } : d.marketMeta.avgDom != null ? { value: d.marketMeta.avgDom, caption: "avg, comparable listings" } : null;
+const daysSupplyOf = (d: PassportData): PvMarketIntelligence["marketDaysSupply"] =>
+  d.marketMeta.daysSupply != null && Number.isFinite(d.marketMeta.daysSupply) && d.marketMeta.daysSupply >= 0
+    ? { value: Math.round(d.marketMeta.daysSupply), caption: "market days supply for this model, same retrieval" } : null;
+
 /**
  * With the shared MarketPass assessment served, Price Fairness owns the market
  * judgment (one judgment per page, #85). The market facts behind it stay
  * visible: the provider's range, how many listings, when it was retrieved and
  * days listed. No position, no above/below figure, no label of our own.
+ * Facts older than MARKET_FACTS_TTL_DAYS, or with no retrieval date, are not
+ * shown: the section says they are out of date instead.
  */
-export function marketFactsBesideAssessment(d: PassportData, publishable: boolean, unavailableMessage: string): PvMarketIntelligence {
-  const blank = { pricePosition: null, vsMarket: null, estimatedMarketValue: null };
+export function marketFactsBesideAssessment(d: PassportData, publishable: boolean, unavailableMessage: string, nowMs: number = Date.now()): PvMarketIntelligence {
   if (!publishable || d.marketBasisWeak || d.marketLow == null || d.marketHigh == null || d.marketHigh <= d.marketLow) {
-    return { ...blank, unavailable: true, unavailableMessage, sample: null, range: null, retrievedLabel: null, daysListed: null };
+    return unavailableMarket(unavailableMessage);
   }
+  const fresh = marketFreshness(d.marketCheckedAt || d.marketMeta.checkedAt, nowMs);
+  if (fresh.state === "stale") return unavailableMarket(marketStaleMessage(fresh.retrievedDisplay), fresh);
+  if (fresh.state === "unknown") return unavailableMarket(MARKET_UNDATED_MESSAGE, fresh);
   const sample = compSampleView(d.marketMeta);
-  const checked = dateDisplay(d.marketCheckedAt || d.marketMeta.checkedAt);
-  const dom = d.dom != null ? { value: d.dom, caption: "this car, per listing feed" } : d.marketMeta.avgDom != null ? { value: d.marketMeta.avgDom, caption: "avg, comparable listings" } : null;
   return {
-    ...blank, unavailable: false, unavailableMessage: null,
+    pricePosition: null, vsMarket: null, estimatedMarketValue: null, unavailable: false, unavailableMessage: null,
     sample: { label: sample.analyzed ? "Listings analyzed" : "Matching listings", count: sample.n, caption: sample.caption },
     range: { low: money(d.marketLow), average: moneyOrNull(d.marketAvg), high: money(d.marketHigh) },
-    retrievedLabel: checked ? `Market data retrieved ${checked}` : null,
-    daysListed: dom,
+    retrievedLabel: fresh.retrievedDisplay ? `Market data retrieved ${fresh.retrievedDisplay}` : null,
+    daysListed: daysListedOf(d),
+    freshness: fresh,
+    rangeLabel: "Provider price estimate range for this VIN",
+    averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
+    marketDaysSupply: daysSupplyOf(d),
+  };
+}
+
+const fmtPct = (n: number): string => `${n.toFixed(1)}%`;
+
+/**
+ * The one price comparison a layout may print. Built only from an assessed
+ * Price Fairness: the compared price and the signed delta come from the
+ * assessment, the benchmark is price - delta, and the percent is recomputed
+ * from the two printed whole-dollar figures so the line always reconciles.
+ * $34,890 against $35,720 is $830 (2.3%) below.
+ */
+export function priceComparisonView(
+  pf: Pick<MarketPassPublicContract["priceFairness"], "state" | "deltaDollars" | "benchmarkLabel" | "benchmarkIsEstimate" | "basis"> & { comparisonPrice?: number | null },
+  fee: { amount: number | null; label: string | null },
+): PvPriceComparison | null {
+  const price = pf.comparisonPrice;
+  const delta = pf.deltaDollars;
+  if (pf.state !== "assessed" || price == null || delta == null || !Number.isFinite(price) || !Number.isFinite(delta) || !pf.benchmarkLabel) return null;
+  const p = Math.round(price);
+  const d = Math.round(delta);
+  const bench = p - d;
+  if (bench <= 0) return null;
+  const percent = Math.round((Math.abs(d) / bench) * 1000) / 10;
+  const direction = d < 0 ? "below" : d > 0 ? "above" : "at";
+  const priceLabel = fee.amount != null && fee.amount > 0
+    ? `Vehicle price before the ${fmt$(fee.amount)} ${(fee.label || "dealer fee").toLowerCase()}`
+    : "Vehicle price";
+  const benchLabel = pf.benchmarkLabel;
+  const inLine = /^AutoLabels\b/.test(benchLabel) ? benchLabel : benchLabel.charAt(0).toLowerCase() + benchLabel.slice(1);
+  const line = direction === "at"
+    ? `${priceLabel}, ${fmt$(p)}, equals the ${inLine} of ${fmt$(bench)}.`
+    : `${priceLabel}, ${fmt$(p)}, is ${fmt$(Math.abs(d))} (${fmtPct(percent)}) ${direction} the ${inLine} of ${fmt$(bench)}.`;
+  return {
+    price: money(p), priceLabel, benchmark: money(bench), benchmarkLabel: benchLabel, benchmarkIsEstimate: pf.benchmarkIsEstimate,
+    difference: money(Math.abs(d)), percent, percentDisplay: fmtPct(percent), direction, line,
+  };
+}
+
+/**
+ * What a shown "You Save" is measured against. The arithmetic is the locked
+ * sale card's (anchor - Total Advertised Price, fee included); this only names
+ * the anchor's provenance and the before-fee difference beside it.
+ */
+export function savingsBasisView(
+  card: { lines: { role: string; amount: number }[]; vehicleSellingPrice: number; totalAdvertisedPrice: number; feeAmount: number | null; feeLabel: string | null; customerSavings: number | null; showSavings: boolean },
+  isNew: boolean, verifiedFactoryMsrp: number | null,
+  market: { freshness: { state: string; retrievedDisplay: string | null }; weak: boolean } = { freshness: { state: "unknown", retrievedDisplay: null }, weak: false },
+): PvSavingsBasis | null {
+  const anchor = card.lines.find((l) => l.role === "anchor")?.amount ?? null;
+  if (!card.showSavings || anchor == null || card.customerSavings == null) return null;
+  const toC = (n: number) => Math.round(n * 100);
+  const beforeFees = (toC(anchor) - toC(card.vehicleSellingPrice)) / 100;
+  const afterFees = (toC(anchor) - toC(card.totalAdvertisedPrice)) / 100;
+  const verified = isNew && verifiedFactoryMsrp != null && Math.abs(verifiedFactoryMsrp - anchor) < 1;
+  const anchorWord = isNew ? "MSRP" : "the market value reference";
+  const feeIncluded = card.feeAmount != null && card.feeAmount > 0;
+  const source = isNew
+    ? verified ? "MSRP is the factory figure for this exact build." : "MSRP is the dealership's listed figure and is not verified against this vehicle's factory build."
+    : market.weak ? "The market value reference is a model-wide estimate, not a value for this vehicle's configuration."
+    : market.freshness.state === "current" && market.freshness.retrievedDisplay ? `The market value reference is a provider estimate retrieved ${market.freshness.retrievedDisplay}, not a transaction price.`
+    : market.freshness.state === "stale" && market.freshness.retrievedDisplay ? `The market value reference is a provider estimate retrieved ${market.freshness.retrievedDisplay} and not refreshed since; it is not a transaction price.`
+    : "The market value reference is a provider estimate with no retrieval date; it is not a transaction price.";
+  const line = feeIncluded
+    ? `You save ${fmt$(afterFees)} off ${anchorWord} after the ${fmt$(card.feeAmount as number)} ${(card.feeLabel || "dealer fee").toLowerCase()} is added (${fmt$(beforeFees)} before the fee). ${source}`
+    : `You save ${fmt$(afterFees)} off ${anchorWord}. ${source}`;
+  return {
+    anchor: isNew ? "msrp" : "market_value",
+    anchorSource: verified ? "verified_factory_build" : "listing_record",
+    anchorAmount: money(anchor), beforeFees: money(beforeFees), afterFees: money(afterFees), feeIncluded, line,
   };
 }
 
@@ -384,6 +489,10 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     .find((v) => v.length > 0 && v.length <= 32) || null;
 
   const saleCard = buildPassportSaleCard(d, condition);
+  const facts = listingFacts(listing as never, nowMs);
+  const verifiedFactoryMsrp = facts.msrp.source === "neovin" && facts.msrp.state === "verified" && facts.identity.factoryVerified
+    ? facts.msrp.configuredMsrp : null;
+  const marketFresh = marketFreshness(d.marketCheckedAt || d.marketMeta.checkedAt, nowMs);
   const avail = readPassportAvailability(listing);
   const purchasable = avail.purchasable;
   const availCopy = availabilityCopy(avail, dealerName);
@@ -461,6 +570,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
       totalAdvertisedPrice: money(saleCard.totalAdvertisedPrice),
       youSave: saleCard.showSavings && saleCard.customerSavings != null ? money(saleCard.customerSavings) : null,
       reconciles: true,
+      savings: savingsBasisView(saleCard, isNew, verifiedFactoryMsrp, { freshness: marketFresh, weak: d.marketBasisWeak }),
     };
   } else {
     priceView = {
@@ -555,6 +665,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
   const marketPos = (() => {
     if (d.price == null || d.marketAvg == null || d.marketBasisWeak) return null;
     if (d.marketLow == null || d.marketHigh == null || d.marketHigh <= d.marketLow) return null;
+    if (marketFresh.state !== "current") return null;
     const span = Math.max(1, d.marketHigh - d.marketLow);
     const t = Math.max(0, Math.min(1, (d.price - d.marketLow) / span));
     return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Below Est. Market" : d.belowMarket != null && d.belowMarket < -250 ? "Above Est. Market" : "Near Est. Market" };
@@ -596,12 +707,17 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
           value: d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : null,
           caption: d.dom != null ? "this car, per listing feed" : "avg, comparable listings",
         },
+        freshness: marketFresh,
+        rangeLabel: "Provider price estimate range for this VIN",
+        averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
+        marketDaysSupply: daysSupplyOf(d),
       };
     } else {
-      marketIntelligence = {
-        unavailable: true, unavailableMessage: marketUnavailableCopy,
-        pricePosition: null, sample: null, vsMarket: null, estimatedMarketValue: null, range: null, retrievedLabel: null, daysListed: null,
-      };
+      const staleOnRecord = d.marketLow != null && d.marketHigh != null && marketFresh.state !== "current";
+      marketIntelligence = unavailableMarket(
+        staleOnRecord ? (marketFresh.state === "stale" ? marketStaleMessage(marketFresh.retrievedDisplay) : MARKET_UNDATED_MESSAGE) : marketUnavailableCopy,
+        staleOnRecord ? marketFresh : null,
+      );
     }
   }
 
@@ -711,10 +827,14 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
 
   // ── market comparison
   const mc = resolveMarketComparison({
-    valueHistory: d.valueHistory, advertisedPrice: price, normalizedMarketValue: d.marketBasisWeak ? null : d.marketAvg,
+    valueHistory: d.valueHistory, advertisedPrice: price, normalizedMarketValue: d.marketBasisWeak || marketFresh.state !== "current" ? null : d.marketAvg,
     sampleSize: d.marketMeta.analyzedCount, radiusMiles: d.marketMeta.radius, checkedAt: d.marketCheckedAt,
   });
   const cur = (n: number) => fmt$(n) || `$${n}`;
+  const seriesSource: PvMarketComparison["seriesSource"] = opts.priceHistorySource ?? (d.valueHistory.length ? "listing_history" : null);
+  const seriesSourceLabel = seriesSource === "feed" ? "Price changes recorded from the dealership's inventory feed, one point per dated change"
+    : seriesSource === "website" ? "Prices recorded from the dealership's website, one point per dated check"
+    : seriesSource === "listing_history" ? "Prices recorded on this vehicle's listing history" : null;
   const marketComparison: PvMarketComparison = mc.mode === "unavailable"
     ? {
       mode: "unavailable", unavailableMessage: marketUnavailableCopy, thisVehicle: null, marketValueLabel: null, marketValue: null,
@@ -748,6 +868,8 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         sampleLine: mc.sampleSize != null ? `${mc.sampleSize} comparables analyzed${mc.radiusMiles ? ` · ${mc.radiusMiles} mi` : ""}` : null,
         retrievedLine: mc.checkedAt ? `Market data retrieved ${mc.checkedAt.slice(0, 10)}` : null,
         limitation: mc.limitations.length > 0 ? mc.limitations[0] : null,
+        seriesSource,
+        seriesSourceLabel: mc.mode === "trend" ? seriesSourceLabel : null,
       };
     })();
 
@@ -914,7 +1036,13 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         label: i.label, explanation: i.explanation, state: i.state, segmentIndex: i.segmentIndex,
         segments: i.segments.map(s => ({ index: s.index, label: s.label, color: s.color })), ariaLabel: i.ariaLabel,
       });
-      return { rulesStatus: a.rulesStatus, computedAt: a.computedAt, priceFairness: indicator(a.priceFairness), vehicleConfidence: indicator(a.vehicleConfidence) };
+      // Only for a car on offer, and only when the compared price is the
+      // breakdown's own Vehicle Selling Price, so the label names what was compared.
+      const cp = a.priceFairness.comparisonPrice;
+      const comparison = purchasable && saleCard && cp != null && Math.round(saleCard.vehicleSellingPrice) === Math.round(cp)
+        ? priceComparisonView(a.priceFairness, { amount: saleCard.feeAmount ?? null, label: saleCard.feeLabel ?? null })
+        : null;
+      return { rulesStatus: a.rulesStatus, computedAt: a.computedAt, priceFairness: { ...indicator(a.priceFairness), comparison }, vehicleConfidence: indicator(a.vehicleConfidence) };
     })(),
     contractVersion: MARKETPASS_PAGE_CONTRACT_VERSION,
     audience: "public",
@@ -926,7 +1054,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     hero,
     actionCenter,
     verification,
-    marketIntelligence: assessment ? marketFactsBesideAssessment(derived, marketClaim.show && pv("marketValue"), marketUnavailableCopy) : marketIntelligence,
+    marketIntelligence: assessment ? marketFactsBesideAssessment(derived, marketClaim.show && pv("marketValue"), marketUnavailableCopy, nowMs) : marketIntelligence,
     warranty,
     equipment,
     history,
@@ -939,7 +1067,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
         ? {
           ...marketComparison, marketValueLabel: null, marketValue: null, diffText: null, diffTone: null,
           diffPercent: null, marketSeries: [], hasMarketSeries: false, staticPosition: null, staticPositionNote: null,
-          chartSummary: "Recorded advertised prices for this vehicle.",
+          chartSummary: seriesSourceLabel ? `${seriesSourceLabel}.` : "Recorded advertised prices for this vehicle.",
         }
         : null
       : marketComparison,

@@ -13,7 +13,7 @@ const ENV: Record<string, string> = {};
 
 const loadModule = async () => {
   vi.resetModules();
-  return await import("./signalhouse.ts");
+  return await import("../../functions/_shared/signalhouse.ts");
 };
 
 beforeEach(() => {

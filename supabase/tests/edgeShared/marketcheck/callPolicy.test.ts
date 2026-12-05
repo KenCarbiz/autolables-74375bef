@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { checkCallPolicy, decideCallPolicy, readCallPolicy, REPEAT_GRACE_MS, type CallPolicyConfig, type ScopeFacts } from "./callPolicy";
-import { admitProviderCall } from "../providerBudget";
+import { checkCallPolicy, decideCallPolicy, readCallPolicy, REPEAT_GRACE_MS, type CallPolicyConfig, type ScopeFacts } from "../../../functions/_shared/marketcheck/callPolicy";
+import { admitProviderCall } from "../../../functions/_shared/providerBudget";
 
 const NOW = Date.parse("2026-11-12T20:00:00Z");
 const VIN = "1HGCM82633A004352";
@@ -128,7 +128,7 @@ describe("admitProviderCall honors the switch", () => {
   });
 });
 
-import { catalogProductForUrl } from "./catalogKeys";
+import { catalogProductForUrl } from "../../../functions/_shared/marketcheck/catalogKeys";
 describe("catalog product keys (2026-12-01)", () => {
   it("maps the documented options-packages path before the NeoVIN prefix", () => {
     expect(catalogProductForUrl("https://api.marketcheck.com/v2/decode/car/neovin/1N4AZ1CP0LC000001/options-packages")).toBe("available_options_packages");

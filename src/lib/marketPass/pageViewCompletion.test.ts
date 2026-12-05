@@ -89,8 +89,8 @@ describe("OEM documents keep their own model year", () => {
 
 describe("market facts beside the assessment", () => {
   it("keep the provider range and never a position or above/below figure", () => {
-    const d = { ...derivePassport(toPublicListing(base) as never), marketLow: 30000, marketHigh: 36000, marketAvg: 33000, marketBasisWeak: false };
-    const mi = marketFactsBesideAssessment(d, true, "unavailable");
+    const d = { ...derivePassport(toPublicListing(base) as never), marketLow: 30000, marketHigh: 36000, marketAvg: 33000, marketBasisWeak: false, marketCheckedAt: new Date(NOW - 3 * 86_400_000).toISOString() };
+    const mi = marketFactsBesideAssessment(d, true, "unavailable", NOW);
     expect(mi.unavailable).toBe(false);
     expect(mi.range?.low.display).toBe("$30,000");
     expect(mi.pricePosition).toBeNull();

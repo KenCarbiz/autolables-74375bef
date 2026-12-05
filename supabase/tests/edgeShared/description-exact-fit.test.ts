@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   fitExact, wireText, countText, eligibleFacts, fitNarrativeExact, splitSentences, asciiPunctuation,
   disclosureDecision, DescriptionFitError, type WireProfile,
-} from "./description-exact-fit.ts";
-import { resolveChannelPolicy, checkChannelPolicy, GLOBAL_PROHIBITED_PHRASES } from "./description-channel-policy.ts";
+} from "../../functions/_shared/description-exact-fit.ts";
+import { resolveChannelPolicy, checkChannelPolicy, GLOBAL_PROHIBITED_PHRASES } from "../../functions/_shared/description-channel-policy.ts";
 
 const profile: WireProfile = { exactTotal: 3921, localMax: 4000, singleLine: true, asciiOnly: true, countUnit: "codePoints" };
 const disclosure = { text: "Demo disclosure.", version: "fixture-1", approved: true };

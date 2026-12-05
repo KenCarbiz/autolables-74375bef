@@ -85,6 +85,7 @@ export type PvPrice = {
     totalAdvertisedPrice: PvMoney;
     youSave: PvMoney | null;
     reconciles: boolean;
+    savings?: PvSavingsBasis | null;
 } | {
     mode: "headline";
     heading: "Today's Sale Price";
@@ -96,6 +97,15 @@ export type PvPrice = {
     amount: PvMoney | null;
     note: string;
 };
+export interface PvSavingsBasis {
+    anchor: "msrp" | "market_value";
+    anchorSource: "verified_factory_build" | "listing_record";
+    anchorAmount: PvMoney;
+    beforeFees: PvMoney;
+    afterFees: PvMoney;
+    feeIncluded: boolean;
+    line: string;
+}
 export interface PvPayment {
     state: "off" | "unavailable" | "available";
     unavailableMessage: string | null;
@@ -183,6 +193,18 @@ export interface PvMarketIntelligence {
     retrievedLabel: string | null;
     daysListed: {
         value: number | null;
+        caption: string;
+    } | null;
+    freshness?: {
+        state: "current" | "stale" | "unknown";
+        retrievedAt: string | null;
+        retrievedDisplay: string | null;
+        ttlDays: number;
+    } | null;
+    averageLabel?: string | null;
+    rangeLabel?: string | null;
+    marketDaysSupply?: {
+        value: number;
         caption: string;
     } | null;
 }
@@ -292,6 +314,8 @@ export interface PvMarketComparison {
     sampleLine: string | null;
     retrievedLine: string | null;
     limitation: string | null;
+    seriesSource?: "feed" | "website" | "listing_history" | null;
+    seriesSourceLabel?: string | null;
 }
 export interface PvSimilarVehicle {
     ref: string;
@@ -435,8 +459,22 @@ export interface PvPriceProof {
 export interface PvAssessment {
     rulesStatus: "approved" | "proposed";
     computedAt: string;
-    priceFairness: PvAssessmentIndicator;
+    priceFairness: PvAssessmentIndicator & {
+        comparison?: PvPriceComparison | null;
+    };
     vehicleConfidence: PvAssessmentIndicator;
+}
+export interface PvPriceComparison {
+    price: PvMoney;
+    priceLabel: string;
+    benchmark: PvMoney;
+    benchmarkLabel: string;
+    benchmarkIsEstimate: boolean;
+    difference: PvMoney;
+    percent: number;
+    percentDisplay: string;
+    direction: "below" | "above" | "at";
+    line: string;
 }
 export interface PvAssessmentIndicator {
     label: string;

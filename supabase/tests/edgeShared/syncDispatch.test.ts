@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scheduledTenantBody, shouldFanOutScheduledSync } from "./syncDispatch";
+import { scheduledTenantBody, shouldFanOutScheduledSync } from "../../functions/_shared/syncDispatch";
 
 describe("scheduled inventory dispatch", () => {
   it("fans out only an untargeted scheduled batch", () => {

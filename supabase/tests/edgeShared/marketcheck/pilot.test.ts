@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { cheapestCover, planEnrichment, type CatalogProduct, type PlanInput } from "./planner";
-import { classifyDecode, readConfidence, readProviderDates, readQuotaHeaders, vinLooksValid } from "./responseSemantics";
-import { catalogProductForUrl, requestDedupeKey } from "./catalogKeys";
-import { admitProviderCall, recordProviderCall } from "../providerBudget";
-import { settlementForAnswer } from "../providerBudgetPolicy";
+import { cheapestCover, planEnrichment, type CatalogProduct, type PlanInput } from "../../../functions/_shared/marketcheck/planner";
+import { classifyDecode, readConfidence, readProviderDates, readQuotaHeaders, vinLooksValid } from "../../../functions/_shared/marketcheck/responseSemantics";
+import { catalogProductForUrl, requestDedupeKey } from "../../../functions/_shared/marketcheck/catalogKeys";
+import { admitProviderCall, recordProviderCall } from "../../../functions/_shared/providerBudget";
+import { settlementForAnswer } from "../../../functions/_shared/providerBudgetPolicy";
 
 const P = (o: Partial<CatalogProduct> & Pick<CatalogProduct, "productKey" | "bundledFields">): CatalogProduct => ({
   label: o.productKey, rateUsd: 0.07, rateStatus: "list_price_estimate", quotaUnits: 1, repeatChargePolicy: "unknown", repeatChargeUsd: null,
