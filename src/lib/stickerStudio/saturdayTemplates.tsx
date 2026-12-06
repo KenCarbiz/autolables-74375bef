@@ -1,4 +1,5 @@
 import SaturdayHeroWindow from "@/components/saturday/SaturdayHeroWindow";
+import { marketPassTemplateFromConfig } from "./marketPassAddendums";
 import SaturdayClassicWindow from "@/components/saturday/SaturdayClassicWindow";
 import SaturdayPremiumAddendum from "@/components/saturday/SaturdayPremiumAddendum";
 import MidnightPremiumAddendum from "@/components/saturday/MidnightPremiumAddendum";
@@ -304,6 +305,8 @@ export const isSaturdayTemplateId = (id?: string) => !!id && id in SATURDAY_CONF
 // the used addendum catalog. A duplicated template carries copyOfTemplateId and
 // renders with its source layout until a dedicated renderer is bound to its own id.
 export function premiumTemplateFromConfig(config: StickerTemplateConfig): StudioTemplate | undefined {
+  const marketPass = marketPassTemplateFromConfig(config);
+  if (marketPass) return marketPass;
   const sourceId = config.copyOfTemplateId || config.id;
   const Render =
     SATURDAY_RENDERERS[config.id] ||

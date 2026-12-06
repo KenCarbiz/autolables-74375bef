@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { STUDIO_TEMPLATES, type StickerBranding, type StickerData, type StudioTemplate } from "./templates";
 import { STUDIO_SATURDAY_TEMPLATES } from "./saturdayTemplates";
+import { STUDIO_MARKETPASS_ADDENDUMS } from "./marketPassAddendums";
 import { decodeQrSvg, qrSvgs } from "@/test/decodeQrSvg";
 
 const URL = "https://autolabels.io/v/2027-infiniti-qx60-5n1al1f87vc331335";
@@ -17,7 +18,7 @@ const BRAND: StickerBranding = {
 const render = (t: StudioTemplate, data: StickerData) =>
   renderToStaticMarkup(<t.Render config={t.config} data={data} branding={BRAND} options={{}} />);
 
-const ALL = [...STUDIO_TEMPLATES, ...STUDIO_SATURDAY_TEMPLATES];
+const ALL = [...STUDIO_MARKETPASS_ADDENDUMS, ...STUDIO_TEMPLATES, ...STUDIO_SATURDAY_TEMPLATES];
 
 describe("sticker and addendum QR codes scan", () => {
   it("covers the template catalog", () => {
