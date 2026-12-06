@@ -26,7 +26,7 @@ describe("AutoLabels.io marketing content", () => {
     expect(paths).not.toContain("/recon");
   });
 
-  it("renders all nine pages with only internal routes or approved assets as links", () => {
+  it("renders every page with only internal routes or approved assets as links", () => {
     for (const page of pages) {
       const html = renderMarketingPage(page, "");
       expect(html).toContain("<h1>");
@@ -51,11 +51,23 @@ describe("AutoLabels.io marketing content", () => {
     expect(hostile).not.toContain("<script>x");
   });
 
-  it("does not publish internal pricing notes or an AutoLabels price", () => {
+  it("publishes only the owner-approved $899 Compliance Pro price", () => {
     const all = pages.map((p) => renderMarketingPage(p, "")).join("") + Object.values(MODAL_COPY).flat().join("");
-    expect(all).not.toMatch(/\$(899|999|399|599)\b/);
+    expect(all.match(/\$899\b/g)).toHaveLength(1);
+    expect(renderMarketingPage("pricing", "")).toMatch(/Compliance Pro<\/h2>.*?\$899 \/ month/s);
+    expect(all).not.toMatch(/\$(999|399|599|299)\b/);
     expect(all).toContain("Confirm current pricing");
     expect(all).not.toMatch(/FTC[- ]approved|guaranteed compliance|CARS Act/i);
+  });
+
+  it("labels Acquisition Intelligence as planned and shows no invented values", () => {
+    const html = renderMarketingPage("acquisition", "");
+    expect(html).toContain("ACQUISITION INTELLIGENCE · PLANNED");
+    expect(html).toContain("not yet available to dealers");
+    expect(html).not.toMatch(/\$\d/);
+    expect(html).toContain('href="/dealer-inquiry?interest=acquisition"');
+    expect(renderMarketingPage("access", "?interest=acquisition")).toContain('value="acquisition" selected');
+    expect(renderMarketingPage("home", "")).toContain('href="/acquisition-intelligence"');
   });
 
   it("keeps the official Buyers Guide separate from dealer documents", () => {

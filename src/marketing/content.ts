@@ -14,7 +14,8 @@ export type MarketingPage =
   | "marketpass"
   | "recon"
   | "pricing"
-  | "access";
+  | "access"
+  | "acquisition";
 
 export const MARKETING_PATHS: Record<MarketingPage, string> = {
   home: "/",
@@ -26,6 +27,7 @@ export const MARKETING_PATHS: Record<MarketingPage, string> = {
   recon: "/used-inventory",
   pricing: "/pricing",
   access: "/dealer-inquiry",
+  acquisition: "/acquisition-intelligence",
 };
 
 export const MARKETING_TITLES: Record<MarketingPage, string> = {
@@ -38,6 +40,7 @@ export const MARKETING_TITLES: Record<MarketingPage, string> = {
   recon: "Used Inventory & Reconditioning",
   pricing: "Pricing",
   access: "Dealer Inquiry",
+  acquisition: "Acquisition Intelligence",
 };
 
 export const MARKETING_DESCRIPTIONS: Record<MarketingPage, string> = {
@@ -50,11 +53,12 @@ export const MARKETING_DESCRIPTIONS: Record<MarketingPage, string> = {
   recon: "Connect estimates, manager decisions and preparation work to the same vehicle record. Rolling out.",
   pricing: "Compare the AutoLabels platform areas. Final prices, allocations and module availability are confirmed with your store.",
   access: "Tell us where your store wants to start. We will help define the appropriate scope and rollout.",
+  acquisition: "Market data, reconditioning history and estimates brought to the appraisal, with the source behind every number. Planned.",
 };
 
 export const PLAN_KEYS = ["essential", "unlimited", "pro"] as const;
 export type PlanKey = (typeof PLAN_KEYS)[number];
-export const INTEREST_KEYS = ["documents", "evidence", "recon"] as const;
+export const INTEREST_KEYS = ["documents", "evidence", "recon", "acquisition"] as const;
 
 const A = "/marketing";
 const path = (p: MarketingPage) => MARKETING_PATHS[p];
@@ -268,6 +272,11 @@ const reconUI = () =>
 const recon = () =>
   `<main class="page detail recon">${intro("USED INVENTORY & RECONDITIONING · ROLLING OUT", "From intake to retail readiness.", "Connect estimates, manager decisions and preparation work to the same vehicle record.")} ${split("<h2>See what’s ready for retail.</h2><p>Follow the vehicle from intake through final review.</p>" + btn("Register rollout interest", "access", false, "?interest=recon"), reconUI())}${cta("Know what needs work. See what’s ready.", "Keep preparation status separate from availability and publication.")}</main>`;
 
+const acquisitionUI = () =>
+  `${productHeader("Acquisition intelligence", tag("Planned", "amber"))}<div class="ui-pad"><div class="ui-title"><div><span class="micro">PLANNED WORKFLOW · INTERNAL DEALER VIEW</span><h3>The appraisal, with its sources.</h3></div>${tag("Not available yet")}</div><div class="record-lines">${row("vehicle", "Market data", "Each value shows its source, date, mileage and trim", "Planned", "amber")}${row("service", "Reconditioning estimate", "Drawn from the vehicle's own Get Ready history", "Planned", "amber")}${row("layers", "Confidence range", "A range with its assumptions, never a single guaranteed number", "Planned", "amber")}${row("pen", "Appraiser decision", "The manager's number stays the decision and is recorded", "Planned", "amber")}</div>${note("Planned capability. No values are shown because none are produced yet.")}</div>`;
+const acquisition = () =>
+  `<main class="page detail recon acquisition">${intro("ACQUISITION INTELLIGENCE · PLANNED", "Better information. Better acquisition decisions.", "Bring market data, reconditioning history and estimates to the appraisal, with the source behind every number.")} ${split("<h2>Know what you are buying.</h2><p>Connected to AutoCurb so the appraisal and the vehicle record share one history. In testing; not yet available to dealers.</p>" + btn("Register interest", "access", false, "?interest=acquisition"), acquisitionUI())}${cta("From acquisition to delivery, one vehicle record.", "Acquisition intelligence is planned. Documents, stickers and MarketPASS are available today.")}</main>`;
+
 const plans: [string, string, string[], PlanKey][] = [
   ["Essential", "Documents for your inventory.", ["Four core document types", "Branded vehicle labels and addendums", "Buyers Guide workflow", "Connected MarketPASS"], "essential"],
   ["Unlimited", "Scale the everyday workflow.", ["Everything in Essential", "Expanded inventory workflow", "Document rules and configuration", "Team onboarding"], "unlimited"],
@@ -276,21 +285,21 @@ const plans: [string, string, string[], PlanKey][] = [
 export const PLAN_NAMES: Record<PlanKey, string> = { essential: "Essential", unlimited: "Unlimited", pro: "Compliance Pro" };
 
 const pricing = () =>
-  `<main class="page detail pricing">${intro("PLANS & PLATFORM SCOPE", "The right workflow for your rooftop.", "Compare the platform areas. Final prices, allocations and module availability are confirmed with your store.")}<section class="plans">${plans.map(([n, s, l, k], i) => `<article class="plan ${i === 1 ? "featured" : ""}"><span class="eyebrow">${i === 1 ? "GROWING INVENTORY" : i === 2 ? "EVIDENCE & RECORDS" : "DOCUMENT WORKFLOW"}</span><h2>${n}</h2><p>${s}</p><div class="price-pending">Confirm current pricing<span>Per rooftop · scope and limits apply</span></div><ul>${l.map((t) => `<li>${icon("check")}${t}</li>`).join("")}</ul>${btn("Discuss " + n, "access", i !== 1, "?plan=" + k)}</article>`).join("")}</section><div class="pricing-note">${icon("service")}<p><b>Used inventory & reconditioning is rolling out.</b> Confirm availability and plan inclusion separately.</p><button type="button" class="text-button" data-modal="plans">About this pricing preview</button></div>${cta("Let’s configure the right platform for your store.", "Documents, evidence and customer workflows—clearly scoped.")}</main>`;
+  `<main class="page detail pricing">${intro("PLANS & PLATFORM SCOPE", "The right workflow for your rooftop.", "Compare the platform areas. Final prices, allocations and module availability are confirmed with your store.")}<section class="plans">${plans.map(([n, s, l, k], i) => `<article class="plan ${i === 1 ? "featured" : ""}"><span class="eyebrow">${i === 1 ? "GROWING INVENTORY" : i === 2 ? "EVIDENCE & RECORDS" : "DOCUMENT WORKFLOW"}</span><h2>${n}</h2><p>${s}</p>${k === "pro" ? `<div class="price-pending">$899 / month<span>Per rooftop · scope and limits apply</span></div>` : `<div class="price-pending">Confirm current pricing<span>Per rooftop · scope and limits apply</span></div>`}<ul>${l.map((t) => `<li>${icon("check")}${t}</li>`).join("")}</ul>${btn("Discuss " + n, "access", i !== 1, "?plan=" + k)}</article>`).join("")}</section><div class="pricing-note">${icon("service")}<p><b>Used inventory & reconditioning is rolling out.</b> Confirm availability and plan inclusion separately.</p><button type="button" class="text-button" data-modal="plans">About this pricing preview</button></div>${cta("Let’s configure the right platform for your store.", "Documents, evidence and customer workflows—clearly scoped.")}</main>`;
 
 function access(search: string) {
   const p = new URLSearchParams(search);
   const plan = (PLAN_KEYS as readonly string[]).includes(p.get("plan") ?? "") ? (p.get("plan") as PlanKey) : "";
   const interest = p.get("interest");
   const planLine = plan ? `<p class="fineprint" data-plan-intent>Plan of interest: <b>${PLAN_NAMES[plan]}</b></p>` : "";
-  return `<main class="page detail access">${intro("DEALER INQUIRY", "Let’s connect your vehicle workflow.", "Tell us where your store wants to start. We’ll help define the appropriate scope and rollout.")}<section class="inquiry-layout"><div class="copy"><h2>From vehicle documents<br> to a connected record.</h2>${features([["file", "Start with the documents", "Window stickers, Buyers Guides and new + used addendums."], ["camera", "Connect proof and customer choices", "Installation records, price presentation and product elections."], ["service", "Plan for reconditioning", "Register interest in the upcoming used-inventory workflow."]])}${callout("A clear first conversation.", "Confirm inventory setup, plan scope and module availability for your rooftop.")}</div><form id="inquiry" novalidate><span class="eyebrow">REQUEST A DEMO</span><h2>Tell us about your store.</h2><label>Full name<input name="name" required autocomplete="name" placeholder="Your name" maxlength="120"></label><label>Work email<input name="email" required type="email" autocomplete="email" placeholder="you@dealership.com" maxlength="200"></label><label>Dealership<input name="dealership" required autocomplete="organization" placeholder="Dealership or group" maxlength="160"></label><div class="form-pair"><label>Phone <small>Optional</small><input name="phone" type="tel" autocomplete="tel" placeholder="Phone number" maxlength="40"></label><label>Workflow interest<select name="interest"><option value="">Help me choose</option><option value="documents" ${interest === "documents" ? "selected" : ""}>Documents & stickers</option><option value="evidence" ${interest === "evidence" ? "selected" : ""}>Evidence & customer choices</option><option value="recon" ${interest === "recon" ? "selected" : ""}>Used inventory & recon</option></select></label></div><input name="plan" type="hidden" value="${plan}"><div class="alm-hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>${planLine}<p class="fineprint">Sent to the AutoLabels team. We use these details only to reply to your inquiry.</p><div id="form-status" role="status" aria-live="polite"></div><button class="button" type="submit">Request a demo</button><p class="fineprint">Review our <a href="/privacy" data-link>Privacy Policy</a>, <a href="/terms" data-link>Terms</a>, <a href="/sms-terms" data-link>SMS Terms</a> and <a href="/privacy-choices" data-link>Your Privacy Choices</a>. This request does not enroll you in marketing texts.</p></form></section></main>`;
+  return `<main class="page detail access">${intro("DEALER INQUIRY", "Let’s connect your vehicle workflow.", "Tell us where your store wants to start. We’ll help define the appropriate scope and rollout.")}<section class="inquiry-layout"><div class="copy"><h2>From vehicle documents<br> to a connected record.</h2>${features([["file", "Start with the documents", "Window stickers, Buyers Guides and new + used addendums."], ["camera", "Connect proof and customer choices", "Installation records, price presentation and product elections."], ["service", "Plan for reconditioning", "Register interest in the upcoming used-inventory workflow."]])}${callout("A clear first conversation.", "Confirm inventory setup, plan scope and module availability for your rooftop.")}</div><form id="inquiry" novalidate><span class="eyebrow">REQUEST A DEMO</span><h2>Tell us about your store.</h2><label>Full name<input name="name" required autocomplete="name" placeholder="Your name" maxlength="120"></label><label>Work email<input name="email" required type="email" autocomplete="email" placeholder="you@dealership.com" maxlength="200"></label><label>Dealership<input name="dealership" required autocomplete="organization" placeholder="Dealership or group" maxlength="160"></label><div class="form-pair"><label>Phone <small>Optional</small><input name="phone" type="tel" autocomplete="tel" placeholder="Phone number" maxlength="40"></label><label>Workflow interest<select name="interest"><option value="">Help me choose</option><option value="documents" ${interest === "documents" ? "selected" : ""}>Documents & stickers</option><option value="evidence" ${interest === "evidence" ? "selected" : ""}>Evidence & customer choices</option><option value="recon" ${interest === "recon" ? "selected" : ""}>Used inventory & recon</option><option value="acquisition" ${interest === "acquisition" ? "selected" : ""}>Acquisition intelligence (planned)</option></select></label></div><input name="plan" type="hidden" value="${plan}"><div class="alm-hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>${planLine}<p class="fineprint">Sent to the AutoLabels team. We use these details only to reply to your inquiry.</p><div id="form-status" role="status" aria-live="polite"></div><button class="button" type="submit">Request a demo</button><p class="fineprint">Review our <a href="/privacy" data-link>Privacy Policy</a>, <a href="/terms" data-link>Terms</a>, <a href="/sms-terms" data-link>SMS Terms</a> and <a href="/privacy-choices" data-link>Your Privacy Choices</a>. This request does not enroll you in marketing texts.</p></form></section></main>`;
 }
 
 const pageMarkup: Record<MarketingPage, (search: string) => string> = {
-  home, documents, installation, choices, records, marketpass, recon, pricing, access,
+  home, documents, installation, choices, records, marketpass, recon, pricing, access, acquisition,
 };
 
-const productMenu: MarketingPage[] = ["documents", "installation", "choices", "records", "marketpass"];
+const productMenu: MarketingPage[] = ["documents", "installation", "choices", "records", "marketpass", "acquisition"];
 
 export function renderMarketingPage(page: MarketingPage, search: string) {
   const current = (r: MarketingPage) => (page === r ? 'aria-current="page"' : "");
@@ -315,6 +324,7 @@ export const SCENES: Record<MarketingPage, { alt: string; position: string }> = 
   recon: { alt: "Dealership reconditioning staff reviewing a vehicle in a prep bay", position: "center 51%" },
   pricing: { alt: "Dealership leaders reviewing their operations in a showroom meeting area", position: "center 36%" },
   access: { alt: "Dealership team meeting for a product walkthrough", position: "center 33%" },
+  acquisition: { alt: "Dealership leaders reviewing their operations in a showroom meeting area", position: "center 36%" },
 };
 
 export const SCENE_SELECTOR: Record<MarketingPage, string> = {
@@ -327,4 +337,5 @@ export const SCENE_SELECTOR: Record<MarketingPage, string> = {
   recon: ".split > .copy",
   pricing: ".intro",
   access: ".inquiry-layout > .copy",
+  acquisition: ".split > .copy",
 };

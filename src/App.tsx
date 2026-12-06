@@ -291,6 +291,7 @@ const App = () => (
                       <Route path="/used-inventory" element={<MarketingSite page="recon" />} />
                       <Route path="/pricing" element={<MarketingSite page="pricing" />} />
                       <Route path="/dealer-inquiry" element={<MarketingSite page="access" />} />
+                      <Route path="/acquisition-intelligence" element={<MarketingSite page="acquisition" />} />
                       <Route path="/waitlist" element={<Waitlist />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/terms" element={<Terms />} />
