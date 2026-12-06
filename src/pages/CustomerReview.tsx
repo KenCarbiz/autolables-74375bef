@@ -91,6 +91,7 @@ const CustomerReview = () => {
   const [stickerMatchAck, setStickerMatchAck] = useState(false);
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
   const [esignConsent, setEsignConsent] = useState(false);
+  const [shareLocation, setShareLocation] = useState(false);
   const [showFullConsent, setShowFullConsent] = useState(false);
   const [finalChecklistAck, setFinalChecklistAck] = useState(false);
   const [sb766ThreeDayAck, setSb766ThreeDayAck] = useState(false);
@@ -291,7 +292,7 @@ const CustomerReview = () => {
     const consent = buildConsentRecord();
     const [customerIp, geoloc, prepSnapshot, installProofs] = await Promise.all([
       fetchClientIp(),
-      fetchGeoloc(),
+      fetchGeoloc(shareLocation),
       (async () => {
         try {
           const { data } = await (supabase as any)
@@ -668,6 +669,7 @@ const CustomerReview = () => {
             <DisclosuresStep
               isUsedCar={isUsedCar}
               esignConsent={esignConsent} setEsignConsent={setEsignConsent}
+              shareLocation={shareLocation} setShareLocation={setShareLocation}
               showFullConsent={showFullConsent} setShowFullConsent={setShowFullConsent}
               warrantyAck={warrantyAck} setWarrantyAck={setWarrantyAck}
               hasK208={hasK208} k208Ack={k208Ack} setK208Ack={setK208Ack}
@@ -1077,13 +1079,14 @@ const PricingStep = ({
 // ── Step: Disclosures ────────────────────────────────────────────
 const DisclosuresStep = ({
   isUsedCar,
-  esignConsent, setEsignConsent, showFullConsent, setShowFullConsent,
+  esignConsent, setEsignConsent, shareLocation, setShareLocation, showFullConsent, setShowFullConsent,
   warrantyAck, setWarrantyAck, hasK208, k208Ack, setK208Ack, deliveryMileage, setDeliveryMileage,
   stickerMatchAck, setStickerMatchAck, addendum, signingDocs,
   sb766ThreeDayAck, setSb766ThreeDayAck, setSb766Disclosure,
 }: {
   isUsedCar: boolean;
   esignConsent: boolean; setEsignConsent: (v: boolean) => void;
+  shareLocation: boolean; setShareLocation: (v: boolean) => void;
   showFullConsent: boolean; setShowFullConsent: (v: boolean) => void;
   warrantyAck: boolean; setWarrantyAck: (v: boolean) => void;
   hasK208: boolean; k208Ack: boolean; setK208Ack: (v: boolean) => void;
@@ -1170,6 +1173,9 @@ const DisclosuresStep = ({
       <BigCheck checked={esignConsent} onClick={() => setEsignConsent(!esignConsent)}
         title="I consent to electronic records and signatures"
         body="I can request a paper copy at no charge, can withdraw consent before signing, and my electronic signature is legally equivalent to a handwritten one." />
+      <BigCheck checked={shareLocation} onClick={() => setShareLocation(!shareLocation)}
+        title="Optional: attach my device location to this signing record"
+        body="Off unless you check it. Your browser asks before sharing, and signing works the same either way." />
     </div>
   </div>
 );

@@ -119,6 +119,7 @@ const MobileSigning = () => {
   const [showPriceEdit, setShowPriceEdit] = useState(false);
   // E-SIGN Act consent — required before any signature can be captured
   const [esignConsent, setEsignConsent] = useState(false);
+  const [shareLocation, setShareLocation] = useState(false);
   const [showFullConsent, setShowFullConsent] = useState(false);
   // CA SB 766 (eff 10/1/2026) — 3-day return ack + financing disclosure
   const [sb766ThreeDayAck, setSb766ThreeDayAck] = useState(false);
@@ -367,7 +368,7 @@ const MobileSigning = () => {
       const consent = buildConsentRecord();
       const [customerIp, geoloc, prepSnapshot, installProofs] = await Promise.all([
         fetchClientIp(),
-        fetchGeoloc(),
+        fetchGeoloc(shareLocation),
         (async () => {
           try {
             const { data } = await (supabase as any)
@@ -1338,6 +1339,25 @@ const MobileSigning = () => {
                 consent at any time before signing, and my electronic signature is
                 legally equivalent to a handwritten one under ESIGN/UETA.
               </p>
+            </div>
+          </button>
+          <button
+            onClick={() => setShareLocation(!shareLocation)}
+            aria-pressed={shareLocation}
+            className={`w-full flex items-start gap-3 p-3 rounded-lg border-2 text-left transition-all ${
+              shareLocation ? "border-teal bg-teal/5" : "border-border"
+            }`}
+          >
+            <div
+              className={`w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                shareLocation ? "border-teal bg-teal text-white" : "border-border"
+              }`}
+            >
+              {shareLocation && <span className="text-sm font-bold">✓</span>}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Optional: attach my device location to this signing record</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">Off unless you check it. Your browser asks before sharing, and signing works the same either way.</p>
             </div>
           </button>
           <LegalNotice sms className="text-[11px] text-muted-foreground text-center leading-snug" />
