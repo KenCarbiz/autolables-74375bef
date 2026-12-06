@@ -6,7 +6,7 @@ CREATE TABLE public.get_ready_records (
   condition text DEFAULT 'used', status text NOT NULL DEFAULT 'pending', items jsonb NOT NULL DEFAULT '[]'::jsonb,
   accessories_to_install jsonb DEFAULT '[]'::jsonb, inspection_required boolean DEFAULT true, inspection_complete boolean DEFAULT false,
   inspection_date timestamptz, inspection_by text, inspection_signature_data text, autocurb_inspection_id text,
-  assigned_technician text, ro_number text, acquired_date date, get_ready_start_date timestamptz DEFAULT now(),
+  assigned_technician text NOT NULL DEFAULT '', ro_number text NOT NULL DEFAULT '', acquired_date date, get_ready_start_date timestamptz DEFAULT now(),
   get_ready_complete_date timestamptz, inventory_date timestamptz, created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz DEFAULT now());
 CREATE UNIQUE INDEX uniq_get_ready_tenant_store_vin ON public.get_ready_records (tenant_id, coalesce(store_id, ''), vin);

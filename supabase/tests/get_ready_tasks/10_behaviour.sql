@@ -303,3 +303,14 @@ BEGIN
   DROP TRIGGER zz_unreviewed ON public.vehicle_instances;
   RAISE NOTICE 'ok  isolation switch accepts the reviewed Get Ready trigger and still refuses any other';
 END $$;
+
+-- 13. A failed episode sync never blocks the custody write and leaves a trace.
+ALTER TABLE public.get_ready_records ADD CONSTRAINT zz_plant CHECK (vin <> 'VIN00000000000004');
+INSERT INTO public.vehicle_instances (tenant_id, vin) VALUES ('00000000-0000-0000-0000-0000000000a1', 'VIN00000000000004');
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.vehicle_instances WHERE vin = 'VIN00000000000004') THEN RAISE EXCEPTION 'FAILED custody write blocked'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.audit_log WHERE action = 'get_ready_episode_sync_failed' AND details->>'vin' = 'VIN00000000000004')
+    THEN RAISE EXCEPTION 'FAILED sync failure left no trace'; END IF;
+  RAISE NOTICE 'ok  a failed Get Ready sync never blocks custody and is recorded in the audit log';
+END $$;
+ALTER TABLE public.get_ready_records DROP CONSTRAINT zz_plant;

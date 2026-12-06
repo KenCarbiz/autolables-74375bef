@@ -270,6 +270,9 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
   -- Task bookkeeping must never break a Get Ready write.
   RAISE WARNING 'get_ready_sync_tasks: %', SQLERRM;
+  INSERT INTO public.audit_log (action, entity_type, entity_id, store_id, details)
+  VALUES ('get_ready_task_sync_failed', 'get_ready_record', NEW.id::text, NEW.tenant_id::text,
+          jsonb_build_object('vin', NEW.vin, 'error', SQLERRM));
   RETURN NULL;
 END $$;
 DROP TRIGGER IF EXISTS trg_get_ready_sync_tasks ON public.get_ready_records;
@@ -297,6 +300,9 @@ BEGIN
     BEGIN
       v_id := public.create_draft_get_ready(p_tenant, v_vin);
     EXCEPTION WHEN OTHERS THEN
+      INSERT INTO public.audit_log (action, entity_type, entity_id, store_id, details)
+      VALUES ('get_ready_episode_sync_failed', 'vehicle_instance', v_inst.id::text, p_tenant::text,
+              jsonb_build_object('vin', v_vin, 'opened_reason', v_inst.opened_reason, 'error', SQLERRM));
       RETURN jsonb_build_object('action', 'none', 'reason', 'create_failed', 'error', SQLERRM);
     END;
     RETURN jsonb_build_object('action', CASE WHEN v_id IS NULL THEN 'none' ELSE 'created' END, 'record_id', v_id);
@@ -369,8 +375,8 @@ BEGIN
     inspection_by = NULL,
     inspection_signature_data = NULL,
     autocurb_inspection_id = NULL,
-    assigned_technician = NULL,
-    ro_number = NULL,
+    assigned_technician = DEFAULT,
+    ro_number = DEFAULT,
     acquired_date = coalesce((to_jsonb(v_inst)->>'acquired_at')::date, current_date),
     vehicle_instance_id = v_inst.id,
     vehicle_instance_link = 'relinked'
@@ -393,7 +399,11 @@ BEGIN
   END IF;
   RETURN NULL;
 EXCEPTION WHEN OTHERS THEN
+  -- Never block a custody write, but leave a trace an operator can find.
   RAISE WARNING 'get_ready_open_episode: %', SQLERRM;
+  INSERT INTO public.audit_log (action, entity_type, entity_id, store_id, details)
+  VALUES ('get_ready_episode_sync_failed', 'vehicle_instance', NEW.id::text, NEW.tenant_id::text,
+          jsonb_build_object('vin', NEW.vin, 'opened_reason', NEW.opened_reason, 'error', SQLERRM));
   RETURN NULL;
 END $$;
 DROP TRIGGER IF EXISTS trg_get_ready_on_episode ON public.vehicle_instances;
