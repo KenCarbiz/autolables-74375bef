@@ -29,6 +29,26 @@ interface Row {
   photos?: number;
 }
 
+export type EvidenceScope = { enforced: boolean; instanceId: string | null };
+
+export const currentEpisodeOnly = <T,>(rows: T[] | null, scope: EvidenceScope): T[] => {
+  const list = rows || [];
+  if (!scope.enforced) return list;
+  return list.filter((r) => {
+    const id = (r as { vehicle_instance_id?: string | null }).vehicle_instance_id;
+    return !!id && id === scope.instanceId;
+  });
+};
+
+const loadEvidenceScope = async (tenantId: string, vin: string): Promise<EvidenceScope> => {
+  const sb = supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> };
+  const rpc = (fn: string, args: Record<string, unknown>) => sb.rpc(fn, args);
+  const enforced = await rpc("vehicle_instance_isolation_enforced", { p_tenant: tenantId });
+  if (enforced.error || enforced.data !== true) return { enforced: false, instanceId: null };
+  const inst = await rpc("active_vehicle_instance", { p_tenant: tenantId, p_vin: vin });
+  return { enforced: true, instanceId: inst.error ? null : ((inst.data as string | null) ?? null) };
+};
+
 export const DeliverySignoffs = ({ vin, tenantId, condition }: Props) => {
   const [rows, setRows] = useState<Row[] | null>(null);
   const isNew = String(condition || "").toLowerCase() === "new";
@@ -38,13 +58,18 @@ export const DeliverySignoffs = ({ vin, tenantId, condition }: Props) => {
     if (!v || !tenantId) return;
     // deno-lint-ignore no-explicit-any
     const sb = supabase as unknown as { from: (t: string) => any };
-    const [insp, prep, detail, installs, recall] = await Promise.all([
-      sb.from("safety_inspections").select("status, form_type, result, signed_at, documents").eq("vin", v).eq("tenant_id", tenantId),
-      sb.from("prep_sign_offs").select("listing_unlocked, foreman_name, install_photos, signed_at, status").eq("vin", v).eq("tenant_id", tenantId),
-      sb.from("detail_signoffs").select("status, detail_types, installs, is_third_party, provider_company, performer_role, performer_name, photos, signed_at").eq("vin", v).eq("tenant_id", tenantId),
-      sb.from("install_proofs").select("product_name, installer_company, photo_path, is_verified").eq("vehicle_vin", v).eq("tenant_id", tenantId),
+    const [inspAll, prepAll, detailAll, installsAll, recall, scope] = await Promise.all([
+      sb.from("safety_inspections").select("*").eq("vin", v).eq("tenant_id", tenantId),
+      sb.from("prep_sign_offs").select("*").eq("vin", v).eq("tenant_id", tenantId),
+      sb.from("detail_signoffs").select("*").eq("vin", v).eq("tenant_id", tenantId),
+      sb.from("install_proofs").select("*").eq("vehicle_vin", v).eq("tenant_id", tenantId),
       sb.from("recall_service_tasks").select("status").eq("vin", v).eq("tenant_id", tenantId),
+      loadEvidenceScope(tenantId, v),
     ]);
+    // Once the dealer enforces inventory-instance isolation, a reacquired
+    // car's previous custody episode is history, not a completed sign-off.
+    const current = (r: { data: unknown[] | null }) => ({ data: currentEpisodeOnly(r.data, scope) });
+    const insp = current(inspAll), prep = current(prepAll), detail = current(detailAll), installs = current(installsAll);
 
     const inspRows = (insp.data || []) as { status: string; result: string | null; signed_at: string | null; documents: unknown[] | null }[];
     // Newest signed row through the ONE executed predicate — a signed FAIL is
