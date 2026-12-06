@@ -21,7 +21,7 @@ import { MOCK_LISTING } from "./VehiclePassportV3";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import PassportCtaDock from "@/components/passport/PassportCtaDock";
 import { GREEN, CARD } from "@/lib/passportTokens";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 
 // ──────────────────────────────────────────────────────────────
 // VehiclePassportGreatBuy — /v/:slug/great-buy
@@ -963,7 +963,7 @@ const VehiclePassportGreatBuy = () => {
                   </div>
                   {!isPreview && (
                     <div className="shrink-0 text-center">
-                      <QRCodeSVG value={passportUrl} size={62} />
+                      <PrintQr value={passportUrl} size={62} />
                       <p className="text-[6.5px] font-bold text-[#64748B] mt-1">SCAN TO VIEW FULL<br />VEHICLE PASSPORT</p>
                     </div>
                   )}

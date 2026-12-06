@@ -192,7 +192,7 @@ function toSaturdaySticker(data: StickerData, branding: StickerBranding): Saturd
       combined: 0,
     },
     benefits,
-    qrUrl: data.qrUrl || "https://autolabels.io",
+    qrUrl: data.qrUrl || "",
     disclaimer: branding.disclaimer || data.notes || "Information deemed reliable but not guaranteed. See dealer for complete details.",
     market: marketAverage || extended.marketDelta || extended.marketStatus ? {
       status: extended.marketStatus,

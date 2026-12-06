@@ -18,7 +18,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
 import { serviceNotificationLabel, isUnread, type UserNotificationRow } from "@/lib/service/notificationTypes";
@@ -700,7 +700,7 @@ const AppShell = ({ children }: AppShellProps) => {
               <h2 className="text-xl font-semibold mb-2">Scan with your phone</h2>
               <p className="text-sm text-muted-foreground mb-4">Open the live VIN scanner on your mobile device.</p>
               <div className="bg-white p-4 rounded-xl inline-block">
-                <QRCodeSVG value={`${window.location.origin}${scanPath}`} size={180} />
+                <PrintQr value={`${window.location.origin}${scanPath}`} size={180} />
               </div>
               <button onClick={() => setShowMobileQr(false)} className="mt-4 w-full h-10 rounded-lg border border-border hover:bg-muted text-sm font-medium">
                 Close

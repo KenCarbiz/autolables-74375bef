@@ -38,7 +38,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { resolveOperatingState } from "@/lib/dealerState";
 import { confirmPrintReady } from "@/lib/printReadiness";
 import { useVehicleFiles } from "@/hooks/useVehicleFiles";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { ArrowLeft, Save, Send, Printer, Download, ChevronDown, Check, Pencil } from "lucide-react";
 import ComplianceRedTeamPanel from "@/components/addendum/ComplianceRedTeamPanel";
 import { runComplianceRedTeam, summarizeRedTeam } from "@/lib/complianceRedTeam";
@@ -1823,7 +1823,7 @@ const Index = () => {
                 <p className="text-[7px] text-muted-foreground">Scan to sign this addendum electronically</p>
                 <p className="text-[6px] text-muted-foreground mt-0.5 font-mono break-all max-w-[3in]">{addendumSigningUrl}</p>
               </div>
-              <QRCodeSVG value={addendumSigningUrl} size={60} />
+              <PrintQr value={addendumSigningUrl} size={60} />
             </div>
           )}
 

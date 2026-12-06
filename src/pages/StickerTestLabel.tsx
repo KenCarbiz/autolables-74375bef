@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { buildPrintCss, normalizeCalibration, PAPER, type PrintCalibration } from "@/lib/stickerStudio/printConfig";
 import { PrintGuides } from "@/lib/stickerStudio/PrintGuides";
 import type { StickerType } from "@/lib/stickerStudio/templates";
@@ -98,7 +98,7 @@ const StickerTestLabel = () => {
             <div style={{ textAlign: "center" }}>
               {/* QR always sits in a white quiet-zone box, even on black stock */}
               <div style={{ background: "#fff", padding: "0.16in", border: `1px solid ${border}` }}>
-                <QRCodeSVG value="https://autolabels.io/print-test" size={92} level="M" />
+                <PrintQr value="https://autolabels.io/print-test" size={92} level="M" />
               </div>
               <p style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: sub, marginTop: 2 }}>Scan test</p>
             </div>

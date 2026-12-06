@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 
 // ──────────────────────────────────────────────────────────────────────
 // Sticker Studio — a template-based rendering system for dealer window
@@ -275,7 +275,7 @@ function WindowSheet({ config, data, branding, options }: TemplateRenderProps) {
         {config.supportsQr && data.qrUrl ? (
           <div className="text-center">
             {/* Quiet zone: always a white box around the QR, even on black label */}
-            <div className="bg-white" style={{ padding: "0.18in", border: `1px solid ${pal.hair}` }}><QRCodeSVG value={data.qrUrl} size={64} level="M" /></div>
+            <div className="bg-white" style={{ padding: "0.18in", border: `1px solid ${pal.hair}` }}><PrintQr value={data.qrUrl} size={64} level="M" /></div>
             <p className="mt-0.5 text-[7px] font-bold uppercase tracking-wider" style={{ color: pal.faintInk }}>Scan for details</p>
           </div>
         ) : null}
@@ -345,7 +345,7 @@ function AddendumStrip({ config, data, branding, options }: TemplateRenderProps)
       <div className="mt-auto flex flex-col items-center gap-1.5 pt-2">
         {config.supportsQr && data.qrUrl ? (
           <>
-            <div className="bg-white" style={{ padding: "0.16in", border: `1px solid ${pal.hair}` }}><QRCodeSVG value={data.qrUrl} size={72} level="M" /></div>
+            <div className="bg-white" style={{ padding: "0.16in", border: `1px solid ${pal.hair}` }}><PrintQr value={data.qrUrl} size={72} level="M" /></div>
             <p className="text-[7px] font-bold uppercase tracking-wider" style={{ color: pal.faintInk }}>Scan for the full vehicle packet</p>
           </>
         ) : null}
@@ -365,7 +365,7 @@ function QrBox({ url, size, caption, captionColor }: { url?: string; size: numbe
   return (
     <div className="text-center">
       <div className="inline-block bg-white" style={{ padding: `${Math.max(7, Math.round(size * 0.12))}px`, border: "1px solid #e2e8f0", borderRadius: 10 }}>
-        <QRCodeSVG value={url} size={size} level="M" bgColor="#ffffff" fgColor="#0f172a" />
+        <PrintQr value={url} size={size} level="M" bgColor="#ffffff" fgColor="#0f172a" />
       </div>
       {caption ? <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.14em]" style={{ color: captionColor }}>{caption}</p> : null}
     </div>

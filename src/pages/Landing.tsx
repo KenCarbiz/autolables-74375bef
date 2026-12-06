@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Seo from "@/components/Seo";
 import Logo from "@/components/brand/Logo";
 import { LandingFeatureIcon, type LandingGlyphName } from "@/components/brand/LandingFeatureIcon";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import {
   ArrowRight,
   ShieldCheck,
@@ -1139,7 +1139,7 @@ const StickerMock = () => (
         <p className="mt-0.5 text-[8px] leading-snug text-slate-500">Full disclosures, warranty, market price, and signed documents for this VIN.</p>
       </div>
       <div className="shrink-0 rounded-md border border-slate-200 bg-white p-1">
-        <QRCodeSVG value="https://autolabels.io/v/demo" size={44} fgColor="#0B2041" />
+        <PrintQr value="https://autolabels.io/v/demo" size={44} fgColor="#0B2041" />
       </div>
     </div>
     <p className="mt-2 border-t border-slate-100 pt-1.5 text-center text-[7px] leading-snug text-slate-500">
