@@ -68,6 +68,11 @@ CREATE POLICY "vehicle_instance_isolation_rollout_read"
   );
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.vehicle_instance_isolation_rollout FROM anon, authenticated;
 GRANT SELECT ON public.vehicle_instance_isolation_rollout TO authenticated;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
+    REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.vehicle_instance_isolation_rollout FROM sandbox_exec;
+  END IF;
+END $$;
 
 CREATE OR REPLACE FUNCTION public.vehicle_instance_isolation_enforced(p_tenant uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
