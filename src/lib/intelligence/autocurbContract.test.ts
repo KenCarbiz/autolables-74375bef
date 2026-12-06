@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   ACQUISITION_FORMULA_KEYS, AUTOCURB_CONTRACT_VERSION, AUTOCURB_RESERVED, buildAutocurbHandoff,
-  normalizeHistoryEpisodes, summarizeVinHistory, validateAutocurbHandoff, type AutocurbHandoffParts,
+  normalizeHistoryEpisodes, summarizeVinHistory, validateAutocurbHandoff, type AutocurbHandoff, type AutocurbHandoffParts,
+  NO_RECON_ESTIMATE, type ReconEstimateSummary,
 } from "./autocurbContract";
 import { unknownFact } from "./contracts";
 
@@ -124,5 +125,34 @@ describe("VIN history normalisation (section 15)", () => {
     expect(empty.returnedToDealer).toBeNull();
     expect(empty.mileageConflict).toBeNull();
     expect(unknownFact("x").state).toBe("unknown");
+  });
+});
+
+describe("recon estimate (handoff 1.1.0)", () => {
+  const recon = (): ReconEstimateSummary => ({
+    state: "approved", source: "get_ready_estimate", estimatedCents: 128000, approvedCents: 98000, completedCents: null,
+    estimatedAt: "2026-10-27T15:00:00Z", mileageAtEstimate: 41250, trim: "LUXE", confidence: "medium",
+    assumptions: ["Brakes at 3 mm front", "No frame damage found"], lines: { total: 5, approved: 3, deferred: 1, declined: 1 },
+    freshness: fresh,
+  });
+  const withRecon = (r: ReconEstimateSummary | undefined) => buildAutocurbHandoff({ ...parts(), reconEstimate: r }, { generatedAt: "2026-10-28T00:00:00Z" });
+
+  it("carries the dealer's estimate with source, time, mileage, trim, confidence and assumptions", () => {
+    const h = withRecon(recon());
+    expect(h.contractVersion).toBe("autocurb-handoff-1.1.0");
+    expect(validateAutocurbHandoff(h)).toEqual({ ok: true, problems: [] });
+    expect(validateAutocurbHandoff(withRecon(undefined)).ok).toBe(true);
+    expect(validateAutocurbHandoff(withRecon(NO_RECON_ESTIMATE(fresh))).ok).toBe(true);
+  });
+
+  it("refuses fractional money, a missing source or confidence, and an appraiser override", () => {
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), estimatedCents: 1280.5 })).problems).toContain("recon_amount_not_cents");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), source: "none" })).problems).toContain("recon_source_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), confidence: null })).problems).toContain("recon_confidence_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), estimatedAt: null })).problems).toContain("recon_estimated_at_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), state: "completed" })).problems).toContain("recon_completed_amount_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...NO_RECON_ESTIMATE(fresh), estimatedCents: 100 })).problems).toContain("recon_none_with_values");
+    const withOverride = { ...withRecon(recon()), reconEstimate: { ...recon(), managerOverride: 90000 } } as unknown as AutocurbHandoff;
+    expect(validateAutocurbHandoff(withOverride).problems.some((p) => p.startsWith("acquisition_or_uninferable_key"))).toBe(true);
   });
 });

@@ -4,7 +4,7 @@
 // source file and run `bun run sync:edge-sticker`.
 import type { CohortMatchLevel } from "../market/cohortLadder.ts";
 import { containsForbiddenKey, type AuthorityClass, type ConditionSummary, type Freshness, type IdentitySummary, type MarketTrend, type MarketValueV3, type ProvenanceSummary, type RecallSummary, type TitleOdometerSummary, } from "./contracts.ts";
-export const AUTOCURB_CONTRACT_VERSION = "autocurb-handoff-1.0.0";
+export const AUTOCURB_CONTRACT_VERSION = "autocurb-handoff-1.1.0";
 export const AUTOCURB_RESERVED = ["marketmatch", "marketmatch_dealers", "auction", "fsbo"] as const;
 export type AutocurbReservedCapability = (typeof AUTOCURB_RESERVED)[number];
 export const ACQUISITION_FORMULA_KEYS = [
@@ -205,6 +205,65 @@ export interface ProviderTimestamps {
     valuation: string | null;
     title: string | null;
 }
+export type ReconEstimateState = "none" | "estimated" | "approved" | "completed";
+export type ReconEstimateSource = "none" | "get_ready_estimate" | "service_mpi";
+export interface ReconEstimateSummary {
+    state: ReconEstimateState;
+    source: ReconEstimateSource;
+    estimatedCents: number | null;
+    approvedCents: number | null;
+    completedCents: number | null;
+    estimatedAt: string | null;
+    mileageAtEstimate: number | null;
+    trim: string | null;
+    confidence: "low" | "medium" | "high" | null;
+    assumptions: string[];
+    lines: {
+        total: number;
+        approved: number;
+        deferred: number;
+        declined: number;
+    } | null;
+    freshness: Freshness;
+}
+export const NO_RECON_ESTIMATE = (freshness: Freshness): ReconEstimateSummary => ({
+    state: "none",
+    source: "none",
+    estimatedCents: null,
+    approvedCents: null,
+    completedCents: null,
+    estimatedAt: null,
+    mileageAtEstimate: null,
+    trim: null,
+    confidence: null,
+    assumptions: [],
+    lines: null,
+    freshness,
+});
+function reconProblems(r: ReconEstimateSummary | undefined): string[] {
+    if (!r)
+        return [];
+    const out: string[] = [];
+    const cents = (v: number | null) => v === null || (Number.isInteger(v) && v >= 0);
+    if (![r.estimatedCents, r.approvedCents, r.completedCents].every(cents))
+        out.push("recon_amount_not_cents");
+    if (r.state === "none") {
+        if (r.source !== "none" || r.estimatedCents !== null)
+            out.push("recon_none_with_values");
+        return out;
+    }
+    if (r.source === "none")
+        out.push("recon_source_missing");
+    if (!r.estimatedAt)
+        out.push("recon_estimated_at_missing");
+    if (r.estimatedCents !== null && !r.confidence)
+        out.push("recon_confidence_missing");
+    if (r.state !== "estimated" && r.approvedCents === null)
+        out.push("recon_approved_amount_missing");
+    if (r.state === "completed" && r.completedCents === null)
+        out.push("recon_completed_amount_missing");
+    return out;
+}
 export interface AutocurbHandoffParts {
     vin: string;
     identity: IdentitySummary;
@@ -219,6 +278,7 @@ export interface AutocurbHandoffParts {
     trend: TrendSummary;
     recall: RecallSummary;
     providerTimestamps: ProviderTimestamps;
+    reconEstimate?: ReconEstimateSummary;
 }
 export interface AutocurbHandoff extends AutocurbHandoffParts {
     contractVersion: string;
@@ -286,5 +346,6 @@ export function validateAutocurbHandoff(h: AutocurbHandoff): HandoffValidation {
     }
     if (h.salesStats.wording !== "inferred_sold")
         problems.push("sales_stats_wording");
+    problems.push(...reconProblems(h.reconEstimate));
     return { ok: problems.length === 0, problems };
 }

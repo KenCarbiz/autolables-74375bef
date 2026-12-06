@@ -10,7 +10,7 @@ Code: `src/lib/intelligence/autocurbContract.ts` (types, `buildAutocurbHandoff`,
 `autocurbContract.test.ts`. Every shape it carries comes from
 `src/lib/intelligence/contracts.ts`.
 
-Version: `autocurb-handoff-1.0.0`.
+Version: `autocurb-handoff-1.1.0` (1.1.0 adds the optional `reconEstimate`; nothing in 1.0.0 changed).
 
 ## 1. The payload, field by field
 
@@ -30,6 +30,7 @@ Version: `autocurb-handoff-1.0.0`.
 | `salesStats` | `SalesStatsSummary` | inferred sold count, median last advertised price, median days to sell, cohort tier, geography, period, checked at, `wording: "inferred_sold"` | Inferred Sales Stats |
 | `trend` | `TrendSummary` | rising / stable / softening / unknown, basis (sold summary or none), months, checked at | Sold Vehicles Summary when entitled |
 | `recall` | `RecallSummary` | VIN contract state, the stored truth state, open and closed counts, model state, do-not-drive, public statement | `recallState.ts`, `recallView.ts`, the recall classifier (stream D) |
+| `reconEstimate` | `ReconEstimateSummary`, optional | the dealer's estimated, approved and completed reconditioning in integer cents; source (Get Ready estimate or service MPI), estimated at, mileage at estimate, trim, confidence, assumptions, line counts (approved, deferred, declined), freshness. Any appraiser override stays with AutoCurb and is refused here | Get Ready estimate and approvals |
 | `providerTimestamps` | `ProviderTimestamps` | syndication, NeoVIN, history, MDS, sales stats, sold summary, recall, valuation, title | each capability's last answer |
 | `reserved` | list and note | `marketmatch`, `marketmatch_dealers`, `auction`, `fsbo`, with the sentence that AutoLabels never requests them | this contract |
 
