@@ -106,8 +106,48 @@ the registry reconciliation stream.
 
 ## 6. Delivery
 
-The payload is a server-side object. How it reaches AutoCurb (a signed
-endpoint on the shared project, a row in a shared table, or an export job)
-is decided with AutoCurb's own prompt; this contract fixes only the shape and
-the rules. Whatever the transport, the validator runs before anything leaves
-AutoLabels.
+The payload is a server-side object, served by the edge function
+`autocurb-handoff` (code: `supabase/functions/_shared/autocurbHandoff.ts` and
+`autocurbHandoffAssemble.ts`). Whatever the transport, the validator runs
+before anything leaves AutoLabels.
+
+Request: `GET /autocurb-handoff?tenant_id=<uuid>&vin=<VIN>`, server to server.
+
+Signature header: `X-Autocurb-Signature: t=<unix seconds>,v1=<hex>` where `v1`
+is HMAC-SHA256, keyed with `AUTOCURB_HANDOFF_SECRET`, of the string
+`t.GET./autocurb-handoff?tenant_id=<uuid>&vin=<VIN>` (the function name as the
+path, not the gateway prefix; the query exactly as sent). A timestamp more
+than 300 seconds from the server clock is refused. The compare is constant
+time.
+
+| Status | Meaning |
+|---|---|
+| 200 | The `autocurb-handoff-1.1.0` payload. |
+| 400 | `tenant_id` is not a uuid or `vin` is not a 17-character VIN. |
+| 401 | Signature missing, malformed, stale or wrong. |
+| 404 | The VIN is not a live listing of that tenant. Never reveals another tenant's data. |
+| 405 | Not a GET. |
+| 422 | The assembled payload failed `validateAutocurbHandoff`; nothing partial is sent. |
+| 503 | `AUTOCURB_HANDOFF_SECRET` is not set, or the store is unavailable. Retry later. |
+
+AutoCurb checks that the `contractVersion` major is 1 and runs its own copy of
+the validator before storing anything.
+
+## 7. What is always unknown today
+
+The assembler maps only what `vehicle_listings` stores, and emits the
+documented empty state (freshness `unknown`) for the rest:
+
+- `titleOdometer`: always `NOT_VERIFIED` (no title report is read here).
+- `condition`: `unknown`, source `none` (no inspection data is read here).
+- `provenance`: designation `unknown`, source `none`.
+- `reconEstimate`: `NO_RECON_ESTIMATE` (state `none`).
+- `marketValue`: no V3 conclusion is computed; confidence `unavailable`. The
+  stored provider estimate, when present, appears only as an unused signal.
+- `mds.geography` and `mds.sampleSize`, `salesStats.tier` and `periodDays`,
+  `trend.months`, `providerTimestamps.syndication`, `soldSummary` and `title`:
+  null.
+- `identity` is from the listing's year/make/model text and stored decode, so
+  `factoryVerified` is false unless a stored factory decode says otherwise.
+- Recall is VIN-scoped only when a VIN-level source answered; otherwise
+  `UNKNOWN`.

@@ -102,3 +102,8 @@ verify_jwt = false
 # JWT. The function refuses anything unsigned (AUTOFILM_MPI_SECRET).
 [functions.autofilm-mpi-ingest]
 verify_jwt = false
+
+# autocurb-handoff is pulled by AutoCurb with an HMAC signature, not a user
+# JWT. The function refuses anything unsigned (AUTOCURB_HANDOFF_SECRET).
+[functions.autocurb-handoff]
+verify_jwt = false
