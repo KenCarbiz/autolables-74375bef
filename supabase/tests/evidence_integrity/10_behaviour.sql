@@ -36,8 +36,8 @@ BEGIN
             '30000000-0000-4000-8000-000000000001', '1HGCM82633A004352', 'customer', 'Pat Buyer', 'abc', now(), now());
   INSERT INTO public.advertised_prices (id, tenant_id, vin, advertised_price)
     VALUES ('40000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', '1HGCM82633A004352', 32995);
-  INSERT INTO public.install_proofs (id, tenant_id, vehicle_vin, product_name, installer_ip, is_verified, server_ip, server_ip_source)
-    VALUES ('40000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', '1HGCM82633A004352', 'PPF', '9.9.9.9', true, '6.6.6.6', 'client');
+  INSERT INTO public.install_proofs (id, tenant_id, vehicle_vin, product_name, installer_ip, photo_path, installer_signature_data, server_ip, server_ip_source)
+    VALUES ('40000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', '1HGCM82633A004352', 'PPF', '9.9.9.9', 'tok/p.jpg', 'sig', '6.6.6.6', 'client');
   PERFORM set_config('request.headers', '', false);
   IF (SELECT server_ip FROM public.install_proofs WHERE id = '40000000-0000-4000-8000-000000000004') <> '203.0.113.7' THEN
     RAISE EXCEPTION 'FAILED client chose its own server_ip';
@@ -152,7 +152,11 @@ BEGIN
   -- restore for the next blocks
   SET session_replication_role = replica;
   UPDATE public.advertised_prices SET advertised_price = 32995 WHERE id = '40000000-0000-4000-8000-000000000003';
-  INSERT INTO public.install_proofs SELECT (saved).*;
+  INSERT INTO public.install_proofs (id, tenant_id, vehicle_vin, product_name, installer_ip, photo_path, installer_signature_data,
+      vehicle_instance_id, vehicle_instance_link, created_at, server_ip, server_ip_source)
+    SELECT (saved).id, (saved).tenant_id, (saved).vehicle_vin, (saved).product_name, (saved).installer_ip, (saved).photo_path,
+      (saved).installer_signature_data, (saved).vehicle_instance_id, (saved).vehicle_instance_link, (saved).created_at,
+      (saved).server_ip, (saved).server_ip_source;
   SET session_replication_role = origin;
   RAISE NOTICE 'ok  changed and missing evidence detected; verification is manager-only';
 END $$;

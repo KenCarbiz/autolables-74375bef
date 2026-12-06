@@ -18,7 +18,9 @@ CREATE TABLE public.signature_evidence (id uuid PRIMARY KEY DEFAULT gen_random_u
   role text NOT NULL, signer_name text, signed_at timestamptz, ip_address text, metadata jsonb NOT NULL DEFAULT '{}',
   vehicle_instance_id uuid, vehicle_instance_link text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.install_proofs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, vehicle_vin text NOT NULL,
-  product_name text, installer_ip text, is_verified boolean, created_at timestamptz NOT NULL DEFAULT now());
+  product_name text, installer_ip text, photo_path text, installer_signature_data text,
+  is_verified boolean GENERATED ALWAYS AS (photo_path IS NOT NULL AND photo_path <> '' AND installer_signature_data IS NOT NULL AND installer_signature_data <> '') STORED,
+  vehicle_instance_id uuid, vehicle_instance_link text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.evidence_receipts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, vin text NOT NULL,
   chain_root text NOT NULL, manifest jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.advertised_prices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

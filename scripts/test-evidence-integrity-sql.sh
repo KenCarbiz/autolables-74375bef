@@ -13,3 +13,7 @@ $P -d "$DB" -f supabase/tests/evidence_integrity/00_stub.sql
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 $P -d "$DB" -f supabase/tests/evidence_integrity/10_behaviour.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
+M2=supabase/migrations/20261207040000_evidence_guard_generated_columns.sql
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M2"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M2"
+$P -d "$DB" -f supabase/tests/evidence_integrity/20_generated_columns.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
