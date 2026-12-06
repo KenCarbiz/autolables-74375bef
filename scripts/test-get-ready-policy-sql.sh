@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies the Get Ready policy/holds migration (twice, to prove a second run
+# Applies the Get Ready policy/holds migrations (each twice, to prove a second run
 # does not fail) on top of the isolation and ownership migrations in a scratch
 # Postgres database, then runs its behaviour tests. The database named by
 # TEST_DB is dropped and recreated; never point this at a real project.
@@ -17,4 +17,7 @@ PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f supabase/migrations/20
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f supabase/migrations/20261207050000_get_ready_ownership_deadlines.sql
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
+M2="${MIGRATION2:-supabase/migrations/20261207080000_get_ready_unassigned_recipients.sql}"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M2"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M2"
 $P -d "$DB" -f supabase/tests/get_ready_policy/10_behaviour.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'

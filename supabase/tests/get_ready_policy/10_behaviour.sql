@@ -306,3 +306,35 @@ BEGIN
   RESET role;
   RAISE NOTICE 'ok  clients cannot write policies or holds directly';
 END $$;
+
+-- 11. Unassigned work always reaches someone: named first-notice people, then
+--     roles; with nobody at all, audit_log records it once.
+INSERT INTO public.tenant_members (tenant_id, user_id, role) VALUES ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', 'manager');
+INSERT INTO public.vehicles (vin) VALUES ('VINB000000000001');
+INSERT INTO public.vehicle_listings (tenant_id, vin, condition) VALUES ('00000000-0000-0000-0000-0000000000b1', 'VINB000000000001', 'used');
+DO $$
+DECLARE s public.get_ready_tasks; r jsonb;
+BEGIN
+  PERFORM pg_temp.as_service();
+  UPDATE public.tenant_members SET accepted_at = NULL WHERE user_id = '00000000-0000-0000-0000-0000000000b9';
+  INSERT INTO public.vehicle_instances (tenant_id, vin) VALUES ('00000000-0000-0000-0000-0000000000b1', 'VINB000000000001');
+  s := pg_temp.task('VINB000000000001', 'service');
+  IF s.id IS NULL OR s.owner_user_id IS NOT NULL THEN RAISE EXCEPTION 'FAILED store B setup: %', s; END IF;
+  r := public.get_ready_escalate_overdue(true);
+  IF (SELECT count(*) FROM public.audit_log WHERE action = 'get_ready_unassigned_no_recipient' AND entity_id = s.id::text) <> 1
+    THEN RAISE EXCEPTION 'FAILED no-recipient task not recorded: %', r; END IF;
+  r := public.get_ready_escalate_overdue(true);
+  IF (SELECT count(*) FROM public.audit_log WHERE action = 'get_ready_unassigned_no_recipient' AND entity_id = s.id::text) <> 1
+    THEN RAISE EXCEPTION 'FAILED no-recipient audit repeated'; END IF;
+  UPDATE public.tenant_members SET accepted_at = now() WHERE user_id = '00000000-0000-0000-0000-0000000000b9';
+  PERFORM pg_temp.as_user('00000000-0000-0000-0000-0000000000b9');
+  PERFORM public.get_ready_policy_set('00000000-0000-0000-0000-0000000000b1',
+    '{"escalation":{"level1_users":{"service":["00000000-0000-0000-0000-0000000000b2"]}}}');
+  PERFORM pg_temp.as_service();
+  r := public.get_ready_escalate_overdue(true);
+  IF NOT EXISTS (SELECT 1 FROM public.user_notifications WHERE type = 'get_ready_unassigned' AND payload->>'task_id' = s.id::text
+                  AND user_id = '00000000-0000-0000-0000-0000000000b2') THEN RAISE EXCEPTION 'FAILED named first-notice person not told: %', r; END IF;
+  IF EXISTS (SELECT 1 FROM public.user_notifications WHERE type = 'get_ready_unassigned' AND payload->>'task_id' = s.id::text
+              AND user_id = '00000000-0000-0000-0000-0000000000b9') THEN RAISE EXCEPTION 'FAILED fell through to GM despite a named recipient'; END IF;
+  RAISE NOTICE 'ok  unassigned: named first-notice people first; nobody at all is recorded once in audit_log';
+END $$;
