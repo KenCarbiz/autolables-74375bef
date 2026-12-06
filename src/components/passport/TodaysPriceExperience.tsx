@@ -20,6 +20,7 @@ import { resolvePassportBack, passportForwardPath } from "@/lib/passportReturn";
 import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { resolveTodaysPrice } from "@/lib/todaysPrice";
+import { recordPassportSmsConsent } from "@/lib/consentCapture";
 import {
   creditImpactCopy, estimateDueAtSigning, contactConsentCopy, smsConsentNoteMarker,
   PAYMENT_CALC_VERSION, type PaymentCalculationSnapshot,
@@ -342,6 +343,7 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
       let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
       if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
       if (insErr) throw insErr;
+      if (method === "text") void recordPassportSmsConsent({ slug: listing.slug, surface: "passport_todays_price", phone: phone.trim(), consentText: contactConsentCopy(d.dealerName || "", "text"), interaction: "submit" });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "todays_price", event: "todays_price_form_submitted", mode: copy.mode, monthly: paymentAvailable ? monthly : null, term: paymentAvailable ? term : null, apr: paymentAvailable ? apr : null, down: paymentAvailable ? safeDown : null, calc_version: PAYMENT_CALC_VERSION } });
       supabase.functions.invoke("lead-alert", {
         body: { slug: listing.slug, vin: listing.vin, intent: "todays_price", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact" },
