@@ -24,6 +24,9 @@
 -- Both new tables are append-only. deal_reconsent_required lists signed
 -- addendums flagged for revision that have no signed successor yet.
 --
+--   * a co-buyer can sign after the buyer (before, the buyer's signature
+--     closed the addendum and the co-buyer's call silently failed), and the
+--     co-buyer writes only the cobuyer_* columns.
 -- The deal-token path (/deal/:token) is unchanged in this slice.
 -- Idempotent. Rollback: re-run 20260629030000's record_customer_signing.
 
@@ -222,9 +225,15 @@ BEGIN
     RAISE EXCEPTION 'only customer/cobuyer signings accepted via this RPC';
   END IF;
 
-  SELECT * INTO v_addendum FROM public.addendums
-    WHERE signing_token::text = _signing_token AND status <> 'signed'
-    LIMIT 1;
+  -- A co-buyer signs the same addendum after the buyer, once.
+  SELECT * INTO v_addendum FROM public.addendums a
+    WHERE a.signing_token::text = _signing_token
+      AND (a.status <> 'signed'
+           OR (_signer_type = 'cobuyer' AND a.cobuyer_signed_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM public.addendum_signings s
+                                WHERE s.addendum_id = a.id AND s.signer_type = 'cobuyer')))
+    LIMIT 1
+    FOR UPDATE;
 
   IF FOUND THEN
     IF COALESCE(v_addendum.price_verified, false) IS NOT TRUE
@@ -284,18 +293,29 @@ BEGIN
       RETURNING * INTO v_version;
     END IF;
 
-    UPDATE public.addendums SET
-      status = CASE WHEN _signer_type = 'customer' THEN 'signed' ELSE status END,
-      customer_name = COALESCE(_signer_name, customer_name),
-      customer_signature_data = CASE WHEN _signer_type = 'customer' THEN _signature_data ELSE customer_signature_data END,
-      customer_signature_type = CASE WHEN _signer_type = 'customer' THEN _signature_type ELSE customer_signature_type END,
-      customer_signed_at = CASE WHEN _signer_type = 'customer' THEN now() ELSE customer_signed_at END,
-      content_hash = _content_hash,
-      esign_consent = _esign_consent,
-      user_agent = _user_agent,
-      customer_ip = _ip_address,
-      signing_location = _signing_location
-    WHERE id = v_addendum.id;
+    IF _signer_type = 'customer' THEN
+      UPDATE public.addendums SET
+        status = 'signed',
+        customer_name = COALESCE(_signer_name, customer_name),
+        customer_signature_data = _signature_data,
+        customer_signature_type = _signature_type,
+        customer_signed_at = now(),
+        content_hash = _content_hash,
+        esign_consent = _esign_consent,
+        user_agent = _user_agent,
+        customer_ip = _ip_address,
+        signing_location = _signing_location
+      WHERE id = v_addendum.id;
+    ELSE
+      -- The co-buyer's own columns only; the buyer's executed record is
+      -- never rewritten by the second signer.
+      UPDATE public.addendums SET
+        cobuyer_name = COALESCE(_signer_name, cobuyer_name),
+        cobuyer_signature_data = _signature_data,
+        cobuyer_signature_type = _signature_type,
+        cobuyer_signed_at = now()
+      WHERE id = v_addendum.id;
+    END IF;
 
     INSERT INTO public.addendum_signings (
       tenant_id, addendum_id, vin, signer_type,

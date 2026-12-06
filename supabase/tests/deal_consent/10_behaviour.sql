@@ -47,10 +47,17 @@ BEGIN
   END IF;
   RAISE NOTICE 'ok  refused: undecided or unknown elections, raised or doc-fee overrides, stale terms; nothing written';
 
-  r := pg_temp.sign('cobuyer', '{"p-ppf":"accept","p-vsc":"decline"}', '{"p-ppf": 995}');
-  IF r <> 'ok' THEN RAISE EXCEPTION 'FAILED valid cobuyer signing refused: %', r; END IF;
   r := pg_temp.sign('customer', '{"p-ppf":"accept","p-vsc":"decline"}', '{"p-ppf": 995}');
   IF r <> 'ok' THEN RAISE EXCEPTION 'FAILED valid customer signing refused: %', r; END IF;
+  r := pg_temp.sign('cobuyer', '{"p-ppf":"accept","p-vsc":"decline"}', '{"p-ppf": 995}');
+  IF r <> 'ok' THEN RAISE EXCEPTION 'FAILED co-buyer cannot sign after the buyer: %', r; END IF;
+  IF (SELECT customer_name FROM public.addendums WHERE id = 'a0000000-0000-4000-8000-000000000001') <> 'Pat Buyer'
+     OR (SELECT cobuyer_signed_at FROM public.addendums WHERE id = 'a0000000-0000-4000-8000-000000000001') IS NULL THEN
+    RAISE EXCEPTION 'FAILED co-buyer overwrote the buyer or was not recorded';
+  END IF;
+  r := pg_temp.sign('cobuyer', '{"p-ppf":"accept","p-vsc":"decline"}', '{"p-ppf": 995}');
+  IF r = 'ok' THEN RAISE EXCEPTION 'FAILED co-buyer signed twice'; END IF;
+  RAISE NOTICE 'ok  co-buyer signs after the buyer, once, without touching the buyer''s record';
 END $$;
 
 DO $$

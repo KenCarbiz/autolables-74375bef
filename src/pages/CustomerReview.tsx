@@ -449,36 +449,12 @@ const CustomerReview = () => {
       _price_overrides: {} as any,
     });
 
-    setSubmitting(false);
     if (error) {
-      // Price-not-verified is an intentional rejection — do not bypass it.
-      if (/price not verified|check_violation/i.test(error.message || "")) {
-        toast.error("This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing.");
-        return;
-      }
-      const { error: legacyErr } = await supabase
-        .from("addendums")
-        .update({
-          initials: initials as any,
-          optional_selections: optionalSelections as any,
-          customer_name: customerName || null,
-          customer_signature_data: customerSig.data,
-          customer_signature_type: customerSig.type,
-          customer_signed_at: new Date().toISOString(),
-          status: "signed",
-          content_hash: contentHash,
-          esign_consent: consent as any,
-          user_agent: consent.user_agent,
-          delivery_mileage: deliveryMileage ? parseInt(deliveryMileage, 10) : null,
-          sticker_match_ack: stickerMatchAck,
-          warranty_ack: warrantyAck,
-          customer_ip: customerIp,
-          signing_location: geoloc as any,
-          sb766_three_day_return_ack: sb766ThreeDayAck || null,
-          sb766_financing_disclosure: sb766Disclosure as any,
-        } as any)
-        .eq("signing_token", token!);
-      if (legacyErr) { toast.error("Failed to submit. Please try again."); return; }
+      setSubmitting(false);
+      // Fail closed: only the signing RPC enforces price, safety, consent and
+      // terms checks, so there is no direct-update fallback.
+      toast.error(signingErrorMessage(error));
+      return;
     }
     // Stamp the buyer's signature onto the certified CT K-208 in the packet.
     // Best-effort + idempotent server-side; the addendum signing is the record
@@ -490,7 +466,7 @@ const CustomerReview = () => {
     }
     // Co-buyer signature, recorded as a second signer on the same deal.
     if (hasCobuyer && cobuyerSig.data) {
-      await (supabase as any).rpc("record_customer_signing", {
+      const { error: cobuyerErr } = await (supabase as any).rpc("record_customer_signing", {
         _signing_token: token!,
         _signer_type: "cobuyer",
         _signer_name: cobuyerName || null,
@@ -507,8 +483,16 @@ const CustomerReview = () => {
         _acknowledgments: acknowledgments,
         _delivery_mileage: deliveryMileage ? parseInt(deliveryMileage, 10) : null,
         _price_overrides: {} as any,
-      }).then(() => {}, () => { /* best-effort co-buyer record */ });
+      });
+      if (cobuyerErr) {
+        // The buyer's signature is recorded; the co-buyer's is not. Say so
+        // rather than showing a completed deal.
+        setSubmitting(false);
+        toast.error(`The buyer's signature was recorded, but the co-buyer's was not. ${signingErrorMessage(cobuyerErr)}`);
+        return;
+      }
     }
+    setSubmitting(false);
     setAuditRecord({
       dealId: addendum.id,
       vin: addendum.vehicle_vin ?? null,
@@ -1308,5 +1292,17 @@ const BigCheck = ({
     </div>
   </button>
 );
+
+
+function signingErrorMessage(error: { message?: string; code?: string }): string {
+  const m = error.message || "";
+  if (/safety_inspection_required/i.test(m)) return "This vehicle isn't ready to finalize yet. Its safety inspection and any pre-installed product verifications must be completed first. Nothing has been signed.";
+  if (/price not verified/i.test(m)) return "This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing. Nothing has been signed.";
+  if (/terms_changed_reconsent_required/i.test(m)) return "The dealership changed this addendum after it was opened. Reload the page to review the current terms before signing. Nothing has been signed.";
+  if (/item_election_(missing|unknown)/i.test(m)) return "Every optional item needs an Accept or Decline before signing. Nothing has been signed.";
+  if (/price_override_/i.test(m)) return "A price adjustment on this addendum isn't allowed. Nothing has been signed.";
+  if (/check_violation/i.test(m) || error.code === "23514") return "This vehicle can't be finalized yet. A dealership compliance step is still pending. Nothing has been signed.";
+  return "Your signature could not be saved, so nothing has been signed. Please try again, or contact the dealership for a new signing link.";
+}
 
 export default CustomerReview;

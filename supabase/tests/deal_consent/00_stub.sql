@@ -15,7 +15,7 @@ CREATE TABLE public.audit_log (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ac
 CREATE TABLE public.addendums (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, vehicle_vin text, vehicle_state text,
   vehicle_price numeric, selling_price numeric, financing_input jsonb, products_snapshot jsonb, status text DEFAULT 'ready',
   signing_token uuid DEFAULT gen_random_uuid(), price_verified boolean DEFAULT true, price_verification_status text,
-  customer_name text, customer_signature_data text, customer_signature_type text, customer_signed_at timestamptz,
+  customer_name text, cobuyer_name text, cobuyer_signature_data text, cobuyer_signature_type text, cobuyer_signed_at timestamptz, customer_signature_data text, customer_signature_type text, customer_signed_at timestamptz,
   content_hash text, esign_consent jsonb, user_agent text, customer_ip text, signing_location jsonb,
   revised_from_id uuid, revision_required_at timestamptz, revision_reason text);
 CREATE TABLE public.deal_signing_tokens (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, token text, status text,
