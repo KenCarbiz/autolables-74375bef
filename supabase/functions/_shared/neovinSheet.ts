@@ -6,10 +6,14 @@
 // can finally be unit-tested. It previously lived behind a Deno.serve() and
 // was never executed by any test in the repo.
 
+import {
+  extractNeovin, featureCategoryMap, neovinBody, readWarranty, type CanonicalItem,
+} from "./neovinExtract.ts";
+
 // Flatten a feed value (string | {name|label|description|...}) to a clean name.
-// deno-lint-ignore no-explicit-any
 // NeoVIN shapes: InstalledOption/AvailableOption use `name`; Feature/
 // HighValueFeature use `description`; InstalledEquipment uses `item`.
+// deno-lint-ignore no-explicit-any
 export const flat = (x: any): string =>
   typeof x === "string" ? x.trim()
   : x && typeof x === "object" ? String(x.name ?? x.label ?? x.item ?? x.description ?? x.value ?? x.code ?? "").trim()
@@ -38,6 +42,8 @@ export interface NeovinWarrantyTerm {
   type: string;
   months?: number;
   miles?: number;
+  /** The provider's distance sentinel for no mileage limit. */
+  unlimited_miles?: true;
   text?: string;
 }
 
@@ -68,45 +74,15 @@ const strOrUndefined = (v: unknown): string | undefined => {
   return s || undefined;
 };
 
-// A warranty term as either {months|years, miles|mileage, description|text}
-// or a bare "4 yr/60,000 mi" string. Years are folded into months; a string
-// is kept verbatim as text because parsing it would be a guess.
-// deno-lint-ignore no-explicit-any
-const warrantyTerm = (type: string, raw: any): NeovinWarrantyTerm | null => {
-  if (raw == null) return null;
-  if (typeof raw === "string" || typeof raw === "number") {
-    const text = strOrUndefined(raw);
-    return text ? { type, text } : null;
-  }
-  if (typeof raw !== "object") return null;
-  const months = numOrUndefined(raw.months) ?? (numOrUndefined(raw.years) != null ? numOrUndefined(raw.years)! * 12 : undefined);
-  const miles = numOrUndefined(raw.miles ?? raw.mileage);
-  const text = strOrUndefined(raw.description ?? raw.text ?? raw.term ?? raw.coverage);
-  if (months == null && miles == null && !text) return null;
-  return { type, ...(months != null ? { months } : {}), ...(miles != null ? { miles } : {}), ...(text ? { text } : {}) };
-};
-
 // deno-lint-ignore no-explicit-any
 export function promoteNeovinExtras(payload: any): NeovinPromotion {
   const src = payload || {};
   const out: NeovinPromotion = {};
 
-  const terms: NeovinWarrantyTerm[] = [];
-  const w = src.warranty;
-  if (Array.isArray(w)) {
-    for (const item of w) {
-      const type = strOrUndefined(item?.type ?? item?.name ?? item?.category ?? item?.kind) ?? "warranty";
-      const t = warrantyTerm(type, item);
-      if (t) terms.push(t);
-    }
-  } else if (w && typeof w === "object") {
-    for (const [k, v] of Object.entries(w)) {
-      const t = warrantyTerm(k, v);
-      if (t) terms.push(t);
-    }
-  } else if (typeof w === "string" && w.trim()) {
-    terms.push({ type: "warranty", text: w.trim() });
-  }
+  // Documented { duration (months), distance (miles) } and the legacy
+  // { months|years, miles|mileage } / string forms, read in one place.
+  const read = readWarranty(src.warranty);
+  const terms: NeovinWarrantyTerm[] = (read?.terms ?? []).map(({ source_path: _p, ...t }) => t);
   if (terms.length) out.warranty = { basis: "original_factory", source: "neovin", terms };
 
   const optionsMsrp = numOrUndefined(src.installed_options_msrp);
@@ -152,152 +128,78 @@ export function promoteNeovinExtras(payload: any): NeovinPromotion {
 }
 
 // ── Structured build sheet ───────────────────────────────────────────────────
-// NeoVIN returns five distinct layers (packages / installed options / high-value
-// features / standard features / granular installed_equipment). The flat
-// options+features arrays keep back-compat; this preserves the tiers so the
-// passport can show packages as packages instead of a 633-row info dump.
-// installed_equipment (engineering rows) is deliberately NOT captured — it is
-// noise for shoppers.
+// The legacy keys (packages / options / key_features / standard / pricing /
+// colors / assembly / the promoted extras) keep their shapes for every reader
+// of build_sheet; `canonical` carries the full extraction (neovinExtract.ts)
+// with provenance. Installed packages and options come from every installed
+// collection, merged by code. Features listed under an option or package code
+// become that item's contents and are never filed as standard equipment, and
+// the outer code is never a display category.
+//
+// A response with useful facts but no equipment or factory pricing is kept,
+// marked sticker_sufficient: false, so warranty, colors and ratings are not
+// thrown away with it. installed_equipment (engineering attribute rows) stays
+// in the saved response only; it is noise on a sticker.
 // deno-lint-ignore no-explicit-any
 export function structuredSheet(payload: any): Record<string, unknown> | null {
-  const src = payload || {};
-  const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : undefined; };
+  const c = extractNeovin(payload);
+  if (!c.useful_facts) return null;
 
-  // Per-item factory option codes are sticker-grade data (the Monroney lists
-  // them); persist them additively when the feed carries them.
-  const codeOf = (x: unknown): string | undefined => {
-    const c = String((x as { code?: unknown; option_code?: unknown } | null)?.code
-      ?? (x as { option_code?: unknown } | null)?.option_code ?? "").trim();
-    return c || undefined;
-  };
+  const priced = (n: number | null) => (n === null ? {} : { msrp: n });
+  const meta = (i: CanonicalItem) => ({
+    ...(i.sale_price !== null && i.sale_price !== i.msrp ? { sale_price: i.sale_price } : {}),
+    ...(i.provider_type ? { provider_type: i.provider_type } : {}),
+    ...(i.verified !== null ? { verified: i.verified } : {}),
+    ...(i.confidence ? { confidence: i.confidence } : {}),
+    ...(i.rule ? { rule: i.rule } : {}),
+    ...(i.msrp_state === "credit" ? { oem_credit: true } : {}),
+    ...(i.flags.dealer_installed ? { dealer_installed: true } : {}),
+  });
 
-  const packages: { name: string; code?: string; msrp?: number; contents: string[] }[] = [];
-  // Same list under any of the names the provider has been observed to use.
-  // deno-lint-ignore no-explicit-any
-  const firstArray = (...vals: unknown[]) => vals.find((v) => Array.isArray(v) && v.length) as any[] | undefined;
-  const pkgSrc = firstArray(src.options_packages, src.option_packages, src.packages) ?? [];
-  for (const p of pkgSrc) {
-    const name = flat(p);
-    if (!name) continue;
-    const contents = ([] as unknown[])
-      .concat(p?.options ?? p?.contents ?? p?.items ?? p?.features ?? [])
-      .map(flat).filter(Boolean);
-    packages.push({ name, code: codeOf(p), msrp: num(p?.msrp ?? p?.price), contents });
-  }
+  const packages = c.installed.filter((i) => i.kind === "package" && i.name).map((i) => ({
+    name: i.name!,
+    code: i.code ?? undefined,
+    ...priced(i.msrp),
+    contents: [...new Set([...i.legacy_contents, ...i.contents.map((f) => f.description)])],
+    ...meta(i),
+  }));
+  const options = c.installed.filter((i) => i.kind !== "package" && i.name).map((i) => ({
+    name: i.name!,
+    code: i.code ?? undefined,
+    ...priced(i.msrp),
+    ...(i.kind !== "option" ? { kind: i.kind } : {}),
+    ...meta(i),
+  }));
 
-  const options: { name: string; code?: string; msrp?: number }[] = [];
-  const optSrc = firstArray(src.installed_options_details, src.installed_options, src.optional_equipment) ?? [];
-  for (const o of optSrc) {
-    const name = flat(o);
-    if (!name) continue;
-    // Some feeds list packages inside installed options — route them by type or
-    // by the presence of sub-contents.
-    const subs = ([] as unknown[]).concat(o?.options ?? o?.contents ?? []).map(flat).filter(Boolean);
-    if (/package/i.test(String(o?.type ?? o?.category ?? "")) || subs.length) {
-      if (!packages.some((p) => p.name === name)) packages.push({ name, code: codeOf(o), msrp: num(o?.msrp ?? o?.price), contents: subs });
-    } else {
-      options.push({ name, code: codeOf(o), msrp: num(o?.msrp ?? o?.price) });
-    }
-  }
+  const key_features = featureCategoryMap(c.high_value.filter((f) => f.group === "STANDARD"), "Key Features");
+  const standard = featureCategoryMap(c.standard_features, "Standard Equipment");
 
-  // Category map {category: [{description}|string]} → {category: [names]}.
-  //
-  // NeoVIN returns these EITHER as a {category: [...]} map OR as a flat typed
-  // array (Feature/HighValueFeature items). The array form used to be rejected
-  // outright by an `!Array.isArray` guard, so every feature was silently
-  // dropped, structuredSheet returned null, and the window sticker reported
-  // "no factory build data" for a VIN the provider had answered 200 for.
-  // Grouping is presentational; losing the equipment is not.
-  const catMap = (obj: unknown, fallbackCategory: string): Record<string, string[]> => {
-    const out: Record<string, string[]> = {};
-    if (Array.isArray(obj)) {
-      // Prefer the item's own category when it carries one, so a flat array
-      // still produces grouped output rather than one undifferentiated bucket.
-      for (const item of obj) {
-        const name = flat(item);
-        if (!name) continue;
-        const cat = String(
-          (item as { category?: unknown; group?: unknown; type?: unknown } | null)?.category
-          ?? (item as { group?: unknown } | null)?.group
-          ?? (item as { type?: unknown } | null)?.type ?? "",
-        ).trim() || fallbackCategory;
-        (out[cat] ||= []).push(name);
-      }
-      for (const k of Object.keys(out)) out[k] = [...new Set(out[k])];
-      return out;
-    }
-    if (obj && typeof obj === "object") {
-      for (const [cat, arr] of Object.entries(obj as Record<string, unknown>)) {
-        const names = (Array.isArray(arr) ? arr : [arr]).map(flat).filter(Boolean);
-        if (names.length) out[cat] = names;
-      }
-    }
-    return out;
-  };
-  const key_features = catMap(src.high_value_features, "Key Features");
-  const standard = catMap(src.features, "Standard Equipment");
-
-  // include_generic=true falls back to typical-for-trim specs when the VIN
-  // can't be fully decoded — the passport must label those, never assert them.
-  const generic = Boolean(src.is_generic ?? src.generic ?? /generic/i.test(String(src.decode_mode ?? src.decode ?? "")));
-
-  // ── Sticker-grade fields (Factory Window Sticker Generator) ──────────
-  // The raw NeoVIN payload was historically discarded after extraction, so
-  // base MSRP, destination charge, and color codes were lost forever. These
-  // additive keys persist them for future decodes (the complete raw response
-  // is also captured verbatim in neovin_snapshots). NeoVIN field names, per
-  // the parsing above + mc-probe: msrp (base), delivery_charges
-  // (destination), combined_msrp (total); exterior_color/interior_color as
-  // {name|generic_name, code, msrp}; made_in/made_in_city for assembly.
   const pricing: Record<string, number> = {};
-  const baseMsrp = num(src.msrp ?? src.base_msrp ?? src.base_price);
-  const destCharge = num(src.delivery_charges ?? src.destination_charge ?? src.destination ?? src.freight_charge);
-  const totalMsrp = num(src.combined_msrp ?? src.total_msrp ?? src.total_price ?? src.msrp_with_options);
-  if (baseMsrp) pricing.base_msrp = baseMsrp;
-  if (destCharge) pricing.destination_charge = destCharge;
-  if (totalMsrp) pricing.total_msrp = totalMsrp;
+  if (c.pricing.base_msrp !== null) pricing.base_msrp = c.pricing.base_msrp;
+  if (c.pricing.destination_charge !== null && c.pricing.destination_charge > 0) pricing.destination_charge = c.pricing.destination_charge;
+  if (c.pricing.combined_msrp !== null) pricing.total_msrp = c.pricing.combined_msrp;
 
-  // deno-lint-ignore no-explicit-any
-  const colorOf = (c: any): Record<string, unknown> | undefined => {
-    if (c == null) return undefined;
-    if (typeof c === "string") return c.trim() ? { name: c.trim() } : undefined;
-    if (typeof c !== "object") return undefined;
-    const name = String(c.name ?? c.generic_name ?? c.description ?? "").trim();
-    const code = String(c.code ?? c.color_code ?? "").trim();
-    const cMsrp = num(c.msrp ?? c.price);
-    if (!name && !code) return undefined;
-    return { ...(name ? { name } : {}), ...(code ? { code } : {}), ...(cMsrp ? { msrp: cMsrp } : {}) };
-  };
-  const exterior = colorOf(src.exterior_color ?? src.base_ext_color);
-  const interior = colorOf(src.interior_color ?? src.base_int_color);
-  const colors = exterior || interior
-    ? { ...(exterior ? { exterior } : {}), ...(interior ? { interior } : {}) }
+  const colors = c.colors.exterior || c.colors.interior
+    ? { ...(c.colors.exterior ? { exterior: c.colors.exterior } : {}), ...(c.colors.interior ? { interior: c.colors.interior } : {}) }
     : undefined;
+  const assembly = c.assembly.plant || c.assembly.city || c.assembly.country
+    ? Object.fromEntries(Object.entries(c.assembly).filter(([, v]) => v)) : undefined;
 
-  const plant = String(src.plant ?? src.assembly_plant ?? "").trim();
-  const country = String(src.made_in ?? src.assembly_country ?? "").trim();
-  const city = String(src.made_in_city ?? "").trim();
-  const assembly = plant || country || city
-    ? { ...(plant ? { plant } : {}), ...(country ? { country } : {}), ...(city ? { city } : {}) }
-    : undefined;
-
-  // Equipment absent but pricing present is still a usable factory record —
-  // base MSRP, destination and total are exactly what the sticker's price
-  // table needs. This guard used to throw a perfectly good MSRP away because
-  // the option arrays did not match an expected shape.
-  const noEquipment = !packages.length && !options.length
-    && !Object.keys(key_features).length && !Object.keys(standard).length;
-  if (noEquipment && !Object.keys(pricing).length) return null;
+  const noEquipment = !packages.length && !options.length && !Object.keys(key_features).length && !Object.keys(standard).length
+    && !Object.keys(c.item_features).length;
   return {
-    packages, options, key_features, standard, generic,
-    // Lets a consumer tell "the provider had no equipment" from "we have
-    // pricing only", instead of inferring it from an absent key.
+    packages, options, key_features, standard, generic: c.generic,
     ...(noEquipment ? { equipment_absent: true } : {}),
     ...(Object.keys(pricing).length ? { pricing } : {}),
     ...(colors ? { colors } : {}),
     ...(assembly ? { assembly } : {}),
-    ...promoteNeovinExtras(src),
-    decoded_at: new Date().toISOString(), source: "neovin",
+    ...promoteNeovinExtras(neovinBody(payload)),
+    sticker_sufficient: c.sticker_sufficient,
+    parser: c.parser,
+    parser_version: c.parser_version,
+    canonical: c,
+    decoded_at: new Date().toISOString(),
+    extracted_at: new Date().toISOString(),
+    source: "neovin",
   };
 }
-

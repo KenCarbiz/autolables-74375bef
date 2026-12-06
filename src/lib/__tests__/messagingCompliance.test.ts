@@ -24,6 +24,12 @@ describe("messaging compliance wiring (source guards)", () => {
     expect(send).toBeGreaterThan(gate);
   });
 
+  it("send-sms composes the signing text with the dealer name first and the opt-out line last", () => {
+    const src = fn("send-sms/index.ts");
+    expect(src).toContain("body = `${dealer}: Review & sign your ${vehicle} addendum: ${new URL(signingUrl).origin}${path} Reply STOP to opt out.`;");
+    expect(src).toContain('error: "dealer_name_required"');
+  });
+
   it("send-email runs the suppression gate before the provider call for every caller", () => {
     const src = fn("send-email/index.ts");
     const gate = src.indexOf("checkSuppression(");

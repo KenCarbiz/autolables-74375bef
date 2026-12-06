@@ -67,7 +67,7 @@ describe("FactoryStickerData contract", () => {
     ];
     const priceStatuses: PriceStatus[] = ["PRICED", "INCLUDED", "NO_CHARGE", "UNAVAILABLE"];
     const reconciliation: ReconciliationStatus[] = [
-      "MATCHED", "MINOR_VARIATION", "REVIEW_REQUIRED", "INSUFFICIENT_DATA",
+      "MATCHED", "MINOR_VARIATION", "REVIEW_REQUIRED", "INSUFFICIENT_DATA", "CALCULATED_UNVERIFIED",
     ];
     const classifications: SourceClassification[] = [
       "ORIGINAL_OEM_DOCUMENT", "OEM_BUILD_DATA", "OEM_INVENTORY_MATCH",
@@ -75,7 +75,7 @@ describe("FactoryStickerData contract", () => {
     ];
     expect(categories).toHaveLength(8);
     expect(priceStatuses).toHaveLength(4);
-    expect(reconciliation).toHaveLength(4);
+    expect(reconciliation).toHaveLength(5);
     expect(classifications).toHaveLength(5);
   });
 

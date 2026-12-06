@@ -1145,7 +1145,8 @@ export default function FactoryStickerWorkspace({
                     <StatusRow
                       label="Stored verdict"
                       tone={record?.reconciliation_status === "MATCHED" ? "pass"
-                        : record?.reconciliation_status === "MINOR_VARIATION" ? "warn"
+                        : record?.reconciliation_status === "MINOR_VARIATION" || record?.reconciliation_status === "MINOR_VARIANCE"
+                          || record?.reconciliation_status === "CALCULATED_UNVERIFIED" ? "warn"
                         : record?.reconciliation_status === "REVIEW_REQUIRED" ? "fail"
                         : "off"}
                       value={record?.reconciliation_status ? humanize(record.reconciliation_status) : "Not run"}

@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { DealerSettingsContext } from "@/contexts/DealerSettingsContext";
-import { buildSigningLinkSms, isUsableDealerName } from "@/lib/smsTemplates";
+import { isUsableDealerName } from "@/lib/smsTemplates";
 
 interface SmsResult {
   success: boolean;
@@ -33,11 +33,9 @@ export const useSmsDelivery = () => {
       return result;
     }
 
-    const message = buildSigningLinkSms(dealerName, vehicleInfo, signingUrl);
-
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {
-        body: { to: cleaned, body: message },
+        body: { to: cleaned, template: "addendum_signing_link", signing_url: signingUrl, vehicle_info: vehicleInfo, dealer_name: dealerName },
       });
       if (!error && (data as { success?: boolean })?.success) {
         setSending(false);

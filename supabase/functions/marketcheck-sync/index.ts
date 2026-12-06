@@ -15,6 +15,7 @@ import { scheduledTenantBody, shouldFanOutScheduledSync } from "../_shared/syncD
 import { describeShape, shapeHash, type JsonType } from "../_shared/payloadShape.ts";
 import { classifyPinnedFeed, type PinnedFeedOutcome } from "../_shared/pinnedFeedOutcome.ts";
 import { resolveListingFeeBasis } from "../_shared/factorySticker/lib/market/listingFeeBasis.ts";
+import { mergeFeedMcAttributes } from "../_shared/mcAttributesMerge.ts";
 
 /**
  * What we want the search feed to answer for us, and cannot answer from stored
@@ -94,27 +95,8 @@ const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHEC
 // scope like `source` is passed, which is why a domain-only query returns no
 // cars. Syndication is keyed on MarketCheck's internal dealer_id.
 // Keys on mc_attributes that belong to the VIN decode (marketcheck-specs), not
-// to the syndication feed. The feed never carries them, so they must survive a
-// sync verbatim or the decode is lost and re-billed.
-const DECODE_OWNED_KEYS = [
-  "build_sheet",
-  "base_msrp", "delivery_charges", "total_msrp",
-  // Lifted by marketcheck-specs from the NeoVIN payload (warranty, options
-  // subtotal, MSRP variants, confidence, dimensions, country, EV range,
-  // taxonomy). The feed never carries them, so they survive only by name.
-  "installed_options_msrp", "factory_warranty", "msrp_variants", "msrp_label",
-  "neovin_confidence", "dimensions_raw", "country", "electric_range", "taxonomy",
-  "specs_source", "specs_strict_attempted", "specs_decoded_at",
-  "specs_attempts", "specs_attempted_at", "specs_no_build_sheet", "specs_last_outcome",
-] as const;
-
-function decodeOwned(prior: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const k of DECODE_OWNED_KEYS) {
-    if (prior[k] !== undefined && prior[k] !== null) out[k] = prior[k];
-  }
-  return out;
-}
+// to the syndication feed, and the decode-over-feed rule for mechanical facts,
+// live in one pure, tested merge: _shared/mcAttributesMerge.ts.
 
 const MC_BASE = "https://api.marketcheck.com/v2";
 const SYND_ENDPOINT = `${MC_BASE}/dealerships/inventory`;
@@ -1280,7 +1262,7 @@ serve(async (req) => {
           priorSel = rowId ? priorSel.eq("id", rowId) : priorSel.eq("vin", vin);
           const { data: priorRow } = await priorSel.maybeSingle();
           const priorMc = (priorRow?.mc_attributes || {}) as Record<string, unknown>;
-          const mcAttrs = {
+          const feedAttrs = {
             ...(b as Record<string, unknown>),
             msrp: toPrice(l.msrp), exterior_color: l.exterior_color || null,
             interior_color: l.interior_color || null,
@@ -1316,24 +1298,26 @@ serve(async (req) => {
             // OEM equipment / options & packages when present in the feed.
             features: ((l.extra?.features ?? l.features) ?? priorMc.features) ?? null,
             options: ((l.extra?.options ?? l.options) ?? priorMc.options) ?? null,
-            // Everything the VIN decode owns. mcAttrs is rebuilt from
-            // scratch rather than spread over the prior value, so a key
-            // that is not named here is DESTROYED on every sync.
-            //
-            // Carrying only options/features forward was not enough: the
-            // syndication feed never carries a build sheet, so every night
-            // this wiped build_sheet and the lifted factory pricing that
-            // marketcheck-specs had written. The window sticker gates on
-            // exactly that key, so the whole fleet fell back to
-            // "awaiting_build_sheet: no saved NeoVIN build sheet on this
-            // listing yet" — while vehicle_facts, which is an append-only
-            // ledger, kept showing the same vehicle's MSRP as VERIFIED.
-            //
-            // It also wiped specs_attempts/specs_decoded_at, so the sweeps
-            // saw an undecoded VIN again and RE-PAID the provider for an
-            // answer we already had, every single night.
-            ...decodeOwned(priorMc),
           };
+          // Everything the VIN decode owns survives, and a mechanical fact
+          // the decode holds is never overwritten by the feed (a disagreement
+          // is recorded in field_conflicts). The object is rebuilt from
+          // scratch rather than spread over the prior value, so a key the
+          // merge does not name is DESTROYED on every sync.
+          //
+          // Carrying only options/features forward was not enough: the
+          // syndication feed never carries a build sheet, so every night
+          // this wiped build_sheet and the lifted factory pricing that
+          // marketcheck-specs had written. The window sticker gates on
+          // exactly that key, so the whole fleet fell back to
+          // "awaiting_build_sheet: no saved NeoVIN build sheet on this
+          // listing yet" — while vehicle_facts, which is an append-only
+          // ledger, kept showing the same vehicle's MSRP as VERIFIED.
+          //
+          // It also wiped specs_attempts/specs_decoded_at, so the sweeps
+          // saw an undecoded VIN again and RE-PAID the provider for an
+          // answer we already had, every single night.
+          const mcAttrs = mergeFeedMcAttributes(priorMc, feedAttrs, new Date().toISOString());
           const enrich: Record<string, unknown> = { mc_attributes: mcAttrs };
           if (gallery.length) { enrich.photos = gallery; enrich.photo_count = gallery.length; }
           let enrichUpd = admin.from("vehicle_listings").update(enrich).eq("tenant_id", cfg.tenant_id);

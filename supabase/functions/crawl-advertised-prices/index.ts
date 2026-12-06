@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { classifyCrawlOutcome } from "../_shared/crawlOutcome.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { pausedBody, readCrawlControl } from "../_shared/crawlControl.ts";
+import { loadTenantDomains, urlHostOnDomains } from "../_shared/security.ts";
 import {
   classifyRenderedPage, discoverVdpUrls as discoverVdpUrlsShared, preferCrawlUrl, sameUrl,
   shouldBackoffMismatch, vinFromUrl as vinFromUrlShared,
@@ -916,6 +917,16 @@ serve(async (req) => {
       return new Response(JSON.stringify({ test: { error: "URL blocked by SSRF guard" } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+    // A signed-in caller may only test pages on a website this dealership has
+    // on file; the address is never a free choice of where the server fetches.
+    if (!platformCaller) {
+      const testDomains = await loadTenantDomains(admin, [body.tenant_id]);
+      if (!urlHostOnDomains(body.test_url, testDomains)) {
+        return new Response(JSON.stringify({ test: { error: "That page is not on this dealership's website. Save the website address in the dealership profile, then test a page from that site." } }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
     const cfg = await getTenantScrapeSettings(body.tenant_id);
     const fetchUrl = maybeNormalize(body.test_url, cfg.stripFinance);

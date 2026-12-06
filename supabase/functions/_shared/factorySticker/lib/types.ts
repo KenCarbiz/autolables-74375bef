@@ -51,7 +51,7 @@ export interface StickerEquipment {
     options: StickerOption[];
     portInstalled?: StickerOption[];
 }
-export type ReconciliationStatus = "MATCHED" | "MINOR_VARIATION" | "REVIEW_REQUIRED" | "INSUFFICIENT_DATA";
+export type ReconciliationStatus = "MATCHED" | "MINOR_VARIATION" | "REVIEW_REQUIRED" | "INSUFFICIENT_DATA" | "CALCULATED_UNVERIFIED";
 export interface StickerPricing {
     currency: "USD";
     baseMsrp?: number;
@@ -66,6 +66,7 @@ export interface StickerPricing {
     sourceReportedTotalMsrp?: number;
     reconciliationDifference?: number;
     reconciliationStatus: ReconciliationStatus;
+    reconciliationReasons?: string[];
 }
 export type EpaStatus = "VERIFIED" | "UNAVAILABLE" | "NOT_APPLICABLE";
 export type NhtsaStatus = "VERIFIED" | "NOT_RATED" | "UNAVAILABLE";
