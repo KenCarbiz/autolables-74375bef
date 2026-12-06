@@ -64,6 +64,7 @@ describe("MarketPASS addendums", () => {
       expect(text).toBe(URL);
       expect(quietZoneClear).toBe(true);
       expect(out).toContain(`width:${MARKETPASS_QR_PRINT_INCHES}in`);
+      expect(out).toMatch(/<svg[^>]*flex-shrink:0/);
     });
   }
 

@@ -132,7 +132,7 @@ export function MarketPassAddendum({ config, data, branding }: TemplateRenderPro
       <div className="mt-auto px-[0.3in] pb-[0.2in]">
         {config.supportsQr && (
           <div className="flex items-center gap-[0.18in]">
-            <PrintQr value={data.qrUrl} printInches={MARKETPASS_QR_PRINT_INCHES} size={106} level="M" title="MarketPASS vehicle profile" />
+            <PrintQr value={data.qrUrl} printInches={MARKETPASS_QR_PRINT_INCHES} size={106} level="M" title="MarketPASS vehicle profile" style={{ flexShrink: 0 }} />
             <div className="min-w-0">
               <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: MARKETPASS_BLUE }}>Powered by MarketPASS</p>
               <p className="text-[14px] leading-snug">Scan for vehicle details and approved documentation.</p>
