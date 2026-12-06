@@ -97,3 +97,8 @@ verify_jwt = false
 # JWT. Settings reads and writes re-check has_role admin in the function.
 [functions.link-previews]
 verify_jwt = false
+
+# autofilm-mpi-ingest is called by AutoFilm with an HMAC signature, not a user
+# JWT. The function refuses anything unsigned (AUTOFILM_MPI_SECRET).
+[functions.autofilm-mpi-ingest]
+verify_jwt = false

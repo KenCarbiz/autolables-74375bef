@@ -550,6 +550,8 @@ describe("edge function gateway configuration", () => {
       // Share crawlers fetch the homepage og:image with no JWT. Settings
       // reads and writes re-check has_role admin inside the function.
       "link-previews": false,
+      // AutoFilm signs MPI events with AUTOFILM_MPI_SECRET; no Supabase JWT.
+      "autofilm-mpi-ingest": false,
     });
   });
 
