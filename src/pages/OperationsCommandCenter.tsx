@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useTenantMemberDirectory } from "@/hooks/useTenantMemberDirectory";
 import { Button, MetricStrip, PageBody, PageHeader, Panel, QueryState, StatusText, Td, Th, WorkTable, type Metric } from "@/components/product";
+import { GetReadyPolicyPanel } from "@/components/getReady/GetReadyPolicyPanel";
 import { STATE_LABEL, STATE_NEXT_ACTION, isLifecycleState } from "@/lib/lifecycle/states";
 
 // AutoLabels Command Center: the eight tiles, the four exception lists and
@@ -61,23 +62,47 @@ const EXCEPTIONS: Array<{ key: keyof CommandCenterSnapshot["exceptions"]; title:
   { key: "feed_conflicts", title: "Inventory feed conflicts", owner: "Inventory", href: () => "/inventory" },
 ];
 
+export interface GetReadyHold { kind: "parts" | "vendor" | "other"; reason: string; expected_by: string | null; placed_at: string }
+
 export interface GetReadyTask {
-  id: string; vin: string; department: "service" | "detail" | "vendor"; ymm: string | null; stock_number: string | null;
+  id: string; vin: string; department: "service" | "detail" | "vendor" | "approval"; ymm: string | null; stock_number: string | null;
   owner_user_id: string | null; assignment_source: string; due_at: string; overdue: boolean; hours_left: number;
   started_at: string | null; escalation_level: number; reassigned_count: number; mine: boolean; can_reassign: boolean;
+  clock_basis?: "calendar" | "business"; waiting_on?: "service_release" | null; hold?: GetReadyHold | null; can_hold?: boolean;
+}
+
+export interface GetReadyException {
+  task_id: string; vin: string; department: string; ymm: string | null;
+  kind: "unassigned" | "owner_inactive" | "hold_past_expected" | "escalated_level_2"; since: string | null;
 }
 
 export interface GetReadyBoard {
   generated_at: string;
   departments: string[];
   can_reassign: string[];
-  summary: { open: number; overdue: number; unassigned: number; due_24h: number; escalated: number };
+  summary: { open: number; overdue: number; unassigned: number; due_24h: number; escalated: number; on_hold?: number; waiting?: number };
   completed_30d: Record<string, { completed: number; on_time: number; median_hours: number | null }>;
   tasks: GetReadyTask[];
+  exceptions?: GetReadyException[];
   assignable: Array<{ user_id: string; role: string }>;
 }
 
-const TASK_DEPARTMENT: Record<string, string> = { service: "Service", detail: "Detail", vendor: "Vendor" };
+const TASK_DEPARTMENT: Record<string, string> = { service: "Service", approval: "Manager approval", detail: "Detail", vendor: "Vendor" };
+const HOLD_KIND: Record<GetReadyHold["kind"], string> = { parts: "Parts", vendor: "Outside vendor", other: "Other" };
+const EXCEPTION_KIND: Record<GetReadyException["kind"], string> = {
+  unassigned: "No owner",
+  owner_inactive: "Owner left the store",
+  hold_past_expected: "Hold past its expected date",
+  escalated_level_2: "Escalated to the general manager",
+};
+const HOLD_ERROR: Record<string, string> = {
+  not_authorized: "Only the task owner or a manager of this department can do that.",
+  reason_required: "Give a reason of at least 10 characters.",
+  expected_date_required: "Parts and vendor holds need an expected date in the future.",
+  already_on_hold: "This task is already on hold.",
+  not_on_hold: "This task is no longer on hold.",
+  task_closed: "This task is already finished.",
+};
 const REASSIGN_REASON_MIN = 10;
 const REASSIGN_ERROR: Record<string, string> = {
   not_authorized: "Only a manager of this department can reassign it.",
@@ -90,11 +115,69 @@ const REASSIGN_ERROR: Record<string, string> = {
 const rpcCall = (f: string, a: unknown) =>
   (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: { message?: string } | null }> }).rpc(f, a);
 
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
 const dueText = (t: GetReadyTask) => {
+  if (t.waiting_on === "service_release") return "Starts when service releases the car";
+  if (t.hold) return `On hold: ${HOLD_KIND[t.hold.kind]}${t.hold.expected_by ? `, expected ${shortDate(t.hold.expected_by)}` : ""}`;
   const h = Math.abs(t.hours_left);
   const span = h >= 48 ? `${Math.round(h / 24)} days` : `${h} h`;
-  return t.overdue ? `Overdue ${span}` : `Due in ${span}`;
+  const clock = t.clock_basis === "business" ? " (business hours)" : "";
+  return t.overdue ? `Overdue ${span}` : `Due in ${span}${clock}`;
 };
+
+function HoldForm({ task, tenantId, onDone }: { task: GetReadyTask; tenantId: string; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [kind, setKind] = useState<GetReadyHold["kind"]>("parts");
+  const [reason, setReason] = useState("");
+  const [expected, setExpected] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: async () => {
+      const { error } = await rpcCall("get_ready_hold_place", {
+        p_task_id: task.id, p_kind: kind, p_reason: reason.trim(),
+        p_expected_by: expected ? new Date(`${expected}T17:00:00`).toISOString() : null,
+      });
+      if (error) throw new Error(error.message || "hold_failed");
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["get-ready-board", tenantId] }); onDone(); },
+    onError: (e: Error) => setMsg(HOLD_ERROR[e.message] || "The hold could not be placed. Nothing was changed."),
+  });
+  const submit = () => {
+    if (reason.trim().length < 10) { setMsg(HOLD_ERROR.reason_required); return; }
+    if (kind !== "other" && !expected) { setMsg(HOLD_ERROR.expected_date_required); return; }
+    setMsg(null);
+    m.mutate();
+  };
+  const id = (k: string) => `gr-hold-${k}-${task.id}`;
+  const field = "w-full rounded-[4px] border border-adm-border bg-adm-surface px-3 py-2 text-[14px]";
+  return (
+    <div className="grid gap-3 rounded-[6px] border border-adm-border bg-adm-surface p-3 sm:grid-cols-[160px_minmax(0,1fr)_170px_auto] sm:items-end">
+      <div>
+        <label htmlFor={id("kind")} className="mb-1 block text-[13px] leading-[18px] text-adm-muted">Hold for</label>
+        <select id={id("kind")} value={kind} onChange={(e) => setKind(e.target.value as GetReadyHold["kind"])} className={field}>
+          <option value="parts">Parts</option>
+          <option value="vendor">Outside vendor</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label htmlFor={id("reason")} className="mb-1 block text-[13px] leading-[18px] text-adm-muted">What are we waiting for</label>
+        <input id={id("reason")} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
+      </div>
+      <div>
+        <label htmlFor={id("date")} className="mb-1 block text-[13px] leading-[18px] text-adm-muted">Expected{kind === "other" ? " (optional)" : ""}</label>
+        <input id={id("date")} type="date" value={expected} onChange={(e) => setExpected(e.target.value)} className={field} />
+      </div>
+      <div className="flex gap-2">
+        <Button variant="primary" size="sm" onClick={submit} disabled={m.isPending}>{m.isPending ? "Saving" : "Place hold"}</Button>
+        <Button variant="secondary" size="sm" onClick={onDone}>Cancel</Button>
+      </div>
+      <p className="text-[13px] text-adm-muted sm:col-span-4">The deadline pauses while the task is on hold and resumes with the time that was left.</p>
+      {msg && <p role="alert" className="text-[13px] text-adm-danger sm:col-span-4">{msg}</p>}
+    </div>
+  );
+}
 
 function ReassignForm({ task, people, nameOf, tenantId, onDone }: {
   task: GetReadyTask; people: GetReadyBoard["assignable"]; nameOf: (id: string) => string | null; tenantId: string; onDone: () => void;
@@ -144,7 +227,18 @@ function ReassignForm({ task, people, nameOf, tenantId, onDone }: {
 
 export function GetReadyDeadlines({ tenantId }: { tenantId: string }) {
   const { nameOf } = useTenantMemberDirectory();
-  const [open, setOpen] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const [open, setOpen] = useState<{ id: string; form: "assign" | "hold" } | null>(null);
+  const [releaseMsg, setReleaseMsg] = useState<string | null>(null);
+  const release = useMutation({
+    mutationFn: async (taskId: string) => {
+      const { error } = await rpcCall("get_ready_hold_release", { p_task_id: taskId, p_note: null });
+      if (error) throw new Error(error.message || "release_failed");
+    },
+    onSuccess: () => { setReleaseMsg(null); void qc.invalidateQueries({ queryKey: ["get-ready-board", tenantId] }); },
+    onError: (e: Error) => setReleaseMsg(HOLD_ERROR[e.message] || "The hold could not be released. Nothing was changed."),
+  });
+  const toggle = (id: string, form: "assign" | "hold") => setOpen(open?.id === id && open.form === form ? null : { id, form });
   const q = useQuery({
     queryKey: ["get-ready-board", tenantId],
     refetchInterval: 60_000,
@@ -175,7 +269,22 @@ export function GetReadyDeadlines({ tenantId }: { tenantId: string }) {
           { key: "overdue", label: "Overdue", value: b.summary.overdue, hint: "past the dealer's deadline", tone: b.summary.overdue > 0 ? "danger" : "neutral" },
           { key: "unassigned", label: "Unassigned", value: b.summary.unassigned, hint: "no owner yet", tone: b.summary.unassigned > 0 ? "warning" : "neutral" },
           { key: "due_24h", label: "Due in 24 hours", value: b.summary.due_24h, hint: "not yet overdue", tone: "neutral" },
+          ...(b.summary.on_hold === undefined ? [] : [{ key: "on_hold", label: "On hold", value: b.summary.on_hold, hint: "parts or vendor, clock paused", tone: "neutral" as const }]),
         ]} />
+        {b.exceptions && b.exceptions.length > 0 && (
+          <Panel title={`Needs a manager (${b.exceptions.length})`} titleSize="sm" inset="sm">
+            <ul className="divide-y divide-adm-border">
+              {b.exceptions.slice(0, 10).map((e) => (
+                <li key={`${e.task_id}-${e.kind}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-[14px] leading-[20px]">
+                  <span className="min-w-0"><span className="font-mono text-[13px] text-adm-ink">{e.vin}</span> <span className="text-adm-muted">{TASK_DEPARTMENT[e.department] || e.department}{e.ymm ? ` · ${e.ymm}` : ""}</span></span>
+                  <StatusText tone="warning">{EXCEPTION_KIND[e.kind] || e.kind}</StatusText>
+                </li>
+              ))}
+              {b.exceptions.length > 10 && <li className="py-2 text-[13px] text-adm-muted">{b.exceptions.length - 10} more</li>}
+            </ul>
+          </Panel>
+        )}
+        {releaseMsg && <p role="alert" className="text-[13px] text-adm-danger">{releaseMsg}</p>}
         {b.tasks.length === 0 ? (
           <p className="text-[14px] text-adm-muted">No open Get Ready work for your departments.</p>
         ) : (
@@ -188,19 +297,29 @@ export function GetReadyDeadlines({ tenantId }: { tenantId: string }) {
                     <Td><span className="font-mono text-[13px] text-adm-ink">{t.vin}</span>{(t.ymm || t.stock_number) && <span className="block text-[13px] text-adm-muted">{[t.ymm, t.stock_number && `Stock ${t.stock_number}`].filter(Boolean).join(" · ")}</span>}</Td>
                     <Td>{TASK_DEPARTMENT[t.department] || t.department}</Td>
                     <Td>{owner(t) ?? <StatusText tone="warning">Unassigned</StatusText>}</Td>
-                    <Td className="whitespace-nowrap tabular-nums"><StatusText tone={t.overdue ? "danger" : t.hours_left <= 24 ? "warning" : "neutral"}>{dueText(t)}</StatusText></Td>
+                    <Td className="tabular-nums"><StatusText tone={t.overdue ? "danger" : t.hold || t.waiting_on ? "neutral" : t.hours_left <= 24 ? "warning" : "neutral"}>{dueText(t)}</StatusText>{t.hold && <span className="block text-[13px] text-adm-muted">{t.hold.reason}</span>}</Td>
                     <Td>{t.escalation_level === 0 ? "No" : t.escalation_level === 1 ? "To department managers" : "To general manager"}</Td>
-                    <Td>{t.can_reassign && (
-                      <Button variant="secondary" size="sm" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
-                        {t.owner_user_id ? "Reassign" : "Assign"}
-                      </Button>
-                    )}</Td>
+                    <Td><div className="flex flex-wrap gap-2">
+                      {t.can_reassign && (
+                        <Button variant="secondary" size="sm" aria-expanded={open?.id === t.id && open.form === "assign"} onClick={() => toggle(t.id, "assign")}>
+                          {t.owner_user_id ? "Reassign" : "Assign"}
+                        </Button>
+                      )}
+                      {t.can_hold && !t.hold && !t.waiting_on && (
+                        <Button variant="secondary" size="sm" aria-expanded={open?.id === t.id && open.form === "hold"} onClick={() => toggle(t.id, "hold")}>Hold</Button>
+                      )}
+                      {t.can_hold && t.hold && (
+                        <Button variant="secondary" size="sm" disabled={release.isPending} onClick={() => release.mutate(t.id)}>Release hold</Button>
+                      )}
+                    </div></Td>
                   </tr>,
                 ];
-                if (open === t.id) {
+                if (open?.id === t.id) {
                   rows.push(
                     <tr key={`${t.id}-form`}><td colSpan={6} className="px-3 pb-3">
-                      <ReassignForm task={t} people={b.assignable} nameOf={nameOf} tenantId={tenantId} onDone={() => setOpen(null)} />
+                      {open.form === "assign"
+                        ? <ReassignForm task={t} people={b.assignable} nameOf={nameOf} tenantId={tenantId} onDone={() => setOpen(null)} />
+                        : <HoldForm task={t} tenantId={tenantId} onDone={() => setOpen(null)} />}
                     </td></tr>,
                   );
                 }
@@ -304,6 +423,7 @@ export default function OperationsCommandCenter() {
             </section>
 
             {tenantId && <GetReadyDeadlines tenantId={tenantId} />}
+            {tenantId && <GetReadyPolicyPanel tenantId={tenantId} />}
 
             <section aria-labelledby="cc-queues">
               <h2 id="cc-queues" className="mb-3 text-[18px] font-semibold text-adm-ink">Department queues</h2>

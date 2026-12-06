@@ -52,6 +52,7 @@ const route = (board: unknown, reassign: { error: { message: string } | null } =
     if (f === "get_ready_task_board") return Promise.resolve(board);
     if (f === "list_tenant_members") return Promise.resolve({ data: MEMBERS, error: null });
     if (f === "get_ready_reassign_task") return Promise.resolve({ data: { ok: true }, ...reassign });
+    if (f === "get_ready_hold_place") return Promise.resolve({ data: { ok: true }, error: null });
     return Promise.resolve({ data: null, error: { message: "unexpected" } });
   });
 
@@ -120,6 +121,43 @@ describe("Command Center page", () => {
     fireEvent.change(screen.getByLabelText("Reason (kept in the task history)"), { target: { value: "Moving it back again" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Only a manager of this department can reassign it.");
+  });
+
+  it("shows holds, waiting detail and the manager exceptions, and places a documented hold", async () => {
+    const board: GetReadyBoard = {
+      ...BOARD,
+      summary: { ...BOARD.summary, on_hold: 1, waiting: 1 },
+      tasks: [
+        { ...BOARD.tasks[0], id: "k3", vin: "VIN0000000000000E", department: "approval", clock_basis: "business", overdue: false, hours_left: 3, can_hold: true },
+        { ...BOARD.tasks[1], id: "k4", vin: "VIN0000000000000F", waiting_on: "service_release", can_hold: true },
+        { ...BOARD.tasks[1], id: "k5", vin: "VIN0000000000000G", department: "vendor", can_hold: true,
+          hold: { kind: "parts", reason: "Bumper cover on order", expected_by: "2026-12-10T22:00:00Z", placed_at: "2026-12-06T20:00:00Z" } },
+      ],
+      exceptions: [{ task_id: "k5", vin: "VIN0000000000000G", department: "vendor", ymm: null, kind: "hold_past_expected", since: "2026-12-05T00:00:00Z" }],
+    };
+    route({ data: board, error: null });
+    renderPage();
+    expect(await screen.findByText("Due in 3 h (business hours)")).toBeTruthy();
+    expect(screen.getByText("Starts when service releases the car")).toBeTruthy();
+    expect(screen.getByText(/On hold: Parts, expected/)).toBeTruthy();
+    expect(screen.getByText("Bumper cover on order")).toBeTruthy();
+    expect(screen.getByText("Needs a manager (1)")).toBeTruthy();
+    expect(screen.getByText("Hold past its expected date")).toBeTruthy();
+    expect(screen.getByText("Manager approval")).toBeTruthy();
+    const waitingRow = screen.getAllByRole("row").find((r) => within(r).queryByText("VIN0000000000000F"))!;
+    expect(within(waitingRow).queryByRole("button", { name: "Hold" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Release hold" })).toBeTruthy();
+
+    const approvalRow = screen.getAllByRole("row").find((r) => within(r).queryByText("VIN0000000000000E"))!;
+    fireEvent.click(within(approvalRow).getByRole("button", { name: "Hold" }));
+    fireEvent.change(screen.getByLabelText("What are we waiting for"), { target: { value: "Pads ordered from the warehouse" } });
+    fireEvent.click(screen.getByRole("button", { name: "Place hold" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/expected date/);
+    expect(rpc).not.toHaveBeenCalledWith("get_ready_hold_place", expect.anything());
+    fireEvent.change(screen.getByLabelText("Expected"), { target: { value: "2026-12-10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Place hold" }));
+    await vi.waitFor(() => expect(rpc).toHaveBeenCalledWith("get_ready_hold_place", expect.objectContaining({
+      p_task_id: "k3", p_kind: "parts", p_reason: "Pads ordered from the warehouse" })));
   });
 
   it("says the deadlines could not load instead of showing counts", async () => {
