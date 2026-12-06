@@ -175,6 +175,7 @@ const CpoSheet = lazy(() => import("./pages/CpoSheet"));
 const DescriptionStudio = lazy(() => import("./pages/DescriptionStudio"));
 const DescriptionOperations = lazy(() => import("./pages/DescriptionOperations"));
 const VinCommandCenter = lazy(() => import("./pages/VinCommandCenter"));
+const OperationsCommandCenter = lazy(() => import("./pages/OperationsCommandCenter"));
 const GetReadyCommand = lazy(() => import("./pages/GetReadyCommand"));
 const ManagerIntake = lazy(() => import("./pages/ManagerIntake"));
 const DocumentsPrintCenter = lazy(() => import("./pages/DocumentsPrintCenter"));
@@ -433,6 +434,7 @@ const App = () => (
                         <Route path="/description-writer" element={<Navigate to="/description-operations" replace />} />
                         {/* Per-vehicle command surfaces. Each renders a
                             pick-a-vehicle empty state when reached bare. */}
+                        <Route path="/command-center" element={<OperationsCommandCenter />} />
                         <Route path="/vin-command" element={<VinCommandCenter />} />
                         <Route path="/vin-command/:vehicleId" element={<VinCommandCenter />} />
                         {/* Fleet-level intake queue; per-vehicle authorization

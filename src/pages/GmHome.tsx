@@ -393,6 +393,7 @@ const GmHome = () => {
               : `${greeting}, ${name}. ${attention} item${attention === 1 ? "" : "s"} need${attention === 1 ? "s" : ""} you today: ${approvals.length} awaiting a decision, ${stuck.length} vehicle${stuck.length === 1 ? "" : "s"} stuck, ${systemIssues} system issue${systemIssues === 1 ? "" : "s"}.`
         }
         meta={reading ? undefined : `Last updated ${new Date().toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}`}
+        actions={<LinkButton to="/command-center">Command Center</LinkButton>}
       />
 
       {metricsError && (
