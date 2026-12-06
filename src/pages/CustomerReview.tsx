@@ -1303,6 +1303,7 @@ const BigCheck = ({
 function signingErrorMessage(error: { message?: string; code?: string }): string {
   const m = error.message || "";
   if (/safety_inspection_required/i.test(m)) return "This vehicle isn't ready to finalize yet. Its safety inspection and any pre-installed product verifications must be completed first. Nothing has been signed.";
+  if (/price_reconciliation_blocked/i.test(m)) return "The dealership has not finished confirming the price of this vehicle against its advertised price. Please ask them to review it before you sign. Nothing has been signed.";
   if (/price not verified/i.test(m)) return "This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing. Nothing has been signed.";
   if (/terms_changed_reconsent_required/i.test(m)) return "The dealership changed this addendum after it was opened. Reload the page to review the current terms before signing. Nothing has been signed.";
   if (/item_election_(missing|unknown)/i.test(m)) return "Every optional item needs an Accept or Decline before signing. Nothing has been signed.";

@@ -47,6 +47,8 @@ interface Reconciliation {
   reason: string | null;
 }
 
+interface ApprovalRow { reconciliation_id: string; approver_role: string; reason: string; created_at: string }
+
 interface SigningRow { signer_type: string; signer_name: string | null; signed_at: string; server_ip: string | null }
 
 const OUTCOME: Record<Reconciliation["outcome"], { label: string; tone: Tone }> = {
@@ -73,6 +75,7 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
   const [recs, setRecs] = useState<Reconciliation[]>([]);
   const [events, setEvents] = useState<ElectionEvent[]>([]);
   const [signings, setSignings] = useState<SigningRow[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState({ recs: false, events: false });
@@ -80,11 +83,12 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
   const load = useCallback(async () => {
     setLoading(true);
     const sb = supabase as unknown as { from: (t: string) => any };
-    const [a, r, e, s] = await Promise.all([
+    const [a, r, e, s, ap] = await Promise.all([
       sb.from("addendums").select("id, tenant_id, vehicle_vin, selling_price, vehicle_price, products_snapshot, customer_name, customer_signed_at, cobuyer_name, cobuyer_signed_at, esign_consent").eq("id", addendumId).maybeSingle(),
       sb.from("deal_price_reconciliations").select("*").eq("addendum_id", addendumId).order("created_at", { ascending: false }).limit(20),
       sb.from("consent_item_events").select("item_id, signer_type, decision, decided_at").eq("addendum_id", addendumId),
       sb.from("addendum_signings").select("signer_type, signer_name, signed_at, server_ip").eq("addendum_id", addendumId).order("signed_at", { ascending: true }),
+      sb.from("deal_price_reconciliation_approvals").select("reconciliation_id, approver_role, reason, created_at").eq("addendum_id", addendumId),
     ]);
     if (a.error || !a.data) {
       setLoadError("This deal could not be read.");
@@ -96,6 +100,7 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
     setRecs(r.error ? [] : (r.data as Reconciliation[]));
     setEvents(e.error ? [] : (e.data as ElectionEvent[]));
     setSignings(s.error ? [] : (s.data as SigningRow[]));
+    setApprovals(ap.error ? [] : (ap.data as ApprovalRow[]));
     setUnavailable({ recs: !!r.error, events: !!e.error });
     setLoading(false);
   }, [addendumId]);
@@ -130,6 +135,33 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
     const o = OUTCOME[(data?.outcome as Reconciliation["outcome"]) || "no_website_evidence"];
     setSaveMsg({ tone: data?.blocks_finalization ? "danger" : "success", text: `Recorded: ${o.label}.${data?.blocks_finalization ? " This deal cannot be finalized on this price." : ""}` });
     setReason("");
+    void load();
+  };
+
+  // Manager approval of a blocked reconciliation
+  const [approveReason, setApproveReason] = useState("");
+  const [approving, setApproving] = useState(false);
+  const [approveMsg, setApproveMsg] = useState<{ tone: Tone; text: string } | null>(null);
+  const approve = async (reconciliationId: string) => {
+    if (approveReason.trim().length < RECONCILIATION_REASON_MIN) {
+      setApproveMsg({ tone: "danger", text: `Explain the approved difference in at least ${RECONCILIATION_REASON_MIN} characters.` });
+      return;
+    }
+    setApproving(true);
+    const { error } = await (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ error: { message?: string } | null }> })
+      .rpc("fi_approve_price_reconciliation", { p_reconciliation_id: reconciliationId, p_reason: approveReason.trim() });
+    setApproving(false);
+    if (error) {
+      const m = error.message || "";
+      setApproveMsg({ tone: "danger", text:
+        /approver_must_differ/.test(m) ? "A different manager must approve: the person who recorded the check cannot approve it."
+        : /not_authorized/.test(m) ? "Only the owner, an admin, the general manager or a GSM can approve a price difference."
+        : /superseded/.test(m) ? "A newer check was recorded. Reload and review the latest one."
+        : "The approval was not recorded. Nothing changed." });
+      return;
+    }
+    setApproveMsg({ tone: "success", text: "Approved. The deal can be signed and cleared on this price." });
+    setApproveReason("");
     void load();
   };
 
@@ -173,7 +205,7 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
 
   return (
     <div className="grid gap-6">
-      <Panel title="Price reconciliation" titleSize="sm" inset="sm" description="The server finds the advertised price the store can prove for this vehicle and compares it with the agreed price. A lower negotiated price passes. Any increase blocks the deal, and no note can clear it.">
+      <Panel title="Price reconciliation" titleSize="sm" inset="sm" description="The server finds the advertised price the store can prove for this vehicle and compares it with the agreed price. A lower negotiated price passes. A failed or unexplained check blocks customer signing and delivery until a different authorized manager approves it with a documented reason.">
         {unavailable.recs ? (
           <p className="text-[14px] text-adm-muted">Price reconciliation is not available on this store yet.</p>
         ) : latest ? (
@@ -192,6 +224,22 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
                 ...(latest.reason ? [{ label: "Resolution note", value: latest.reason }] : []),
               ]}
             />
+            {(() => {
+              const ap = approvals.find((x) => x.reconciliation_id === latest.id);
+              if (ap) return <p className="mt-3 text-[14px]"><StatusText tone="success">Approved by {ap.approver_role.replace(/_/g, " ")}</StatusText> <span className="text-adm-muted">{fmtDateTime(ap.created_at)}: {ap.reason}</span></p>;
+              if (!latest.blocks_finalization) return null;
+              return (
+                <div className="mt-3 grid gap-2">
+                  <StatusText tone="danger">Customer signing and delivery clearance are blocked on this price.</StatusText>
+                  <label htmlFor="fi-approve" className={labelCls}>Manager approval of a legitimate difference (a different manager from the one who recorded it)</label>
+                  <input id="fi-approve" className={inputCls} value={approveReason} onChange={(e) => setApproveReason(e.target.value)} />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button variant="secondary" onClick={() => approve(latest.id)} disabled={approving}>{approving ? "Approving" : "Approve difference"}</Button>
+                    {approveMsg && <StatusText tone={approveMsg.tone}>{approveMsg.text}</StatusText>}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         ) : (
           <p className="mb-4 text-[14px] text-adm-muted">No reconciliation recorded for this deal yet.</p>

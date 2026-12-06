@@ -32,6 +32,7 @@ beforeEach(() => {
   tables.deal_price_reconciliations = { data: [], error: null };
   tables.consent_item_events = { data: [{ item_id: "vsc", signer_type: "customer", decision: "accept", decided_at: "2026-12-06T20:00:00Z" }], error: null };
   tables.addendum_signings = { data: [], error: null };
+  tables.deal_price_reconciliation_approvals = { data: [], error: null };
   rpc.mockReset();
 });
 
@@ -78,6 +79,25 @@ describe("FinanceWorkbench", () => {
     fireEvent.change(screen.getByLabelText("Money factor"), { target: { value: "0.0025" } });
     fireEvent.change(screen.getByLabelText("Term (months)"), { target: { value: "36" } });
     expect(await screen.findByText("$584.44")).toBeTruthy();
+  });
+
+  it("blocks on a failed check and records a documented manager approval", async () => {
+    const rec = { id: "r1", outcome: "above_advertised", advertised_cents: 3199500, evidence_basis: "dealer_confirmation", evidence_captured_at: null,
+      feed_reference_cents: null, agreed_cents: 3299510, difference_cents: 100010, mandatory_charges_cents: 49900,
+      created_at: "2026-12-06T20:00:00Z", reason: null, blocks_finalization: true };
+    tables.deal_price_reconciliations = { data: [rec], error: null };
+    rpc.mockResolvedValue({ data: null, error: null });
+    render(<FinanceWorkbench addendumId="a1" />);
+    await screen.findByText("Customer signing and delivery clearance are blocked on this price.");
+    fireEvent.click(screen.getByText("Approve difference"));
+    expect(await screen.findByText("Explain the approved difference in at least 20 characters.")).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Manager approval of a legitimate difference/), { target: { value: "Customer added a dealer-installed hitch after the ad" } });
+    tables.deal_price_reconciliation_approvals = { data: [{ reconciliation_id: "r1", approver_role: "general_manager", reason: "Customer added a dealer-installed hitch after the ad", created_at: "2026-12-06T21:00:00Z" }], error: null };
+    fireEvent.click(screen.getByText("Approve difference"));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fi_approve_price_reconciliation", { p_reconciliation_id: "r1", p_reason: "Customer added a dealer-installed hitch after the ad" }));
+    expect(await screen.findByText("Approved by general manager")).toBeTruthy();
+    expect(screen.queryByText("Customer signing and delivery clearance are blocked on this price.")).toBeNull();
   });
 
   it("says when reconciliation is not available instead of showing an empty history", async () => {

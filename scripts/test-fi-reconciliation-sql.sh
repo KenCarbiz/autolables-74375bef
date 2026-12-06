@@ -15,3 +15,7 @@ PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f supabase/migrations/20
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 $P -d "$DB" -f supabase/tests/fi_reconciliation/10_behaviour.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'
+G=supabase/migrations/20261207020000_fi_price_gate.sql
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$G"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$G"
+$P -d "$DB" -f supabase/tests/fi_reconciliation/20_gate.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'

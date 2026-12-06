@@ -25,7 +25,15 @@ CREATE TABLE public.advertised_prices (id uuid PRIMARY KEY DEFAULT gen_random_uu
   tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE, vin text NOT NULL,
   advertised_price numeric(10,2) NOT NULL, snapshot_at timestamptz NOT NULL DEFAULT now(), listing_promotion text,
   listing_promotion_detail jsonb, captured_method text, source_channel text, captured_at timestamptz DEFAULT now(), vehicle_instance_id uuid, created_at timestamptz NOT NULL DEFAULT now());
-CREATE TABLE public.addendums (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, vehicle_vin text);
+CREATE TABLE public.addendums (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, vehicle_vin text, revised_from_id uuid);
+CREATE TABLE public.vehicle_delivery_clearance (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, vin text NOT NULL,
+  state text NOT NULL, reason_codes text[] NOT NULL DEFAULT '{}', computed_at timestamptz NOT NULL DEFAULT now(), UNIQUE (tenant_id, vin));
+CREATE FUNCTION public.recompute_delivery_clearance(p_tenant_id uuid, p_vin text) RETURNS jsonb LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.vehicle_delivery_clearance AS c (tenant_id, vin, state) VALUES (p_tenant_id, upper(p_vin), 'cleared_for_delivery')
+  ON CONFLICT (tenant_id, vin) DO UPDATE SET state = 'cleared_for_delivery', reason_codes = '{}', computed_at = now();
+  RETURN '{}'::jsonb;
+END $$;
 CREATE TABLE public.addendum_signings (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid REFERENCES public.tenants(id) ON DELETE CASCADE,
   addendum_id uuid REFERENCES public.addendums(id) ON DELETE SET NULL, deal_token_id uuid, vehicle_listing_id uuid,
