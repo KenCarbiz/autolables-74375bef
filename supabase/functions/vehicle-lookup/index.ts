@@ -203,6 +203,14 @@ Deno.serve(async (req) => {
     // for a whole lot without naming a vehicle is the point of list mode.
     const wantsList = q === "*" || q === "%" || q === "";
     if (!tenant) return json(200, { matches: [], error: "missing tenant" });
+    // Both values are spliced into filter strings below, so they are held to a
+    // shape that cannot carry filter syntax (commas, parentheses, operators).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenant)) {
+      return json(200, { matches: [], error: "invalid tenant" });
+    }
+    if (!wantsList && !/^[A-Z0-9 ._\/#-]{1,40}$/.test(q)) {
+      return json(200, { matches: [], error: "invalid q" });
+    }
     if (!wantsList && !q) return json(200, { matches: [], error: "missing tenant or q" });
 
     const supabase = createClient(

@@ -58,14 +58,31 @@ serve(async (req) => {
     return json(200, { ok: true });
   }
 
-  if (vin.length !== 17 || contact.length === 0) {
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/i.test(vin) || contact.length === 0 || contact.length > 254) {
     return json(200, { ok: true });
   }
+  vin = vin.toUpperCase();
 
   const origin = resolveAllowedOrigin([req.headers.get("origin")], "https://autolabels.io");
 
   try {
     const admin = adminClient();
+
+    // No caller credential exists on this shopper-facing endpoint, so the
+    // server bounds what a caller can cause: one email per vehicle every 15
+    // minutes, and five lookups per vehicle an hour. Same reply either way.
+    const [resent, attempts] = await Promise.all([
+      admin.from("audit_log").select("id", { count: "exact", head: true })
+        .eq("action", "signing_link_resent").eq("details->>vin", vin)
+        .gte("created_at", new Date(Date.now() - 15 * 60_000).toISOString()),
+      admin.from("audit_log").select("id", { count: "exact", head: true })
+        .eq("entity_type", "vin").eq("entity_id", vin).eq("action", "signing_link_lookup_attempt")
+        .gte("created_at", new Date(Date.now() - 60 * 60_000).toISOString()),
+    ]);
+    if (resent.error || attempts.error || (resent.count ?? 0) > 0 || (attempts.count ?? 0) >= 5) {
+      return json(200, { ok: true });
+    }
+
     const { data } = await admin.rpc("request_signing_link_resend", {
       _vin: vin,
       _contact: contact,

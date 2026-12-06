@@ -149,3 +149,41 @@ export async function assertSafePublicUrl(
   }
   return { ok: true, url: u };
 }
+// Every website host a dealership has on file: the server-chosen bound for any
+// fetch a signed-in member asks for. An empty set means nothing is allowed.
+export async function loadTenantDomains(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
+  tenantIds: string[],
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  const ids = tenantIds.filter(Boolean);
+  if (ids.length === 0) return out;
+  const add = (val: unknown) => {
+    const host = normalizeDomainHost(val);
+    if (host) out.add(host);
+  };
+  const [tRes, obRes, profRes, stRes] = await Promise.all([
+    admin.from("tenants").select("domain").in("id", ids),
+    admin.from("onboarding_profiles").select("website").in("tenant_id", ids),
+    admin.from("dealer_profiles").select("settings").in("tenant_id", ids),
+    admin.from("dealer_stores").select("website").in("tenant_id", ids),
+  ]);
+  for (const t of tRes.data || []) add((t as { domain?: string }).domain);
+  for (const o of obRes.data || []) add((o as { website?: string }).website);
+  for (const p of profRes.data || []) {
+    const st = (p as { settings?: Record<string, unknown> }).settings;
+    add(st?.website);
+    add(st?.dealer_website);
+  }
+  for (const st of stRes.data || []) add((st as { website?: string }).website);
+  return out;
+}
+
+export function urlHostOnDomains(raw: string, allowedDomains: Set<string>): boolean {
+  try {
+    return hostMatchesAllowedDomains(new URL(raw).hostname, allowedDomains);
+  } catch {
+    return false;
+  }
+}

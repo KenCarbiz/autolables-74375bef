@@ -205,7 +205,8 @@ serve(async (req) => {
             </table>
           </div>`;
         if (typeof data.pdf_base64 === "string" && data.pdf_base64.length > 0) {
-          if (data.pdf_base64.length > MAX_PDF_BASE64_LEN || !/^[A-Za-z0-9+/=\s]+$/.test(data.pdf_base64)) {
+          // "JVBERi0" is base64 for "%PDF-": the attachment must be a PDF.
+          if (data.pdf_base64.length > MAX_PDF_BASE64_LEN || !/^[A-Za-z0-9+/=\s]+$/.test(data.pdf_base64) || !data.pdf_base64.trimStart().startsWith("JVBERi0")) {
             return new Response(JSON.stringify({ error: "invalid_pdf_attachment" }), {
               status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
             });

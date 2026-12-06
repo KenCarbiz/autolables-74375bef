@@ -23,11 +23,9 @@ export const useSmsDelivery = () => {
       return result;
     }
 
-    const message = `Review & sign your ${vehicleInfo} addendum: ${signingUrl}`;
-
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {
-        body: { to: cleaned, body: message },
+        body: { to: cleaned, template: "addendum_signing_link", signing_url: signingUrl, vehicle_info: vehicleInfo },
       });
       if (!error && (data as { success?: boolean })?.success) {
         setSending(false);

@@ -79,13 +79,21 @@ serve(async (req) => {
       entity_id,
       vin,
       pdf_base64,
-      mime_type = "application/pdf",
-      retention_years = 7,
     } = body ?? {};
+    // The archive holds PDFs only: the stored type is fixed here, never taken
+    // from the request.
+    const mime_type = "application/pdf";
+    const askedYears = Number(body?.retention_years);
+    const retention_years = Number.isFinite(askedYears) ? Math.min(Math.max(Math.round(askedYears), 1), 15) : 7;
 
     if (!doc_type || !entity_id || !pdf_base64) {
       return json(400, { error: "doc_type, entity_id, pdf_base64 required" });
     }
+    // entity_id becomes part of the storage key.
+    if (typeof entity_id !== "string" || !/^[A-Za-z0-9_.:-]{1,120}$/.test(entity_id) || entity_id.includes("..")) {
+      return json(400, { error: "invalid entity_id" });
+    }
+    if (typeof pdf_base64 !== "string") return json(400, { error: "invalid pdf_base64" });
     const validTypes = [
       "addendum",
       "deal",
@@ -118,6 +126,10 @@ serve(async (req) => {
     if (bytes.byteLength === 0) return json(400, { error: "empty pdf_base64" });
     if (bytes.byteLength > 25 * 1024 * 1024) {
       return json(413, { error: "pdf exceeds 25 MB limit" });
+    }
+    // "%PDF-"
+    if (bytes.byteLength < 5 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46 || bytes[4] !== 0x2d) {
+      return json(415, { error: "file is not a PDF" });
     }
 
     const hash = await sha256Hex(bytes);
