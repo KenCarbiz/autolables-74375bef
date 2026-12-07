@@ -11,6 +11,7 @@ import {
   toCents,
   type Cents,
 } from "@/lib/finance/fiMath";
+import DealRecordsPanel, { type TermsToRecord } from "@/components/deals/DealRecordsPanel";
 import { classifyProducts, latestElections, PRODUCT_CLASS_LABEL, type ElectionEvent, type SnapshotProduct } from "@/lib/finance/dealProducts";
 
 // F&I workbench for one deal (the addendum). It records the price
@@ -174,6 +175,7 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
   const [capCost, setCapCost] = useState("");
   const [residual, setResidual] = useState("");
   const [mf, setMf] = useState("");
+  const [lender, setLender] = useState("");
 
   const latest = recs[0] || null;
   const agreedForMath = latest?.agreed_cents ?? sellingCents ?? null;
@@ -195,6 +197,31 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
     const cap = toCents(capCost), res = toCents(residual), mfN = Number(mf), termN = Number(term);
     if (cap === null || res === null || mf === "" || !Number.isFinite(mfN) || !Number.isInteger(termN)) return null;
     try { return leasePayment({ adjustedCapCostCents: cap, residualCents: res, moneyFactor: mfN, termMonths: termN }); } catch { return null; }
+  })();
+
+  const termsToRecord: TermsToRecord | null = (() => {
+    if (mode === "cash") {
+      if (agreedForMath === null) return null;
+      const total = agreedForMath + docFeeCents;
+      return { transactionType: "cash", basis: "actual", terms: { cash_price_cents: total }, assumptions: null, summary: `Cash, ${formatCents(total)} before optional products and taxes.` };
+    }
+    if (mode === "finance") {
+      if (!financeView) return null;
+      const illustrative = termsSource === "illustration";
+      return {
+        transactionType: "finance", basis: illustrative ? "illustrative" : "actual",
+        terms: { amount_financed_cents: financeView.base, apr_percent: Number(apr), term_months: Number(term), ...(lender.trim() ? { lender: lender.trim() } : {}) },
+        assumptions: illustrative ? `Assumed ${apr}% APR for ${term} months on ${formatCents(financeView.base)} financed, before taxes` : null,
+        summary: `${illustrative ? "Illustration" : "Actual"}: ${formatCents(financeView.loan.paymentCents)} a month for ${term} months.`,
+      };
+    }
+    if (!leaseView) return null;
+    return {
+      transactionType: "lease", basis: "actual",
+      terms: { adjusted_cap_cost_cents: leaseView.adjustedCapCostCents, residual_cents: leaseView.residualCents, money_factor: leaseView.moneyFactor, term_months: leaseView.termMonths, ...(lender.trim() ? { lessor: lender.trim() } : {}) },
+      assumptions: null,
+      summary: `Lease: ${formatCents(leaseView.basePaymentCents)} base a month for ${leaseView.termMonths} months.`,
+    };
   })();
 
   if (loading && !addendum) return <Panel title="Finance" titleSize="sm" inset="sm"><p className="text-[14px] text-adm-muted">Reading the deal.</p></Panel>;
@@ -324,7 +351,8 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
                 <label className="inline-flex items-center gap-2"><input type="radio" name="fi-terms" className="h-5 w-5" checked={termsSource === "illustration"} onChange={() => setTermsSource("illustration")} />Illustration (assumed terms)</label>
               </div>
             </fieldset>
-            <div className="grid gap-3 sm:grid-cols-3 mb-4">
+            <div className="grid gap-3 sm:grid-cols-4 mb-4">
+              <div><label htmlFor="fi-lender" className={labelCls}>Lender{termsSource === "actual" ? "" : " (if known)"}</label><input id="fi-lender" className={inputCls} value={lender} onChange={(e) => setLender(e.target.value)} /></div>
               <div><label htmlFor="fi-apr" className={labelCls}>APR %</label><input id="fi-apr" inputMode="decimal" className={inputCls} value={apr} onChange={(e) => setApr(e.target.value)} /></div>
               <div><label htmlFor="fi-term" className={labelCls}>Term (months)</label><input id="fi-term" inputMode="numeric" className={inputCls} value={term} onChange={(e) => setTerm(e.target.value)} /></div>
               <div><label htmlFor="fi-down" className={labelCls}>Down payment and trade credit</label><input id="fi-down" inputMode="decimal" className={inputCls} value={down} onChange={(e) => setDown(e.target.value)} /></div>
@@ -358,7 +386,8 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
 
         {mode === "lease" && (
           <>
-            <div className="grid gap-3 sm:grid-cols-4 mb-4">
+            <div className="grid gap-3 sm:grid-cols-5 mb-4">
+              <div><label htmlFor="fi-lessor" className={labelCls}>Lessor</label><input id="fi-lessor" className={inputCls} value={lender} onChange={(e) => setLender(e.target.value)} /></div>
               <div><label htmlFor="fi-cap" className={labelCls}>Adjusted capitalized cost</label><input id="fi-cap" inputMode="decimal" className={inputCls} value={capCost} onChange={(e) => setCapCost(e.target.value)} /></div>
               <div><label htmlFor="fi-res" className={labelCls}>Residual value</label><input id="fi-res" inputMode="decimal" className={inputCls} value={residual} onChange={(e) => setResidual(e.target.value)} /></div>
               <div><label htmlFor="fi-mf" className={labelCls}>Money factor</label><input id="fi-mf" inputMode="decimal" className={inputCls} value={mf} onChange={(e) => setMf(e.target.value)} /></div>
@@ -390,8 +419,17 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
           { label: "Electronic records consent", value: addendum.esign_consent ? "Recorded at signing" : "Not recorded" },
           { label: "Request IP seen by the server", value: customerSigned?.server_ip || "Not recorded" },
         ]} />
-        <p className="mt-2 text-[12px] leading-[18px] text-adm-muted">Customers can sign on paper instead and may ask for a paper copy at no charge. Paper signings and copy delivery are not recorded in AutoLabels yet.</p>
+        <p className="mt-2 text-[12px] leading-[18px] text-adm-muted">Customers can sign on paper instead and may ask for a paper copy at no charge. Record paper signings and copy delivery under Deal records.</p>
       </Panel>
+
+      <DealRecordsPanel
+        addendumId={addendum.id}
+        tenantId={addendum.tenant_id}
+        hasCobuyer={!!addendum.cobuyer_name}
+        electable={electable.map((p) => ({ id: p.id, name: p.name }))}
+        termsToRecord={termsToRecord}
+        onRecorded={() => { void load(); }}
+      />
     </div>
   );
 }
