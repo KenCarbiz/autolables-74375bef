@@ -550,6 +550,9 @@ describe("edge function gateway configuration", () => {
       // Share crawlers fetch the homepage og:image with no JWT. Settings
       // reads and writes re-check has_role admin inside the function.
       "link-previews": false,
+      // AutoFilm's server mints no Supabase JWT for this project; the receiver
+      // verifies X-Autofilm-Signature against AUTOFILM_OWNERSHIP_SECRET.
+      "autofilm-ownership-ingest": false,
     });
   });
 
