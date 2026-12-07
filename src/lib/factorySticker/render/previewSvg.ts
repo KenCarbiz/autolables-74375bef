@@ -32,7 +32,7 @@ export function layoutToSvg(model: LayoutModel): string {
     for (const prim of page.primitives) {
       if (prim.kind === "text") {
         const anchor = prim.align === "right" ? "end" : prim.align === "center" ? "middle" : "start";
-        const spacing = prim.charSpacing ? ` letter-spacing="${num(prim.charSpacing)}"` : "";
+        const spacing = (prim.charSpacing ? ` letter-spacing="${num(prim.charSpacing)}"` : "") + (prim.italic ? ` font-style="italic"` : "");
         parts.push(
           `<text x="${num(prim.x)}" y="${num(oy + prim.y)}" font-size="${num(prim.size)}" ` +
             `font-family="${esc(family(prim.font))}" font-weight="${weight(prim.font)}" ` +

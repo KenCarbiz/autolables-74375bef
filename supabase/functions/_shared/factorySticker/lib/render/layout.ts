@@ -5,6 +5,7 @@
 import type { FactoryStickerData, EquipmentCategory } from "../types.ts";
 import type { OemStickerTheme } from "../oem/themes.ts";
 import { getLogoAsset } from "../oem/logoAssets.ts";
+import { outcomeOf, paintMarketpassBranding, planMarketpassBranding, type MarketpassBrandingOutcome, type MarketpassBrandingPlan, type MarketpassBrandingSelection, } from "./marketpassBranding/paint.ts";
 import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, type FactoryBuildProvenance, QR_PANEL_HEADING, QR_PANEL_POWERED_MARK, QR_PANEL_POWERED_PREFIX, } from "../reproduction.ts";
 const MARK_ORANGE = "#C2410C";
 export const PAGE_WIDTH = 792;
@@ -56,6 +57,7 @@ export interface TextPrimitive {
     color: string;
     maxWidth?: number;
     charSpacing?: number;
+    italic?: true;
 }
 export interface RulePrimitive {
     kind: "rule";
@@ -130,6 +132,7 @@ export interface LayoutModel {
     printedEquipment: string[];
     fontFamilies: LayoutFontFamilies;
     fit: LayoutFit;
+    marketpassBranding?: MarketpassBrandingOutcome;
 }
 export interface StickerLayoutInput {
     data: FactoryStickerData;
@@ -139,6 +142,7 @@ export interface StickerLayoutInput {
     generic: boolean;
     factoryBuild?: FactoryBuildProvenance | null;
     equipmentNote?: string;
+    marketpassBranding?: MarketpassBrandingSelection | null;
 }
 const HELV: Record<string, number> = {
     "\u2014": 1000,
@@ -557,6 +561,7 @@ export class Painter {
         align?: LayoutAlign;
         maxWidth?: number;
         charSpacing?: number;
+        italic?: boolean;
     } = {}): void {
         const clean = sanitize(str);
         if (!clean)
@@ -572,6 +577,7 @@ export class Painter {
             color,
             ...(opts.maxWidth !== undefined ? { maxWidth: opts.maxWidth } : {}),
             ...(opts.charSpacing ? { charSpacing: opts.charSpacing } : {}),
+            ...(opts.italic ? { italic: true as const } : {}),
         };
         this.primitives.push(prim);
         if (this.drawn)
@@ -2175,6 +2181,7 @@ function buildAttempt(input: StickerLayoutInput, theme: OemStickerTheme, density
     const footerH = measureStack([(sp, sy) => paintRightFooter(sp, sy, ctx, pageLabel)]);
     const verifyH = measureStack([(sp, sy) => paintVerificationBlock(sp, sy, ctx)]);
     let ry = paintEpaPanel(p, stripBottom + 6, ctx);
+    let branding: MarketpassBrandingPlan | null = null;
     ry = ry > stripBottom + 6 ? ry + 7 : stripBottom + 6;
     ry = paintSafetyPanel(p, ry, ctx);
     ry = ry > stripBottom + 6 ? ry + 7 : ry;
@@ -2207,7 +2214,15 @@ function buildAttempt(input: StickerLayoutInput, theme: OemStickerTheme, density
                 ry = panel(p, ry, ctx) + 7;
             }
         }
-        paintPassportPanel(p, ry, ctx, bottomBlockTop - 6 - ry);
+        const url = input.data.document.passportUrl.trim();
+        const sel = input.marketpassBranding;
+        branding = url && sel?.variantId
+            ? planMarketpassBranding(sel.variantId, { x: RX, y: ry, w: RW, h: Math.min(bottomBlockTop - 6 - ry, 200) }, url, sel, ["vertical", "square", "wide"], { valign: "top" })
+            : null;
+        if (branding?.ok)
+            paintMarketpassBranding(p, branding, url);
+        else
+            paintPassportPanel(p, ry, ctx, bottomBlockTop - 6 - ry);
     }
     const by = paintVerificationBlock(p, bottomBlockTop, ctx);
     paintRightFooter(p, by, ctx, pageLabel);
@@ -2224,6 +2239,11 @@ function buildAttempt(input: StickerLayoutInput, theme: OemStickerTheme, density
             numeric: theme.typography.numericFont,
         },
         fit: fitOk(columns, density.item, runIn ? "run_in" : "list", priority ? "equipment_priority" : "standard"),
+        ...(branding
+            ? { marketpassBranding: outcomeOf(branding) }
+            : input.marketpassBranding?.variantId && priority
+                ? { marketpassBranding: { requested: input.marketpassBranding.variantId, applied: false, reason: "slot_occupied" as const, detail: "This vehicle's equipment list needs the dense layout, which keeps the compact MarketPASS panel." } }
+                : {}),
     };
     if (!force)
         validateModel(model);

@@ -38,6 +38,7 @@ import {
 import type { FactoryBuildProvenance } from "../reproduction.ts";
 import { realizePdf, type PdfLibModule } from "./toPdf.ts";
 import { layoutToSvg } from "./previewSvg.ts";
+import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 
 // 1.5.0: the Letter masters print the Passport QR at 0.90in (quiet zone included)
 // in the pricing column, and the payload is the canonical autolabels.io URL.
@@ -277,6 +278,12 @@ export interface FactoryStickerRenderData {
   /** Authenticated original factory-build evidence. Absent or unverified
    *  prints "Original factory build specifications have not been verified." */
   factoryBuild?: FactoryBuildProvenance | null;
+  /**
+   * Dealer-selected MarketPASS Branding design (catalog id) and the retailer
+   * name its co-brand slot prints. Absent or null keeps each template's own
+   * MarketPASS panel, so existing documents render exactly as before.
+   */
+  marketpassBranding?: { variantId: string; dealerName?: string | null } | null;
 }
 
 export interface FactoryStickerRenderResult {
@@ -291,6 +298,8 @@ export interface FactoryStickerRenderResult {
     /** ok:false means REVIEW_REQUIRED: pdfBytes and previewSvg are empty. */
     fit: LayoutFit;
     printedEquipment: string[];
+    /** Present when a MarketPASS Branding design was requested: whether it printed, and why not. */
+    marketpassBranding?: MarketpassBrandingOutcome;
   };
 }
 
@@ -540,6 +549,15 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
     barcodePayload: d.barcodePayload,
     generic: d.generic,
     factoryBuild: d.factoryBuild ?? null,
+    ...(d.marketpassBranding?.variantId
+      ? {
+          marketpassBranding: {
+            variantId: d.marketpassBranding.variantId,
+            manufacturerName: d.identity.make,
+            dealerName: d.marketpassBranding.dealerName ?? null,
+          },
+        }
+      : {}),
   };
 }
 
@@ -939,6 +957,15 @@ export async function runRenderPipeline(
   pdfLib: PdfLibModule,
 ): Promise<FactoryStickerRenderResult> {
   const model = buildRenderLayout(data, theme);
+  const requested = data.marketpassBranding?.variantId;
+  const branding: MarketpassBrandingOutcome | undefined = requested
+    ? model.marketpassBranding ?? {
+      requested,
+      applied: false,
+      reason: "template_not_adapted",
+      detail: "This template keeps its own MarketPASS panel until a reserved MarketPASS Branding box is approved for it.",
+    }
+    : undefined;
   const layout = {
     pages: model.pages.length,
     drawnStrings: model.drawnStrings,
@@ -946,6 +973,7 @@ export async function runRenderPipeline(
     heightPt: model.height,
     fit: model.fit,
     printedEquipment: model.printedEquipment,
+    ...(branding ? { marketpassBranding: branding } : {}),
   };
   if (!model.fit.ok) {
     return { pdfBytes: new Uint8Array(0), previewSvg: "", layout };

@@ -19,6 +19,14 @@ import type { FactoryStickerData, EquipmentCategory } from "../types.ts";
 import type { OemStickerTheme } from "../oem/themes.ts";
 import { getLogoAsset } from "../oem/logoAssets.ts";
 import {
+  outcomeOf,
+  paintMarketpassBranding,
+  planMarketpassBranding,
+  type MarketpassBrandingOutcome,
+  type MarketpassBrandingPlan,
+  type MarketpassBrandingSelection,
+} from "./marketpassBranding/paint.ts";
+import {
   PASSPORT_QR_CAPTION,
   REPRODUCTION_BANNER,
   reproductionDisclosureLines,
@@ -93,6 +101,8 @@ export interface TextPrimitive {
   color: string;
   maxWidth?: number;
   charSpacing?: number;
+  /** Oblique Helvetica (same advance widths); used only by MarketPASS Branding art. */
+  italic?: true;
 }
 
 export interface RulePrimitive {
@@ -191,6 +201,8 @@ export interface LayoutModel {
   fontFamilies: LayoutFontFamilies;
   /** Always present on a one-page sticker; ok:false means REVIEW_REQUIRED. */
   fit: LayoutFit;
+  /** Set when a MarketPASS Branding design was requested for this render. */
+  marketpassBranding?: MarketpassBrandingOutcome;
 }
 
 export interface StickerLayoutInput {
@@ -203,6 +215,8 @@ export interface StickerLayoutInput {
   factoryBuild?: FactoryBuildProvenance | null;
   /** Fixed line printed in the equipment area when only selected equipment is shown. */
   equipmentNote?: string;
+  /** Dealer-selected MarketPASS Branding design; absent keeps each template's own panel. */
+  marketpassBranding?: MarketpassBrandingSelection | null;
 }
 
 // ── Font metrics (Helvetica / Helvetica-Bold AFM widths, units per 1000 em;
@@ -519,7 +533,7 @@ export class Painter {
     size: number,
     font: LayoutFont,
     color: string,
-    opts: { align?: LayoutAlign; maxWidth?: number; charSpacing?: number } = {},
+    opts: { align?: LayoutAlign; maxWidth?: number; charSpacing?: number; italic?: boolean } = {},
   ): void {
     const clean = sanitize(str);
     if (!clean) return;
@@ -534,6 +548,7 @@ export class Painter {
       color,
       ...(opts.maxWidth !== undefined ? { maxWidth: opts.maxWidth } : {}),
       ...(opts.charSpacing ? { charSpacing: opts.charSpacing } : {}),
+      ...(opts.italic ? { italic: true as const } : {}),
     };
     this.primitives.push(prim);
     if (this.drawn) this.drawn.push(clean);
@@ -2356,6 +2371,7 @@ function buildAttempt(
   const footerH = measureStack([(sp, sy) => paintRightFooter(sp, sy, ctx, pageLabel)]);
   const verifyH = measureStack([(sp, sy) => paintVerificationBlock(sp, sy, ctx)]);
   let ry = paintEpaPanel(p, stripBottom + 6, ctx);
+  let branding: MarketpassBrandingPlan | null = null;
   ry = ry > stripBottom + 6 ? ry + 7 : stripBottom + 6;
   ry = paintSafetyPanel(p, ry, ctx);
   ry = ry > stripBottom + 6 ? ry + 7 : ry;
@@ -2389,7 +2405,16 @@ function buildAttempt(
         ry = panel(p, ry, ctx) + 7;
       }
     }
-    paintPassportPanel(p, ry, ctx, bottomBlockTop - 6 - ry);
+    const url = input.data.document.passportUrl.trim();
+    const sel = input.marketpassBranding;
+    // A selected MarketPASS Branding design takes the Passport panel's place
+    // in the right rail, no taller than the panel's own maximum.
+    branding = url && sel?.variantId
+      ? planMarketpassBranding(sel.variantId, { x: RX, y: ry, w: RW, h: Math.min(bottomBlockTop - 6 - ry, 200) }, url, sel,
+        ["vertical", "square", "wide"], { valign: "top" })
+      : null;
+    if (branding?.ok) paintMarketpassBranding(p, branding, url);
+    else paintPassportPanel(p, ry, ctx, bottomBlockTop - 6 - ry);
   }
   const by = paintVerificationBlock(p, bottomBlockTop, ctx);
   paintRightFooter(p, by, ctx, pageLabel);
@@ -2407,6 +2432,12 @@ function buildAttempt(
       numeric: theme.typography.numericFont,
     },
     fit: fitOk(columns, density.item, runIn ? "run_in" : "list", priority ? "equipment_priority" : "standard"),
+    ...(branding
+      ? { marketpassBranding: outcomeOf(branding) }
+      : input.marketpassBranding?.variantId && priority
+        ? { marketpassBranding: { requested: input.marketpassBranding.variantId, applied: false, reason: "slot_occupied" as const,
+            detail: "This vehicle's equipment list needs the dense layout, which keeps the compact MarketPASS panel." } }
+        : {}),
   };
   if (!force) validateModel(model);
   return { model, overflowPt };
