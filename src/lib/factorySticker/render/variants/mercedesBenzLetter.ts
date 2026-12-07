@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Mercedes-Benz Letter layout from the owner's two samples (2026-12-02), in the EQS sample's pixels.
 // The samples' third-party panels are replaced, never reproduced: disclosure, Passport QR, VIN barcode, banner.
 
@@ -452,7 +453,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
     wrapPt(line, "body", 5.5, 462).slice(0, 2).forEach((l, i) => T(p, l, 1288, 480 + i * 14, 5.5, "body"));
   }
 
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label."
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`
     + (ev ? " MPGe is miles per gasoline gallon equivalent." : "");
   wrapPt(note, "bold", 5.5, 426).forEach((l, i) => T(p, l, 1069, 619 + i * 14, 5.5, "bold", { color: PAPER }));
   T(p, "fueleconomy.gov", 1073, 701, 8.7, "bold", { color: PAPER });

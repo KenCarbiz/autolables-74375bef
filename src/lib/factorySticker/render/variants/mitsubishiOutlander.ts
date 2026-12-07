@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 import { paintVariantLogo } from "./shared.ts";
 // Dedicated 17x11 reproduction layout for the 2025 Mitsubishi Outlander SE
 // S-AWC, translated from Figma master 25:1619 (file bNby4OyBUWhkHvVTbldgy4).
@@ -88,7 +89,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   if (d.vehicle.fuelType) tx(p, d.vehicle.fuelType, X + 738, Y + 19, 14, "bold", { align: "right" });
 
   const footer = (): void => {
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
     wrapD(note, "bold", 10.2, 575).forEach((line, i) => tx(p, line, X + 10, Y + 359 + i * 11.6, 10.2, "bold", { color: PAPER, lh: 11.6 }));
     tx(p, "fueleconomy.gov", X + 10, Y + 408, 30, "bold", { color: PAPER });
     tx(p, "Calculate personalized estimates and compare vehicles", X + 10, Y + 443, 11, "bold", { color: PAPER });

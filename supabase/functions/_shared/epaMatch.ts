@@ -15,10 +15,11 @@
 //     is matched. No EPA data is better than another vehicle's EPA data.
 // Pure apart from the injected EPA client, so tests drive it with fixtures.
 
-export const EPA_MATCHER_VERSION = "epa-match-v6";
-// Matchers whose stored records were checked against the car (powertrain,
-// drive, engine, transmission); the sweep does not redo or clear them.
-export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v3", "epa-match-v4", "epa-match-v5", "epa-match-v6"];
+export const EPA_MATCHER_VERSION = "epa-match-v7";
+// Matchers whose stored records the sweep does not redo. v3-v6 rewarded a
+// partial variant name ("Sport" inside "Red Sport"), so their records are
+// matched again under v7.
+export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v7"];
 
 export type Powertrain = "ev" | "phev" | "hybrid" | "mild_hybrid" | "gas" | "diesel";
 export type Drive = "4" | "2";
@@ -201,14 +202,24 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
       if (f.powertrain && named && compatible(f.powertrain, named)) score += 3;
       if (f.drive && drive === f.drive) score += 2;
       if (f.liters && liters === f.liters) score += 2;
-      for (const token of m.split(/\s+/)) {
-        const extra = words(token).filter((w) =>
-          !(target.includes(norm(w)) || driveOf(w)) &&
-          !(namedPowertrain(w) && f.powertrain && named && compatible(f.powertrain, named)));
-        if (!extra.length) continue;
+      const extraOf = (token: string) => words(token).filter((w) =>
+        !(target.includes(norm(w)) || driveOf(w)) &&
+        !(namedPowertrain(w) && f.powertrain && named && compatible(f.powertrain, named)));
+      // Words the EPA model name adds beyond the listing's model ("Red Sport",
+      // "Pickup") name one variant together. A trim that carries only some of
+      // them ("SPORT" against "Red Sport") is a different variant, not a
+      // closer one: the 2019 Q50 3.0t Sport took Red Sport 400's 26 highway
+      // MPG from exactly that partial match.
+      const phrase = m.split(/\s+/).filter((t) => !t.includes("/")).flatMap(extraOf);
+      if (trimWords.size && phrase.length) {
+        const hits = phrase.filter((w) => trimWords.has(w)).length;
+        if (hits > 0 && hits < phrase.length) continue;
+        score += hits === phrase.length ? 2 * hits : -phrase.length;
+      }
+      for (const token of m.split(/\s+/).filter((t) => t.includes("/"))) {
+        const extra = extraOf(token);
         // "Sport/SE/SEL" lists alternative trims: one of them matching is a match.
-        if (token.includes("/")) score += extra.some((w) => trimWords.has(w)) ? 2 : -1;
-        else for (const w of extra) score += trimWords.has(w) ? 2 : -1;
+        if (extra.length && trimWords.size) score += extra.some((w) => trimWords.has(w)) ? 2 : -1;
       }
       candidates.push({ model: m, option: o, score, named });
     }

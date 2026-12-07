@@ -146,7 +146,10 @@ export function describeCatalogTemplate(c: CatalogSuiteConfig): void {
           expect(s).toContain(String(real.epa.combined));
           expect(s).toContain("Gasoline Vehicle");
           expect(s.join(" ")).toContain(`${Math.round(real.epa.co2TailpipeGpm ?? 0)} grams CO2`);
-          expect(s).toContain("5-year fuel cost comparison");
+          // The 5-year figure prints when the model year's label basis or a
+          // timestamped EPA row supplies it; otherwise its heading shows Not Available.
+          if (real.epa.fiveYearCostDifference != null) expect(s.join(" ")).toMatch(/you (save|spend)/i);
+          else expect(s).toContain("5-year fuel cost comparison");
         } else {
           expect(s.join(" ")).toContain("not available from verified EPA records");
           expect(s).not.toContain("Gasoline Vehicle");

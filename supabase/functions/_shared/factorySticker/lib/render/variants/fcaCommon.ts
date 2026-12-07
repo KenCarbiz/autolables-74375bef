@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/fcaCommon.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, fuelCategoryLabel, formatMoney, measureText, type LayoutModel } from "../layout.ts";
 import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
@@ -99,7 +100,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
         T(p, fuelCategoryLabel(d.vehicle.fuelType), 1163, Y(114), 10.5, "bold", { align: "right" });
     }
     const footerTop = panelBottom;
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
     wrap(note, "bold", 7.5, 500).forEach((l, i) => T(p, l, 632.2, footerTop + 4 + i * 8.6, 7.5, "bold", { color: PAPER, lh: 8.6 }));
     T(p, "fueleconomy.gov", 630.1, Y(382), 22, "bold", { color: PAPER });
     T(p, "Calculate personalized estimates and compare vehicles", 630.1, Y(414), 8, "bold", { color: PAPER });

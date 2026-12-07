@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/hyundaiSantaFeHybrid.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import { paintVariantLogo } from "./shared.ts";
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, wrapText } from "../layout.ts";
@@ -69,7 +70,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
         tx(p, d.vehicle.fuelType, X + 706, Y + 18, 13, "bold", { align: "right" });
     const footer = (): void => {
         bx(p, X + 4, Y + 351, 568, 105, INK);
-        const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+        const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
         wrapD(note, "bold", 10.2, 545).forEach((line, i) => tx(p, line, X + 11, Y + 358 + i * 11.5, 10.2, "bold", { color: PAPER, lh: 11.5 }));
         tx(p, "fueleconomy.gov", X + 11, Y + 384, 29.5, "bold", { color: PAPER });
         tx(p, "Calculate personalized estimates and compare vehicles", X + 11, Y + 420, 10.5, "body", { color: PAPER });

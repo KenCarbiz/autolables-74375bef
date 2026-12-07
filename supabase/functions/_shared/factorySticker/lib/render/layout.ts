@@ -1576,7 +1576,7 @@ function paintEpaPanel(p: Painter, y: number, ctx: BuildContext): number {
             : combined !== undefined && combined > 0 ? Math.round(8887 / combined) : null;
     const finePrint = (co2 !== null ? `This vehicle emits ${co2} grams CO2 per mile (tailpipe only). ` : "") +
         (reg.epaClassNote ? `${reg.epaClassNote} ` : "") +
-        "Actual results will vary. Cost estimates are based on 15,000 miles per year at $3.00 per gallon.";
+        `Actual results will vary. ${reg.fuelCostNote ?? "Cost estimates are current EPA estimates, not the figures printed on the original label."}`;
     for (const line of wrapText(finePrint, "body", 5.5, RW - 12)) {
         p.text(line, RX + 6, fy, 5.5, "body", BLACK);
         fy += 6.4;

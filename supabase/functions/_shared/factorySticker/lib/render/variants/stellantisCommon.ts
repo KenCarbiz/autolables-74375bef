@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/stellantisCommon.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { FactoryStickerData, StandardEquipmentGroup } from "../../types.ts";
 import { Painter, formatMoney, formatPlain, measureText, starPath, fitOk, validateModel, type LayoutFont, type LayoutModel, } from "../layout.ts";
 import { INK, PAPER, pt, roundedRectPath, scorePosition, txt, u, wrapFigma, type VariantRenderInput } from "./shared.ts";
@@ -531,7 +532,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
         T(p, "Not Rated", 1816, 532, 24, "bold");
     const co2 = "The best emits 0 grams per mile (tailpipe only). Producing and distributing fuel also creates emissions; learn more at fueleconomy.gov.";
     wrapFigma(co2, "body", 12.144, 560).forEach((line, i) => T(p, line, 1379.41, 577.83 + i * 12.2, 12.144, "body"));
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label. This is a dual fueled automobile. MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)} This is a dual fueled automobile. MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
     wrapFigma(note, "bold", 13.011, 700).slice(0, 4).forEach((line, i) => T(p, line, 1096.77, 619.21 + i * 13.02, 13.011, "bold", { color: PAPER }));
     T(p, "fueleconomy.gov", 1093.06, 677, 38.167, "bold", { color: PAPER });
     T(p, "Calculate personalized estimates and compare vehicles", 1093.06, 716.5, 13.879, "bold", { color: PAPER });

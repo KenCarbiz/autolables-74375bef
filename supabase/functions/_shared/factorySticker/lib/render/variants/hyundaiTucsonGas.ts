@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/hyundaiTucsonGas.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { EquipmentCategory, FactoryStickerData } from "../../types.ts";
 import { Painter, fuelCategoryLabel, formatMoney, measureText, wrapText, type LayoutFont, type LayoutModel, } from "../layout.ts";
 import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
@@ -183,9 +184,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
     R(p, EPA_X + 3, footerTop, EPA_W - 6, bottom - footerTop - 3, INK);
     const retrieved = epaDate(r.epaRetrievedAt);
     const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. "
-        + (retrieved
-            ? `Cost figures are fueleconomy.gov estimates retrieved ${retrieved} and may differ from those printed on the original label.`
-            : "Cost estimates are current EPA estimates and may differ from those printed on the original label.");
+        + costNoteOf(d);
     wrap(note, "bold", 7.5, 470).forEach((l, i) => T(p, l, 712.6, footerTop + 4 + i * 8.6, 7.5, "bold", { color: PAPER, lh: 8.6 }));
     T(p, "fueleconomy.gov", 712.6, Y(386), 22, "bold", { color: PAPER });
     T(p, "Calculate personalized estimates and compare vehicles", 712.6, Y(410), 8, "bold", { color: PAPER });
