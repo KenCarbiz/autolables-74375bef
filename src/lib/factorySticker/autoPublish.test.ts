@@ -267,6 +267,12 @@ describe("policy against the real selection engine", () => {
 });
 
 describe("evaluateAutoPublish", () => {
+  it("holds a guessed paint the inventory feed contradicts", () => {
+    const d = evaluateAutoPublish({ ...clean(), paintConflict: { decoded: "Pure White", feed: "Graphite Shadow" } });
+    expect(d.autoPublish).toBe(false);
+    expect(d.blockers.map((b) => b.code)).toEqual(["exterior_color_conflict"]);
+    expect(d.reviewReason).toContain("Graphite Shadow");
+  });
   it("publishes a clean run with no reason attached", () => {
     const d = evaluateAutoPublish(clean());
     expect(d.autoPublish).toBe(true);

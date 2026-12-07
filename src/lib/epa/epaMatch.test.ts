@@ -338,3 +338,19 @@ describe("performance variants (Round 3, 2019 Q50 3.0t Sport AWD)", () => {
     expect(r.vehicle.id).toBe("40707");
   });
 });
+
+describe("2019 INFINITI menu as fueleconomy.gov serves it (read Dec 7, 2026)", () => {
+  // Real menu text, including "Q50 Red Sport  AWD" with two spaces; the stored
+  // v6 match for JN1EV7AR2KM554877 (trim "Sport") was 40710 from this menu.
+  const real: Record<string, Menu> = { "2019 INFINITI": {
+    "Q50": [{ option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40707", v: { ...gas(20, 29, 23), fuelType: "Premium" } }],
+    "Q50 AWD": [{ option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40708", v: { ...gas(19, 27, 22), fuelType: "Premium" } }, { option: "Auto (S7), 4 cyl, 2.0 L, Turbo", id: "41012", v: { ...gas(22, 30, 25), fuelType: "Premium" } }],
+    "Q50 Red Sport": [{ option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40709", v: { ...gas(20, 28, 23), fuelType: "Premium" } }],
+    "Q50 Red Sport  AWD": [{ option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40710", v: { ...gas(19, 26, 22), fuelType: "Premium" } }],
+  } };
+  it("matches the stored listing (trim Sport, 3.0, AWD, no stated powertrain) to 40708", async () => {
+    const r = await matchEpa(facts({ year: "2019", make: "INFINITI", model: "Q50", trim: "Sport", liters: "3.0", drive: "4", cylinders: 6 }), client(real));
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("40708");
+  });
+});

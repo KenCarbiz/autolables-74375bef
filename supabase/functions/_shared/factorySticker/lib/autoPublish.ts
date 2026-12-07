@@ -62,7 +62,7 @@ export function selectionAllowsAutoPublish(selection: SelectionFacts): boolean {
         return false;
     return selection.downgrades.every((d) => AUTO_PUBLISHABLE_DOWNGRADES.has(d));
 }
-export type AutoPublishBlockerCode = "build_sheet_absent" | "not_eligible" | "template_unresolved" | "template_override_active" | "msrp_incomplete" | "msrp_does_not_reconcile" | "msrp_unverified" | "source_capture_unconfirmed" | "build_sheet_stale" | "passport_url_missing" | "layout_incomplete" | "page_geometry_failed" | "one_page_review_required" | "qa_failed" | "low_confidence" | "option_install_unverified" | "epa_record_missing" | "epa_match_conflict";
+export type AutoPublishBlockerCode = "build_sheet_absent" | "not_eligible" | "template_unresolved" | "template_override_active" | "msrp_incomplete" | "msrp_does_not_reconcile" | "msrp_unverified" | "source_capture_unconfirmed" | "build_sheet_stale" | "passport_url_missing" | "layout_incomplete" | "page_geometry_failed" | "one_page_review_required" | "qa_failed" | "low_confidence" | "option_install_unverified" | "exterior_color_conflict" | "epa_record_missing" | "epa_match_conflict";
 export interface AutoPublishBlocker {
     code: AutoPublishBlockerCode;
     detail: string;
@@ -101,6 +101,10 @@ export interface AutoPublishInput {
         detail: string;
     };
     unverifiedOptions?: string[];
+    paintConflict?: {
+        decoded: string;
+        feed: string;
+    } | null;
     epaAvailable?: boolean;
     epaConflict?: string | null;
     sourceCaptureUnconfirmed?: boolean;
@@ -173,6 +177,10 @@ export function evaluateAutoPublish(input: AutoPublishInput): AutoPublishDecisio
     if (input.unverifiedOptions?.length) {
         block("option_install_unverified", `the decode lists ${list(input.unverifiedOptions)} as available but not verified on this VIN, `
             + "so they are left off the installed options and the price table needs a manager's check");
+    }
+    if (input.paintConflict) {
+        block("exterior_color_conflict", `the decode only guesses the factory paint (${input.paintConflict.decoded}) and the inventory feed says `
+            + `${input.paintConflict.feed}, so the exterior color is left off until a manager confirms the original paint`);
     }
     if (input.epaAvailable === false) {
         block("epa_record_missing", "no verified EPA fuel economy record is saved for this VIN, so the fuel economy panel is left blank; "
