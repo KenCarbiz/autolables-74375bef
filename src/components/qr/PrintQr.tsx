@@ -52,7 +52,7 @@ export function PrintQr({ value, size = 128, printInches, level = "M", fgColor, 
       fgColor={scannableInk(fgColor)}
       className={className}
       style={{ ...style, ...dims }}
-      title={title}
+      title={title ?? "QR code"}
       data-qr-status={check.ok ? "ok" : check.reasons[0]}
       data-qr-version={check.version}
     />

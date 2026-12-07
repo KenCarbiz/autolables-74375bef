@@ -1453,7 +1453,7 @@ const Index = () => {
             <button
               onClick={handleSendToCustomer}
               disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-teal text-primary-foreground text-sm font-medium whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F766E] text-primary-foreground text-sm font-medium whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               Send to Customer
