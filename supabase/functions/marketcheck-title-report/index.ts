@@ -208,6 +208,17 @@ Deno.serve(async (req) => {
     }
   }
 
+  // A report is pulled or opened only for a vehicle this dealership holds.
+  if (userId) {
+    const [{ data: listed }, { data: filed }] = await Promise.all([
+      admin.from("vehicle_listings").select("id").eq("tenant_id", tenantId).eq("vin", vin).limit(1),
+      admin.from("vehicle_files").select("id").eq("tenant_id", tenantId).eq("vin", vin).limit(1),
+    ]);
+    if (!(listed || []).length && !(filed || []).length) {
+      return json(403, { error: "vin_not_in_inventory", note: "Title reports are available for vehicles in this dealership's inventory." });
+    }
+  }
+
   // ── Paid path is Compliance-Pro only. Service-role callers are exempt.
   if (authHeader !== SERVICE_KEY) {
     const { data: ent } = await admin.from("app_entitlements")

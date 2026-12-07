@@ -27,7 +27,13 @@ const KINDS: Array<{ id: ActivityKind | "all"; label: string }> = [
   { id: "provider_job", label: "Provider & jobs" },
 ];
 
-const csvCell = (v: unknown): string => `"${String(v ?? "").replace(/"/g, '""')}"`;
+// A cell that opens with = + - @ (or a tab or return) runs as a formula in a
+// spreadsheet. Audit text can be written by any member, so it is prefixed.
+const csvCell = (v: unknown): string => {
+  const s = String(v ?? "");
+  const safe = /^[\s]*[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 export function activityCsv(rows: AuditRow[]): string {
   const header = "Timestamp,Kind,Action,Entity Type,Entity ID,Actor,Details";

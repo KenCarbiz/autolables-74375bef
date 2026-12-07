@@ -34,9 +34,9 @@
     "#0b1f3a",
     "#0d0d0d",
     "#111111",
-    "#2563eb",
     "#4c5157",
     "#55595e",
+    "#C2410C",
     "#ffffff"
   ],
   "fontSizes": [
@@ -96,10 +96,10 @@
     "cost",
     "$3,650",
     "fueleconomy.gov",
-    "VEHICLE PASSPORT"
+    "MarketPASS"
   ],
   "totalBand": "$109,335.00",
   "svgDigest": [
-    "4617ba7b"
+    "36467aa9"
   ]
 }

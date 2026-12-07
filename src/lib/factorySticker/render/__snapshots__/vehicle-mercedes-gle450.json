@@ -5,7 +5,7 @@
   "fonts": "\"Roboto Condensed\", \"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif | \"Roboto Condensed\", \"Arial Narrow\", Arial, sans-serif | \"Roboto Condensed\", \"Arial Narrow\", Arial, sans-serif",
   "primitivesByKind": {
     "barcode": 1,
-    "path": 66,
+    "path": 69,
     "qr": 2,
     "rect": 31,
     "rule": 13,
@@ -30,9 +30,9 @@
     "#0b1f3a",
     "#0d0d0d",
     "#111111",
-    "#2563eb",
     "#4c5157",
     "#55595e",
+    "#C2410C",
     "#ffffff"
   ],
   "fontSizes": [
@@ -98,6 +98,6 @@
   ],
   "totalBand": "$79,050.00",
   "svgDigest": [
-    "10dca013"
+    "a7ca30b9"
   ]
 }

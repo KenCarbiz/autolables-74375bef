@@ -52,8 +52,10 @@ import {
   AUTOMATIC_REASONS, blockerText, stickerOutcome, type StickerBlockerCode, type StepVerdict,
 } from "../_shared/factorySticker/lib/autoGeneration.ts";
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
+import { isMarketpassBrandingId } from "../_shared/factorySticker/lib/render/marketpassBranding/paint.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
-import { epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
+import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
+import { lookupNhtsaSafety, nhtsaLookupDue } from "../_shared/nhtsaSafety.ts";
 import {
   countByStickerStatus, parseTruthRefreshMode, selectTruthRefreshWorklist,
   TRUTH_REFRESH_MIN_AGE_MS,
@@ -152,6 +154,22 @@ async function sha256Hex(input: Uint8Array | string): Promise<string> {
 
 // deno-lint-ignore no-explicit-any
 type Admin = any;
+
+/**
+ * Effective MarketPASS Branding design for a dealership: its override, else
+ * the system default. A read failure (for example before the settings table
+ * exists) keeps every template's own panel rather than guessing.
+ */
+async function effectiveMarketpassBranding(admin: Admin, tenantId: string): Promise<string | null> {
+  const { data, error } = await admin.from("marketpass_branding_settings")
+    .select("tenant_id, variant_id")
+    .or(`tenant_id.eq.${tenantId},tenant_id.is.null`);
+  if (error || !Array.isArray(data)) return null;
+  const tenantRow = data.find((r: { tenant_id: string | null }) => r.tenant_id === tenantId);
+  const systemRow = data.find((r: { tenant_id: string | null }) => r.tenant_id === null);
+  const id = (tenantRow?.variant_id ?? systemRow?.variant_id ?? null) as string | null;
+  return id && isMarketpassBrandingId(id) ? id : null;
+}
 
 async function audit(admin: Admin, tenantId: string, action: string, recordId: string, details: Record<string, unknown>) {
   try {
@@ -532,6 +550,32 @@ async function orchestrateVehicle(
       }
     }
 
+    // A record matched before the emissions enrichment gains its smog rating
+    // and 5-year comparison from two reads by EPA id (no re-match).
+    if (epaEnrichmentDue(listing.epa_economy)) {
+      const enriched = await enrichEpaRecord(listing.epa_economy as { vehicleId: number });
+      const { error: epaSaveErr } = await admin.from("vehicle_listings").update({ epa_economy: enriched }).eq("id", vehicleId);
+      listing.epa_economy = enriched;
+      await audit(admin, tenantId, "factory_sticker.epa_enriched", record.id,
+        { vin, smog_status: enriched.smogStatus, saved: !epaSaveErr });
+    }
+
+    // ── NHTSA 5-Star Safety Ratings (api.nhtsa.gov: public, no key). Seat
+    // values print only for a proven tested configuration (nhtsaSafety.ts).
+    // The result is used for this render even when the cache column is not
+    // yet in the database; the save error is recorded, not fatal.
+    if (nhtsaLookupDue(listing.nhtsa_safety)) {
+      const parts = String(listing.ymm || "").trim().split(/\s+/);
+      const safety = await lookupNhtsaSafety({
+        year: parts[0] || "", make: parts[1] || "", model: parts.slice(2).join(" "),
+        drive: String(mc.drivetrain ?? mc.drive_type ?? "") || null,
+      });
+      const { error: nhtsaSaveErr } = await admin.from("vehicle_listings").update({ nhtsa_safety: safety }).eq("id", vehicleId);
+      listing.nhtsa_safety = safety;
+      await audit(admin, tenantId, "factory_sticker.nhtsa_" + safety.status, record.id,
+        { vin, evidence: safety.matchEvidence, vehicle_ids: safety.vehicleIds, saved: !nhtsaSaveErr });
+    }
+
     // ── Shared truth snapshot ────────────────────────────────────────
     // Resolved BEFORE the sticker is normalized, so the sticker, the
     // description and the Passport all describe the same vehicle rather
@@ -579,6 +623,16 @@ async function orchestrateVehicle(
       : "Original Factory Build & MSRP Record";
 
     const normalized = normalizeForSticker(listing, dealerSettings, canonicalPassportUrl || "", title);
+    // MarketPASS Branding: the dealership override, else the system default.
+    // Set only when a catalog design is in force, so a sticker without one
+    // keeps its existing fingerprint and is not regenerated.
+    const brandingVariant = await effectiveMarketpassBranding(admin, tenantId);
+    if (brandingVariant) {
+      normalized.data.marketpassBranding = {
+        variantId: brandingVariant,
+        dealerName: String(dealerSettings.dealer_name || "").trim() || null,
+      };
+    }
     await audit(admin, tenantId, "factory_sticker.normalized", record.id,
       { vin, confidence: normalized.confidence, missing: normalized.missing });
 
@@ -845,6 +899,10 @@ async function orchestrateVehicle(
       },
     });
     const { qaChecks, qaPass, geometry, completeness, decision } = assessment;
+    if (rendered.layout?.marketpassBranding) {
+      await audit(admin, tenantId, "factory_sticker.marketpass_branding", record.id,
+        { vin, ...rendered.layout.marketpassBranding });
+    }
 
     // A brand-wide catalog route falls back to the generic layout when its
     // content does not fit the template. For automatic generation that is
@@ -1077,6 +1135,9 @@ serve(async (req) => {
       // A forced run overrides review decisions and terminal states — that is
       // a manager decision, not a membership privilege.
       if (force && !can(tenantId, "regenerate")) return json({ error: "insufficient_permission" }, 403);
+      // An unforced run can still file and publish a sticker, so a signed-in
+      // caller needs create authority; view-only roles cannot start one.
+      if (!force && !can(tenantId, "create")) return json({ error: "insufficient_permission" }, 403);
 
       let reasonCode: string | null = null;
       let reasonNotes: string | null = null;

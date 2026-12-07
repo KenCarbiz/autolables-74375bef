@@ -18,7 +18,8 @@ import { buildStickerLayout, type EquipmentScope, type LayoutFit, type LayoutMod
 import type { FactoryBuildProvenance } from "../reproduction.ts";
 import { realizePdf, type PdfLibModule } from "./toPdf.ts";
 import { layoutToSvg } from "./previewSvg.ts";
-export const RENDERER_VERSION = "1.5.0";
+import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
+export const RENDERER_VERSION = "1.6.0";
 export type FuelClass = "gasoline" | "hybrid" | "phev" | "ev" | "diesel";
 export type MasterApproval = "approved" | "pending_owner_approval";
 export interface MakeMaster {
@@ -224,6 +225,10 @@ export interface FactoryStickerRenderData {
     generic: boolean;
     disclaimers: string[];
     factoryBuild?: FactoryBuildProvenance | null;
+    marketpassBranding?: {
+        variantId: string;
+        dealerName?: string | null;
+    } | null;
 }
 export interface FactoryStickerRenderResult {
     pdfBytes: Uint8Array;
@@ -235,6 +240,7 @@ export interface FactoryStickerRenderResult {
         heightPt: number;
         fit: LayoutFit;
         printedEquipment: string[];
+        marketpassBranding?: MarketpassBrandingOutcome;
     };
 }
 const categoryForHint = (hint: string): EquipmentCategory => {
@@ -477,6 +483,15 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
         barcodePayload: d.barcodePayload,
         generic: d.generic,
         factoryBuild: d.factoryBuild ?? null,
+        ...(d.marketpassBranding?.variantId
+            ? {
+                marketpassBranding: {
+                    variantId: d.marketpassBranding.variantId,
+                    manufacturerName: d.identity.make,
+                    dealerName: d.marketpassBranding.dealerName ?? null,
+                },
+            }
+            : {}),
     };
 }
 export function resolveRenderTheme(data: FactoryStickerRenderData, theme: FactoryStickerTheme): OemStickerTheme {
@@ -818,6 +833,15 @@ function titleCase(s: string): string {
 }
 export async function runRenderPipeline(data: FactoryStickerRenderData, theme: FactoryStickerTheme, pdfLib: PdfLibModule): Promise<FactoryStickerRenderResult> {
     const model = buildRenderLayout(data, theme);
+    const requested = data.marketpassBranding?.variantId;
+    const branding: MarketpassBrandingOutcome | undefined = requested
+        ? model.marketpassBranding ?? {
+            requested,
+            applied: false,
+            reason: "template_not_adapted",
+            detail: "This template keeps its own MarketPASS panel until a reserved MarketPASS Branding box is approved for it.",
+        }
+        : undefined;
     const layout = {
         pages: model.pages.length,
         drawnStrings: model.drawnStrings,
@@ -825,6 +849,7 @@ export async function runRenderPipeline(data: FactoryStickerRenderData, theme: F
         heightPt: model.height,
         fit: model.fit,
         printedEquipment: model.printedEquipment,
+        ...(branding ? { marketpassBranding: branding } : {}),
     };
     if (!model.fit.ok) {
         return { pdfBytes: new Uint8Array(0), previewSvg: "", layout };

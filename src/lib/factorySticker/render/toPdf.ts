@@ -62,7 +62,10 @@ export interface PdfDocumentLike {
 
 export interface PdfLibModule {
   PDFDocument: { create(): Promise<PdfDocumentLike> };
-  StandardFonts: { Helvetica: string; HelveticaBold: string; Courier: string };
+  StandardFonts: {
+    Helvetica: string; HelveticaBold: string; Courier: string;
+    HelveticaOblique?: string; HelveticaBoldOblique?: string;
+  };
   rgb(r: number, g: number, b: number): PdfColor;
 }
 
@@ -90,13 +93,23 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
     bold: await doc.embedFont(lib.StandardFonts.HelveticaBold),
     numeric: await doc.embedFont(lib.StandardFonts.Courier),
   };
+  // Oblique faces are embedded only when a primitive asks for one, so a
+  // sticker without MarketPASS Branding art produces the same bytes as before.
+  const oblique = new Map<LayoutFont, PdfFontLike>();
+  for (const layoutPage of model.pages) {
+    for (const prim of layoutPage.primitives) {
+      if (prim.kind !== "text" || !prim.italic || oblique.has(prim.font)) continue;
+      const name = prim.font === "body" ? lib.StandardFonts.HelveticaOblique : lib.StandardFonts.HelveticaBoldOblique;
+      oblique.set(prim.font, name ? await doc.embedFont(name) : fonts[prim.font]);
+    }
+  }
   const color = (hex: string): PdfColor => {
     const [r, g, b] = hexToRgb(hex);
     return lib.rgb(r, g, b);
   };
 
   const drawTextPrim = (page: PdfPageLike, t: TextPrimitive): void => {
-    const font = fonts[t.font];
+    const font = t.italic ? oblique.get(t.font) ?? fonts[t.font] : fonts[t.font];
     const spacing = t.charSpacing ?? 0;
     const width = measureText(t.str, t.font, t.size, spacing);
     const x0 = t.align === "right" ? t.x - width : t.align === "center" ? t.x - width / 2 : t.x;

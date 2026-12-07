@@ -10,7 +10,10 @@ export const REPRODUCTION_DISCLOSURE = "Reproduction window sticker prepared by 
     "shown only where supported by the cited sources and may be incomplete. Verify details against " +
     "original manufacturer records.";
 export const FACTORY_BUILD_UNVERIFIED = "Original factory build specifications have not been verified.";
-export const PASSPORT_QR_CAPTION = "Scan for Vehicle Passport";
+export const QR_PANEL_HEADING = "MarketPASS";
+export const PASSPORT_QR_CAPTION = "Go beyond the window sticker.";
+export const QR_PANEL_POWERED_PREFIX = "Powered by ";
+export const QR_PANEL_POWERED_MARK = ["auto", "FILM"] as const;
 export const PASSPORT_PUBLIC_BASE = "https://autolabels.io";
 export function canonicalPassportUrl(slug: string): string {
     const s = slug.trim();

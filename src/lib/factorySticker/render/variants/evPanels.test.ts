@@ -113,10 +113,20 @@ describe("electric and plug-in panels", () => {
 describe("EV figures from the saved EPA row", () => {
   it("carries them only for catalog makes and only when present", () => {
     const base = cadillacListing();
-    const row = { ...(base.epa_economy as object), kwhPer100Miles: 29, chargeTimeHours: 10, electricRangeMiles: 30, totalRangeMiles: 440, combinedMpge: 70, smogScore: 10 };
+    const row = { ...(base.epa_economy as object), kwhPer100Miles: 29, chargeTimeHours: 10, electricRangeMiles: 30, totalRangeMiles: 440, combinedMpge: 70, smogScore: 10, smogStatus: "verified" };
     const make = (ymm: string, epa: object) => normalizeForSticker({ ...base, ymm, epa_economy: epa }, {}, canonicalPassportUrl("x"), "t").data.epa;
     expect(make("2026 Cadillac Escalade IQL", row)).toMatchObject({ kwhPer100Miles: 29, chargeTimeHours: 10, electricRangeMiles: 30, totalRangeMiles: 440, combinedMpge: 70, smogScore: 10 });
     expect(make("2026 Cadillac Escalade IQL", base.epa_economy as object)).not.toHaveProperty("kwhPer100Miles");
     expect(make("2026 Infiniti QX60", row)).not.toHaveProperty("kwhPer100Miles");
+  });
+
+  it("reads a smog score for every make, only from an agreed emissions read", () => {
+    const base = cadillacListing();
+    const make = (ymm: string, epa: object) => normalizeForSticker({ ...base, ymm, epa_economy: epa }, {}, canonicalPassportUrl("x"), "t").data.epa;
+    const epa = base.epa_economy as object;
+    expect(make("2023 Infiniti QX50", { ...epa, smogScore: 5, smogStatus: "verified" })).toMatchObject({ smogScore: 5 });
+    expect(make("2023 Infiniti QX50", { ...epa, smogScore: 5, smogStatus: "unresolved" })).not.toHaveProperty("smogScore");
+    expect(make("2023 Infiniti QX50", { ...epa, smogScore: 5 })).not.toHaveProperty("smogScore");
+    expect(make("2023 Infiniti QX50", { ...epa, smogScore: -1, smogStatus: "verified" })).not.toHaveProperty("smogScore");
   });
 });

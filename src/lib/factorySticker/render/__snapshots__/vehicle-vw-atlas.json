@@ -5,7 +5,7 @@
   "fonts": "\"Helvetica Neue\", Helvetica, Arial, sans-serif | \"Helvetica Neue\", Helvetica, Arial, sans-serif | \"Roboto Condensed\", \"Arial Narrow\", Arial, sans-serif",
   "primitivesByKind": {
     "barcode": 1,
-    "path": 59,
+    "path": 61,
     "qr": 2,
     "rect": 30,
     "rule": 10,
@@ -94,6 +94,6 @@
   ],
   "totalBand": "$52,095.00",
   "svgDigest": [
-    "965cb209"
+    "efee8ef8"
   ]
 }

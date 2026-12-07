@@ -8015,6 +8015,49 @@ export type Database = {
           },
         ]
       }
+      marketpass_branding_settings: {
+        Row: {
+          id: string
+          revision: number
+          tenant_id: string | null
+          updated_at: string
+          updated_by: string | null
+          variant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          revision?: number
+          tenant_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          variant_id?: string | null
+        }
+        Update: {
+          id?: string
+          revision?: number
+          tenant_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketpass_branding_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketpass_branding_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       neovin_snapshots: {
         Row: {
           endpoint: string | null
@@ -14242,6 +14285,7 @@ export type Database = {
           mc_attributes: NonNullable<Json>
           mc_raw: Json | null
           mileage: number | null
+          nhtsa_safety: Json | null
           oem_sticker_checked_at: string | null
           oem_sticker_url: string | null
           open_recall_count: number | null
@@ -14337,6 +14381,7 @@ export type Database = {
           mc_attributes?: NonNullable<Json>
           mc_raw?: Json | null
           mileage?: number | null
+          nhtsa_safety?: Json | null
           oem_sticker_checked_at?: string | null
           oem_sticker_url?: string | null
           open_recall_count?: number | null
@@ -14431,6 +14476,7 @@ export type Database = {
           mc_attributes?: NonNullable<Json>
           mc_raw?: Json | null
           mileage?: number | null
+          nhtsa_safety?: Json | null
           oem_sticker_checked_at?: string | null
           oem_sticker_url?: string | null
           open_recall_count?: number | null
@@ -16453,6 +16499,7 @@ export type Database = {
           product_name: string
         }[]
       }
+      get_marketpass_branding: { Args: { _tenant_id: string }; Returns: Json }
       get_or_create_install_token: {
         Args: { _store_id: string; _vin: string; _ymm?: string }
         Returns: string
@@ -16654,6 +16701,7 @@ export type Database = {
           mc_attributes: NonNullable<Json>
           mc_raw: Json | null
           mileage: number | null
+          nhtsa_safety: Json | null
           oem_sticker_checked_at: string | null
           oem_sticker_url: string | null
           open_recall_count: number | null
@@ -17404,6 +17452,10 @@ export type Database = {
       }
       oem_make_from_ymm: { Args: { _ymm: string }; Returns: string }
       operating_metrics: { Args: { p_tenant_id: string }; Returns: Json }
+      override_addendum_price: {
+        Args: { _addendum_id: string; _reason: string }
+        Returns: undefined
+      }
       payment_estimator_config_errors: {
         Args: { _config: Json }
         Returns: string[]
@@ -17921,6 +17973,14 @@ export type Database = {
             }
             Returns: undefined
           }
+      save_marketpass_branding: {
+        Args: {
+          _expected_revision: number
+          _tenant_id: string
+          _variant_id: string
+        }
+        Returns: Json
+      }
       schedule_compliance_forms_sweep: {
         Args: {
           _cron_expr?: string

@@ -581,48 +581,13 @@ const MobileSigning = () => {
           failSubmit("This vehicle can't be finalized yet — a dealership compliance step is still pending. Nothing has been signed.", "check_violation");
           return;
         }
-        // Fall back to the legacy direct-update path if the RPC isn't
-        // deployed yet (e.g. migration still propagating in Lovable).
-        // eslint-disable-next-line no-console
-        console.warn("record_customer_signing RPC failed, falling back", error);
-        const { data: legacyRows, error: legacyErr } = await supabase
-          .from("addendums")
-          .update({
-            initials: initials as any,
-            optional_selections: optionalSelections as any,
-            customer_name: customerName || null,
-            customer_signature_data: customerSig.data,
-            customer_signature_type: customerSig.type,
-            customer_signed_at: new Date().toISOString(),
-            status: "signed",
-            content_hash: contentHash,
-            esign_consent: consent as any,
-            user_agent: consent.user_agent,
-            delivery_mileage: deliveryMileage ? parseInt(deliveryMileage, 10) : null,
-            sticker_match_ack: stickerMatchAck,
-            warranty_ack: warrantyAck,
-            customer_ip: customerIp,
-            signing_location: geoloc as any,
-            sb766_three_day_return_ack: sb766ThreeDayAck || null,
-            sb766_financing_disclosure: sb766Disclosure as any,
-            price_overrides: priceOverrides as any,
-          } as any)
-          .eq("signing_token", token!)
-          .select("id");
-        // The signer is anonymous and public.addendums has no anon policy, so
-        // this UPDATE matches zero rows and supabase-js still resolves with
-        // error: null. The returned row — not the absent error — is the only
-        // proof the signature persisted, and without it we must never render
-        // the signed confirmation.
-        if (legacyErr || !legacyRows || legacyRows.length === 0) {
-          console.error("Signature was not recorded", legacyErr || error);
-          failSubmit(
-            "Your signature could not be saved, so nothing has been signed. Please try again, or contact the dealership for a new signing link.",
-            legacyErr ? "legacy_update_failed" : "legacy_update_matched_no_rows",
-            { rpc_error: error.message || null, legacy_error: legacyErr?.message || null, content_hash: contentHash },
-          );
-          return;
-        }
+        console.error("Signature was not recorded", error);
+        failSubmit(
+          "Your signature could not be saved, so nothing has been signed. Please try again, or contact the dealership for a new signing link.",
+          "signing_rpc_failed",
+          { rpc_error: error.message || null, content_hash: contentHash },
+        );
+        return;
       }
       setAuditRecord({
         dealId: addendum.id,

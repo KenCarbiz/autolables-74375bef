@@ -43,6 +43,7 @@ import { ArrowLeft, Save, Send, Printer, Download, ChevronDown, Check, Pencil } 
 import ComplianceRedTeamPanel from "@/components/addendum/ComplianceRedTeamPanel";
 import { runComplianceRedTeam, summarizeRedTeam } from "@/lib/complianceRedTeam";
 import StateRewriterPanel from "@/components/addendum/StateRewriterPanel";
+import { buildConsentRecord, hashPayload } from "@/lib/esign";
 
 // Paper size map (width in inches)
 // Paper size widths for the addendum card preview
@@ -1063,14 +1064,6 @@ const Index = () => {
       // VIN before the customer can sign.
       expected_total: priceIntegrity.expectedOnline,
       scraped_advertised_price: advertisedForVin?.advertised_price ?? null,
-      // Manager override: mark verified so the server gate lets the customer
-      // sign; the override is already on the audit trail above.
-      ...(priceOverridden ? {
-        price_verified: true,
-        price_verification_status: "verified",
-        price_verification_method: "manager_override",
-        price_verified_at: new Date().toISOString(),
-      } : {}),
       status: "draft" as const,
       signing_token: token,
     };
@@ -1102,13 +1095,21 @@ const Index = () => {
     // disagrees with the client gate (e.g. the advertised price just moved),
     // hold the link.
     const addendumId = (inserted as { id?: string } | null)?.id || "";
+    if (addendumId && priceOverridden) {
+      const { error: overrideErr } = await (supabase as any).rpc("override_addendum_price", {
+        _addendum_id: addendumId,
+        _reason: priceIntegrity.reason,
+      });
+      if (overrideErr) {
+        setSaving(false);
+        toast.error(overrideErr.message || "A manager must approve this price override.");
+        return;
+      }
+    }
     if (addendumId && settings.feature_price_verification && !priceOverridden) {
       const { data: verifyStatus, error: verifyErr } = await (supabase as any)
         .rpc("verify_addendum_price", { _addendum_id: addendumId, _tolerance: 50 });
-      // Tolerate a not-yet-applied migration (function missing): fall back to
-      // the client gate, which already confirmed status === "ok" above.
-      const fnMissing = !!verifyErr && /verify_addendum_price|function|does not exist/i.test(verifyErr.message || "");
-      if (!fnMissing && (verifyErr || (verifyStatus && verifyStatus !== "verified"))) {
+      if (verifyErr || verifyStatus !== "verified") {
         setSaving(false);
         toast.error("Price verification failed on the server — re-scrape or capture the advertised price and try again.");
         if (user) log({
@@ -1230,9 +1231,6 @@ const Index = () => {
 
   const handleSave = async () => {
     if (!user) { toast.error("Sign in to save"); return; }
-    // Save at ANY point — a draft only needs something to identify the vehicle.
-    // Completion (all initials, selections, signatures) is enforced by the
-    // "Ready for Signatures" path, not by Save.
     if (!vehicle.vin.trim() && !vehicle.ymm.trim()) {
       toast.error("Add a VIN or Year/Make/Model before saving");
       return;
@@ -1240,19 +1238,20 @@ const Index = () => {
 
     const now = new Date().toISOString();
     const fullySigned = !!customerSig.data && !!employeeSig.data;
+    const signingToken = fullySigned ? crypto.randomUUID() : null;
+    let priceOverridden = false;
 
-    // Completing an in-person signature is itself a sign event — gate it on the
-    // same price-integrity rule as the remote flow. Plain drafts save freely.
     if (fullySigned && settings.feature_price_verification && priceIntegrity.status !== "ok") {
       const proceed = window.confirm(
         `${priceIntegrity.reason}\n\nFinalize these signatures anyway? This override is recorded with your name on the deal's audit trail.`,
       );
-      if (user) log({
+      log({
         store_id: currentStore?.id || "", user_id: user.id,
         action: "price_integrity_block", entity_type: "addendum", entity_id: vehicle.vin,
         details: { source: "handleSave", override: proceed, by: user.email, status: priceIntegrity.status, expected_online: priceIntegrity.expectedOnline, advertised: priceIntegrity.advertised, delta: priceIntegrity.delta },
       });
       if (!proceed) return;
+      priceOverridden = true;
     }
 
     setSaving(true);
@@ -1266,18 +1265,16 @@ const Index = () => {
       initials,
       optional_selections: optionalSelections,
       dealer_snapshot: dealerSnapshot,
-      // Full buyer/co-buyer capture (address, phone, email, …) so every typed
-      // field round-trips on reopen, not just the name.
       customer_info: customerInfo,
       customer_email: customerInfo.buyer_email || null,
       customer_name: composeName(customerInfo.buyer_first_name, customerInfo.buyer_middle_initial, customerInfo.buyer_last_name, customerInfo.buyer_suffix) || null,
       cobuyer_name: composeName(customerInfo.cobuyer_first_name, customerInfo.cobuyer_middle_initial, customerInfo.cobuyer_last_name, customerInfo.cobuyer_suffix) || null,
       customer_signature_data: customerSig.data || null,
       customer_signature_type: customerSig.data ? customerSig.type : null,
-      customer_signed_at: customerSig.data ? (customerSig.at || now) : null,
+      customer_signed_at: null,
       cobuyer_signature_data: cobuyerSig.data || null,
       cobuyer_signature_type: cobuyerSig.data ? cobuyerSig.type : null,
-      cobuyer_signed_at: cobuyerSig.data ? (cobuyerSig.at || now) : null,
+      cobuyer_signed_at: null,
       employee_signature_data: employeeSig.data || null,
       employee_signature_type: employeeSig.data ? employeeSig.type : null,
       employee_signed_at: employeeSig.data ? (employeeSig.at || now) : null,
@@ -1287,20 +1284,10 @@ const Index = () => {
       vehicle_price: advertisedForVin?.advertised_price ?? (vehiclePriceNum || null),
       expected_total: priceIntegrity.expectedOnline,
       scraped_advertised_price: advertisedForVin?.advertised_price ?? null,
-      status: fullySigned ? "signed" : "draft",
-      // The DB trigger refuses a 'signed' write unless price_verified is true,
-      // but only for tenants entitled to price verification. The in-person path
-      // is dealer-attended and already gated above, so mark it verified.
-      ...(fullySigned && settings.feature_price_verification ? {
-        price_verified: true,
-        price_verified_at: now,
-        price_verification_status: "verified",
-        price_verification_method: "dealer_manual",
-        price_verification_delta: priceIntegrity.delta,
-      } : {}),
+      status: "draft" as const,
+      ...(signingToken ? { signing_token: signingToken } : {}),
     };
-    // Update the existing row when continuing a draft, else insert a new one
-    // (with a signing token) so re-saving keeps ONE entry in Saved Addendums.
+
     let inserted: { id?: string } | null = null;
     let error: { message: string } | null = null;
     if (currentId) {
@@ -1311,7 +1298,7 @@ const Index = () => {
       error = res.error;
       inserted = { id: currentId };
     } else {
-      const seed = { ...payload, signing_token: crypto.randomUUID() };
+      const seed = { ...payload, signing_token: signingToken || crypto.randomUUID() };
       let res = await supabase.from("addendums").insert([seed as any]).select("id").single();
       if (isMissingOptionalCol(res.error)) {
         res = await supabase.from("addendums").insert([stripOptionalCols(seed) as any]).select("id").single();
@@ -1320,78 +1307,134 @@ const Index = () => {
       inserted = res.data as { id?: string } | null;
       if (inserted?.id) setCurrentId(inserted.id);
     }
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast.error(error.message);
-    } else {
-      toast.success(payload.status === "signed" ? "Addendum saved." : "Draft saved — find it in Saved Addendums.");
-      log({ store_id: currentStore?.id || "", user_id: user.id, action: "addendum_created", entity_type: "addendum", entity_id: vehicle.vin, details: { ymm: vehicle.ymm, vin: vehicle.vin, stock: vehicle.stock, customer_name: composeName(customerInfo.buyer_first_name, customerInfo.buyer_middle_initial, customerInfo.buyer_last_name, customerInfo.buyer_suffix), status: payload.status, products_count: displayProducts.length, installed_total: installedTotal, optional_total: optionalTotal, type_overrides: typeOverrides } });
+      return;
+    }
 
-      // Mirror every signer into addendum_signings so the unified
-      // compliance packet + VehicleFile activity timeline show every
-      // signature regardless of which path created it. Fire-and-
-      // forget — the legacy addendums columns stay authoritative for
-      // the Index.tsx view; these rows are for audit consolidation.
-      const addendumId = (inserted as { id?: string } | null)?.id || null;
-      const commonAck = { initials, optional_selections: optionalSelections };
-      const signers: Array<{
-        type: "customer" | "cobuyer" | "employee";
-        name: string | null;
-        sig: { data: string; type: "draw" | "type" };
-      }> = [];
-      if (customerSig.data) signers.push({
-        type: "customer",
-        name: composeName(customerInfo.buyer_first_name, customerInfo.buyer_middle_initial, customerInfo.buyer_last_name, customerInfo.buyer_suffix) || null,
-        sig: customerSig,
-      });
-      if (cobuyerSig.data) signers.push({
-        type: "cobuyer",
-        name: composeName(customerInfo.cobuyer_first_name, customerInfo.cobuyer_middle_initial, customerInfo.cobuyer_last_name, customerInfo.cobuyer_suffix) || null,
-        sig: cobuyerSig,
-      });
-      if (employeeSig.data) signers.push({
-        type: "employee",
-        name: user?.email || null,
-        sig: employeeSig,
-      });
-      for (const s of signers) {
-        (supabase as any).from("addendum_signings").insert({
-          addendum_id: addendumId,
-          vin: vehicle.vin || null,
-          signer_type: s.type,
-          signer_name: s.name,
-          signature_data: s.sig.data,
-          signature_type: s.sig.type,
-          user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
-          acknowledgments: commonAck,
-          canonical_payload: { vin: vehicle.vin, ymm: vehicle.ymm },
-        }).then(() => undefined, () => undefined);
+    const addendumId = inserted?.id || null;
+    if (fullySigned && addendumId && signingToken) {
+      if (settings.feature_price_verification) {
+        if (priceOverridden) {
+          const { error: overrideErr } = await (supabase as any).rpc("override_addendum_price", {
+            _addendum_id: addendumId,
+            _reason: priceIntegrity.reason,
+          });
+          if (overrideErr) {
+            setSaving(false);
+            toast.error(overrideErr.message || "A manager must approve this price override. The addendum remains a draft.");
+            return;
+          }
+        } else {
+          const { data: verifyStatus, error: verifyErr } = await (supabase as any)
+            .rpc("verify_addendum_price", { _addendum_id: addendumId, _tolerance: 50 });
+          if (verifyErr || verifyStatus !== "verified") {
+            setSaving(false);
+            toast.error("Price verification failed on the server. The addendum remains a draft.");
+            return;
+          }
+        }
       }
 
-      // Register in vehicle file system — creates per-VIN compliance record + sticker tracking code
-      if (vehicle.vin.trim().length === 17) {
-        const ymmParts = parseYmm(vehicle.ymm);
-        const file = await getOrCreateFile({
-          vin: vehicle.vin.trim().toUpperCase(),
-          year: vehicleContext.year || ymmParts.year,
-          make: vehicleContext.make || ymmParts.make,
-          model: vehicleContext.model || ymmParts.model,
-          trim: vehicleContext.trim || "",
-          stock_number: vehicle.stock,
-          condition: "used",
-          mileage: 0,
-          created_by: user.id,
+      const consent = buildConsentRecord();
+      const canonicalPayload = {
+        addendum_id: addendumId,
+        vin: vehicle.vin || null,
+        ymm: vehicle.ymm || null,
+        products_snapshot: displayProducts,
+        initials,
+        optional_selections: optionalSelections,
+        total_with_optional: grandTotalWithFee,
+        signed_at: now,
+      };
+      const contentHash = await hashPayload(canonicalPayload);
+      const acknowledgments = { initials, optional_selections: optionalSelections };
+      const recordSigning = (signerType: "customer" | "cobuyer", signerName: string | null, sig: { data: string; type: "draw" | "type" }) =>
+        (supabase as any).rpc("record_customer_signing", {
+          _signing_token: signingToken,
+          _signer_type: signerType,
+          _signer_name: signerName,
+          _signer_email: null,
+          _signer_phone: null,
+          _signature_data: sig.data,
+          _signature_type: sig.type,
+          _ip_address: null,
+          _user_agent: consent.user_agent,
+          _signing_location: null,
+          _content_hash: contentHash,
+          _esign_consent: consent,
+          _canonical_payload: canonicalPayload,
+          _acknowledgments: acknowledgments,
+          _delivery_mileage: null,
+          _price_overrides: {},
         });
-        if (file) {
-          await registerSticker(file.id, "used_car_addendum", {
-            paper_size: settings.addendum_paper_size,
-            products_snapshot: displayProducts,
-            base_price: installedTotal,
-            accessories_total: optionalTotal,
-            doc_fee: docFeeAmount,
-            printed_by: user.id,
-          });
+
+      if (cobuyerSig.data) {
+        const { error: cobuyerErr } = await recordSigning(
+          "cobuyer",
+          composeName(customerInfo.cobuyer_first_name, customerInfo.cobuyer_middle_initial, customerInfo.cobuyer_last_name, customerInfo.cobuyer_suffix) || null,
+          cobuyerSig,
+        );
+        if (cobuyerErr) {
+          setSaving(false);
+          toast.error("The co-buyer signature could not be saved. The addendum remains a draft.");
+          return;
         }
+      }
+
+      const { error: customerErr } = await recordSigning(
+        "customer",
+        composeName(customerInfo.buyer_first_name, customerInfo.buyer_middle_initial, customerInfo.buyer_last_name, customerInfo.buyer_suffix) || null,
+        customerSig,
+      );
+      if (customerErr) {
+        setSaving(false);
+        toast.error("The customer signature could not be saved. The addendum remains a draft.");
+        return;
+      }
+    }
+
+    setSaving(false);
+    toast.success(fullySigned ? "Addendum saved." : "Draft saved — find it in Saved Addendums.");
+    log({ store_id: currentStore?.id || "", user_id: user.id, action: "addendum_created", entity_type: "addendum", entity_id: vehicle.vin, details: { ymm: vehicle.ymm, vin: vehicle.vin, stock: vehicle.stock, customer_name: composeName(customerInfo.buyer_first_name, customerInfo.buyer_middle_initial, customerInfo.buyer_last_name, customerInfo.buyer_suffix), status: fullySigned ? "signed" : "draft", products_count: displayProducts.length, installed_total: installedTotal, optional_total: optionalTotal, type_overrides: typeOverrides } });
+
+    if (employeeSig.data) {
+      (supabase as any).from("addendum_signings").insert({
+        addendum_id: addendumId,
+        vin: vehicle.vin || null,
+        signer_type: "employee",
+        signer_name: user.email || null,
+        signature_data: employeeSig.data,
+        signature_type: employeeSig.type,
+        user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+        acknowledgments: { initials, optional_selections: optionalSelections },
+        canonical_payload: { vin: vehicle.vin, ymm: vehicle.ymm },
+      }).then(() => undefined, () => undefined);
+    }
+
+    if (vehicle.vin.trim().length === 17) {
+      const ymmParts = parseYmm(vehicle.ymm);
+      const file = await getOrCreateFile({
+        vin: vehicle.vin.trim().toUpperCase(),
+        year: vehicleContext.year || ymmParts.year,
+        make: vehicleContext.make || ymmParts.make,
+        model: vehicleContext.model || ymmParts.model,
+        trim: vehicleContext.trim || "",
+        stock_number: vehicle.stock,
+        condition: "used",
+        mileage: 0,
+        created_by: user.id,
+      });
+      if (file) {
+        await registerSticker(file.id, "used_car_addendum", {
+          paper_size: settings.addendum_paper_size,
+          products_snapshot: displayProducts,
+          base_price: installedTotal,
+          accessories_total: optionalTotal,
+          doc_fee: docFeeAmount,
+          printed_by: user.id,
+        });
       }
     }
   };
