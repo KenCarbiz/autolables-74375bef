@@ -143,6 +143,11 @@ VALUES ('10000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-0000000
 SET session_replication_role = origin;
 SELECT pg_temp.expect('paper refused while price blocks', pg_temp.paper('30000000-0000-4000-8000-000000000004', 'customer', '{}'), 'price_reconciliation_blocked');
 
+-- 10a. The signed-addendum guard still refuses everything except the co-buyer's own columns.
+SELECT pg_temp.expect('signed addendum price change refused', pg_temp.try($q$UPDATE public.addendums SET selling_price = 1 WHERE id = '30000000-0000-4000-8000-000000000002'$q$), 'immutable');
+SELECT pg_temp.expect('co-buyer fill plus another change refused', pg_temp.try($q$UPDATE public.addendums SET cobuyer_signed_at = now(), cobuyer_name = 'X', selling_price = 1 WHERE id = '30000000-0000-4000-8000-000000000002'$q$), 'immutable');
+SELECT pg_temp.expect('second co-buyer signature refused', pg_temp.try($q$UPDATE public.addendums SET cobuyer_signed_at = now() WHERE id = '30000000-0000-4000-8000-000000000001'$q$), 'immutable');
+
 -- 10. Cancellation, oral explanation, append-only, status.
 SELECT pg_temp.expect('refund unknown item', pg_temp.try($q$SELECT public.fi_record_cancellation('30000000-0000-4000-8000-000000000002', 'refund', 'nope', 100, 'Customer cancelled within the free look window')$q$), 'item_unknown');
 SELECT pg_temp.expect('refund recorded', pg_temp.try($q$SELECT public.fi_record_cancellation('30000000-0000-4000-8000-000000000002', 'refund', 'gap', 89500, 'Customer cancelled within the free look window')$q$), 'ok');

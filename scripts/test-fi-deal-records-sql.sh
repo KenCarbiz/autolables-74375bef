@@ -17,6 +17,9 @@ for f in 20261206220000_deal_versions_item_consent 20261206230000_evidence_integ
          20261207000000_fi_price_reconciliation 20261207020000_fi_price_gate; do
   PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "supabase/migrations/$f.sql"
 done
+G="${GUARD_MIGRATION:-supabase/migrations/20261207100000_cobuyer_signing_guard.sql}"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$G"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$G"
 $P -d "$DB" -f supabase/tests/fi_deal_records/10_behaviour.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'

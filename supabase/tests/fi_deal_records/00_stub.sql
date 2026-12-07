@@ -62,3 +62,16 @@ CREATE FUNCTION public.vehicle_instance_isolation_enforced(uuid) RETURNS boolean
 CREATE FUNCTION public.active_vehicle_instance(uuid, text) RETURNS uuid LANGUAGE sql STABLE AS
   $$ SELECT nullif(current_setting('test.instance', true), '')::uuid $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
+-- The hosted signed-addendum guard, as it was before 20261207090000.
+CREATE TYPE public.app_role AS ENUM ('admin', 'user');
+CREATE FUNCTION public.has_role(uuid, public.app_role) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+CREATE FUNCTION public.block_signed_addendum_update() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF current_setting('app.allow_lifecycle_update', true) = 'on' THEN RETURN NEW; END IF;
+  IF public.has_role(auth.uid(), 'admin'::public.app_role) THEN RETURN NEW; END IF;
+  IF (OLD.status = 'signed' OR OLD.customer_signed_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'Signed addendum is immutable (id %)', OLD.id USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END; $$;
+CREATE TRIGGER trg_block_signed_addendum BEFORE UPDATE ON public.addendums FOR EACH ROW EXECUTE FUNCTION public.block_signed_addendum_update();
