@@ -204,6 +204,13 @@
       "when": 1796522036429,
       "tag": "0028_security_fixes_2026_12_06",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796666743072,
+      "tag": "0029_marketpass_branding_settings",
+      "breakpoints": true
     }
   ]
 }
