@@ -3,7 +3,7 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import type { FactoryStickerData } from "../../types.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { Painter, formatPlain, type LayoutModel } from "../layout.ts";
 import { VARIANT_LOGOS } from "./logoArtwork.ts";
 import { INK, PAPER, type VariantLayoutBuilder } from "./shared.ts";
@@ -118,7 +118,7 @@ function paintBottom(p: Painter, d: FactoryStickerData, input: FirstPageContext[
         const qy = m(386);
         R(p, qx - 8, qy - 8, PASSPORT_QR_PT + 16, PASSPORT_QR_PT + 40, PAPER);
         p.qr(qx, qy, PASSPORT_QR_PT, url, INK);
-        T(p, "VEHICLE PASSPORT", qx + PASSPORT_QR_PT / 2, qy + PASSPORT_QR_PT + 2, 7.5, "bold", { align: "center" });
+        T(p, QR_PANEL_HEADING, qx + PASSPORT_QR_PT / 2, qy + PASSPORT_QR_PT + 2, 7.5, "bold", { align: "center" });
         T(p, PASSPORT_QR_CAPTION, qx + PASSPORT_QR_PT / 2, qy + PASSPORT_QR_PT + 12, 6.4, "body", { align: "center" });
     }
 }

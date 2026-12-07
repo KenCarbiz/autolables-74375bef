@@ -57,6 +57,9 @@ import {
   PASSPORT_QR_CAPTION,
   REPRODUCTION_BANNER,
   reproductionDisclosureLines,
+  QR_PANEL_HEADING,
+  QR_PANEL_POWERED_MARK,
+  QR_PANEL_POWERED_PREFIX,
 } from "../../reproduction.ts";
 
 export const LETTER_VARIANT_LAYOUT_VERSION = "1.0.0";
@@ -449,7 +452,7 @@ function pricingColumnQr(pricingBottom: number): QrPlacement | null {
 
 function paintPassportQr(p: Painter, passportUrl: string, q: QrPlacement): void {
   const cx = PRICE_X + PRICE_W / 2;
-  txt(p, "VEHICLE PASSPORT", cx, q.y - QR_HEAD, 10.4, "bold", { align: "center" });
+  txt(p, QR_PANEL_HEADING, cx, q.y - QR_HEAD, 10.4, "bold", { align: "center" });
   p.qr(u(q.x), u(q.y), u(q.size), passportUrl, INK);
   txt(p, PASSPORT_QR_CAPTION, cx, q.y + q.size + 3, 10.4, "body", { align: "center" });
 }
@@ -516,15 +519,15 @@ function paintEpa(p: Painter, d: FactoryStickerData, footerQrUrl: string): void 
   const ry = Y + 219;
   const hasGhg = r.greenhouseGasRating !== undefined && r.greenhouseGasRating > 0;
   const hasSmog = r.smogRating !== undefined && r.smogRating > 0;
-  if (hasGhg) {
-    txt(p, "Fuel Economy & Greenhouse Gas Rating", rx, ry, 12, "bold");
-    txt(p, String(r.greenhouseGasRating), rx, ry + 16, 22, "bold");
-    scale(p, rx, ry + 42, 282);
-  }
-  if (hasSmog) {
-    txt(p, "Smog Rating", rx + 294, ry, 12, "bold");
-    txt(p, String(r.smogRating), rx + 294, ry + 16, 22, "bold");
-    scale(p, rx + 294, ry + 42, 146);
+  // A missing score prints words, never a bare track or a zero.
+  txt(p, "Fuel Economy & Greenhouse Gas Rating", rx, ry, 12, "bold");
+  if (hasGhg) scale(p, rx, ry + 52, 282, r.greenhouseGasRating);
+  else txt(p, "Not Available", rx, ry + 22, 15, "bold");
+  txt(p, "Smog Rating", rx + 294, ry, 12, "bold");
+  if (hasSmog) scale(p, rx + 294, ry + 52, 146, r.smogRating);
+  else txt(p, "Not Available", rx + 294, ry + 22, 15, "bold");
+  if (r.co2TailpipeGpm !== undefined) {
+    txt(p, `CO2 emissions: ${Math.round(r.co2TailpipeGpm)} g/mile`, rx, ry + 76, 11, "body");
   }
   paintEpaFooter(p, footerQrUrl);
 }
@@ -542,7 +545,7 @@ function paintEpaFooter(p: Painter, passportUrl: string): void {
   if (passportUrl) {
     const slotX = X + 512;
     box(p, slotX, Y, 130, 95, PAPER);
-    txt(p, "VEHICLE PASSPORT", slotX + 65, Y + 3, 10.4, "bold", { align: "center" });
+    txt(p, QR_PANEL_HEADING, slotX + 65, Y + 3, 10.4, "bold", { align: "center" });
     const qr = PASSPORT_QR_FOOTER;
     p.qr(u(slotX + 65 - qr / 2), u(Y + 16), u(qr), passportUrl, INK);
     txt(p, PASSPORT_QR_CAPTION, slotX + 65, Y + 82, 10.4, "body", { align: "center" });
@@ -595,7 +598,54 @@ function paintSafety(p: Painter, d: FactoryStickerData): void {
   ].forEach((line, i) => txt(p, line, X + 8 + 203, Y + 250 + i * 17, 13, "bold", { align: "center", color: PAPER, lh: 17 }));
 }
 
+/** True when the origin box has verified parts content or assembly/origin facts to print. */
+function originHasContent(d: FactoryStickerData): boolean {
+  const entries = (d.factory.partsContent ?? []).filter((e) => e.sourceVerified);
+  return !!d.factory.finalAssemblyPoint || entries.some((e) => !/assembly/i.test(e.label) || /engine|transmission/i.test(e.label));
+}
+
+const MARKETPASS_ORANGE = "#C2410C";
+/** 1.1in including the quiet zone, in Figma units (2 per point). */
+const ORIGIN_PANEL_QR = 158.4;
+
+/**
+ * MarketPASS panel in the origin box when the car has no verified parts
+ * content or origin facts to print there (the box is never left blank).
+ * Dealer/AutoFilm content only: no government or OEM wording.
+ */
+function paintMarketPassPanel(p: Painter, passportUrl: string): void {
+  const X = RIGHT_X + 426;
+  const Y = BODY_Y + 421;
+  box(p, X, Y, 224, 322, PAPER, 4);
+  const cx = X + 112;
+  const w1 = measureText("Market", "bold", pt(26)) * 2;
+  const w2 = measureText("PASS", "bold", pt(26)) * 2;
+  const left = cx - (w1 + w2) / 2;
+  const top = Y + 18;
+  txt(p, "Market", left, top, 26, "bold");
+  txt(p, "PASS", left + w1, top, 26, "bold", { color: MARKETPASS_ORANGE });
+  const qy = top + 38;
+  p.qr(u(cx - ORIGIN_PANEL_QR / 2), u(qy), u(ORIGIN_PANEL_QR), passportUrl, INK);
+  let ty = qy + ORIGIN_PANEL_QR + 8;
+  for (const l of wrapFigma(PASSPORT_QR_CAPTION, "bold", 13, 206)) {
+    txt(p, l, cx, ty, 13, "bold", { align: "center" });
+    ty += 16;
+  }
+  const [a, b] = QR_PANEL_POWERED_MARK;
+  const wp = measureText(QR_PANEL_POWERED_PREFIX, "body", pt(11)) * 2;
+  const wa = measureText(a, "bold", pt(11)) * 2;
+  const wb = measureText(b, "bold", pt(11)) * 2;
+  let bx = cx - (wp + wa + wb) / 2;
+  ty += 6;
+  txt(p, QR_PANEL_POWERED_PREFIX, bx, ty, 11, "body");
+  bx += wp;
+  txt(p, a, bx, ty, 11, "bold");
+  txt(p, b, bx + wa, ty, 11, "bold", { color: MARKETPASS_ORANGE });
+}
+
 function paintOrigin(p: Painter, d: FactoryStickerData): void {
+  // Nothing verified to print: no empty bordered box.
+  if (!originHasContent(d)) return;
   const X = RIGHT_X + 426;
   const Y = BODY_Y + 421;
   box(p, X, Y, 224, 322, PAPER, 4);
@@ -717,7 +767,10 @@ export function buildLetterVariantLayout(
   const pricingBottom = paintPricing(null, d);
   if (pricingBottom > PRICE_BOTTOM) return null;
   const passportUrl = d.document.passportUrl.trim();
-  const columnQr = passportUrl ? pricingColumnQr(pricingBottom) : null;
+  // The vacant origin box is the preferred QR spot; otherwise the pricing
+  // column, then the EPA footer slot. One QR per sticker.
+  const originPanel = !!passportUrl && !originHasContent(d);
+  const columnQr = passportUrl && !originPanel ? pricingColumnQr(pricingBottom) : null;
 
   const groups = input.equipmentGroups.length
     ? input.equipmentGroups
@@ -743,9 +796,10 @@ export function buildLetterVariantLayout(
     paintEquipment(p, placed, style);
     paintPricing(p, d);
     if (columnQr) paintPassportQr(p, passportUrl, columnQr);
-    paintEpa(p, d, columnQr ? "" : passportUrl);
+    paintEpa(p, d, columnQr || originPanel ? "" : passportUrl);
     paintSafety(p, d);
-    paintOrigin(p, d);
+    if (originPanel) paintMarketPassPanel(p, passportUrl);
+    else paintOrigin(p, d);
     paintOwnership(p, d, config);
     paintIdentity(p, d, input.layout.barcodePayload, footerTop);
     paintDisclosureAt(p, disclosure, footerTop);

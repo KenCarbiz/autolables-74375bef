@@ -5,7 +5,7 @@
   "fonts": "\"Segoe UI\", \"Helvetica Neue\", Helvetica, Arial, sans-serif | \"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif | \"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif",
   "primitivesByKind": {
     "barcode": 1,
-    "path": 83,
+    "path": 84,
     "qr": 2,
     "rect": 32,
     "rule": 11,
@@ -30,10 +30,10 @@
     "#0b1f3a",
     "#0d0d0d",
     "#111111",
-    "#2563eb",
     "#4c5157",
     "#55595e",
     "#7c2434",
+    "#C2410C",
     "#ffffff"
   ],
   "fontSizes": [
@@ -99,6 +99,6 @@
   ],
   "totalBand": "$53,195.00",
   "svgDigest": [
-    "25cca32d"
+    "fdd2f2f9"
   ]
 }

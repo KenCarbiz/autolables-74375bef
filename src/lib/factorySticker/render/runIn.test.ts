@@ -111,7 +111,7 @@ describe("equipment-priority composition (generic layout only)", () => {
     const prims = model.pages[0].primitives;
     const qr = prims.find((p) => p.kind === "qr" && p.payload === data.passportUrl);
     expect(qr && qr.kind === "qr" ? qr.size : 0).toBeGreaterThanOrEqual(57.6);
-    expect(model.drawnStrings).toContain("Scan for Vehicle Passport");
+    expect(model.drawnStrings).toContain("Go beyond the window sticker.");
     const barcode = prims.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" && barcode.x).toBeGreaterThan(500);
     expect(barcode && barcode.kind === "barcode" && barcode.payload).toBe(data.vin);

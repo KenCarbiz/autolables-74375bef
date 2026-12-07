@@ -469,7 +469,7 @@ describe("Honda profile (honda-us-2026-v1)", () => {
     expect(payloads).toContain("https://fueleconomy.gov");
     expect(new Set(payloads).size).toBe(payloads.length);
     const page1 = pageStrings(model, 0);
-    expect(page1.some((s) => s.includes("AUTOLABELS VEHICLE PASSPORT"))).toBe(true);
+    expect(page1.some((s) => s.includes("MarketPASS"))).toBe(true);
   });
 
   it("renders Honda parts content, warranty, ship-to street address and red rules only", () => {
@@ -547,10 +547,10 @@ describe("Acura profile (acura-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("EAST LIBERTY, OHIO, USA"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
-    expect(page1).toContain("Scan for Vehicle Passport");
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
+    expect(page1).toContain("Go beyond the window sticker.");
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     expect(page1).toContain("TOTAL VEHICLE PRICE");
     // Rated vehicle: stars render, never "Not Rated".
     expect(page1.some((s) => s.includes("Not Rated"))).toBe(false);
@@ -611,9 +611,9 @@ describe("INFINITI profile (infiniti-us-2026-v2)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("YUKUHASHI, FUKUOKA, JAPAN"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     expect(page1.some((s) => s.includes("SHIP TO: 10472"))).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
@@ -672,9 +672,9 @@ describe("Hyundai profile (hyundai-us-2026-v2)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("ULSAN, SOUTH KOREA"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     expect(page1).toContain("TOTAL SUGGESTED RETAIL PRICE");
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
@@ -752,9 +752,9 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("HANGZHOU, CHINA"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
     const qrs = model.pages[0].primitives.filter((p) => p.kind === "qr");
@@ -833,9 +833,9 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("VANCE, ALABAMA, USA"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
     const qrs = model.pages[0].primitives.filter((p) => p.kind === "qr");
@@ -964,7 +964,7 @@ describe("GM truck and luxury profiles (gmc-us-2026-v1, cadillac-us-2026-v2)", (
     expect(joined).toContain("MSRP INCLUDES");
     expect(joined).toContain("PARTS CONTENT INFORMATION");
     expect(page1.some((s) => s.includes("ARLINGTON, TEXAS, USA"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(joined).toContain("not affiliated with or endorsed by General Motors Company or Cadillac");
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
@@ -1141,9 +1141,9 @@ describe("Audi profile (audi-us-2026-v2, german-factory-technical)", () => {
     expect(joined).toContain("NEW VEHICLE LIMITED WARRANTY");
     expect(joined).toContain("PARTS CONTENT");
     expect(joined).toContain("GERMANY 57%");
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s.includes("Powered by"))).toBe(true);
-    expect(page1).toContain("(LABELS)");
+    expect(page1).toContain("FILM");
     expect(page1.some((s) => s.includes("SAN JOSE CHIAPA"))).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe("WA1E2AFP4TA123456");
@@ -1217,7 +1217,7 @@ describe("Volvo profile (volvo-us-2026-v1, scandinavian-factory-technical)", () 
     expect(joined).toContain("PARTS CONTENT");
     expect(joined).toContain("SWEDEN 44%");
     expect(page1.some((s) => s.includes("GOTHENBURG, SWEDEN"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s.includes("Powered by"))).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe("YV4L12PE9T1234567");

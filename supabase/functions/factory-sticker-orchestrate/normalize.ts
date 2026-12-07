@@ -8,6 +8,7 @@ import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
 import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type DrivetrainEvidence } from "../_shared/factorySticker/lib/oem/sourceCorrections.ts";
 
 import { driveOf, listingPowertrain, litersOf, storedEpaConflict } from "../_shared/epaMatch.ts";
+import { stickerSafety, type NhtsaSafetyRecord } from "../_shared/nhtsaSafety.ts";
 import { hasBuiltCatalogTemplates, usesDecodeGasolineFuel } from "../_shared/factorySticker/lib/oem/templateCatalog.ts";
 import type { FactoryStickerRenderData } from "../_shared/factorySticker/lib/render/contract.ts";
 import { REFERENCE_TOTAL_LABELS, comboComponentIndexes, type MsrpAudit, type MsrpAuditItem } from "../_shared/factorySticker/lib/pricing.ts";
@@ -48,6 +49,10 @@ export interface NormalizeResult {
 const num = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
+};
+const smog10 = (v: unknown): number | null => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
 };
 const str = (v: unknown): string | null => {
   const s = String(v ?? "").trim();
@@ -278,15 +283,19 @@ export function normalizeForSticker(
     // Plug-in and electric figures only when the saved row carries them; read for catalog makes only.
     ...(hasBuiltCatalogTemplates(identity.make)
       ? Object.fromEntries(
-        (["combinedMpge", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles", "smogScore"] as const)
+        (["combinedMpge", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
           .flatMap((k) => (num(epaRow[k]) !== null ? [[k, num(epaRow[k])]] : [])),
-      ) as { combinedMpge?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number; smogScore?: number }
+      ) as { combinedMpge?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number }
       : {}),
+    // Smog prints for every make, but only from an emissions read where every
+    // EPA certification record agreed (epaLookup smogFromEmissions); an
+    // unresolved or unread emissions list prints no score.
+    ...(epaRow.smogStatus === "verified" && smog10(epaRow.smogScore) !== null ? { smogScore: smog10(epaRow.smogScore)! } : {}),
     ...(hasBuiltCatalogTemplates(identity.make) && str(epaRow.atvType) ? { atvType: str(epaRow.atvType) } : {}),
     // Cost figures are only comparable within one retrieval: the 5-year
     // comparison is read only from a timestamped row, the same row as the
     // annual cost, and keeps its sign (negative = spends more).
-    ...(hasBuiltCatalogTemplates(identity.make) && str(epaRow.checkedAt)
+    ...(str(epaRow.checkedAt)
       ? {
         checkedAt: str(epaRow.checkedAt),
         ...(Number.isFinite(Number(epaRow.fiveYearCostDifference)) && epaRow.fiveYearCostDifference !== null && epaRow.fiveYearCostDifference !== ""
@@ -361,6 +370,7 @@ export function normalizeForSticker(
       stockNumber,
       bodyClass: str(fact("body_type")),
       epa,
+      ...stickerSafety(listing.nhtsa_safety as Partial<NhtsaSafetyRecord> | null | undefined),
       dealer,
       passportUrl,
       barcodePayload: String(listing.vin || "").toUpperCase(),

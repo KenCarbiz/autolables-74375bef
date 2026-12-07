@@ -50,7 +50,7 @@ import { layoutToSvg } from "./previewSvg.ts";
 // review-required fit failure with no PDF. Reproduction banner + disclosure
 // (reproduction.ts DISCLOSURE_VERSION) are unchanged. Part of the generation
 // fingerprint, so existing documents regenerate as new versions.
-export const RENDERER_VERSION = "1.5.0";
+export const RENDERER_VERSION = "1.6.0";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data

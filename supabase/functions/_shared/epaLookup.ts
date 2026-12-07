@@ -24,6 +24,15 @@ export interface EpaRecord {
   atvType: string | null;
   matchBasis: MatchResult["basis"];
   matcherVersion: string;
+  /** EPA Fuel Economy & GHG rating context, 1-10; null when EPA reports the -1 sentinel. */
+  feScore?: number | null;
+  /** youSaveSpend: positive = saves vs the average new vehicle over 5 years, negative = spends more. */
+  fiveYearCostDifference?: number | null;
+  /** Smog rating 1-10, set only when every emissions record EPA returns for this id agrees. */
+  smogScore?: number | null;
+  smogStatus?: "verified" | "unresolved" | "unavailable";
+  smogEvidence?: { efid: string | null; salesArea: string | null; score: number | null }[];
+  emissionsVersion?: string;
   source: "fueleconomy.gov";
   checkedAt: string;
 }
@@ -54,7 +63,73 @@ export const fuelEconomyGov: EpaClient = {
   options: async (year, make, model) => menuItems(await fetchJson(`${FE_BASE}/vehicle/menu/options?year=${encodeURIComponent(year)}&make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}`)),
   // deno-lint-ignore no-explicit-any
   vehicle: async (id) => { const v: any = await fetchJson(`${FE_BASE}/vehicle/${encodeURIComponent(id)}`); return v && v.id != null ? v : null; },
+  emissions: async (id) => {
+    // deno-lint-ignore no-explicit-any
+    const b: any = await fetchJson(`${FE_BASE}/vehicle/emissions/${encodeURIComponent(id)}`);
+    const raw = b?.emissionsInfo ?? [];
+    return (Array.isArray(raw) ? raw : [raw]).filter((r) => r && typeof r === "object");
+  },
 };
+
+/** Bumped when the emissions/5-year enrichment changes, so saved rows are enriched once more. */
+export const EPA_EMISSIONS_VERSION = "epa-emissions-v1";
+
+const score10 = (v: unknown): number | null => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
+};
+
+/**
+ * Smog rating from EPA's emissions list for one vehicle id. EPA can list
+ * several certifications (engine family, sales area) per id; without the
+ * car's own certification evidence a value prints only when every record
+ * agrees. A disagreement is unresolved, never the first record.
+ */
+export function smogFromEmissions(rows: readonly Record<string, unknown>[]): Pick<EpaRecord, "smogScore" | "smogStatus" | "smogEvidence"> {
+  const evidence = rows.map((r) => ({
+    efid: r.efid != null ? String(r.efid) : null,
+    salesArea: r.salesArea != null ? String(r.salesArea) : null,
+    score: score10(r.score),
+  }));
+  const scores = new Set(evidence.map((e) => e.score));
+  if (!evidence.length || scores.has(null)) return { smogScore: null, smogStatus: "unavailable", smogEvidence: evidence };
+  if (scores.size !== 1) return { smogScore: null, smogStatus: "unresolved", smogEvidence: evidence };
+  return { smogScore: [...scores][0], smogStatus: "verified", smogEvidence: evidence };
+}
+
+/** Signed 5-year comparison: 0 and negative values are real answers, unlike the other EPA numbers. */
+const signedDollars = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n) : null;
+};
+
+/** Adds feScore, the 5-year comparison and the smog rating to a matched record. A failed emissions read leaves smog unavailable and keeps the rest. */
+export async function enrichEpaRecord<T extends { vehicleId: number }>(
+  rec: T,
+  api: EpaClient = fuelEconomyGov,
+  vehicle?: Record<string, unknown> | null,
+): Promise<T & Pick<EpaRecord, "feScore" | "fiveYearCostDifference" | "smogScore" | "smogStatus" | "smogEvidence" | "emissionsVersion">> {
+  let v = vehicle ?? null;
+  if (!v) {
+    try { v = await api.vehicle(String(rec.vehicleId)) as Record<string, unknown> | null; } catch (_e) { v = null; }
+  }
+  let smog: Pick<EpaRecord, "smogScore" | "smogStatus" | "smogEvidence"> = { smogScore: null, smogStatus: "unavailable", smogEvidence: [] };
+  if (api.emissions) {
+    try { smog = smogFromEmissions(await api.emissions(String(rec.vehicleId))); } catch (_e) { /* stays unavailable */ }
+  }
+  return {
+    ...rec,
+    feScore: v ? score10(v.feScore) : null,
+    fiveYearCostDifference: v ? signedDollars(v.youSaveSpend) : null,
+    ...smog,
+    emissionsVersion: EPA_EMISSIONS_VERSION,
+  };
+}
+
+/** True for a verified saved record that predates the emissions enrichment. */
+export const epaEnrichmentDue = (r: Record<string, unknown> | null | undefined): boolean =>
+  !!r && !r.error && Number.isFinite(Number(r.vehicleId)) && r.emissionsVersion !== EPA_EMISSIONS_VERSION;
 
 export async function lookupEpa(
   l: { ymm: string | null; trim: string | null; mc: Record<string, unknown> },
@@ -81,7 +156,7 @@ export async function lookupEpa(
     const r = await matchEpa(facts, api);
     if ("refused" in r) return { error: r.refused };
     const v = r.vehicle;
-    return {
+    return await enrichEpaRecord({
       vehicleId: Number(v.id),
       matchedOption: `${year} ${make} ${r.model} — ${r.option}`,
       city: num(v.city08),
@@ -95,9 +170,9 @@ export async function lookupEpa(
       atvType: v.atvType ? String(v.atvType) : null,
       matchBasis: r.basis,
       matcherVersion: EPA_MATCHER_VERSION,
-      source: "fueleconomy.gov",
+      source: "fueleconomy.gov" as const,
       checkedAt: new Date().toISOString(),
-    };
+    }, api, v as Record<string, unknown>);
   } catch (_e) {
     return { error: "timeout_or_network" };
   }

@@ -5,7 +5,8 @@
 import type { FactoryStickerData, EquipmentCategory } from "../types.ts";
 import type { OemStickerTheme } from "../oem/themes.ts";
 import { getLogoAsset } from "../oem/logoAssets.ts";
-import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, type FactoryBuildProvenance, } from "../reproduction.ts";
+import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, type FactoryBuildProvenance, QR_PANEL_HEADING, QR_PANEL_POWERED_MARK, QR_PANEL_POWERED_PREFIX, } from "../reproduction.ts";
+const MARK_ORANGE = "#C2410C";
 export const PAGE_WIDTH = 792;
 export const PAGE_HEIGHT = 612;
 export const PAGE_MARGIN = 9;
@@ -636,8 +637,8 @@ export function starPath(s: number): string {
     return `${pts.join(" ")} Z`;
 }
 function drawStars(p: Painter, x: number, y: number, count: number, size: number, color: string): void {
-    for (let i = 0; i < count; i++) {
-        p.path(starPath(size), x + i * (size + 1.6), y, size, size, color);
+    for (let i = 0; i < 5; i++) {
+        p.path(starPath(size), x + i * (size + 1.6), y, size, size, i < count ? color : null, color, Math.max(0.4, size / 22));
     }
 }
 const PUMP_BODY = "M0 3 h9 v12 h-9 Z M10.5 6 l2.6 2.6 v5.2 a1.5 1.5 0 0 1 -3 0 v-3.4 h-1.1";
@@ -1450,12 +1451,16 @@ function paintRatingSlider(p: Painter, x: number, y: number, w: number, label: s
     p.rect(x + w - cap, barY, cap, barH, BLACK);
     p.text("10", x + w - cap / 2, barY + barH - 1.5, 5.4, "bold", "#ffffff", { align: "center" });
     p.text("Best", x + w, barY + barH + 6, 5.4, "body", BLACK, { align: "right" });
-    if (value !== undefined && value >= 1 && value <= 10) {
-        const track = w - cap * 2;
-        const fillW = Math.max(0, track * ((value - 0.5) / 10));
+    const cx = value !== undefined && Number.isInteger(value) && value >= 1 && value <= 10
+        ? x + cap / 2 + (w - cap) * (value - 1) / 9 : null;
+    if (cx === null) {
+        p.text("Not Available", x + w / 2, barY + barH - 1.8, 5.4, "bold", BLACK, { align: "center" });
+    }
+    if (cx !== null && value !== undefined) {
+        const fillW = Math.max(0, cx - (x + cap));
         p.rect(x + cap + 0.7, barY + 0.7, Math.max(0, fillW - 0.7), barH - 1.4, "#4a4f55");
         const mw = 13.5;
-        const mx = Math.min(Math.max(x + cap + fillW - mw / 2, x), x + w - mw);
+        const mx = Math.min(Math.max(cx - mw / 2, x), x + w - mw);
         p.path(sliderMarkerPath(mw, 13.5), mx, barY - 4.5, mw, 13.5, theme.colors.totalMsrpBackground);
         p.text(String(value), mx + mw / 2, barY + 3.4, 6.8, "bold", "#ffffff", { align: "center" });
     }
@@ -1631,7 +1636,7 @@ function paintSafetyPanel(p: Painter, y: number, ctx: BuildContext): number {
         if (sub)
             p.text(sub, RX + 92, cy, 6.8, "body", BLACK);
         if (rated && stars !== undefined && stars >= 1) {
-            drawStars(p, valueX - stars * 9.4, cy - 6.5, stars, 7.6, BLACK);
+            drawStars(p, valueX - 5 * 9.4, cy - 6.5, stars, 7.6, BLACK);
         }
         else {
             p.text(rated ? "No Rating Available" : "Not Rated", valueX, cy, 6.8, "bold", "#4c5157", { align: "right" });
@@ -1723,7 +1728,7 @@ function paintPassportPanel(p: Painter, y: number, ctx: BuildContext, targetH: n
     if (familyStyle(ctx.theme).compactPassport) {
         const qrSize = 100;
         let cy = y + 9;
-        p.text("VEHICLE PASSPORT", RX + RW / 2, cy, 7.5, "bold", BLACK, { align: "center", charSpacing: 0.4 });
+        p.text(QR_PANEL_HEADING, RX + RW / 2, cy, 7.5, "bold", BLACK, { align: "center", charSpacing: 0.4 });
         cy += 8;
         p.text(PASSPORT_QR_CAPTION, RX + RW / 2, cy, 6, "body", "#4c5157", { align: "center" });
         cy += 5;
@@ -1731,19 +1736,19 @@ function paintPassportPanel(p: Painter, y: number, ctx: BuildContext, targetH: n
         cy += qrSize + 8;
         p.text(passportUrl.replace(/^https?:\/\//i, ""), RX + RW / 2, cy, 6.2, "body", "#4c5157", { align: "center" });
         cy += 8;
-        const t1 = "Powered by ", t2 = "auto", t3 = "(LABELS)";
+        const t1 = QR_PANEL_POWERED_PREFIX, [t2, t3] = QR_PANEL_POWERED_MARK;
         const total = measureText(t1, "body", 6) + measureText(t2, "bold", 6.2) + measureText(t3, "bold", 6.2);
         let bx = RX + (RW - total) / 2;
         p.text(t1, bx, cy, 6, "body", "#55595e");
         bx += measureText(t1, "body", 6);
-        p.text(t2, bx, cy, 6.2, "bold", "#2563eb");
+        p.text(t2, bx, cy, 6.2, "bold", navy);
         bx += measureText(t2, "bold", 6.2);
-        p.text(t3, bx, cy, 6.2, "bold", navy);
+        p.text(t3, bx, cy, 6.2, "bold", MARK_ORANGE);
         return cy + 3;
     }
     const boxH = Math.max(118, Math.min(targetH, 190));
     let cy = y + 15;
-    p.text(brandLine ? "VEHICLE PASSPORT" : "AUTOLABELS VEHICLE PASSPORT", RX + RW / 2, cy, 8.5, "bold", navy, { align: "center", charSpacing: 0.5 });
+    p.text(QR_PANEL_HEADING, RX + RW / 2, cy, 8.5, "bold", navy, { align: "center", charSpacing: 0.5 });
     cy += 9;
     p.text(PASSPORT_QR_CAPTION, RX + RW / 2, cy, 6.2, "body", BLACK, { align: "center" });
     const tailH = 26;
@@ -1755,16 +1760,15 @@ function paintPassportPanel(p: Painter, y: number, ctx: BuildContext, targetH: n
         ty += 2;
         p.text(passportUrl.replace(/^https?:\/\//i, ""), RX + RW / 2, ty, 6.8, "bold", BLACK, { align: "center" });
         ty += 9;
-        const t1 = "Powered by ";
-        const t2 = "auto";
-        const t3 = "(LABELS)";
+        const t1 = QR_PANEL_POWERED_PREFIX;
+        const [t2, t3] = QR_PANEL_POWERED_MARK;
         const total = measureText(t1, "body", 5.6) + measureText(t2, "bold", 5.8) + measureText(t3, "bold", 5.8);
         let bx2 = RX + (RW - total) / 2;
         p.text(t1, bx2, ty, 5.6, "body", "#55595e");
         bx2 += measureText(t1, "body", 5.6);
-        p.text(t2, bx2, ty, 5.8, "bold", "#2563eb");
+        p.text(t2, bx2, ty, 5.8, "bold", navy);
         bx2 += measureText(t2, "bold", 5.8);
-        p.text(t3, bx2, ty, 5.8, "bold", navy);
+        p.text(t3, bx2, ty, 5.8, "bold", MARK_ORANGE);
     }
     else {
         p.text("Factory build information, verified vehicle data and available", RX + RW / 2, ty, 5.5, "body", "#4c5157", { align: "center" });
@@ -1784,7 +1788,7 @@ function paintPassportFixed(p: Painter, y: number, ctx: BuildContext): number {
         return y;
     const navy = "#0b1f3a";
     let cy = y + 9;
-    p.text("VEHICLE PASSPORT", RX + RW / 2, cy, 7.5, "bold", BLACK, { align: "center", charSpacing: 0.4 });
+    p.text(QR_PANEL_HEADING, RX + RW / 2, cy, 7.5, "bold", BLACK, { align: "center", charSpacing: 0.4 });
     cy += 8;
     p.text(PASSPORT_QR_CAPTION, RX + RW / 2, cy, 6, "body", "#4c5157", { align: "center" });
     cy += 5;
@@ -1792,14 +1796,14 @@ function paintPassportFixed(p: Painter, y: number, ctx: BuildContext): number {
     cy += PRIORITY_QR_SIZE + 8;
     p.text(passportUrl.replace(/^https?:\/\//i, ""), RX + RW / 2, cy, 6.2, "body", "#4c5157", { align: "center" });
     cy += 8;
-    const t1 = "Powered by ", t2 = "auto", t3 = "(LABELS)";
+    const t1 = QR_PANEL_POWERED_PREFIX, [t2, t3] = QR_PANEL_POWERED_MARK;
     const total = measureText(t1, "body", 6) + measureText(t2, "bold", 6.2) + measureText(t3, "bold", 6.2);
     let bx = RX + (RW - total) / 2;
     p.text(t1, bx, cy, 6, "body", "#55595e");
     bx += measureText(t1, "body", 6);
-    p.text(t2, bx, cy, 6.2, "bold", "#2563eb");
+    p.text(t2, bx, cy, 6.2, "bold", navy);
     bx += measureText(t2, "bold", 6.2);
-    p.text(t3, bx, cy, 6.2, "bold", navy);
+    p.text(t3, bx, cy, 6.2, "bold", MARK_ORANGE);
     return cy + 3;
 }
 function priorityRecordRows(ctx: BuildContext): Array<[

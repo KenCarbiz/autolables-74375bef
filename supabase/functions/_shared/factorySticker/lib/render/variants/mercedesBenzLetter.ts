@@ -4,7 +4,7 @@
 // source file and run `bun run sync:edge-sticker`.
 import type { FactoryStickerData } from "../../types.ts";
 import { PAGE_HEIGHT, PAGE_WIDTH, Painter, fitOk, fuelCategoryLabel, formatMoney, measureText, validateModel, wrapText, starPath, type LayoutFont, type LayoutModel, } from "../layout.ts";
-import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { VARIANT_LOGOS } from "./logoArtwork.ts";
 import { INK, PAPER, roundedRectPath, type VariantLayoutBuilder, type VariantRenderInput } from "./shared.ts";
 import { PASSPORT_QR_PT, scaleState } from "./hyundaiTucsonGas.ts";
@@ -474,11 +474,11 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
     T(p, "fueleconomy.gov", 1073, 701, 8.7, "bold", { color: PAPER });
 }
 function paintPassport(p: Painter, url: string): void {
-    RR(p, 1505, 537, 1758, 795, 10, PAPER);
     if (!url)
         return;
+    RR(p, 1505, 537, 1758, 795, 10, PAPER);
     const cx = (X(1505) + X(1758)) / 2;
-    Tp(p, "VEHICLE PASSPORT", cx, Y(537) + 6, 6.5, "bold", { align: "center" });
+    Tp(p, QR_PANEL_HEADING, cx, Y(537) + 6, 6.5, "bold", { align: "center" });
     const qy = Y(537) + 15;
     p.qr(cx - PASSPORT_QR_PT / 2, qy, PASSPORT_QR_PT, url, INK);
     Tp(p, PASSPORT_QR_CAPTION, cx, qy + PASSPORT_QR_PT + 4, 5.5, "body", { align: "center" });
@@ -514,8 +514,8 @@ function paintSafety(p: Painter, d: FactoryStickerData): void {
             return;
         }
         const s = X(16);
-        for (let i = 0; i < v; i++)
-            p.path(starPath(s), X(1536) + i * (s + 1.4), Y(capTop - 1), s, s, INK);
+        for (let i = 0; i < 5; i++)
+            p.path(starPath(s), X(1536) + i * (s + 1.4), Y(capTop - 1), s, s, i < v ? INK : null, INK, Math.max(0.4, s / 22));
     };
     const note = (s: string, capTop: number): void => wrapPt(s, "bold", 5.5, 676).slice(0, 2).forEach((l, i) => T(p, l, 1074, capTop + i * 14, 5.5, "bold"));
     const combinedFrontal = r.frontalRating !== undefined && r.frontalDriverRating === undefined && r.frontalPassengerRating === undefined;

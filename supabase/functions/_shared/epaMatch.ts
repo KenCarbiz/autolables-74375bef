@@ -62,6 +62,8 @@ export interface EpaClient {
   models(year: string, make: string): Promise<MenuItem[]>;
   options(year: string, make: string, model: string): Promise<MenuItem[]>;
   vehicle(id: string): Promise<EpaVehicle | null>;
+  /** GET /vehicle/emissions/{id}: one entry per certification. Optional so match-only clients still type-check. */
+  emissions?(id: string): Promise<Record<string, unknown>[]>;
 }
 
 export type MatchRefusal =
