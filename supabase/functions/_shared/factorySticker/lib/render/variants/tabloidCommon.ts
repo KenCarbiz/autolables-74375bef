@@ -5,7 +5,7 @@
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, formatPlain, measureText, starPath, validateModel, EQUIPMENT_MIN_FONT_PT, fitOk, type LayoutFont, type LayoutModel, } from "../layout.ts";
 import { INK, PAPER, box, pt, pump, txt, u, wrapFigma, type VariantRenderInput, } from "./shared.ts";
-import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, QR_PANEL_HEADING, } from "../../reproduction.ts";
 export const TABLOID_WIDTH = 1224;
 export const TABLOID_HEIGHT = 792;
 export const K = 1.224;
@@ -42,8 +42,8 @@ export function underlined(p: Painter, s: string, x: number, y: number, size: nu
 }
 export function starsAt(p: Painter, x: number, y: number, count: number, size: number): void {
     const s = u(D(size));
-    for (let i = 0; i < count; i++) {
-        p.path(starPath(s), u(D(x)) + i * (s + u(D(3))), u(D(y)), s, s, INK);
+    for (let i = 0; i < 5; i++) {
+        p.path(starPath(s), u(D(x)) + i * (s + u(D(3))), u(D(y)), s, s, i < count ? INK : null, INK, Math.max(0.4, s / 22));
     }
 }
 export function fuelPump(p: Painter, x: number, y: number, h: number, color: string): void {
@@ -376,7 +376,7 @@ export function paintQrSlot(p: Painter, url: string, x: number, y: number, w: nu
     if (!url)
         return;
     bx(p, x, y, w, h, PAPER);
-    tx(p, "VEHICLE PASSPORT", x + w / 2, y + 6, 11.5, "bold", { align: "center" });
+    tx(p, QR_PANEL_HEADING, x + w / 2, y + 6, 11.5, "bold", { align: "center" });
     const size = Math.min(w - 36, h - 50);
     p.qr(u(D(x + w / 2 - size / 2)), u(D(y + 24)), u(D(size)), url, INK);
     tx(p, PASSPORT_QR_CAPTION, x + w / 2, y + h - 18, 10.2, "body", { align: "center" });

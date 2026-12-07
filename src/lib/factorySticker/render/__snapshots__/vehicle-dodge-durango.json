@@ -29,9 +29,9 @@
   "textColors": [
     "#0b1f3a",
     "#0d0d0d",
-    "#2563eb",
     "#4c5157",
     "#55595e",
+    "#C2410C",
     "#ffffff"
   ],
   "fontSizes": [
@@ -98,6 +98,6 @@
   ],
   "totalBand": "$63,575.00",
   "svgDigest": [
-    "7f7d8003"
+    "7bf7be97"
   ]
 }

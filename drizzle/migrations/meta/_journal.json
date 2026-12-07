@@ -204,6 +204,41 @@
       "when": 1796522036429,
       "tag": "0028_security_fixes_2026_12_06",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796666743072,
+      "tag": "0029_marketpass_branding_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796679460502,
+      "tag": "0030_vehicle_listings_nhtsa_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796680634870,
+      "tag": "0031_protect_addendum_execution_and_price_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796680757391,
+      "tag": "0032_fix_addendum_execution_guard_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796680786635,
+      "tag": "0033_default_deny_addendum_execution_guard",
+      "breakpoints": true
     }
   ]
 }

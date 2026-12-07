@@ -197,6 +197,7 @@ export const ADMIN_CATEGORIES: readonly AdminCategory[] = [
       {
         title: "Printing",
         rows: [
+          { key: "marketpass-branding", title: "MarketPASS Branding", description: "Choose the MarketPASS design printed on window stickers.", tab: "marketpass-branding", aliases: ["marketpass", "sticker branding", "qr design"] },
           { key: "print-calibration", title: "Printers & paper", description: "Printer profiles, paper sizes and calibration.", tab: "print-calibration", aliases: ["print settings", "printer", "paper", "calibration"] },
           { key: "print-calibration-test", title: "Printer calibration", description: "Print a test sheet and adjust offsets.", href: ADMIN_CHILD_ROUTES.printCalibration, gateTab: "print-calibration", aliases: ["test sheet"] },
         ],

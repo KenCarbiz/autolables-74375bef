@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { handleAutocurbHandoff, signHandoffRequest, verifyHandoffSignature } from "../../functions/_shared/autocurbHandoff";
-import { assembleHandoffParts, reconSummaryFromEstimates, type HandoffListingRow, type ReconEstimateRow, type ReconInput, type ReconLineRow } from "../../functions/_shared/autocurbHandoffAssemble";
+import { handleAutocurbHandoff, signHandoffRequest, verifyHandoffSignature } from "../../functions/autocurb-handoff/handoff";
+import { assembleHandoffParts, reconSummaryFromEstimates, type HandoffListingRow, type ReconEstimateRow, type ReconInput, type ReconLineRow } from "../../functions/autocurb-handoff/assemble";
 import { AUTOCURB_CONTRACT_VERSION, validateAutocurbHandoff, buildAutocurbHandoff } from "../../functions/_shared/factorySticker/lib/intelligence/autocurbContract";
 
 const SECRET = "test-secret";

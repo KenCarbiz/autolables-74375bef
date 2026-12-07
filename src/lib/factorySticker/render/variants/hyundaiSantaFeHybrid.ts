@@ -8,7 +8,7 @@ import { paintVariantLogo } from "./shared.ts";
 
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, wrapText } from "../layout.ts";
-import { EPA_BLUE, INK, PAPER, roundedRectPath, u, type VariantLayoutBuilder } from "./shared.ts";
+import { EPA_BLUE, INK, PAPER, roundedRectPath, scoreMarker, scorePosition, u, type VariantLayoutBuilder } from "./shared.ts";
 import {
   D,
   assembleTabloid,
@@ -74,12 +74,14 @@ function paintInfoBox(p: Painter, d: FactoryStickerData): void {
   }
 }
 
-function ratingBar(p: Painter, x: number, y: number, w: number): void {
+function ratingBar(p: Painter, x: number, y: number, w: number, score?: number): void {
   bx(p, x, y, w, 17, EPA_BLUE);
   bx(p, x, y, 24, 17, INK);
   bx(p, x + w - 24, y, 24, 17, INK);
   tx(p, "1", x + 12, y + 1.5, 12.5, "bold", { align: "center", color: PAPER });
   tx(p, "10", x + w - 12, y + 1.5, 12.5, "bold", { align: "center", color: PAPER });
+  const cx = scorePosition(score, x + 12, x + w - 12);
+  if (cx !== null) scoreMarker(p, D(cx), D(y), score as number, D(15));
 }
 
 function paintEpa(p: Painter, d: FactoryStickerData): void {
@@ -149,13 +151,11 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   }
   if (r.greenhouseGasRating !== undefined && r.greenhouseGasRating > 0) {
     tx(p, "Fuel Economy & Greenhouse Gas Rating", X + 218, Y + 243, 10.4, "bold");
-    tx(p, String(r.greenhouseGasRating), X + 218, Y + 260, 22, "bold");
-    ratingBar(p, X + 218, Y + 287, 309);
+    ratingBar(p, X + 218, Y + 287, 309, r.greenhouseGasRating);
   }
   if (r.smogRating !== undefined && r.smogRating > 0) {
     tx(p, "Smog Rating", X + 446, Y + 243, 10.4, "bold");
-    tx(p, String(r.smogRating), X + 446, Y + 260, 22, "bold");
-    ratingBar(p, X + 541, Y + 287, 160);
+    ratingBar(p, X + 541, Y + 287, 160, r.smogRating);
   }
   footer();
 }

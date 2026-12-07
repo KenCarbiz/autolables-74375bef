@@ -1,10 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { handleAutocurbHandoff, HANDOFF_SIGNATURE_HEADER } from "../_shared/autocurbHandoff.ts";
+import { handleAutocurbHandoff, HANDOFF_SIGNATURE_HEADER } from "./handoff.ts";
 
 // autocurb-handoff: AutoCurb pulls the autocurb-handoff-1.1.0 payload for one
 // vehicle. Server to server only, so no CORS. Contract and status codes:
-// supabase/functions/_shared/autocurbHandoff.ts.
+// supabase/functions/autocurb-handoff/handoff.ts.
 const COLUMNS = "vin, tenant_id, ymm, trim, mileage, condition, feed_source, mc_attributes, mc_raw, market_meta, market_value, market_checked_at, recall_status, recall_checked_at, open_recall_count, closed_recall_count, recall_check, recall_payload, history_payload, in_service_date, warranty_info, updated_at, archived_at";
 
 const RECON_COLUMNS = "id, tenant_id, vin, vehicle_instance_id, vehicle_instance_link, status, origin, subtotal, approved_total, created_at, updated_at";

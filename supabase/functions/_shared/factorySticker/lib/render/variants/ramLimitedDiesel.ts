@@ -5,7 +5,7 @@
 import type { FactoryStickerData } from "../../types.ts";
 import type { LayoutModel, Painter } from "../layout.ts";
 import { VARIANT_LOGOS } from "./logoArtwork.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { PASSPORT_QR_PT, T, Y } from "./hyundaiTucsonGas.ts";
 import { INK } from "./shared.ts";
 import { EPA_W, EPA_X, PARTS_X, buildFcaLayout, fitSize, paintSafety } from "./fcaCommon.ts";
@@ -37,7 +37,7 @@ const paintRightFor = (master: boolean) => (p: Painter, d: FactoryStickerData): 
         return;
     const y = Y(446);
     p.qr(PARTS_X + 2, y, PASSPORT_QR_PT, url, INK);
-    T(p, "VEHICLE PASSPORT", PARTS_X + PASSPORT_QR_PT + 10, y + 20, 9, "bold");
+    T(p, QR_PANEL_HEADING, PARTS_X + PASSPORT_QR_PT + 10, y + 20, 9, "bold");
     T(p, PASSPORT_QR_CAPTION, PARTS_X + PASSPORT_QR_PT + 10, y + 33, 8, "body");
 };
 export const makeRam2500HdLayout = (masterGeometry: boolean): VariantLayoutBuilder => (input): LayoutModel | null => buildFcaLayout({

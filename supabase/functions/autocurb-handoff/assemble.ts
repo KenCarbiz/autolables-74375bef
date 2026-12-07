@@ -7,11 +7,11 @@
 import {
   NO_RECON_ESTIMATE, summarizeVinHistory,
   type AutocurbHandoffParts, type ReconApprovalStatus, type ReconEstimateSummary, type MdsSummary, type SalesStatsSummary, type TrendSummary,
-} from "./factorySticker/lib/intelligence/autocurbContract.ts";
-import { resolveFreshness, type Freshness, type MarketValueV3, type ValuationSignal } from "./factorySticker/lib/intelligence/contracts.ts";
+} from "../_shared/factorySticker/lib/intelligence/autocurbContract.ts";
+import { resolveFreshness, type Freshness, type MarketValueV3, type ValuationSignal } from "../_shared/factorySticker/lib/intelligence/contracts.ts";
 import {
   identityFromRow, marketContextFromRow, recallSummaryFromRow, type ListingRowLike,
-} from "./factorySticker/lib/intelligence/readModels/listingFacts.ts";
+} from "../_shared/factorySticker/lib/intelligence/readModels/listingFacts.ts";
 
 export interface HandoffListingRow extends ListingRowLike {
   tenant_id?: string | null;

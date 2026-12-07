@@ -107,8 +107,8 @@ the registry reconciliation stream.
 ## 6. Delivery
 
 The payload is a server-side object, served by the edge function
-`autocurb-handoff` (code: `supabase/functions/_shared/autocurbHandoff.ts` and
-`autocurbHandoffAssemble.ts`). Whatever the transport, the validator runs
+`autocurb-handoff` (code: `supabase/functions/autocurb-handoff/handoff.ts` and
+`assemble.ts`). Whatever the transport, the validator runs
 before anything leaves AutoLabels.
 
 Request: `GET /autocurb-handoff?tenant_id=<uuid>&vin=<VIN>`, server to server.

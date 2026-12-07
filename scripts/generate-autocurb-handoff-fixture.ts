@@ -1,8 +1,8 @@
 // Writes the signed AutoLabels handoff fixture AutoCurb tests its client against.
 // Run: bun scripts/generate-autocurb-handoff-fixture.ts <out.json> <al-commit-sha>
 import { writeFileSync } from "node:fs";
-import { handleAutocurbHandoff, signHandoffRequest } from "../supabase/functions/_shared/autocurbHandoff.ts";
-import type { HandoffListingRow, ReconInput } from "../supabase/functions/_shared/autocurbHandoffAssemble.ts";
+import { handleAutocurbHandoff, signHandoffRequest } from "../supabase/functions/autocurb-handoff/handoff.ts";
+import type { HandoffListingRow, ReconInput } from "../supabase/functions/autocurb-handoff/assemble.ts";
 
 const [out, commit] = process.argv.slice(2);
 if (!out || !commit) throw new Error("usage: generate-autocurb-handoff-fixture.ts <out.json> <al-commit-sha>");

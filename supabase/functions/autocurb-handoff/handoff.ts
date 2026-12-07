@@ -12,9 +12,9 @@
 // 404 VIN is not a listing of that tenant, 405 wrong method, 422 the assembled
 // payload failed validation (nothing partial is sent), 503 not configured or
 // the store is unavailable.
-import { buildAutocurbHandoff, validateAutocurbHandoff } from "./factorySticker/lib/intelligence/autocurbContract.ts";
-import { assembleHandoffParts, type HandoffListingRow, type ReconInput } from "./autocurbHandoffAssemble.ts";
-import { hmacHex } from "./autofilmMpiIngest.ts";
+import { buildAutocurbHandoff, validateAutocurbHandoff } from "../_shared/factorySticker/lib/intelligence/autocurbContract.ts";
+import { assembleHandoffParts, type HandoffListingRow, type ReconInput } from "./assemble.ts";
+import { hmacHex } from "../_shared/autofilmMpiIngest.ts";
 
 export const HANDOFF_SIGNATURE_HEADER = "x-autocurb-signature";
 export const HANDOFF_PATH = "/autocurb-handoff";
