@@ -54,6 +54,23 @@ serve(async (req) => {
     if (row.target_app !== targetApp) return json(400, { error: "token target mismatch" });
 
     // 2. Load tenant + profile + entitlement for the target app.
+    // The link carries a member's identity for five minutes. It is honoured
+    // only while that person is still an accepted member: a removal in the
+    // meantime voids it, and the exchange never re-creates a membership.
+    if (row.user_id) {
+      const { data: membership } = await admin
+        .from("tenant_members")
+        .select("id")
+        .eq("tenant_id", row.tenant_id)
+        .eq("user_id", row.user_id)
+        .not("accepted_at", "is", null)
+        .maybeSingle();
+      if (!membership) {
+        await admin.from("handoff_tokens").update({ consumed_at: new Date().toISOString() }).eq("id", token);
+        return json(403, { error: "membership_revoked" });
+      }
+    }
+
     const [tenantRes, profileRes, entRes] = await Promise.all([
       admin.from("tenants").select("*").eq("id", row.tenant_id).maybeSingle(),
       admin.from("onboarding_profiles").select("*").eq("tenant_id", row.tenant_id).maybeSingle(),
@@ -85,26 +102,6 @@ serve(async (req) => {
 
     // 4. If a user_id is attached and that user isn't yet a member, add them
     //    (idempotent). Role from payload or default 'staff'.
-    if (row.user_id) {
-      const { data: membership } = await admin
-        .from("tenant_members")
-        .select("id")
-        .eq("tenant_id", row.tenant_id)
-        .eq("user_id", row.user_id)
-        .maybeSingle();
-      if (!membership) {
-        const role = (row.payload as Record<string, unknown>)?.role || "staff";
-        await admin.from("tenant_members").insert({
-          tenant_id: row.tenant_id,
-          user_id: row.user_id,
-          role,
-          accepted_at: new Date().toISOString(),
-          invited_by: row.user_id,
-        });
-      }
-    }
-
-    // 5. Burn the token (one-time use).
     await admin
       .from("handoff_tokens")
       .update({ consumed_at: new Date().toISOString() })

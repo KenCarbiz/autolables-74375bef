@@ -1135,6 +1135,9 @@ serve(async (req) => {
       // A forced run overrides review decisions and terminal states — that is
       // a manager decision, not a membership privilege.
       if (force && !can(tenantId, "regenerate")) return json({ error: "insufficient_permission" }, 403);
+      // An unforced run can still file and publish a sticker, so a signed-in
+      // caller needs create authority; view-only roles cannot start one.
+      if (!force && !can(tenantId, "create")) return json({ error: "insufficient_permission" }, 403);
 
       let reasonCode: string | null = null;
       let reasonNotes: string | null = null;

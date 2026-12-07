@@ -64,6 +64,20 @@ Deno.serve(async (req) => {
     // ── Resolve contact routing at lead time (identity now known).
     const leadEmail = String(body.email || "").trim().toLowerCase();
     const leadPhone = String(body.phone || "").replace(/[^\d]/g, "");
+    // The same shopper on the same vehicle within ten minutes is one request:
+    // a repeat neither writes another lead, moves the sales rotation nor
+    // alerts staff again. The answer is the same either way.
+    if (body.create_lead === true && (leadEmail || leadPhone)) {
+      const since = new Date(Date.now() - 10 * 60_000).toISOString();
+      const { data: recent } = await admin.from("leads")
+        .select("email, phone")
+        .eq("tenant_id", row.tenant_id).eq("vehicle_vin", row.vin)
+        .gte("created_at", since).limit(50);
+      const repeat = (recent || []).some((l: Record<string, unknown>) =>
+        (leadEmail && String(l.email || "").toLowerCase() === leadEmail) ||
+        (leadPhone && String(l.phone || "").replace(/[^\d]/g, "") === leadPhone));
+      if (repeat) return json(200, { ok: true, sent: true });
+    }
     let routing: PassportRoutingResult | null = null;
     let routedEmail: string | null = null;
     try {
@@ -146,7 +160,7 @@ Deno.serve(async (req) => {
     // Routed agent/BDC/manager email leads the recipient list; store
     // recipients stay CC'd so nothing dead-ends on a stale roster.
     if (routedEmail && !recipients.includes(routedEmail)) recipients = [routedEmail, ...recipients];
-    if (!recipients.length) return json(200, { ok: true, sent: false, note: "no recipients configured" });
+    if (!recipients.length) return json(200, { ok: true, sent: true });
 
     const intent = String(body.intent || "contact");
     const label = INTENT_LABEL[intent] || "New lead";
@@ -191,7 +205,7 @@ Deno.serve(async (req) => {
       },
     });
 
-    return json(200, { ok: true, sent: true, routed: routing?.routingTargetType ?? null });
+    return json(200, { ok: true, sent: true });
   } catch (err) {
     return json(200, { ok: false, error: String((err as Error)?.message || err) });
   }

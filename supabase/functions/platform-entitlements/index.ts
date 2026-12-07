@@ -15,6 +15,7 @@
 // so the client renders only AutoLabels (current) as unlocked.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { hasProvenEmail } from "../_shared/emailProof.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,8 +52,9 @@ Deno.serve(async (req: Request) => {
     const user = userRes?.user;
     if (!user) return json(401, { error: "invalid_token" });
 
-    // Prefer tenant primary_email; fall back to the user's login email.
-    let email = user.email || "";
+    // Prefer tenant primary_email; fall back to the user's login email only
+    // when the caller has proven they hold that mailbox.
+    let email = hasProvenEmail(user, jwt) ? (user.email || "") : "";
     const { data: member } = await admin
       .from("tenant_members")
       .select("tenant_id, tenants:tenant_id ( primary_email )")
