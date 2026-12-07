@@ -20,7 +20,13 @@ export const REPRODUCTION_DISCLOSURE =
 
 export const FACTORY_BUILD_UNVERIFIED = "Original factory build specifications have not been verified.";
 
-export const PASSPORT_QR_CAPTION = "Scan for Vehicle Passport";
+// Printed QR panel branding (owner handoff, 7 Dec 2026). One place, so every
+// template prints the same words. The QR target is unchanged: the public
+// /v/{slug} page, which serves MarketPASS where the rooftop has it on.
+export const QR_PANEL_HEADING = "MarketPASS";
+export const PASSPORT_QR_CAPTION = "Go beyond the window sticker.";
+export const QR_PANEL_POWERED_PREFIX = "Powered by ";
+export const QR_PANEL_POWERED_MARK = ["auto", "FILM"] as const;
 
 // The QR payload uses the public customer host, never the origin of whoever
 // generated the sticker (an admin preview domain would print a dead link).

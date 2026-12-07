@@ -11,7 +11,7 @@
 
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, fuelCategoryLabel, formatMoney, measureText, type LayoutModel } from "../layout.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { INK, PAPER } from "./shared.ts";
 import { PASSPORT_QR_PT, R, T, Y, paintScale, scaleState, wrap } from "./hyundaiTucsonGas.ts";
 import {
@@ -282,7 +282,7 @@ export function paintPassport(p: Painter, url: string): void {
   if (!url) return;
   const y = Y(649);
   p.qr(PARTS_X + 2, y, PASSPORT_QR_PT, url, INK);
-  T(p, "VEHICLE PASSPORT", PARTS_X + PASSPORT_QR_PT + 10, y + 20, 9, "bold");
+  T(p, QR_PANEL_HEADING, PARTS_X + PASSPORT_QR_PT + 10, y + 20, 9, "bold");
   T(p, PASSPORT_QR_CAPTION, PARTS_X + PASSPORT_QR_PT + 10, y + 33, 8, "body");
 }
 

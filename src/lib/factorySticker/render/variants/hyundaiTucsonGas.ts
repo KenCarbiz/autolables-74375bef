@@ -16,7 +16,7 @@ import type { EquipmentCategory, FactoryStickerData } from "../../types.ts";
 import {
   Painter, fuelCategoryLabel, formatMoney, measureText, wrapText, type LayoutFont, type LayoutModel,
 } from "../layout.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { VARIANT_LOGOS } from "./logoArtwork.ts";
 import { EPA_BLUE, INK, PAPER, baseline, type VariantLayoutBuilder } from "./shared.ts";
 import {
@@ -280,7 +280,7 @@ function paintPassport(p: Painter, url: string): void {
   const gapBottom = Y(515.9);
   const y = gapTop + (gapBottom - gapTop - PASSPORT_QR_PT) / 2 + 2;
   p.qr(EPA_X + 4, y, PASSPORT_QR_PT, url, INK);
-  T(p, "VEHICLE PASSPORT", EPA_X + PASSPORT_QR_PT + 14, y + 20, 9, "bold");
+  T(p, QR_PANEL_HEADING, EPA_X + PASSPORT_QR_PT + 14, y + 20, 9, "bold");
   T(p, PASSPORT_QR_CAPTION, EPA_X + PASSPORT_QR_PT + 14, y + 33, 8, "body");
 }
 

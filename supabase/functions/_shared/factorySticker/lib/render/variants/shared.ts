@@ -42,8 +42,8 @@ export function box(p: Painter, x: number, y: number, w: number, h: number, fill
 }
 export function stars(p: Painter, xFigma: number, topFigma: number, count: number): void {
     const size = u(15);
-    for (let i = 0; i < count; i++) {
-        p.path(starPath(size), u(xFigma) + i * (size + 1.2), u(topFigma), size, size, INK);
+    for (let i = 0; i < 5; i++) {
+        p.path(starPath(size), u(xFigma) + i * (size + 1.2), u(topFigma), size, size, i < count ? INK : null, INK, Math.max(0.4, size / 22));
     }
 }
 export function pump(p: Painter, xFigma: number, yFigma: number, hFigma: number, color: string): void {
@@ -72,12 +72,28 @@ export function roundedRectPath(w: number, h: number, r: number): string {
         "Z",
     ].join(" ");
 }
-export function scale(p: Painter, x: number, y: number, w: number): void {
+export function scorePosition(score: number | undefined | null, left: number, right: number): number | null {
+    if (typeof score !== "number" || !Number.isInteger(score) || score < 1 || score > 10)
+        return null;
+    return left + (right - left) * (score - 1) / 9;
+}
+export function scoreMarker(p: Painter, cx: number, y: number, score: number, sizePx = 16): void {
+    const w = sizePx * 2.1;
+    const h = sizePx * 1.4;
+    const tip = sizePx * 0.45;
+    box(p, cx - w / 2, y - tip - h, w, h, INK);
+    p.path(`M0 0 L${u(w * 0.5)} 0 L${u(w * 0.25)} ${u(tip)} Z`, u(cx - w * 0.25), u(y - tip), u(w * 0.5), u(tip), INK);
+    txt(p, String(score), cx, y - tip - h + (h - sizePx) / 2, sizePx, "bold", { align: "center", color: PAPER, lh: sizePx });
+}
+export function scale(p: Painter, x: number, y: number, w: number, score?: number): void {
     box(p, x, y, w, 16, EPA_BLUE);
     box(p, x, y, 20, 16, INK);
     box(p, x + w - 20, y, 20, 16, INK);
     txt(p, "1", x + 10, y + 1, 13, "bold", { align: "center", color: PAPER, lh: 16 });
     txt(p, "10", x + w - 10, y + 1, 13, "bold", { align: "center", color: PAPER, lh: 16 });
+    const cx = scorePosition(score, x + 10, x + w - 10);
+    if (cx !== null)
+        scoreMarker(p, cx, y, score as number);
 }
 export function paintVariantLogo(p: Painter, brand: keyof typeof VARIANT_LOGOS): void {
     const logo = VARIANT_LOGOS[brand];

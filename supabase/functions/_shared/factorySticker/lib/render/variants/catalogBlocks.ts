@@ -4,7 +4,7 @@
 // source file and run `bun run sync:edge-sticker`.
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, fuelCategoryLabel, formatMoney, measureText } from "../layout.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { INK, PAPER, EPA_BLUE } from "./shared.ts";
 import { PASSPORT_QR_PT, R, T, paintScale, scaleState, wrap } from "./hyundaiTucsonGas.ts";
 import { fitSize } from "./fcaCommon.ts";
@@ -172,7 +172,7 @@ export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: 
         const qy = footBottom - 3 - PASSPORT_QR_PT;
         R(p, qx, qy, PASSPORT_QR_PT, PASSPORT_QR_PT, PAPER);
         p.qr(qx, qy, PASSPORT_QR_PT, url, INK);
-        T(p, "VEHICLE PASSPORT", qx - 6, qy + 22, 8.5, "bold", { align: "right", color: PAPER });
+        T(p, QR_PANEL_HEADING, qx - 6, qy + 22, 8.5, "bold", { align: "right", color: PAPER });
         T(p, PASSPORT_QR_CAPTION, qx - 6, qy + 34, 7.5, "body", { align: "right", color: PAPER });
     }
 }

@@ -14242,6 +14242,7 @@ export type Database = {
           mc_attributes: NonNullable<Json>
           mc_raw: Json | null
           mileage: number | null
+          nhtsa_safety: Json | null
           oem_sticker_checked_at: string | null
           oem_sticker_url: string | null
           open_recall_count: number | null
@@ -14337,6 +14338,7 @@ export type Database = {
           mc_attributes?: NonNullable<Json>
           mc_raw?: Json | null
           mileage?: number | null
+          nhtsa_safety?: Json | null
           oem_sticker_checked_at?: string | null
           oem_sticker_url?: string | null
           open_recall_count?: number | null
@@ -14431,6 +14433,7 @@ export type Database = {
           mc_attributes?: NonNullable<Json>
           mc_raw?: Json | null
           mileage?: number | null
+          nhtsa_safety?: Json | null
           oem_sticker_checked_at?: string | null
           oem_sticker_url?: string | null
           open_recall_count?: number | null

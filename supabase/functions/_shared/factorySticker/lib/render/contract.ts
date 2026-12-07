@@ -18,7 +18,7 @@ import { buildStickerLayout, type EquipmentScope, type LayoutFit, type LayoutMod
 import type { FactoryBuildProvenance } from "../reproduction.ts";
 import { realizePdf, type PdfLibModule } from "./toPdf.ts";
 import { layoutToSvg } from "./previewSvg.ts";
-export const RENDERER_VERSION = "1.5.0";
+export const RENDERER_VERSION = "1.6.0";
 export type FuelClass = "gasoline" | "hybrid" | "phev" | "ev" | "diesel";
 export type MasterApproval = "approved" | "pending_owner_approval";
 export interface MakeMaster {

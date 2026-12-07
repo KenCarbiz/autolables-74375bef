@@ -53,7 +53,8 @@ import {
 } from "../_shared/factorySticker/lib/autoGeneration.ts";
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
-import { epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
+import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
+import { lookupNhtsaSafety, nhtsaLookupDue } from "../_shared/nhtsaSafety.ts";
 import {
   countByStickerStatus, parseTruthRefreshMode, selectTruthRefreshWorklist,
   TRUTH_REFRESH_MIN_AGE_MS,
@@ -530,6 +531,32 @@ async function orchestrateVehicle(
         await audit(admin, tenantId, "factory_sticker.epa_matched", record.id,
           { vin, combined: epa.combined, fuel_type: epa.fuelType, matched: epa.matchedOption });
       }
+    }
+
+    // A record matched before the emissions enrichment gains its smog rating
+    // and 5-year comparison from two reads by EPA id (no re-match).
+    if (epaEnrichmentDue(listing.epa_economy)) {
+      const enriched = await enrichEpaRecord(listing.epa_economy as { vehicleId: number });
+      const { error: epaSaveErr } = await admin.from("vehicle_listings").update({ epa_economy: enriched }).eq("id", vehicleId);
+      listing.epa_economy = enriched;
+      await audit(admin, tenantId, "factory_sticker.epa_enriched", record.id,
+        { vin, smog_status: enriched.smogStatus, saved: !epaSaveErr });
+    }
+
+    // ── NHTSA 5-Star Safety Ratings (api.nhtsa.gov: public, no key). Seat
+    // values print only for a proven tested configuration (nhtsaSafety.ts).
+    // The result is used for this render even when the cache column is not
+    // yet in the database; the save error is recorded, not fatal.
+    if (nhtsaLookupDue(listing.nhtsa_safety)) {
+      const parts = String(listing.ymm || "").trim().split(/\s+/);
+      const safety = await lookupNhtsaSafety({
+        year: parts[0] || "", make: parts[1] || "", model: parts.slice(2).join(" "),
+        drive: String(mc.drivetrain ?? mc.drive_type ?? "") || null,
+      });
+      const { error: nhtsaSaveErr } = await admin.from("vehicle_listings").update({ nhtsa_safety: safety }).eq("id", vehicleId);
+      listing.nhtsa_safety = safety;
+      await audit(admin, tenantId, "factory_sticker.nhtsa_" + safety.status, record.id,
+        { vin, evidence: safety.matchEvidence, vehicle_ids: safety.vehicleIds, saved: !nhtsaSaveErr });
     }
 
     // ── Shared truth snapshot ────────────────────────────────────────
