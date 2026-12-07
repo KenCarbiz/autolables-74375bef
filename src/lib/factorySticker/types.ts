@@ -108,6 +108,8 @@ export interface StickerRegulatory {
   /** Tailpipe CO2 grams per mile exactly as saved from the EPA row. */
   co2TailpipeGpm?: number;
   fiveYearCostDifference?: number;
+  /** The cost sentence under the fuel economy box; names the basis of annualFuelCost and fiveYearCostDifference. */
+  fuelCostNote?: string;
   greenhouseGasRating?: number;
   smogRating?: number;
   evRangeMiles?: number;

@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/letterMonroney.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { FactoryStickerData, StandardEquipmentGroup } from "../../types.ts";
 import { marketpassBrandingVariant, outcomeOf, paintMarketpassBranding, planMarketpassBranding, type MarketpassBrandingPlan, } from "../marketpassBranding/paint.ts";
 import { PAGE_HEIGHT, PAGE_WIDTH, Painter, formatMoney, formatPlain, measureText, fitOk, fuelCategoryLabel, runInLines, validateModel, wrapText, type LayoutFont, type LayoutModel, } from "../layout.ts";
@@ -418,7 +419,7 @@ function paintEpa(p: Painter, d: FactoryStickerData, footerQrUrl: string): void 
         for (const [i, line] of wrapFigma("Fuel economy and environment information is not available from verified EPA records for this exact configuration.", "bold", 16, 560).entries()) {
             txt(p, line, X + 44, Y + 80 + i * 20, 16, "bold", { lh: 20 });
         }
-        paintEpaFooter(p, footerQrUrl);
+        paintEpaFooter(p, footerQrUrl, costNoteOf(d));
         return;
     }
     pump(p, X + 7, Y + 77, 38, INK);
@@ -471,13 +472,13 @@ function paintEpa(p: Painter, d: FactoryStickerData, footerQrUrl: string): void 
     if (r.co2TailpipeGpm !== undefined) {
         txt(p, `CO2 emissions: ${Math.round(r.co2TailpipeGpm)} g/mile`, rx, ry + 76, 11, "body");
     }
-    paintEpaFooter(p, footerQrUrl);
+    paintEpaFooter(p, footerQrUrl, costNoteOf(d));
 }
-function paintEpaFooter(p: Painter, passportUrl: string): void {
+function paintEpaFooter(p: Painter, passportUrl: string, costNote: string): void {
     const X = RIGHT_X + 4;
     const Y = BODY_Y + 319;
     box(p, X, Y, 642, 95, INK);
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNote}`;
     wrapFigma(note, "bold", 10.4, 500).forEach((line, i) => txt(p, line, X + 6, Y + 4 + i * 11, 10.4, "bold", { color: PAPER, lh: 11 }));
     txt(p, "fueleconomy.gov", X + 6, Y + 40, 27, "bold", { color: PAPER });
     txt(p, "Calculate personalized estimates and compare vehicles", X + 6, Y + 72, 10.4, "body", { color: PAPER });

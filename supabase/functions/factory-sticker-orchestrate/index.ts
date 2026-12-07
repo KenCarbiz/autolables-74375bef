@@ -54,7 +54,7 @@ import {
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
 import { isMarketpassBrandingId } from "../_shared/factorySticker/lib/render/marketpassBranding/paint.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
-import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
+import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa, verifiedEpaRecord } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety, nhtsaLookupDue } from "../_shared/nhtsaSafety.ts";
 import {
   countByStickerStatus, parseTruthRefreshMode, selectTruthRefreshWorklist,
@@ -538,7 +538,15 @@ async function orchestrateVehicle(
       const epa = await lookupEpa({ ymm: listing.ymm ?? null, trim: listing.trim ?? null, mc });
       const checkedAt = new Date().toISOString();
       if ("error" in epa) {
-        await admin.from("vehicle_listings").update({ epa_checked_at: checkedAt }).eq("id", vehicleId);
+        // A definite refusal clears a record the current matcher no longer
+        // stands behind (as epa-fuel-economy does), so a variant it now calls
+        // ambiguous is held instead of printing the old pick. A network
+        // failure keeps the stored row.
+        const clear = epa.error !== "timeout_or_network" && !!listing.epa_economy
+          && !verifiedEpaRecord(listing.epa_economy as Record<string, unknown>);
+        await admin.from("vehicle_listings")
+          .update(clear ? { epa_economy: null, epa_checked_at: checkedAt } : { epa_checked_at: checkedAt }).eq("id", vehicleId);
+        if (clear) listing.epa_economy = null;
         listing.epa_checked_at = checkedAt;
         await audit(admin, tenantId, "factory_sticker.epa_unavailable", record.id, { vin, reason: epa.error });
       } else {

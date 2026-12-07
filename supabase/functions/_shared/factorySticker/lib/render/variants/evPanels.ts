@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/evPanels.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, measureText } from "../layout.ts";
 import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
@@ -206,7 +207,7 @@ export function paintEvEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: numbe
         .slice(0, 2).forEach((l, i) => T(p, l, X(216), Yy(318) + i * 7, 6.4, "body", { lh: 7 }));
     const footTop = Yy(345);
     const footBottom = Yy(EPA_PANEL_H);
-    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.${mode === "phev" ? " This is a dual fueled automobile." : ""} MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}${mode === "phev" ? " This is a dual fueled automobile." : ""} MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
     wrap(note, "bold", 6.4, W(540)).slice(0, 5).forEach((l, i) => T(p, l, X(12), footTop + 3 + i * 7.4, 6.4, "bold", { color: PAPER, lh: 7.4 }));
     T(p, "fueleconomy.gov", X(12), footBottom - 34, 19, "bold", { color: PAPER });
     T(p, "Calculate personalized estimates and compare vehicles", X(12), footBottom - 12, 7.5, "bold", { color: PAPER });

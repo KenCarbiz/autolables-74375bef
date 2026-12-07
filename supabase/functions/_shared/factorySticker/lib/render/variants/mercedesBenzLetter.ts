@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/mercedesBenzLetter.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { FactoryStickerData } from "../../types.ts";
 import { PAGE_HEIGHT, PAGE_WIDTH, Painter, fitOk, fuelCategoryLabel, formatMoney, measureText, validateModel, wrapText, starPath, type LayoutFont, type LayoutModel, } from "../layout.ts";
 import { PASSPORT_QR_CAPTION, REPRODUCTION_BANNER, reproductionDisclosureLines, QR_PANEL_HEADING } from "../../reproduction.ts";
@@ -468,7 +469,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
             + (ev ? " Does not include emissions from generating electricity." : "");
         wrapPt(line, "body", 5.5, 462).slice(0, 2).forEach((l, i) => T(p, l, 1288, 480 + i * 14, 5.5, "body"));
     }
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label."
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`
         + (ev ? " MPGe is miles per gasoline gallon equivalent." : "");
     wrapPt(note, "bold", 5.5, 426).forEach((l, i) => T(p, l, 1069, 619 + i * 14, 5.5, "bold", { color: PAPER }));
     T(p, "fueleconomy.gov", 1073, 701, 8.7, "bold", { color: PAPER });

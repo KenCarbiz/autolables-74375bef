@@ -37,6 +37,13 @@ const MENUS: Record<string, Menu> = {
     "Wrangler 2dr 4WD": [{ option: "Auto 8-spd, 4 cyl, 2.0 L, Turbo", id: "w1", v: gas(21, 24, 22) }],
     "Wrangler 4dr 4WD": [{ option: "Auto 8-spd, 4 cyl, 2.0 L, Turbo", id: "w2", v: gas(20, 24, 22) }, { option: "Auto 8-spd, 6 cyl, 3.6 L", id: "w3", v: gas(17, 23, 19) }],
   },
+  // 2019 Q50: 40708 (3.0t, 19/27/22) and 40710 (Red Sport 400, 19/26/22) per
+  // fueleconomy.gov's indexed pages; the 2.0t and RWD rows are shaped alike.
+  "2019 INFINITI": {
+    "Q50 AWD": [{ option: "Auto (S7), 4 cyl, 2.0 L, Turbo", id: "40706", v: { ...gas(21, 28, 24), fuelType: "Premium", fuelType1: "Premium Gasoline" } }, { option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40708", v: { ...gas(19, 27, 22), fuelType: "Premium", fuelType1: "Premium Gasoline" } }],
+    "Q50 Red Sport AWD": [{ option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40710", v: { ...gas(19, 26, 22), fuelType: "Premium", fuelType1: "Premium Gasoline" } }],
+    "Q50 RWD": [{ option: "Auto (S7), 6 cyl, 3.0 L, Turbo", id: "40707", v: { ...gas(20, 29, 23), fuelType: "Premium", fuelType1: "Premium Gasoline" } }],
+  },
   "2025 Honda": {
     "Accord": [{ option: "Auto (variable gear ratios), 4 cyl, 1.5 L, Turbo", id: "a1", v: gas(29, 37, 32) }],
     "Accord Hybrid": [{ option: "Auto (variable gear ratios), 4 cyl, 2.0 L", id: "a2", v: { atvType: "Hybrid", fuelType: "Regular", fuelType1: "Regular Gasoline", city08: 46, highway08: 41, comb08: 44 } }],
@@ -139,7 +146,7 @@ describe("EPA matching is powertrain-aware", () => {
 
 describe("transmission, cylinders and body style narrow the match", () => {
   it("picks the automatic Jetta when the decode says automatic", async () => {
-    const r = await matchEpa(facts({ year: "2024", make: "Volkswagen", model: "Jetta", liters: "1.5", drive: "2", powertrain: "gas", trans: "auto", cylinders: 4 }), client());
+    const r = await matchEpa(facts({ year: "2024", make: "Volkswagen", model: "Jetta", trim: "S", liters: "1.5", drive: "2", powertrain: "gas", trans: "auto", cylinders: 4 }), client());
     if ("refused" in r) throw new Error(r.refused);
     expect(r.vehicle.id).toBe("v1");
   });
@@ -292,5 +299,42 @@ describe("a family model name falls back to the badge in the trim", () => {
     const r = await matchEpa(facts({ year: "2022", make: "Ford", model: "F-150", trim: "XL 2.7", liters: "2.7", drive: "4", powertrain: "gas" }), client());
     if ("refused" in r) throw new Error(r.refused);
     expect(r.model).toBe("F150 Pickup 4WD");
+  });
+});
+
+describe("performance variants (Round 3, 2019 Q50 3.0t Sport AWD)", () => {
+  const q50 = (o: Partial<ListingFacts>) => facts({ year: "2019", make: "INFINITI", model: "Q50", liters: "3.0", drive: "4", powertrain: "gas", cylinders: 6, ...o });
+  it("matches the regular 3.0t Sport to 40708, not Red Sport 400's 40710", async () => {
+    const r = await matchEpa(q50({ trim: "3.0t SPORT AWD" }), client());
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("40708");
+    expect(r.vehicle.highway08).toBe(27);
+  });
+  it("matches a stated Red Sport 400 to 40710", async () => {
+    const r = await matchEpa(q50({ trim: "RED SPORT 400 AWD" }), client());
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("40710");
+  });
+  it("holds a trimless 3.0 AWD whose base and Red Sport records disagree", async () => {
+    expect(await matchEpa(q50({ trim: null }), client())).toEqual({ refused: "ambiguous_option" });
+  });
+  it("does not read a missing trim as the performance variant even when the decode MPG is absent", async () => {
+    const r = await matchEpa(q50({ trim: null, decodedMpg: null }), client(MENUS, true));
+    expect(r).toEqual({ refused: "ambiguous_option" });
+  });
+  it("lets the decode's own MPG settle a trimless car", async () => {
+    const r = await matchEpa(q50({ trim: null, decodedMpg: { city: 19, highway: 27 } }), client());
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("40708");
+  });
+  it("tells the 2.0t from the 3.0t", async () => {
+    const r = await matchEpa(q50({ trim: "LUXE AWD", liters: "2.0", cylinders: 4 }), client());
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("40706");
+  });
+  it("tells RWD from AWD", async () => {
+    const r = await matchEpa(q50({ trim: "3.0t SPORT", drive: "2" }), client());
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.vehicle.id).toBe("40707");
   });
 });

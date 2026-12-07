@@ -5,6 +5,7 @@
 // dealer_profiles.settings. It performs NO provider calls and invents no
 // facts: missing fields stay null and lower the confidence grade.
 import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
+import { originalLabelCost } from "../_shared/factorySticker/lib/labelCostBasis.ts";
 import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type DrivetrainEvidence } from "../_shared/factorySticker/lib/oem/sourceCorrections.ts";
 
 import { driveOf, listingPowertrain, litersOf, storedEpaConflict } from "../_shared/epaMatch.ts";
@@ -303,6 +304,19 @@ export function normalizeForSticker(
       }
       : {}),
   } : null;
+  // The reproduction prints the original label's cost figures where the
+  // model year's EPA letter is on file; otherwise the current estimate prints
+  // under a dated note saying so. The current row stays as saved for MarketPASS.
+  if (epa) {
+    const label = originalLabelCost(Number(identity.year) || null, epa.combined, str(epaRow?.fuelType1) ?? epa.fuelType);
+    if (label) {
+      epa.annualFuelCost = label.annualFuelCost;
+      (epa as { fiveYearCostDifference?: number | null }).fiveYearCostDifference = label.fiveYearCostDifference;
+      (epa as { costBasis?: unknown }).costBasis = label.basis;
+    } else {
+      (epa as { costBasis?: unknown }).costBasis = { kind: "current_estimate", asOf: str(epaRow?.checkedAt) };
+    }
+  }
   if (!epa) missing.push("epa_economy");
   // The shared matcher's verdict on the saved EPA row against this car's own decode (catalog makes only).
   const epaConflict = epa && hasBuiltCatalogTemplates(identity.make)

@@ -83,12 +83,13 @@ describe("Jeep Wrangler gasoline template", () => {
       expect(s).toContain("23");
       expect(s).toContain("Gasoline Vehicle");
       expect(s.join(" ")).toContain("388 grams CO2");
-      expect(s.filter((x) => x === "Not Available")).toHaveLength(5);
+      // The 2023 label basis supplies the 5-year comparison, so four fields remain unavailable.
+      expect(s.filter((x) => x === "Not Available")).toHaveLength(4);
       expect(s).toContain("Overall Vehicle Score");
       expect(s).not.toContain("Driver");
       expect(s).not.toContain("Passenger");
       expect(s).toContain("Rear seat");
-      expect(s).toContain("5-year fuel cost comparison");
+      expect(s.join(" ")).toMatch(/you (save|spend)/i);
       expect(s).not.toContain("0");
     });
 

@@ -13,9 +13,11 @@ const FIELDS: Array<{ test: RegExp; field: WarrantyField; label: string }> = [
   { test: /^(total|basic|bumper|new_vehicle|comprehensive|limited)/i, field: "basic", label: "Basic" },
   { test: /powertrain/i, field: "powertrain", label: "Powertrain" },
   { test: /corrosion|rust|perforation/i, field: "corrosion", label: "Corrosion" },
-  { test: /roadside/i, field: "roadside", label: "Roadside Assistance" },
+  { test: /roadside/i, field: "roadside", label: "Roadside Assistance benefit" },
   { test: /emission/i, field: "emissions", label: "Emissions" },
 ];
+
+export const UNLIMITED_MILES_SENTINEL = 999999;
 
 const positive = (v: unknown): number | null => {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : typeof v === "number" ? v : NaN;
@@ -38,7 +40,10 @@ export function originalWarrantyTerms(value: unknown): Partial<Record<WarrantyFi
     if (!map || out[map.field]) continue;
     const months = positive(t.months);
     const miles = positive(t.miles);
-    const distance = t.unlimited_miles === true ? "unlimited miles"
+    // NeoVIN writes 999,999 miles for a term with no mileage limit (the 2019
+    // INFINITI booklet's corrosion and roadside terms, which it renders as
+    // 999,999 / 999,999): print what the term means, never the sentinel.
+    const distance = t.unlimited_miles === true || (miles !== null && miles >= UNLIMITED_MILES_SENTINEL) ? "unlimited miles"
       : miles !== null ? `${miles.toLocaleString("en-US")} miles` : null;
     const text = typeof t.text === "string" ? t.text.trim() : "";
     const span = [months !== null ? `${months} months` : null, distance].filter(Boolean).join(" / ") || text;

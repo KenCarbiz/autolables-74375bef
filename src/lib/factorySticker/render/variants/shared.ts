@@ -113,3 +113,7 @@ export function paintVariantLogo(p: Painter, brand: keyof typeof VARIANT_LOGOS):
   const logo = VARIANT_LOGOS[brand];
   p.image(logo.png, logo.assetId, u(logo.slot.x), u(logo.slot.y), u(logo.slot.w), u(logo.slot.h));
 }
+
+/** The cost sentence under a fuel economy box: original-label basis or dated current estimate (labelCostBasis.ts). */
+export const costNoteOf = (d: { regulatory: { fuelCostNote?: string } }): string =>
+  d.regulatory.fuelCostNote ?? "Cost estimates are current EPA estimates, not the figures printed on the original label.";
