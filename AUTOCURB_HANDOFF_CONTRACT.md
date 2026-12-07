@@ -30,7 +30,7 @@ Version: `autocurb-handoff-1.1.0` (1.1.0 adds the optional `reconEstimate`; noth
 | `salesStats` | `SalesStatsSummary` | inferred sold count, median last advertised price, median days to sell, cohort tier, geography, period, checked at, `wording: "inferred_sold"` | Inferred Sales Stats |
 | `trend` | `TrendSummary` | rising / stable / softening / unknown, basis (sold summary or none), months, checked at | Sold Vehicles Summary when entitled |
 | `recall` | `RecallSummary` | VIN contract state, the stored truth state, open and closed counts, model state, do-not-drive, public statement | `recallState.ts`, `recallView.ts`, the recall classifier (stream D) |
-| `reconEstimate` | `ReconEstimateSummary`, optional | the dealer's estimated, approved and completed reconditioning in integer cents; source (Get Ready estimate or service MPI), estimated at, mileage at estimate, trim, confidence, assumptions, line counts (approved, deferred, declined), freshness. Any appraiser override stays with AutoCurb and is refused here | Get Ready estimate and approvals |
+| `reconEstimate` | `ReconEstimateSummary`, optional | the dealer's estimated, approved and completed reconditioning in integer cents; source (Get Ready estimate or service MPI), estimated at, mileage at estimate, trim, confidence, assumptions, line counts (approved, deferred, declined), freshness, plus the AutoLabels `estimateId`, the `vehicleInstanceId` (inventory instance, so a reacquired car starts again), the raw `approvalStatus` (submitted, partially approved, approved, declined, completed), `origin` and `revision` (number, prior count, previous estimated and approved cents and time, counted within the same instance only). Any appraiser override stays with AutoCurb and is refused here | Get Ready estimate and approvals |
 | `providerTimestamps` | `ProviderTimestamps` | syndication, NeoVIN, history, MDS, sales stats, sold summary, recall, valuation, title | each capability's last answer |
 | `reserved` | list and note | `marketmatch`, `marketmatch_dealers`, `auction`, `fsbo`, with the sentence that AutoLabels never requests them | this contract |
 
@@ -141,7 +141,7 @@ documented empty state (freshness `unknown`) for the rest:
 - `titleOdometer`: always `NOT_VERIFIED` (no title report is read here).
 - `condition`: `unknown`, source `none` (no inspection data is read here).
 - `provenance`: designation `unknown`, source `none`.
-- `reconEstimate`: `NO_RECON_ESTIMATE` (state `none`).
+- `reconEstimate`: `none` when the VIN has no active inventory instance or no estimate stamped to it. Quarantined, voided and earlier-instance estimates are never sent. `mileageAtEstimate` is always null (not stored on the estimate). A failed recon read answers 503, never `none`.
 - `marketValue`: no V3 conclusion is computed; confidence `unavailable`. The
   stored provider estimate, when present, appears only as an unused signal.
 - `mds.geography` and `mds.sampleSize`, `salesStats.tier` and `periodDays`,

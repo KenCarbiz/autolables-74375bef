@@ -216,6 +216,18 @@ export interface ProviderTimestamps {
 
 export type ReconEstimateState = "none" | "estimated" | "approved" | "completed";
 export type ReconEstimateSource = "none" | "get_ready_estimate" | "service_mpi";
+export type ReconApprovalStatus = "submitted" | "partially_approved" | "approved" | "declined" | "completed";
+
+/** Which estimate this is among the estimates written for the same inventory
+ *  instance. A reacquired vehicle starts again at revision 1: an earlier
+ *  instance's estimates are never counted or compared. */
+export interface ReconRevision {
+  number: number;
+  priorCount: number;
+  previousEstimatedCents: number | null;
+  previousApprovedCents: number | null;
+  previousEstimatedAt: string | null;
+}
 
 /** The dealer's own reconditioning numbers for this vehicle, in integer cents,
  *  with where they came from and what they assume. The acquisition decision and
@@ -233,6 +245,14 @@ export interface ReconEstimateSummary {
   assumptions: string[];
   lines: { total: number; approved: number; deferred: number; declined: number } | null;
   freshness: Freshness;
+  /** Present whenever state is not "none": the AutoLabels estimate row and the
+   *  inventory instance (custody episode) it belongs to. */
+  estimateId?: string | null;
+  vehicleInstanceId?: string | null;
+  approvalStatus?: ReconApprovalStatus | null;
+  /** How the estimate was written: "ingest" (system seed), "service_writer", or the dealer's own label. */
+  origin?: string | null;
+  revision?: ReconRevision | null;
 }
 
 export const NO_RECON_ESTIMATE = (freshness: Freshness): ReconEstimateSummary => ({
@@ -254,6 +274,12 @@ function reconProblems(r: ReconEstimateSummary | undefined): string[] {
   if (r.estimatedCents !== null && !r.confidence) out.push("recon_confidence_missing");
   if (r.state !== "estimated" && r.approvedCents === null) out.push("recon_approved_amount_missing");
   if (r.state === "completed" && r.completedCents === null) out.push("recon_completed_amount_missing");
+  if (!r.estimateId) out.push("recon_estimate_id_missing");
+  if (!r.vehicleInstanceId) out.push("recon_instance_missing");
+  if (!r.approvalStatus) out.push("recon_approval_status_missing");
+  const rv = r.revision;
+  if (!rv || !Number.isInteger(rv.number) || rv.number < 1 || rv.priorCount !== rv.number - 1) out.push("recon_revision_invalid");
+  else if (![rv.previousEstimatedCents, rv.previousApprovedCents].every(cents)) out.push("recon_amount_not_cents");
   return out;
 }
 

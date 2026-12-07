@@ -6,7 +6,7 @@
 // AUTOCURB_HANDOFF_CONTRACT.md section 7.
 import {
   NO_RECON_ESTIMATE, summarizeVinHistory,
-  type AutocurbHandoffParts, type MdsSummary, type SalesStatsSummary, type TrendSummary,
+  type AutocurbHandoffParts, type ReconApprovalStatus, type ReconEstimateSummary, type MdsSummary, type SalesStatsSummary, type TrendSummary,
 } from "./factorySticker/lib/intelligence/autocurbContract.ts";
 import { resolveFreshness, type Freshness, type MarketValueV3, type ValuationSignal } from "./factorySticker/lib/intelligence/contracts.ts";
 import {
@@ -35,9 +35,98 @@ const iso = (v: unknown): string | null => {
 };
 
 const HISTORY_TTL_DAYS = 30;
+const RECON_TTL_DAYS = 30;
+
+export interface ReconEstimateRow {
+  id: string;
+  tenant_id: string;
+  vin: string | null;
+  vehicle_instance_id: string | null;
+  vehicle_instance_link: string | null;
+  status: string;
+  origin: string | null;
+  subtotal: number | string | null;
+  approved_total: number | string | null;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface ReconLineRow {
+  estimate_id: string;
+  approval_status: string | null;
+  line_total: number | string | null;
+  approved_amount: number | string | null;
+  completed_at: string | null;
+}
+
+/** What the loader read for one vehicle: the active inventory instance and
+ *  every estimate stamped to it. Estimates of earlier instances are never loaded. */
+export interface ReconInput {
+  instanceId: string | null;
+  estimates: ReconEstimateRow[];
+  lines: ReconLineRow[];
+}
+
+const APPROVAL: Record<string, ReconApprovalStatus> = {
+  submitted: "submitted", partially_approved: "partially_approved", approved: "approved", declined: "declined", completed: "completed",
+};
+// A quarantined estimate could belong to an earlier custody episode; it is
+// never shown to AutoCurb as this vehicle's recon.
+const TRUSTED_LINKS = new Set(["stamped", "backfill", "relinked"]);
+const cents = (v: unknown): number | null => {
+  const n = num(v);
+  return n == null ? null : Math.round(n * 100);
+};
+
+export function reconSummaryFromEstimates(input: ReconInput | null | undefined, tenantId: string, vin: string, nowMs: number, trim: string | null): ReconEstimateSummary {
+  const unknown = resolveFreshness({ checkedAt: null, ttlDays: null, nowMs });
+  if (!input || !input.instanceId) return NO_RECON_ESTIMATE(unknown);
+  const onInstance = input.estimates
+    .filter((e) => e.tenant_id === tenantId && String(e.vin ?? "").toUpperCase() === vin
+      && e.vehicle_instance_id === input.instanceId && TRUSTED_LINKS.has(String(e.vehicle_instance_link ?? ""))
+      && APPROVAL[e.status] && iso(e.created_at))
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+  const current = onInstance[onInstance.length - 1];
+  if (!current) return NO_RECON_ESTIMATE(unknown);
+  const previous = onInstance.length > 1 ? onInstance[onInstance.length - 2] : null;
+  const approvalStatus = APPROVAL[current.status];
+  const lines = input.lines.filter((l) => l.estimate_id === current.id);
+  const count = (...s: string[]) => lines.filter((l) => s.includes(String(l.approval_status ?? ""))).length;
+  const lineCounts = lines.length
+    ? { total: lines.length, approved: count("approved", "auto_approved"), deferred: count("deferred"), declined: count("declined") }
+    : null;
+  const decided = approvalStatus !== "submitted";
+  const state: ReconEstimateSummary["state"] =
+    approvalStatus === "completed" ? "completed" : approvalStatus === "approved" || approvalStatus === "partially_approved" ? "approved" : "estimated";
+  const estimatedCents = cents(current.subtotal);
+  const approvedCents = approvalStatus === "declined" ? 0 : decided ? cents(current.approved_total) : null;
+  const completedLines = lines.filter((l) => l.completed_at);
+  const completedCents = state === "completed"
+    ? completedLines.reduce((sum, l) => sum + (cents(l.approved_amount) ?? cents(l.line_total) ?? 0), 0)
+    : null;
+  const assumptions: string[] = [];
+  if (current.origin === "ingest") assumptions.push("Seeded automatically when the vehicle arrived; not yet written by service");
+  if (!lines.length) assumptions.push("No estimate lines recorded");
+  else if (count("pending") > 0) assumptions.push(`${count("pending")} line(s) still awaiting a decision`);
+  if (approvalStatus === "declined") assumptions.push("The whole estimate was declined");
+  const confidence: ReconEstimateSummary["confidence"] =
+    estimatedCents == null ? null : !lines.length || current.origin === "ingest" ? "low" : decided ? "high" : "medium";
+  return {
+    state, source: "get_ready_estimate", estimatedCents, approvedCents, completedCents,
+    estimatedAt: iso(current.created_at), mileageAtEstimate: null, trim, confidence, assumptions, lines: lineCounts,
+    freshness: resolveFreshness({ checkedAt: iso(current.updated_at) ?? iso(current.created_at), ttlDays: RECON_TTL_DAYS, nowMs }),
+    estimateId: current.id, vehicleInstanceId: input.instanceId, approvalStatus, origin: current.origin ?? null,
+    revision: {
+      number: onInstance.length, priorCount: onInstance.length - 1,
+      previousEstimatedCents: previous ? cents(previous.subtotal) : null,
+      previousApprovedCents: previous && previous.status !== "submitted" ? (previous.status === "declined" ? 0 : cents(previous.approved_total)) : null,
+      previousEstimatedAt: previous ? iso(previous.created_at) : null,
+    },
+  };
+}
 const VALUATION_TTL_DAYS = 7;
 
-export function assembleHandoffParts(row: HandoffListingRow, nowMs: number): AutocurbHandoffParts {
+export function assembleHandoffParts(row: HandoffListingRow, nowMs: number, recon?: ReconInput | null): AutocurbHandoffParts {
   const vin = String(row.vin ?? "").trim().toUpperCase();
   const identity = identityFromRow(row, nowMs);
   const unknown: Freshness = resolveFreshness({ checkedAt: null, ttlDays: null, nowMs });
@@ -121,7 +210,7 @@ export function assembleHandoffParts(row: HandoffListingRow, nowMs: number): Aut
       mds: marketCtx.mdsCheckedAt, salesStats: salesStats.checkedAt, soldSummary: null,
       recall: recall.checkedAt, valuation: valuationChecked, title: null,
     },
-    reconEstimate: NO_RECON_ESTIMATE(unknown),
+    reconEstimate: reconSummaryFromEstimates(recon, String(row.tenant_id ?? ""), String(row.vin ?? "").toUpperCase(), nowMs, str(row.trim)),
   };
 }
 

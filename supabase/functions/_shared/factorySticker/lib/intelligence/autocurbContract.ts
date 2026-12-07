@@ -207,6 +207,14 @@ export interface ProviderTimestamps {
 }
 export type ReconEstimateState = "none" | "estimated" | "approved" | "completed";
 export type ReconEstimateSource = "none" | "get_ready_estimate" | "service_mpi";
+export type ReconApprovalStatus = "submitted" | "partially_approved" | "approved" | "declined" | "completed";
+export interface ReconRevision {
+    number: number;
+    priorCount: number;
+    previousEstimatedCents: number | null;
+    previousApprovedCents: number | null;
+    previousEstimatedAt: string | null;
+}
 export interface ReconEstimateSummary {
     state: ReconEstimateState;
     source: ReconEstimateSource;
@@ -225,6 +233,11 @@ export interface ReconEstimateSummary {
         declined: number;
     } | null;
     freshness: Freshness;
+    estimateId?: string | null;
+    vehicleInstanceId?: string | null;
+    approvalStatus?: ReconApprovalStatus | null;
+    origin?: string | null;
+    revision?: ReconRevision | null;
 }
 export const NO_RECON_ESTIMATE = (freshness: Freshness): ReconEstimateSummary => ({
     state: "none",
@@ -262,6 +275,17 @@ function reconProblems(r: ReconEstimateSummary | undefined): string[] {
         out.push("recon_approved_amount_missing");
     if (r.state === "completed" && r.completedCents === null)
         out.push("recon_completed_amount_missing");
+    if (!r.estimateId)
+        out.push("recon_estimate_id_missing");
+    if (!r.vehicleInstanceId)
+        out.push("recon_instance_missing");
+    if (!r.approvalStatus)
+        out.push("recon_approval_status_missing");
+    const rv = r.revision;
+    if (!rv || !Number.isInteger(rv.number) || rv.number < 1 || rv.priorCount !== rv.number - 1)
+        out.push("recon_revision_invalid");
+    else if (![rv.previousEstimatedCents, rv.previousApprovedCents].every(cents))
+        out.push("recon_amount_not_cents");
     return out;
 }
 export interface AutocurbHandoffParts {

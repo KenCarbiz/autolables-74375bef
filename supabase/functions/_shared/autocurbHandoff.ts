@@ -13,7 +13,7 @@
 // payload failed validation (nothing partial is sent), 503 not configured or
 // the store is unavailable.
 import { buildAutocurbHandoff, validateAutocurbHandoff } from "./factorySticker/lib/intelligence/autocurbContract.ts";
-import { assembleHandoffParts, type HandoffListingRow } from "./autocurbHandoffAssemble.ts";
+import { assembleHandoffParts, type HandoffListingRow, type ReconInput } from "./autocurbHandoffAssemble.ts";
 import { hmacHex } from "./autofilmMpiIngest.ts";
 
 export const HANDOFF_SIGNATURE_HEADER = "x-autocurb-signature";
@@ -24,6 +24,9 @@ export interface HandoffDeps {
   secret: string | undefined;
   nowSeconds: () => number;
   loadListing: (tenantId: string, vin: string) => Promise<{ row: HandoffListingRow | null; error: boolean }>;
+  /** The active inventory instance for the VIN and the estimates stamped to it.
+   *  Omitted only by callers that carry no recon; a read error is a 503, never "none". */
+  loadRecon?: (tenantId: string, vin: string) => Promise<{ recon: ReconInput | null; error: boolean }>;
   /** Test seam; defaults to assembleHandoffParts. */
   assemble?: typeof assembleHandoffParts;
 }
@@ -79,7 +82,10 @@ export async function handleAutocurbHandoff(method: string, signature: string | 
     return { status: 404, body: { error: "not_found" } };
   }
 
-  const handoff = buildAutocurbHandoff((deps.assemble ?? assembleHandoffParts)(row, nowSeconds * 1000), {
+  const recon = deps.loadRecon ? await deps.loadRecon(tenantId, vin) : { recon: null, error: false };
+  if (recon.error) return { status: 503, body: { error: "store_unavailable" } };
+
+  const handoff = buildAutocurbHandoff((deps.assemble ?? assembleHandoffParts)(row, nowSeconds * 1000, recon.recon), {
     generatedAt: new Date(nowSeconds * 1000).toISOString(),
   });
   const v = validateAutocurbHandoff(handoff);

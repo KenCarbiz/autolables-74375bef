@@ -2,7 +2,7 @@
 // Run: bun scripts/generate-autocurb-handoff-fixture.ts <out.json> <al-commit-sha>
 import { writeFileSync } from "node:fs";
 import { handleAutocurbHandoff, signHandoffRequest } from "../supabase/functions/_shared/autocurbHandoff.ts";
-import type { HandoffListingRow } from "../supabase/functions/_shared/autocurbHandoffAssemble.ts";
+import type { HandoffListingRow, ReconInput } from "../supabase/functions/_shared/autocurbHandoffAssemble.ts";
 
 const [out, commit] = process.argv.slice(2);
 if (!out || !commit) throw new Error("usage: generate-autocurb-handoff-fixture.ts <out.json> <al-commit-sha>");
@@ -29,10 +29,26 @@ const row: HandoffListingRow = {
   },
 };
 
+const INSTANCE = "c5150000-0000-4000-8000-000000000004";
+const base = { tenant_id: TENANT, vin: VIN, vehicle_instance_id: INSTANCE, vehicle_instance_link: "stamped", origin: "service_writer" };
+const recon: ReconInput = {
+  instanceId: INSTANCE,
+  estimates: [
+    { ...base, id: "7d0e5a52-6f0a-4c1c-9a57-2a0b8d3f1e01", status: "submitted", subtotal: "1410.00", approved_total: null, created_at: "2026-12-02T15:00:00Z", updated_at: "2026-12-02T15:00:00Z" },
+    { ...base, id: "7d0e5a52-6f0a-4c1c-9a57-2a0b8d3f1e02", status: "partially_approved", subtotal: "1280.00", approved_total: "980.00", created_at: "2026-12-04T15:00:00Z", updated_at: "2026-12-05T10:00:00Z" },
+  ],
+  lines: [
+    { estimate_id: "7d0e5a52-6f0a-4c1c-9a57-2a0b8d3f1e02", approval_status: "approved", line_total: "580.00", approved_amount: "580.00", completed_at: null },
+    { estimate_id: "7d0e5a52-6f0a-4c1c-9a57-2a0b8d3f1e02", approval_status: "approved", line_total: "400.00", approved_amount: "400.00", completed_at: null },
+    { estimate_id: "7d0e5a52-6f0a-4c1c-9a57-2a0b8d3f1e02", approval_status: "deferred", line_total: "300.00", approved_amount: null, completed_at: null },
+  ],
+};
+
 const signature = await signHandoffRequest(SECRET, "GET", search, NOW);
 const r = await handleAutocurbHandoff("GET", signature, search, {
   secret: SECRET, nowSeconds: () => NOW,
   loadListing: async (t, v) => ({ row: t === TENANT && v === VIN ? row : null, error: false }),
+  loadRecon: async (t, v) => ({ recon: t === TENANT && v === VIN ? recon : null, error: false }),
 });
 if (r.status !== 200) throw new Error(`assembler refused: ${JSON.stringify(r.body)}`);
 

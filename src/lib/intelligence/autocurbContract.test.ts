@@ -134,6 +134,9 @@ describe("recon estimate (handoff 1.1.0)", () => {
     estimatedAt: "2026-10-27T15:00:00Z", mileageAtEstimate: 41250, trim: "LUXE", confidence: "medium",
     assumptions: ["Brakes at 3 mm front", "No frame damage found"], lines: { total: 5, approved: 3, deferred: 1, declined: 1 },
     freshness: fresh,
+    estimateId: "7d0e5a52-6f0a-4c1c-9a57-2a0b8d3f1e01", vehicleInstanceId: "c5150000-0000-4000-8000-000000000004",
+    approvalStatus: "partially_approved", origin: "service_writer",
+    revision: { number: 2, priorCount: 1, previousEstimatedCents: 141000, previousApprovedCents: null, previousEstimatedAt: "2026-10-25T15:00:00Z" },
   });
   const withRecon = (r: ReconEstimateSummary | undefined) => buildAutocurbHandoff({ ...parts(), reconEstimate: r }, { generatedAt: "2026-10-28T00:00:00Z" });
 
@@ -152,6 +155,11 @@ describe("recon estimate (handoff 1.1.0)", () => {
     expect(validateAutocurbHandoff(withRecon({ ...recon(), estimatedAt: null })).problems).toContain("recon_estimated_at_missing");
     expect(validateAutocurbHandoff(withRecon({ ...recon(), state: "completed" })).problems).toContain("recon_completed_amount_missing");
     expect(validateAutocurbHandoff(withRecon({ ...NO_RECON_ESTIMATE(fresh), estimatedCents: 100 })).problems).toContain("recon_none_with_values");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), vehicleInstanceId: null })).problems).toContain("recon_instance_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), estimateId: undefined })).problems).toContain("recon_estimate_id_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), approvalStatus: null })).problems).toContain("recon_approval_status_missing");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), revision: { number: 2, priorCount: 0, previousEstimatedCents: null, previousApprovedCents: null, previousEstimatedAt: null } })).problems).toContain("recon_revision_invalid");
+    expect(validateAutocurbHandoff(withRecon({ ...recon(), revision: { number: 2, priorCount: 1, previousEstimatedCents: 10.5, previousApprovedCents: null, previousEstimatedAt: null } })).problems).toContain("recon_amount_not_cents");
     const withOverride = { ...withRecon(recon()), reconEstimate: { ...recon(), managerOverride: 90000 } } as unknown as AutocurbHandoff;
     expect(validateAutocurbHandoff(withOverride).problems.some((p) => p.startsWith("acquisition_or_uninferable_key"))).toBe(true);
   });
