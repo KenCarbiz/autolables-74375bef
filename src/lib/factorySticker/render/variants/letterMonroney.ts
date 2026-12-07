@@ -23,6 +23,13 @@
 
 import type { FactoryStickerData, StandardEquipmentGroup } from "../../types.ts";
 import {
+  marketpassBrandingVariant,
+  outcomeOf,
+  paintMarketpassBranding,
+  planMarketpassBranding,
+  type MarketpassBrandingPlan,
+} from "../marketpassBranding/paint.ts";
+import {
   PAGE_HEIGHT,
   PAGE_WIDTH,
   Painter,
@@ -643,6 +650,41 @@ function paintMarketPassPanel(p: Painter, passportUrl: string): void {
   txt(p, b, bx + wa, ty, 11, "bold", { color: MARKETPASS_ORANGE });
 }
 
+// MarketPASS Branding boxes on this master, in points. Vertical and square
+// designs take the origin box beside the safety ratings (only when it has no
+// verified origin facts to print); wide designs take the open pricing column
+// under the price list. Both are inset 1.5pt from the ruled edges.
+const BRANDING_INSET = 1.5;
+
+function planLetterBranding(
+  input: VariantRenderInput,
+  d: FactoryStickerData,
+  pricingBottom: number,
+  passportUrl: string,
+): MarketpassBrandingPlan | null {
+  const sel = input.layout.marketpassBranding;
+  if (!sel?.variantId) return null;
+  const variant = marketpassBrandingVariant(sel.variantId);
+  if (variant && variant.shape !== "wide") {
+    if (originHasContent(d)) {
+      return {
+        ok: false, variantId: sel.variantId, reason: "shape_not_supported",
+        detail: "This vehicle prints verified origin facts in the box a vertical or square design uses; choose a wide design for it.",
+      };
+    }
+    const X = RIGHT_X + 426;
+    const Y = BODY_Y + 421;
+    return planMarketpassBranding(sel.variantId,
+      { x: u(X) + BRANDING_INSET, y: u(Y) + BRANDING_INSET, w: u(224) - 2 * BRANDING_INSET, h: u(322) - 2 * BRANDING_INSET },
+      passportUrl, sel, ["vertical", "square"]);
+  }
+  const top = pricingBottom + QR_GAP;
+  // Top-aligned under the price list: the box is no taller than the widest-aspect design needs.
+  return planMarketpassBranding(sel.variantId,
+    { x: u(PRICE_X), y: u(top), w: u(PRICE_W), h: Math.max(0, Math.min(u(PRICE_BOTTOM - top), u(PRICE_W) / 2)) },
+    passportUrl, sel, ["wide"]);
+}
+
 function paintOrigin(p: Painter, d: FactoryStickerData): void {
   // Nothing verified to print: no empty bordered box.
   if (!originHasContent(d)) return;
@@ -767,10 +809,13 @@ export function buildLetterVariantLayout(
   const pricingBottom = paintPricing(null, d);
   if (pricingBottom > PRICE_BOTTOM) return null;
   const passportUrl = d.document.passportUrl.trim();
+  const branding = passportUrl ? planLetterBranding(input, d, pricingBottom, passportUrl) : null;
+  const brandingPlan = branding?.ok ? branding : null;
   // The vacant origin box is the preferred QR spot; otherwise the pricing
-  // column, then the EPA footer slot. One QR per sticker.
-  const originPanel = !!passportUrl && !originHasContent(d);
-  const columnQr = passportUrl && !originPanel ? pricingColumnQr(pricingBottom) : null;
+  // column, then the EPA footer slot. One QR per sticker: a printed
+  // MarketPASS Branding design carries it instead.
+  const originPanel = !!passportUrl && !brandingPlan && !originHasContent(d);
+  const columnQr = passportUrl && !originPanel && !brandingPlan ? pricingColumnQr(pricingBottom) : null;
 
   const groups = input.equipmentGroups.length
     ? input.equipmentGroups
@@ -796,10 +841,11 @@ export function buildLetterVariantLayout(
     paintEquipment(p, placed, style);
     paintPricing(p, d);
     if (columnQr) paintPassportQr(p, passportUrl, columnQr);
-    paintEpa(p, d, columnQr || originPanel ? "" : passportUrl);
+    paintEpa(p, d, columnQr || originPanel || brandingPlan ? "" : passportUrl);
     paintSafety(p, d);
     if (originPanel) paintMarketPassPanel(p, passportUrl);
-    else paintOrigin(p, d);
+    else if (!(brandingPlan && brandingPlan.shape !== "wide")) paintOrigin(p, d);
+    if (brandingPlan) paintMarketpassBranding(p, brandingPlan, passportUrl);
     paintOwnership(p, d, config);
     paintIdentity(p, d, input.layout.barcodePayload, footerTop);
     paintDisclosureAt(p, disclosure, footerTop);
@@ -813,6 +859,7 @@ export function buildLetterVariantLayout(
       printedEquipment: printedItems(placed),
       fontFamilies: { heading: "Helvetica-Bold", body: "Helvetica", numeric: "Courier" },
       fit: fitOk(2, pt(style.px), runIn ? "run_in" : "list"),
+      ...(branding ? { marketpassBranding: outcomeOf(branding) } : {}),
     };
     validateModel(model);
     return model;

@@ -37,6 +37,7 @@ export const ADMIN_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentT
   destinations: lazy(() => import("./views/publishing/DestinationsView")),
   "change-history": lazy(() => import("./views/publishing/ChangeHistoryView")),
   templates: lazy(() => import("./views/documents/hub/DocumentsHubView")),
+  "marketpass-branding": lazy(() => import("./views/documents/MarketpassBrandingView")),
   "approval-rules": lazy(() => import("./views/documents/ApprovalRulesView")),
   "print-calibration": lazy(() => import("./views/documents/PrintCalibrationView")),
   "service-policy": lazy(() => import("./views/documents/ServicePolicyView")),

@@ -52,6 +52,7 @@ import {
   AUTOMATIC_REASONS, blockerText, stickerOutcome, type StickerBlockerCode, type StepVerdict,
 } from "../_shared/factorySticker/lib/autoGeneration.ts";
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
+import { isMarketpassBrandingId } from "../_shared/factorySticker/lib/render/marketpassBranding/paint.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
 import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety, nhtsaLookupDue } from "../_shared/nhtsaSafety.ts";
@@ -153,6 +154,22 @@ async function sha256Hex(input: Uint8Array | string): Promise<string> {
 
 // deno-lint-ignore no-explicit-any
 type Admin = any;
+
+/**
+ * Effective MarketPASS Branding design for a dealership: its override, else
+ * the system default. A read failure (for example before the settings table
+ * exists) keeps every template's own panel rather than guessing.
+ */
+async function effectiveMarketpassBranding(admin: Admin, tenantId: string): Promise<string | null> {
+  const { data, error } = await admin.from("marketpass_branding_settings")
+    .select("tenant_id, variant_id")
+    .or(`tenant_id.eq.${tenantId},tenant_id.is.null`);
+  if (error || !Array.isArray(data)) return null;
+  const tenantRow = data.find((r: { tenant_id: string | null }) => r.tenant_id === tenantId);
+  const systemRow = data.find((r: { tenant_id: string | null }) => r.tenant_id === null);
+  const id = (tenantRow?.variant_id ?? systemRow?.variant_id ?? null) as string | null;
+  return id && isMarketpassBrandingId(id) ? id : null;
+}
 
 async function audit(admin: Admin, tenantId: string, action: string, recordId: string, details: Record<string, unknown>) {
   try {
@@ -606,6 +623,16 @@ async function orchestrateVehicle(
       : "Original Factory Build & MSRP Record";
 
     const normalized = normalizeForSticker(listing, dealerSettings, canonicalPassportUrl || "", title);
+    // MarketPASS Branding: the dealership override, else the system default.
+    // Set only when a catalog design is in force, so a sticker without one
+    // keeps its existing fingerprint and is not regenerated.
+    const brandingVariant = await effectiveMarketpassBranding(admin, tenantId);
+    if (brandingVariant) {
+      normalized.data.marketpassBranding = {
+        variantId: brandingVariant,
+        dealerName: String(dealerSettings.dealer_name || "").trim() || null,
+      };
+    }
     await audit(admin, tenantId, "factory_sticker.normalized", record.id,
       { vin, confidence: normalized.confidence, missing: normalized.missing });
 
@@ -872,6 +899,10 @@ async function orchestrateVehicle(
       },
     });
     const { qaChecks, qaPass, geometry, completeness, decision } = assessment;
+    if (rendered.layout?.marketpassBranding) {
+      await audit(admin, tenantId, "factory_sticker.marketpass_branding", record.id,
+        { vin, ...rendered.layout.marketpassBranding });
+    }
 
     // A brand-wide catalog route falls back to the generic layout when its
     // content does not fit the template. For automatic generation that is
