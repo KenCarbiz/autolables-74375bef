@@ -19,8 +19,8 @@ import type { SalePriceCard } from "@/lib/priceModel";
 // ──────────────────────────────────────────────────────────────
 
 const PRIMARY = "#0D1B2A";
-const MUTED = "#71819A";
-const DISCOUNT = "#16A34A";
+const MUTED = "#5D6B80";
+const DISCOUNT = "#15803D";
 const BORDER = "#DDE4ED";
 
 interface Props {
