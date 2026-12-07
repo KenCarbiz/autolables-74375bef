@@ -17452,6 +17452,10 @@ export type Database = {
       }
       oem_make_from_ymm: { Args: { _ymm: string }; Returns: string }
       operating_metrics: { Args: { p_tenant_id: string }; Returns: Json }
+      override_addendum_price: {
+        Args: { _addendum_id: string; _reason: string }
+        Returns: undefined
+      }
       payment_estimator_config_errors: {
         Args: { _config: Json }
         Returns: string[]

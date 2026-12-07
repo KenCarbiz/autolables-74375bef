@@ -456,29 +456,8 @@ const CustomerReview = () => {
         toast.error("This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing.");
         return;
       }
-      const { error: legacyErr } = await supabase
-        .from("addendums")
-        .update({
-          initials: initials as any,
-          optional_selections: optionalSelections as any,
-          customer_name: customerName || null,
-          customer_signature_data: customerSig.data,
-          customer_signature_type: customerSig.type,
-          customer_signed_at: new Date().toISOString(),
-          status: "signed",
-          content_hash: contentHash,
-          esign_consent: consent as any,
-          user_agent: consent.user_agent,
-          delivery_mileage: deliveryMileage ? parseInt(deliveryMileage, 10) : null,
-          sticker_match_ack: stickerMatchAck,
-          warranty_ack: warrantyAck,
-          customer_ip: customerIp,
-          signing_location: geoloc as any,
-          sb766_three_day_return_ack: sb766ThreeDayAck || null,
-          sb766_financing_disclosure: sb766Disclosure as any,
-        } as any)
-        .eq("signing_token", token!);
-      if (legacyErr) { toast.error("Failed to submit. Please try again."); return; }
+      toast.error("Your signature could not be saved, so nothing has been signed. Please try again or contact the dealership.");
+      return;
     }
     // Stamp the buyer's signature onto the certified CT K-208 in the packet.
     // Best-effort + idempotent server-side; the addendum signing is the record
