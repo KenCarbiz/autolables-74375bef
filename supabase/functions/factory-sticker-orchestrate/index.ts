@@ -1125,6 +1125,13 @@ serve(async (req) => {
     const allTenantSweep = ALL_TENANT_SWEEP_ACTIONS.has(action) && !tenantId && (isService || isCron);
     if (!tenantId && !allTenantSweep) return json({ error: "tenant_id required" }, 400);
     if (tenantId && !allowed(tenantId)) return json({ error: "forbidden" }, 403);
+    // Interactive callers need the dealership's AutoLabels plan to be active;
+    // the pipeline's own service and cron runs are not plan-checked here.
+    if (tenantId && callerTenants && !callerIsPlatformAdmin) {
+      const { data: ents } = await admin.from("app_entitlements")
+        .select("status").eq("tenant_id", tenantId).eq("app_slug", "autolabels").in("status", ["active", "trial"]).limit(1);
+      if (!(ents || []).length) return json({ error: "plan_required" }, 403);
+    }
 
     // vehicle_id or vin: the manual add paths only know the VIN.
     let vehicleId = String(body.vehicle_id || "");
