@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { contractProblems, handleOwnershipIngest, statusFor, type OwnershipEvent } from "../../functions/_shared/autofilmOwnershipIngest";
+import { contractProblems, handleOwnershipIngest, statusFor, type OwnershipEvent } from "../../functions/autofilm-ownership-ingest/ingest";
 
 const SECRET = "test-secret";
 const NOW = 1_796_600_000;

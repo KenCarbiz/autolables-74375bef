@@ -19,3 +19,7 @@ export declare function collect(
   withHeader?: boolean,
 ): Map<string, string>;
 export declare function readMirror(): Map<string, string>;
+export declare const FUNCTION_LOCAL_INTELLIGENCE: Record<string, string>;
+export declare const FUNCTIONS_DIR: string;
+export declare function collectFunctionLocal(): Map<string, string>;
+export declare function readFunctionLocal(): Map<string, string>;

@@ -2,8 +2,8 @@
 // Mirror of src/lib/intelligence/autocurbContract.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
-import type { CohortMatchLevel } from "../market/cohortLadder.ts";
-import { containsForbiddenKey, type AuthorityClass, type ConditionSummary, type Freshness, type IdentitySummary, type MarketTrend, type MarketValueV3, type ProvenanceSummary, type RecallSummary, type TitleOdometerSummary, } from "./contracts.ts";
+import type { CohortMatchLevel } from "../_shared/factorySticker/lib/market/cohortLadder.ts";
+import { containsForbiddenKey, type AuthorityClass, type ConditionSummary, type Freshness, type IdentitySummary, type MarketTrend, type MarketValueV3, type ProvenanceSummary, type RecallSummary, type TitleOdometerSummary, } from "../_shared/factorySticker/lib/intelligence/contracts.ts";
 export const AUTOCURB_CONTRACT_VERSION = "autocurb-handoff-1.1.0";
 export const AUTOCURB_RESERVED = ["marketmatch", "marketmatch_dealers", "auction", "fsbo"] as const;
 export type AutocurbReservedCapability = (typeof AUTOCURB_RESERVED)[number];

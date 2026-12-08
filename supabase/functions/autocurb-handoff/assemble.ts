@@ -7,7 +7,7 @@
 import {
   NO_RECON_ESTIMATE, summarizeVinHistory,
   type AutocurbHandoffParts, type ReconApprovalStatus, type ReconEstimateSummary, type MdsSummary, type SalesStatsSummary, type TrendSummary,
-} from "../_shared/factorySticker/lib/intelligence/autocurbContract.ts";
+} from "./autocurbContract.ts";
 import { resolveFreshness, type Freshness, type MarketValueV3, type ValuationSignal } from "../_shared/factorySticker/lib/intelligence/contracts.ts";
 import {
   identityFromRow, marketContextFromRow, recallSummaryFromRow, type ListingRowLike,

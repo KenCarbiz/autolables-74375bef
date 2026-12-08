@@ -8,7 +8,7 @@
 //
 // Status codes tell AutoFilm whether to retry: 2xx done (including duplicates),
 // 401 bad signature, 400/422 never retry (fix the payload), 503 retry later.
-import { validateAutofilmMpi, publicMpiView, type AutofilmMpiPayload } from "./factorySticker/lib/intelligence/autofilmMpiContract.ts";
+import { validateAutofilmMpi, publicMpiView, type AutofilmMpiPayload } from "./autofilmMpiContract.ts";
 
 export const SIGNATURE_HEADER = "x-autofilm-signature";
 export const SIGNATURE_TOLERANCE_SECONDS = 300;

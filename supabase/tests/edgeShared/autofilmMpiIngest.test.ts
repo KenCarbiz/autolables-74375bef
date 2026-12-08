@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { handleMpiIngest, hmacHex, verifySignature } from "../../functions/_shared/autofilmMpiIngest";
+import { handleMpiIngest, hmacHex, verifySignature } from "../../functions/autofilm-mpi-ingest/ingest";
 
 const SECRET = "test-secret";
 const NOW = 1_796_600_000;
