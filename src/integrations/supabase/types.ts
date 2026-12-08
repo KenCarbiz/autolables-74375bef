@@ -16976,6 +16976,13 @@ export type Database = {
         Args: { p_tenant_id: string; p_vehicle_id: string }
         Returns: string
       }
+      install_token_catalog: {
+        Args: { _install_token: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       installs_block_finalize: {
         Args: { _tenant_id: string; _vin: string }
         Returns: boolean
