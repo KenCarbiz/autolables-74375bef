@@ -114,6 +114,9 @@ const SWEEP_LOCK_KEY = "factory_sticker_sweep";
 const SWEEP_LOCK_TTL_SECONDS = 120;
 const SWEEP_BUDGET_MS = 90_000;
 const SWEEP_MAX_ROWS = 2000;
+const PER_CAR_TIMEOUT_MS = 60_000;
+const REFRESH_BUDGET_MS = 75_000;
+const REFRESH_LOCK_TTL_SECONDS = 150;
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 
@@ -1750,13 +1753,9 @@ serve(async (req) => {
       });
     }
 
-    // Operator-run refresh of settled stickers. The nightly sweep never
-    // re-renders a PUBLISHED or APPROVED sticker, so a renderer fix reaches
-    // the cars already on the lot only through this. It is tenant-scoped,
-    // never scheduled, a preview unless `dry_run` is false, reuses saved data
-    // only (no provider call, no charge), and files through the ordinary
-    // regenerate path: a new version that fails the auto-publish policy is
-    // filed for review and the published one stays live until approved.
+    // Operator-run refresh of settled stickers (the nightly sweep never
+    // re-renders them). Preview unless dry_run is false; saved data only; a
+    // version that fails auto-publish waits for review, the old one stays live.
     if (action === "refresh_published") {
       if (!can(tenantId, "regenerate")) return json({ error: "insufficient_permission" }, 403);
       const dryRun = body.dry_run !== false;
@@ -1797,31 +1796,39 @@ serve(async (req) => {
       }
       if (!work.batch.length) return json({ success: true, dry_run: false, ...summary, processed: 0, remaining: 0, results: [] });
 
-      // Same lock as the nightly sweep: the two never render the same car at once.
       const { data: acquired } = await admin.rpc("try_acquire_service_lock", {
-        _key: SWEEP_LOCK_KEY, _ttl_seconds: SWEEP_LOCK_TTL_SECONDS, _holder: `refresh_published:${tenantId}`,
+        _key: SWEEP_LOCK_KEY, _ttl_seconds: REFRESH_LOCK_TTL_SECONDS, _holder: `refresh_published:${tenantId}`,
       });
       if (acquired === false) return json({ success: false, skipped: "already_running" }, 409);
 
-      const deadline = Date.now() + SWEEP_BUDGET_MS;
+      const deadline = Date.now() + REFRESH_BUDGET_MS;
       const notes = `Batch refresh to renderer ${FACTORY_STICKER_RENDERER_VERSION}`;
       const results: Array<Record<string, unknown>> = [];
       try {
         for (const row of work.batch) {
           if (Date.now() >= deadline) break;
           try {
-            if (row.id) await audit(admin, tenantId, "factory_sticker.regeneration_requested", row.id, {
-              vin: row.vin, reason_code: "other", reason_notes: notes, data_source: "reuse",
-              prior_renderer: row.renderer_version, user_id: callerUserId, via: "refresh_published",
+            if (row.id) await audit(admin, tenantId, "factory_sticker.batch_refresh_requested", row.id, {
+              vin: row.vin, reason_notes: notes, prior_renderer: row.renderer_version,
+              user_id: callerUserId, via: "refresh_published",
             });
-            const res = await orchestrateVehicle(admin, req, tenantId, row.vehicle_id, {
-              force: true, allowSourceFetch: false, autoFetch: false, reason: "manual_regenerate:other",
-              regeneration: { reasonCode: "other", reasonNotes: notes, dataSource: "reuse", userId: callerUserId },
+            // One car per invocation: ten renders in one call hit the CPU cap (546).
+            const resp = await fetch(`${SUPABASE_URL}/functions/v1/factory-sticker-orchestrate`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}` },
+              body: JSON.stringify({
+                action: "regenerate", tenant_id: tenantId, vehicle_id: row.vehicle_id,
+                reason_code: "other", reason_notes: notes, data_source: "reuse",
+              }),
+              signal: AbortSignal.timeout(PER_CAR_TIMEOUT_MS),
             });
+            const res = await resp.json().catch(() => ({})) as Record<string, unknown>;
             results.push({
-              vin: row.vin, before: row.generation_status, status: res.status ?? res.skipped ?? null,
+              vin: row.vin, before: row.generation_status, http: resp.status,
+              status: res.status ?? res.skipped ?? null,
               published: res.published === true, blocker: res.blocker_code ?? null,
-              error: res.error ? String(res.error).slice(0, 200) : null, outcome: stickerOutcome(res),
+              error: res.error ? String(res.error).slice(0, 200) : (resp.ok ? null : `http_${resp.status}`),
+              outcome: res.outcome ?? null,
             });
           } catch (e) {
             results.push({ vin: row.vin, before: row.generation_status, error: String((e as Error)?.message || e).slice(0, 200) });
