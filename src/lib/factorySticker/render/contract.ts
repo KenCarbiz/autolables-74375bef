@@ -52,7 +52,7 @@ import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 // review-required fit failure with no PDF. Reproduction banner + disclosure
 // (reproduction.ts DISCLOSURE_VERSION) are unchanged. Part of the generation
 // fingerprint, so existing documents regenerate as new versions.
-export const RENDERER_VERSION = "1.7.0";
+export const RENDERER_VERSION = "1.7.1";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data
