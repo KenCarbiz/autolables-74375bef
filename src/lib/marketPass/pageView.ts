@@ -336,15 +336,15 @@ const unavailableMarket = (message: string, freshness: PvMarketIntelligence["fre
   range: null, retrievedLabel: null, daysListed: null, freshness, averageLabel: null, rangeLabel: null, marketDaysSupply: null,
 });
 
-const comparableDaysListedOf = (d: PassportData): PvMarketIntelligence["comparableDaysListed"] =>
-  d.marketMeta.avgDom != null && Number.isFinite(d.marketMeta.avgDom) && d.marketMeta.avgDom >= 0
-    ? { value: d.marketMeta.avgDom, caption: "average, comparable listings" } : null;
+const comparableDaysListedOf = ({ marketMeta: { avgDom } }: PassportData) =>
+  avgDom != null && Number.isFinite(avgDom) && avgDom >= 0
+    ? { value: avgDom, caption: "average, comparable listings" } : null;
 
-const daysListedOf = (d: PassportData): PvMarketIntelligence["daysListed"] =>
-  d.dom != null ? { value: d.dom, caption: "this car, per listing feed" } : d.marketMeta.avgDom != null ? { value: d.marketMeta.avgDom, caption: "avg, comparable listings" } : null;
-const daysSupplyOf = (d: PassportData): PvMarketIntelligence["marketDaysSupply"] =>
-  d.marketMeta.daysSupply != null && Number.isFinite(d.marketMeta.daysSupply) && d.marketMeta.daysSupply >= 0
-    ? { value: Math.round(d.marketMeta.daysSupply), caption: "market days supply for this model, same retrieval" } : null;
+const daysListedOf = ({ dom, marketMeta: { avgDom } }: PassportData): PvMarketIntelligence["daysListed"] =>
+  dom != null ? { value: dom, caption: "this car, per listing feed" } : avgDom != null ? { value: avgDom, caption: "avg, comparable listings" } : null;
+const daysSupplyOf = ({ marketMeta: { daysSupply } }: PassportData): PvMarketIntelligence["marketDaysSupply"] =>
+  daysSupply != null && Number.isFinite(daysSupply) && daysSupply >= 0
+    ? { value: Math.round(daysSupply), caption: "market days supply for this model, same retrieval" } : null;
 
 /** Use the same normalized specs as the Passport, including its EPA and decoded
  * key-spec rows. Do not promote raw dimensions with unspecified units or use
@@ -352,14 +352,13 @@ const daysSupplyOf = (d: PassportData): PvMarketIntelligence["marketDaysSupply"]
 export function pageSpecificationRows(d: Pick<PassportData, "specRows" | "keySpecs">): PvSpecs["rows"] {
   const rows: PvSpecs["rows"] = [];
   const seen = new Set<string>();
-  for (const [rawLabel, rawValue] of [...d.specRows, ...d.keySpecs]) {
-    if (rawValue == null) continue;
-    let label = String(rawLabel).trim(), value = String(rawValue).trim();
+  for (let [label, value] of [...d.specRows, ...d.keySpecs]) {
+    label = String(label).trim(); value = String(value ?? "").trim();
     if (!label || !value) continue;
     if (/^seats$/i.test(label)) {
-      const count = /^(\d{1,2})(?:[- ](?:passengers?|seats?))?$/i.exec(value);
-      if (!count || +count[1] < 2 || +count[1] > 15) continue;
-      label = "Seating"; value = `${+count[1]} seats`;
+      const n = /^(\d{1,2})(?:[- ](?:passengers?|seats?))?$/i.exec(value);
+      if (!n || +n[1] < 2 || +n[1] > 15) continue;
+      label = "Seating"; value = `${+n[1]} seats`;
     }
     const key = label.toLowerCase();
     if (seen.has(key)) continue;
@@ -699,20 +698,17 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
   })();
   const compSample = compSampleView(d.marketMeta);
   const aboveMarket = !d.marketBasisWeak ? d.aboveMarket : null;
-  const marketCheckedLabel = dateDisplay(d.marketCheckedAt || d.marketMeta.checkedAt);
 
   let marketIntelligence: PvMarketIntelligence | null = null;
   if (pv("marketValue")) {
     if (marketPos) {
       const below = d.belowMarket != null && d.belowMarket > 0;
       marketIntelligence = {
-        unavailable: false,
-        unavailableMessage: null,
+        ...marketFactsBesideAssessment(d, true, marketUnavailableCopy, nowMs),
         pricePosition: {
           fraction: marketPos.t, percent: Math.round(marketPos.t * 100), label: marketPos.label,
           lowLabel: "Below est. market", highLabel: "Above est. market",
         },
-        sample: { label: compSample.analyzed ? "Listings analyzed" : "Matching listings", count: compSample.n, caption: compSample.caption },
         vsMarket: {
           display: below ? fmt$(d.belowMarket) : aboveMarket != null ? fmt$(aboveMarket) : "—",
           caption: below ? "below est. value" : aboveMarket != null ? "above est. value" : "vs est. value",
@@ -722,23 +718,10 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
           display: d.marketAvg != null ? fmt$(d.marketAvg) : "—",
           caption: d.marketCheckedAt ? "Provider estimate for this VIN" : "—",
         },
-        range: d.marketLow != null && d.marketHigh != null
-          ? {
-            low: { amount: d.marketLow, display: fmt$(d.marketLow) },
-            average: d.marketAvg != null ? { amount: d.marketAvg, display: fmt$(d.marketAvg) } : null,
-            high: { amount: d.marketHigh, display: fmt$(d.marketHigh) },
-          }
-          : null,
-        retrievedLabel: marketCheckedLabel ? `Market data retrieved ${marketCheckedLabel}` : null,
         daysListed: {
           value: d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : null,
           caption: d.dom != null ? "this car, per listing feed" : "avg, comparable listings",
         },
-        comparableDaysListed: comparableDaysListedOf(d),
-        freshness: marketFresh,
-        rangeLabel: "Provider price estimate range for this VIN",
-        averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
-        marketDaysSupply: daysSupplyOf(d),
       };
     } else {
       const staleOnRecord = d.marketLow != null && d.marketHigh != null && marketFresh.state !== "current";
