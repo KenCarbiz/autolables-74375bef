@@ -253,6 +253,20 @@
       "when": 1796685358507,
       "tag": "0035_security_tenant_checks_owner_proof_signing_attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796760979287,
+      "tag": "0036_autofilm_delivery_ownership",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796761029331,
+      "tag": "0037_autofilm_ownership_append_only_revoke",
+      "breakpoints": true
     }
   ]
 }

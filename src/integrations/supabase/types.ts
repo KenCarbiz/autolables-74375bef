@@ -784,6 +784,119 @@ export type Database = {
         }
         Relationships: []
       }
+      autofilm_ownership_connections: {
+        Row: {
+          autofilm_rooftop_id: string
+          created_at: string
+          enabled: boolean
+          enabled_at: string | null
+          enabled_by: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          autofilm_rooftop_id: string
+          created_at?: string
+          enabled?: boolean
+          enabled_at?: string | null
+          enabled_by?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          autofilm_rooftop_id?: string
+          created_at?: string
+          enabled?: boolean
+          enabled_at?: string | null
+          enabled_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autofilm_ownership_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autofilm_ownership_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autofilm_ownership_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          id: string
+          instance_id: string | null
+          milestone_id: string | null
+          outcome_code: string
+          payload_checksum: string
+          receipt: NonNullable<Json>
+          received_at: string
+          revision: number
+          sale_ref: string
+          status: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          event_type: string
+          id?: string
+          instance_id?: string | null
+          milestone_id?: string | null
+          outcome_code: string
+          payload_checksum: string
+          receipt: NonNullable<Json>
+          received_at?: string
+          revision: number
+          sale_ref: string
+          status: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          id?: string
+          instance_id?: string | null
+          milestone_id?: string | null
+          outcome_code?: string
+          payload_checksum?: string
+          receipt?: NonNullable<Json>
+          received_at?: string
+          revision?: number
+          sale_ref?: string
+          status?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autofilm_ownership_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autofilm_ownership_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autolabels_usage_events: {
         Row: {
           created_at: string
@@ -14958,6 +15071,68 @@ export type Database = {
           },
         ]
       }
+      vehicle_ownership_links: {
+        Row: {
+          created_at: string
+          customer_ref: string | null
+          delivered_at: string
+          delivered_milestone_id: string
+          id: string
+          instance_id: string
+          sale_ref: string
+          source: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_ref?: string | null
+          delivered_at: string
+          delivered_milestone_id: string
+          id?: string
+          instance_id: string
+          sale_ref: string
+          source?: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          created_at?: string
+          customer_ref?: string | null
+          delivered_at?: string
+          delivered_milestone_id?: string
+          id?: string
+          instance_id?: string
+          sale_ref?: string
+          source?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_ownership_links_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: true
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_ownership_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_ownership_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_provider_states: {
         Row: {
           account_ref: string
@@ -16150,6 +16325,7 @@ export type Database = {
         }
         Returns: string
       }
+      autofilm_ownership_apply: { Args: { p_event: Json }; Returns: Json }
       backfill_oem_distribution_entitlements: {
         Args: { _limit?: number; _tenant_id: string }
         Returns: number
