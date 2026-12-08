@@ -107,3 +107,6 @@ verify_jwt = false
 # JWT. The function refuses anything unsigned (AUTOCURB_HANDOFF_SECRET).
 [functions.autocurb-handoff]
 verify_jwt = false
+
+[functions.autofilm-ownership-ingest]
+verify_jwt = false

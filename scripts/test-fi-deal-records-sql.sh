@@ -22,4 +22,10 @@ PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$M"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$G"
 PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$G"
+# Main's execution guard (drizzle 0033) and the fix that keeps paper signing
+# working under it; SIGNING_FIX=/dev/null plants its absence.
+F="${SIGNING_FIX:-supabase/migrations/20261208120000_signing_paths_under_execution_guard.sql}"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f supabase/tests/execution_guard/00_main_guard.sql
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$F"
+PGOPTIONS='-c client_min_messages=warning' $P -d "$DB" -f "$F"
 $P -d "$DB" -f supabase/tests/fi_deal_records/10_behaviour.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  //'

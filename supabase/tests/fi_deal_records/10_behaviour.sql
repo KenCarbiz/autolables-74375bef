@@ -87,6 +87,9 @@ SELECT pg_temp.expect('buyer cannot sign twice', pg_temp.paper('30000000-0000-40
 SELECT pg_temp.expect('addendum marked paper',
   (SELECT status || '/' || customer_signature_type || '/' || (esign_consent->>'paper') FROM public.addendums WHERE id = '30000000-0000-4000-8000-000000000001'),
   'signed/paper/true');
+SELECT pg_temp.expect('paper signature names the scan by hash',
+  (SELECT customer_signature_data FROM public.addendums WHERE id = '30000000-0000-4000-8000-000000000001'),
+  'paper:sha256:' || repeat('a', 64));
 SELECT pg_temp.expect('item event with paper disclosure',
   (SELECT count(*)::text || '/' || min(decision) || '/' || min(disclosure_version) FROM public.consent_item_events WHERE addendum_id = '30000000-0000-4000-8000-000000000001'),
   '1/decline/paper');

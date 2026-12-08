@@ -239,6 +239,20 @@
       "when": 1796680786635,
       "tag": "0033_default_deny_addendum_execution_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796681362881,
+      "tag": "0034_security_invite_proof_prep_approval_vendor_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796685358507,
+      "tag": "0035_security_tenant_checks_owner_proof_signing_attribution",
+      "breakpoints": true
     }
   ]
 }

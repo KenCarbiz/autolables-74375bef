@@ -79,6 +79,7 @@ export interface StickerRegulatory {
     gallonsPer100Miles?: number;
     co2TailpipeGpm?: number;
     fiveYearCostDifference?: number;
+    fuelCostNote?: string;
     greenhouseGasRating?: number;
     smogRating?: number;
     evRangeMiles?: number;

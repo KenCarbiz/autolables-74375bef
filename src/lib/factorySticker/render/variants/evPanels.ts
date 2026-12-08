@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Electric-vehicle and plug-in-hybrid fuel-economy panel shared by the catalog
 // templates 14-18 (Fiat 500e, Rolls-Royce Spectre, Bentley Continental GT,
 // Lamborghini Urus). Geometry is written in the 700 x 453 px panel of the
@@ -229,7 +230,7 @@ export function paintEvEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: numbe
 
   const footTop = Yy(345);
   const footBottom = Yy(EPA_PANEL_H);
-  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.${mode === "phev" ? " This is a dual fueled automobile." : ""} MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}${mode === "phev" ? " This is a dual fueled automobile." : ""} MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
   wrap(note, "bold", 6.4, W(540)).slice(0, 5).forEach((l, i) => T(p, l, X(12), footTop + 3 + i * 7.4, 6.4, "bold", { color: PAPER, lh: 7.4 }));
   T(p, "fueleconomy.gov", X(12), footBottom - 34, 19, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", X(12), footBottom - 12, 7.5, "bold", { color: PAPER });

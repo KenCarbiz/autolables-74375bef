@@ -36,6 +36,8 @@ export interface NormalizedForPlan {
   statedTotalMsrp: number | null;
   /** Decoded options not proven on this VIN; any one holds the document for review. */
   unverifiedOptions?: string[];
+  /** A low-confidence decoded paint the dealer feed contradicts. */
+  paintConflict?: { decoded: string; feed: string } | null;
   /** Installed items, provider subtotal and labelled reference totals for the MSRP audit. */
   msrpInputs?: MsrpAuditExtras;
 }
@@ -405,6 +407,7 @@ export function assessRenderedSticker(input: {
     geometry,
     onePageFit: layout.fit ? { ok: layout.fit.ok, detail: layout.fit.detail ?? "" } : { ok: true, detail: "" },
     unverifiedOptions: normalized.unverifiedOptions ?? [],
+    paintConflict: normalized.paintConflict ?? null,
     epaAvailable: completenessData.epa != null,
     epaConflict: normalized.data.neovin?.epaConflict ?? null,
     sourceCaptureUnconfirmed: input.sourceCaptureUnconfirmed === true,

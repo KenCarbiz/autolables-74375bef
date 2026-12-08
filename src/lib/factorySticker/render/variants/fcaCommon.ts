@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Shared 17x11 reproduction layout for the FCA label family (Jeep Wrangler, Chrysler
 // Voyager, Dodge Durango). The reference geometry is written in the reference
 // PDF's own points and mapped onto the page by Y(); a brand supplies only its
@@ -118,7 +119,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   }
 
   const footerTop = panelBottom;
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
   wrap(note, "bold", 7.5, 500).forEach((l, i) => T(p, l, 632.2, footerTop + 4 + i * 8.6, 7.5, "bold", { color: PAPER, lh: 8.6 }));
   T(p, "fueleconomy.gov", 630.1, Y(382), 22, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", 630.1, Y(414), 8, "bold", { color: PAPER });

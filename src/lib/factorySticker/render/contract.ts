@@ -15,6 +15,7 @@ import type {
   StickerPackage,
   VehicleCondition,
 } from "../types.ts";
+import { fuelCostNote, type FuelCostBasis } from "../labelCostBasis.ts";
 import { resolveOem } from "../oem/identity.ts";
 import { classifyStandardItem } from "../equipment.ts";
 import {
@@ -51,7 +52,7 @@ import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 // review-required fit failure with no PDF. Reproduction banner + disclosure
 // (reproduction.ts DISCLOSURE_VERSION) are unchanged. Part of the generation
 // fingerprint, so existing documents regenerate as new versions.
-export const RENDERER_VERSION = "1.6.0";
+export const RENDERER_VERSION = "1.7.0";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data
@@ -223,6 +224,8 @@ export interface FactoryStickerRenderData {
     atvType?: string | null;
     /** When the saved fueleconomy.gov row was retrieved; its annual and 5-year cost figures share this one snapshot. */
     checkedAt?: string | null;
+    /** Which basis annualFuelCost and fiveYearCostDifference use: the original label's EPA assumptions, or the dated current estimate. */
+    costBasis?: FuelCostBasis | null;
   } | null;
   /** NHTSA star ratings; null field = Not Rated. Omit the block entirely when unverified. */
   safety?: {
@@ -467,6 +470,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
             ...opt("fiveYearCostDifference", d.epa.fiveYearCostDifference ?? null),
             ...opt("epaClassNote", d.epa.classNote ?? null),
             ...opt("epaRetrievedAt", d.epa.checkedAt ?? null),
+            fuelCostNote: fuelCostNote(d.epa.costBasis ?? { kind: "current_estimate", asOf: d.epa.checkedAt ?? null }),
             ...(isFlexFuelEpa(d.epa) ? { flexFuel: true as const } : {}),
           }
         : { epaStatus: "UNAVAILABLE" as const }),

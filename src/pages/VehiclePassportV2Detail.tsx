@@ -1624,7 +1624,10 @@ const VehiclePassportV2Detail = () => {
         {/* Sticky-in-flow action bar — floating centered card. Compact icon
             grid on phones; two-line label + microcopy segments on desktop, with
             the primary as a strong blue block (Today's Price shows the amount). */}
-        <div className="sticky bottom-0 z-40 -mx-4 sm:-mx-6 px-3 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))]">
+        {/* On a phone the test-drive request carries its own submit, so the
+            shared bar steps aside there instead of covering the consent and
+            the button (MW-09). */}
+        <div className={`sticky bottom-0 z-40 -mx-4 sm:-mx-6 px-3 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))] ${section === "test-drive" ? "hidden sm:block" : ""}`}>
           <div className="rounded-2xl border border-[#E6E8EC] bg-white/95 backdrop-blur shadow-[0_10px_36px_-12px_rgba(16,24,40,0.28)] p-2 grid grid-cols-4 gap-1.5 sm:flex sm:justify-center sm:gap-2">
             {[
               { key: "call", icon: Phone, label: "Call Us", sub: d.dealerPhone ? formatPhone(d.dealerPhone) : "Reach the dealership", onClick: () => { if (d.dealerPhone) window.location.href = `tel:${d.dealerPhone}`; else navigate(`/${base}/${vehicleSlug}/contact`); } },

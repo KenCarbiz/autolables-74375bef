@@ -260,7 +260,8 @@ serve(async (req) => {
         .eq("ip_address", ip)
         .gte("created_at", fiveMinAgo);
       if ((count ?? 0) >= 300) {
-        return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "300" });
+        // Dropped silently: the reply must not reveal how busy an address is.
+        return json(200, { ok: true, inserted: 0 });
       }
     }
 

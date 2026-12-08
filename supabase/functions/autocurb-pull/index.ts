@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { hasProvenEmail } from "../_shared/emailProof.ts";
 
 // ──────────────────────────────────────────────────────────────
 // autocurb-pull
@@ -88,33 +89,6 @@ const fetchAutocurbProfileByEmail = async (
   return data;
 };
 
-// The dealer lookup below trusts the session's email address, so the caller
-// must have proven they hold that mailbox: a sign-in through an identity
-// provider that vouches for the address, or a session opened from a link or
-// code sent to it. A password sign-up alone proves nothing when sign-ups are
-// confirmed automatically.
-const PROVEN_METHODS = new Set(["otp", "magiclink", "recovery", "invite", "email/signup", "email_change", "oauth", "sso/saml"]);
-// deno-lint-ignore no-explicit-any
-const hasProvenEmail = (user: any, jwt: string): boolean => {
-  const email = String(user?.email || "").trim().toLowerCase();
-  if (!email) return false;
-  for (const id of (user?.identities || []) as Array<Record<string, unknown>>) {
-    const provider = String(id.provider || "");
-    if (!provider || provider === "email" || provider === "phone") continue;
-    const d = (id.identity_data || {}) as Record<string, unknown>;
-    if (String(d.email || "").trim().toLowerCase() === email && d.email_verified === true) return true;
-  }
-  try {
-    const part = jwt.split(".")[1] || "";
-    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4))) as { amr?: unknown };
-    const amr = Array.isArray(payload.amr) ? payload.amr : [];
-    return amr.some((a) => PROVEN_METHODS.has(String(typeof a === "string" ? a : (a as { method?: unknown })?.method || "")));
-  } catch {
-    return false;
-  }
-};
-
 const slugify = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") +
   "-" +
@@ -133,7 +107,11 @@ serve(async (req) => {
     const jwt = authHeader.replace(/^Bearer\s+/i, "");
     if (!jwt) return json(401, { error: "missing bearer token" });
 
-    const { app_slug = "autolabels" } = await req.json().catch(() => ({}));
+    // This endpoint provisions AutoLabels only; other family apps are granted
+    // by Autocurb's own billing sync, never by a caller-chosen slug.
+    const { app_slug: requestedSlug = "autolabels" } = await req.json().catch(() => ({}));
+    if (requestedSlug !== "autolabels") return json(400, { matched: false, error: "unsupported_app" });
+    const app_slug = "autolabels";
 
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: userRes } = await admin.auth.getUser(jwt);
@@ -160,6 +138,27 @@ serve(async (req) => {
     if (!email) return json(200, { matched: false });
     if (!hasProvenEmail(user, jwt)) {
       return json(200, { matched: false, error: "email_proof_required" });
+    }
+
+    // A pending invitation is accepted here, once the mailbox is proven. The
+    // sign-up trigger no longer accepts it on an unproven password sign-up.
+    {
+      const wanted = email.trim().toLowerCase();
+      const { data: pending } = await admin
+        .from("tenant_members")
+        .select("id, tenant_id, invited_email")
+        .is("user_id", null)
+        .ilike("invited_email", wanted.replace(/[\\%_]/g, "\\$&"))
+        .limit(10);
+      const mine = (pending || []).filter((r: { invited_email?: string | null }) =>
+        String(r.invited_email || "").trim().toLowerCase() === wanted);
+      if (mine.length > 0) {
+        await admin.from("tenant_members")
+          .update({ user_id: user.id, accepted_at: new Date().toISOString() })
+          .in("id", mine.map((r: { id: string }) => r.id))
+          .is("user_id", null);
+        return json(200, { matched: true, tenant_id: mine[0].tenant_id, source: "invitation" });
+      }
     }
     const profile = await fetchAutocurbProfileByEmail(email);
     if (!profile) return json(200, { matched: false });

@@ -3,6 +3,7 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import type { ConfidenceLevel, EquipmentCategory, FactoryStickerData, ReconciliationStatus, StandardEquipmentGroup, StickerOption, StickerPackage, VehicleCondition, } from "../types.ts";
+import { fuelCostNote, type FuelCostBasis } from "../labelCostBasis.ts";
 import { resolveOem } from "../oem/identity.ts";
 import { classifyStandardItem } from "../equipment.ts";
 import { SELECTED_EQUIPMENT_NOTE, normalizeEquipment, selectEquipment, type ClassifiedItem, type EquipmentLine, type EquipmentSelectionBase, } from "../equipmentSelection.ts";
@@ -19,7 +20,7 @@ import type { FactoryBuildProvenance } from "../reproduction.ts";
 import { realizePdf, type PdfLibModule } from "./toPdf.ts";
 import { layoutToSvg } from "./previewSvg.ts";
 import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
-export const RENDERER_VERSION = "1.6.0";
+export const RENDERER_VERSION = "1.7.0";
 export type FuelClass = "gasoline" | "hybrid" | "phev" | "ev" | "diesel";
 export type MasterApproval = "approved" | "pending_owner_approval";
 export interface MakeMaster {
@@ -180,6 +181,7 @@ export interface FactoryStickerRenderData {
         classNote?: string | null;
         atvType?: string | null;
         checkedAt?: string | null;
+        costBasis?: FuelCostBasis | null;
     } | null;
     safety?: {
         overall: number | null;
@@ -405,6 +407,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
                     ...opt("fiveYearCostDifference", d.epa.fiveYearCostDifference ?? null),
                     ...opt("epaClassNote", d.epa.classNote ?? null),
                     ...opt("epaRetrievedAt", d.epa.checkedAt ?? null),
+                    fuelCostNote: fuelCostNote(d.epa.costBasis ?? { kind: "current_estimate", asOf: d.epa.checkedAt ?? null }),
                     ...(isFlexFuelEpa(d.epa) ? { flexFuel: true as const } : {}),
                 }
                 : { epaStatus: "UNAVAILABLE" as const }),

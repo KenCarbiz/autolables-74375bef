@@ -22,6 +22,10 @@ export interface NormalizedForPlan {
     optionsTotal: number | null;
     statedTotalMsrp: number | null;
     unverifiedOptions?: string[];
+    paintConflict?: {
+        decoded: string;
+        feed: string;
+    } | null;
     msrpInputs?: MsrpAuditExtras;
 }
 export const msrpInputsOf = (normalized: NormalizedForPlan): MsrpInputs => ({
@@ -349,6 +353,7 @@ export function assessRenderedSticker(input: {
         geometry,
         onePageFit: layout.fit ? { ok: layout.fit.ok, detail: layout.fit.detail ?? "" } : { ok: true, detail: "" },
         unverifiedOptions: normalized.unverifiedOptions ?? [],
+        paintConflict: normalized.paintConflict ?? null,
         epaAvailable: completenessData.epa != null,
         epaConflict: normalized.data.neovin?.epaConflict ?? null,
         sourceCaptureUnconfirmed: input.sourceCaptureUnconfirmed === true,

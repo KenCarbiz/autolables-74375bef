@@ -346,7 +346,10 @@ async function fileForm(admin: any, tenantId: string, vin: string, vehicleId: st
   // fall through to an empty signed URL, which the caller happily filed as a
   // "success" with no openable PDF. Surface it so the fill genuinely fails.
   const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: "application/pdf", upsert: true });
-  if (upErr) throw new Error(`storage upload failed (${BUCKET}/${path}): ${upErr.message}`);
+  if (upErr) {
+    console.error("form storage upload failed", BUCKET, path, upErr.message);
+    throw new Error("storage upload failed");
+  }
   const { data: signed, error: signErr } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 24 * 7);
   if (signErr || !signed?.signedUrl) throw new Error(`signed url failed (${BUCKET}/${path}): ${signErr?.message || "no url returned"}`);
   const url = signed.signedUrl;

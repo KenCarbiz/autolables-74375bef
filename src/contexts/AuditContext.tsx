@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
 import { useRefreshOnFocus } from "@/hooks/useRefreshOnFocus";
+import { escapeCsvCell } from "@/lib/csvSafe";
 
 // ──────────────────────────────────────────────────────────────
 // AuditContext — Supabase-only.
@@ -152,9 +153,9 @@ export const AuditProvider = ({ children }: { children: ReactNode }) => {
           e.user_id || "",
           e.user_email || "",
           e.ip_address || "",
-          JSON.stringify(e.details || {}).replace(/"/g, '""'),
+          JSON.stringify(e.details || {}),
         ]
-          .map((v) => `"${String(v)}"`)
+          .map((v) => escapeCsvCell(v))
           .join(",")
       );
       return [header, ...rows].join("\n");

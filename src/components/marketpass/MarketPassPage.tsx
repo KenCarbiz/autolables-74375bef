@@ -1,4 +1,5 @@
 import React, { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { PRICE_UNAVAILABLE } from './priceUnavailable'
 import { useModalFocus } from './modalFocus'
 import { scrollMotion } from './motion'
 import { u } from './scale'
@@ -265,7 +266,15 @@ function PriceBlock({ price, wide }: { price: PvPrice; wide: boolean }) {
       </div>
     )
   }
-  if (!price.total) return null
+  // No sourced amount: say so in words, never a blank or a dash.
+  if (!price.total) {
+    return (
+      <div data-mp-price="unavailable">
+        <p style={eyebrow}>{wide ? price.heading : price.mobileHeading}</p>
+        <p style={{ ...body, fontWeight: 700, color: tok.text }}>{PRICE_UNAVAILABLE}</p>
+      </div>
+    )
+  }
   const heading = wide ? price.heading : price.mobileHeading
   if (price.mode === 'headline') {
     return <div data-mp-price="headline"><p style={eyebrow}>{heading}</p><p style={big}>{price.total.display}</p></div>

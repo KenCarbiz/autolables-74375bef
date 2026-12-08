@@ -554,6 +554,9 @@ describe("edge function gateway configuration", () => {
       "autofilm-mpi-ingest": false,
       // AutoCurb signs pulls with AUTOCURB_HANDOFF_SECRET; no Supabase JWT.
       "autocurb-handoff": false,
+      // AutoFilm's server mints no Supabase JWT for this project; the receiver
+      // verifies X-Autofilm-Signature against AUTOFILM_OWNERSHIP_SECRET.
+      "autofilm-ownership-ingest": false,
     });
   });
 

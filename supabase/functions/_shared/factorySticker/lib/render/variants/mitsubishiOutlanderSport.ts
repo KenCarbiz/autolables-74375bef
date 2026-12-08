@@ -2,6 +2,7 @@
 // Mirror of src/lib/factorySticker/render/variants/mitsubishiOutlanderSport.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
+import { costNoteOf } from "./shared.ts";
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, fuelCategoryLabel, formatMoney, measureText, type LayoutModel } from "../layout.ts";
 import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
@@ -136,7 +137,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
     const foot = panelBottom + 4;
     Tx(p, "fueleconomy.gov", DX(632), foot + 30, 21, "bold", { color: PAPER });
     Tx(p, "Calculate personalized estimates and compare vehicles", DX(632), foot + 58, 7.6, "bold", { color: PAPER });
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
     wrap(note, "bold", 6.6, 400).forEach((l, i) => Tx(p, l, DX(632), foot + 3 + i * 7.4, 6.6, "bold", { color: PAPER, lh: 7.4 }));
 }
 function paintPassport(p: Painter, url: string): void {
