@@ -6,7 +6,7 @@ import { Button, EmptyState, InlineNote, KeyValueList, Panel, SkeletonBlock, Sta
 import { ICON } from "@/components/admin/v2/primitives";
 import { cn } from "@/lib/utils";
 import {
-  decideMapping, explainError, importNow, isSetupError, listFeedBindings, listFeedControls, listFeedFiles, listFeedRuns, listGroups, listAllStores, listOpenMappings,
+  decideMapping, explainError, importNow, isSetupError, listBoardRuns, listFeedBindings, listFeedControls, listFeedFiles, listGroups, listAllStores, listOpenMappings,
   partitionDryRun, previewMapping, proposeMapping, saveStore,
   type DealerGroup, type DealerStore, type FieldVerdict, type MappingComparison,
 } from "@/lib/inventoryNetwork/api";
@@ -18,7 +18,7 @@ export const storeHref = (id: string) => `${CONSOLE}?view=stores&store=${encodeU
 
 export const boardQueries = {
   files: { queryKey: ["inv-net", "board", "files"], queryFn: listFeedFiles },
-  runs: { queryKey: ["inv-net", "board", "runs"], queryFn: () => listFeedRuns({ limit: 200, withReport: true }) },
+  runs: { queryKey: ["inv-net", "board", "runs"], queryFn: listBoardRuns },
   mappings: { queryKey: ["inv-net", "board", "mappings"], queryFn: listOpenMappings },
   stores: { queryKey: ["inv-net", "board", "stores"], queryFn: listAllStores },
   groups: { queryKey: ["inv-net", "board", "groups"], queryFn: listGroups },

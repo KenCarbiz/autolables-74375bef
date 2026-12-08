@@ -16,3 +16,7 @@ $P -d "$DB" -f supabase/migrations/20261207200000_autofilm_delivery_ownership.sq
 $P -d "$DB" -f supabase/migrations/20261207200000_autofilm_delivery_ownership.sql
 echo "ok  migration applies twice"
 $P -d "$DB" -f supabase/tests/autofilm_ownership/10_behaviour.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; s/^NOTICE:  //p'
+$P -d "$DB" -f supabase/migrations/20261208200000_autofilm_ownership_multi_rooftop.sql
+$P -d "$DB" -f supabase/migrations/20261208200000_autofilm_ownership_multi_rooftop.sql
+echo "ok  multi-rooftop migration applies twice"
+$P -d "$DB" -f supabase/tests/autofilm_ownership/20_multi_rooftop.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; s/^NOTICE:  //p'

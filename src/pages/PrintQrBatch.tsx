@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { Loader2, Printer } from "lucide-react";
@@ -84,7 +84,7 @@ export default function PrintQrBatch() {
             const url = mode === "k208" ? `${base}?station=service` : base;
             return (
               <div key={v.vin} className="qr-card border border-border rounded-xl p-3 flex gap-3 items-center">
-                <div className="shrink-0 border border-border rounded-lg p-1.5 bg-white"><QRCodeSVG value={url} size={96} level="M" /></div>
+                <div className="shrink-0 border border-border rounded-lg p-1.5 bg-white"><PrintQr value={url} size={96} level="M" /></div>
                 <div className="min-w-0">
                   <p className="text-[13px] font-black leading-tight truncate">{v.ymm}</p>
                   <p className="text-[10px] text-muted-foreground font-mono">{v.stock ? `Stock ${v.stock} · ` : ""}…{v.vin.slice(-8)}</p>

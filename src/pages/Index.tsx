@@ -38,7 +38,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { resolveOperatingState } from "@/lib/dealerState";
 import { confirmPrintReady } from "@/lib/printReadiness";
 import { useVehicleFiles } from "@/hooks/useVehicleFiles";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { ArrowLeft, Save, Send, Printer, Download, ChevronDown, Check, Pencil } from "lucide-react";
 import ComplianceRedTeamPanel from "@/components/addendum/ComplianceRedTeamPanel";
 import { runComplianceRedTeam, summarizeRedTeam } from "@/lib/complianceRedTeam";
@@ -1496,7 +1496,7 @@ const Index = () => {
             <button
               onClick={handleSendToCustomer}
               disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-teal text-primary-foreground text-sm font-medium whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F766E] text-primary-foreground text-sm font-medium whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               Send to Customer
@@ -1866,7 +1866,7 @@ const Index = () => {
                 <p className="text-[7px] text-muted-foreground">Scan to sign this addendum electronically</p>
                 <p className="text-[6px] text-muted-foreground mt-0.5 font-mono break-all max-w-[3in]">{addendumSigningUrl}</p>
               </div>
-              <QRCodeSVG value={addendumSigningUrl} size={60} />
+              <PrintQr value={addendumSigningUrl} size={60} />
             </div>
           )}
 

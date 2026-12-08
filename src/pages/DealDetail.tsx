@@ -27,17 +27,19 @@ import { useCustomerBook } from "@/components/customers/useCustomerBook";
 import { useVehicleDocuments } from "@/lib/stickerStudio/useVehicleDocuments";
 import { STATUS_META, type GeneratedDocument } from "@/lib/stickerStudio/documentWorkflow";
 import { Crumbs, DetailLayout, FactStrip, SummaryList, fmtDateTime, fmtDay } from "@/components/detail/parts";
+import FinanceWorkbench from "@/components/deals/FinanceWorkbench";
 
 // /deals/:id — one deal, read from the same customer book as the Deals list.
 // There is no deals table: the id is the addendum id. Nothing here signs,
 // sends or overwrites a price; Resolve price opens the evidence review.
 
-type DealTabKey = "summary" | "documents" | "signing" | "delivery" | "history";
+type DealTabKey = "summary" | "documents" | "signing" | "finance" | "delivery" | "history";
 
 const TABS: { key: DealTabKey; label: string }[] = [
   { key: "summary", label: "Summary" },
   { key: "documents", label: "Documents" },
   { key: "signing", label: "Signing" },
+  { key: "finance", label: "Finance" },
   { key: "delivery", label: "Delivery" },
   { key: "history", label: "History" },
 ];
@@ -345,6 +347,8 @@ const DealDetail = () => {
           aside={eligibilityPanel}
         />
       )}
+
+      {tab === "finance" && <FinanceWorkbench addendumId={deal.id} />}
 
       {tab === "delivery" && (
         <DetailLayout

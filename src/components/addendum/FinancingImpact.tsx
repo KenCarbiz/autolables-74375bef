@@ -1,3 +1,4 @@
+import { loanSchedule } from "@/lib/finance/fiMath";
 interface FinancingImpactProps {
   addOnTotal: number;
   inkSaving?: boolean;
@@ -6,13 +7,10 @@ interface FinancingImpactProps {
 }
 
 /**
- * FTC-recommended disclosure showing the impact of add-on products
- * on financing. Shows the total cost over common loan terms so the
- * customer understands what the add-ons cost over time.
- *
- * This satisfies the "express, informed consent" requirement where
- * the consumer must see "all fees and costs over the period of
- * repayment with and without the product or service."
+ * Illustrative financing impact of the add-on products on the printed
+ * addendum: added monthly and total cost over common terms, labelled as an
+ * illustration. It is not a credit disclosure and makes no compliance claim;
+ * the F&I workbench compares the deal's actual terms.
  */
 const FinancingImpact = ({ addOnTotal, inkSaving, apr }: FinancingImpactProps) => {
   if (addOnTotal <= 0) return null;
@@ -37,12 +35,10 @@ const FinancingImpact = ({ addOnTotal, inkSaving, apr }: FinancingImpactProps) =
       </p>
       <div className="grid grid-cols-3 gap-2">
         {scenarios.map((s) => {
-          const monthlyRate = s.apr / 100 / 12;
-          const monthlyPayment =
-            (addOnTotal * monthlyRate * Math.pow(1 + monthlyRate, s.term)) /
-            (Math.pow(1 + monthlyRate, s.term) - 1);
-          const totalPaid = monthlyPayment * s.term;
-          const totalInterest = totalPaid - addOnTotal;
+          const loan = loanSchedule(Math.round(addOnTotal * 100), s.apr, s.term);
+          const monthlyPayment = loan.paymentCents / 100;
+          const totalPaid = loan.totalPaidCents / 100;
+          const totalInterest = loan.interestCents / 100;
 
           return (
             <div key={s.term} className="text-center">

@@ -1,11 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { handleOwnershipIngest, SIGNATURE_HEADER } from "../_shared/autofilmOwnershipIngest.ts";
+import { handleOwnershipIngest, SIGNATURE_HEADER } from "./ingest.ts";
 
 // autofilm-ownership-ingest: AutoFilm Sales Desk pushes signed sale and
 // confirmed-delivery events here. Server to server only, so no CORS. Off until
 // AUTOFILM_OWNERSHIP_ENABLED is "true" and AUTOFILM_OWNERSHIP_SECRET is set.
-// Contract and status codes: supabase/functions/_shared/autofilmOwnershipIngest.ts.
+// Contract and status codes: supabase/functions/autofilm-ownership-ingest/ingest.ts.
 serve(async (req) => {
   const raw = await req.text();
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });

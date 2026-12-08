@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
 import { useSmsDelivery } from "@/hooks/useSmsDelivery";
 import { useLeads } from "@/hooks/useLeads";
@@ -102,7 +102,7 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
         <h2 className="text-lg font-bold font-barlow-condensed text-foreground">Customer Signing</h2>
 
         <div className="flex justify-center py-3">
-          <QRCodeSVG value={signingUrl} size={180} />
+          <PrintQr value={signingUrl} size={180} />
         </div>
         <p className="text-[10px] text-muted-foreground break-all">{signingUrl}</p>
 

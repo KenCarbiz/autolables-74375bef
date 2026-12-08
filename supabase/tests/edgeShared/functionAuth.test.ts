@@ -556,6 +556,10 @@ describe("edge function gateway configuration", () => {
       // Opened from an email link with no session; authenticates by an
       // HMAC-signed token and can only append a suppression row.
       "email-unsubscribe": false,
+      // AutoFilm signs MPI events with AUTOFILM_MPI_SECRET; no Supabase JWT.
+      "autofilm-mpi-ingest": false,
+      // AutoCurb signs pulls with AUTOCURB_HANDOFF_SECRET; no Supabase JWT.
+      "autocurb-handoff": false,
       // AutoFilm's server mints no Supabase JWT for this project; the receiver
       // verifies X-Autofilm-Signature against AUTOFILM_OWNERSHIP_SECRET.
       "autofilm-ownership-ingest": false,

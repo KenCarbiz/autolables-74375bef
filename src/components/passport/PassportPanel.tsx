@@ -26,6 +26,7 @@ import { useNhtsaSafety, type NhtsaSafetyResult } from "@/hooks/useNhtsaSafety";
 import { identityFromListing } from "@/lib/factorySticker/vehicleIdentity";
 import { DealerMapPreview } from "@/components/artwork/DealerPageArtwork";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
+import PassportServiceInspectionVideo from "@/components/passport/PassportServiceInspectionVideo";
 import {
   PassportSlideOver, Hero, Section, Check, Empty, StatRow, RangeBar, TrendChart, Ring, CARD, GREEN, BLUE,
 } from "./PassportSlideOver";
@@ -2215,6 +2216,7 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
             </Section>
           )}
           {chapters.slice(1).map((c) => <Section key={c.title} title={c.title} sub={c.sub}><TimelineGroup events={c.events} /></Section>)}
+          <PassportServiceInspectionVideo slug={listing.slug} dealerName={d.dealerName} />
           {isFactoryCpo && (
             <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-5">
               <div className="flex items-center gap-2"><BadgeCheck className="w-5 h-5 text-violet-700" /><p className="text-[15px] font-extrabold text-violet-900">Certified Pre-Owned{eff.cpoProgramName ? ` — ${eff.cpoProgramName}` : ""}</p></div>

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectAll, TARGET_DIR, PAGE_VIEW_FILES, INTELLIGENCE_PREFIX, readMirror, TRUTH_PREFIX, WARRANTY_PREFIX } from "../../../scripts/sync-edge-sticker-lib.mjs";
+import { collectAll, collectFunctionLocal, readFunctionLocal, FUNCTION_LOCAL_INTELLIGENCE, TARGET_DIR, PAGE_VIEW_FILES, INTELLIGENCE_PREFIX, readMirror, TRUTH_PREFIX, WARRANTY_PREFIX } from "../../../scripts/sync-edge-sticker-lib.mjs";
 
 // Supabase ships only supabase/functions/ to the edge runtime, so the
 // orchestrator cannot import the engine out of src/ — a deploy fails
@@ -87,6 +87,16 @@ describe("edge factory-sticker mirror", () => {
       for (const spec of specifiers) {
         expect(spec, `${key} imports ${spec}`).toMatch(/\.ts$/);
       }
+    }
+  });
+
+  it("keeps single-function contracts in their function's folder, in sync with src", () => {
+    const want = collectFunctionLocal();
+    const have = readFunctionLocal();
+    expect(want.size).toBe(Object.keys(FUNCTION_LOCAL_INTELLIGENCE).length);
+    for (const [dest, body] of want) {
+      expect(have.get(dest), `${dest}: run bun run sync:edge-sticker`).toBe(body);
+      expect(mirror.has(`${INTELLIGENCE_PREFIX}${dest.split("/").pop()}`), `${dest} must not also ship in _shared`).toBe(false);
     }
   });
 

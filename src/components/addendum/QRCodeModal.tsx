@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { ShieldCheck, Check, Smartphone, Mail, Link2, MessageSquare, Monitor } from "lucide-react";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import LegalNotice from "@/components/legal/LegalNotice";
@@ -117,7 +117,7 @@ const QRCodeModal = ({
 
         <div className="flex flex-col items-center py-1">
           <div className="rounded-xl border border-border p-3 bg-white">
-            <QRCodeSVG value={signingUrl} size={168} />
+            <PrintQr value={signingUrl} size={168} />
           </div>
           <p className="text-[10px] text-muted-foreground mt-2">Scan to review &amp; sign on a phone or iPad</p>
         </div>

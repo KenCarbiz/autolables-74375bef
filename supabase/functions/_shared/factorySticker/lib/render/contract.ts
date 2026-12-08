@@ -20,7 +20,7 @@ import type { FactoryBuildProvenance } from "../reproduction.ts";
 import { realizePdf, type PdfLibModule } from "./toPdf.ts";
 import { layoutToSvg } from "./previewSvg.ts";
 import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
-export const RENDERER_VERSION = "1.7.0";
+export const RENDERER_VERSION = "1.7.1";
 export type FuelClass = "gasoline" | "hybrid" | "phev" | "ev" | "diesel";
 export type MasterApproval = "approved" | "pending_owner_approval";
 export interface MakeMaster {

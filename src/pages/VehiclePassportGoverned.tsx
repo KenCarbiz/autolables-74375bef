@@ -113,7 +113,7 @@ function MarketTrendChart({ listing, market, currency }: { listing: MarketSeries
         <polyline points={path(listing)} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {listing.map((p, i) => <circle key={i} cx={xs(i, listing.length)} cy={ys(p.value)} r="3" fill="#2563EB" />)}
       </svg>
-      <div className="mt-1 flex items-center gap-4 text-[11px]" style={{ color: "#64748B" }}>
+      <div className="mt-1 flex items-center gap-4 text-[11px]" style={{ color: SUB }}>
         <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5" style={{ background: "#2563EB" }} /> This vehicle&#39;s advertised price</span>
         {market.length >= 2 && <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5" style={{ background: "#94A3B8" }} /> Estimated market value</span>}
       </div>
@@ -143,8 +143,8 @@ const PassportPanel = lazy(() => import("@/components/passport/PassportPanel"));
 const BLUE = "#2563EB";
 const NAVY = "#0D1B2A";
 const BG = "#F4F6FA";
-const SUB = "#64748B";
-const GREEN = "#16A34A";
+const SUB = "#56657A";
+const GREEN = "#15803D";
 const AMBER = "#F59E0B";
 const BORDER = "#E6EAF0";
 const CARD = "bg-white border border-[#E6EAF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
@@ -163,7 +163,7 @@ const V_STATUS_ICON: Record<VerificationStatus, { color: string; bg: string; Ico
   needs_attention: { color: "#DC2626", bg: "#FEF2F2", Icon: CircleAlert },
   needs_confirmation: { color: AMBER, bg: "#FFFBEB", Icon: TriangleAlert },
   pending: { color: SUB, bg: "#F8FAFC", Icon: Clock },
-  unavailable: { color: "#94A3B8", bg: "#F8FAFC", Icon: CircleMinus },
+  unavailable: { color: "#627187", bg: "#F8FAFC", Icon: CircleMinus },
 };
 
 // Loading placeholder (NOT the locked passport design) — mirrors the served

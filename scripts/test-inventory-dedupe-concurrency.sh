@@ -40,6 +40,9 @@ grep -q preview_already_applied /tmp/dedupe_a.out /tmp/dedupe_b.out || fail "the
 echo "ok  concurrent applies of one preview commit exactly once"
 
 # 2. An import waits for a reconciliation holding the same tenant + VIN lock.
+# The one-car fixture file would otherwise be held whole by the completeness
+# hold before it reaches the lock, so treat this store's feed as incremental.
+$P -c "UPDATE dealer_stores SET feed_semantics = 'incremental' WHERE id = '$S1'" >/dev/null
 SNAP=$($P <<SQL | tail -1
 WITH s AS (INSERT INTO inventory_store_snapshots (path, source_dealer_id, store_id, group_id, mapping_id, source_mtime, content_sha256, clean, valid_count, row_count)
   VALUES ('prod/inventory/vauto/inbound/DD1_inventory.csv', 'DD1_inventory', '$S1', '00000000-0000-0000-0000-00000000dd01', '00000000-0000-0000-0000-0000000006a1', now() + interval '1 day', 'sha-conc', false, 1, 1) RETURNING id),

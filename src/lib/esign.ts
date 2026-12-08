@@ -135,11 +135,11 @@ export const fetchClientIp = async (): Promise<string | null> => {
   }
 };
 
-export const fetchGeoloc = (): Promise<{ lat: number; lon: number; accuracy: number } | null> => {
-  // Prompt for geolocation — useful for signing-location audit, but
-  // never blocking. Fail-open if the user denies.
+export const fetchGeoloc = (optedIn: boolean): Promise<{ lat: number; lon: number; accuracy: number } | null> => {
+  // Location is collected only after the signer opts in on the page's notice;
+  // without it nothing is requested and nothing is recorded.
   return new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!optedIn || typeof navigator === "undefined" || !navigator.geolocation) {
       resolve(null);
       return;
     }

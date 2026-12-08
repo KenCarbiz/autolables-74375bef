@@ -3,7 +3,7 @@
 // price language adapts to the dealer strategy, and factory-clean imagery remains preferred.
 
 import type { ReactNode } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import type { SaturdayDealerTheme, SaturdaySticker } from "./types";
 
 type Props = { data: SaturdaySticker; theme?: SaturdayDealerTheme; badge?: string };
@@ -88,7 +88,7 @@ function QRCard({ data, theme, label = "Scan Full Vehicle Passport" }: { data: S
   return (
     <section className="rounded-[18px] border bg-white p-3" style={{ borderColor: theme.borderColor }}>
       <div className="flex items-center gap-3">
-        <QRCodeSVG value={safeUrl(data.qrUrl)} size={88} bgColor="#fff" fgColor="#111827" level="M" />
+        <PrintQr value={safeUrl(data.qrUrl)} size={88} bgColor="#fff" fgColor="#111827" level="M" />
         <div><div className="text-[12px] font-black uppercase leading-tight" style={{ color: theme.primaryColor }}>{label}</div><div className="mt-1 text-[9px] leading-tight text-muted-foreground">Live price, market data, photos, records, disclosures, and dealer trust.</div></div>
       </div>
     </section>
