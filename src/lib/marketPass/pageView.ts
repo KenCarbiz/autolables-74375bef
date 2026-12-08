@@ -336,11 +336,37 @@ const unavailableMarket = (message: string, freshness: PvMarketIntelligence["fre
   range: null, retrievedLabel: null, daysListed: null, freshness, averageLabel: null, rangeLabel: null, marketDaysSupply: null,
 });
 
+const comparableDaysListedOf = (d: PassportData): PvMarketIntelligence["comparableDaysListed"] =>
+  d.marketMeta.avgDom != null && Number.isFinite(d.marketMeta.avgDom) && d.marketMeta.avgDom >= 0
+    ? { value: d.marketMeta.avgDom, caption: "average, comparable listings" } : null;
+
 const daysListedOf = (d: PassportData): PvMarketIntelligence["daysListed"] =>
   d.dom != null ? { value: d.dom, caption: "this car, per listing feed" } : d.marketMeta.avgDom != null ? { value: d.marketMeta.avgDom, caption: "avg, comparable listings" } : null;
 const daysSupplyOf = (d: PassportData): PvMarketIntelligence["marketDaysSupply"] =>
   d.marketMeta.daysSupply != null && Number.isFinite(d.marketMeta.daysSupply) && d.marketMeta.daysSupply >= 0
     ? { value: Math.round(d.marketMeta.daysSupply), caption: "market days supply for this model, same retrieval" } : null;
+
+/** Use the same normalized specs as the Passport, including its EPA and decoded
+ * key-spec rows. Do not promote raw dimensions with unspecified units or use
+ * equipment fragments as a seating count. */
+export function pageSpecificationRows(d: Pick<PassportData, "specRows" | "keySpecs">): PvSpecs["rows"] {
+  const rows: PvSpecs["rows"] = [];
+  const seen = new Set<string>();
+  for (const [rawLabel, rawValue] of [...d.specRows, ...d.keySpecs]) {
+    if (rawValue == null) continue;
+    let label = String(rawLabel).trim(), value = String(rawValue).trim();
+    if (!label || !value) continue;
+    if (/^seats$/i.test(label)) {
+      const count = /^(\d{1,2})(?:[- ](?:passengers?|seats?))?$/i.exec(value);
+      if (!count || +count[1] < 2 || +count[1] > 15) continue;
+      label = "Seating"; value = `${+count[1]} seats`;
+    }
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key); rows.push({ label, value });
+  }
+  return rows;
+}
 
 /**
  * With the shared MarketPass assessment served, Price Fairness owns the market
@@ -364,6 +390,7 @@ export function marketFactsBesideAssessment(d: PassportData, publishable: boolea
     range: { low: money(d.marketLow), average: moneyOrNull(d.marketAvg), high: money(d.marketHigh) },
     retrievedLabel: fresh.retrievedDisplay ? `Market data retrieved ${fresh.retrievedDisplay}` : null,
     daysListed: daysListedOf(d),
+    comparableDaysListed: comparableDaysListedOf(d),
     freshness: fresh,
     rangeLabel: "Provider price estimate range for this VIN",
     averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
@@ -707,6 +734,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
           value: d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : null,
           caption: d.dom != null ? "this car, per listing feed" : "avg, comparable listings",
         },
+        comparableDaysListed: comparableDaysListedOf(d),
         freshness: marketFresh,
         rangeLabel: "Provider price estimate range for this VIN",
         averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
@@ -805,7 +833,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
 
   const specs: PvSpecs = {
     card: { title: "Specifications", head: "Detailed specs", sub: "Engine, dimensions, capacity" },
-    rows: d.specRows.filter((r): r is [string, string] => !!r[1]).map(([label, value]) => ({ label, value })),
+    rows: pageSpecificationRows(d),
   };
 
   // ── strengths
@@ -1085,3 +1113,4 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     footer,
   };
 }
+
