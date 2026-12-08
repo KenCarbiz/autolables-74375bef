@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { deriveGetReadyDispatch } from "@/hooks/useGetReady";
 import { executedVinSet } from "@/lib/commandCenter/inspectionState";
@@ -490,7 +490,7 @@ export default function ReadyBoard() {
             <p className="font-mono text-[12px] text-adm-muted">{qrVin}</p>
             {qrToken ? (
               <>
-                <div className="inline-block rounded-[6px] border border-adm-border bg-white p-3"><QRCodeSVG value={qrUrl} size={180} /></div>
+                <div className="inline-block rounded-[6px] border border-adm-border bg-white p-3"><PrintQr value={qrUrl} size={180} /></div>
                 <a href={qrUrl} target="_blank" rel="noreferrer" className="block break-all text-[12px] text-adm-primary underline">{qrUrl}</a>
                 <div className="flex items-center justify-center gap-2">
                   <Button size="sm" onClick={() => { navigator.clipboard.writeText(qrUrl); toast.success("Link copied"); }}>Copy link</Button>

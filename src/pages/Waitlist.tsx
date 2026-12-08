@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import Seo from "@/components/Seo";
 import Logo from "@/components/brand/Logo";
 import LandingIcon from "@/components/brand/LandingIcon";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import {
   ArrowRight, CheckCircle2, ShieldCheck, Car, QrCode, Package, CalendarClock,
 } from "lucide-react";
@@ -81,7 +81,7 @@ const MiniSticker = () => (
     </div>
     <div className="mt-1.5 flex items-end justify-between">
       <div className="space-y-1"><div className="h-1 w-8 rounded bg-slate-200" /><div className="h-1 w-6 rounded bg-slate-200" /></div>
-      <QRCodeSVG value="https://autolabels.io/v/demo" size={22} fgColor="#06194A" />
+      <PrintQr value="https://autolabels.io/v/demo" size={22} fgColor="#06194A" />
     </div>
   </div>
 );
@@ -339,7 +339,7 @@ const Waitlist = () => {
                         ))}
                         <div className="flex items-center gap-3 rounded-2xl border border-[#E6EAF0] bg-white p-3.5">
                           <div className="rounded-lg border border-[#E6EAF0] bg-white p-1">
-                            <QRCodeSVG value="https://autolabels.io/v/demo" size={44} fgColor="#06194A" />
+                            <PrintQr value="https://autolabels.io/v/demo" size={44} fgColor="#06194A" />
                           </div>
                           <div>
                             <p className="text-[11px] font-bold uppercase tracking-wide text-[#64748B]">QR Passport</p>

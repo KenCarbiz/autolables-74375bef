@@ -44,6 +44,15 @@ export const MARKET_PREFIX = "market/";
 export const INTELLIGENCE_SOURCE_DIR = join(root, "src/lib/intelligence");
 export const INTELLIGENCE_PREFIX = "intelligence/";
 export const WARRANTY_FILES = ["inServiceEvidence.ts"];
+// Integration contracts that exactly one edge function uses ship in that
+// function's own folder, not in _shared: Lovable counts all of _shared toward
+// every function's upload limit (see edgeLibSync.test.ts). Their relative
+// imports are re-pointed at the _shared mirror.
+export const FUNCTION_LOCAL_INTELLIGENCE = {
+  "autocurbContract.ts": "autocurb-handoff/autocurbContract.ts",
+  "autofilmMpiContract.ts": "autofilm-mpi-ingest/autofilmMpiContract.ts",
+};
+export const FUNCTIONS_DIR = join(root, "supabase/functions");
 export const WARRANTY_PREFIX = "warranty/";
 const rewriteEngineImports = (body) => body.replace(/from "\.\.\/factorySticker\//g, 'from "../');
 
@@ -186,6 +195,7 @@ export function collectAll() {
   }
   const intelligence = collect(INTELLIGENCE_SOURCE_DIR, INTELLIGENCE_SOURCE_DIR, new Map(), false);
   for (const [rel, body] of intelligence) {
+    if (rel in FUNCTION_LOCAL_INTELLIGENCE) continue;
     out.set(INTELLIGENCE_PREFIX + rel, HEADER.replace("{src}", `src/lib/intelligence/${rel}`) + body);
   }
   for (const name of WARRANTY_FILES) {
@@ -210,6 +220,30 @@ function stripComments(rel, body) {
   return head + printer.printFile(sf);
 }
 
+/** Function-local copies, keyed by path under supabase/functions/. */
+export function collectFunctionLocal() {
+  const out = new Map();
+  for (const [rel, dest] of Object.entries(FUNCTION_LOCAL_INTELLIGENCE)) {
+    const from = join(TARGET_DIR, "intelligence");
+    const to = dirname(join(FUNCTIONS_DIR, dest));
+    const body = readFileSync(join(INTELLIGENCE_SOURCE_DIR, rel), "utf8").replace(/from "(\.{1,2}\/[^"]+)"/g, (_m, spec) => {
+      const target = relative(to, resolve(from, spec)).split(sep).join("/");
+      return `from "${target.startsWith(".") ? target : "./" + target}"`;
+    });
+    out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/intelligence/${rel}`) + body));
+  }
+  return out;
+}
+
+export function readFunctionLocal() {
+  const out = new Map();
+  for (const dest of Object.values(FUNCTION_LOCAL_INTELLIGENCE)) {
+    const file = join(FUNCTIONS_DIR, dest);
+    if (existsSync(file)) out.set(dest, readFileSync(file, "utf8"));
+  }
+  return out;
+}
+
 export function readMirror() {
   const out = new Map();
   try {
@@ -228,6 +262,7 @@ function main() {
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, body);
   }
+  for (const [dest, body] of collectFunctionLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
   console.log(`synced ${source.size} files -> ${relative(root, TARGET_DIR)}`);
 }
 

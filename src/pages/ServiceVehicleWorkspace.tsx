@@ -4,7 +4,7 @@ import { deriveRecallView, type RecallRowInput } from "@/lib/vehicleTruth/recall
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { LocalTabs, PageHeader } from "@/components/product";
 import { DetailLayout } from "@/components/detail/parts";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1701,7 +1701,7 @@ function ServiceQrCard({ tenantId, vin }: { tenantId: string; vin: string }) {
         </button>
       ) : (
         <div className="flex flex-col items-start gap-3">
-          <div className="bg-adm-surface p-3 rounded-xl border border-adm-border"><QRCodeSVG value={url} size={140} /></div>
+          <div className="bg-adm-surface p-3 rounded-xl border border-adm-border"><PrintQr value={url} size={140} /></div>
           <a href={url} target="_blank" rel="noreferrer" className="block text-xs text-primary break-all underline">{url}</a>
           <button onClick={() => void copyWithToast(url, "Link")} className={BTN_SECONDARY}>
             <Copy className="w-4 h-4" aria-hidden="true" /> Copy link

@@ -3,7 +3,7 @@
 // Presentational only: no registry, no signing, no DB writes.
 
 import type { ReactNode } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import type { SaturdaySticker } from "./types";
 
 type Props = { data: SaturdaySticker };
@@ -46,7 +46,7 @@ function Header({ qrUrl }: { qrUrl: string }) {
         <div><div className="text-[13px] font-black uppercase" style={{ color: ink }}>FTC-Aligned</div><div className="text-[10px] leading-tight text-muted-foreground">Disclosures delivered digitally and in print.</div></div>
       </div>
       <div className="flex items-center gap-3 rounded-[18px] border bg-white p-2.5 shadow-[0_8px_18px_rgba(15,23,42,0.06)]" style={{ borderColor: "#cbd5e1" }}>
-        <QRCodeSVG value={safeUrl} size={84} bgColor="#fff" fgColor="#111827" level="M" />
+        <PrintQr value={safeUrl} size={84} bgColor="#fff" fgColor="#111827" level="M" />
         <div><div className="text-[12px] font-black uppercase leading-tight" style={{ color: ink }}>Scan to view full vehicle report</div><div className="mt-1 text-[9px] leading-tight text-muted-foreground">Photos, records, pricing analysis & disclosures.</div><div className="mt-1 text-[9px] font-bold" style={{ color: blue }}>Scan Anytime</div></div>
       </div>
     </header>

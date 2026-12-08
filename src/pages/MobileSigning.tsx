@@ -119,6 +119,7 @@ const MobileSigning = () => {
   const [showPriceEdit, setShowPriceEdit] = useState(false);
   // E-SIGN Act consent — required before any signature can be captured
   const [esignConsent, setEsignConsent] = useState(false);
+  const [shareLocation, setShareLocation] = useState(false);
   const [showFullConsent, setShowFullConsent] = useState(false);
   // CA SB 766 (eff 10/1/2026) — 3-day return ack + financing disclosure
   const [sb766ThreeDayAck, setSb766ThreeDayAck] = useState(false);
@@ -367,7 +368,7 @@ const MobileSigning = () => {
       const consent = buildConsentRecord();
       const [customerIp, geoloc, prepSnapshot, installProofs] = await Promise.all([
         fetchClientIp(),
-        fetchGeoloc(),
+        fetchGeoloc(shareLocation),
         (async () => {
           try {
             const { data } = await (supabase as any)
@@ -577,10 +578,25 @@ const MobileSigning = () => {
           failSubmit("This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing. Nothing has been signed.", "price_not_verified");
           return;
         }
-        if (/check_violation/i.test(m)) {
+        if (/terms_changed_reconsent_required/i.test(m)) {
+          failSubmit("The dealership changed this addendum after it was opened. Reload the page to review the current terms before signing. Nothing has been signed.", "terms_changed_reconsent_required");
+          return;
+        }
+        if (/item_election_(missing|unknown)/i.test(m)) {
+          failSubmit("Every optional item needs an Accept or Decline before signing. Nothing has been signed.", "item_election_incomplete");
+          return;
+        }
+        if (/price_override_/i.test(m)) {
+          failSubmit("A price adjustment on this addendum isn't allowed (prices can only be lowered, and the doc fee can't change). Nothing has been signed.", "price_override_rejected");
+          return;
+        }
+        if (/check_violation/i.test(m) || error.code === "23514") {
           failSubmit("This vehicle can't be finalized yet — a dealership compliance step is still pending. Nothing has been signed.", "check_violation");
           return;
         }
+        // Fail closed: there is no direct-update fallback. Only the signing
+        // RPC enforces the price, safety, consent and terms checks, so any
+        // other failure means nothing was signed.
         console.error("Signature was not recorded", error);
         failSubmit(
           "Your signature could not be saved, so nothing has been signed. Please try again, or contact the dealership for a new signing link.",
@@ -1323,6 +1339,25 @@ const MobileSigning = () => {
                 consent at any time before signing, and my electronic signature is
                 legally equivalent to a handwritten one under ESIGN/UETA.
               </p>
+            </div>
+          </button>
+          <button
+            onClick={() => setShareLocation(!shareLocation)}
+            aria-pressed={shareLocation}
+            className={`w-full flex items-start gap-3 p-3 rounded-lg border-2 text-left transition-all ${
+              shareLocation ? "border-teal bg-teal/5" : "border-border"
+            }`}
+          >
+            <div
+              className={`w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                shareLocation ? "border-teal bg-teal text-white" : "border-border"
+              }`}
+            >
+              {shareLocation && <span className="text-sm font-bold">✓</span>}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Optional: attach my device location to this signing record</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">Off unless you check it. Your browser asks before sharing, and signing works the same either way.</p>
             </div>
           </button>
           <LegalNotice sms className="text-[11px] text-muted-foreground text-center leading-snug" />

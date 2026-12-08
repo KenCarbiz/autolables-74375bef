@@ -262,26 +262,31 @@ export interface Metric {
 /** Four or fewer primary metrics in one strip, each with its own denominator. */
 export const MetricStrip = ({ metrics, label, className, action, numberFirst = false, boxed = false, allBars = false, noBars = false }: { metrics: Metric[]; label: string; className?: string; action?: ReactNode; numberFirst?: boolean; boxed?: boolean; allBars?: boolean; noBars?: boolean }) => {
   const shown = metrics.slice(0, 6);
+  // A link cannot sit directly inside a <dl>, so a strip with linked cells is a list instead.
+  const linked = shown.some((m) => m.href);
+  const Group = linked ? "div" : "dl";
+  const Term = linked ? "div" : "dt";
+  const Desc = linked ? "div" : "dd";
   return (
     <section aria-label={label} className={cn(boxed ? "overflow-hidden rounded-md border border-adm-border bg-white" : "border-y border-adm-border", className)}>
       <div className="flex flex-col lg:flex-row lg:items-stretch">
-        <dl className={cn("grid flex-1 grid-cols-2", shown.length >= 6 ? "lg:grid-cols-6" : shown.length >= 4 ? "lg:grid-cols-4" : shown.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
+        <Group role={linked ? "list" : undefined} className={cn("grid flex-1 grid-cols-2", shown.length >= 6 ? "lg:grid-cols-6" : shown.length >= 4 ? "lg:grid-cols-4" : shown.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
           {shown.map((m, i) => {
             const valueTone = m.value === 0 || m.value === "0" ? "text-adm-ink" : m.tone === "danger" ? "text-adm-danger" : m.tone === "success" ? "text-adm-success" : m.tone === "warning" ? "text-[#B45309]" : "text-adm-ink";
             const valueNode = m.loading ? <SkeletonBlock className="h-7 w-16" /> : <ValueOrUnknown value={m.value} />;
             const body = numberFirst ? (
               <>
-                <dd className={cn("font-bold tabular-nums text-[28px] leading-[30px]", valueTone)}>{valueNode}</dd>
-                <dt className="text-[14px] leading-[20px] font-medium text-adm-ink">{m.label}</dt>
-                {m.hint && <dd className="truncate text-[12px] leading-[18px] text-adm-muted">{m.hint}</dd>}
+                <Desc className={cn("font-bold tabular-nums text-[28px] leading-[30px]", valueTone)}>{valueNode}</Desc>
+                <Term className="text-[14px] leading-[20px] font-medium text-adm-ink">{m.label}</Term>
+                {m.hint && <Desc className="truncate text-[12px] leading-[18px] text-adm-muted">{m.hint}</Desc>}
               </>
             ) : (
               <>
-                <dt className="text-[12px] leading-[18px] font-medium text-adm-muted">{m.label}</dt>
-                <dd className={cn("mt-0.5 font-bold tabular-nums", shown.length >= 6 ? "truncate text-[20px] leading-[28px]" : "text-[24px] leading-[32px]", valueTone)}>
+                <Term className="text-[12px] leading-[18px] font-medium text-adm-muted">{m.label}</Term>
+                <Desc className={cn("mt-0.5 font-bold tabular-nums", shown.length >= 6 ? "truncate text-[20px] leading-[28px]" : "text-[24px] leading-[32px]", valueTone)}>
                   {valueNode}
-                </dd>
-                {m.hint && <dd className="truncate text-[12px] leading-[18px] text-adm-muted">{m.hint}</dd>}
+                </Desc>
+                {m.hint && <Desc className="truncate text-[12px] leading-[18px] text-adm-muted">{m.hint}</Desc>}
               </>
             );
             const barred = noBars ? false : numberFirst || allBars ? !m.loading : !m.loading && m.value !== 0 && m.value !== "0" && (m.tone === "danger" || m.tone === "success" || m.tone === "warning");
@@ -295,14 +300,16 @@ export const MetricStrip = ({ metrics, label, className, action, numberFirst = f
               i >= 1 && "lg:border-l",
             );
             return m.href ? (
-              <Link key={m.key ?? i} to={m.href} className={cn(cell, "hover:bg-adm-workspace focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-adm-primary")}>
-                {body}
-              </Link>
+              <div key={m.key ?? i} role="listitem" className="contents">
+                <Link to={m.href} className={cn(cell, "hover:bg-adm-workspace focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-adm-primary")}>
+                  {body}
+                </Link>
+              </div>
             ) : (
-              <div key={m.key ?? i} className={cell}>{body}</div>
+              <div key={m.key ?? i} role={linked ? "listitem" : undefined} className={cell}>{body}</div>
             );
           })}
-        </dl>
+        </Group>
         {action && <div className="flex items-center border-t border-adm-border p-4 lg:border-l lg:border-t-0">{action}</div>}
       </div>
     </section>

@@ -19,10 +19,10 @@ import type { VerificationReport, ReportCheck, VerificationStatus } from "@/lib/
 // ──────────────────────────────────────────────────────────────
 
 const C = {
-  navy: "#0D1B2A", muted: "#71819A", blue: "#2563EB",
-  green: "#16A34A", greenBg: "#ECFDF5",
+  navy: "#0D1B2A", muted: "#5D6B80", blue: "#2563EB",
+  green: "#15803D", greenBg: "#ECFDF5",
   amber: "#D97706", amberBg: "#FFFBEB", amberBorder: "#FDE68A",
-  gray: "#94A3B8", grayBg: "#F8FAFC", grayBorder: "#E2E8F0",
+  gray: "#627187", grayBg: "#F8FAFC", grayBorder: "#E2E8F0",
   red: "#DC2626", redBg: "#FEF2F2", redBorder: "#FECACA",
   border: "#DDE4ED",
 };

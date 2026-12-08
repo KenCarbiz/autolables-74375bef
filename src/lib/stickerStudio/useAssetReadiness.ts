@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { classifyLogo, type AssetState } from "./assets";
+import { checkQr } from "@/lib/qr/qrPayload";
 
 // Probes the dealer logo + checks QR availability so the generator can warn
 // before printing (low-res logo, missing QR on a QR template). Lightweight;
@@ -18,8 +19,10 @@ export function useAssetReadiness(args: { logoUrl?: string; logoEnabled: boolean
     return () => { cancelled = true; };
   }, [args.logoUrl, args.logoEnabled]);
 
-  const qr: AssetState = !args.qrSupported ? "missing" : (args.qrUrl && args.qrUrl.trim()) ? "ready" : "missing";
+  const qrCheck = args.qrSupported && args.qrUrl && args.qrUrl.trim() ? checkQr(args.qrUrl, { level: "M" }) : null;
+  const qr: AssetState = qrCheck?.ok ? "ready" : "missing";
+  const qrProblem = qrCheck && !qrCheck.ok ? qrCheck.reasons[0] : null;
   const qrBlocking = args.qrRequired && qr !== "ready";
 
-  return { logo, logoWidth, qr, qrBlocking };
+  return { logo, logoWidth, qr, qrBlocking, qrProblem, qrVersion: qrCheck?.version ?? null };
 }

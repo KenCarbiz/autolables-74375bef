@@ -91,6 +91,7 @@ const CustomerReview = () => {
   const [stickerMatchAck, setStickerMatchAck] = useState(false);
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
   const [esignConsent, setEsignConsent] = useState(false);
+  const [shareLocation, setShareLocation] = useState(false);
   const [showFullConsent, setShowFullConsent] = useState(false);
   const [finalChecklistAck, setFinalChecklistAck] = useState(false);
   const [sb766ThreeDayAck, setSb766ThreeDayAck] = useState(false);
@@ -291,7 +292,7 @@ const CustomerReview = () => {
     const consent = buildConsentRecord();
     const [customerIp, geoloc, prepSnapshot, installProofs] = await Promise.all([
       fetchClientIp(),
-      fetchGeoloc(),
+      fetchGeoloc(shareLocation),
       (async () => {
         try {
           const { data } = await (supabase as any)
@@ -449,14 +450,11 @@ const CustomerReview = () => {
       _price_overrides: {} as any,
     });
 
-    setSubmitting(false);
     if (error) {
-      // Price-not-verified is an intentional rejection — do not bypass it.
-      if (/price not verified|check_violation/i.test(error.message || "")) {
-        toast.error("This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing.");
-        return;
-      }
-      toast.error("Your signature could not be saved, so nothing has been signed. Please try again or contact the dealership.");
+      setSubmitting(false);
+      // Fail closed: only the signing RPC enforces price, safety, consent and
+      // terms checks, so there is no direct-update fallback.
+      toast.error(signingErrorMessage(error));
       return;
     }
     // Stamp the buyer's signature onto the certified CT K-208 in the packet.
@@ -469,7 +467,7 @@ const CustomerReview = () => {
     }
     // Co-buyer signature, recorded as a second signer on the same deal.
     if (hasCobuyer && cobuyerSig.data) {
-      await (supabase as any).rpc("record_customer_signing", {
+      const { error: cobuyerErr } = await (supabase as any).rpc("record_customer_signing", {
         _signing_token: token!,
         _signer_type: "cobuyer",
         _signer_name: cobuyerName || null,
@@ -486,8 +484,16 @@ const CustomerReview = () => {
         _acknowledgments: acknowledgments,
         _delivery_mileage: deliveryMileage ? parseInt(deliveryMileage, 10) : null,
         _price_overrides: {} as any,
-      }).then(() => {}, () => { /* best-effort co-buyer record */ });
+      });
+      if (cobuyerErr) {
+        // The buyer's signature is recorded; the co-buyer's is not. Say so
+        // rather than showing a completed deal.
+        setSubmitting(false);
+        toast.error(`The buyer's signature was recorded, but the co-buyer's was not. ${signingErrorMessage(cobuyerErr)}`);
+        return;
+      }
     }
+    setSubmitting(false);
     setAuditRecord({
       dealId: addendum.id,
       vin: addendum.vehicle_vin ?? null,
@@ -663,6 +669,7 @@ const CustomerReview = () => {
             <DisclosuresStep
               isUsedCar={isUsedCar}
               esignConsent={esignConsent} setEsignConsent={setEsignConsent}
+              shareLocation={shareLocation} setShareLocation={setShareLocation}
               showFullConsent={showFullConsent} setShowFullConsent={setShowFullConsent}
               warrantyAck={warrantyAck} setWarrantyAck={setWarrantyAck}
               hasK208={hasK208} k208Ack={k208Ack} setK208Ack={setK208Ack}
@@ -1072,13 +1079,14 @@ const PricingStep = ({
 // ── Step: Disclosures ────────────────────────────────────────────
 const DisclosuresStep = ({
   isUsedCar,
-  esignConsent, setEsignConsent, showFullConsent, setShowFullConsent,
+  esignConsent, setEsignConsent, shareLocation, setShareLocation, showFullConsent, setShowFullConsent,
   warrantyAck, setWarrantyAck, hasK208, k208Ack, setK208Ack, deliveryMileage, setDeliveryMileage,
   stickerMatchAck, setStickerMatchAck, addendum, signingDocs,
   sb766ThreeDayAck, setSb766ThreeDayAck, setSb766Disclosure,
 }: {
   isUsedCar: boolean;
   esignConsent: boolean; setEsignConsent: (v: boolean) => void;
+  shareLocation: boolean; setShareLocation: (v: boolean) => void;
   showFullConsent: boolean; setShowFullConsent: (v: boolean) => void;
   warrantyAck: boolean; setWarrantyAck: (v: boolean) => void;
   hasK208: boolean; k208Ack: boolean; setK208Ack: (v: boolean) => void;
@@ -1165,6 +1173,9 @@ const DisclosuresStep = ({
       <BigCheck checked={esignConsent} onClick={() => setEsignConsent(!esignConsent)}
         title="I consent to electronic records and signatures"
         body="I can request a paper copy at no charge, can withdraw consent before signing, and my electronic signature is legally equivalent to a handwritten one." />
+      <BigCheck checked={shareLocation} onClick={() => setShareLocation(!shareLocation)}
+        title="Optional: attach my device location to this signing record"
+        body="Off unless you check it. Your browser asks before sharing, and signing works the same either way." />
     </div>
   </div>
 );
@@ -1287,5 +1298,18 @@ const BigCheck = ({
     </div>
   </button>
 );
+
+
+function signingErrorMessage(error: { message?: string; code?: string }): string {
+  const m = error.message || "";
+  if (/safety_inspection_required/i.test(m)) return "This vehicle isn't ready to finalize yet. Its safety inspection and any pre-installed product verifications must be completed first. Nothing has been signed.";
+  if (/price_reconciliation_blocked/i.test(m)) return "The dealership has not finished confirming the price of this vehicle against its advertised price. Please ask them to review it before you sign. Nothing has been signed.";
+  if (/price not verified/i.test(m)) return "This addendum is awaiting price verification by the dealership. Please ask them to confirm the advertised price before signing. Nothing has been signed.";
+  if (/terms_changed_reconsent_required/i.test(m)) return "The dealership changed this addendum after it was opened. Reload the page to review the current terms before signing. Nothing has been signed.";
+  if (/item_election_(missing|unknown)/i.test(m)) return "Every optional item needs an Accept or Decline before signing. Nothing has been signed.";
+  if (/price_override_/i.test(m)) return "A price adjustment on this addendum isn't allowed. Nothing has been signed.";
+  if (/check_violation/i.test(m) || error.code === "23514") return "This vehicle can't be finalized yet. A dealership compliance step is still pending. Nothing has been signed.";
+  return "Your signature could not be saved, so nothing has been signed. Please try again, or contact the dealership for a new signing link.";
+}
 
 export default CustomerReview;
