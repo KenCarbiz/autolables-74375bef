@@ -47,6 +47,10 @@ import {
 import { NEOVIN_PARSER_VERSION } from "../_shared/neovinExtract.ts";
 import { REGENERATION_REASONS as REGENERATION_REASON_CODES } from "../_shared/factorySticker/lib/regenerationReason.ts";
 import { planDocumentFiling, recordStatusFor } from "../_shared/factorySticker/lib/documentFiling.ts";
+import {
+  clampRefreshLimit, selectPublishedRefreshWorklist, SETTLED_REFRESH_STATUSES,
+  type RefreshListingRow, type RefreshRecordRow,
+} from "../_shared/factorySticker/lib/publishedRefresh.ts";
 import { recordSourcePayload, refreshVehicleTruth } from "./truth.ts";
 import {
   AUTOMATIC_REASONS, blockerText, stickerOutcome, type StickerBlockerCode, type StepVerdict,
@@ -1141,7 +1145,7 @@ serve(async (req) => {
         .select("id").eq("tenant_id", tenantId).eq("vin", vin).maybeSingle();
       vehicleId = String(byVin?.id || "");
     }
-    if (!vehicleId && action !== "refresh_truth_sweep" && action !== "orchestrate_sweep") {
+    if (!vehicleId && action !== "refresh_truth_sweep" && action !== "orchestrate_sweep" && action !== "refresh_published") {
       return json({ error: "vehicle_id or vin required" }, 400);
     }
 
@@ -1743,6 +1747,92 @@ serve(async (req) => {
         success: true, started: true, total: rows.length,
         scope: tenantId || "all_tenants",
         note: "Sweep running in background; re-invoke to see remaining.",
+      });
+    }
+
+    // Operator-run refresh of settled stickers. The nightly sweep never
+    // re-renders a PUBLISHED or APPROVED sticker, so a renderer fix reaches
+    // the cars already on the lot only through this. It is tenant-scoped,
+    // never scheduled, a preview unless `dry_run` is false, reuses saved data
+    // only (no provider call, no charge), and files through the ordinary
+    // regenerate path: a new version that fails the auto-publish policy is
+    // filed for review and the published one stays live until approved.
+    if (action === "refresh_published") {
+      if (!can(tenantId, "regenerate")) return json({ error: "insufficient_permission" }, 403);
+      const dryRun = body.dry_run !== false;
+      const limit = clampRefreshLimit(body.limit);
+      const includeReview = body.include_review === true;
+      const statuses: string[] = [...SETTLED_REFRESH_STATUSES, ...(includeReview ? ["REVIEW_REQUIRED"] : [])];
+
+      const records: RefreshRecordRow[] = [];
+      for (let from = 0; from < SWEEP_MAX_ROWS; from += 1000) {
+        const { data, error } = await admin.from("factory_sticker_records")
+          .select("id, vehicle_id, tenant_id, vin, generation_status, renderer_version, current_document_id, updated_at")
+          .eq("tenant_id", tenantId).in("generation_status", statuses)
+          .order("updated_at", { ascending: true }).range(from, from + 999);
+        if (error) return json({ error: "records_unavailable", detail: String(error.message).slice(0, 300) }, 500);
+        records.push(...((data || []) as RefreshRecordRow[]));
+        if ((data || []).length < 1000) break;
+      }
+      const listings: RefreshListingRow[] = [];
+      for (let i = 0; i < records.length; i += 200) {
+        const ids = records.slice(i, i + 200).map((r) => r.vehicle_id);
+        const { data, error } = await admin.from("vehicle_listings")
+          .select("id, status, archived_at").eq("tenant_id", tenantId).in("id", ids);
+        if (error) return json({ error: "listings_unavailable", detail: String(error.message).slice(0, 300) }, 500);
+        listings.push(...((data || []) as RefreshListingRow[]));
+      }
+      const work = selectPublishedRefreshWorklist(records, listings, {
+        currentRenderer: FACTORY_STICKER_RENDERER_VERSION, limit, includeReview,
+      });
+      const summary = {
+        renderer: FACTORY_STICKER_RENDERER_VERSION,
+        total: work.total, by_status: work.byStatus, by_renderer: work.byRenderer,
+      };
+      if (dryRun) {
+        return json({
+          success: true, dry_run: true, ...summary,
+          next_batch: work.batch.map((r) => ({ vin: r.vin, status: r.generation_status, renderer_version: r.renderer_version })),
+        });
+      }
+      if (!work.batch.length) return json({ success: true, dry_run: false, ...summary, processed: 0, remaining: 0, results: [] });
+
+      // Same lock as the nightly sweep: the two never render the same car at once.
+      const { data: acquired } = await admin.rpc("try_acquire_service_lock", {
+        _key: SWEEP_LOCK_KEY, _ttl_seconds: SWEEP_LOCK_TTL_SECONDS, _holder: `refresh_published:${tenantId}`,
+      });
+      if (acquired === false) return json({ success: false, skipped: "already_running" }, 409);
+
+      const deadline = Date.now() + SWEEP_BUDGET_MS;
+      const notes = `Batch refresh to renderer ${FACTORY_STICKER_RENDERER_VERSION}`;
+      const results: Array<Record<string, unknown>> = [];
+      try {
+        for (const row of work.batch) {
+          if (Date.now() >= deadline) break;
+          try {
+            if (row.id) await audit(admin, tenantId, "factory_sticker.regeneration_requested", row.id, {
+              vin: row.vin, reason_code: "other", reason_notes: notes, data_source: "reuse",
+              prior_renderer: row.renderer_version, user_id: callerUserId, via: "refresh_published",
+            });
+            const res = await orchestrateVehicle(admin, req, tenantId, row.vehicle_id, {
+              force: true, allowSourceFetch: false, autoFetch: false, reason: "manual_regenerate:other",
+              regeneration: { reasonCode: "other", reasonNotes: notes, dataSource: "reuse", userId: callerUserId },
+            });
+            results.push({
+              vin: row.vin, before: row.generation_status, status: res.status ?? res.skipped ?? null,
+              published: res.published === true, blocker: res.blocker_code ?? null,
+              error: res.error ? String(res.error).slice(0, 200) : null, outcome: stickerOutcome(res),
+            });
+          } catch (e) {
+            results.push({ vin: row.vin, before: row.generation_status, error: String((e as Error)?.message || e).slice(0, 200) });
+          }
+        }
+      } finally {
+        try { await admin.rpc("release_service_lock", { _key: SWEEP_LOCK_KEY }); } catch { /* TTL backstop */ }
+      }
+      return json({
+        success: true, dry_run: false, ...summary,
+        processed: results.length, remaining: Math.max(0, work.total - results.length), results,
       });
     }
 
