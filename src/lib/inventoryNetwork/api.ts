@@ -375,8 +375,16 @@ export const listAllStores = () => rows<DealerStore>(db.from("dealer_stores").se
 export const listOpenMappings = () => rows<InventorySourceMapping>(db.from("inventory_source_mappings").select("*").in("status", ["pending", "approved"]).order("created_at", { ascending: false }).limit(500));
 export const listFeedBindings = () => rows<FeedBinding>(db.from("inventory_feed_bindings").select("id,path,tenant_id,status,approved_at").order("path"));
 export const listFeedEvents = (limit = 100) => rows<FeedEvent>(db.from("inventory_feed_events").select("id,action,path,received_at").order("received_at", { ascending: false }).limit(limit));
-export const listFeedRuns = (opts: { limit?: number; withReport?: boolean } = {}) =>
-  rows<FeedRun>(db.from("inventory_feed_runs").select(`id,path,kind,status,failure_reason,started_at,finished_at,affected_store_ids,job_id,content_sha256,remote_mtime${opts.withReport ? ",report" : ""}`).order("started_at", { ascending: false }).limit(opts.limit ?? 100));
+export const listFeedRuns = (opts: { limit?: number; withReport?: boolean; kind?: FeedRun["kind"] } = {}) => {
+  const q = db.from("inventory_feed_runs").select(`id,path,kind,status,failure_reason,started_at,finished_at,affected_store_ids,job_id,content_sha256,remote_mtime${opts.withReport ? ",report" : ""}`);
+  return rows<FeedRun>((opts.kind ? q.eq("kind", opts.kind) : q).order("started_at", { ascending: false }).limit(opts.limit ?? 100));
+};
+
+// Automatic imports outnumber manual dry runs, so one shared window lets imports push every dry run out of view.
+export const listBoardRuns = async () => {
+  const [dry, imports] = await Promise.all([listFeedRuns({ limit: 200, withReport: true, kind: "dry_run" }), listFeedRuns({ limit: 200, withReport: true, kind: "import" })]);
+  return [...dry, ...imports].sort((a, b) => b.started_at.localeCompare(a.started_at));
+};
 
 export const getOverview = (groupId: string) => rpc<InvOverview | null>("inv_admin_overview", { p_group_id: groupId });
 export const getUsage = (storeId: string) => rpc<InvUsage | null>("inv_admin_usage", { p_store_id: storeId });
