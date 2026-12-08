@@ -149,6 +149,8 @@ export type Database = {
           signing_location: Json | null
           tenant_id: string | null
           user_agent: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_listing_id: string | null
           vin: string | null
         }
@@ -183,6 +185,8 @@ export type Database = {
           signing_location?: Json | null
           tenant_id?: string | null
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string | null
         }
@@ -216,6 +220,8 @@ export type Database = {
           signing_location?: Json | null
           tenant_id?: string | null
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string | null
         }
@@ -253,6 +259,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "addendum_signings_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
           {
@@ -330,6 +343,8 @@ export type Database = {
           updated_at: string
           user_agent: string | null
           vehicle_file_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_price: number | null
           vehicle_state: string | null
           vehicle_stock: string | null
@@ -404,6 +419,8 @@ export type Database = {
           updated_at?: string
           user_agent?: string | null
           vehicle_file_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_price?: number | null
           vehicle_state?: string | null
           vehicle_stock?: string | null
@@ -477,6 +494,8 @@ export type Database = {
           updated_at?: string
           user_agent?: string | null
           vehicle_file_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_price?: number | null
           vehicle_state?: string | null
           vehicle_stock?: string | null
@@ -505,6 +524,13 @@ export type Database = {
             columns: ["vehicle_file_id"]
             isOneToOne: false
             referencedRelation: "vehicle_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "addendums_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -621,6 +647,8 @@ export type Database = {
           store_id: string | null
           tenant_id: string
           updated_at: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string
         }
         ComputedFields: never
@@ -640,6 +668,8 @@ export type Database = {
           store_id?: string | null
           tenant_id: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin: string
         }
         Update: {
@@ -658,9 +688,19 @@ export type Database = {
           store_id?: string | null
           tenant_id?: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "advertised_prices_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       app_entitlements: {
         Row: {
@@ -4559,6 +4599,8 @@ export type Database = {
           tenant_id: string
           updated_at: string
           user_agent: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_listing_id: string | null
           vin: string
           ymm: string | null
@@ -4588,6 +4630,8 @@ export type Database = {
           tenant_id: string
           updated_at?: string
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin: string
           ymm?: string | null
@@ -4616,6 +4660,8 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string
           ymm?: string | null
@@ -4633,6 +4679,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "detail_signoffs_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
           {
@@ -4820,6 +4873,8 @@ export type Database = {
           manifest: NonNullable<Json>
           packet_version: string
           tenant_id: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string
         }
         ComputedFields: never
@@ -4831,6 +4886,8 @@ export type Database = {
           manifest: NonNullable<Json>
           packet_version?: string
           tenant_id: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin: string
         }
         Update: {
@@ -4841,9 +4898,19 @@ export type Database = {
           manifest?: NonNullable<Json>
           packet_version?: string
           tenant_id?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "evidence_receipts_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       exception_comments: {
         Row: {
@@ -5292,6 +5359,8 @@ export type Database = {
           tenant_id: string
           updated_at: string
           vehicle_file_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string
           ymm: string
         }
@@ -5328,6 +5397,8 @@ export type Database = {
           tenant_id: string
           updated_at?: string
           vehicle_file_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin: string
           ymm?: string
         }
@@ -5363,6 +5434,8 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
           vehicle_file_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string
           ymm?: string
         }
@@ -5386,6 +5459,13 @@ export type Database = {
             columns: ["vehicle_file_id"]
             isOneToOne: false
             referencedRelation: "vehicle_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "get_ready_records_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -5462,6 +5542,8 @@ export type Database = {
           source_version: number
           technician_verified: boolean
           tenant_id: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string | null
           visibility: string
         }
@@ -5482,6 +5564,8 @@ export type Database = {
           source_version: number
           technician_verified?: boolean
           tenant_id: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
           visibility?: string
         }
@@ -5501,6 +5585,8 @@ export type Database = {
           source_version?: number
           technician_verified?: boolean
           tenant_id?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
           visibility?: string
         }
@@ -5524,6 +5610,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspection_evidence_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
           {
@@ -5559,6 +5652,8 @@ export type Database = {
           product_name: string | null
           source: string | null
           tenant_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_vin: string
           verified_at: string | null
         }
@@ -5579,6 +5674,8 @@ export type Database = {
           product_name?: string | null
           source?: string | null
           tenant_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_vin: string
           verified_at?: string | null
         }
@@ -5598,10 +5695,20 @@ export type Database = {
           product_name?: string | null
           source?: string | null
           tenant_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_vin?: string
           verified_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "install_proofs_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       installer_contacts: {
         Row: {
@@ -9194,6 +9301,8 @@ export type Database = {
           status: string
           tenant_id: string
           user_agent: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_listing_id: string | null
           vin: string
           ymm: string | null
@@ -9215,6 +9324,8 @@ export type Database = {
           status?: string
           tenant_id: string
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin: string
           ymm?: string | null
@@ -9235,11 +9346,21 @@ export type Database = {
           status?: string
           tenant_id?: string
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string
           ymm?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pdi_signoffs_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       platform_bundles: {
         Row: {
@@ -9345,6 +9466,8 @@ export type Database = {
           tenant_id: string | null
           updated_at: string
           vehicle_file_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string
           ymm: string | null
         }
@@ -9372,6 +9495,8 @@ export type Database = {
           tenant_id?: string | null
           updated_at?: string
           vehicle_file_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin: string
           ymm?: string | null
         }
@@ -9398,6 +9523,8 @@ export type Database = {
           tenant_id?: string | null
           updated_at?: string
           vehicle_file_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string
           ymm?: string | null
         }
@@ -9421,6 +9548,13 @@ export type Database = {
             columns: ["vehicle_file_id"]
             isOneToOne: false
             referencedRelation: "vehicle_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prep_sign_offs_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -10593,6 +10727,8 @@ export type Database = {
           subtotal: number
           tenant_id: string
           updated_at: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_listing_id: string | null
           vin: string
           ymm: string | null
@@ -10613,6 +10749,8 @@ export type Database = {
           subtotal?: number
           tenant_id: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin: string
           ymm?: string | null
@@ -10632,11 +10770,21 @@ export type Database = {
           subtotal?: number
           tenant_id?: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string
           ymm?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "recon_estimates_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       repair_item_status_history: {
         Row: {
@@ -10795,6 +10943,8 @@ export type Database = {
           ro_number: string | null
           tenant_id: string
           updated_at: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string | null
         }
         ComputedFields: never
@@ -10815,6 +10965,8 @@ export type Database = {
           ro_number?: string | null
           tenant_id: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
         }
         Update: {
@@ -10834,6 +10986,8 @@ export type Database = {
           ro_number?: string | null
           tenant_id?: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
         }
         Relationships: [
@@ -10856,6 +11010,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "safety_inspection_item_failures_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -10925,6 +11086,8 @@ export type Database = {
           result_initial: string | null
           status: string | null
           tenant_id: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string | null
         }
         ComputedFields: never
@@ -10943,6 +11106,8 @@ export type Database = {
           result_initial?: string | null
           status?: string | null
           tenant_id: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
         }
         Update: {
@@ -10960,6 +11125,8 @@ export type Database = {
           result_initial?: string | null
           status?: string | null
           tenant_id?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
         }
         Relationships: [
@@ -10968,6 +11135,13 @@ export type Database = {
             columns: ["inspection_id"]
             isOneToOne: false
             referencedRelation: "safety_inspections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "safety_inspection_revisions_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -11010,6 +11184,8 @@ export type Database = {
           tenant_id: string
           updated_at: string
           user_agent: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_listing_id: string | null
           vin: string
           void_reason: string | null
@@ -11055,6 +11231,8 @@ export type Database = {
           tenant_id: string
           updated_at?: string
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin: string
           void_reason?: string | null
@@ -11099,6 +11277,8 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
           user_agent?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string
           void_reason?: string | null
@@ -11126,6 +11306,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "safety_inspections_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
           {
@@ -11300,6 +11487,8 @@ export type Database = {
           sublet_cost: number | null
           tenant_id: string
           updated_at: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vehicle_listing_id: string | null
           vin: string
           work_requested: string
@@ -11332,6 +11521,8 @@ export type Database = {
           sublet_cost?: number | null
           tenant_id: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin: string
           work_requested: string
@@ -11363,6 +11554,8 @@ export type Database = {
           sublet_cost?: number | null
           tenant_id?: string
           updated_at?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vehicle_listing_id?: string | null
           vin?: string
           work_requested?: string
@@ -11374,6 +11567,13 @@ export type Database = {
             columns: ["inspection_item_id"]
             isOneToOne: false
             referencedRelation: "safety_inspection_item_failures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_requests_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -11480,6 +11680,8 @@ export type Database = {
           tenant_id: string
           user_agent: string | null
           vehicle_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string | null
         }
         ComputedFields: never
@@ -11500,6 +11702,8 @@ export type Database = {
           tenant_id: string
           user_agent?: string | null
           vehicle_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
         }
         Update: {
@@ -11519,9 +11723,19 @@ export type Database = {
           tenant_id?: string
           user_agent?: string | null
           vehicle_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "signature_evidence_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       signed_document_archive: {
         Row: {
@@ -12670,6 +12884,8 @@ export type Database = {
           tires_rear_right: string | null
           updated_at: string
           vehicle_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string | null
           warning_lights_status: string | null
         }
@@ -12703,6 +12919,8 @@ export type Database = {
           tires_rear_right?: string | null
           updated_at?: string
           vehicle_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
           warning_lights_status?: string | null
         }
@@ -12735,10 +12953,20 @@ export type Database = {
           tires_rear_right?: string | null
           updated_at?: string
           vehicle_id?: string | null
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string | null
           warning_lights_status?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "used_vehicle_inspections_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       used_vehicle_investment_items: {
         Row: {
@@ -13241,6 +13469,8 @@ export type Database = {
           reason_codes: string[]
           state: string
           tenant_id: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string
         }
         ComputedFields: never
@@ -13250,6 +13480,8 @@ export type Database = {
           reason_codes?: string[]
           state: string
           tenant_id: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin: string
         }
         Update: {
@@ -13258,6 +13490,8 @@ export type Database = {
           reason_codes?: string[]
           state?: string
           tenant_id?: string
+          vehicle_instance_id?: string | null
+          vehicle_instance_link?: string | null
           vin?: string
         }
         Relationships: [
@@ -13273,6 +13507,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_delivery_clearance_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -14116,6 +14357,52 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicle_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicle_instance_isolation_rollout: {
+        Row: {
+          backfill_report: Json | null
+          backfilled_at: string | null
+          backfilled_by: string | null
+          enforced_at: string | null
+          enforced_by: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          backfill_report?: Json | null
+          backfilled_at?: string | null
+          backfilled_by?: string | null
+          enforced_at?: string | null
+          enforced_by?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          backfill_report?: Json | null
+          backfilled_at?: string | null
+          backfilled_by?: string | null
+          enforced_at?: string | null
+          enforced_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_instance_isolation_rollout_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_instance_isolation_rollout_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -16123,6 +16410,10 @@ export type Database = {
         Args: { _app_slug?: string; _tenant_id: string }
         Returns: boolean
       }
+      active_vehicle_instance: {
+        Args: { p_tenant: string; p_vin: string }
+        Returns: string
+      }
       admin_clear_synced_inventory: {
         Args: { _tenant_id: string }
         Returns: Json
@@ -16236,6 +16527,8 @@ export type Database = {
           store_id: string | null
           tenant_id: string
           updated_at: string
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
           vin: string
         }[]
         SetofOptions: {
@@ -18477,6 +18770,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      vehicle_evidence_counts: {
+        Args: { p_instance: string; p_tenant: string; p_vin: string }
+        Returns: boolean
+      }
       vehicle_history_apply_identity_correction: {
         Args: { p_id: string }
         Returns: Json
@@ -18604,6 +18901,38 @@ export type Database = {
       vehicle_history_set_transaction_retention: {
         Args: { p_grant_id: string; p_reason: string; p_until: string }
         Returns: undefined
+      }
+      vehicle_instance_evidence_tables: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          table_name: string
+          vin_column: string
+        }[]
+      }
+      vehicle_instance_is_platform_operator: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      vehicle_instance_isolation_backfill: {
+        Args: { p_apply?: boolean; p_gap_days?: number; p_tenant: string }
+        Returns: Json
+      }
+      vehicle_instance_isolation_enforce: {
+        Args: { p_on: boolean; p_tenant: string }
+        Returns: Json
+      }
+      vehicle_instance_isolation_enforced: {
+        Args: { p_tenant: string }
+        Returns: boolean
+      }
+      vehicle_instance_relink_evidence: {
+        Args: {
+          p_instance_id: string
+          p_reason: string
+          p_row_id: string
+          p_table: string
+        }
+        Returns: Json
       }
       vendor_assigned_lines: {
         Args: { p_tenant_id: string }
