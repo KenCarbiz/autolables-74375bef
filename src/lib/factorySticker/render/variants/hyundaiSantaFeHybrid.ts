@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 import { paintVariantLogo } from "./shared.ts";
 // Dedicated 17x11 reproduction layout for the 2026 Hyundai Santa Fe Hybrid
 // SE AWD, translated from Figma master 25:605 (file bNby4OyBUWhkHvVTbldgy4).
@@ -100,7 +101,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
 
   const footer = (): void => {
     bx(p, X + 4, Y + 351, 568, 105, INK);
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
     wrapD(note, "bold", 10.2, 545).forEach((line, i) => tx(p, line, X + 11, Y + 358 + i * 11.5, 10.2, "bold", { color: PAPER, lh: 11.5 }));
     tx(p, "fueleconomy.gov", X + 11, Y + 384, 29.5, "bold", { color: PAPER });
     tx(p, "Calculate personalized estimates and compare vehicles", X + 11, Y + 420, 10.5, "body", { color: PAPER });

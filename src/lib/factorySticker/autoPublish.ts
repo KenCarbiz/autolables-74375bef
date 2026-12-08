@@ -168,6 +168,7 @@ export type AutoPublishBlockerCode =
   | "qa_failed"
   | "low_confidence"
   | "option_install_unverified"
+  | "exterior_color_conflict"
   | "epa_record_missing"
   | "epa_match_conflict";
 
@@ -203,6 +204,8 @@ export interface AutoPublishInput {
   onePageFit?: { ok: boolean; detail: string };
   /** Options the decode lists as available for the model but not verified on this VIN. */
   unverifiedOptions?: string[];
+  /** A low-confidence decoded paint the dealer feed contradicts. */
+  paintConflict?: { decoded: string; feed: string } | null;
   /** False when no verified EPA fuel-economy row is saved for this VIN. */
   epaAvailable?: boolean;
   /** Set when the saved EPA match contradicts this VIN's decode: "powertrain", "drivetrain" or "engine". */
@@ -305,6 +308,12 @@ export function evaluateAutoPublish(input: AutoPublishInput): AutoPublishDecisio
     block("option_install_unverified",
       `the decode lists ${list(input.unverifiedOptions)} as available but not verified on this VIN, `
       + "so they are left off the installed options and the price table needs a manager's check");
+  }
+
+  if (input.paintConflict) {
+    block("exterior_color_conflict",
+      `the decode only guesses the factory paint (${input.paintConflict.decoded}) and the inventory feed says `
+      + `${input.paintConflict.feed}, so the exterior color is left off until a manager confirms the original paint`);
   }
 
   if (input.epaAvailable === false) {

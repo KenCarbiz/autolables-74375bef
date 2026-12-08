@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // 17x11 reproduction layout for the 2026 Hyundai Tucson (gasoline), translated
 // from the handoff geometry of "Hyundai_2026_Tucson_SE_AWD" (Figma file
 // ri3E33YzTgPc8RYJl6NEOn, master 1:393). Geometry is written in the reference
@@ -206,9 +207,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   R(p, EPA_X + 3, footerTop, EPA_W - 6, bottom - footerTop - 3, INK);
   const retrieved = epaDate(r.epaRetrievedAt);
   const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. "
-    + (retrieved
-      ? `Cost figures are fueleconomy.gov estimates retrieved ${retrieved} and may differ from those printed on the original label.`
-      : "Cost estimates are current EPA estimates and may differ from those printed on the original label.");
+    + costNoteOf(d);
   wrap(note, "bold", 7.5, 470).forEach((l, i) => T(p, l, 712.6, footerTop + 4 + i * 8.6, 7.5, "bold", { color: PAPER, lh: 8.6 }));
   T(p, "fueleconomy.gov", 712.6, Y(386), 22, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", 712.6, Y(410), 8, "bold", { color: PAPER });

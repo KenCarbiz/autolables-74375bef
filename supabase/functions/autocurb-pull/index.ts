@@ -107,7 +107,11 @@ serve(async (req) => {
     const jwt = authHeader.replace(/^Bearer\s+/i, "");
     if (!jwt) return json(401, { error: "missing bearer token" });
 
-    const { app_slug = "autolabels" } = await req.json().catch(() => ({}));
+    // This endpoint provisions AutoLabels only; other family apps are granted
+    // by Autocurb's own billing sync, never by a caller-chosen slug.
+    const { app_slug: requestedSlug = "autolabels" } = await req.json().catch(() => ({}));
+    if (requestedSlug !== "autolabels") return json(400, { matched: false, error: "unsupported_app" });
+    const app_slug = "autolabels";
 
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: userRes } = await admin.auth.getUser(jwt);

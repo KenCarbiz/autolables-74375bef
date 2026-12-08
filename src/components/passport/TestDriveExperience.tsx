@@ -14,6 +14,7 @@ import { AutoLabelsSpecIcon, SpecIconBadge, type AutoLabelsSpecIconKey } from "@
 import { smsConsentCopyV2, smsConsentNoteMarker } from "@/lib/payment/disclosure";
 import { recordPassportSmsConsent } from "@/lib/consentCapture";
 import LegalNotice from "@/components/legal/LegalNotice";
+import { PRICE_UNAVAILABLE } from "@/components/marketpass/priceUnavailable";
 
 // ──────────────────────────────────────────────────────────────
 // Schedule a Test Drive — premium action page on the passport system, a
@@ -52,7 +53,9 @@ const IconField = ({
 );
 
 // Form fields are rounded rectangles (12px) — deliberately NOT pills.
-const INPUT = "w-full h-[50px] border border-[#DDE5EE] rounded-[12px] pl-11 pr-4 text-sm text-[#10202B] placeholder:text-[#8CA3BC] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
+// 16px on phones: Safari zooms the page into any focused field under 16px,
+// which is what produced the sideways panning on this form.
+const INPUT = "w-full min-w-0 h-[50px] border border-[#DDE5EE] rounded-[12px] pl-11 pr-4 text-[16px] sm:text-sm text-[#10202B] placeholder:text-[#8CA3BC] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
 
 // Numbered step chip for the form's two-step structure.
 const StepChip = ({ n, label }: { n: number; label: string }) => (
@@ -105,7 +108,9 @@ const VehicleContextCard = ({ listing, d }: { listing: VehicleListing; d: Passpo
         <div className="min-w-0 flex-1">
           <p className="text-[19px] font-extrabold leading-tight text-[#0D1B2A]">{listing.ymm}{listing.trim ? ` ${listing.trim}` : ""}</p>
           <p className="mt-1.5 flex items-baseline gap-3 flex-wrap">
-            {d.price != null && <span className="text-[24px] font-extrabold tracking-tight text-[#0B6FEA]">{fmt$(d.price)}</span>}
+            {d.price != null
+              ? <span className="text-[24px] font-extrabold tracking-tight text-[#0B6FEA]">{fmt$(d.price)}</span>
+              : <span data-td-price="unavailable" className="text-[14px] font-bold text-[#3D5876]">{PRICE_UNAVAILABLE}</span>}
             {listing.mileage != null && (
               <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#64748B]">
                 <AutoLabelsSpecIcon name="odometer" className="w-4 h-4 text-[#8CA3BC]" accent="currentColor" /> {listing.mileage.toLocaleString()} miles
@@ -321,6 +326,12 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
     </div>
   );
 
+  const receiptLine = method === "text"
+    ? `They will reply by text to ${phone.trim() || "your mobile number"}, because you agreed to texts about this vehicle.`
+    : method === "call"
+    ? `They will call ${phone.trim() || "your phone number"}. No texts are sent from this request.`
+    : `They will email ${email.trim() || "your email address"}. No texts are sent from this request.`;
+
   if (sent) return (
     <div className="space-y-4">
       <VehicleContextCard listing={listing} d={d} />
@@ -334,9 +345,11 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
             {windowDef && <div>Preferred time: <span className="font-semibold text-[#10202B]">{windowDef.label} · {windowDef.range}</span></div>}
             <div>Preferred contact: <span className="font-semibold text-[#10202B] capitalize">{method}</span></div>
           </div>
+          <p data-td-status="pending" className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[12px] font-bold text-amber-800">Pending dealer confirmation</p>
           <p className="text-[13px] text-[#64748B] mt-3 max-w-md mx-auto">
             {d.dealerName || "The dealership"} will confirm the exact time. <span className="font-semibold text-[#0D1B2A]">This is not yet a confirmed appointment.</span>
           </p>
+          <p data-td-receipt={method} className="text-[13px] text-[#64748B] mt-1.5 max-w-md mx-auto">{receiptLine}</p>
           <div className="flex flex-wrap gap-2.5 justify-center mt-5">
             <button onClick={() => { setSent(false); if (!isPreview) track(listing, "test_drive_request_edited"); }} className="h-11 px-4 rounded-xl border border-[#DDE5EE] text-sm font-bold text-[#10202B] inline-flex items-center gap-2">Edit request</button>
             {dealerTel && <a href={`tel:${dealerTel}`} className="h-11 px-4 rounded-xl bg-[#0B6FEA] text-white text-sm font-bold inline-flex items-center gap-2"><Phone className="w-4 h-4" /> Call dealership</a>}
@@ -368,18 +381,27 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
             <div className="mt-6">
               <StepChip n={1} label="Choose a preferred time" />
               <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3 mt-3">
-                <div className="relative">
-                  <input
-                    type="date" value={date} min={new Date().toISOString().slice(0, 10)}
-                    onChange={(e) => { setDate(e.target.value); markStarted(); }}
-                    aria-label="Select a date"
-                    className="w-full h-[50px] border border-[#DDE5EE] rounded-[12px] px-4 pr-11 text-sm text-[#10202B] focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8CA3BC] pointer-events-none">
-                    <AutoLabelsSpecIcon name="calendar" className="w-[18px] h-[18px]" accent="currentColor" />
-                  </span>
+                <div className="min-w-0">
+                  <label htmlFor="td-date" className="block text-[12.5px] font-semibold text-[#10202B] mb-1.5">Preferred date</label>
+                  {/* Safari sizes a native date input from its own content and can
+                      push it past the grid; min-w-0 + appearance-none keep it in
+                      the column, and an empty value gets visible placeholder text
+                      because Safari draws an empty date input blank. */}
+                  <div className="relative min-w-0">
+                    <input
+                      id="td-date" type="date" value={date} min={new Date().toISOString().slice(0, 10)}
+                      onChange={(e) => { setDate(e.target.value); markStarted(); }}
+                      aria-describedby="td-date-note"
+                      className={`block w-full min-w-0 max-w-full appearance-none h-[50px] border border-[#DDE5EE] rounded-[12px] px-4 pr-11 text-[16px] sm:text-sm text-left bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer ${date ? "text-[#10202B]" : "text-transparent"}`}
+                    />
+                    {!date && <span aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-[#64748B] pointer-events-none">Choose a date</span>}
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8CA3BC] pointer-events-none">
+                      <AutoLabelsSpecIcon name="calendar" className="w-[18px] h-[18px]" accent="currentColor" />
+                    </span>
+                  </div>
+                  <p id="td-date-note" className="text-[11.5px] text-[#64748B] mt-1.5">Dealer confirmation required.</p>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-2 min-w-0 md:self-end">
                   {TIME_WINDOWS.map((w) => {
                     const on = window_ === w.key;
                     return (
@@ -387,7 +409,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
                         key={w.key} type="button"
                         onClick={() => { setWindow(on ? "" : w.key); markStarted(); }}
                         aria-pressed={on}
-                        className={`rounded-xl border px-2 py-3 text-center transition-colors ${on ? "border-[#0B6FEA] bg-[#EAF4FF]" : "border-[#DDE5EE] bg-white hover:border-[#B9CBE0]"}`}
+                        className={`min-w-0 rounded-xl border px-1.5 py-3 text-center transition-colors ${on ? "border-[#0B6FEA] bg-[#EAF4FF]" : "border-[#DDE5EE] bg-white hover:border-[#B9CBE0]"}`}
                       >
                         <AutoLabelsSpecIcon name={w.icon} className={`w-7 h-7 mx-auto ${on ? "text-[#0B6FEA]" : "text-[#8CA3BC]"}`} accent={on ? "#0B6FEA" : "currentColor"} style={{ width: 28, height: 28 }} />
                         <p className={`text-[12.5px] font-bold mt-1.5 ${on ? "text-[#0B6FEA]" : "text-[#10202B]"}`}>{w.label}</p>
@@ -401,18 +423,18 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
 
             {/* Step 2 — contact details */}
             <div className="mt-6" onInput={markStarted}>
-              <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:flex-wrap">
                 <StepChip n={2} label="Your contact details" />
-                <div className="flex items-center gap-2">
-                  <span className="text-[11.5px] font-semibold text-[#64748B]">Preferred contact method</span>
-                  <div className="inline-flex rounded-[10px] border border-[#DDE5EE] bg-white p-0.5">
+                <div role="group" aria-labelledby="td-channel-label" className="flex flex-col gap-1.5 min-w-0 sm:flex-row sm:items-center sm:gap-2">
+                  <span id="td-channel-label" className="text-[11.5px] font-semibold text-[#64748B]">Preferred contact method</span>
+                  <div className="grid grid-cols-3 w-full min-w-0 rounded-[10px] border border-[#DDE5EE] bg-white p-0.5 sm:inline-flex sm:w-auto">
                     {([["call", "phone", "Call"], ["text", "message", "Text"], ["email", "email", "Email"]] as [string, AutoLabelsSpecIconKey, string][]).map(([key, icon, label]) => {
                       const on = method === key;
                       return (
                         <button
                           key={key} type="button" aria-pressed={on}
                           onClick={() => { setMethod(key); markStarted(); }}
-                          className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] text-[12px] font-semibold transition-colors ${on ? "bg-[#EAF4FF] text-[#0B6FEA] border border-[#0B6FEA]" : "text-[#64748B] hover:text-[#10202B]"}`}
+                          className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 sm:h-8 min-w-0 px-2 sm:px-3 rounded-[8px] text-[12px] font-semibold transition-colors ${on ? "bg-[#EAF4FF] text-[#0B6FEA] border border-[#0B6FEA]" : "text-[#64748B] hover:text-[#10202B]"}`}
                         >
                           <AutoLabelsSpecIcon name={icon} className="w-3.5 h-3.5" accent="currentColor" /> {label}
                         </button>
@@ -421,7 +443,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
                   </div>
                 </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 [&>*]:min-w-0">
                 <div>
                   <IconField icon="user">
                     <input id="td-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name *" autoComplete="name" className={`${INPUT} ${errors.name ? "border-rose-400" : ""}`} />
@@ -449,15 +471,15 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
                   <textarea
                     value={message} onChange={(e) => setMessage(e.target.value)}
                     placeholder="Anything you'd like the dealer to know? (optional)" rows={3}
-                    className="w-full min-h-[76px] border border-[#DDE5EE] rounded-[14px] pl-11 pr-4 py-3.5 text-sm text-[#10202B] placeholder:text-[#8CA3BC] focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none bg-white"
+                    className="w-full min-w-0 min-h-[76px] border border-[#DDE5EE] rounded-[14px] pl-11 pr-4 py-3.5 text-[16px] sm:text-sm text-[#10202B] placeholder:text-[#8CA3BC] focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none bg-white"
                   />
                 </div>
               </div>
 
               {method === "text" && (
                 <label className="flex items-start gap-2.5 mt-4 cursor-pointer">
-                  <input type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0B6FEA] shrink-0" aria-label="Agree to receive text messages" />
-                  <span className="text-[11.5px] text-[#64748B] leading-snug">{smsConsentCopyV2(d.dealerName || "the dealership")}</span>
+                  <input type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[#0B6FEA] shrink-0" aria-label="Agree to receive text messages" />
+                  <span className="min-w-0 text-[11.5px] text-[#64748B] leading-snug break-words">{smsConsentCopyV2(d.dealerName || "the dealership")}</span>
                 </label>
               )}
 
@@ -473,7 +495,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
                 <AutoLabelsSpecIcon name="lock" className="w-3.5 h-3.5 shrink-0" accent="currentColor" />
                 Your information is shared with this dealership to respond to your request.
               </p>
-              <LegalNotice sms className="text-[11px] text-[#8CA3BC] text-center mt-1 leading-snug" />
+              <LegalNotice sms className="text-[11px] text-[#8CA3BC] text-center mt-1 leading-snug break-words" />
           </div>
         </div>
 

@@ -11,6 +11,7 @@ import type { MarketPassTheme } from './config'
 import type { MarketPassView } from '@/components/marketpass/displayTypes'
 import { HIGHLIGHT_ORDER as ORDER, historyFacts, identityFacts, normalizeEquipment, orderHighlights, priceNote, marketNote } from './model'
 import { ReportDrawer, contactOf, type ReportSection } from './report'
+import { PRICE_UNAVAILABLE } from '../priceUnavailable'
 import './overview.css'
 
 type MpMoney = { amount: number; display: string }
@@ -297,7 +298,7 @@ export const cols = (r: { fr: number }[], total = 1408) => (r.length < 3 ? [...r
 export function PriceBody({ ac, mi, top }: { ac: PvActionCenter; mi: MarketPassPageView['marketIntelligence']; top: 'market' | 'save' | 'rail' }) {
   const p = ac.price
   if (p.mode === 'last_advertised') return <div data-mp-price="last_advertised"><p className="mpo-eyebrow" style={{ marginTop: 9 }}>{p.label}</p>{p.amount && <p className="mpo-big">{p.amount.display}</p>}<p className="mpo-note">{p.note}</p></div>
-  if (!p.total) return null
+  if (!p.total) return <div data-mp-price="unavailable" id="mp-price"><p className="mpo-eyebrow" style={{ marginTop: 9 }}>{p.heading}</p><p className="mpo-note" style={{ fontWeight: 700 }}>{PRICE_UNAVAILABLE}</p></div>
   const save = p.mode === 'breakdown' ? p.youSave : null
   return (
     <div data-mp-price={p.mode} id="mp-price">

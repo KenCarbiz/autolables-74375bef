@@ -5,6 +5,8 @@
 // dealer_profiles.settings. It performs NO provider calls and invents no
 // facts: missing fields stay null and lower the confidence grade.
 import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
+import { originalLabelCost } from "../_shared/factorySticker/lib/labelCostBasis.ts";
+import { exteriorColorConflict } from "../_shared/factorySticker/lib/paintConflict.ts";
 import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type DrivetrainEvidence } from "../_shared/factorySticker/lib/oem/sourceCorrections.ts";
 
 import { driveOf, listingPowertrain, litersOf, storedEpaConflict } from "../_shared/epaMatch.ts";
@@ -26,6 +28,8 @@ export interface NormalizeResult {
   missing: string[];
   /** Options and packages the decode marks verified=false: available for the model, not proven on this VIN. Never printed as installed. */
   unverifiedOptions: string[];
+  /** A guessed factory paint the dealer feed contradicts; the color prints Not Available and the sticker is held. */
+  paintConflict: { decoded: string; feed: string } | null;
   /** Dealer-installed items: never on the factory document or in its subtotal; listed for the audit. */
   dealerInstalledItems: string[];
   /** From build_sheet.pricing when present (sticker-grade fields). */
@@ -261,6 +265,11 @@ export function normalizeForSticker(
     exterior: colorOf(sheet?.colors?.exterior ?? mc.exterior_color),
     interior: colorOf(sheet?.colors?.interior ?? mc.interior_color),
   };
+  const paintConflict = exteriorColorConflict(obj(sheet?.colors?.exterior), str(mc.exterior_color));
+  if (paintConflict) {
+    colors.exterior = { name: null, code: null };
+    missing.push("exterior_color_conflict");
+  }
 
   const assembly = {
     plant: str(sheet?.assembly?.plant),
@@ -303,6 +312,19 @@ export function normalizeForSticker(
       }
       : {}),
   } : null;
+  // The reproduction prints the original label's cost figures where the
+  // model year's EPA letter is on file; otherwise the current estimate prints
+  // under a dated note saying so. The current row stays as saved for MarketPASS.
+  if (epa) {
+    const label = originalLabelCost(Number(identity.year) || null, epa.combined, str(epaRow?.fuelType1) ?? epa.fuelType);
+    if (label) {
+      epa.annualFuelCost = label.annualFuelCost;
+      (epa as { fiveYearCostDifference?: number | null }).fiveYearCostDifference = label.fiveYearCostDifference;
+      (epa as { costBasis?: unknown }).costBasis = label.basis;
+    } else {
+      (epa as { costBasis?: unknown }).costBasis = { kind: "current_estimate", asOf: str(epaRow?.checkedAt) };
+    }
+  }
   if (!epa) missing.push("epa_economy");
   // The shared matcher's verdict on the saved EPA row against this car's own decode (catalog makes only).
   const epaConflict = epa && hasBuiltCatalogTemplates(identity.make)
@@ -397,6 +419,7 @@ export function normalizeForSticker(
     confidence,
     missing,
     unverifiedOptions,
+    paintConflict,
     dealerInstalledItems,
     baseMsrp,
     destinationCharge,

@@ -109,3 +109,6 @@ verify_jwt = false
 # nonce and the listing row; staff_attest verifies the staff JWT in the handler.
 [functions.consent-capture]
 verify_jwt = false
+
+[functions.autofilm-ownership-ingest]
+verify_jwt = false

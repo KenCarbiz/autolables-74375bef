@@ -1,3 +1,4 @@
+import { originalLabelCost } from "../labelCostBasis";
 import { describe, expect, it, beforeAll } from "vitest";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -222,10 +223,14 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
         return;
       }
       const epa = o.normalized.data.epa!;
-      expect([epa.city, epa.highway, epa.combined, epa.annualFuelCost, epa.ghgScore, epa.fuelType, epa.co2TailpipeGpm]).toEqual(v.e);
+      // Annual cost prints on the original label's basis where the model
+      // year's EPA letter is on file (labelCostBasis.ts), else as saved.
+      const label = originalLabelCost(Number(String(o.normalized.data.identity?.year ?? "")) || null, v.e[2], v.e[5]);
+      const expected = label ? [...v.e.slice(0, 3), label.annualFuelCost, ...v.e.slice(4)] : v.e;
+      expect([epa.city, epa.highway, epa.combined, epa.annualFuelCost, epa.ghgScore, epa.fuelType, epa.co2TailpipeGpm]).toEqual(expected);
       const drawn = new Set(o.rendered.layout.drawnStrings);
       if (masterFor(o.normalized.data)) {
-        expect(drawn.has(`$${v.e[3].toLocaleString("en-US")}`)).toBe(true);
+        expect(drawn.has(`$${expected[3].toLocaleString("en-US")}`)).toBe(true);
       } else {
         expect(o.rendered.layout.drawnStrings.join(" ")).toContain(`emits ${v.e[6]} grams CO2`);
       }

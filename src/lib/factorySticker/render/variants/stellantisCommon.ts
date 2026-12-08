@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Shared drawing for the Stellantis 17 x 11 plug-in hybrid reproduction
 // layouts (Jeep 2024 Grand Cherokee 4xe, Chrysler 2024 Pacifica Select PHEV).
 //
@@ -597,7 +598,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   const co2 = "The best emits 0 grams per mile (tailpipe only). Producing and distributing fuel also creates emissions; learn more at fueleconomy.gov.";
   wrapFigma(co2, "body", 12.144, 560).forEach((line, i) => T(p, line, 1379.41, 577.83 + i * 12.2, 12.144, "body"));
 
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label. This is a dual fueled automobile. MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.";
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)} This is a dual fueled automobile. MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
   wrapFigma(note, "bold", 13.011, 700).slice(0, 4).forEach((line, i) =>
     T(p, line, 1096.77, 619.21 + i * 13.02, 13.011, "bold", { color: PAPER }));
   T(p, "fueleconomy.gov", 1093.06, 677, 38.167, "bold", { color: PAPER });

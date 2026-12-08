@@ -117,7 +117,7 @@ describe("QX80 JN8AZ3BEXV9730011 (partial build specs): end to end through the p
       basic: "Basic: 48 months / 60,000 miles",
       powertrain: "Powertrain: 72 months / 70,000 miles",
       corrosion: "Corrosion: 84 months / unlimited miles",
-      roadside: "Roadside Assistance: 48 months / unlimited miles",
+      roadside: "Roadside Assistance benefit: 48 months / unlimited miles",
       emissions: null,
     });
     expect(adaptRenderData(normalized.data).data.warranty?.sourceVerified).toBe(true);

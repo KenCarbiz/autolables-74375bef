@@ -47,6 +47,10 @@ import {
 import { NEOVIN_PARSER_VERSION } from "../_shared/neovinExtract.ts";
 import { REGENERATION_REASONS as REGENERATION_REASON_CODES } from "../_shared/factorySticker/lib/regenerationReason.ts";
 import { planDocumentFiling, recordStatusFor } from "../_shared/factorySticker/lib/documentFiling.ts";
+import {
+  clampRefreshLimit, selectPublishedRefreshWorklist, SETTLED_REFRESH_STATUSES,
+  type RefreshListingRow, type RefreshRecordRow,
+} from "../_shared/factorySticker/lib/publishedRefresh.ts";
 import { recordSourcePayload, refreshVehicleTruth } from "./truth.ts";
 import {
   AUTOMATIC_REASONS, blockerText, stickerOutcome, type StickerBlockerCode, type StepVerdict,
@@ -54,7 +58,7 @@ import {
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
 import { isMarketpassBrandingId } from "../_shared/factorySticker/lib/render/marketpassBranding/paint.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
-import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa } from "../_shared/epaLookup.ts";
+import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa, verifiedEpaRecord } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety, nhtsaLookupDue } from "../_shared/nhtsaSafety.ts";
 import {
   countByStickerStatus, parseTruthRefreshMode, selectTruthRefreshWorklist,
@@ -110,6 +114,9 @@ const SWEEP_LOCK_KEY = "factory_sticker_sweep";
 const SWEEP_LOCK_TTL_SECONDS = 120;
 const SWEEP_BUDGET_MS = 90_000;
 const SWEEP_MAX_ROWS = 2000;
+const PER_CAR_TIMEOUT_MS = 60_000;
+const REFRESH_BUDGET_MS = 75_000;
+const REFRESH_LOCK_TTL_SECONDS = 150;
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 
@@ -538,7 +545,15 @@ async function orchestrateVehicle(
       const epa = await lookupEpa({ ymm: listing.ymm ?? null, trim: listing.trim ?? null, mc });
       const checkedAt = new Date().toISOString();
       if ("error" in epa) {
-        await admin.from("vehicle_listings").update({ epa_checked_at: checkedAt }).eq("id", vehicleId);
+        // A definite refusal clears a record the current matcher no longer
+        // stands behind (as epa-fuel-economy does), so a variant it now calls
+        // ambiguous is held instead of printing the old pick. A network
+        // failure keeps the stored row.
+        const clear = epa.error !== "timeout_or_network" && !!listing.epa_economy
+          && !verifiedEpaRecord(listing.epa_economy as Record<string, unknown>);
+        await admin.from("vehicle_listings")
+          .update(clear ? { epa_economy: null, epa_checked_at: checkedAt } : { epa_checked_at: checkedAt }).eq("id", vehicleId);
+        if (clear) listing.epa_economy = null;
         listing.epa_checked_at = checkedAt;
         await audit(admin, tenantId, "factory_sticker.epa_unavailable", record.id, { vin, reason: epa.error });
       } else {
@@ -1117,6 +1132,13 @@ serve(async (req) => {
     const allTenantSweep = ALL_TENANT_SWEEP_ACTIONS.has(action) && !tenantId && (isService || isCron);
     if (!tenantId && !allTenantSweep) return json({ error: "tenant_id required" }, 400);
     if (tenantId && !allowed(tenantId)) return json({ error: "forbidden" }, 403);
+    // Interactive callers need the dealership's AutoLabels plan to be active;
+    // the pipeline's own service and cron runs are not plan-checked here.
+    if (tenantId && callerTenants && !callerIsPlatformAdmin) {
+      const { data: ents } = await admin.from("app_entitlements")
+        .select("status").eq("tenant_id", tenantId).eq("app_slug", "autolabels").in("status", ["active", "trial"]).limit(1);
+      if (!(ents || []).length) return json({ error: "plan_required" }, 403);
+    }
 
     // vehicle_id or vin: the manual add paths only know the VIN.
     let vehicleId = String(body.vehicle_id || "");
@@ -1126,7 +1148,7 @@ serve(async (req) => {
         .select("id").eq("tenant_id", tenantId).eq("vin", vin).maybeSingle();
       vehicleId = String(byVin?.id || "");
     }
-    if (!vehicleId && action !== "refresh_truth_sweep" && action !== "orchestrate_sweep") {
+    if (!vehicleId && action !== "refresh_truth_sweep" && action !== "orchestrate_sweep" && action !== "refresh_published") {
       return json({ error: "vehicle_id or vin required" }, 400);
     }
 
@@ -1728,6 +1750,96 @@ serve(async (req) => {
         success: true, started: true, total: rows.length,
         scope: tenantId || "all_tenants",
         note: "Sweep running in background; re-invoke to see remaining.",
+      });
+    }
+
+    // Operator-run refresh of settled stickers (the nightly sweep never
+    // re-renders them). Preview unless dry_run is false; saved data only; a
+    // version that fails auto-publish waits for review, the old one stays live.
+    if (action === "refresh_published") {
+      if (!can(tenantId, "regenerate")) return json({ error: "insufficient_permission" }, 403);
+      const dryRun = body.dry_run !== false;
+      const limit = clampRefreshLimit(body.limit);
+      const includeReview = body.include_review === true;
+      const statuses: string[] = [...SETTLED_REFRESH_STATUSES, ...(includeReview ? ["REVIEW_REQUIRED"] : [])];
+
+      const records: RefreshRecordRow[] = [];
+      for (let from = 0; from < SWEEP_MAX_ROWS; from += 1000) {
+        const { data, error } = await admin.from("factory_sticker_records")
+          .select("id, vehicle_id, tenant_id, vin, generation_status, renderer_version, current_document_id, updated_at")
+          .eq("tenant_id", tenantId).in("generation_status", statuses)
+          .order("updated_at", { ascending: true }).range(from, from + 999);
+        if (error) return json({ error: "records_unavailable", detail: String(error.message).slice(0, 300) }, 500);
+        records.push(...((data || []) as RefreshRecordRow[]));
+        if ((data || []).length < 1000) break;
+      }
+      const listings: RefreshListingRow[] = [];
+      for (let i = 0; i < records.length; i += 200) {
+        const ids = records.slice(i, i + 200).map((r) => r.vehicle_id);
+        const { data, error } = await admin.from("vehicle_listings")
+          .select("id, status, archived_at").eq("tenant_id", tenantId).in("id", ids);
+        if (error) return json({ error: "listings_unavailable", detail: String(error.message).slice(0, 300) }, 500);
+        listings.push(...((data || []) as RefreshListingRow[]));
+      }
+      const work = selectPublishedRefreshWorklist(records, listings, {
+        currentRenderer: FACTORY_STICKER_RENDERER_VERSION, limit, includeReview,
+      });
+      const summary = {
+        renderer: FACTORY_STICKER_RENDERER_VERSION,
+        total: work.total, by_status: work.byStatus, by_renderer: work.byRenderer,
+      };
+      if (dryRun) {
+        return json({
+          success: true, dry_run: true, ...summary,
+          next_batch: work.batch.map((r) => ({ vin: r.vin, status: r.generation_status, renderer_version: r.renderer_version })),
+        });
+      }
+      if (!work.batch.length) return json({ success: true, dry_run: false, ...summary, processed: 0, remaining: 0, results: [] });
+
+      const { data: acquired } = await admin.rpc("try_acquire_service_lock", {
+        _key: SWEEP_LOCK_KEY, _ttl_seconds: REFRESH_LOCK_TTL_SECONDS, _holder: `refresh_published:${tenantId}`,
+      });
+      if (acquired === false) return json({ success: false, skipped: "already_running" }, 409);
+
+      const deadline = Date.now() + REFRESH_BUDGET_MS;
+      const notes = `Batch refresh to renderer ${FACTORY_STICKER_RENDERER_VERSION}`;
+      const results: Array<Record<string, unknown>> = [];
+      try {
+        for (const row of work.batch) {
+          if (Date.now() >= deadline) break;
+          try {
+            if (row.id) await audit(admin, tenantId, "factory_sticker.batch_refresh_requested", row.id, {
+              vin: row.vin, reason_notes: notes, prior_renderer: row.renderer_version,
+              user_id: callerUserId, via: "refresh_published",
+            });
+            // One car per invocation: ten renders in one call hit the CPU cap (546).
+            const resp = await fetch(`${SUPABASE_URL}/functions/v1/factory-sticker-orchestrate`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}` },
+              body: JSON.stringify({
+                action: "regenerate", tenant_id: tenantId, vehicle_id: row.vehicle_id,
+                reason_code: "other", reason_notes: notes, data_source: "reuse",
+              }),
+              signal: AbortSignal.timeout(PER_CAR_TIMEOUT_MS),
+            });
+            const res = await resp.json().catch(() => ({})) as Record<string, unknown>;
+            results.push({
+              vin: row.vin, before: row.generation_status, http: resp.status,
+              status: res.status ?? res.skipped ?? null,
+              published: res.published === true, blocker: res.blocker_code ?? null,
+              error: res.error ? String(res.error).slice(0, 200) : (resp.ok ? null : `http_${resp.status}`),
+              outcome: res.outcome ?? null,
+            });
+          } catch (e) {
+            results.push({ vin: row.vin, before: row.generation_status, error: String((e as Error)?.message || e).slice(0, 200) });
+          }
+        }
+      } finally {
+        try { await admin.rpc("release_service_lock", { _key: SWEEP_LOCK_KEY }); } catch { /* TTL backstop */ }
+      }
+      return json({
+        success: true, dry_run: false, ...summary,
+        processed: results.length, remaining: Math.max(0, work.total - results.length), results,
       });
     }
 

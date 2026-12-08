@@ -52,8 +52,9 @@ Deno.serve(async (req: Request) => {
     const user = userRes?.user;
     if (!user) return json(401, { error: "invalid_token" });
 
-    // Prefer tenant primary_email; fall back to the user's login email only
-    // when the caller has proven they hold that mailbox.
+    // The lookup address is the caller's own proven mailbox. The tenant's
+    // primary_email is editable by its owner, so it is used only when it is
+    // the confirmed sign-in address of an owner or admin of that same tenant.
     let email = hasProvenEmail(user, jwt) ? (user.email || "") : "";
     const { data: member } = await admin
       .from("tenant_members")
@@ -61,8 +62,25 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", user.id)
       .not("accepted_at", "is", null)
       .maybeSingle();
-    const tenantEmail = (member?.tenants as { primary_email?: string } | null)?.primary_email;
-    if (tenantEmail) email = tenantEmail;
+    const tenantEmail = String((member?.tenants as { primary_email?: string } | null)?.primary_email || "").trim().toLowerCase();
+    if (tenantEmail && member?.tenant_id && tenantEmail !== email.trim().toLowerCase()) {
+      const { data: leads } = await admin
+        .from("tenant_members")
+        .select("user_id")
+        .eq("tenant_id", member.tenant_id)
+        .in("role", ["owner", "admin"])
+        .not("accepted_at", "is", null)
+        .not("user_id", "is", null)
+        .limit(20);
+      for (const lead of (leads || []) as { user_id: string }[]) {
+        const { data: leadRes } = await admin.auth.admin.getUserById(lead.user_id);
+        const leadUser = leadRes?.user;
+        if (leadUser?.email_confirmed_at && String(leadUser.email || "").trim().toLowerCase() === tenantEmail) {
+          email = tenantEmail;
+          break;
+        }
+      }
+    }
     if (!email) return json(200, { product_ids: [], email: "" });
 
     const token = Deno.env.get("AUTOCURB_API_TOKEN");

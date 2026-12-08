@@ -108,12 +108,12 @@ describe("Hyundai Tucson gasoline template", () => {
         const s = m.drawnStrings;
         expect(s).toContain("26");
         expect(s).toContain("Gasoline Vehicle");
-        // Smog rating and the 5-year comparison are not in the saved EPA record.
-        expect(s.filter((x) => x === "Not Available").length).toBe(2);
-        expect(s).toContain("5-year fuel cost");
-        expect(s.join(" ")).toContain("$2,450");
-        // Both cost figures are tied to the one fueleconomy.gov retrieval.
-        expect(s.join(" ")).toContain("Cost figures are fueleconomy.gov estimates retrieved Nov 5, 2026");
+        // Smog is not in the saved EPA record; both cost figures come from the
+        // 2026 label basis (26 MPG at $3.30: $1,900 a year, $1,000 more over 5 years).
+        expect(s.filter((x) => x === "Not Available").length).toBe(1);
+        expect(s.join(" ")).toContain("$1,900");
+        expect(s.join(" ")).toContain("$1,000");
+        expect(s.join(" ")).toContain("Cost estimates are based on 15,000 miles per year at $3.30 per gallon.");
         expect(s).toContain("Overall Vehicle Score");
         expect(s).not.toContain("Driver");
         expect(s).not.toContain("Front seat");
