@@ -8,6 +8,7 @@ import { canonicalOem, filterDirectory, isValidZip, validRadius, type DirectoryD
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
 import { isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
 import type { PricePosition } from "./lib/contracts.ts";
+import { amountCents } from "./lib/money.ts";
 
 export interface OpArgs {
   ctx: CallerContext;
@@ -251,12 +252,20 @@ const positions: OpHandler = async ({ ctx, body, admin }) => {
   const own = await ownListings(admin, ctx);
   const wanted = Array.isArray(body.listingIds) ? new Set(body.listingIds.filter((x): x is string => typeof x === "string" && UUID.test(x))) : null;
   const eligible = own.filter((r) => !wanted || wanted.has(r.id)).map((r) => r.id);
-  if (eligible.length === 0) return ok({ positions: [] });
+  if (eligible.length === 0) return ok({ positions: [], listings: [], dealerNames: {} });
   const { data } = await admin.from("autospy_positions").select("listing_id, position, calculated_at")
     .eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).in("listing_id", eligible.slice(0, 500));
   // Condition is rechecked at read time: a listing that stopped being new is
   // already out of `eligible`, whatever a stored position says.
-  return ok({ positions: (data ?? []).map((r) => r.position as PricePosition) });
+  const list = (data ?? []).map((r) => r.position as PricePosition);
+  const dealerIds = [...new Set(list.map((p) => p.lowestCompetitorRooftopId).filter((x): x is string => !!x))];
+  const { data: names } = dealerIds.length ? await admin.from("autospy_directory").select("id, name").in("id", dealerIds) : { data: [] };
+  const keep = new Set(eligible.slice(0, 500));
+  return ok({
+    positions: list,
+    listings: own.filter((r) => keep.has(r.id)).map((r) => ({ id: r.id, vin: r.vin, ymm: r.ymm, trim: r.trim, stockNumber: r.stock_number ?? null, priceCents: amountCents(r.price), heroImageUrl: r.hero_image_url ?? null })),
+    dealerNames: Object.fromEntries((names ?? []).map((n) => [String(n.id), String(n.name)])),
+  });
 };
 
 const positionDetail: OpHandler = async ({ ctx, body, admin }) => {
@@ -295,8 +304,23 @@ const changesList: OpHandler = async ({ ctx, body, admin }) => {
   const { data: reviews } = ids.length
     ? await admin.from("autospy_event_reviews").select("event_id, state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).in("event_id", ids)
     : { data: [] };
-  return ok({ events: data ?? [], reviews: reviews ?? [] });
+  const facts = await eventFacts(admin, (data ?? []).map((e) => String(e.new_observation_id)), []);
+  return ok({ events: data ?? [], reviews: reviews ?? [], builds: facts.builds });
 };
+
+
+// Display facts for events: the competitor's build from the newer observation
+// and the dealer's directory name. Read-only; nothing is recomputed.
+async function eventFacts(admin: SupabaseClient, obsIds: string[], dealerIds: string[]) {
+  const [{ data: obs }, { data: dirs }] = await Promise.all([
+    obsIds.length ? admin.from("autospy_observations").select("id, build, stock").in("id", obsIds.slice(0, 500)) : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    dealerIds.length ? admin.from("autospy_directory").select("id, name").in("id", dealerIds.slice(0, 200)) : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+  ]);
+  return {
+    builds: Object.fromEntries((obs ?? []).map((o) => [String(o.id), { ...(o.build as Record<string, unknown>), stock: o.stock ?? null }])),
+    dealerNames: Object.fromEntries((dirs ?? []).map((d) => [String(d.id), String(d.name)])),
+  };
+}
 
 const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canViewReports) return forbidden();
@@ -310,9 +334,17 @@ const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
   const { data: report } = await admin.from("autospy_reports").select("report").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).order("generated_at", { ascending: false }).limit(14);
   const impacts = new Set<string>();
   for (const r of report ?? []) for (const e of ((r.report as { events?: { id: string; affectedOwnListingIds: string[] }[] })?.events ?? [])) if (e.id === id) e.affectedOwnListingIds.forEach((x) => impacts.add(x));
-  const own = (await ownListings(admin, ctx)).filter((o) => impacts.has(o.id)).map((o) => ({ id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, price: o.price }));
+  const ownRows = ctx.caps.canViewComparisons ? (await ownListings(admin, ctx)).filter((o) => impacts.has(o.id)) : [];
+  const { data: pos } = ownRows.length
+    ? await admin.from("autospy_positions").select("listing_id, position").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).in("listing_id", ownRows.map((o) => o.id))
+    : { data: [] };
+  const posBy = new Map((pos ?? []).map((r) => [String(r.listing_id), r.position as PricePosition]));
+  const own = ownRows.map((o) => ({
+    id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, stockNumber: o.stock_number ?? null, heroImageUrl: o.hero_image_url ?? null, priceCents: amountCents(o.price),
+    position: posBy.get(o.id) ?? null,
+  }));
   const { data: review } = await admin.from("autospy_event_reviews").select("state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("event_id", id).maybeSingle();
-  return ok({ event: ev, observations: obs ?? [], ownImpacts: own, ownImpactsNoLongerEligible: impacts.size - own.length, review: review ?? null });
+  return ok({ event: ev, observations: obs ?? [], ownImpacts: own, ownImpactsNoLongerEligible: ctx.caps.canViewComparisons ? impacts.size - own.length : null, ownImpactCount: impacts.size, review: review ?? null });
 };
 
 const eventReview: OpHandler = async ({ ctx, body, admin }) => {
@@ -370,7 +402,9 @@ const reportGet: OpHandler = async ({ ctx, body, admin }) => {
   const { data } = await q.order("version", { ascending: false }).limit(1).maybeSingle();
   if (!data) return notFound();
   const { data: delivery } = await admin.from("autospy_outbox").select("channel, status, attempts, sent_at, recipient_user_id").eq("report_id", id).eq("report_version", data.version);
-  return ok({ report: data.report, version: data.version, delivery: ctx.caps.canManageRecipients ? delivery ?? [] : [] });
+  const rep = data.report as { events?: Array<{ newObservationId: string }>; selectedDealerIds?: string[] };
+  const facts = await eventFacts(admin, (rep.events ?? []).map((e) => e.newObservationId), rep.selectedDealerIds ?? []);
+  return ok({ report: data.report, version: data.version, generatedAt: data.generated_at, delivery: ctx.caps.canManageRecipients ? delivery ?? [] : [], ...facts });
 };
 
 const overview: OpHandler = async ({ ctx, body, admin }) => {

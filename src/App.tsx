@@ -74,6 +74,7 @@ const AdminV2 = lazy(() => import("./pages/AdminV2"));
 // Development only: the parity fixture page. The dynamic import sits inside the
 // DEV branch so a production bundle carries neither the route nor the chunk.
 const AdminDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/admin/AdminDesignFixture")) : null;
+const AutospyDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospy/AutospyDesignFixture")) : null;
 const ConsoleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/platformConsole/ConsoleDesignFixture")) : null;
 const AdminSmokeTest = lazy(() => import("./pages/AdminSmokeTest"));
 const AddendumIconLibrary = lazy(() => import("./pages/AddendumIconLibrary"));
@@ -93,6 +94,7 @@ const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const InventoryCommandCenterV2 = lazy(() => import("./pages/InventoryCommandCenterV2"));
 const VehicleFile = lazy(() => import("./pages/VehicleFile"));
+const AutospyRoutes = lazy(() => import("./pages/autospy/AutospyRoutes"));
 const SavedAddendums = lazy(() => import("./pages/SavedAddendums"));
 const SignatureQueue = lazy(() => import("./pages/SignatureQueue"));
 const MobileSigning = lazy(() => import("./pages/MobileSigning"));
@@ -384,6 +386,7 @@ const App = () => (
                         <Route path="/inventory-v2" element={<InventoryCommandCenterV2 />} />
                         <Route path="/dashboard-legacy" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/vehicle-file/:id" element={<VehicleFile />} />
+                        <Route path="/autospy/*" element={<AutospyRoutes />} />
                         <Route path="/vehicle-file/:id/documents/:docId" element={<DocumentApprovalPage />} />
                         <Route path="/factory-sticker/:vehicleId" element={<FactoryStickerWorkspace />} />
                         <Route path="/window-sticker-studio" element={<WindowStickerStudio />} />
@@ -479,6 +482,9 @@ const App = () => (
                           for the visual parity harness. Never in a production bundle. */}
                       {import.meta.env.DEV && (
                         <Route path="/admin/design-fixture/:screen" element={AdminDesignFixture ? <AdminDesignFixture /> : null} />
+                      )}
+                      {import.meta.env.DEV && (
+                        <Route path="/autospy-fixture/*" element={AutospyDesignFixture ? <AutospyDesignFixture /> : null} />
                       )}
                       {import.meta.env.DEV && (
                         <Route path="/platform-console-fixture/:screen" element={ConsoleDesignFixture ? <ConsoleDesignFixture /> : null} />

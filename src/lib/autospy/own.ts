@@ -21,9 +21,11 @@ export interface OwnListingRow {
   store_id: string | null;
   owning_store_id: string | null;
   mc_raw: unknown;
+  stock_number?: string | null;
+  hero_image_url?: string | null;
 }
 
-export const OWN_LISTING_COLUMNS = "id, vin, condition, status, archived_at, ymm, trim, price, doc_fee, store_id, owning_store_id, mc_raw";
+export const OWN_LISTING_COLUMNS = "id, vin, condition, status, archived_at, ymm, trim, price, doc_fee, store_id, owning_store_id, mc_raw, stock_number, hero_image_url";
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
