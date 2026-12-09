@@ -100,6 +100,11 @@ const MANAGE = new Set(["owner", "general_manager", "gsm", "admin", "manager", "
 const SUBSCRIPTION = new Set(["owner", "general_manager", "admin", "biller"]);
 const TERRITORY = new Set(["owner", "general_manager"]);
 
+/** The role sets above, read-only, for the roles and audit admin page. */
+export const AUTOSPY_ROLE_SETS: Readonly<Record<"view" | "reports" | "manage" | "subscription" | "territory", readonly string[]>> = {
+  view: [...VIEW], reports: [...REPORTS], manage: [...MANAGE], subscription: [...SUBSCRIPTION], territory: [...TERRITORY],
+};
+
 export function capabilitiesFor(decision: AccessDecision, role: string | null | undefined, setupRequired: boolean): StaffCapabilities {
   if (decision.kind !== "granted" || !role) return NO_CAPABILITIES;
   const r = role.trim().toLowerCase();

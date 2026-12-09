@@ -54,6 +54,28 @@ describe("AutoSpy routes", () => {
     expect(screen.getByText("404")).toBeTruthy();
   });
 
+  it("keeps administration to managers and billing admins, and shows the unpaid screen when unpaid", async () => {
+    mount("/autospy/settings/admin", { ...FIXTURE_CAPS, canManageCompetitors: false, canManageSubscription: false });
+    expect(screen.getByText("404")).toBeTruthy();
+    document.body.innerHTML = "";
+    const unpaid = mount("/autospy/settings/admin/diagnostics", NO_CAPABILITIES);
+    expect(await screen.findByText("Subscription required")).toBeTruthy();
+    expect(unpaid.mock.calls.map((c) => c[0])).toEqual(["access_screen"]);
+    document.body.innerHTML = "";
+    mount("/autospy/settings/admin/diagnostics", FIXTURE_CAPS);
+    expect(await screen.findByRole("heading", { name: "Diagnostics and evidence" })).toBeTruthy();
+    expect((await screen.findAllByText("Unverified")).length).toBe(2);
+    expect(screen.queryByText(/^Verified$/)).toBeNull();
+  });
+
+  it("shows exact-match impact only, with excluded trims and a negative drop", async () => {
+    mount("/autospy/changes/evt-a-129876", FIXTURE_CAPS);
+    expect(await screen.findByText("Impact on exact-match inventory")).toBeTruthy();
+    expect(screen.getByText(/excluded: different trim/)).toBeTruthy();
+    expect(screen.getByText("Not confirmed")).toBeTruthy();
+    expect(screen.getByText("\u2212$1,000")).toBeTruthy();
+  });
+
   it("states an incomplete report instead of an all-clear", async () => {
     mount("/autospy/reports", FIXTURE_CAPS);
     expect(await screen.findByText(/has older data\. This report is incomplete\./)).toBeTruthy();

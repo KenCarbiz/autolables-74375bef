@@ -170,6 +170,33 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
     case "operator_offers_list":
       return ok({ offers: [{ id: "of-1", tenant_id: T, rooftop_id: R, oem: "INFINITI", standard_note: null, premium_note: null, premium_offered: true, expires_at: at(31, 17), tenants: { name: "Example Auto Group" } }],
         requests: [{ id: "rq-1", tenant_id: T, rooftop_id: R, oem: "INFINITI", plan: "autospy_premium", status: "requested", created_at: at(9, 9), tenants: { name: "Example Auto Group" } }] });
+    case "admin_summary":
+      return ok({
+        oem: "INFINITI", group: { tenantId: T, name: "Example Motors Group" },
+        rooftop: { rooftopId: R, name: "Example INFINITI", address: "100 Example Drive, Example City, CT 00000", geocoded: true },
+        crossRooftop: true,
+        rooftops: [
+          { rooftopId: R, name: "Example INFINITI", entitlements: [{ oem: "INFINITI", plan: "autospy", status: "active", paidThrough: new Date(Date.UTC(2027, 0, 1, 5)).toISOString(), source: "billing", updatedAt: at(9, 10) }] },
+          { rooftopId: "store-nissan", name: "Example Nissan", entitlements: [{ oem: "NISSAN", plan: "autospy", status: "active", paidThrough: new Date(Date.UTC(2027, 0, 1, 5)).toISOString(), source: "billing", updatedAt: at(9, 10) }] },
+          { rooftopId: "store-hyundai", name: "Example Hyundai", entitlements: [] },
+        ],
+        watchlist: { version: 4, status: "active", radiusMiles: 50, origin: "dealership", originZip: null, sameBrandOnly: true, hideOwnGroup: true, settings: SETTINGS },
+        competitors: [
+          { dealerId: D.A, name: "Example INFINITI A", coverage: "available", state: "active", lastRunStatus: "fresh", lastRunAt: at(9, 6, 30), latestObservationAt: at(9, 6) },
+          { dealerId: D.B, name: "Example INFINITI B", coverage: "available", state: "active", lastRunStatus: "fresh", lastRunAt: at(9, 6, 30), latestObservationAt: at(9, 6) },
+          { dealerId: D.C, name: "Example INFINITI C", coverage: "available", state: "active", lastRunStatus: "stale", lastRunAt: at(9, 6, 30), latestObservationAt: at(7, 6) },
+        ],
+        latestReport: { id: REPORT.id, version: 1, coverage: "partial", generatedAt: REPORT.generatedAt },
+        providers: { inventorySourceKey: false, emailSenderKey: false, collectionEnabled: false, deliveryEnabled: false, releaseEnabled: false },
+        evidence: { lastSuccessfulRunAt: null, lastSentAt: null, lastReportAt: null },
+        audit: [
+          { action: "billing_event_applied", actorKind: "billing", mine: false, subject: "INFINITI", at: at(9, 10) },
+          { action: "settings_saved", actorKind: "staff", mine: false, subject: "INFINITI", at: at(9, 9, 45) },
+          { action: "watchlist_saved", actorKind: "staff", mine: true, subject: "INFINITI", at: at(9, 9, 40) },
+        ],
+      });
+    case "admin_search_defaults_save":
+      return ok({ version: 5 });
     case "access_screen":
       return ok({ entitled: false, variantId: opts.variant ?? "spy-gear", action: opts.action ?? "view_plans" });
     case "operator_appearance_get":

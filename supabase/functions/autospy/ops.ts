@@ -501,8 +501,108 @@ const dealerProfile: OpHandler = async ({ ctx, body, admin }) => {
   return ok({ member, inventory: [...latest.values()], events: events ?? [], runs: runs ?? [] });
 };
 
+// ── Administration (AD01-AD08) ───────────────────────────────────────────
+// One read for the admin pages. Status words come from stored rows, never from
+// configuration alone: a configured provider is "configured", a successful
+// stored run or send is "tested" with its timestamp, and nothing here can say
+// "live verified". Secrets are reported only as present or absent.
+
+const envOn = (k: string) => (Deno.env.get(k) ?? "").trim().toLowerCase() === "true";
+const envSet = (k: string) => !!(Deno.env.get(k) ?? "").trim();
+
+const adminSummary: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors && !ctx.caps.canManageSubscription) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const [{ data: tenant }, { data: profile }, { data: ents }, wl, home] = await Promise.all([
+    admin.from("tenants").select("name").eq("id", ctx.tenantId).maybeSingle(),
+    admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle(),
+    admin.from("autospy_entitlements").select("rooftop_id, oem, plan, status, paid_through, source, updated_at").eq("tenant_id", ctx.tenantId),
+    loadWatchlist(admin, ctx, oem),
+    homeStore(admin, ctx),
+  ]);
+  const stores = Array.isArray(profile?.stores) ? (profile!.stores as Record<string, unknown>[]) : [];
+  const storeName = (id: string) => {
+    const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === id);
+    return s && typeof s.name === "string" ? s.name : null;
+  };
+  const cross = ctx.caps.canManageSubscription;
+  const rooftopIds = cross ? Array.from(new Set([ctx.rooftopId, ...stores.map((r, i) => String(r.id || r.slug || `store-${i}`))])) : [ctx.rooftopId];
+  const rooftops = rooftopIds.map((id) => ({
+    rooftopId: id,
+    name: storeName(id) ?? (id === ctx.rooftopId ? home.name : null),
+    entitlements: (ents ?? []).filter((e) => e.rooftop_id === id).map((e) => ({ oem: e.oem, plan: e.plan, status: e.status, paidThrough: e.paid_through, source: e.source, updatedAt: e.updated_at })),
+  }));
+
+  const members = wl ? await loadMembers(admin, wl.id) : [];
+  const ids = members.map((m) => String(m.dealer_id));
+  const [{ data: runs }, { data: obs }, { data: report }, { data: sent }, { data: auditRows }] = await Promise.all([
+    ids.length ? admin.from("autospy_collection_runs").select("dealer_id, status, reason, completed_at").in("dealer_id", ids).order("started_at", { ascending: false }).limit(ids.length * 3) : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    ids.length ? admin.from("autospy_observations").select("dealer_id, observed_at").in("dealer_id", ids).not("observed_at", "is", null).order("observed_at", { ascending: false }).limit(300) : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    admin.from("autospy_reports").select("id, version, coverage, generated_at").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).order("generated_at", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("autospy_outbox").select("channel, sent_at").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("status", "sent").order("sent_at", { ascending: false }).limit(1),
+    admin.from("autospy_audit").select("action, actor_kind, actor_id, rooftop_id, subject, created_at").eq("tenant_id", ctx.tenantId).order("created_at", { ascending: false }).limit(100),
+  ]);
+  const lastRun = new Map<string, Record<string, unknown>>();
+  for (const r of runs ?? []) if (!lastRun.has(String(r.dealer_id))) lastRun.set(String(r.dealer_id), r);
+  const lastObs = new Map<string, string>();
+  for (const o of obs ?? []) if (!lastObs.has(String(o.dealer_id))) lastObs.set(String(o.dealer_id), String(o.observed_at));
+  const okRun = (runs ?? []).find((r) => r.status === "fresh" || r.status === "baseline_pending");
+
+  return ok({
+    oem,
+    group: { tenantId: ctx.tenantId, name: (tenant?.name as string | undefined) ?? null },
+    rooftop: { rooftopId: ctx.rooftopId, name: home.name, address: home.address, geocoded: home.point != null },
+    rooftops,
+    crossRooftop: cross,
+    watchlist: wl ? { version: wl.version, status: wl.status, radiusMiles: wl.radius_miles, origin: wl.origin_kind, originZip: wl.origin_zip, sameBrandOnly: wl.same_brand_only, hideOwnGroup: wl.hide_own_group, settings: wl.settings } : null,
+    competitors: members.map((m) => {
+      const d = (m.autospy_directory ?? {}) as Record<string, unknown>;
+      const run = lastRun.get(String(m.dealer_id));
+      return { dealerId: String(m.dealer_id), name: (d.name as string) ?? null, coverage: (d.coverage as string) ?? "pending", state: m.state, lat: d.lat ?? null, lng: d.lng ?? null,
+        lastRunStatus: (run?.status as string) ?? null, lastRunAt: (run?.completed_at as string) ?? null, latestObservationAt: lastObs.get(String(m.dealer_id)) ?? null };
+    }),
+    latestReport: report ? { id: report.id, version: report.version, coverage: report.coverage, generatedAt: report.generated_at } : null,
+    providers: {
+      inventorySourceKey: envSet("MARKETCHECK_API_KEY"),
+      emailSenderKey: envSet("RESEND_API_KEY") && envSet("AUTOSPY_DIGEST_FROM"),
+      collectionEnabled: envOn("AUTOSPY_COLLECTION_ENABLED"),
+      deliveryEnabled: envOn("AUTOSPY_DELIVERY_ENABLED"),
+      releaseEnabled: envOn("AUTOSPY_RELEASE_ENABLED"),
+    },
+    evidence: {
+      lastSuccessfulRunAt: (okRun?.completed_at as string) ?? null,
+      lastSentAt: ((sent ?? [])[0]?.sent_at as string) ?? null,
+      lastReportAt: (report?.generated_at as string) ?? null,
+    },
+    audit: (auditRows ?? []).filter((a) => a.rooftop_id == null || a.rooftop_id === ctx.rooftopId).slice(0, 25).map((a) => ({ action: a.action, actorKind: a.actor_kind, mine: a.actor_id === ctx.userId, subject: a.subject, at: a.created_at })),
+  });
+};
+
+const adminSearchDefaultsSave: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const radius = validRadius(body.radiusMiles);
+  if (radius == null) return bad("radius_invalid");
+  const origin = body.origin === "zip" ? "zip" : "dealership";
+  if (origin === "zip" && !isValidZip(body.zip)) return bad("zip_invalid");
+  const wl = await loadWatchlist(admin, ctx, oem);
+  if (!wl) return bad("watchlist_required");
+  if (typeof body.expectedVersion !== "number" || body.expectedVersion !== wl.version) return json(409, { error: "version_conflict", version: wl.version });
+  const next = { radius_miles: radius, origin_kind: origin, origin_zip: origin === "zip" ? String(body.zip) : null };
+  const { data, error } = await admin.from("autospy_watchlists").update({ ...next, version: wl.version + 1, updated_by: ctx.userId, updated_at: new Date().toISOString() })
+    .eq("id", wl.id).eq("version", wl.version).select("version").maybeSingle();
+  if (error) return json(500, { error: "save_failed" });
+  if (!data) return json(409, { error: "version_conflict" });
+  await audit(admin, ctx, "search_defaults_saved", oem, { radius_miles: wl.radius_miles, origin_kind: wl.origin_kind, origin_zip: wl.origin_zip }, next);
+  return ok({ version: data.version });
+};
+
 export const OPS: Record<string, OpHandler> = {
   overview,
+  admin_summary: adminSummary,
+  admin_search_defaults_save: adminSearchDefaultsSave,
   directory_search: directorySearch,
   dealer_detail: dealerDetail,
   watchlist_get: watchlistGet,

@@ -9,6 +9,7 @@ import AutospyReports from "./AutospyReports";
 import AutospyTerritory from "./AutospyTerritory";
 import AutospySubscription from "./AutospySubscription";
 import AutospyPlans from "./AutospyPlans";
+import AutospyAdmin from "./AutospyAdmin";
 
 // Every /autospy route sits behind the server's answer. Without live paid
 // access, or without the permission a page needs, the ordinary not-found page
@@ -26,6 +27,8 @@ export default function AutospyRoutes() {
       <Route path="changes/:eventId" element={<AutospyGate allow={(c) => c.canViewReports}>{(c) => <ChangeDetail caps={c} />}</AutospyGate>} />
       <Route path="reports" element={<AutospyGate allow={(c) => c.canViewReports}>{(c) => <AutospyReports caps={c} />}</AutospyGate>} />
       <Route path="reports/:reportId" element={<AutospyGate allow={(c) => c.canViewReports}>{(c) => <AutospyReports caps={c} />}</AutospyGate>} />
+      <Route path="settings/admin" element={<AutospyGate allow={(c) => c.canManageCompetitors || c.canManageSubscription}>{(c) => <AutospyAdmin caps={c} />}</AutospyGate>} />
+      <Route path="settings/admin/:section" element={<AutospyGate allow={(c) => c.canManageCompetitors || c.canManageSubscription}>{(c) => <AutospyAdmin caps={c} />}</AutospyGate>} />
       <Route path="settings" element={<AutospyGate allow={(c) => c.canManageRecipients}>{(c) => <AutospySettings caps={c} />}</AutospyGate>} />
       <Route path="territory" element={<AutospyGate allow={(c) => c.canManageTerritory}>{(c) => <AutospyTerritory caps={c} />}</AutospyGate>} />
       <Route path="subscription" element={<AutospyGate allow={(c) => c.canManageSubscription}>{(c) => <AutospySubscription caps={c} />}</AutospyGate>} />

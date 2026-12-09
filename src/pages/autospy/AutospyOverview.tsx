@@ -81,7 +81,8 @@ export function AutospySettings({ caps }: { caps: StaffCapabilities }) {
   const q = useAutospyQuery<{ watchlist: { version: number; status: string } | null; settings: Partial<MonitoringSettings> }>("watchlist_get");
   return (
     <SpyPage>
-      <SpyHeader caps={caps} eyebrow="Settings" title="Set your morning briefing" description="When the briefing arrives, what it includes and which staff receive it." />
+      <SpyHeader caps={caps} eyebrow="Settings" title="Set your morning briefing" description="When the briefing arrives, what it includes and which staff receive it."
+        actions={<Link to="/autospy/settings/admin" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-adm-primary bg-adm-surface px-4 text-[15px] font-semibold text-adm-primary hover:bg-adm-selected"><SpyIcon name="settings" size={20} /> Administration</Link>} />
       {q.isPending ? <p className="text-[15px] text-adm-muted">Loading settings...</p> : q.isError ? <Banner tone="warning">Settings could not be loaded.</Banner> : !q.data?.watchlist ? (
         <Banner action={<Link to="/autospy/setup" className="min-h-[44px] rounded-lg bg-adm-primary px-4 py-2.5 text-white">Start setup</Link>}>Choose competitors first. Settings belong to a watchlist.</Banner>
       ) : (
