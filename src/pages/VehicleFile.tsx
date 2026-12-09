@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft, Car, ChevronRight, Copy, ExternalLink, Globe, MoreHorizontal, Pencil,
 } from "lucide-react";
+import { useAutospyCapabilities } from "@/hooks/useAutospyCapabilities";
 import { PageBody, LocalTabs, Button, LinkButton, HeroStatusTag, EmptyState, SkeletonBlock, type LocalTab } from "@/components/product";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FactStrip } from "@/components/detail/parts";
@@ -40,6 +41,8 @@ import {
 // readiness from the one readiness model in components/vehicleFile/types.
 // ──────────────────────────────────────────────────────────────
 
+const VehicleAutospyTab = lazy(() => import("@/components/autospy/VehicleAutospyTab").then((m) => ({ default: m.VehicleAutospyTab })));
+
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "documents", label: "Documents" },
@@ -56,7 +59,12 @@ const VehicleFile = () => {
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [tab, setTab] = useState<TabId>(() => resolveTab(searchParams.get("tab")));
+  const [requestedTab, setTab] = useState<TabId>(() => resolveTab(searchParams.get("tab")));
+  // auto(SPY) tab: only on a new vehicle and only when the server grants
+  // comparisons. A vehicle that stops being new loses the tab at once.
+  const spyCaps = useAutospyCapabilities();
+  const showSpy = vehicle?.condition === "new" && !!spyCaps?.canViewComparisons;
+  const tab: TabId = requestedTab === "autospy" && !showSpy ? "overview" : requestedTab;
   const [imgIdx, setImgIdx] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -73,6 +81,7 @@ const VehicleFile = () => {
   // Palette; resolveTab maps it onto the tab that now owns that work.
   useEffect(() => {
     const current = searchParams.get("tab");
+    if (requestedTab === "autospy") return;
     if (tab === "overview" && current) {
       const next = new URLSearchParams(searchParams);
       next.delete("tab");
@@ -82,7 +91,7 @@ const VehicleFile = () => {
       next.set("tab", tab);
       setSearchParams(next, { replace: true });
     }
-  }, [tab, searchParams, setSearchParams]);
+  }, [tab, requestedTab, searchParams, setSearchParams]);
 
   // …and the other direction, so a link pressed while the page is already open
   // still moves the tab. Guarded on the raw value actually changing, because
@@ -238,7 +247,7 @@ const VehicleFile = () => {
     />
   );
 
-  const tabs: LocalTab[] = TABS.map((t) => ({
+  const tabs: LocalTab[] = [...TABS, ...(showSpy ? [{ id: "autospy" as TabId, label: "auto(SPY)" }] : [])].map((t) => ({
     key: t.id,
     label: t.label,
     to: t.id === "overview" ? `/vehicle-file/${vehicle.id}` : `/vehicle-file/${vehicle.id}?tab=${t.id}`,
@@ -367,6 +376,7 @@ const VehicleFile = () => {
         {tab === "customer" && <CustomerTab vehicle={vehicle} stockNumber={stockNo} />}
         {tab === "compliance" && <ComplianceTab vehicle={vehicle} ready={ready} recall={recall} lifecycle={lifecycle} onReload={load} strip={strip} cf={complianceFacts} />}
         {tab === "history" && <HistoryTab vehicle={vehicle} lifecycle={lifecycle} />}
+        {tab === "autospy" && showSpy && spyCaps && <Suspense fallback={null}><VehicleAutospyTab caps={spyCaps} listingId={vehicle.id} /></Suspense>}
       </div>
 
       <EditVehicleSheet vehicle={vehicle} open={editing} onOpenChange={setEditing} onSaved={load} />

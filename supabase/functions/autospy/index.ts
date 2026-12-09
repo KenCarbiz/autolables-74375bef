@@ -1,0 +1,90 @@
+// AutoSpy staff API. One POST endpoint, one `op` per call. Every op except
+// `capabilities` answers 404 not_found to a caller without live paid access,
+// the same answer an unknown op gets, so the response never says whether a
+// dealer subscribes. Nothing paid is read before resolveCaller grants.
+// The daily collection pass and the outbox drain are the autospy-jobs
+// function; both carry their own copy of the engine library rather than
+// putting it in the shared upload.
+import { json, preflight } from "../_shared/http.ts";
+import { adminClient } from "../_shared/supabase.ts";
+import { resolveCaller, type CallerContext } from "./context.ts";
+import { NO_CAPABILITIES } from "./lib/contracts.ts";
+import { OPS } from "./ops.ts";
+import { staffProjection } from "./staffProjection.ts";
+import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
+
+const NOT_FOUND = () => json(404, { error: "not_found" });
+
+Deno.serve(async (req) => {
+  const pf = preflight(req);
+  if (pf) return pf;
+  if (req.method !== "POST") return NOT_FOUND();
+
+  // The scheduled jobs live in the autospy-jobs function.
+  const path = new URL(req.url).pathname;
+  if (path.endsWith("/staff-projection")) {
+    try {
+      return await staffProjection(req, adminClient());
+    } catch (e) {
+      console.error("[autospy] staff-projection failed", (e as Error).message);
+      return json(503, { error: "unavailable" });
+    }
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return json(400, { error: "invalid_json" });
+  }
+  const op = typeof body.op === "string" ? body.op : "";
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const admin = adminClient();
+
+  // Platform operator console: no tenant scope, never reachable by dealer staff.
+  if (op.startsWith("operator_")) {
+    const handler = OPERATOR_OPS[op];
+    if (!handler || !bearer) return NOT_FOUND();
+    const { data: who } = await admin.auth.getUser(bearer).catch(() => ({ data: null }));
+    const userId = who?.user?.id ?? null;
+    if (!userId || !(await isPlatformOperator(admin, userId))) return NOT_FOUND();
+    try {
+      return await handler({ userId, body, admin });
+    } catch (e) {
+      console.error(`[autospy] ${op} failed`, (e as Error).message);
+      return json(500, { error: "internal_error" });
+    }
+  }
+
+  let ctx: CallerContext | null = null;
+  try {
+    ctx = await resolveCaller(admin, bearer, { tenantId: body.tenantId, rooftopId: body.rooftopId });
+  } catch (e) {
+    console.error("[autospy] resolve failed", (e as Error).message);
+    ctx = null;
+  }
+
+  if (op === "capabilities") return json(200, { capabilities: ctx?.caps ?? NO_CAPABILITIES });
+
+  // A plan offer is the one thing a not-yet-paying member can open, and only
+  // when an operator made one for this rooftop; the handler answers 404 otherwise.
+  if (OFFER_OPS[op]) {
+    if (!ctx) return NOT_FOUND();
+    try {
+      return await OFFER_OPS[op]({ ctx, body, admin });
+    } catch (e) {
+      console.error(`[autospy] ${op} failed`, (e as Error).message);
+      return json(500, { error: "internal_error" });
+    }
+  }
+  if (!ctx || !ctx.caps.available) return NOT_FOUND();
+
+  const handler = OPS[op] ?? TERRITORY_OPS[op];
+  if (!handler) return NOT_FOUND();
+  try {
+    return await handler({ ctx, body, admin });
+  } catch (e) {
+    console.error(`[autospy] ${op} failed`, (e as Error).message);
+    return json(500, { error: "internal_error" });
+  }
+});

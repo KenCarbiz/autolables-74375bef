@@ -11,6 +11,7 @@
 import type { ComponentType, SVGProps } from "react";
 import {
   Sparkles,
+  Crosshair,
   Radar,
   Tag,
   BadgeCheck,
@@ -40,6 +41,7 @@ import {
 } from "lucide-react";
 import { hasDealerCapability, type DealerCapability, type DealerRole } from "@/lib/permissions/dealerRoleCapabilities";
 import { visibleSections, type AdminFeatureKey } from "@/lib/admin/sections";
+import type { StaffCapabilities } from "@/lib/autospy/contracts";
 
 export type RailGlyph = ComponentType<{ className?: string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>;
 
@@ -139,6 +141,37 @@ export interface BuildNavOptions {
   badges: NavBadgeValues;
   anyAdminTab: boolean;
   role?: DealerRole;
+  /** AutoSpy access from the server. Absent or unavailable draws no AutoSpy row at all. */
+  autospy?: StaffCapabilities | null;
+}
+
+/**
+ * The purchased AutoSpy module. Built only from a server answer that says the
+ * dealer pays and this viewer may see it; the items carry no `capability`, so
+ * the platform-admin bypass in filterNavSections cannot surface them either.
+ */
+export function autospyNavSection(caps: StaffCapabilities | null | undefined): AdminNavSection | null {
+  if (!caps || caps.available !== true) return null;
+  const items: AdminNavItem[] = [];
+  const reports = caps.canViewReports;
+  if (caps.canViewComparisons || reports || caps.canManageCompetitors) {
+    items.push({ label: "Overview", path: "/autospy", icon: Crosshair, match: (p) => p === "/autospy" || underSegment("/autospy/setup")(p) });
+  }
+  if (caps.canManageCompetitors || reports) {
+    items.push({ label: "Competitors", path: "/autospy/competitors", icon: Users, match: underSegment("/autospy/competitors") });
+  }
+  if (reports) {
+    items.push({ label: "Price changes", path: "/autospy/changes", icon: BarChart3, match: underSegment("/autospy/changes") });
+    items.push({ label: "Reports", path: "/autospy/reports", icon: ScrollText, match: underSegment("/autospy/reports") });
+  }
+  if (caps.canManageCompetitors || caps.canManageRecipients) {
+    items.push({ label: "Settings", path: "/autospy/settings", icon: Settings, match: underSegment("/autospy/settings") });
+  }
+  if (caps.plan === "autospy_premium" && caps.canManageTerritory) {
+    items.push({ label: "Territory", path: "/autospy/territory", icon: ShieldCheck, match: underSegment("/autospy/territory") });
+  }
+  if (items.length === 0) return null;
+  return { key: "autospy", title: "auto(SPY)", icon: Crosshair, items };
 }
 
 // The vendor's whole application: the work addressed to their company. Every
@@ -192,12 +225,12 @@ const technicianSections = (): AdminNavSection[] => [
   },
 ];
 
-export function buildAdminNavSections({ badges, anyAdminTab, role }: BuildNavOptions): AdminNavSection[] {
+export function buildAdminNavSections({ badges, anyAdminTab, role, autospy }: BuildNavOptions): AdminNavSection[] {
   const mode = navModeForRole(role);
   if (mode === "vendor") return vendorSections();
   if (mode === "technician") return technicianSections();
 
-  return [
+  const sections: AdminNavSection[] = [
     {
       key: "today",
       title: "Today",
@@ -389,6 +422,9 @@ export function buildAdminNavSections({ badges, anyAdminTab, role }: BuildNavOpt
       ],
     },
   ];
+  const spy = autospyNavSection(autospy);
+  if (spy) sections.splice(sections.findIndex((s) => s.key === "vehicles") + 1, 0, spy);
+  return sections;
 }
 
 export function isNavItemActive(item: AdminNavItem, pathname: string, search: string): boolean {
@@ -529,6 +565,7 @@ export interface NavViewer {
   badges: NavBadgeValues;
   /** Dealer feature switches; a switch that is not set reads as on, as in Admin V2. */
   hasFeature: (featureKey: string) => boolean;
+  autospy?: StaffCapabilities | null;
 }
 
 /**
@@ -548,9 +585,9 @@ export function canOpenAdministration({ role, isAdmin, hasFeature }: Pick<NavVie
 
 /** The permission-filtered rail for one viewer: the single computation the frame draws. */
 export function navSectionsForViewer(viewer: NavViewer): AdminNavSection[] {
-  const { role, isAdmin, badges, hasFeature } = viewer;
+  const { role, isAdmin, badges, hasFeature, autospy } = viewer;
   const can = (c: DealerCapability) => hasDealerCapability(role, c, isAdmin);
-  return filterNavSections(buildAdminNavSections({ badges, anyAdminTab: canOpenAdministration(viewer), role }), {
+  return filterNavSections(buildAdminNavSections({ badges, anyAdminTab: canOpenAdministration(viewer), role, autospy }), {
     isAdmin,
     isManager: isAdmin || hasDealerCapability(role, "can_manage_settings"),
     can,

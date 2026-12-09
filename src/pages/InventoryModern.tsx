@@ -37,6 +37,8 @@ import { useGroupInventory } from "@/hooks/useGroupInventory";
 import { DISPLAY_STATUS_LABEL, countByStore, feedTitle, groupFailureOf, mergeGroupRows, verifyAccessStores, type DisplayRow, type DisplayStatus } from "@/lib/inventoryScope/groupInventory";
 import { DealershipChip, DealershipSelector, DealershipStatusBadge, DealershipSummaryLine, groupAccessNote } from "@/components/inventory/DealershipSelector";
 import { FeedVehicleSheet } from "@/components/inventory/FeedVehicleSheet";
+import { useAutospyCapabilities } from "@/hooks/useAutospyCapabilities";
+import { AutospyPricingSwitch } from "@/components/autospy/PricingSwitch";
 
 // ──────────────────────────────────────────────────────────────
 // Inventory — dealer's primary workspace, as an Inventory Command
@@ -178,6 +180,10 @@ const InventoryModern = () => {
     setSearchParams(next, { replace: true });
   };
   const [showAdd, setShowAdd] = useState(searchParams.get("add") === "1");
+  // auto(SPY) pricing view: New only, and only when the server grants comparisons.
+  const spyCaps = useAutospyCapabilities(condition === "new");
+  const spyAllowed = condition === "new" && !!spyCaps?.canViewComparisons;
+  const spyView = spyAllowed && searchParams.get("view") === "autospy";
   const [showImport, setShowImport] = useState(false);
   const [scraping, setScraping] = useState(false);
 
@@ -649,6 +655,8 @@ const InventoryModern = () => {
 
       <section className="flex flex-col gap-3" aria-label="Vehicles">
         <LocalTabs tabs={conditionTabs} label="Condition" />
+        {spyAllowed && spyCaps && <AutospyPricingSwitch caps={spyCaps} active={spyView} />}
+        {spyView && spyCaps ? null : <>
 
         {combinedView && !groupError && !groupLoading && (
           <DealershipSummaryLine stores={group.stores} selectedIds={group.selectedIds} total={rows.length} />
@@ -839,6 +847,7 @@ const InventoryModern = () => {
             <Pagination page={safePage} pageCount={pageCount} total={filtered.length} pageSize={perPage} onPage={setPage} onPageSize={setPerPage} />
           </>
         )}
+        </>}
       </section>
 
       <FeedVehicleSheet row={detailRow} onClose={() => setDetailRow(null)} />

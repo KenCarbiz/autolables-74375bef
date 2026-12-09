@@ -33,6 +33,8 @@ const tenantState = vi.hoisted(() => ({
   setCurrentStore: vi.fn(),
 }));
 vi.mock("@/contexts/TenantContext", () => ({ useTenant: () => tenantState }));
+// AutoSpy is a paid module; the rail tests run as an unpaid dealer, so it draws nothing.
+vi.mock("@/hooks/useAutospyCapabilities", () => ({ useAutospyCapabilities: () => null }));
 const settingsState = vi.hoisted(() => ({ settings: { feature_lead_capture: true, dealer_name: "Test Motors" } as Record<string, unknown> }));
 vi.mock("@/contexts/DealerSettingsContext", () => ({ useDealerSettings: () => settingsState }));
 const auditState = vi.hoisted(() => ({ entries: [] as Array<Record<string, unknown>> }));
