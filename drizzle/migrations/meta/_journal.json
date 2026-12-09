@@ -323,6 +323,13 @@
       "when": 1796780268787,
       "tag": "0045_fi_price_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796837682035,
+      "tag": "0046_restrict_evidence_maintenance_access",
+      "breakpoints": true
     }
   ]
 }
