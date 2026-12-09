@@ -12,6 +12,7 @@ import { runDeliver } from "./deliverJob.ts";
 import { resolveCaller, type CallerContext } from "./context.ts";
 import { NO_CAPABILITIES } from "./lib/contracts.ts";
 import { OPS } from "./ops.ts";
+import { staffProjection } from "./staffProjection.ts";
 import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
 
 const NOT_FOUND = () => json(404, { error: "not_found" });
@@ -26,6 +27,14 @@ Deno.serve(async (req) => {
   const path = new URL(req.url).pathname;
   if (path.endsWith("/jobs/collect")) return runCollect(req);
   if (path.endsWith("/jobs/deliver")) return runDeliver(req);
+  if (path.endsWith("/staff-projection")) {
+    try {
+      return await staffProjection(req, adminClient());
+    } catch (e) {
+      console.error("[autospy] staff-projection failed", (e as Error).message);
+      return json(503, { error: "unavailable" });
+    }
+  }
 
   let body: Record<string, unknown>;
   try {

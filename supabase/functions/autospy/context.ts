@@ -22,7 +22,7 @@ export function releaseEnvEnabled(get: (k: string) => string | undefined = (k) =
   return (get("AUTOSPY_RELEASE_ENABLED") || "").trim().toLowerCase() === "true";
 }
 
-const storeIdsFromProfile = (tenantId: string, stores: unknown): string[] => {
+export const storeIdsFromProfile = (tenantId: string, stores: unknown): string[] => {
   const ids = new Set<string>();
   if (Array.isArray(stores)) {
     stores.forEach((raw, i) => {

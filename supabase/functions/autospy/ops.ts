@@ -121,9 +121,9 @@ const directorySearch: OpHandler = async ({ ctx, body, admin }) => {
   const { data, error } = await admin.from("autospy_directory").select("*")
     .gte("lat", origin.lat - dLat).lte("lat", origin.lat + dLat).gte("lng", origin.lng - dLng).lte("lng", origin.lng + dLng).limit(500);
   if (error) return ok({ state: "directory_unavailable", results: [] });
-  const { data: home } = await admin.from("autospy_directory").select("group_id").eq("id", ctx.rooftopId).maybeSingle();
+  const { data: homeDir } = await admin.from("autospy_directory").select("group_id").eq("id", ctx.rooftopId).maybeSingle();
   const results = filterDirectory((data ?? []).map(toDealer), {
-    origin, radiusMiles: radius, oem, homeRooftopId: ctx.rooftopId, homeGroupId: (home?.group_id as string) ?? null,
+    origin, radiusMiles: radius, oem, homeRooftopId: ctx.rooftopId, homeGroupId: (homeDir?.group_id as string) ?? null,
     hideOwnGroup: true, sameBrandOnly: true, sort: body.sort === "name" ? "name" : "distance",
   });
   return ok({ state: results.length ? "ok" : "no_results", origin, originInfo, radiusMiles: radius, distanceBasis: "straight_line_miles", results });
