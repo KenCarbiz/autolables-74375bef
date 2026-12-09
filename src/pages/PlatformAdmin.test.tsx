@@ -29,7 +29,7 @@ describe("Platform Console local navigation", () => {
   it("lists every platform section as a link, without needing the palette", () => {
     renderAt("/platform-admin?tab=health");
     const links = Array.from(document.querySelectorAll("nav[aria-label='Platform sections'] a, nav[aria-label='Platform tools'] a"));
-    expect(links).toHaveLength(13);
+    expect(links).toHaveLength(14);
     expect(links.map((a) => a.getAttribute("href"))).toContain("/platform-admin?tab=budgets");
     expect(links.map((a) => a.getAttribute("href"))).toContain("/platform-admin?tab=autospy");
   });

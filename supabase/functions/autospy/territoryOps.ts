@@ -178,9 +178,27 @@ const activationRequest: Handler = async ({ ctx, body, admin }) => {
   return ok({ requestId: data.id, plan, status: "requested", duplicate: false });
 };
 
+// The subscription-required screen an unpaid store sees on a direct link.
+// Answers only which approved artwork to draw and which action the caller's
+// role allows; it reads no competitor, billing or customer data. A store that
+// is entitled is told so and the client routes normally.
+const VARIANTS = ["spy-gear", "cover-blown", "rooftop", "mission-control"];
+const accessScreen: Handler = async ({ ctx, body, admin }) => {
+  if (ctx.caps.available) return ok({ entitled: true });
+  const visitId = str(body.visitId, 40);
+  if (!visitId || !UUID.test(visitId)) return bad("visit_required");
+  const { data, error } = await admin.rpc("autospy_access_allocate", { p_visit: visitId, p_user: ctx.userId, p_scope: `${ctx.tenantId}:${ctx.rooftopId}` });
+  if (error) console.error("[autospy] access allocate failed", error.message);
+  const variantId = !error && VARIANTS.includes(String(data)) ? String(data) : "spy-gear";
+  const offers = await liveOffer(admin, ctx);
+  const billingRole = !!ctx.role && SUBSCRIPTION_ROLES.has(ctx.role.trim().toLowerCase());
+  return ok({ entitled: false, variantId, action: offers && offers.length ? "view_plans" : billingRole ? "contact_sales" : "ask_admin" });
+};
+
 export const OFFER_OPS: Record<string, Handler> = {
   offer_get: offerGet,
   activation_request: activationRequest,
+  access_screen: accessScreen,
 };
 
 // ── Platform operator console ───────────────────────────────────────────
@@ -310,7 +328,28 @@ const opRequestStatus: OperatorHandler = async ({ userId, body, admin }) => {
   return ok({ result: "ok" });
 };
 
+const opAppearanceGet: OperatorHandler = async ({ admin }) => {
+  const { data, error } = await admin.from("autospy_access_appearance").select("version, mode, selected_variant_id, enabled_variant_ids, updated_at, updated_by").eq("id", 1).maybeSingle();
+  if (error) return json(500, { error: "internal_error" });
+  return ok({ config: data ?? { version: 0, mode: "default", selected_variant_id: "cover-blown", enabled_variant_ids: VARIANTS, updated_at: null, updated_by: null } });
+};
+
+const opAppearanceSave: OperatorHandler = async ({ userId, body, admin }) => {
+  const mode = ["default", "round_robin", "selected"].includes(String(body.mode)) ? String(body.mode) : null;
+  const selected = VARIANTS.includes(String(body.selectedVariantId)) ? String(body.selectedVariantId) : null;
+  const enabled = Array.isArray(body.enabledVariantIds) ? body.enabledVariantIds.map(String) : null;
+  const version = Number(body.version);
+  if (!mode || !selected || !enabled || !Number.isInteger(version)) return bad("config_invalid");
+  const { data, error } = await admin.rpc("autospy_appearance_save", { p_expected_version: version, p_mode: mode, p_selected: selected, p_enabled: enabled, p_actor: userId });
+  if (error) return json(500, { error: "internal_error" });
+  const r = String(data);
+  if (r === "ok") return ok({ result: "ok" });
+  return json(r === "version_conflict" ? 409 : 400, { error: r });
+};
+
 export const OPERATOR_OPS: Record<string, OperatorHandler> = {
+  operator_appearance_get: opAppearanceGet,
+  operator_appearance_save: opAppearanceSave,
   operator_territories_list: opTerritoriesList,
   operator_territory_save: opTerritorySave,
   operator_territory_status: opTerritoryStatus,

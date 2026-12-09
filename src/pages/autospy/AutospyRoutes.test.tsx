@@ -10,7 +10,7 @@ import AutospyRoutes from "./AutospyRoutes";
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 vi.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenant: { id: "t1", name: "Example" }, currentStore: null }) }));
 
-function mount(path: string, caps: StaffCapabilities, opts: { offer?: string; territory?: string } = {}) {
+function mount(path: string, caps: StaffCapabilities, opts: { offer?: string; territory?: string; action?: string; variant?: string } = {}) {
   const call = vi.fn(async (op: string, body: Record<string, unknown>) => fixtureCall(op, body, opts));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -25,14 +25,28 @@ function mount(path: string, caps: StaffCapabilities, opts: { offer?: string; te
 }
 
 describe("AutoSpy routes", () => {
-  it("draws the ordinary not-found page for an unpaid store, and reads nothing", () => {
+  it("draws the subscription-required screen on an unpaid direct link, and reads nothing paid", async () => {
     for (const path of ["/autospy", "/autospy/reports", "/autospy/settings", "/autospy/changes/x"]) {
       const call = mount(path, NO_CAPABILITIES);
-      expect(screen.getAllByText("404").length).toBeGreaterThan(0);
-      expect(screen.queryByText(/auto\(SPY\)/)).toBeNull();
-      expect(call).not.toHaveBeenCalled();
+      expect(await screen.findByText("Subscription required")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Your spy gear is on hold." })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Back to inventory" }).getAttribute("href")).toBe("/inventory");
+      expect(call.mock.calls.map((c) => c[0])).toEqual(["access_screen"]);
+      expect(typeof call.mock.calls[0][1].visitId).toBe("string");
       document.body.innerHTML = "";
     }
+  });
+
+  it("keeps not-found for unknown auto(SPY) paths", () => {
+    const call = mount("/autospy/nope", NO_CAPABILITIES);
+    expect(screen.getByText("404")).toBeTruthy();
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("offers only the action the role allows", async () => {
+    mount("/autospy", NO_CAPABILITIES, { action: "ask_admin" });
+    expect(await screen.findByText("Ask your dealership administrator about auto(SPY).")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "View subscription" })).toBeNull();
   });
 
   it("refuses a page the role does not hold", () => {

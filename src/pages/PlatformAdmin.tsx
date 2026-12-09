@@ -16,6 +16,7 @@ import ProviderBudgetsPanel from "@/components/admin/ProviderBudgetsPanel";
 import { Store, Users, Award, ShieldCheck, RefreshCw, CreditCard, KeyRound, LayoutTemplate, Activity, DollarSign, Wallet, Radar } from "lucide-react";
 
 const PlatformAutospy = lazy(() => import("@/components/admin/PlatformAutospy"));
+const PlatformAutospyAppearance = lazy(() => import("@/components/admin/PlatformAutospyAppearance"));
 
 // ──────────────────────────────────────────────────────────────
 // PlatformAdmin — cross-tenant surfaces (Tenants, Members,
@@ -27,8 +28,8 @@ const PlatformAutospy = lazy(() => import("@/components/admin/PlatformAutospy"))
 // whole route on isAdmin = true.
 // ──────────────────────────────────────────────────────────────
 
-type PlatformTab = "health" | "tenants" | "members" | "entitlements" | "audit" | "recalls" | "billing" | "stripe" | "templates" | "passport-engagement" | "api-usage" | "budgets" | "autospy";
-const VALID: PlatformTab[] = ["health", "tenants", "members", "entitlements", "audit", "recalls", "billing", "stripe", "templates", "passport-engagement", "api-usage", "budgets", "autospy"];
+type PlatformTab = "health" | "tenants" | "members" | "entitlements" | "audit" | "recalls" | "billing" | "stripe" | "templates" | "passport-engagement" | "api-usage" | "budgets" | "autospy" | "autospy-appearance";
+const VALID: PlatformTab[] = ["health", "tenants", "members", "entitlements", "audit", "recalls", "billing", "stripe", "templates", "passport-engagement", "api-usage", "budgets", "autospy", "autospy-appearance"];
 
 const TABS: { id: PlatformTab; label: string; icon: typeof Store }[] = [
   { id: "tenants",      label: "Tenants",      icon: Store },
@@ -43,6 +44,7 @@ const TABS: { id: PlatformTab; label: string; icon: typeof Store }[] = [
   { id: "api-usage",    label: "API usage & cost", icon: DollarSign },
   { id: "budgets",      label: "Budgets & alerts", icon: Wallet },
   { id: "autospy",      label: "AutoSpy territories & offers", icon: Radar },
+  { id: "autospy-appearance", label: "AutoSpy access screen appearance", icon: Radar },
 ];
 
 const PRIMARY: PlatformTab[] = ["tenants", "members", "entitlements", "templates", "audit"];
@@ -110,6 +112,7 @@ const PlatformAdmin = () => {
           {tab === "api-usage"    && <MarketcheckApiUsagePanel />}
           {tab === "budgets"      && <ProviderBudgetsPanel />}
           {tab === "autospy"      && <Suspense fallback={null}><PlatformAutospy /></Suspense>}
+          {tab === "autospy-appearance" && <Suspense fallback={null}><PlatformAutospyAppearance /></Suspense>}
         </section>
       </PageBody>
     </div>

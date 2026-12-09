@@ -95,7 +95,7 @@ const TERRITORIES = (state: string) => [
     effectiveAt: null, expiresAt: null, holdExpiresAt: null, coveredRooftopIds: [], zips: ["06510", "06511", "06513", "06515", "06517", "06519"], containsHome: false, quoteNote: null, termNote: null },
 ];
 
-export function fixtureCall(op: string, body: Record<string, unknown>, opts: { setup?: boolean; territory?: string; offer?: string } = {}): unknown {
+export function fixtureCall(op: string, body: Record<string, unknown>, opts: { setup?: boolean; territory?: string; offer?: string; variant?: string; action?: string } = {}): unknown {
   const ok = (x: Record<string, unknown>) => ({ schemaVersion: AUTOSPY_SCHEMA, ...x });
   const watch = opts.setup ? null : { id: "wl-1", status: "active", oem: "INFINITI", origin_kind: "dealership", origin_zip: null, radius_miles: 50, same_brand_only: true, hide_own_group: true, version: 4 };
   switch (op) {
@@ -162,6 +162,12 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
     case "operator_offers_list":
       return ok({ offers: [{ id: "of-1", tenant_id: T, rooftop_id: R, oem: "INFINITI", standard_note: null, premium_note: null, premium_offered: true, expires_at: at(31, 17), tenants: { name: "Example Auto Group" } }],
         requests: [{ id: "rq-1", tenant_id: T, rooftop_id: R, oem: "INFINITI", plan: "autospy_premium", status: "requested", created_at: at(9, 9), tenants: { name: "Example Auto Group" } }] });
+    case "access_screen":
+      return ok({ entitled: false, variantId: opts.variant ?? "spy-gear", action: opts.action ?? "view_plans" });
+    case "operator_appearance_get":
+      return ok({ config: { version: 3, mode: opts.variant === "selected" ? "selected" : opts.variant === "round_robin" ? "round_robin" : "default", selected_variant_id: "cover-blown", enabled_variant_ids: ["spy-gear", "cover-blown", "rooftop", "mission-control"], updated_at: at(9, 9), updated_by: null } });
+    case "operator_appearance_save":
+      return ok({ result: "ok" });
     case "territory_request_review": case "activation_request":
       return ok({ fixture: true, status: "requested", duplicate: false });
     case "member_set_state": case "watchlist_save": case "settings_save": case "event_review": case "review_request": case "watchlist_activate":
