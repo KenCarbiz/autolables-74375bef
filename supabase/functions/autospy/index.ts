@@ -10,6 +10,7 @@ import { adminClient } from "../_shared/supabase.ts";
 import { resolveCaller, type CallerContext } from "./context.ts";
 import { NO_CAPABILITIES } from "./lib/contracts.ts";
 import { OPS } from "./ops.ts";
+import { billingEvent } from "./billingEvent.ts";
 import { staffProjection } from "./staffProjection.ts";
 import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
 
@@ -27,6 +28,15 @@ Deno.serve(async (req) => {
       return await staffProjection(req, adminClient());
     } catch (e) {
       console.error("[autospy] staff-projection failed", (e as Error).message);
+      return json(503, { error: "unavailable" });
+    }
+  }
+
+  if (path.endsWith("/billing-event")) {
+    try {
+      return await billingEvent(req, adminClient());
+    } catch (e) {
+      console.error("[autospy] billing-event failed", (e as Error).message);
       return json(503, { error: "unavailable" });
     }
   }
