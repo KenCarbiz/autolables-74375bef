@@ -42,6 +42,8 @@ export const MARKET_PREFIX = "market/";
 // every _shared byte counts toward every function's upload limit.
 export const AUTOSPY_SOURCE_DIR = join(root, "src/lib/autospy");
 export const AUTOSPY_LOCAL_DIR = "autospy/lib/";
+// The scheduled jobs function carries an identical copy.
+export const AUTOSPY_LOCAL_DIRS = [AUTOSPY_LOCAL_DIR, "autospy-jobs/lib/"];
 // The intelligence layer (MarketPass and the shadow scorers) imports the market
 // engine, the truth layer and one warranty helper as siblings; all three land
 // as siblings of lib/intelligence/ too, so its imports resolve unchanged.
@@ -242,17 +244,21 @@ export function collectFunctionLocal() {
 export function collectAutospyLocal() {
   const out = new Map();
   for (const [rel, body] of collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false)) {
-    const dest = AUTOSPY_LOCAL_DIR + rel;
-    out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+    for (const dir of AUTOSPY_LOCAL_DIRS) {
+      const dest = dir + rel;
+      out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+    }
   }
   return out;
 }
 
 export function readAutospyLocal() {
   const out = new Map();
-  const dir = join(FUNCTIONS_DIR, AUTOSPY_LOCAL_DIR);
-  if (!existsSync(dir)) return out;
-  for (const name of readdirSync(dir)) out.set(AUTOSPY_LOCAL_DIR + name, readFileSync(join(dir, name), "utf8"));
+  for (const local of AUTOSPY_LOCAL_DIRS) {
+    const dir = join(FUNCTIONS_DIR, local);
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir)) out.set(local + name, readFileSync(join(dir, name), "utf8"));
+  }
   return out;
 }
 
@@ -284,8 +290,10 @@ function main() {
     writeFileSync(dest, body);
   }
   for (const [dest, body] of collectFunctionLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
-  rmSync(join(FUNCTIONS_DIR, AUTOSPY_LOCAL_DIR), { recursive: true, force: true });
-  mkdirSync(join(FUNCTIONS_DIR, AUTOSPY_LOCAL_DIR), { recursive: true });
+  for (const local of AUTOSPY_LOCAL_DIRS) {
+    rmSync(join(FUNCTIONS_DIR, local), { recursive: true, force: true });
+    mkdirSync(join(FUNCTIONS_DIR, local), { recursive: true });
+  }
   for (const [dest, body] of collectAutospyLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
   console.log(`synced ${source.size} files -> ${relative(root, TARGET_DIR)}`);
 }

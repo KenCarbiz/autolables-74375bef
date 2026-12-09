@@ -2,13 +2,11 @@
 // `capabilities` answers 404 not_found to a caller without live paid access,
 // the same answer an unknown op gets, so the response never says whether a
 // dealer subscribes. Nothing paid is read before resolveCaller grants.
-// The daily collection pass and the outbox drain ride the same function at
-// /autospy/jobs/collect and /autospy/jobs/deliver so the engine library lives
-// in this one function folder instead of the shared upload.
+// The daily collection pass and the outbox drain are the autospy-jobs
+// function; both carry their own copy of the engine library rather than
+// putting it in the shared upload.
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { runCollect } from "./collectJob.ts";
-import { runDeliver } from "./deliverJob.ts";
 import { resolveCaller, type CallerContext } from "./context.ts";
 import { NO_CAPABILITIES } from "./lib/contracts.ts";
 import { OPS } from "./ops.ts";
@@ -22,11 +20,8 @@ Deno.serve(async (req) => {
   if (pf) return pf;
   if (req.method !== "POST") return NOT_FOUND();
 
-  // Scheduled jobs. Each checks the cron/service secret and its own switches
-  // before doing anything; a staff caller gets the same 401 as a stranger.
+  // The scheduled jobs live in the autospy-jobs function.
   const path = new URL(req.url).pathname;
-  if (path.endsWith("/jobs/collect")) return runCollect(req);
-  if (path.endsWith("/jobs/deliver")) return runDeliver(req);
   if (path.endsWith("/staff-projection")) {
     try {
       return await staffProjection(req, adminClient());
