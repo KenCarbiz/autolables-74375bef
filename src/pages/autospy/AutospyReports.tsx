@@ -8,6 +8,15 @@ import { Banner, COVERAGE_LABEL, DropChip, SpyCard, SpyHeader, SpyPage, SpyStat,
 
 export type Build = { year?: number | null; make?: string | null; model?: string | null; trim?: string | null; stock?: string | null };
 type ReportDoc = MorningReport & { allClear?: boolean };
+
+const COVERAGE_STATUS: Record<string, { text: string; cls: string }> = {
+  fresh: { text: "Fresh", cls: "text-[#15803D]" },
+  stale: { text: "Older data · excluded from current rank", cls: "text-[#B45309]" },
+  no_new_observation: { text: "No new observation · excluded from current rank", cls: "text-[#B45309]" },
+  failed: { text: "Collection failed · excluded from current rank", cls: "text-[#B91C1C]" },
+  baseline_pending: { text: "Monitoring pending", cls: "text-adm-muted" },
+  paused: { text: "Paused", cls: "text-adm-muted" },
+};
 interface ReportResponse {
   report: ReportDoc;
   version: number;
@@ -102,15 +111,15 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
           {r.coverage === "baseline_pending"
             ? "The first observation is still being taken. Changes start with the next fresh observation."
             : behind.length
-              ? `${behind.map(nameOf).join(", ")} ${behind.length === 1 ? "has" : "have"} older data. This report is incomplete.`
-              : "No competitor returned new data. This report is incomplete."}
+              ? `${behind.map(nameOf).join(", ")} ${behind.length === 1 ? "has" : "have"} older data. This report is incomplete. No all-clear was issued.`
+              : "No competitor returned new data. This report is incomplete. No all-clear was issued."}
         </Banner>
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <SpyStat label="Price drops" value={drops.length} tone="info" icon="down" />
-        <SpyStat label="Your affected vehicles" value={r.distinctAffectedOwnListingIds.length} tone="success" icon="car" />
-        <SpyStat label="Other price changes" value={other} tone="warning" icon="alert" hint="Increases and changed offers" />
+        <SpyStat label="Observed price drops" value={drops.length} tone="info" icon="down" />
+        <SpyStat label="Distinct affected vehicles" value={r.distinctAffectedOwnListingIds.length} tone="success" icon="car" />
+        <SpyStat label="Other observed changes" value={other} tone="warning" icon="alert" hint="Increases and changed offers" />
       </div>
 
       {r.events.length === 0 ? (
@@ -159,7 +168,7 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
                       <td className="px-4 py-3 text-[19px] font-bold tabular-nums">{formatCents(e.oldCents)}</td>
                       <td className="px-4 py-3 text-[19px] font-bold tabular-nums">{formatCents(e.newCents)}</td>
                       <td className="px-4 py-3">
-                        {e.classification === "price_decrease" ? <DropChip cents={e.decreaseCents} /> : <span className="text-[15px] font-semibold">{e.classification === "price_increase" ? `Up ${formatCents(e.newCents - e.oldCents)}` : "Changed offer"}</span>}
+                        {e.classification === "price_decrease" ? <DropChip cents={-e.decreaseCents} /> : <span className="text-[15px] font-semibold">{e.classification === "price_increase" ? `Up ${formatCents(e.newCents - e.oldCents)}` : "Changed offer"}</span>}
                       </td>
                       <td className="px-4 py-3 text-[15px] leading-[20px]">
                         {e.affectedOwnListingIds.length === 0 ? "No matching vehicles" : `${e.affectedOwnListingIds.length} matching vehicle${e.affectedOwnListingIds.length === 1 ? "" : "s"}`}
@@ -175,6 +184,22 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
           </div>
         </>
       )}
+
+      <SpyCard title="Competitor coverage">
+        <ul className="flex flex-col divide-y divide-adm-border">
+          {(r.dealerCoverage ?? r.selectedDealerIds.map((d) => ({ dealerId: d, status: r.freshDealerIds.includes(d) ? "fresh" : r.failedDealerIds.includes(d) ? "failed" : "stale", latestObservationAt: null, reason: null }))).map((c) => {
+            const label = COVERAGE_STATUS[c.status] ?? COVERAGE_STATUS.stale;
+            return (
+              <li key={c.dealerId} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+                <span className="text-[16px] font-medium">{nameOf(c.dealerId)}</span>
+                <span className="text-[14px] text-adm-muted">{c.latestObservationAt ? `Latest observation ${fmtDateTime(c.latestObservationAt, r.timezone)}` : "No observation yet"}</span>
+                <span className={`text-[14px] font-medium ${label.cls}`}>{label.text}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-[13px] text-adm-muted">Totals cover observed data from your selected competitors only, not the whole market.</p>
+      </SpyCard>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-[15px] text-adm-muted">

@@ -42,13 +42,15 @@ const pos = (i: number, low: number | null, dealer: string | null, gap: number |
   rank: rank ? { kind: "vin", position: rank[0], denominatorIncludesSubject: rank[1], tiedCount: 0 } : null,
   dealerRank: rank ? { position: rank[0] === 1 ? 1 : 2, denominatorIncludesSubjectDealer: 3, tiedCount: 0 } : null,
   matchTier: tier, selectedDealerCount: 3, freshDealerCount: 2, eligibleCompetitorVinCount: rank ? rank[1] - 1 : 0,
+  evidenceQuality: state === "stale" ? "stale" : rank ? "current_verified" : "none", excludedFromRankCount: 0,
+  broaderComparisons: i === 0 ? [{ evidenceId: "obs-a-luxe", rooftopId: D.B, cents: 6_150_000, difference: "different trim" }] : [],
   sourceWindow: { from: at(8, 6), to: at(9, 6) }, calculatedAt: at(9, 6, 40), evidenceRefs: ["obs-a-new"], reasons: [],
 });
 const POSITIONS = [
-  pos(0, 6_590_000, D.A, 87_500, [4, 8], "similar_equipment"),
-  pos(1, 5_980_000, D.B, -76_500, [1, 6], "similar_equipment"),
-  pos(2, 7_050_000, D.C, 74_000, [3, 5], "similar_equipment"),
-  pos(3, 10_240_000, D.A, -69_000, [1, 4], "similar_equipment"),
+  pos(0, 6_590_000, D.A, 87_500, [4, 8], "same_required_specs"),
+  pos(1, 5_980_000, D.B, -76_500, [1, 6], "same_required_specs"),
+  pos(2, 7_050_000, D.C, 74_000, [3, 5], "same_required_specs"),
+  pos(3, 10_240_000, D.A, -69_000, [1, 4], "same_required_specs"),
   pos(4, null, null, null, null, "insufficient", "ambiguous_price"),
   pos(5, null, null, null, null, "insufficient", "stale"),
 ];
@@ -58,7 +60,7 @@ const ev = (id: string, dealer: string, vin: string, oldC: number, newC: number,
   oldCents: oldC, newCents: newC, decreaseCents: oldC - newC, observedWindow: { from: at(8, 6), to: at(9, 6) }, classification: "price_decrease", basisVersion: "nvc-1", affectedOwnListingIds: impacts,
 });
 const EVENTS = [
-  ev("evt-a-129876", D.A, "5N1FX0EXAMPLE129876", 6_690_000, 6_590_000, [L(1), L(6)], "obs-a-new"),
+  ev("evt-a-129876", D.A, "5N1FX0EXAMPLE129876", 6_690_000, 6_590_000, [L(1)], "obs-a-new"),
   ev("evt-b-548203", D.B, "JN8AZ3EXAMPLE548203", 6_030_000, 5_980_000, [L(2), L(5)], "obs-b-new"),
   ev("evt-a-772190", D.A, "JN8AZ2EXAMPLE772190", 10_300_000, 10_240_000, [L(4)], "obs-c-new"),
 ];
@@ -70,7 +72,12 @@ const BUILDS: Record<string, { year: number; make: string; model: string; trim: 
 const REPORT: MorningReport & { allClear: boolean } = {
   schemaVersion: AUTOSPY_SCHEMA, tenantId: T, rooftopId: R, oem: "INFINITI", id: "rpt-2026-12-09", version: "1", localDate: "2026-12-09", timezone: "America/New_York",
   deliveryRequestedLocalTime: "07:00", generatedAt: at(9, 6, 45), coverage: "partial", selectedDealerIds: [D.A, D.B, D.C], freshDealerIds: [D.A, D.B], failedDealerIds: [], staleDealerIds: [D.C],
-  events: EVENTS, distinctAffectedOwnListingIds: [L(1), L(2), L(4), L(5), L(6)], allClear: false,
+  events: EVENTS, distinctAffectedOwnListingIds: [L(1), L(2), L(4), L(5)], allClear: false,
+  dealerCoverage: [
+    { dealerId: D.A, status: "fresh", latestObservationAt: at(9, 6), reason: null },
+    { dealerId: D.B, status: "fresh", latestObservationAt: at(9, 6), reason: null },
+    { dealerId: D.C, status: "stale", latestObservationAt: at(7, 6), reason: null },
+  ],
 };
 const NAMES = Object.fromEntries(Object.values(DIRS).map((d) => [d.id, d.name]));
 const RECIPIENTS = [
@@ -81,7 +88,7 @@ const RECIPIENTS = [
 const SETTINGS = { ...DEFAULT_SETTINGS, channels: ["in_app", "email"], recipientUserIds: RECIPIENTS.slice(0, 2).map((r) => r.userId) };
 const obsRow = (id: string, day: number, cents: number) => ({
   id, observed_at: at(day, 6), fetched_at: at(day, 6, 2), stock: BUILDS["obs-a-new"].stock, source_url: "https://example.com/listing",
-  build: BUILDS["obs-a-new"], price: { advertisedCents: cents, comparableTotalCents: cents, basis: "verified", reasons: [], mandatoryChargesOutsideHeadlineCents: 0, conditionalDiscountsEmbeddedCents: 0 },
+  build: BUILDS["obs-a-new"], price: { advertisedCents: cents, comparableTotalCents: cents, basis: "verified", reasons: [], mandatoryChargesOutsideHeadlineCents: 0, conditionalDiscountsEmbeddedCents: null },
 });
 
 const ZIPS = ["06101", "06102", "06103", "06105", "06106", "06112", "06114", "06117", "06119", "06120", "06107", "06110", "06095", "06002", "06108", "06118", "06109", "06111", "06033", "06067", "06037", "06032", "06001", "06019", "06035", "06065", "06073", "06074", "06089", "06092"];
@@ -106,7 +113,7 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
     case "positions":
       return ok({ positions: POSITIONS, listings: LISTINGS, dealerNames: NAMES });
     case "position_detail":
-      return ok({ position: POSITIONS.find((p) => p.subject.listingInstanceId === body.listingId) ?? POSITIONS[0], evidence: [{ ...obsRow("obs-a-new", 9, 6_590_000), vin: "5N1FX0EXAMPLE129876", autospy_directory: { name: "Example INFINITI A" } }] });
+      return ok({ position: POSITIONS.find((p) => p.subject.listingInstanceId === body.listingId) ?? POSITIONS[0], evidence: [{ ...obsRow("obs-a-new", 9, 6_590_000), vin: "5N1FX0EXAMPLE129876", autospy_directory: { name: "Example INFINITI A" } }], dealerNames: NAMES });
     case "reports_list":
       return ok({ reports: [{ id: REPORT.id, version: 1, local_date: "2026-12-09", coverage: "partial", generated_at: REPORT.generatedAt }, { id: "rpt-2026-12-08", version: 1, local_date: "2026-12-08", coverage: "baseline_pending", generated_at: at(8, 6, 45) }] });
     case "report_get":
@@ -118,11 +125,9 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
       return ok({
         event: { id: e.id, dealer_id: e.competitorRooftopId, vin: e.vin, classification: e.classification, metric: e.metric, old_cents: e.oldCents, new_cents: e.newCents, window_from: e.observedWindow.from, window_to: e.observedWindow.to, basis_version: "nvc-1", new_observation_id: e.newObservationId, autospy_directory: { name: NAMES[e.competitorRooftopId], domain: "exampleinfinitia.example" } },
         observations: [obsRow(e.oldObservationId, 8, e.oldCents), obsRow(e.newObservationId, 9, e.newCents)],
-        ownImpacts: [
-          { ...LISTINGS[0], position: POSITIONS[0] },
-          { ...LISTINGS[5], stockNumber: "4649N", priceCents: 6_640_000, position: { ...POSITIONS[0], gapCents: 50_000, state: "ready" } },
-        ],
-        ownImpactsNoLongerEligible: 0, ownImpactCount: 2, review: null,
+        ownImpacts: [{ ...LISTINGS[0], position: POSITIONS[0] }],
+        ownExcluded: [{ id: LISTINGS[5].id, label: "QX60 LUXE", stockNumber: LISTINGS[5].stockNumber, difference: "different trim" }],
+        ownImpactsNoLongerEligible: 0, ownImpactCount: 1, review: null,
       });
     }
     case "dealer_profile":

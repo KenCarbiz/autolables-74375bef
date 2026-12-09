@@ -6,7 +6,7 @@ import type { PricePosition, StaffCapabilities } from "@/lib/autospy/contracts";
 import { useAutospyQuery } from "@/hooks/useAutospyCapabilities";
 import { SpyArtwork, SpyIcon } from "./NativeAsset";
 import { PositionDrawer } from "./PositionDrawer";
-import { EvidenceCell, GapChip, STATE_LABEL, SpyStat, TIER_LABEL, VehicleThumb, bucketOf, fmtDateTime, shortVin, type PositionBucket } from "./ui";
+import { EvidenceCell, GapChip, SpyStat, VehicleThumb, bucketOf, fmtDateTime, shortVin, type PositionBucket } from "./ui";
 
 export interface PricingListing {
   id: string;
@@ -56,7 +56,6 @@ export function PricingView({ caps }: { caps: StaffCapabilities }) {
   const shown = rows.filter((r) => (filter === "all" || r.bucket === filter) && (!needle || [r.l.ymm, r.l.trim, r.l.stockNumber, r.l.vin].some((v) => v?.toLowerCase().includes(needle))));
   const active = (ov.data?.dealers ?? []).filter((d) => d.state === "active" || d.state === "pending");
   const names = active.map((d) => d.autospy_directory?.name).filter(Boolean) as string[];
-  const tiers = new Set(rows.map((r) => r.p?.matchTier).filter(Boolean));
   const headlineOnly = rows.some((r) => r.p?.basis === "advertised_headline");
   const lastCalc = rows.map((r) => r.p?.calculatedAt).filter(Boolean).sort().pop();
 
@@ -78,7 +77,7 @@ export function PricingView({ caps }: { caps: StaffCapabilities }) {
         <button type="button" onClick={() => setScopeOpen((v) => !v)} aria-expanded={scopeOpen}
           className="flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left text-[15px] font-medium text-adm-ink">
           <SpyIcon name="info" size={20} />
-          <span className="min-w-0 flex-1 truncate">{ov.data?.oem} · {active.length} selected competitor{active.length === 1 ? "" : "s"} · {tiers.has("exact_build") ? "Exact build" : "Same model year + trim + drivetrain"}</span>
+          <span className="min-w-0 flex-1 truncate">{ov.data?.oem} · {active.length} selected competitor{active.length === 1 ? "" : "s"} · Exact match: year + model + trim + drivetrain</span>
           <SpyIcon name={scopeOpen ? "up" : "down"} size={20} />
         </button>
         {scopeOpen && (
@@ -133,8 +132,8 @@ export function PricingView({ caps }: { caps: StaffCapabilities }) {
                   <th scope="col" className="px-4 py-3">Vehicle + stock/VIN</th>
                   <th scope="col" className="px-4 py-3">Our advertised price</th>
                   <th scope="col" className="px-4 py-3">Comparable low</th>
-                  <th scope="col" className="px-4 py-3">Gap / position</th>
-                  <th scope="col" className="px-4 py-3">Evidence</th>
+                  <th scope="col" className="px-4 py-3">Gap / dealer position</th>
+                  <th scope="col" className="px-4 py-3">VIN rank / evidence</th>
                   <th scope="col" className="px-4 py-3">Next action</th>
                 </tr>
               </thead>
@@ -159,9 +158,9 @@ export function PricingView({ caps }: { caps: StaffCapabilities }) {
                       </td>
                       <td className="px-4 py-2.5">
                         <button type="button" onClick={() => setOpen(l)} aria-label={`Open comparison for ${title}`}
-                          className="flex min-h-[44px] flex-col items-center rounded-lg px-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary">
-                          <GapChip cents={p?.state === "ready" ? p.gapCents : null} />
-                          {p?.dealerRank && p.state === "ready" && <span className="mt-0.5 text-[14px] text-adm-muted">{p.dealerRank.position} of {p.dealerRank.denominatorIncludesSubjectDealer}</span>}
+                          className="flex min-h-[44px] flex-col items-start rounded-lg px-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary">
+                          <GapChip cents={p?.rank ? p.gapCents : null} />
+                          {p?.dealerRank && <span className="mt-0.5 text-[13px] text-adm-muted">Dealer: {p.dealerRank.position} of {p.dealerRank.denominatorIncludesSubjectDealer}</span>}
                         </button>
                       </td>
                       <td className="px-4 py-2.5"><EvidenceCell p={p} /></td>
@@ -195,8 +194,8 @@ export function PricingView({ caps }: { caps: StaffCapabilities }) {
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-[14px]">
                     <div><dt className="text-adm-muted">Our price</dt><dd className="text-[17px] font-bold tabular-nums">{formatCents(l.priceCents)}</dd></div>
                     <div><dt className="text-adm-muted">Comparable low</dt><dd className="text-[17px] font-bold tabular-nums">{formatCents(p?.lowestCompetitorComparableCents ?? null)}</dd></div>
-                    <div><dt className="text-adm-muted">Gap</dt><dd><GapChip cents={p?.state === "ready" ? p.gapCents : null} /></dd></div>
-                    <div><dt className="text-adm-muted">Evidence</dt><dd>{p ? (p.state === "ready" ? TIER_LABEL[p.matchTier] : STATE_LABEL[p.state]) : "Not compared yet"}</dd></div>
+                    <div><dt className="text-adm-muted">Gap / dealer position</dt><dd><GapChip cents={p?.rank ? p.gapCents : null} />{p?.dealerRank && <span className="block text-[13px] text-adm-muted">Dealer: {p.dealerRank.position} of {p.dealerRank.denominatorIncludesSubjectDealer}</span>}</dd></div>
+                    <div><dt className="text-adm-muted">VIN rank / evidence</dt><dd><EvidenceCell p={p} /></dd></div>
                   </dl>
                   <button type="button" onClick={() => setOpen(l)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-adm-primary text-[15px] font-semibold text-adm-primary">View comparison</button>
                 </li>
@@ -206,6 +205,7 @@ export function PricingView({ caps }: { caps: StaffCapabilities }) {
         </>
       )}
 
+      {shown.length > 0 && <p className="rounded-xl border border-[#D6E2FB] bg-[#EEF3FE] px-5 py-3 text-[15px]">VIN rank, dealer position and evidence quality are separate measures. Broader comparisons (other trims or drivetrains) are listed in each vehicle's comparison and never ranked.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-adm-muted">
         <span>Source observations: {names.length ? names.join(", ") : "none yet"} · Staff only</span>
         <span>Comparisons calculated: {fmtDateTime(lastCalc ?? null)}</span>

@@ -104,6 +104,8 @@ export interface BuildReportInput extends AutospyScope {
   dealerStatus: Record<string, DealerRunStatus>;
   events: PriceChange[];
   version?: number;
+  latestObservationAt?: Record<string, string | null>;
+  dealerReason?: Record<string, string | null>;
 }
 
 export function buildMorningReport(input: BuildReportInput): MorningReport & { allClear: boolean } {
@@ -133,6 +135,12 @@ export function buildMorningReport(input: BuildReportInput): MorningReport & { a
     staleDealerIds: stale,
     events,
     distinctAffectedOwnListingIds: distinct,
+    dealerCoverage: input.selectedDealerIds.map((d) => ({
+      dealerId: d,
+      status: input.dealerStatus[d] ?? "failed",
+      latestObservationAt: (input.latestObservationAt?.[d] ?? null) as ISOTime | null,
+      reason: input.dealerReason?.[d] ?? null,
+    })),
     allClear: coverage === "complete" && events.length === 0,
   };
 }

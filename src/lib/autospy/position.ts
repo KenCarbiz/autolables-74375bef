@@ -1,11 +1,15 @@
 import { AUTOSPY_SCHEMA, type AutospyScope, type Cents, type EvidenceState, type ISOTime, type MatchTier, type ObservationPrice, type PricePosition } from "./contracts.ts";
-import { isPrimaryTier, matchBuild, type BuildIdentity } from "./match.ts";
+import { broaderDifference, isPrimaryTier, matchBuild, type BuildIdentity } from "./match.ts";
 
 // One answer for "where does this new car sit against the selected dealers".
 // The selected dealers are not the whole market, so nothing here says "best in
 // market". VIN rank counts the subject once plus each eligible competitor VIN;
 // dealer rank counts distinct rooftops by their lowest qualifying offer. Ties
-// are reported. When fees are not verified on every side the comparison falls
+// are reported: a tie shares the better position. Only fresh dealers' offers
+// with no embedded conditional discount and a usable basis feed the actionable
+// rank; the rest stay visible as evidence but are counted as excluded. Broader
+// comparisons (same year and model, other trim or drivetrain) are listed apart
+// and never ranked. When fees are not verified on every side the comparison falls
 // back to advertised headline prices and says so; the two bases never mix.
 
 export interface SubjectInput extends AutospyScope {
@@ -76,10 +80,16 @@ export function computePosition(input: PositionInput): PricePosition {
   const { kept, conflicted } = dedupeCompetitorVins(scoped);
   if (conflicted.length) reasons.push(`conflicted_vins:${conflicted.length}`);
 
+  const freshSet = new Set(fresh);
   const matched = kept
     .map((c) => ({ c, m: matchBuild(subject.build, c.build) }))
     .filter((x): x is { c: CompetitorEvidence; m: { comparable: true; tier: MatchTier; reasons: string[] } } => x.m.comparable);
-  const primary = matched.filter((x) => isPrimaryTier(x.m.tier));
+  const primaryAll = matched.filter((x) => isPrimaryTier(x.m.tier));
+  const rankable = (c: CompetitorEvidence) =>
+    freshSet.has(c.rooftopId) && c.price.basis !== "invalid" && !((c.price.conditionalDiscountsEmbeddedCents ?? 0) > 0);
+  const primary = primaryAll.filter((x) => rankable(x.c));
+  const excludedFromRankCount = primaryAll.length - primary.length;
+  if (excludedFromRankCount) reasons.push(`excluded_from_rank:${excludedFromRankCount}`);
   const similarOnly = primary.length === 0 && matched.some((x) => x.m.tier === "similar_equipment");
 
   const allVerified = subject.price.basis === "verified" && primary.length > 0 && primary.every((x) => x.c.price.basis === "verified");
@@ -92,6 +102,11 @@ export function computePosition(input: PositionInput): PricePosition {
   const priced = primary
     .map((x) => ({ ...x, v: valueOf(x.c.price) }))
     .filter((x): x is typeof x & { v: Cents } => x.v != null);
+  const broaderComparisons = kept
+    .map((c) => ({ c, d: broaderDifference(subject.build, c.build) }))
+    .filter((x): x is { c: CompetitorEvidence; d: string } => x.d != null)
+    .map(({ c, d }) => ({ evidenceId: c.evidenceId, rooftopId: c.rooftopId, cents: c.price.advertisedCents, difference: d }))
+    .sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
 
   let state: EvidenceState = "ready";
   if (selected.size === 0 || input.competitors.length === 0) state = "baseline_pending";
@@ -127,6 +142,12 @@ export function computePosition(input: PositionInput): PricePosition {
     };
   }
 
+  const evidenceQuality: NonNullable<PricePosition["evidenceQuality"]> =
+    priced.length === 0 ? (state === "stale" ? "stale" : "none")
+      : state === "stale" ? "stale"
+      : fresh.length < selected.size ? "partial"
+      : basis === "verified_comparable_total" ? "current_verified" : "current_headline";
+
   const observed = priced.map((x) => x.c.observedAt).filter((t): t is string => !!t).sort();
   const evidenceRefs = priced.map((x) => x.c.evidenceId).sort();
   const matchTier: MatchTier = lowest ? lowest.m.tier : similarOnly ? "similar_equipment" : "insufficient";
@@ -147,6 +168,9 @@ export function computePosition(input: PositionInput): PricePosition {
     selectedDealerCount: selected.size,
     freshDealerCount: fresh.length,
     eligibleCompetitorVinCount: priced.length,
+    evidenceQuality,
+    broaderComparisons,
+    excludedFromRankCount,
     sourceWindow: { from: observed[0] ?? null, to: observed[observed.length - 1] ?? null },
     calculatedAt: input.calculatedAt,
     evidenceRefs,

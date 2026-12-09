@@ -62,3 +62,24 @@ export function matchBuild(subject: BuildIdentity, other: BuildIdentity): MatchR
 }
 
 export const isPrimaryTier = (t: MatchTier): boolean => t === "exact_build" || t === "same_required_specs";
+
+const DIFF_LABEL: Record<string, string> = {
+  trim_differs: "different trim", drivetrain_differs: "different drivetrain", powertrain_differs: "different powertrain", body_differs: "different body",
+  drivetrain_unknown: "drivetrain not reported", powertrain_unknown: "powertrain not reported", body_unknown: "body not reported", trim_unknown: "trim not reported",
+};
+
+/**
+ * Why a same year, make and model vehicle is not an exact comparison, in plain
+ * words; null when it is exact or when it is a different model altogether.
+ */
+export function broaderDifference(subject: BuildIdentity, other: BuildIdentity): string | null {
+  for (const k of ["year", "make", "model"] as const) {
+    const a = k === "year" ? subject.year : norm(subject[k]);
+    const b = k === "year" ? other.year : norm(other[k]);
+    if (a == null || b == null || a !== b) return null;
+  }
+  const m = matchBuild(subject, other);
+  if (!m.comparable) return DIFF_LABEL[m.reason] ?? m.reason.replace(/_/g, " ");
+  if (isPrimaryTier(m.tier)) return null;
+  return m.reasons.map((r) => DIFF_LABEL[r] ?? r.replace(/_/g, " ")).join(", ");
+}

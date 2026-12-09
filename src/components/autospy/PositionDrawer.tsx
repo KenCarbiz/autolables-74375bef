@@ -4,7 +4,7 @@ import { formatCents } from "@/lib/autospy/money";
 import type { PricePosition, StaffCapabilities } from "@/lib/autospy/contracts";
 import { useAutospyMutation, useAutospyQuery } from "@/hooks/useAutospyCapabilities";
 import { SpyIcon } from "./NativeAsset";
-import { GapChip, STATE_LABEL, TIER_LABEL, fmtDateTime, shortVin } from "./ui";
+import { GapChip, STATE_LABEL, TIER_LABEL, evidenceText, fmtDateTime, shortVin } from "./ui";
 
 interface EvidenceRow {
   id: string;
@@ -68,9 +68,10 @@ export function PositionDrawer({ caps, listingId, title, onClose }: { caps: Staf
 }
 
 export function PositionBody({ caps, listingId, showFileLink = true }: { caps: StaffCapabilities; listingId: string; showFileLink?: boolean }) {
-  const q = useAutospyQuery<{ position: PricePosition; evidence: EvidenceRow[] }>("position_detail", { listingId });
+  const q = useAutospyQuery<{ position: PricePosition; evidence: EvidenceRow[]; dealerNames?: Record<string, string> }>("position_detail", { listingId });
   const review = useAutospyMutation<{ note: string }>("review_request");
   const p = q.data?.position;
+  const dealerNames = q.data?.dealerNames;
   return (
     <>
       {q.isPending ? (
@@ -83,15 +84,33 @@ export function PositionBody({ caps, listingId, showFileLink = true }: { caps: S
               <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Our comparable price</dt><dd className="text-[22px] font-bold tabular-nums">{formatCents(p.ownComparableCents)}</dd></div>
               <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Lowest comparable</dt><dd className="text-[22px] font-bold tabular-nums">{formatCents(p.lowestCompetitorComparableCents)}</dd></div>
               <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Gap</dt><dd className="mt-1"><GapChip cents={p.gapCents} /></dd></div>
-              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Rank, selected dealers</dt><dd className="text-[22px] font-bold tabular-nums">{p.rank ? `${p.rank.position} of ${p.rank.denominatorIncludesSubject}` : "—"}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Price rank, comparable VINs</dt><dd className="text-[22px] font-bold tabular-nums">{p.rank ? `${p.rank.position} of ${p.rank.denominatorIncludesSubject}` : "Not ranked"}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Dealer position</dt><dd className="text-[22px] font-bold tabular-nums">{p.dealerRank ? `${p.dealerRank.position} of ${p.dealerRank.denominatorIncludesSubjectDealer}` : "Not ranked"}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Evidence quality</dt><dd className="text-[15px] font-semibold">{evidenceText(p)}</dd></div>
             </dl>
+            {(p.rank?.tiedCount ?? 0) > 0 && <p className="text-[13px] text-adm-muted">{p.rank!.tiedCount} comparable VIN{p.rank!.tiedCount === 1 ? " is" : "s are"} tied at your price; a tie shares the better position.</p>}
             <ul className="flex flex-col gap-2 text-[14px] leading-[20px]">
               <li><span className="font-semibold">Status:</span> {STATE_LABEL[p.state]}</li>
               <li><span className="font-semibold">Match:</span> {TIER_LABEL[p.matchTier]}</li>
               <li><span className="font-semibold">Basis:</span> {p.basis === "verified_comparable_total" ? "Advertised price plus required dealer fees, offer conditions checked" : "Advertised headline price only; fees not verified on every side"}</li>
               <li><span className="font-semibold">Scope:</span> {p.freshDealerCount} of {p.selectedDealerCount} selected dealers fresh · {p.eligibleCompetitorVinCount} comparable VINs. Not the whole market.</li>
+              {(p.excludedFromRankCount ?? 0) > 0 && <li><span className="font-semibold">Not ranked:</span> {p.excludedFromRankCount} exact-match VIN{p.excludedFromRankCount === 1 ? "" : "s"} with older data, conditional or unsupported offers. Still shown as evidence.</li>}
               <li><span className="font-semibold">Observations:</span> {fmtDateTime(p.sourceWindow.from)} to {fmtDateTime(p.sourceWindow.to)}</li>
             </ul>
+            {(p.broaderComparisons ?? []).length > 0 && (
+              <section aria-label="Broader comparisons">
+                <h3 className="text-[16px] font-bold">Broader comparisons</h3>
+                <p className="mb-2 text-[13px] text-adm-muted">Same year and model with a different build. Shown for context; never counted in the rank or gap.</p>
+                <ul className="flex flex-col divide-y divide-adm-border rounded-lg border border-adm-border">
+                  {p.broaderComparisons!.map((b) => (
+                    <li key={b.evidenceId} className="flex items-center justify-between gap-2 p-3 text-[14px]">
+                      <span><span className="font-semibold">{dealerNames?.[b.rooftopId] ?? "Selected dealer"}</span> · {b.difference}</span>
+                      <span className="font-bold tabular-nums">{formatCents(b.cents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section aria-label="Source evidence">
               <h3 className="mb-2 text-[16px] font-bold">Source evidence</h3>
               {(q.data?.evidence ?? []).length === 0 ? (

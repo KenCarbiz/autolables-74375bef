@@ -119,6 +119,12 @@ export interface PricePosition {
   selectedDealerCount: number;
   freshDealerCount: number;
   eligibleCompetitorVinCount: number;
+  /** Evidence quality, independent of rank: current_verified, current_headline, partial, stale or none. */
+  evidenceQuality?: "current_verified" | "current_headline" | "partial" | "stale" | "none";
+  /** Same year, make and model that differ or are unknown on trim, drivetrain or equipment. Shown apart, never ranked. */
+  broaderComparisons?: Array<{ evidenceId: string; rooftopId: string; cents: Cents | null; difference: string }>;
+  /** Comparable VINs left out of the actionable rank: stale dealer, conditional or unsupported offer. */
+  excludedFromRankCount?: number;
   sourceWindow: { from: ISOTime | null; to: ISOTime | null };
   calculatedAt: ISOTime;
   evidenceRefs: string[];
@@ -160,6 +166,8 @@ export interface MorningReport extends AutospyScope {
   staleDealerIds: string[];
   events: PriceChange[];
   distinctAffectedOwnListingIds: string[];
+  /** Per selected competitor: run status and the latest source observation time, for the coverage table. */
+  dealerCoverage?: Array<{ dealerId: string; status: string; latestObservationAt: ISOTime | null; reason: string | null }>;
 }
 
 export type TerritoryStatus = "preview" | "review_requested" | "hold" | "active" | "expired" | "conflict" | "unavailable";

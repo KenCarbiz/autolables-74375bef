@@ -155,8 +155,10 @@ export function GapChip({ cents, className }: { cents: number | null; className?
   return <span className={cn("inline-flex min-w-[80px] justify-center rounded-md px-3 py-1 text-[16px] font-bold tabular-nums", tone, className)}>{formatCents(cents, { signed: true })}</span>;
 }
 
+/** A price decrease, always shown as a negative amount whatever sign the caller passes. */
 export function DropChip({ cents }: { cents: number }) {
-  return <span className="inline-flex justify-center rounded-md bg-[#DCF5E3] px-3 py-1 text-[17px] font-bold tabular-nums text-[#15803D]">{formatCents(cents)}</span>;
+  const amount = formatCents(Math.abs(cents));
+  return <span aria-label={`Down ${amount}`} className="inline-flex justify-center rounded-md bg-[#DCF5E3] px-3 py-1 text-[17px] font-bold tabular-nums text-[#15803D]">{"\u2212"}{amount}</span>;
 }
 
 export const TIER_LABEL: Record<MatchTier, string> = {
@@ -188,27 +190,33 @@ export const COVERAGE_LABEL: Record<ReportCoverage, string> = {
 
 export type PositionBucket = "review" | "competitive" | "evidence";
 export function bucketOf(p: PricePosition | undefined): PositionBucket {
-  if (!p || (p.state !== "ready" && p.state !== "ambiguous_price") || p.gapCents == null) return "evidence";
+  if (!p || !p.rank || p.gapCents == null) return "evidence";
   return p.gapCents > 0 ? "review" : "competitive";
 }
 
+export const EVIDENCE_LABEL: Record<NonNullable<PricePosition["evidenceQuality"]>, string> = {
+  current_verified: "current / fees verified",
+  current_headline: "current / advertised price only",
+  partial: "partial / some dealers have older data",
+  stale: "older data / not ranked",
+  none: "no comparable evidence",
+};
+
+/** Evidence quality as its own status; never derived from the rank. */
+export function evidenceText(p: PricePosition): string {
+  if (p.evidenceQuality) return EVIDENCE_LABEL[p.evidenceQuality];
+  return p.state === "ready" ? (p.basis === "verified_comparable_total" ? EVIDENCE_LABEL.current_verified : EVIDENCE_LABEL.current_headline) : STATE_LABEL[p.state].toLowerCase();
+}
+
+/** VIN rank (count of comparable VINs) over evidence quality, as two separate lines. */
 export function EvidenceCell({ p }: { p: PricePosition | undefined }) {
   if (!p) return <span className="text-[14px] text-adm-muted">Not compared yet</span>;
-  if (p.state !== "ready" || p.rank == null) {
-    return (
-      <div className="flex flex-col items-start gap-1">
-        <span className="rounded-md bg-[#E5E9F0] px-2 py-0.5 text-[13px] font-bold text-adm-muted">—</span>
-        <span className="text-[14px] leading-[18px] text-adm-ink">{STATE_LABEL[p.state]}</span>
-      </div>
-    );
-  }
-  const tone = (p.gapCents ?? 0) > 0 ? "bg-[#FDF0D5] text-[#B45309]" : "bg-[#DCF5E3] text-[#15803D]";
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className={cn("rounded-md px-2 py-0.5 text-[14px] font-bold tabular-nums", tone)}>
-        {p.rank.position} of {p.rank.denominatorIncludesSubject}
+      <span className="text-[16px] font-bold tabular-nums">
+        {p.rank ? `Price rank: ${p.rank.position} of ${p.rank.denominatorIncludesSubject} VINs` : "Price rank: not ranked"}
       </span>
-      <span className="text-[14px] leading-[18px] text-adm-ink">{TIER_LABEL[p.matchTier]}</span>
+      <span className="text-[13px] leading-[18px] text-adm-muted">Evidence: {evidenceText(p)}</span>
     </div>
   );
 }

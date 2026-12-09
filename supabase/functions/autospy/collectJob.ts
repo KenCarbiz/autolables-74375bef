@@ -125,6 +125,18 @@ export async function runCollect(req: Request): Promise<Response> {
     }
   }
 
+  const latestObs: Record<string, string | null> = {};
+  for (const [dealerId, run] of Object.entries(runs)) {
+    const t = run.rows.map((r) => r.observation.observedAt).filter((x): x is string => !!x).sort().pop();
+    if (t) latestObs[dealerId] = t;
+  }
+  const missingLatest = Object.keys(runs).filter((d) => !latestObs[d]);
+  if (missingLatest.length) {
+    const { data: prev } = await admin.from("autospy_observations").select("dealer_id, observed_at").in("dealer_id", missingLatest).not("observed_at", "is", null).order("observed_at", { ascending: false }).limit(500);
+    for (const o of prev ?? []) if (!latestObs[String(o.dealer_id)]) latestObs[String(o.dealer_id)] = String(o.observed_at);
+  }
+  const dealerReason = Object.fromEntries(Object.entries(runs).map(([d, r]) => [d, r.reason]));
+
   let reports = 0;
   for (const wl of live) {
     const members = (memberRows ?? []).filter((m) => m.watchlist_id === wl.id && m.state !== "removed");
@@ -143,7 +155,7 @@ export async function runCollect(req: Request): Promise<Response> {
       await admin.from("autospy_positions").upsert({ tenant_id: wl.tenant_id, rooftop_id: wl.rooftop_id, listing_id: r.id, oem: wl.oem, result_version: position.resultVersion, position, calculated_at: now.toISOString() });
     }
     const events = attachImpacts(allEvents.filter((e) => selected.includes(e.competitorRooftopId)), buildByVin, own.map((r) => ({ listingInstanceId: r.id, build: ownBuild(r) })));
-    const report = buildMorningReport({ tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, oem: wl.oem, generatedAt: now, settings: wl.settings, selectedDealerIds: selected, dealerStatus: status, events });
+    const report = buildMorningReport({ tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, oem: wl.oem, generatedAt: now, settings: wl.settings, selectedDealerIds: selected, dealerStatus: status, events, latestObservationAt: latestObs, dealerReason });
     const { data: prior } = await admin.from("autospy_reports").select("version").eq("id", report.id).order("version", { ascending: false }).limit(1).maybeSingle();
     const version = (prior?.version ?? 0) + 1;
     const { error } = await admin.from("autospy_reports").insert({

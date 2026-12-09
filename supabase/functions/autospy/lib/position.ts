@@ -3,7 +3,7 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import { AUTOSPY_SCHEMA, type AutospyScope, type Cents, type EvidenceState, type ISOTime, type MatchTier, type ObservationPrice, type PricePosition } from "./contracts.ts";
-import { isPrimaryTier, matchBuild, type BuildIdentity } from "./match.ts";
+import { broaderDifference, isPrimaryTier, matchBuild, type BuildIdentity } from "./match.ts";
 export interface SubjectInput extends AutospyScope {
     listingInstanceId: string;
     vin: string;
@@ -67,6 +67,7 @@ export function computePosition(input: PositionInput): PricePosition {
     const { kept, conflicted } = dedupeCompetitorVins(scoped);
     if (conflicted.length)
         reasons.push(`conflicted_vins:${conflicted.length}`);
+    const freshSet = new Set(fresh);
     const matched = kept
         .map((c) => ({ c, m: matchBuild(subject.build, c.build) }))
         .filter((x): x is {
@@ -77,7 +78,12 @@ export function computePosition(input: PositionInput): PricePosition {
             reasons: string[];
         };
     } => x.m.comparable);
-    const primary = matched.filter((x) => isPrimaryTier(x.m.tier));
+    const primaryAll = matched.filter((x) => isPrimaryTier(x.m.tier));
+    const rankable = (c: CompetitorEvidence) => freshSet.has(c.rooftopId) && c.price.basis !== "invalid" && !((c.price.conditionalDiscountsEmbeddedCents ?? 0) > 0);
+    const primary = primaryAll.filter((x) => rankable(x.c));
+    const excludedFromRankCount = primaryAll.length - primary.length;
+    if (excludedFromRankCount)
+        reasons.push(`excluded_from_rank:${excludedFromRankCount}`);
     const similarOnly = primary.length === 0 && matched.some((x) => x.m.tier === "similar_equipment");
     const allVerified = subject.price.basis === "verified" && primary.length > 0 && primary.every((x) => x.c.price.basis === "verified");
     const basis: PositionBasis = allVerified ? "verified_comparable_total" : "advertised_headline";
@@ -90,6 +96,14 @@ export function computePosition(input: PositionInput): PricePosition {
         .filter((x): x is typeof x & {
         v: Cents;
     } => x.v != null);
+    const broaderComparisons = kept
+        .map((c) => ({ c, d: broaderDifference(subject.build, c.build) }))
+        .filter((x): x is {
+        c: CompetitorEvidence;
+        d: string;
+    } => x.d != null)
+        .map(({ c, d }) => ({ evidenceId: c.evidenceId, rooftopId: c.rooftopId, cents: c.price.advertisedCents, difference: d }))
+        .sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
     let state: EvidenceState = "ready";
     if (selected.size === 0 || input.competitors.length === 0)
         state = "baseline_pending";
@@ -129,6 +143,10 @@ export function computePosition(input: PositionInput): PricePosition {
             tiedCount: values.filter((v) => v === own).length,
         };
     }
+    const evidenceQuality: NonNullable<PricePosition["evidenceQuality"]> = priced.length === 0 ? (state === "stale" ? "stale" : "none")
+        : state === "stale" ? "stale"
+            : fresh.length < selected.size ? "partial"
+                : basis === "verified_comparable_total" ? "current_verified" : "current_headline";
     const observed = priced.map((x) => x.c.observedAt).filter((t): t is string => !!t).sort();
     const evidenceRefs = priced.map((x) => x.c.evidenceId).sort();
     const matchTier: MatchTier = lowest ? lowest.m.tier : similarOnly ? "similar_equipment" : "insufficient";
@@ -148,6 +166,9 @@ export function computePosition(input: PositionInput): PricePosition {
         selectedDealerCount: selected.size,
         freshDealerCount: fresh.length,
         eligibleCompetitorVinCount: priced.length,
+        evidenceQuality,
+        broaderComparisons,
+        excludedFromRankCount,
         sourceWindow: { from: observed[0] ?? null, to: observed[observed.length - 1] ?? null },
         calculatedAt: input.calculatedAt,
         evidenceRefs,

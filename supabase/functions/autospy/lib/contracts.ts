@@ -98,6 +98,14 @@ export interface PricePosition {
     selectedDealerCount: number;
     freshDealerCount: number;
     eligibleCompetitorVinCount: number;
+    evidenceQuality?: "current_verified" | "current_headline" | "partial" | "stale" | "none";
+    broaderComparisons?: Array<{
+        evidenceId: string;
+        rooftopId: string;
+        cents: Cents | null;
+        difference: string;
+    }>;
+    excludedFromRankCount?: number;
     sourceWindow: {
         from: ISOTime | null;
         to: ISOTime | null;
@@ -142,6 +150,12 @@ export interface MorningReport extends AutospyScope {
     staleDealerIds: string[];
     events: PriceChange[];
     distinctAffectedOwnListingIds: string[];
+    dealerCoverage?: Array<{
+        dealerId: string;
+        status: string;
+        latestObservationAt: ISOTime | null;
+        reason: string | null;
+    }>;
 }
 export type TerritoryStatus = "preview" | "review_requested" | "hold" | "active" | "expired" | "conflict" | "unavailable";
 export interface TerritorySummary {

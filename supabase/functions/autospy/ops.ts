@@ -6,7 +6,8 @@ import { json } from "../_shared/http.ts";
 import type { CallerContext } from "./context.ts";
 import { canonicalOem, filterDirectory, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
-import { isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { broaderDifference, type BuildIdentity } from "./lib/match.ts";
 import type { PricePosition } from "./lib/contracts.ts";
 import { amountCents } from "./lib/money.ts";
 
@@ -306,7 +307,13 @@ const positionDetail: OpHandler = async ({ ctx, body, admin }) => {
   const { data: evidence } = refs.length
     ? await admin.from("autospy_observations").select("id, dealer_id, listing_instance_id, vin, observed_at, fetched_at, price, build, stock, source_url, expires_at, autospy_directory(name, domain)").in("id", refs.slice(0, 100))
     : { data: [] };
-  return ok({ position, evidence: (evidence ?? []).filter((e) => !e.expires_at || Date.parse(String(e.expires_at)) > Date.now()) });
+  const broaderIds = Array.from(new Set((position?.broaderComparisons ?? []).map((b) => b.rooftopId))).slice(0, 50);
+  const { data: dirs } = broaderIds.length ? await admin.from("autospy_directory").select("id, name").in("id", broaderIds) : { data: [] };
+  return ok({
+    position,
+    evidence: (evidence ?? []).filter((e) => !e.expires_at || Date.parse(String(e.expires_at)) > Date.now()),
+    dealerNames: Object.fromEntries((dirs ?? []).map((d) => [String(d.id), String(d.name)])),
+  });
 };
 
 // ── Changes ──────────────────────────────────────────────────────────────
@@ -359,7 +366,16 @@ const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
   const { data: report } = await admin.from("autospy_reports").select("report").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).order("generated_at", { ascending: false }).limit(14);
   const impacts = new Set<string>();
   for (const r of report ?? []) for (const e of ((r.report as { events?: { id: string; affectedOwnListingIds: string[] }[] })?.events ?? [])) if (e.id === id) e.affectedOwnListingIds.forEach((x) => impacts.add(x));
-  const ownRows = ctx.caps.canViewComparisons ? (await ownListings(admin, ctx)).filter((o) => impacts.has(o.id)) : [];
+  const allOwn = ctx.caps.canViewComparisons ? await ownListings(admin, ctx) : [];
+  const ownRows = allOwn.filter((o) => impacts.has(o.id));
+  const compBuild = (obs ?? []).find((o) => o.id === ev.new_observation_id)?.build as Partial<BuildIdentity> | undefined;
+  const ownExcluded = compBuild
+    ? allOwn.filter((o) => !impacts.has(o.id)).flatMap((o) => {
+        const b = ownBuild(o);
+        const why = broaderDifference(b, { year: null, make: null, model: null, trim: null, drivetrain: null, powertrain: null, body: null, options: null, ...compBuild });
+        return why ? [{ id: o.id, label: [b.model, b.trim].filter(Boolean).join(" ") || "Vehicle", stockNumber: o.stock_number ?? null, difference: why }] : [];
+      }).slice(0, 20)
+    : [];
   const { data: pos } = ownRows.length
     ? await admin.from("autospy_positions").select("listing_id, position").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).in("listing_id", ownRows.map((o) => o.id))
     : { data: [] };
@@ -369,7 +385,7 @@ const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
     position: posBy.get(o.id) ?? null,
   }));
   const { data: review } = await admin.from("autospy_event_reviews").select("state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("event_id", id).maybeSingle();
-  return ok({ event: ev, observations: obs ?? [], ownImpacts: own, ownImpactsNoLongerEligible: ctx.caps.canViewComparisons ? impacts.size - own.length : null, ownImpactCount: impacts.size, review: review ?? null });
+  return ok({ event: ev, observations: obs ?? [], ownImpacts: own, ownImpactsNoLongerEligible: ctx.caps.canViewComparisons ? impacts.size - own.length : null, ownImpactCount: impacts.size, ownExcluded, review: review ?? null });
 };
 
 const eventReview: OpHandler = async ({ ctx, body, admin }) => {

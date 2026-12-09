@@ -204,18 +204,26 @@ export function MonitoringForm({ caps, initial, version, footer }: { caps: Staff
                   )}
                 </div>
               </div>
-              <div className="flex items-start gap-3"><Toggle on={false} label="SMS" disabled /><div><p className="text-[18px] font-bold">SMS</p><p className="text-[15px] text-adm-muted">Text delivery (not enabled)</p></div></div>
+              <div className="border-t border-adm-border pt-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[18px] font-bold">SMS delivery</p>
+                  <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-[13px] font-medium text-[#92400E]">Unavailable</span>
+                </div>
+                <p className="mt-1 text-[15px] text-adm-muted">Text delivery is not enabled.</p>
+              </div>
             </div>
           </Section>
-          <Section title="No changes">
+          <Section title="When there are no changes">
             <div className="flex flex-col items-start gap-1">
               <Radio name="nochange" checked={s.noChanges === "send_all_clear"} onChange={() => set("noChanges", "send_all_clear")}>Send a brief all-clear</Radio>
               <Radio name="nochange" checked={s.noChanges === "send_nothing"} onChange={() => set("noChanges", "send_nothing")}>Do not send anything</Radio>
             </div>
-            <p className="mt-1 text-[13px] text-adm-muted">An all-clear is sent only when every selected competitor returned fresh data.</p>
+            <p className="mt-1 text-[13px] text-adm-muted">Only when every selected competitor has fresh, complete data.</p>
           </Section>
-          <Section title="Stale coverage">
-            <div className="flex items-start gap-3"><Toggle on label="Always show incomplete data" disabled /><div><p className="text-[18px] font-bold">Always show incomplete data</p><p className="text-[15px] text-adm-muted">Reports always say when a competitor's data is older. This cannot be turned off.</p></div></div>
+          <Section title="Incomplete-data disclosure">
+            <span className="inline-flex rounded-full bg-[#DCE7FC] px-3 py-1 text-[13px] font-medium text-adm-primary">Always included</span>
+            <p className="mt-2 text-[15px] text-adm-muted">Reports identify older, missing or failed coverage.</p>
+            <p className="mt-1 text-[15px] text-adm-muted">This required disclosure cannot be disabled.</p>
           </Section>
         </SpyCard>
       </div>

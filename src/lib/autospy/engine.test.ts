@@ -142,6 +142,29 @@ describe("position, gap and rank (acceptance 13)", () => {
     expect(p).toMatchObject({ basis: "advertised_headline", state: "ambiguous_price", gapCents: 87_500 });
     expect(p.reasons).toContain("advertised_basis_fees_unverified");
   });
+  it("ranks only fresh dealers and unconditional offers, and counts the rest as excluded", () => {
+    const cond = { ...verified(6_000_000), conditionalDiscountsEmbeddedCents: 100_000 };
+    const p = computePosition({ ...base, freshDealerIds: ["dA", "dB"], subject, competitors: [
+      comp("e1", "dA", "5N1AL1F94VC000001", 6_590_000), comp("e2", "dB", "5N1AL1F94VC000002", 0, cond), comp("e3", "dC", "5N1AL1F94VC000003", 5_000_000),
+    ] });
+    expect(p.rank).toEqual({ kind: "vin", position: 2, denominatorIncludesSubject: 2, tiedCount: 0 });
+    expect(p.excludedFromRankCount).toBe(2);
+    expect(p.lowestCompetitorComparableCents).toBe(6_590_000);
+    expect(p.evidenceQuality).toBe("partial");
+  });
+  it("lists a different trim or drivetrain as a broader comparison, never in the rank", () => {
+    const luxe = { ...comp("e9", "dA", "5N1AL1F94VC000009", 6_000_000), build: build({ trim: "LUXE" }) };
+    const fwd = { ...comp("e8", "dB", "5N1AL1F94VC000008", 6_000_000), build: build({ drivetrain: "FWD" }) };
+    const qx50 = { ...comp("e7", "dB", "5N1AL1F94VC000007", 4_000_000), build: build({ model: "QX50" }) };
+    const p = computePosition({ ...base, subject, competitors: [luxe, fwd, qx50, comp("e1", "dA", "5N1AL1F94VC000001", 6_590_000)] });
+    expect(p.eligibleCompetitorVinCount).toBe(1);
+    expect(p.rank?.denominatorIncludesSubject).toBe(2);
+    expect(p.broaderComparisons).toEqual([
+      { evidenceId: "e8", rooftopId: "dB", cents: 6_000_000, difference: "different drivetrain" },
+      { evidenceId: "e9", rooftopId: "dA", cents: 6_000_000, difference: "different trim" },
+    ]);
+    expect(p.evidenceQuality).toBe("current_verified");
+  });
   it("excludes the home rooftop and unselected dealers", () => {
     const p = computePosition({ ...base, subject, competitors: [comp("e1", "home", "5N1AL1F94VC000001", 1_000_000), comp("e2", "dZ", "5N1AL1F94VC000002", 1_000_000)] });
     expect(p.state).toBe("no_comparables");
@@ -235,6 +258,19 @@ describe("reports and time zones (acceptance 13, 14)", () => {
     expect(none).toMatchObject({ coverage: "no_new_data", allClear: false });
     const clear = buildMorningReport({ tenantId: "t", rooftopId: "s", oem: "I", generatedAt: new Date(), settings, selectedDealerIds: ["dA"], dealerStatus: { dA: "fresh" }, events: [] });
     expect(clear.allClear).toBe(true);
+    const pending = buildMorningReport({ tenantId: "t", rooftopId: "s", oem: "I", generatedAt: new Date(), settings, selectedDealerIds: ["dA", "dB"], dealerStatus: { dA: "fresh", dB: "baseline_pending" }, events: [] });
+    expect(pending).toMatchObject({ coverage: "partial", allClear: false });
+    const missing = buildMorningReport({ tenantId: "t", rooftopId: "s", oem: "I", generatedAt: new Date(), settings, selectedDealerIds: ["dA", "dB"], dealerStatus: { dA: "fresh" }, events: [] });
+    expect(missing).toMatchObject({ coverage: "partial", allClear: false, failedDealerIds: ["dB"] });
+  });
+  it("carries per-competitor latest observation and status for the coverage table", () => {
+    const r = buildMorningReport({ tenantId: "t", rooftopId: "s", oem: "I", generatedAt: new Date(), settings, selectedDealerIds: ["dA", "dC"],
+      dealerStatus: { dA: "fresh", dC: "stale" }, events: [], latestObservationAt: { dA: "2026-12-09T11:00:00Z", dC: "2026-12-07T11:00:00Z" }, dealerReason: { dC: "http_429" } });
+    expect(r.dealerCoverage).toEqual([
+      { dealerId: "dA", status: "fresh", latestObservationAt: "2026-12-09T11:00:00Z", reason: null },
+      { dealerId: "dC", status: "stale", latestObservationAt: "2026-12-07T11:00:00Z", reason: "http_429" },
+    ]);
+    expect(r.allClear).toBe(false);
   });
   it("applies the own-match scope as a separate view", () => {
     const r = buildMorningReport({ tenantId: "t", rooftopId: "s", oem: "I", generatedAt: new Date(), settings: { ...settings, scope: "own_match" },

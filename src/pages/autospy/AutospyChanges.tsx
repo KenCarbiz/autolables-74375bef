@@ -89,7 +89,7 @@ export function ChangesList({ caps }: { caps: StaffCapabilities }) {
                     <td className="px-4 py-3 text-[15px] font-semibold uppercase">{[b?.year, b?.model, b?.trim].filter(Boolean).join(" ") || "Vehicle"}</td>
                     <td className="px-4 py-3 text-[17px] font-bold tabular-nums">{formatCents(e.old_cents)}</td>
                     <td className="px-4 py-3 text-[17px] font-bold tabular-nums">{formatCents(e.new_cents)}</td>
-                    <td className="px-4 py-3">{e.classification === "price_decrease" ? <DropChip cents={-changeOf(e)} /> : <span className="font-semibold">{e.classification === "price_increase" ? `Up ${formatCents(changeOf(e))}` : "Changed offer"}</span>}</td>
+                    <td className="px-4 py-3">{e.classification === "price_decrease" ? <DropChip cents={changeOf(e)} /> : <span className="font-semibold">{e.classification === "price_increase" ? `Up ${formatCents(changeOf(e))}` : "Changed offer"}</span>}</td>
                     <td className="px-4 py-3 text-[14px] text-adm-muted">{fmtDateTime(e.window_from)} to {fmtDateTime(e.window_to)}</td>
                     <td className="px-4 py-3">
                       <Link to={`/autospy/changes/${encodeURIComponent(e.id)}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-adm-primary px-4 text-[15px] font-semibold text-adm-primary hover:bg-adm-selected">
@@ -115,6 +115,7 @@ interface DetailResponse {
   ownImpacts: Array<{ id: string; vin: string | null; ymm: string | null; trim: string | null; stockNumber: string | null; heroImageUrl: string | null; priceCents: number | null; position: PricePosition | null }>;
   ownImpactsNoLongerEligible: number | null;
   ownImpactCount: number;
+  ownExcluded?: Array<{ id: string; label: string; stockNumber: string | null; difference: string }>;
   review: Review | null;
 }
 
@@ -135,6 +136,8 @@ export function ChangeDetail({ caps }: { caps: StaffCapabilities }) {
   const headline = e.classification === "price_decrease" ? `A competitor lowered this VIN by ${formatCents(-change)}` : e.classification === "price_increase" ? `A competitor raised this VIN by ${formatCents(change)}` : "A competitor changed this VIN's offer";
   const setReview = (state: ReviewState) => review.mutate({ eventId: id, state, expectedVersion: rv?.version ?? 0 });
   const basisVerified = newObs?.price.basis === "verified";
+  const feesVerified = basisVerified && !!newObs?.source_url;
+  const conditional = newObs?.price.conditionalDiscountsEmbeddedCents ?? null;
 
   return (
     <SpyPage>
@@ -171,7 +174,7 @@ export function ChangeDetail({ caps }: { caps: StaffCapabilities }) {
             {[
               { label: "Previous", value: formatCents(e.old_cents), bar: "bg-adm-primary", cls: "" },
               { label: "Current", value: formatCents(e.new_cents), bar: "bg-[#15803D]", cls: "" },
-              { label: "Change", value: formatCents(change, { signed: true }), bar: "bg-[#D97706]", cls: change < 0 ? "text-[#15803D]" : "text-[#B45309]" },
+              { label: "Change", value: change < 0 ? `\u2212${formatCents(-change)}` : formatCents(change, { signed: true }), bar: "bg-[#D97706]", cls: change < 0 ? "text-[#15803D]" : "text-[#B45309]" },
             ].map((s) => (
               <div key={s.label} className="relative rounded-xl border border-adm-border bg-adm-surface py-4 pl-8 pr-4">
                 <span aria-hidden="true" className={`absolute bottom-4 left-3.5 top-4 w-1 rounded-full ${s.bar}`} />
@@ -198,7 +201,7 @@ export function ChangeDetail({ caps }: { caps: StaffCapabilities }) {
             <p className="mt-5 flex items-center gap-2 text-[15px] text-adm-muted"><SpyIcon name="info" size={20} /> Change detected between observations; exact edit time unknown.</p>
           </SpyCard>
 
-          <SpyCard title="Impact on your inventory">
+          <SpyCard title="Impact on exact-match inventory">
             {q.data.ownImpactCount === 0 ? (
               <p className="text-[15px] text-adm-muted">No vehicle on your lot matches this offer. The change is still reported because it is at a selected competitor.</p>
             ) : !caps.canViewComparisons ? (
@@ -225,21 +228,51 @@ export function ChangeDetail({ caps }: { caps: StaffCapabilities }) {
                 {(q.data.ownImpactsNoLongerEligible ?? 0) > 0 && <p className="mt-2 text-[14px] text-adm-muted">{q.data.ownImpactsNoLongerEligible} matched vehicle(s) are no longer eligible new inventory and are not shown.</p>}
               </div>
             )}
+            {caps.canViewComparisons && (q.data.ownExcluded ?? []).length > 0 && (
+              <div className="mt-4 border-t border-adm-border pt-3">
+                <p className="text-[15px] font-semibold">Broader comparisons, not counted</p>
+                <ul className="mt-1 flex flex-col gap-1 text-[15px] text-adm-muted">
+                  {q.data.ownExcluded!.map((x) => (
+                    <li key={x.id}><span className="uppercase">{x.label}</span>{x.stockNumber ? ` · Stock ${x.stockNumber}` : ""} excluded: {x.difference}.</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </SpyCard>
         </div>
 
         <SpyCard title="Evidence" className="self-start">
           <ul className="flex flex-col divide-y divide-adm-border">
-            {[
-              { icon: "car" as const, t: "Reported build", d: [b?.year, b?.make, b?.model, b?.trim, b?.drivetrain].filter(Boolean).join(" ") || "Build details not reported" },
-              { icon: "shield" as const, t: basisVerified ? "Price basis verified" : "Price basis not verified", d: e.metric === "verified_comparable_total" ? "Advertised price plus required dealer fees" : "Advertised price on the dealer listing" },
-              { icon: "check" as const, t: e.basis_version === "nvc-1" ? "Same comparison rules on both observations" : "Comparison rules changed", d: (newObs?.price.reasons ?? []).length ? newObs!.price.reasons.join(", ") : "No offer conditions reported" },
-            ].map((r) => (
-              <li key={r.t} className="flex items-start gap-3 py-3">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#F1F4F8]"><SpyIcon name={r.icon} size={24} /></span>
-                <div><p className="text-[17px] font-bold">{r.t}</p><p className="text-[15px] text-adm-muted">{r.d}</p></div>
-              </li>
-            ))}
+            <li className="flex items-start gap-3 py-3">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#F1F4F8]"><SpyIcon name="car" size={24} /></span>
+              <div><p className="text-[17px] font-bold">Reported build</p><p className="text-[15px] uppercase text-adm-muted">{[b?.year, b?.make, b?.model, b?.trim, b?.drivetrain].filter(Boolean).join(" ") || "Build details not reported"}</p></div>
+            </li>
+            <li className="flex items-start gap-3 py-3">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#F1F4F8]"><SpyIcon name="shield" size={24} /></span>
+              <div>
+                <p className="text-[17px] font-bold">{feesVerified ? "Required fees verified" : "Required fees not verified"}</p>
+                <p className="text-[15px] text-adm-muted">{feesVerified ? "Supported by recorded source evidence." : basisVerified ? "No source link is on record to support the fee basis." : "Compared on the dealer's advertised price only."}</p>
+              </div>
+            </li>
+            <li className="flex items-start gap-3 py-3">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#F1F4F8]"><SpyIcon name="info" size={24} /></span>
+              <div>
+                <p className="text-[17px] font-bold">Offer conditions</p>
+                {conditional == null ? (
+                  <>
+                    <span className="mt-1 inline-flex rounded-full bg-[#FEF3C7] px-3 py-0.5 text-[13px] font-medium text-[#92400E]">Not confirmed</span>
+                    <p className="mt-1 text-[15px] text-adm-muted">Missing conditions do not prove eligibility. Verify before using an actionable rank.</p>
+                  </>
+                ) : conditional > 0 ? (
+                  <>
+                    <span className="mt-1 inline-flex rounded-full bg-[#FEF3C7] px-3 py-0.5 text-[13px] font-medium text-[#92400E]">Conditional</span>
+                    <p className="mt-1 text-[15px] text-adm-muted">The price includes {formatCents(conditional)} in conditional discounts, so it is not used in the current rank.</p>
+                  </>
+                ) : (
+                  <p className="text-[15px] text-adm-muted">The source reported no conditional discounts in this price.</p>
+                )}
+              </div>
+            </li>
           </ul>
           <dl className="mt-2 flex flex-col gap-2 border-t border-adm-border pt-3 text-[15px]">
             <div className="flex items-center justify-between gap-2"><dt className="flex items-center gap-2"><SpyIcon name="clock" size={20} /> Source observation</dt><dd>{fmtDateTime(newObs?.observed_at ?? e.window_to)}</dd></div>
