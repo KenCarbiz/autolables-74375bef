@@ -1,17 +1,448 @@
 // AutoSpy op table. Each handler runs only after resolveCaller granted paid
-// access for the caller's tenant and rooftop, and checks its own permission.
+// access for the caller's tenant and rooftop, checks its own permission, and
+// filters every read by that tenant, rooftop and a purchased OEM.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import type { CallerContext } from "./context.ts";
+import { canonicalOem, filterDirectory, isValidZip, validRadius, type DirectoryDealer } from "./lib/directory.ts";
+import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
+import { isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import type { PricePosition } from "./lib/contracts.ts";
 
 export interface OpArgs {
   ctx: CallerContext;
   body: Record<string, unknown>;
   admin: SupabaseClient;
 }
-
 export type OpHandler = (args: OpArgs) => Promise<Response>;
 
 export const forbidden = () => json(403, { error: "forbidden" });
+const notFound = () => json(404, { error: "not_found" });
+const bad = (error: string, extra: Record<string, unknown> = {}) => json(400, { error, ...extra });
+const ok = (body: Record<string, unknown>) => json(200, { schemaVersion: "autospy/1", ...body });
 
-export const OPS: Record<string, OpHandler> = {};
+const str = (v: unknown, max = 200): string | null => (typeof v === "string" && v.trim() && v.length <= max ? v.trim() : null);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function scopeOem(ctx: CallerContext, body: Record<string, unknown>): string | null {
+  const want = canonicalOem(str(body.oem) ?? "");
+  if (want) return ctx.caps.oems.includes(want) ? want : null;
+  return ctx.caps.oems[0] ?? null;
+}
+
+async function audit(admin: SupabaseClient, ctx: CallerContext, action: string, subject: string | null, before: unknown, after: unknown) {
+  await admin.from("autospy_audit").insert({
+    tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, actor_id: ctx.userId, actor_kind: "staff", action, subject, before, after,
+  });
+}
+
+interface WatchlistRow {
+  id: string; status: string; oem: string; origin_kind: string; origin_zip: string | null; radius_miles: number;
+  same_brand_only: boolean; hide_own_group: boolean; settings: Record<string, unknown>; version: number; activated_at: string | null;
+}
+
+async function loadWatchlist(admin: SupabaseClient, ctx: CallerContext, oem: string): Promise<WatchlistRow | null> {
+  const { data } = await admin.from("autospy_watchlists").select("*")
+    .eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).maybeSingle();
+  return (data as WatchlistRow | null) ?? null;
+}
+
+async function loadMembers(admin: SupabaseClient, watchlistId: string) {
+  const { data } = await admin.from("autospy_watchlist_members")
+    .select("dealer_id, state, added_at, baseline_at, changed_at, autospy_directory(id, name, city, state, zip, domain, franchises, coverage, lat, lng)")
+    .eq("watchlist_id", watchlistId).neq("state", "removed");
+  return (data ?? []) as Record<string, unknown>[];
+}
+
+async function selectedDealerIds(admin: SupabaseClient, ctx: CallerContext, oem: string): Promise<string[]> {
+  const wl = await loadWatchlist(admin, ctx, oem);
+  if (!wl) return [];
+  const members = await loadMembers(admin, wl.id);
+  return members.filter((m) => m.state === "active" || m.state === "pending").map((m) => String(m.dealer_id));
+}
+
+async function homeOrigin(admin: SupabaseClient, ctx: CallerContext): Promise<{ lat: number; lng: number } | null> {
+  const { data } = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle();
+  const stores = Array.isArray(data?.stores) ? (data!.stores as Record<string, unknown>[]) : [];
+  const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === ctx.rooftopId) ?? (stores.length === 0 ? null : undefined);
+  const lat = Number(s?.latitude ?? s?.lat);
+  const lng = Number(s?.longitude ?? s?.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) && s ? { lat, lng } : null;
+}
+
+const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
+  id: String(r.id), name: String(r.name), address: (r.address as string) ?? null, city: (r.city as string) ?? null,
+  state: (r.state as string) ?? null, zip: (r.zip as string) ?? null, domain: (r.domain as string) ?? null,
+  franchises: (r.franchises as string[]) ?? [], groupId: (r.group_id as string) ?? null,
+  location: r.lat != null && r.lng != null ? { lat: Number(r.lat), lng: Number(r.lng) } : null,
+  coverage: (r.coverage as DirectoryDealer["coverage"]) ?? "pending",
+});
+
+async function ownListings(admin: SupabaseClient, ctx: CallerContext): Promise<OwnListingRow[]> {
+  const { data } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
+    .eq("tenant_id", ctx.tenantId).is("archived_at", null).limit(2000);
+  return ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r));
+}
+
+// ── Discovery ────────────────────────────────────────────────────────────
+
+const directorySearch: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const radius = validRadius(body.radiusMiles);
+  if (radius == null) return bad("radius_invalid");
+  let origin: { lat: number; lng: number } | null;
+  if (body.origin === "zip") {
+    if (!isValidZip(body.zip)) return bad("zip_invalid");
+    const { data } = await admin.from("autospy_zip_centroids").select("lat, lng").eq("zip", String(body.zip).trim()).maybeSingle();
+    origin = data ? { lat: Number(data.lat), lng: Number(data.lng) } : null;
+  } else origin = await homeOrigin(admin, ctx);
+  if (!origin) return ok({ state: "geocode_unavailable", results: [] });
+
+  // Bounding box first so the read stays small; the exact distance filter is the pure module's.
+  const dLat = radius / 69;
+  const dLng = radius / (69 * Math.max(0.2, Math.cos((origin.lat * Math.PI) / 180)));
+  const { data, error } = await admin.from("autospy_directory").select("*")
+    .gte("lat", origin.lat - dLat).lte("lat", origin.lat + dLat).gte("lng", origin.lng - dLng).lte("lng", origin.lng + dLng).limit(500);
+  if (error) return ok({ state: "directory_unavailable", results: [] });
+  const { data: home } = await admin.from("autospy_directory").select("group_id").eq("id", ctx.rooftopId).maybeSingle();
+  const results = filterDirectory((data ?? []).map(toDealer), {
+    origin, radiusMiles: radius, oem, homeRooftopId: ctx.rooftopId, homeGroupId: (home?.group_id as string) ?? null,
+    hideOwnGroup: body.hideOwnGroup !== false, sameBrandOnly: body.sameBrandOnly !== false, sort: body.sort === "name" ? "name" : "distance",
+  });
+  return ok({ state: results.length ? "ok" : "no_results", origin, radiusMiles: radius, distanceBasis: "straight_line_miles", results });
+};
+
+const dealerDetail: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors && !ctx.caps.canViewReports) return forbidden();
+  const id = str(body.dealerId);
+  if (!id) return bad("dealer_required");
+  const { data } = await admin.from("autospy_directory").select("*").eq("id", id).maybeSingle();
+  if (!data) return notFound();
+  return ok({ dealer: { ...toDealer(data), provider: data.provider, refreshedAt: data.refreshed_at } });
+};
+
+// ── Watchlist ────────────────────────────────────────────────────────────
+
+const watchlistGet: OpHandler = async ({ ctx, body, admin }) => {
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const wl = await loadWatchlist(admin, ctx, oem);
+  if (!wl) return ok({ watchlist: null, members: [], settings: DEFAULT_SETTINGS });
+  return ok({ watchlist: { ...wl, settings: undefined }, members: await loadMembers(admin, wl.id), settings: { ...DEFAULT_SETTINGS, ...wl.settings } });
+};
+
+const watchlistSave: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const radius = validRadius(body.radiusMiles) ?? 50;
+  const ids = Array.isArray(body.dealerIds) ? Array.from(new Set(body.dealerIds.filter((x): x is string => typeof x === "string"))) : [];
+  if (ids.includes(ctx.rooftopId)) return bad("cannot_watch_own_rooftop");
+  if (ids.length > 25) return bad("too_many_dealers", { max: 25 });
+  const { data: known } = ids.length ? await admin.from("autospy_directory").select("id").in("id", ids) : { data: [] };
+  if ((known ?? []).length !== ids.length) return bad("unknown_dealer");
+
+  let wl = await loadWatchlist(admin, ctx, oem);
+  const expected = typeof body.expectedVersion === "number" ? body.expectedVersion : null;
+  if (wl && expected != null && wl.version !== expected) return json(409, { error: "version_conflict", version: wl.version });
+  const patch = {
+    origin_kind: body.origin === "zip" ? "zip" : "dealership", origin_zip: body.origin === "zip" && isValidZip(body.zip) ? body.zip : null,
+    radius_miles: radius, same_brand_only: body.sameBrandOnly !== false, hide_own_group: body.hideOwnGroup !== false, updated_by: ctx.userId, updated_at: new Date().toISOString(),
+  };
+  if (!wl) {
+    const { data, error } = await admin.from("autospy_watchlists").insert({ tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, oem, ...patch, settings: DEFAULT_SETTINGS }).select("*").single();
+    if (error) return json(500, { error: "save_failed" });
+    wl = data as WatchlistRow;
+  } else {
+    await admin.from("autospy_watchlists").update({ ...patch, version: wl.version + 1 }).eq("id", wl.id);
+  }
+  const current = await loadMembers(admin, wl.id);
+  const currentIds = new Set(current.map((m) => String(m.dealer_id)));
+  const add = ids.filter((id) => !currentIds.has(id));
+  const remove = [...currentIds].filter((id) => !ids.includes(id));
+  if (add.length) {
+    await admin.from("autospy_watchlist_members").upsert(add.map((dealer_id) => ({ watchlist_id: wl!.id, dealer_id, state: "pending", added_by: ctx.userId, changed_at: new Date().toISOString() })));
+  }
+  if (remove.length) {
+    await admin.from("autospy_watchlist_members").update({ state: "removed", changed_at: new Date().toISOString() }).eq("watchlist_id", wl.id).in("dealer_id", remove);
+  }
+  await audit(admin, ctx, "watchlist_saved", oem, { dealers: [...currentIds] }, { dealers: ids, radius });
+  return watchlistGet({ ctx, body: { oem }, admin });
+};
+
+const watchlistActivate: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const wl = await loadWatchlist(admin, ctx, oem);
+  if (!wl) return bad("no_watchlist");
+  const members = await loadMembers(admin, wl.id);
+  if (members.length === 0) return bad("no_dealers_selected");
+  // Starting monitoring is not a purchase and records no payment; access was
+  // already decided from the verified entitlement before this ran.
+  await admin.from("autospy_watchlists").update({ status: "active", activated_at: new Date().toISOString(), activated_by: ctx.userId, version: wl.version + 1 }).eq("id", wl.id);
+  await audit(admin, ctx, "watchlist_activated", oem, { status: wl.status }, { status: "active", dealers: members.map((m) => m.dealer_id) });
+  return ok({ status: "active", baseline: "pending", note: "first_observation_sets_baseline" });
+};
+
+const memberSetState: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors) return forbidden();
+  const oem = scopeOem(ctx, body);
+  const dealerId = str(body.dealerId);
+  const to = body.state;
+  if (!oem || !dealerId || (to !== "paused" && to !== "active" && to !== "removed")) return bad("invalid_request");
+  const wl = await loadWatchlist(admin, ctx, oem);
+  if (!wl) return notFound();
+  const { data: m } = await admin.from("autospy_watchlist_members").select("state").eq("watchlist_id", wl.id).eq("dealer_id", dealerId).maybeSingle();
+  if (!m || m.state === "removed") return notFound();
+  // Resuming re-baselines: the gap while paused is never reported as overnight changes.
+  const next = to === "active" ? "pending" : to;
+  await admin.from("autospy_watchlist_members").update({ state: next, changed_at: new Date().toISOString(), baseline_at: to === "active" ? null : undefined })
+    .eq("watchlist_id", wl.id).eq("dealer_id", dealerId);
+  await audit(admin, ctx, `member_${to}`, dealerId, { state: m.state }, { state: next });
+  return ok({ dealerId, state: next });
+};
+
+// ── Settings and recipients ──────────────────────────────────────────────
+
+const settingsSave: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageCompetitors && !ctx.caps.canManageRecipients) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const v = validateSettings(body.settings);
+  if (!v.ok) return bad("settings_invalid", { errors: v.errors });
+  const wl = await loadWatchlist(admin, ctx, oem);
+  if (!wl) return bad("no_watchlist");
+  const before = { ...DEFAULT_SETTINGS, ...wl.settings };
+  if (!ctx.caps.canManageRecipients && JSON.stringify(before.recipientUserIds) !== JSON.stringify(v.value.recipientUserIds)) return forbidden();
+  if (v.value.recipientUserIds.length) {
+    const { data: members } = await admin.from("tenant_members").select("user_id").eq("tenant_id", ctx.tenantId).in("user_id", v.value.recipientUserIds);
+    const valid = new Set((members ?? []).map((m) => String(m.user_id)));
+    const refused = v.value.recipientUserIds.filter((u) => !valid.has(u));
+    if (refused.length) return bad("recipients_not_staff", { refused });
+  }
+  const expected = typeof body.expectedVersion === "number" ? body.expectedVersion : wl.version;
+  if (expected !== wl.version) return json(409, { error: "version_conflict", version: wl.version });
+  await admin.from("autospy_watchlists").update({ settings: v.value, version: wl.version + 1, updated_by: ctx.userId, updated_at: new Date().toISOString() }).eq("id", wl.id);
+  await audit(admin, ctx, "settings_saved", oem, before, v.value);
+  return ok({ settings: v.value, version: wl.version + 1 });
+};
+
+const recipientSearch: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canManageRecipients) return forbidden();
+  const q = (str(body.q, 80) ?? "").toLowerCase();
+  const { data: members } = await admin.from("tenant_members").select("user_id, role").eq("tenant_id", ctx.tenantId).not("user_id", "is", null).limit(500);
+  const ids = (members ?? []).map((m) => String(m.user_id));
+  const { data: profiles } = ids.length ? await admin.from("profiles").select("user_id, display_name").in("user_id", ids) : { data: [] };
+  const names = new Map((profiles ?? []).map((p) => [String(p.user_id), String(p.display_name ?? "")]));
+  const rows = (members ?? []).map((m) => ({ userId: String(m.user_id), role: m.role as string | null, name: names.get(String(m.user_id)) || null }))
+    .filter((r) => !q || (r.name ?? "").toLowerCase().includes(q) || (r.role ?? "").toLowerCase().includes(q)).slice(0, 50);
+  return ok({ recipients: rows });
+};
+
+// ── Positions ────────────────────────────────────────────────────────────
+
+const positions: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewComparisons) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const own = await ownListings(admin, ctx);
+  const wanted = Array.isArray(body.listingIds) ? new Set(body.listingIds.filter((x): x is string => typeof x === "string" && UUID.test(x))) : null;
+  const eligible = own.filter((r) => !wanted || wanted.has(r.id)).map((r) => r.id);
+  if (eligible.length === 0) return ok({ positions: [] });
+  const { data } = await admin.from("autospy_positions").select("listing_id, position, calculated_at")
+    .eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).in("listing_id", eligible.slice(0, 500));
+  // Condition is rechecked at read time: a listing that stopped being new is
+  // already out of `eligible`, whatever a stored position says.
+  return ok({ positions: (data ?? []).map((r) => r.position as PricePosition) });
+};
+
+const positionDetail: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewComparisons) return forbidden();
+  const oem = scopeOem(ctx, body);
+  const listingId = str(body.listingId);
+  if (!oem || !listingId || !UUID.test(listingId)) return bad("listing_required");
+  const own = (await ownListings(admin, ctx)).find((r) => r.id === listingId);
+  if (!own) return notFound();
+  const { data } = await admin.from("autospy_positions").select("position").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("listing_id", listingId).maybeSingle();
+  const position = (data?.position as PricePosition | undefined) ?? null;
+  const refs = position?.evidenceRefs ?? [];
+  const { data: evidence } = refs.length
+    ? await admin.from("autospy_observations").select("id, dealer_id, listing_instance_id, vin, observed_at, fetched_at, price, build, stock, source_url, expires_at, autospy_directory(name, domain)").in("id", refs.slice(0, 100))
+    : { data: [] };
+  return ok({ position, evidence: (evidence ?? []).filter((e) => !e.expires_at || Date.parse(String(e.expires_at)) > Date.now()) });
+};
+
+// ── Changes ──────────────────────────────────────────────────────────────
+
+const changesList: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewReports) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const dealers = await selectedDealerIds(admin, ctx, oem);
+  const only = str(body.dealerId);
+  const scope = only ? dealers.filter((d) => d === only) : dealers;
+  if (scope.length === 0) return ok({ events: [], reviews: [] });
+  let q = admin.from("autospy_change_events").select("*, autospy_directory(name)").in("dealer_id", scope).order("window_to", { ascending: false }).limit(200);
+  const from = str(body.from);
+  const to = str(body.to);
+  if (from) q = q.gte("window_to", from);
+  if (to) q = q.lte("window_to", to);
+  const { data } = await q;
+  const ids = (data ?? []).map((e) => String(e.id));
+  const { data: reviews } = ids.length
+    ? await admin.from("autospy_event_reviews").select("event_id, state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).in("event_id", ids)
+    : { data: [] };
+  return ok({ events: data ?? [], reviews: reviews ?? [] });
+};
+
+const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewReports) return forbidden();
+  const oem = scopeOem(ctx, body);
+  const id = str(body.eventId, 400);
+  if (!oem || !id) return bad("event_required");
+  const dealers = await selectedDealerIds(admin, ctx, oem);
+  const { data: ev } = await admin.from("autospy_change_events").select("*, autospy_directory(name, domain)").eq("id", id).maybeSingle();
+  if (!ev || !dealers.includes(String(ev.dealer_id))) return notFound();
+  const { data: obs } = await admin.from("autospy_observations").select("id, observed_at, fetched_at, price, build, stock, source_url").in("id", [ev.old_observation_id, ev.new_observation_id]);
+  const { data: report } = await admin.from("autospy_reports").select("report").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).order("generated_at", { ascending: false }).limit(14);
+  const impacts = new Set<string>();
+  for (const r of report ?? []) for (const e of ((r.report as { events?: { id: string; affectedOwnListingIds: string[] }[] })?.events ?? [])) if (e.id === id) e.affectedOwnListingIds.forEach((x) => impacts.add(x));
+  const own = (await ownListings(admin, ctx)).filter((o) => impacts.has(o.id)).map((o) => ({ id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, price: o.price }));
+  const { data: review } = await admin.from("autospy_event_reviews").select("state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("event_id", id).maybeSingle();
+  return ok({ event: ev, observations: obs ?? [], ownImpacts: own, ownImpactsNoLongerEligible: impacts.size - own.length, review: review ?? null });
+};
+
+const eventReview: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canRequestReview) return forbidden();
+  const id = str(body.eventId, 400);
+  const state = body.state;
+  if (!id || !["acknowledged", "assigned", "done"].includes(String(state))) return bad("invalid_request");
+  const assignee = typeof body.assignedTo === "string" && UUID.test(body.assignedTo) ? body.assignedTo : null;
+  if (state === "assigned" && !assignee) return bad("assignee_required");
+  if (assignee) {
+    const { data: m } = await admin.from("tenant_members").select("user_id").eq("tenant_id", ctx.tenantId).eq("user_id", assignee).maybeSingle();
+    if (!m) return bad("assignee_not_staff");
+  }
+  const { data: cur } = await admin.from("autospy_event_reviews").select("version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("event_id", id).maybeSingle();
+  const expected = typeof body.expectedVersion === "number" ? body.expectedVersion : cur?.version ?? 0;
+  if ((cur?.version ?? 0) !== expected) return json(409, { error: "version_conflict", version: cur?.version ?? 0 });
+  const row = { tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, event_id: id, state, assigned_to: assignee, version: (cur?.version ?? 0) + 1, updated_by: ctx.userId, updated_at: new Date().toISOString() };
+  const { error } = await admin.from("autospy_event_reviews").upsert(row);
+  if (error) return notFound();
+  await audit(admin, ctx, "event_review", id, cur ?? null, { state, assignee });
+  return ok({ review: row });
+};
+
+const reviewRequest: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canRequestReview) return forbidden();
+  const listingId = str(body.listingId);
+  if (!listingId || !UUID.test(listingId)) return bad("listing_required");
+  const own = (await ownListings(admin, ctx)).find((r) => r.id === listingId);
+  if (!own) return notFound();
+  const { data, error } = await admin.from("autospy_review_requests").insert({
+    tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, listing_id: listingId, event_id: str(body.eventId, 400), requested_by: ctx.userId, note: str(body.note, 1000),
+  }).select("id, status, created_at").single();
+  if (error) return json(500, { error: "save_failed" });
+  await audit(admin, ctx, "price_review_requested", listingId, null, { id: data.id });
+  return ok({ request: data, note: "price_unchanged_review_only" });
+};
+
+// ── Reports, overview, competitor profile ────────────────────────────────
+
+const reportsList: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewReports) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const { data } = await admin.from("autospy_reports").select("id, version, local_date, coverage, generated_at")
+    .eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).order("local_date", { ascending: false }).limit(60);
+  return ok({ reports: data ?? [] });
+};
+
+const reportGet: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewReports) return forbidden();
+  const id = str(body.reportId, 400);
+  if (!id) return bad("report_required");
+  let q = admin.from("autospy_reports").select("id, version, report, generated_at").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("id", id);
+  if (typeof body.version === "number") q = q.eq("version", body.version);
+  const { data } = await q.order("version", { ascending: false }).limit(1).maybeSingle();
+  if (!data) return notFound();
+  const { data: delivery } = await admin.from("autospy_outbox").select("channel, status, attempts, sent_at, recipient_user_id").eq("report_id", id).eq("report_version", data.version);
+  return ok({ report: data.report, version: data.version, delivery: ctx.caps.canManageRecipients ? delivery ?? [] : [] });
+};
+
+const overview: OpHandler = async ({ ctx, body, admin }) => {
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  const wl = await loadWatchlist(admin, ctx, oem);
+  const members = wl ? await loadMembers(admin, wl.id) : [];
+  const ids = members.map((m) => String(m.dealer_id));
+  const { data: runs } = ids.length
+    ? await admin.from("autospy_collection_runs").select("dealer_id, status, reason, completed_at").in("dealer_id", ids).order("started_at", { ascending: false }).limit(ids.length * 3)
+    : { data: [] };
+  const latest = new Map<string, Record<string, unknown>>();
+  for (const r of runs ?? []) if (!latest.has(String(r.dealer_id))) latest.set(String(r.dealer_id), r);
+  const { data: lastReport } = ctx.caps.canViewReports
+    ? await admin.from("autospy_reports").select("id, version, local_date, coverage, report").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).order("generated_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const own = ctx.caps.canViewComparisons ? await ownListings(admin, ctx) : [];
+  const { data: pos } = own.length
+    ? await admin.from("autospy_positions").select("position").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).in("listing_id", own.map((o) => o.id).slice(0, 500))
+    : { data: [] };
+  const counts = { eligible: own.length, competitive: 0, reviewPrice: 0, needsEvidence: 0 };
+  for (const p of (pos ?? []).map((r) => r.position as PricePosition)) {
+    if (p.state !== "ready" && p.state !== "ambiguous_price") counts.needsEvidence++;
+    else if ((p.gapCents ?? 0) > 0) counts.reviewPrice++;
+    else if (p.gapCents != null) counts.competitive++;
+  }
+  counts.needsEvidence += Math.max(0, own.length - (pos ?? []).length);
+  return ok({
+    oem,
+    watchlist: wl ? { status: wl.status, version: wl.version, radiusMiles: wl.radius_miles, activatedAt: wl.activated_at } : null,
+    dealers: members.map((m) => ({ ...m, lastRun: latest.get(String(m.dealer_id)) ?? null })),
+    counts,
+    lastReport: lastReport ? { id: lastReport.id, version: lastReport.version, localDate: lastReport.local_date, coverage: lastReport.coverage, eventCount: ((lastReport.report as { events?: unknown[] })?.events ?? []).length, impactCount: ((lastReport.report as { distinctAffectedOwnListingIds?: unknown[] })?.distinctAffectedOwnListingIds ?? []).length } : null,
+  });
+};
+
+const dealerProfile: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewReports && !ctx.caps.canManageCompetitors) return forbidden();
+  const oem = scopeOem(ctx, body);
+  const id = str(body.dealerId);
+  if (!oem || !id) return bad("dealer_required");
+  const wl = await loadWatchlist(admin, ctx, oem);
+  const members = wl ? await loadMembers(admin, wl.id) : [];
+  const member = members.find((m) => String(m.dealer_id) === id);
+  if (!member) return notFound();
+  const [{ data: inv }, { data: events }, { data: runs }] = await Promise.all([
+    admin.from("autospy_observations").select("id, listing_instance_id, vin, observed_at, price, build, stock").eq("dealer_id", id).order("observed_at", { ascending: false }).limit(1000),
+    admin.from("autospy_change_events").select("*").eq("dealer_id", id).order("window_to", { ascending: false }).limit(100),
+    admin.from("autospy_collection_runs").select("status, reason, started_at, completed_at, row_count, skipped, pages").eq("dealer_id", id).order("started_at", { ascending: false }).limit(14),
+  ]);
+  const latest = new Map<string, Record<string, unknown>>();
+  for (const o of inv ?? []) if (!latest.has(String(o.listing_instance_id))) latest.set(String(o.listing_instance_id), o);
+  return ok({ member, inventory: [...latest.values()], events: events ?? [], runs: runs ?? [] });
+};
+
+export const OPS: Record<string, OpHandler> = {
+  overview,
+  directory_search: directorySearch,
+  dealer_detail: dealerDetail,
+  watchlist_get: watchlistGet,
+  watchlist_save: watchlistSave,
+  watchlist_activate: watchlistActivate,
+  member_set_state: memberSetState,
+  settings_save: settingsSave,
+  recipient_search: recipientSearch,
+  positions,
+  position_detail: positionDetail,
+  changes_list: changesList,
+  change_detail: changeDetail,
+  event_review: eventReview,
+  review_request: reviewRequest,
+  reports_list: reportsList,
+  report_get: reportGet,
+  dealer_profile: dealerProfile,
+};

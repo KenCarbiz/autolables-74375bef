@@ -6,8 +6,8 @@ import {
   decideAccess,
   type AccessDecision,
   type EntitlementRecord,
-} from "../_shared/factorySticker/lib/autospy/access.ts";
-import { NO_CAPABILITIES, type StaffCapabilities } from "../_shared/factorySticker/lib/autospy/contracts.ts";
+} from "./lib/access.ts";
+import { NO_CAPABILITIES, type StaffCapabilities } from "./lib/contracts.ts";
 
 export interface CallerContext {
   userId: string;

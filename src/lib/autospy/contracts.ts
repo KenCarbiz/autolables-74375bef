@@ -107,7 +107,8 @@ export interface PricePosition {
   resultVersion: string;
   subject: AutospyScope & { listingInstanceId: string; vin: string; condition: "new" };
   state: EvidenceState;
-  basis: "verified_comparable_total";
+  /** verified_comparable_total when fees and discounts are verified on every side; otherwise advertised_headline, labeled as such. */
+  basis: "verified_comparable_total" | "advertised_headline";
   ownComparableCents: Cents | null;
   lowestCompetitorComparableCents: Cents | null;
   lowestCompetitorRooftopId: string | null;

@@ -1,0 +1,69 @@
+// GENERATED — do not edit.
+// Mirror of src/lib/autospy/own.ts, copied so the edge runtime can
+// bundle the engine (Supabase ships only supabase/functions/). Edit the
+// source file and run `bun run sync:edge-sticker`.
+import type { ObservationPrice } from "./contracts.ts";
+import { isAutospyEligibleListing } from "./access.ts";
+import type { BuildIdentity } from "./match.ts";
+import { amountCents, dollarsToCents } from "./money.ts";
+import { normalizeObservationPrice } from "./normalize.ts";
+export interface OwnListingRow {
+    id: string;
+    vin: string | null;
+    condition: string | null;
+    status: string | null;
+    archived_at: string | null;
+    ymm: string | null;
+    trim: string | null;
+    price: number | string | null;
+    doc_fee: number | string | null;
+    store_id: string | null;
+    owning_store_id: string | null;
+    mc_raw: unknown;
+}
+export const OWN_LISTING_COLUMNS = "id, vin, condition, status, archived_at, ymm, trim, price, doc_fee, store_id, owning_store_id, mc_raw";
+const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+export function parseYmm(ymm: string | null): {
+    year: number | null;
+    make: string | null;
+    model: string | null;
+} {
+    const m = (ymm ?? "").trim().match(/^(\d{4})\s+(\S+)\s+(.+)$/);
+    if (!m)
+        return { year: null, make: null, model: null };
+    return { year: Number(m[1]), make: m[2], model: m[3] };
+}
+export function ownBuild(row: OwnListingRow): BuildIdentity {
+    const raw = rec(row.mc_raw);
+    const b = rec(raw.build);
+    const ymm = parseYmm(row.ymm);
+    const year = typeof b.year === "number" ? b.year : ymm.year;
+    return {
+        year,
+        make: str(b.make) ?? ymm.make,
+        model: str(b.model) ?? ymm.model,
+        trim: str(row.trim) ?? str(b.trim),
+        drivetrain: str(b.drivetrain),
+        powertrain: str(b.powertrain) ?? str(b.fuel_type),
+        body: str(b.body_type),
+        options: null,
+    };
+}
+export function ownPrice(row: OwnListingRow): ObservationPrice {
+    const raw = rec(row.mc_raw);
+    return normalizeObservationPrice({
+        advertisedCents: dollarsToCents(row.price),
+        scenario: "cash",
+        priceIncludesFees: typeof raw.price_includes_fees === "boolean" ? raw.price_includes_fees : null,
+        mandatoryFeesCents: amountCents(row.doc_fee),
+        conditionalDiscountsEmbeddedCents: null,
+    });
+}
+export function listingInRooftop(row: OwnListingRow, rooftopId: string, tenantId: string): boolean {
+    const store = row.owning_store_id ?? row.store_id;
+    return store ? store === rooftopId : rooftopId === tenantId;
+}
+export function isOwnSubject(row: OwnListingRow): boolean {
+    return !!row.vin && isAutospyEligibleListing({ condition: row.condition, archived: !!row.archived_at, status: row.status });
+}

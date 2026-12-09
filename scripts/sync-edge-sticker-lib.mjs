@@ -38,10 +38,10 @@ export const VEHICLE_FILE_PREFIX = "vehicleFile/";
 // one directory up from lib/market/, where the flattened engine lives.
 export const MARKET_SOURCE_DIR = join(root, "src/lib/market");
 export const MARKET_PREFIX = "market/";
-// AutoSpy's pure engine (access, matching, diff, rank, reports, territory) is
-// one module set read by the autospy functions and by both apps' screens.
+// AutoSpy's pure engine ships inside the one autospy function, not in _shared:
+// every _shared byte counts toward every function's upload limit.
 export const AUTOSPY_SOURCE_DIR = join(root, "src/lib/autospy");
-export const AUTOSPY_PREFIX = "autospy/";
+export const AUTOSPY_LOCAL_DIR = "autospy/lib/";
 // The intelligence layer (MarketPass and the shadow scorers) imports the market
 // engine, the truth layer and one warranty helper as siblings; all three land
 // as siblings of lib/intelligence/ too, so its imports resolve unchanged.
@@ -192,10 +192,6 @@ export function collectAll() {
   for (const [rel, body] of market) {
     out.set(MARKET_PREFIX + rel, HEADER.replace("{src}", `src/lib/market/${rel}`) + rewriteEngineImports(body));
   }
-  const autospy = collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false);
-  for (const [rel, body] of autospy) {
-    out.set(AUTOSPY_PREFIX + rel, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body);
-  }
   const vehicleFile = collect(VEHICLE_FILE_SOURCE_DIR, VEHICLE_FILE_SOURCE_DIR, new Map(), false);
   for (const [rel, body] of vehicleFile) {
     const key = VEHICLE_FILE_PREFIX + rel;
@@ -243,6 +239,23 @@ export function collectFunctionLocal() {
   return out;
 }
 
+export function collectAutospyLocal() {
+  const out = new Map();
+  for (const [rel, body] of collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false)) {
+    const dest = AUTOSPY_LOCAL_DIR + rel;
+    out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+  }
+  return out;
+}
+
+export function readAutospyLocal() {
+  const out = new Map();
+  const dir = join(FUNCTIONS_DIR, AUTOSPY_LOCAL_DIR);
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) out.set(AUTOSPY_LOCAL_DIR + name, readFileSync(join(dir, name), "utf8"));
+  return out;
+}
+
 export function readFunctionLocal() {
   const out = new Map();
   for (const dest of Object.values(FUNCTION_LOCAL_INTELLIGENCE)) {
@@ -271,6 +284,9 @@ function main() {
     writeFileSync(dest, body);
   }
   for (const [dest, body] of collectFunctionLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
+  rmSync(join(FUNCTIONS_DIR, AUTOSPY_LOCAL_DIR), { recursive: true, force: true });
+  mkdirSync(join(FUNCTIONS_DIR, AUTOSPY_LOCAL_DIR), { recursive: true });
+  for (const [dest, body] of collectAutospyLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
   console.log(`synced ${source.size} files -> ${relative(root, TARGET_DIR)}`);
 }
 

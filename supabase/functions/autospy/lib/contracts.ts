@@ -87,7 +87,7 @@ export interface PricePosition {
         condition: "new";
     };
     state: EvidenceState;
-    basis: "verified_comparable_total";
+    basis: "verified_comparable_total" | "advertised_headline";
     ownComparableCents: Cents | null;
     lowestCompetitorComparableCents: Cents | null;
     lowestCompetitorRooftopId: string | null;

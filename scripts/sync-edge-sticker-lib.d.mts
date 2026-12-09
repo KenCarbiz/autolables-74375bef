@@ -23,3 +23,5 @@ export declare const FUNCTION_LOCAL_INTELLIGENCE: Record<string, string>;
 export declare const FUNCTIONS_DIR: string;
 export declare function collectFunctionLocal(): Map<string, string>;
 export declare function readFunctionLocal(): Map<string, string>;
+export declare function collectAutospyLocal(): Map<string, string>;
+export declare function readAutospyLocal(): Map<string, string>;
