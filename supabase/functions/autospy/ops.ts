@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import type { CallerContext } from "./context.ts";
-import { canonicalOem, filterDirectory, isValidZip, validRadius, type DirectoryDealer } from "./lib/directory.ts";
+import { canonicalOem, filterDirectory, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
 import { isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
 import type { PricePosition } from "./lib/contracts.ts";
@@ -62,13 +62,19 @@ async function selectedDealerIds(admin: SupabaseClient, ctx: CallerContext, oem:
   return members.filter((m) => m.state === "active" || m.state === "pending").map((m) => String(m.dealer_id));
 }
 
-async function homeOrigin(admin: SupabaseClient, ctx: CallerContext): Promise<{ lat: number; lng: number } | null> {
+async function homeStore(admin: SupabaseClient, ctx: CallerContext): Promise<{ point: { lat: number; lng: number } | null; name: string | null; address: string | null }> {
   const { data } = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle();
   const stores = Array.isArray(data?.stores) ? (data!.stores as Record<string, unknown>[]) : [];
-  const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === ctx.rooftopId) ?? (stores.length === 0 ? null : undefined);
-  const lat = Number(s?.latitude ?? s?.lat);
-  const lng = Number(s?.longitude ?? s?.lng);
-  return Number.isFinite(lat) && Number.isFinite(lng) && s ? { lat, lng } : null;
+  const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === ctx.rooftopId) ?? (stores.length === 1 ? stores[0] : undefined);
+  if (!s) return { point: null, name: null, address: null };
+  const lat = Number(s.latitude ?? s.lat);
+  const lng = Number(s.longitude ?? s.lng);
+  const line = [s.address, s.city, [s.state, s.zip].filter(Boolean).join(" ")].map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean).join(", ");
+  return {
+    point: Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0) ? { lat, lng } : null,
+    name: typeof s.name === "string" && s.name.trim() ? s.name.trim() : null,
+    address: line || null,
+  };
 }
 
 const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
@@ -94,12 +100,19 @@ const directorySearch: OpHandler = async ({ ctx, body, admin }) => {
   const radius = validRadius(body.radiusMiles);
   if (radius == null) return bad("radius_invalid");
   let origin: { lat: number; lng: number } | null;
+  const home = await homeStore(admin, ctx);
+  const originInfo = body.origin === "zip"
+    ? { kind: "zip", label: `ZIP ${String(body.zip ?? "").trim()}`, address: null as string | null }
+    : { kind: "dealership", label: home.name ?? "Our dealership", address: home.address };
   if (body.origin === "zip") {
     if (!isValidZip(body.zip)) return bad("zip_invalid");
     const { data } = await admin.from("autospy_zip_centroids").select("lat, lng").eq("zip", String(body.zip).trim()).maybeSingle();
     origin = data ? { lat: Number(data.lat), lng: Number(data.lng) } : null;
-  } else origin = await homeOrigin(admin, ctx);
-  if (!origin) return ok({ state: "geocode_unavailable", results: [] });
+    if (!origin) return ok({ state: "geocode_unavailable", originInfo, results: [] });
+  } else {
+    origin = home.point;
+    if (!origin) return ok({ state: "home_address_missing", originInfo, results: [] });
+  }
 
   // Bounding box first so the read stays small; the exact distance filter is the pure module's.
   const dLat = radius / 69;
@@ -110,9 +123,9 @@ const directorySearch: OpHandler = async ({ ctx, body, admin }) => {
   const { data: home } = await admin.from("autospy_directory").select("group_id").eq("id", ctx.rooftopId).maybeSingle();
   const results = filterDirectory((data ?? []).map(toDealer), {
     origin, radiusMiles: radius, oem, homeRooftopId: ctx.rooftopId, homeGroupId: (home?.group_id as string) ?? null,
-    hideOwnGroup: body.hideOwnGroup !== false, sameBrandOnly: body.sameBrandOnly !== false, sort: body.sort === "name" ? "name" : "distance",
+    hideOwnGroup: true, sameBrandOnly: true, sort: body.sort === "name" ? "name" : "distance",
   });
-  return ok({ state: results.length ? "ok" : "no_results", origin, radiusMiles: radius, distanceBasis: "straight_line_miles", results });
+  return ok({ state: results.length ? "ok" : "no_results", origin, originInfo, radiusMiles: radius, distanceBasis: "straight_line_miles", results });
 };
 
 const dealerDetail: OpHandler = async ({ ctx, body, admin }) => {
@@ -142,10 +155,22 @@ const watchlistSave: OpHandler = async ({ ctx, body, admin }) => {
   const ids = Array.isArray(body.dealerIds) ? Array.from(new Set(body.dealerIds.filter((x): x is string => typeof x === "string"))) : [];
   if (ids.includes(ctx.rooftopId)) return bad("cannot_watch_own_rooftop");
   if (ids.length > 25) return bad("too_many_dealers", { max: 25 });
-  const { data: known } = ids.length ? await admin.from("autospy_directory").select("id").in("id", ids) : { data: [] };
+  const { data: known } = ids.length ? await admin.from("autospy_directory").select("id, franchises, group_id, coverage").in("id", ids) : { data: [] };
   if ((known ?? []).length !== ids.length) return bad("unknown_dealer");
 
   let wl = await loadWatchlist(admin, ctx, oem);
+  // Every write is re-checked here: same OEM by franchise record, never the
+  // store's own group, and an unsupported dealer cannot be newly added.
+  const prior = new Set(wl ? (await loadMembers(admin, wl.id)).map((m) => String(m.dealer_id)) : []);
+  const { data: homeRow } = await admin.from("autospy_directory").select("group_id").eq("id", ctx.rooftopId).maybeSingle();
+  for (const r of known ?? []) {
+    const why = watchIneligibility(
+      { id: String(r.id), franchises: (r.franchises as string[]) ?? [], groupId: (r.group_id as string) ?? null, coverage: r.coverage as DirectoryDealer["coverage"] },
+      { rooftopId: ctx.rooftopId, groupId: (homeRow?.group_id as string) ?? null, oem },
+      prior.has(String(r.id)),
+    );
+    if (why) return bad(`dealer_${why}`, { dealerId: r.id });
+  }
   const expected = typeof body.expectedVersion === "number" ? body.expectedVersion : null;
   if (wl && expected != null && wl.version !== expected) return json(409, { error: "version_conflict", version: wl.version });
   const patch = {

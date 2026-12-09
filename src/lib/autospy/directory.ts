@@ -3,9 +3,9 @@
 // monitored until a manager selects it. The home rooftop can never watch
 // itself, and the dealer's own group is hidden only when asked.
 
-export const RADIUS_PRESETS = [10, 25, 50, 100] as const;
+export const RADIUS_PRESETS = [10, 25, 50, 100, 200] as const;
 export const MIN_RADIUS_MILES = 1;
-export const MAX_RADIUS_MILES = 100;
+export const MAX_RADIUS_MILES = 200;
 
 export interface GeoPoint { lat: number; lng: number }
 
@@ -21,6 +21,19 @@ export interface DirectoryDealer {
   groupId: string | null;
   location: GeoPoint | null;
   coverage: "available" | "pending" | "unavailable";
+}
+
+/** Why a dealer may not be written to a watchlist, or null when it may. Checked on the server at save. */
+export function watchIneligibility(
+  r: Pick<DirectoryDealer, "id" | "franchises" | "groupId" | "coverage">,
+  home: { rooftopId: string; groupId: string | null; oem: string },
+  alreadySelected: boolean,
+): "own_rooftop" | "own_group" | "wrong_oem" | "unsupported" | null {
+  if (r.id === home.rooftopId) return "own_rooftop";
+  if (home.groupId && r.groupId === home.groupId) return "own_group";
+  if (!r.franchises.map(canonicalOem).includes(canonicalOem(home.oem))) return "wrong_oem";
+  if (r.coverage === "unavailable" && !alreadySelected) return "unsupported";
+  return null;
 }
 
 export interface DirectoryResult extends DirectoryDealer {

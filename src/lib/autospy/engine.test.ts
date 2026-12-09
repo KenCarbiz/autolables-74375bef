@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ObservationPrice } from "./contracts";
 import { attachImpacts, collectWatchlist } from "./collect";
 import { detectChange, type Observation } from "./diff";
-import { filterDirectory, outsideCurrentSearch, validRadius, isValidZip, type DirectoryDealer } from "./directory";
+import { filterDirectory, outsideCurrentSearch, validRadius, isValidZip, watchIneligibility, type DirectoryDealer } from "./directory";
 import { matchBuild, type BuildIdentity } from "./match";
 import { dollarsToCents, validCents } from "./money";
 import { normalizeObservationPrice } from "./normalize";
@@ -279,6 +279,8 @@ describe("discovery (acceptance 7)", () => {
     expect(isValidZip("6103")).toBe(false);
     expect(validRadius(50)).toBe(50);
     expect(validRadius(0)).toBeNull();
+    expect(validRadius(200)).toBe(200);
+    expect(validRadius(201)).toBeNull();
     expect(validRadius(500)).toBeNull();
   });
 });
@@ -289,5 +291,23 @@ describe("settings", () => {
     expect(validateSettings({ channels: ["sms"] })).toEqual({ ok: false, errors: ["channel_unsupported"] });
     expect(validateSettings({ timezone: "Mars/Base" })).toEqual({ ok: false, errors: ["timezone_invalid"] });
     expect(validateSettings({ thresholdCents: 12.5 })).toEqual({ ok: false, errors: ["threshold_invalid"] });
+  });
+});
+
+describe("watch eligibility on save", () => {
+  const home = { rooftopId: "home", groupId: "g1", oem: "INFINITI" };
+  const d = (over: Partial<{ id: string; franchises: string[]; groupId: string | null; coverage: "available" | "pending" | "unavailable" }>) => ({ id: "x", franchises: ["INFINITI"], groupId: null, coverage: "available" as const, ...over });
+  it("refuses the store itself and its own group", () => {
+    expect(watchIneligibility(d({ id: "home" }), home, false)).toBe("own_rooftop");
+    expect(watchIneligibility(d({ groupId: "g1" }), home, false)).toBe("own_group");
+  });
+  it("matches the franchise record, never a name substring", () => {
+    expect(watchIneligibility(d({ franchises: ["NISSAN"] }), home, false)).toBe("wrong_oem");
+    expect(watchIneligibility(d({ franchises: ["infiniti"] }), home, false)).toBeNull();
+  });
+  it("refuses a newly added unsupported dealer but keeps an existing one", () => {
+    expect(watchIneligibility(d({ coverage: "unavailable" }), home, false)).toBe("unsupported");
+    expect(watchIneligibility(d({ coverage: "unavailable" }), home, true)).toBeNull();
+    expect(watchIneligibility(d({ coverage: "pending" }), home, false)).toBeNull();
   });
 });

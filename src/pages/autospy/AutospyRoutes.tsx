@@ -3,7 +3,7 @@ import NotFound from "@/pages/NotFound";
 import { AutospyGate } from "@/components/autospy/AutospyGate";
 import { AutospyOverview, AutospySettings } from "./AutospyOverview";
 import AutospySetup from "./AutospySetup";
-import { CompetitorProfile, CompetitorsList } from "./AutospyCompetitors";
+import { CompetitorProfile, CompetitorsList, ManageCompetitors } from "./AutospyCompetitors";
 import { ChangeDetail, ChangesList } from "./AutospyChanges";
 import AutospyReports from "./AutospyReports";
 import AutospyTerritory from "./AutospyTerritory";
@@ -20,6 +20,7 @@ export default function AutospyRoutes() {
       <Route index element={<AutospyGate>{(c) => <AutospyOverview caps={c} />}</AutospyGate>} />
       <Route path="setup" element={<AutospyGate allow={(c) => c.canManageCompetitors}>{(c) => <AutospySetup caps={c} />}</AutospyGate>} />
       <Route path="competitors" element={<AutospyGate allow={(c) => c.canManageCompetitors || c.canViewReports}>{(c) => <CompetitorsList caps={c} />}</AutospyGate>} />
+      <Route path="competitors/manage" element={<AutospyGate allow={(c) => c.canManageCompetitors}>{(c) => <ManageCompetitors caps={c} />}</AutospyGate>} />
       <Route path="competitors/:dealerId" element={<AutospyGate allow={(c) => c.canManageCompetitors || c.canViewReports}>{(c) => <CompetitorProfile caps={c} />}</AutospyGate>} />
       <Route path="changes" element={<AutospyGate allow={(c) => c.canViewReports}>{(c) => <ChangesList caps={c} />}</AutospyGate>} />
       <Route path="changes/:eventId" element={<AutospyGate allow={(c) => c.canViewReports}>{(c) => <ChangeDetail caps={c} />}</AutospyGate>} />

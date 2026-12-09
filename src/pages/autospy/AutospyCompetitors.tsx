@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useTenant } from "@/contexts/TenantContext";
+import { CompetitorFinder, picksFromMembers, type Picked, type SearchParams } from "@/components/autospy/CompetitorFinder";
+import { AutospyError } from "@/hooks/useAutospyCapabilities";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import type { StaffCapabilities } from "@/lib/autospy/contracts";
@@ -38,7 +41,7 @@ export function CompetitorsList({ caps }: { caps: StaffCapabilities }) {
   return (
     <SpyPage>
       <SpyHeader caps={caps} eyebrow="Competitors" title="Competitors" description="The dealerships auto(SPY) watches for this store. Removing one stops future collection; past reports stay as they were."
-        actions={caps.canManageCompetitors ? <Link to="/autospy/setup?step=2" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-adm-primary px-5 text-[16px] font-semibold text-white hover:bg-adm-primary-hover">Add or change competitors</Link> : undefined} />
+        actions={caps.canManageCompetitors ? <Link to="/autospy/competitors/manage" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-adm-primary px-5 text-[16px] font-semibold text-white hover:bg-adm-primary-hover">Manage competitors</Link> : undefined} />
       {q.isPending ? <p className="text-[15px] text-adm-muted">Loading competitors...</p> : q.isError ? <Banner tone="warning">Competitors could not be loaded.</Banner> : members.length === 0 ? (
         <SpyCard className="flex flex-col items-center gap-3 py-10 text-center">
           <SpyArtwork name="no-matches" />
@@ -207,6 +210,79 @@ export function CompetitorProfile({ caps }: { caps: StaffCapabilities }) {
           <p className="mt-4 flex items-center gap-2 border-t border-adm-border pt-4 text-[15px] italic text-adm-muted"><SpyIcon name="info" size={20} /> Listing removed does not mean sold.</p>
         </SpyCard>
       </div>
+    </SpyPage>
+  );
+}
+
+
+interface WatchlistGet {
+  watchlist: { status: string; origin_kind: string; origin_zip: string | null; radius_miles: number; version: number } | null;
+  members: MemberRow[];
+}
+const SAVE_MSG: Record<string, string> = {
+  version_conflict: "Someone else changed this watchlist. Reload to see their changes, then edit again.",
+  dealer_own_group: "Stores in your own dealer group cannot be competitors.",
+  dealer_own_rooftop: "Your own store cannot be one of its competitors.",
+  dealer_wrong_oem: "One of the dealerships does not hold this franchise.",
+  dealer_unsupported: "One of the dealerships is unsupported and cannot be added.",
+  unknown_dealer: "One of the dealerships is no longer in the directory. Search again.",
+  too_many_dealers: "Choose 25 dealerships or fewer.",
+};
+
+export function ManageCompetitors({ caps }: { caps: StaffCapabilities }) {
+  const nav = useNavigate();
+  const { currentStore, tenant } = useTenant();
+  const storeName = currentStore?.name ?? tenant?.name ?? "This store";
+  const wl = useAutospyQuery<WatchlistGet>("watchlist_get");
+  const save = useAutospyMutation<{ version?: number }>("watchlist_save", ["watchlist_get", "overview"]);
+  const [oem, setOem] = useState(caps.oems[0] ?? "");
+  const [picked, setPicked] = useState<Map<string, Picked> | null>(null);
+  const [search, setSearch] = useState<SearchParams | null>(null);
+  const [state, setState] = useState<{ kind: "idle" | "saved" | "error"; text?: string }>({ kind: "idle" });
+  useEffect(() => {
+    if (!wl.data || picked) return;
+    setPicked(picksFromMembers(wl.data.members));
+    const w = wl.data.watchlist;
+    setSearch({ origin: w?.origin_kind === "zip" ? "zip" : "dealership", zip: w?.origin_zip ?? undefined, radiusMiles: w?.radius_miles ?? 50, sort: "distance" });
+  }, [wl.data, picked]);
+  const savedIds = new Set(picksFromMembers(wl.data?.members ?? []).keys());
+  const dirty = !!picked && (picked.size !== savedIds.size || [...picked.keys()].some((id) => !savedIds.has(id)));
+
+  const doSave = async () => {
+    if (!picked || !search) return;
+    setState({ kind: "idle" });
+    try {
+      await save.mutateAsync({ oem, origin: search.origin, zip: search.zip, radiusMiles: search.radiusMiles, dealerIds: [...picked.keys()], expectedVersion: wl.data?.watchlist?.version });
+      const fresh = await wl.refetch();
+      if (fresh.data) setPicked(picksFromMembers(fresh.data.members));
+      setState({ kind: "saved", text: "Changes saved. New dealerships start as pending until their first observation." });
+    } catch (e) {
+      const code = e instanceof AutospyError ? e.code : "request_failed";
+      setState({ kind: "error", text: SAVE_MSG[code] ?? "Changes were not saved. Nothing was changed. Try again." });
+    }
+  };
+
+  return (
+    <SpyPage>
+      <SpyHeader caps={caps} eyebrow="Competitors" title="Manage your competitors" description="Search your market, click a dealership on the map, and add it to your watchlist." />
+      {state.kind === "saved" && <p role="status" className="rounded-xl border border-[#BFE5CB] bg-[#E7F6EC] px-4 py-3 text-[15px] font-semibold text-[#166534]">{state.text}</p>}
+      {state.kind === "error" && <Banner tone="warning" action={<button type="button" onClick={doSave} className="min-h-[44px] rounded-lg border border-[#B45309] px-4 text-[15px] font-semibold">Retry</button>}>{state.text}</Banner>}
+      {wl.isError ? <Banner tone="warning">The watchlist could not be loaded.</Banner> : !picked || !search ? <p className="text-[15px] text-adm-muted">Loading watchlist…</p> : (
+        <CompetitorFinder
+          oems={caps.oems}
+          oem={oem}
+          onOem={setOem}
+          storeName={storeName}
+          initial={search}
+          picked={picked}
+          setPicked={(fn) => { setPicked((p) => fn(p ?? new Map())); setState({ kind: "idle" }); }}
+          onSearch={setSearch}
+          footer={<>
+            <button type="button" onClick={() => { setPicked(picksFromMembers(wl.data?.members ?? [])); nav("/autospy/competitors"); }} className="inline-flex min-h-[48px] items-center rounded-xl border border-adm-primary bg-white px-6 text-[16px] font-semibold text-adm-primary">Cancel</button>
+            <button type="button" onClick={doSave} disabled={!dirty || save.isPending} className="inline-flex min-h-[48px] items-center rounded-xl bg-adm-primary px-6 text-[16px] font-semibold text-white hover:bg-adm-primary-hover disabled:opacity-50">{save.isPending ? "Saving…" : "Save changes"}</button>
+          </>}
+        />
+      )}
     </SpyPage>
   );
 }

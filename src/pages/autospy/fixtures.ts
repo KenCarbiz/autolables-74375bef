@@ -15,7 +15,7 @@ const T = "00000000-0000-4000-8000-000000000001";
 const R = T;
 const D = { A: "dir-example-a", B: "dir-example-b", C: "dir-example-c", D: "dir-example-d" };
 const dir = (id: string, name: string, city: string, coverage = "available") => ({ id, name, city, state: "CT", zip: null, domain: `${name.toLowerCase().replace(/\s+/g, "")}.example`, franchises: ["INFINITI"], coverage, lat: null, lng: null });
-const DIRS = { [D.A]: dir(D.A, "Example INFINITI A", "Hartford area"), [D.B]: dir(D.B, "Example INFINITI B", "Connecticut area"), [D.C]: dir(D.C, "Example INFINITI C", "Regional area"), [D.D]: dir(D.D, "Example INFINITI D", "Regional area", "pending") };
+const DIRS: Record<string, ReturnType<typeof dir>> = { [D.A]: dir(D.A, "Example INFINITI A", "North district"), [D.B]: dir(D.B, "Example INFINITI B", "West district"), [D.C]: dir(D.C, "Example INFINITI C", "South district"), [D.D]: dir(D.D, "Example INFINITI D", "East district", "pending") };
 const at = (day: number, h: number, m = 0) => new Date(Date.UTC(2026, 11, day, h + 5, m)).toISOString();
 
 const member = (id: string, state: string, baseline: string | null, run: { status: string; completed_at: string } | null) => ({
@@ -141,11 +141,14 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
       });
     case "watchlist_get":
       return ok({ watchlist: watch ?? { id: "wl-1", status: "draft", oem: "INFINITI", origin_kind: "dealership", origin_zip: null, radius_miles: 50, same_brand_only: true, hide_own_group: true, version: 1 }, members: opts.setup ? MEMBERS.map((m) => ({ ...m, state: "pending", baseline_at: null, lastRun: null })) : MEMBERS, settings: SETTINGS });
-    case "directory_search":
-      return ok({ state: "ok", radiusMiles: 50, distanceBasis: "straight_line_miles", results: [
-        { ...DIRS[D.A], location: null, groupId: null, address: null, distanceMiles: 12 }, { ...DIRS[D.B], location: null, groupId: null, address: null, distanceMiles: 28 },
-        { ...DIRS[D.C], location: null, groupId: null, address: null, distanceMiles: 41 }, { ...DIRS[D.D], location: null, groupId: null, address: null, distanceMiles: 47 },
-      ] });
+    case "directory_search": {
+      const loc = { [D.A]: { lat: 41.93, lng: -72.70, address: "100 Example Road", zip: "06095" }, [D.B]: { lat: 41.80, lng: -73.10, address: "200 Example Street", zip: "06790" }, [D.C]: { lat: 41.30, lng: -72.80, address: "300 Example Avenue", zip: "06473" }, [D.D]: { lat: 41.62, lng: -71.90, address: "400 Example Lane", zip: "06360" } };
+      const row = (id: string, miles: number) => ({ ...DIRS[id], location: { lat: loc[id].lat, lng: loc[id].lng }, address: loc[id].address, zip: loc[id].zip, groupId: null, distanceMiles: miles });
+      if (body.origin === "zip" && body.zip === "00000") return ok({ state: "geocode_unavailable", originInfo: { kind: "zip", label: "ZIP 00000", address: null }, results: [] });
+      if (Number(body.radiusMiles) <= 10) return ok({ state: "no_results", origin: { lat: 41.76, lng: -72.68 }, originInfo: { kind: "dealership", label: "Example INFINITI", address: "1 Example Plaza, Hartford, CT 06103" }, radiusMiles: Number(body.radiusMiles), results: [] });
+      return ok({ state: "ok", origin: { lat: 41.76, lng: -72.68 }, originInfo: { kind: "dealership", label: "Example INFINITI", address: "1 Example Plaza, Hartford, CT 06103" }, radiusMiles: Number(body.radiusMiles) || 50, distanceBasis: "straight_line_miles",
+        results: [row(D.A, 12), row(D.B, 28), row(D.C, 41), row(D.D, 47)] });
+    }
     case "recipient_search":
       return ok({ recipients: RECIPIENTS });
     case "territory_get":
