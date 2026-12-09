@@ -116,6 +116,13 @@ export type Database = {
             referencedRelation: "addendums"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "addendum_events_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "deal_reconsent_required"
+            referencedColumns: ["addendum_id"]
+          },
         ]
       }
       addendum_signings: {
@@ -126,6 +133,7 @@ export type Database = {
           content_hash: string | null
           created_at: string
           deal_token_id: string | null
+          deal_version_id: string | null
           delivery_mileage: number | null
           esign_consent: Json | null
           id: string
@@ -139,6 +147,10 @@ export type Database = {
           return_restocking_fee: number | null
           return_status: string | null
           return_window_closes_at: string | null
+          server_ip: string | null
+          server_ip_source: string | null
+          server_observed_ip: string | null
+          server_payload_hash: string | null
           signature_data: string | null
           signature_type: string | null
           signed_at: string
@@ -162,6 +174,7 @@ export type Database = {
           content_hash?: string | null
           created_at?: string
           deal_token_id?: string | null
+          deal_version_id?: string | null
           delivery_mileage?: number | null
           esign_consent?: Json | null
           id?: string
@@ -175,6 +188,10 @@ export type Database = {
           return_restocking_fee?: number | null
           return_status?: string | null
           return_window_closes_at?: string | null
+          server_ip?: string | null
+          server_ip_source?: string | null
+          server_observed_ip?: string | null
+          server_payload_hash?: string | null
           signature_data?: string | null
           signature_type?: string | null
           signed_at?: string
@@ -197,6 +214,7 @@ export type Database = {
           content_hash?: string | null
           created_at?: string
           deal_token_id?: string | null
+          deal_version_id?: string | null
           delivery_mileage?: number | null
           esign_consent?: Json | null
           id?: string
@@ -210,6 +228,10 @@ export type Database = {
           return_restocking_fee?: number | null
           return_status?: string | null
           return_window_closes_at?: string | null
+          server_ip?: string | null
+          server_ip_source?: string | null
+          server_observed_ip?: string | null
+          server_payload_hash?: string | null
           signature_data?: string | null
           signature_type?: string | null
           signed_at?: string
@@ -234,10 +256,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "addendum_signings_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "deal_reconsent_required"
+            referencedColumns: ["addendum_id"]
+          },
+          {
             foreignKeyName: "addendum_signings_deal_token_id_fkey"
             columns: ["deal_token_id"]
             isOneToOne: false
             referencedRelation: "deal_signing_tokens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "addendum_signings_deal_version_id_fkey"
+            columns: ["deal_version_id"]
+            isOneToOne: false
+            referencedRelation: "deal_versions"
             referencedColumns: ["id"]
           },
           {
@@ -821,6 +857,92 @@ export type Database = {
           user_agent?: string | null
           user_email?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      autofilm_mpi_events: {
+        Row: {
+          event_id: string
+          event_type: string | null
+          inspection_id: string | null
+          occurred_at: string | null
+          outcome: string
+          received_at: string
+          tenant_id: string | null
+          vin: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          event_type?: string | null
+          inspection_id?: string | null
+          occurred_at?: string | null
+          outcome: string
+          received_at?: string
+          tenant_id?: string | null
+          vin?: string | null
+        }
+        Update: {
+          event_id?: string
+          event_type?: string | null
+          inspection_id?: string | null
+          occurred_at?: string | null
+          outcome?: string
+          received_at?: string
+          tenant_id?: string | null
+          vin?: string | null
+        }
+        Relationships: []
+      }
+      autofilm_mpi_videos: {
+        Row: {
+          approved_at: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          inspection_id: string
+          last_event_id: string
+          last_occurred_at: string
+          public_view: NonNullable<Json>
+          recorded_at: string
+          tenant_id: string
+          updated_at: string
+          vehicle_instance_id: string | null
+          vin: string
+          withdrawn_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          inspection_id: string
+          last_event_id: string
+          last_occurred_at: string
+          public_view: NonNullable<Json>
+          recorded_at: string
+          tenant_id: string
+          updated_at?: string
+          vehicle_instance_id?: string | null
+          vin: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          approved_at?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          inspection_id?: string
+          last_event_id?: string
+          last_occurred_at?: string
+          public_view?: NonNullable<Json>
+          recorded_at?: string
+          tenant_id?: string
+          updated_at?: string
+          vehicle_instance_id?: string | null
+          vin?: string
+          withdrawn_at?: string | null
         }
         Relationships: []
       }
@@ -1511,6 +1633,69 @@ export type Database = {
           },
         ]
       }
+      consent_item_events: {
+        Row: {
+          addendum_id: string | null
+          deal_version_id: string
+          decided_at: string
+          decision: string
+          disclosure_version: string | null
+          id: string
+          item_id: string
+          item_name: string | null
+          item_terms: NonNullable<Json>
+          item_terms_hash: string
+          server_observed_ip: string | null
+          signer_type: string
+          signing_id: string | null
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          addendum_id?: string | null
+          deal_version_id: string
+          decided_at?: string
+          decision: string
+          disclosure_version?: string | null
+          id?: string
+          item_id: string
+          item_name?: string | null
+          item_terms: NonNullable<Json>
+          item_terms_hash: string
+          server_observed_ip?: string | null
+          signer_type: string
+          signing_id?: string | null
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          addendum_id?: string | null
+          deal_version_id?: string
+          decided_at?: string
+          decision?: string
+          disclosure_version?: string | null
+          id?: string
+          item_id?: string
+          item_name?: string | null
+          item_terms?: NonNullable<Json>
+          item_terms_hash?: string
+          server_observed_ip?: string | null
+          signer_type?: string
+          signing_id?: string | null
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_item_events_deal_version_id_fkey"
+            columns: ["deal_version_id"]
+            isOneToOne: false
+            referencedRelation: "deal_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ct_mvp_certification_runs: {
         Row: {
           certified_at: string
@@ -1709,6 +1894,198 @@ export type Database = {
         }
         Relationships: []
       }
+      deal_fi_records: {
+        Row: {
+          addendum_id: string
+          created_at: string
+          details: NonNullable<Json>
+          details_hash: string
+          id: string
+          kind: string
+          recorded_by: string | null
+          signer_type: string | null
+          tenant_id: string
+          vehicle_instance_id: string | null
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          addendum_id: string
+          created_at?: string
+          details: NonNullable<Json>
+          details_hash: string
+          id?: string
+          kind: string
+          recorded_by?: string | null
+          signer_type?: string | null
+          tenant_id: string
+          vehicle_instance_id?: string | null
+          vin: string
+        }
+        Update: {
+          addendum_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          details_hash?: string
+          id?: string
+          kind?: string
+          recorded_by?: string | null
+          signer_type?: string | null
+          tenant_id?: string
+          vehicle_instance_id?: string | null
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_fi_records_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "addendums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_fi_records_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "deal_reconsent_required"
+            referencedColumns: ["addendum_id"]
+          },
+        ]
+      }
+      deal_price_reconciliation_approvals: {
+        Row: {
+          addendum_id: string
+          approved_by: string
+          approver_role: string
+          created_at: string
+          id: string
+          reason: string
+          reconciliation_id: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          addendum_id: string
+          approved_by: string
+          approver_role: string
+          created_at?: string
+          id?: string
+          reason: string
+          reconciliation_id: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          addendum_id?: string
+          approved_by?: string
+          approver_role?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reconciliation_id?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_price_reconciliation_approvals_reconciliation_id_fkey"
+            columns: ["reconciliation_id"]
+            isOneToOne: true
+            referencedRelation: "deal_price_reconciliations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_price_reconciliations: {
+        Row: {
+          addendum_id: string
+          advertised_cents: number | null
+          advertised_price_id: string | null
+          agreed_cents: number
+          blocks_finalization: boolean
+          created_at: string
+          difference_cents: number | null
+          evidence_basis: string
+          evidence_captured_at: string | null
+          feed_reference_cents: number | null
+          id: string
+          mandatory_charges: NonNullable<Json>
+          mandatory_charges_cents: number
+          outcome: string
+          reason: string | null
+          recorded_by: string | null
+          tenant_id: string
+          vehicle_instance_id: string | null
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          addendum_id: string
+          advertised_cents?: number | null
+          advertised_price_id?: string | null
+          agreed_cents: number
+          blocks_finalization: boolean
+          created_at?: string
+          difference_cents?: number | null
+          evidence_basis: string
+          evidence_captured_at?: string | null
+          feed_reference_cents?: number | null
+          id?: string
+          mandatory_charges?: NonNullable<Json>
+          mandatory_charges_cents?: number
+          outcome: string
+          reason?: string | null
+          recorded_by?: string | null
+          tenant_id: string
+          vehicle_instance_id?: string | null
+          vin: string
+        }
+        Update: {
+          addendum_id?: string
+          advertised_cents?: number | null
+          advertised_price_id?: string | null
+          agreed_cents?: number
+          blocks_finalization?: boolean
+          created_at?: string
+          difference_cents?: number | null
+          evidence_basis?: string
+          evidence_captured_at?: string | null
+          feed_reference_cents?: number | null
+          id?: string
+          mandatory_charges?: NonNullable<Json>
+          mandatory_charges_cents?: number
+          outcome?: string
+          reason?: string | null
+          recorded_by?: string | null
+          tenant_id?: string
+          vehicle_instance_id?: string | null
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_price_reconciliations_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "addendums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_price_reconciliations_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "deal_reconsent_required"
+            referencedColumns: ["addendum_id"]
+          },
+          {
+            foreignKeyName: "deal_price_reconciliations_advertised_price_id_fkey"
+            columns: ["advertised_price_id"]
+            isOneToOne: false
+            referencedRelation: "advertised_prices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_signing_tokens: {
         Row: {
           content_hash: string | null
@@ -1784,6 +2161,49 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      deal_versions: {
+        Row: {
+          addendum_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          lineage_root_id: string
+          tenant_id: string
+          terms: NonNullable<Json>
+          terms_hash: string
+          vehicle_instance_id: string | null
+          version_no: number
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          addendum_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lineage_root_id: string
+          tenant_id: string
+          terms: NonNullable<Json>
+          terms_hash: string
+          vehicle_instance_id?: string | null
+          version_no: number
+          vin: string
+        }
+        Update: {
+          addendum_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lineage_root_id?: string
+          tenant_id?: string
+          terms?: NonNullable<Json>
+          terms_hash?: string
+          vehicle_instance_id?: string | null
+          version_no?: number
+          vin?: string
+        }
+        Relationships: []
       }
       dealer_automation_settings: {
         Row: {
@@ -4864,6 +5284,123 @@ export type Database = {
         }
         Relationships: []
       }
+      evidence_integrity_tables: {
+        Row: {
+          guarded: boolean
+          ledgered: boolean
+          mutable_columns: string[]
+          nullable_fk_columns: string[]
+          purgeable: boolean
+          set_once_columns: string[]
+          table_name: string
+          tenant_column: string
+          time_column: string
+          vin_column: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          guarded?: boolean
+          ledgered?: boolean
+          mutable_columns?: string[]
+          nullable_fk_columns?: string[]
+          purgeable?: boolean
+          set_once_columns?: string[]
+          table_name: string
+          tenant_column?: string
+          time_column?: string
+          vin_column?: string | null
+        }
+        Update: {
+          guarded?: boolean
+          ledgered?: boolean
+          mutable_columns?: string[]
+          nullable_fk_columns?: string[]
+          purgeable?: boolean
+          set_once_columns?: string[]
+          table_name?: string
+          tenant_column?: string
+          time_column?: string
+          vin_column?: string | null
+        }
+        Relationships: []
+      }
+      evidence_ledger: {
+        Row: {
+          backfilled: boolean
+          chain_hash: string
+          event: string
+          prev_hash: string | null
+          recorded_at: string
+          row_hash: string
+          seq: number
+          source_id: string
+          source_table: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          backfilled?: boolean
+          chain_hash: string
+          event: string
+          prev_hash?: string | null
+          recorded_at?: string
+          row_hash: string
+          seq?: never
+          source_id: string
+          source_table: string
+          tenant_id: string
+        }
+        Update: {
+          backfilled?: boolean
+          chain_hash?: string
+          event?: string
+          prev_hash?: string | null
+          recorded_at?: string
+          row_hash?: string
+          seq?: never
+          source_id?: string
+          source_table?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      evidence_legal_holds: {
+        Row: {
+          id: string
+          placed_at: string
+          placed_by: string | null
+          reason: string
+          release_reason: string | null
+          released_at: string | null
+          released_by: string | null
+          tenant_id: string
+          vin: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          placed_at?: string
+          placed_by?: string | null
+          reason: string
+          release_reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          tenant_id: string
+          vin?: string | null
+        }
+        Update: {
+          id?: string
+          placed_at?: string
+          placed_by?: string | null
+          reason?: string
+          release_reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          tenant_id?: string
+          vin?: string | null
+        }
+        Relationships: []
+      }
       evidence_receipts: {
         Row: {
           chain_root: string
@@ -4911,6 +5448,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      evidence_retention_policy: {
+        Row: {
+          retention_years: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          retention_years?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          retention_years?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       exception_comments: {
         Row: {
@@ -5221,6 +5780,94 @@ export type Database = {
           },
         ]
       }
+      get_ready_episode_history: {
+        Row: {
+          created_at: string
+          get_ready_record_id: string
+          id: string
+          new_instance_id: string
+          opened_reason: string | null
+          prior_instance_id: string | null
+          snapshot: NonNullable<Json>
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          get_ready_record_id: string
+          id?: string
+          new_instance_id: string
+          opened_reason?: string | null
+          prior_instance_id?: string | null
+          snapshot: NonNullable<Json>
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          created_at?: string
+          get_ready_record_id?: string
+          id?: string
+          new_instance_id?: string
+          opened_reason?: string | null
+          prior_instance_id?: string | null
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: []
+      }
+      get_ready_holds: {
+        Row: {
+          expected_by: string | null
+          id: string
+          kind: string
+          placed_at: string
+          placed_by: string | null
+          reason: string
+          release_note: string | null
+          released_at: string | null
+          released_by: string | null
+          task_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expected_by?: string | null
+          id?: string
+          kind: string
+          placed_at?: string
+          placed_by?: string | null
+          reason: string
+          release_note?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          task_id: string
+          tenant_id: string
+        }
+        Update: {
+          expected_by?: string | null
+          id?: string
+          kind?: string
+          placed_at?: string
+          placed_by?: string | null
+          reason?: string
+          release_note?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          task_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "get_ready_holds_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "get_ready_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       get_ready_invoices: {
         Row: {
           created_at: string
@@ -5322,6 +5969,74 @@ export type Database = {
           recipient_count?: number | null
           sent_at?: string
           stuck_count?: number | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      get_ready_policies: {
+        Row: {
+          business_hours: NonNullable<Json>
+          department_assignees: NonNullable<Json>
+          escalation: NonNullable<Json>
+          holidays: string[]
+          install_before_delivery: boolean
+          targets: NonNullable<Json>
+          tenant_id: string
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_hours?: NonNullable<Json>
+          department_assignees?: NonNullable<Json>
+          escalation?: NonNullable<Json>
+          holidays?: string[]
+          install_before_delivery?: boolean
+          targets?: NonNullable<Json>
+          tenant_id: string
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_hours?: NonNullable<Json>
+          department_assignees?: NonNullable<Json>
+          escalation?: NonNullable<Json>
+          holidays?: string[]
+          install_before_delivery?: boolean
+          targets?: NonNullable<Json>
+          tenant_id?: string
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      get_ready_policy_events: {
+        Row: {
+          actor: string | null
+          after: NonNullable<Json>
+          before: Json | null
+          created_at: string
+          id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          after: NonNullable<Json>
+          before?: Json | null
+          created_at?: string
+          id?: string
+          tenant_id: string
+        }
+        Update: {
+          actor?: string | null
+          after?: NonNullable<Json>
+          before?: Json | null
+          created_at?: string
+          id?: string
           tenant_id?: string
         }
         Relationships: []
@@ -5466,6 +6181,145 @@ export type Database = {
             columns: ["vehicle_instance_id"]
             isOneToOne: false
             referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      get_ready_task_events: {
+        Row: {
+          actor: string | null
+          created_at: string
+          detail: NonNullable<Json>
+          event: string
+          from_user: string | null
+          id: string
+          reason: string | null
+          task_id: string
+          tenant_id: string
+          to_user: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          event: string
+          from_user?: string | null
+          id?: string
+          reason?: string | null
+          task_id: string
+          tenant_id: string
+          to_user?: string | null
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          event?: string
+          from_user?: string | null
+          id?: string
+          reason?: string | null
+          task_id?: string
+          tenant_id?: string
+          to_user?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "get_ready_task_events_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "get_ready_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      get_ready_tasks: {
+        Row: {
+          assigned_at: string | null
+          assignment_source: string
+          clock_basis: string
+          completed_at: string | null
+          created_at: string
+          department: string
+          due_at: string
+          escalated_at: string | null
+          escalation_level: number
+          get_ready_record_id: string
+          held_minutes: number
+          held_since: string | null
+          id: string
+          owner_user_id: string | null
+          reassigned_count: number
+          service_request_id: string | null
+          started_at: string | null
+          superseded_at: string | null
+          target_hours: number | null
+          tenant_id: string
+          updated_at: string
+          vehicle_instance_id: string | null
+          vin: string
+          waiting_on: string | null
+          get_ready_can_act_on_task: boolean | null
+        }
+        ComputedFields: "get_ready_can_act_on_task"
+        Insert: {
+          assigned_at?: string | null
+          assignment_source?: string
+          clock_basis?: string
+          completed_at?: string | null
+          created_at?: string
+          department: string
+          due_at: string
+          escalated_at?: string | null
+          escalation_level?: number
+          get_ready_record_id: string
+          held_minutes?: number
+          held_since?: string | null
+          id?: string
+          owner_user_id?: string | null
+          reassigned_count?: number
+          service_request_id?: string | null
+          started_at?: string | null
+          superseded_at?: string | null
+          target_hours?: number | null
+          tenant_id: string
+          updated_at?: string
+          vehicle_instance_id?: string | null
+          vin: string
+          waiting_on?: string | null
+        }
+        Update: {
+          assigned_at?: string | null
+          assignment_source?: string
+          clock_basis?: string
+          completed_at?: string | null
+          created_at?: string
+          department?: string
+          due_at?: string
+          escalated_at?: string | null
+          escalation_level?: number
+          get_ready_record_id?: string
+          held_minutes?: number
+          held_since?: string | null
+          id?: string
+          owner_user_id?: string | null
+          reassigned_count?: number
+          service_request_id?: string | null
+          started_at?: string | null
+          superseded_at?: string | null
+          target_hours?: number | null
+          tenant_id?: string
+          updated_at?: string
+          vehicle_instance_id?: string | null
+          vin?: string
+          waiting_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "get_ready_tasks_get_ready_record_id_fkey"
+            columns: ["get_ready_record_id"]
+            isOneToOne: false
+            referencedRelation: "get_ready_records"
             referencedColumns: ["id"]
           },
         ]
@@ -5650,6 +6504,8 @@ export type Database = {
           photo_path: string | null
           product_id: string | null
           product_name: string | null
+          server_ip: string | null
+          server_ip_source: string | null
           source: string | null
           tenant_id: string | null
           vehicle_instance_id: string | null
@@ -5672,6 +6528,8 @@ export type Database = {
           photo_path?: string | null
           product_id?: string | null
           product_name?: string | null
+          server_ip?: string | null
+          server_ip_source?: string | null
           source?: string | null
           tenant_id?: string | null
           vehicle_instance_id?: string | null
@@ -5693,6 +6551,8 @@ export type Database = {
           photo_path?: string | null
           product_id?: string | null
           product_name?: string | null
+          server_ip?: string | null
+          server_ip_source?: string | null
           source?: string | null
           tenant_id?: string | null
           vehicle_instance_id?: string | null
@@ -11672,6 +12532,8 @@ export type Database = {
           ip_address: string | null
           metadata: NonNullable<Json>
           role: string
+          server_ip: string | null
+          server_ip_source: string | null
           signature_image_url: string | null
           signed_at: string | null
           signer_email: string | null
@@ -11694,6 +12556,8 @@ export type Database = {
           ip_address?: string | null
           metadata?: NonNullable<Json>
           role: string
+          server_ip?: string | null
+          server_ip_source?: string | null
           signature_image_url?: string | null
           signed_at?: string | null
           signer_email?: string | null
@@ -11715,6 +12579,8 @@ export type Database = {
           ip_address?: string | null
           metadata?: NonNullable<Json>
           role?: string
+          server_ip?: string | null
+          server_ip_source?: string | null
           signature_image_url?: string | null
           signed_at?: string | null
           signer_email?: string | null
@@ -16173,6 +17039,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "addendum_signings_addendum_id_fkey"
+            columns: ["addendum_id"]
+            isOneToOne: false
+            referencedRelation: "deal_reconsent_required"
+            referencedColumns: ["addendum_id"]
+          },
+          {
             foreignKeyName: "addendum_signings_deal_token_id_fkey"
             columns: ["deal_token_id"]
             isOneToOne: false
@@ -16246,6 +17119,46 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      deal_reconsent_required: {
+        Row: {
+          addendum_id: string | null
+          revision_reason: string | null
+          revision_required_at: string | null
+          tenant_id: string | null
+          vin: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          addendum_id?: string | null
+          revision_reason?: string | null
+          revision_required_at?: string | null
+          tenant_id?: string | null
+          vin?: string | null
+        }
+        Update: {
+          addendum_id?: string | null
+          revision_reason?: string | null
+          revision_required_at?: string | null
+          tenant_id?: string | null
+          vin?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "addendums_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "addendums_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       oem_document_copy_backlog: {
         Row: {
@@ -16405,6 +17318,150 @@ export type Database = {
         }
         Returns: string
       }
+      _evidence_is_tenant_role: {
+        Args: { p_roles: string[]; p_tenant: string }
+        Returns: boolean
+      }
+      _evidence_ledger_append: {
+        Args: {
+          p_backfilled: boolean
+          p_event: string
+          p_id: string
+          p_row_hash: string
+          p_table: string
+          p_tenant: string
+        }
+        Returns: undefined
+      }
+      _evidence_row_hash: {
+        Args: { p_row: Json; p_table: string }
+        Returns: string
+      }
+      _evidence_table_config: {
+        Args: { p_table: string }
+        Returns: {
+          guarded: boolean
+          ledgered: boolean
+          mutable_columns: string[]
+          nullable_fk_columns: string[]
+          purgeable: boolean
+          set_once_columns: string[]
+          table_name: string
+          tenant_column: string
+          time_column: string
+          vin_column: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "evidence_integrity_tables"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _fi_deal_addendum: {
+        Args: { p_addendum_id: string }
+        Returns: {
+          accepted_at: string | null
+          accepted_by: string | null
+          addendum_date: string | null
+          cobuyer_name: string | null
+          cobuyer_signature_data: string | null
+          cobuyer_signature_type: string | null
+          cobuyer_signed_at: string | null
+          content_hash: string | null
+          created_at: string
+          created_by: string | null
+          customer_email: string | null
+          customer_info: NonNullable<Json>
+          customer_ip: string | null
+          customer_name: string | null
+          customer_signature_data: string | null
+          customer_signature_type: string | null
+          customer_signed_at: string | null
+          deal_number: string | null
+          dealer_snapshot: Json | null
+          delivered_at: string | null
+          delivered_by: string | null
+          delivery_mileage: number | null
+          employee_name: string | null
+          employee_signature_data: string | null
+          employee_signature_type: string | null
+          employee_signed_at: string | null
+          esign_consent: Json | null
+          expected_total: number | null
+          financing_input: Json | null
+          frozen_snapshot: Json | null
+          getready_dispatched_at: string | null
+          id: string
+          initials: Json | null
+          lifecycle_status: string
+          listing_slug: string | null
+          locked_at: string | null
+          optional_selections: Json | null
+          price_overrides: Json | null
+          price_verification_delta: number | null
+          price_verification_method: string | null
+          price_verification_status: string
+          price_verified: boolean
+          price_verified_at: string | null
+          products_snapshot: NonNullable<Json>
+          ready_at: string | null
+          revised_from_id: string | null
+          revision_reason: string | null
+          revision_required_at: string | null
+          sb766_add_on_precontract: Json | null
+          sb766_financing_disclosure: Json | null
+          sb766_three_day_return_ack: boolean | null
+          scraped_advertised_price: number | null
+          selling_price: number | null
+          signing_location: Json | null
+          signing_token: string | null
+          status: string
+          sticker_match_ack: boolean | null
+          store_id: string | null
+          tenant_id: string | null
+          total_installed: number | null
+          total_with_optional: number | null
+          updated_at: string
+          user_agent: string | null
+          vehicle_file_id: string | null
+          vehicle_instance_id: string | null
+          vehicle_instance_link: string | null
+          vehicle_price: number | null
+          vehicle_state: string | null
+          vehicle_stock: string | null
+          vehicle_vin: string | null
+          vehicle_ymm: string | null
+          version_label: string | null
+          warranty_ack: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "addendums"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _fi_insert_record: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["addendums"]["Row"],
+            Database["public"]["Tables"]["addendums"]["ComputedFields"]
+          >
+          p_details: Json
+          p_kind: string
+          p_signer: string
+        }
+        Returns: string
+      }
+      _fi_int: {
+        Args: { hi: number; k: string; lo: number; v: Json }
+        Returns: number
+      }
+      _fi_num: {
+        Args: { hi: number; k: string; lo: number; v: Json }
+        Returns: number
+      }
       accept_addendum: { Args: { _addendum_id: string }; Returns: Json }
       activate_bundled_entitlement: {
         Args: { _app_slug?: string; _tenant_id: string }
@@ -16412,6 +17469,10 @@ export type Database = {
       }
       active_vehicle_instance: {
         Args: { p_tenant: string; p_vin: string }
+        Returns: string
+      }
+      addendum_lineage_root: {
+        Args: { p_addendum_id: string }
         Returns: string
       }
       admin_clear_synced_inventory: {
@@ -16618,6 +17679,22 @@ export type Database = {
         }
         Returns: string
       }
+      autofilm_mpi_clean_view: { Args: { p_view: Json }; Returns: Json }
+      autofilm_mpi_ingest: {
+        Args: {
+          p_approved_at?: string
+          p_event_id: string
+          p_event_type: string
+          p_expires_at?: string
+          p_inspection_id: string
+          p_occurred_at: string
+          p_tenant: string
+          p_view?: Json
+          p_vin: string
+        }
+        Returns: Json
+      }
+      autofilm_mpi_public: { Args: { p_slug: string }; Returns: Json }
       autofilm_ownership_apply: { Args: { p_event: Json }; Returns: Json }
       backfill_oem_distribution_entitlements: {
         Args: { _limit?: number; _tenant_id: string }
@@ -16726,6 +17803,12 @@ export type Database = {
         Args: { p_case_id: string; p_keep_types?: string[] }
         Returns: number
       }
+      command_center_department: { Args: { p_state: string }; Returns: string }
+      command_center_departments_for: {
+        Args: { p_tenant: string }
+        Returns: string[]
+      }
+      command_center_snapshot: { Args: { p_tenant: string }; Returns: Json }
       compliance_owner_eligible: {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: boolean
@@ -16778,6 +17861,18 @@ export type Database = {
         Returns: Json
       }
       customer_origin_context: { Args: { p_slug: string }; Returns: Json }
+      deal_item_electable: { Args: { p: Json }; Returns: boolean }
+      deal_item_is_doc_fee: { Args: { p: Json }; Returns: boolean }
+      deal_terms_for_addendum: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["addendums"]["Row"],
+            Database["public"]["Tables"]["addendums"]["ComputedFields"]
+          >
+          p_overrides: Json
+        }
+        Returns: Json
+      }
       decide_recon_estimate: {
         Args: {
           _action: string
@@ -16833,9 +17928,124 @@ export type Database = {
         Args: { _name: string; _ref: string; _vin: string }
         Returns: boolean
       }
+      evidence_ledger_backfill: { Args: { p_tenant: string }; Returns: Json }
+      evidence_place_legal_hold: {
+        Args: { p_reason: string; p_tenant: string; p_vin: string }
+        Returns: string
+      }
+      evidence_release_legal_hold: {
+        Args: { p_hold_id: string; p_reason: string }
+        Returns: undefined
+      }
+      evidence_retention_purge: {
+        Args: { p_apply?: boolean; p_tenant: string }
+        Returns: Json
+      }
+      evidence_row_on_hold: {
+        Args: { p_tenant: string; p_vin: string }
+        Returns: boolean
+      }
+      evidence_set_retention_years: {
+        Args: { p_tenant: string; p_years: number }
+        Returns: undefined
+      }
+      evidence_verify_ledger: { Args: { p_tenant: string }; Returns: Json }
       expire_overdue_equipment_proofs: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      fi_approve_price_reconciliation: {
+        Args: { p_reason: string; p_reconciliation_id: string }
+        Returns: Json
+      }
+      fi_deal_blocking_reasons: {
+        Args: { p_addendum_id: string }
+        Returns: string[]
+      }
+      fi_deal_status: { Args: { p_addendum_id: string }; Returns: Json }
+      fi_lease_payment: {
+        Args: {
+          p_cap: number
+          p_money_factor: number
+          p_months: number
+          p_residual: number
+        }
+        Returns: Json
+      }
+      fi_loan_schedule: {
+        Args: { p_apr: number; p_months: number; p_principal: number }
+        Returns: Json
+      }
+      fi_price_blocks: { Args: { p_addendum_id: string }; Returns: Json }
+      fi_reconciliation_blocking: {
+        Args: { p_addendum_id: string }
+        Returns: boolean
+      }
+      fi_record_cancellation: {
+        Args: {
+          p_addendum_id: string
+          p_amount_cents: number
+          p_item_id: string
+          p_kind: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      fi_record_copy_delivery: {
+        Args: {
+          p_addendum_id: string
+          p_destination_masked?: string
+          p_document_sha256: string
+          p_method: string
+          p_signer_type: string
+        }
+        Returns: string
+      }
+      fi_record_finance_terms: {
+        Args: {
+          p_addendum_id: string
+          p_assumptions?: string
+          p_basis: string
+          p_terms: Json
+          p_transaction_type: string
+        }
+        Returns: Json
+      }
+      fi_record_oral_explanation: {
+        Args: { p_addendum_id: string; p_language: string; p_note: string }
+        Returns: string
+      }
+      fi_record_paper_signing: {
+        Args: {
+          p_addendum_id: string
+          p_attestation: string
+          p_reason: string
+          p_scan_path: string
+          p_scan_sha256: string
+          p_selections: Json
+          p_signed_at: string
+          p_signer_name: string
+          p_signer_type: string
+        }
+        Returns: string
+      }
+      fi_record_price_reconciliation: {
+        Args: {
+          p_addendum_id: string
+          p_agreed_cents: number
+          p_mandatory_charges?: Json
+          p_reason?: string
+        }
+        Returns: Json
+      }
+      fi_round_half_up: { Args: { v: number }; Returns: number }
+      fi_vin_deal_blocking_reasons: {
+        Args: { p_tenant: string; p_vin: string }
+        Returns: string[]
+      }
+      fi_vin_price_blocked: {
+        Args: { p_tenant: string; p_vin: string }
+        Returns: boolean
       }
       filescom_record_event: {
         Args: {
@@ -16999,11 +18209,117 @@ export type Database = {
           version: number
         }[]
       }
+      get_ready_active_members: {
+        Args: { p_named: Json; p_roles: string[]; p_tenant: string }
+        Returns: string[]
+      }
+      get_ready_add_business_hours: {
+        Args: { p_hours: number; p_policy: Json; p_start: string }
+        Returns: string
+      }
       get_ready_blocks_finalize: {
         Args: { _tenant_id: string; _vin: string }
         Returns: boolean
       }
+      get_ready_business_seconds: {
+        Args: { p_from: string; p_policy: Json; p_to: string }
+        Returns: number
+      }
+      get_ready_can_act_on_task: {
+        Args: {
+          t: Omit<
+            Database["public"]["Tables"]["get_ready_tasks"]["Row"],
+            Database["public"]["Tables"]["get_ready_tasks"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      get_ready_can_admin_policy: {
+        Args: { p_tenant: string }
+        Returns: boolean
+      }
+      get_ready_compute_due: {
+        Args: { p_kind: string; p_policy: Json; p_start: string }
+        Returns: string
+      }
+      get_ready_day_window: {
+        Args: { p_day: string; p_policy: Json }
+        Returns: unknown
+      }
+      get_ready_department_manager_roles: {
+        Args: { p_department: string }
+        Returns: string[]
+      }
+      get_ready_department_roles: {
+        Args: { p_department: string }
+        Returns: string[]
+      }
+      get_ready_escalate_overdue: { Args: { p_apply?: boolean }; Returns: Json }
+      get_ready_escalation_hours: {
+        Args: { p_tenant: string }
+        Returns: number
+      }
+      get_ready_hold_place: {
+        Args: {
+          p_expected_by: string
+          p_kind: string
+          p_reason: string
+          p_task_id: string
+        }
+        Returns: Json
+      }
+      get_ready_hold_release: {
+        Args: { p_note: string; p_task_id: string }
+        Returns: Json
+      }
+      get_ready_installs_unverified: {
+        Args: { p_tenant: string; p_vin: string }
+        Returns: boolean
+      }
+      get_ready_manager_roles: {
+        Args: { p_department: string }
+        Returns: string[]
+      }
       get_ready_nudge_payload: { Args: { p_tenant_id: string }; Returns: Json }
+      get_ready_open_episode: {
+        Args: { p_tenant: string; p_vin: string }
+        Returns: Json
+      }
+      get_ready_pick_owner: {
+        Args: { p_department: string; p_tenant: string }
+        Returns: string
+      }
+      get_ready_policy: { Args: { p_tenant: string }; Returns: Json }
+      get_ready_policy_get: { Args: { p_tenant: string }; Returns: Json }
+      get_ready_policy_set: {
+        Args: { p_policy: Json; p_tenant: string }
+        Returns: Json
+      }
+      get_ready_reassign_task: {
+        Args: { p_reason: string; p_task_id: string; p_user_id: string }
+        Returns: Json
+      }
+      get_ready_release_hold_internal: {
+        Args: { p_actor: string; p_note: string; p_task_id: string }
+        Returns: undefined
+      }
+      get_ready_sla_hours: {
+        Args: { p_department: string; p_tenant: string }
+        Returns: number
+      }
+      get_ready_sync_approval: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      get_ready_sync_tasks: {
+        Args: { p_auto_assign?: boolean; p_record_id: string }
+        Returns: number
+      }
+      get_ready_task_board: { Args: { p_tenant: string }; Returns: Json }
+      get_ready_tasks_backfill: {
+        Args: { p_apply?: boolean; p_tenant: string }
+        Returns: Json
+      }
       get_ready_template_items: {
         Args: { p_condition: string; p_department: string; p_tenant_id: string }
         Returns: Json
@@ -17888,6 +19204,7 @@ export type Database = {
           object_name: string
         }[]
       }
+      money_cents: { Args: { v: Json }; Returns: number }
       next_description_reconcile_batch: {
         Args: { p_limit?: number; p_sweep_start?: string; p_tenant_id?: string }
         Returns: {
@@ -18334,6 +19651,14 @@ export type Database = {
         }
         Returns: Json
       }
+      request_client_ip: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ip: string
+          source: string
+        }[]
+      }
+      request_observed_ip: { Args: Record<PropertyKey, never>; Returns: string }
       request_return: {
         Args: { _reason?: string; _signing_token: string }
         Returns: Json
@@ -18604,6 +19929,7 @@ export type Database = {
         Args: { p_reason?: string; p_state: string; p_vehicle_id: string }
         Returns: Json
       }
+      sha256_hex: { Args: { t: string }; Returns: string }
       sign_deal_token: {
         Args: {
           _content_hash: string
