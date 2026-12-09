@@ -38,6 +38,10 @@ export const VEHICLE_FILE_PREFIX = "vehicleFile/";
 // one directory up from lib/market/, where the flattened engine lives.
 export const MARKET_SOURCE_DIR = join(root, "src/lib/market");
 export const MARKET_PREFIX = "market/";
+// AutoSpy's pure engine (access, matching, diff, rank, reports, territory) is
+// one module set read by the autospy functions and by both apps' screens.
+export const AUTOSPY_SOURCE_DIR = join(root, "src/lib/autospy");
+export const AUTOSPY_PREFIX = "autospy/";
 // The intelligence layer (MarketPass and the shadow scorers) imports the market
 // engine, the truth layer and one warranty helper as siblings; all three land
 // as siblings of lib/intelligence/ too, so its imports resolve unchanged.
@@ -187,6 +191,10 @@ export function collectAll() {
   const market = collect(MARKET_SOURCE_DIR, MARKET_SOURCE_DIR, new Map(), false);
   for (const [rel, body] of market) {
     out.set(MARKET_PREFIX + rel, HEADER.replace("{src}", `src/lib/market/${rel}`) + rewriteEngineImports(body));
+  }
+  const autospy = collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false);
+  for (const [rel, body] of autospy) {
+    out.set(AUTOSPY_PREFIX + rel, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body);
   }
   const vehicleFile = collect(VEHICLE_FILE_SOURCE_DIR, VEHICLE_FILE_SOURCE_DIR, new Map(), false);
   for (const [rel, body] of vehicleFile) {
