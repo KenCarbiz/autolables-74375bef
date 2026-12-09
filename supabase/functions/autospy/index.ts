@@ -64,7 +64,14 @@ Deno.serve(async (req) => {
     ctx = null;
   }
 
-  if (op === "capabilities") return json(200, { capabilities: ctx?.caps ?? NO_CAPABILITIES });
+  if (op === "capabilities") {
+    const caps = ctx?.caps ?? NO_CAPABILITIES;
+    // The Maps browser key is public by design (it rides in the script URL and is
+    // locked to our referrers in Google Cloud); serving it at runtime keeps it out
+    // of the repository, and only a caller with live access receives it.
+    const mapsBrowserKey = caps.available ? (Deno.env.get("AUTOSPY_MAPS_BROWSER_KEY") ?? "").trim() : "";
+    return json(200, mapsBrowserKey ? { capabilities: caps, mapsBrowserKey } : { capabilities: caps });
+  }
 
   // A plan offer is the one thing a not-yet-paying member can open, and only
   // when an operator made one for this rooftop; the handler answers 404 otherwise.
