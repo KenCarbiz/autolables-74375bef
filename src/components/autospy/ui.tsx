@@ -16,6 +16,7 @@ export const AUTOSPY_TABS = (caps: StaffCapabilities) =>
     { key: "reports", label: "Reports", to: "/autospy/reports", show: caps.canViewReports },
     { key: "settings", label: "Settings", to: "/autospy/settings", show: caps.canManageRecipients },
     { key: "territory", label: "Territory", to: "/autospy/territory", show: caps.canManageTerritory },
+    { key: "subscription", label: "Subscription", to: "/autospy/subscription", show: caps.canManageSubscription },
   ].filter((t) => t.show);
 
 export function SpyPage({ children, className }: { children: ReactNode; className?: string }) {
@@ -232,6 +233,9 @@ export const shortVin = (vin: string | null | undefined) => (vin ? `...${vin.sli
 
 export const fmtDateTime = (iso: string | null | undefined, tz?: string) =>
   iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz }) : "Unknown";
+
+export const fmtDateYear = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "Unknown";
 
 export function VehicleThumb({ src, alt }: { src: string | null | undefined; alt: string }) {
   return (

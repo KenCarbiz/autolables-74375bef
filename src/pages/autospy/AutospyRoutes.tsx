@@ -7,10 +7,13 @@ import { CompetitorProfile, CompetitorsList } from "./AutospyCompetitors";
 import { ChangeDetail, ChangesList } from "./AutospyChanges";
 import AutospyReports from "./AutospyReports";
 import AutospyTerritory from "./AutospyTerritory";
+import AutospySubscription from "./AutospySubscription";
+import AutospyPlans from "./AutospyPlans";
 
 // Every /autospy route sits behind the server's answer. Without live paid
 // access, or without the permission a page needs, the ordinary not-found page
-// is drawn, the same one an unknown URL gets.
+// is drawn, the same one an unknown URL gets. The one exception is /plans,
+// which its own server answer gates: an operator offer for this store.
 export default function AutospyRoutes() {
   return (
     <Routes>
@@ -24,6 +27,8 @@ export default function AutospyRoutes() {
       <Route path="reports/:reportId" element={<AutospyGate allow={(c) => c.canViewReports}>{(c) => <AutospyReports caps={c} />}</AutospyGate>} />
       <Route path="settings" element={<AutospyGate allow={(c) => c.canManageRecipients}>{(c) => <AutospySettings caps={c} />}</AutospyGate>} />
       <Route path="territory" element={<AutospyGate allow={(c) => c.canManageTerritory}>{(c) => <AutospyTerritory caps={c} />}</AutospyGate>} />
+      <Route path="subscription" element={<AutospyGate allow={(c) => c.canManageSubscription}>{(c) => <AutospySubscription caps={c} />}</AutospyGate>} />
+      <Route path="plans" element={<AutospyPlans />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

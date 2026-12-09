@@ -84,7 +84,18 @@ const obsRow = (id: string, day: number, cents: number) => ({
   build: BUILDS["obs-a-new"], price: { advertisedCents: cents, comparableTotalCents: cents, basis: "verified", reasons: [], mandatoryChargesOutsideHeadlineCents: 0, conditionalDiscountsEmbeddedCents: 0 },
 });
 
-export function fixtureCall(op: string, body: Record<string, unknown>, opts: { setup?: boolean } = {}): unknown {
+const ZIPS = ["06101", "06102", "06103", "06105", "06106", "06112", "06114", "06117", "06119", "06120", "06107", "06110", "06095", "06002", "06108", "06118", "06109", "06111", "06033", "06067", "06037", "06032", "06001", "06019", "06035", "06065", "06073", "06074", "06089", "06092"];
+const TERRITORIES = (state: string) => [
+  { territoryId: "ter-hartford", oem: "INFINITI", name: "Hartford territory · Example", boundaryVersion: "1",
+    status: state === "unavailable" ? "unavailable" : state === "review" ? "review_requested" : state === "hold" ? "hold" : state === "active" ? "active" : "preview",
+    effectiveAt: state === "active" ? at(1, 0) : null, expiresAt: state === "active" ? new Date(Date.UTC(2027, 11, 1, 5)).toISOString() : null,
+    holdExpiresAt: state === "hold" ? at(12, 17) : null, coveredRooftopIds: state === "preview" || state === "unavailable" ? [] : [R],
+    zips: ZIPS, containsHome: true, quoteNote: null, termNote: "12 months · Subject to agreement" },
+  { territoryId: "ter-newhaven", oem: "INFINITI", name: "New Haven territory · Example", boundaryVersion: "2", status: "preview",
+    effectiveAt: null, expiresAt: null, holdExpiresAt: null, coveredRooftopIds: [], zips: ["06510", "06511", "06513", "06515", "06517", "06519"], containsHome: false, quoteNote: null, termNote: null },
+];
+
+export function fixtureCall(op: string, body: Record<string, unknown>, opts: { setup?: boolean; territory?: string; offer?: string } = {}): unknown {
   const ok = (x: Record<string, unknown>) => ({ schemaVersion: AUTOSPY_SCHEMA, ...x });
   const watch = opts.setup ? null : { id: "wl-1", status: "active", oem: "INFINITI", origin_kind: "dealership", origin_zip: null, radius_miles: 50, same_brand_only: true, hide_own_group: true, version: 4 };
   switch (op) {
@@ -137,6 +148,22 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
       ] });
     case "recipient_search":
       return ok({ recipients: RECIPIENTS });
+    case "territory_get":
+      return ok({ oem: "INFINITI", homeZip: "06106", standardBlocked: opts.territory === "unavailable" ? false : null, territories: TERRITORIES(opts.territory ?? "preview") });
+    case "subscription_get":
+      return ok({ rooftopId: R, entitlements: [{ oem: "INFINITI", plan: opts.territory ? "autospy_premium" : "autospy", status: "active", paidThrough: new Date(Date.UTC(2027, 0, 1, 5)).toISOString(), cancelAtPeriodEnd: false, source: "billing", updatedAt: at(1, 9) }],
+        history: [{ action: "billing_event_applied", actorKind: "billing", at: at(1, 9) }, { action: "activation_requested", actorKind: "staff", at: at(1, 8, 40) }] });
+    case "offer_get":
+      return opts.offer === "none" ? Promise.reject(Object.assign(new Error("not_found"), { code: "not_found", status: 404 })) : ok({ rooftopId: R, offers: [{ oem: "INFINITI", standardNote: null, premiumNote: null, premiumOffered: true, expiresAt: at(31, 17),
+        standardEligibility: opts.offer === "blocked" ? "review_required" : "eligible", openRequest: null }] });
+    case "operator_territories_list":
+      return ok({ territories: [{ id: "ter-hartford", oem: "INFINITI", name: "Hartford territory · Example", boundary_version: 1, status: "published", quote_note: null, term_note: "12 months · Subject to agreement", zips: ZIPS }, { id: "ter-newhaven", oem: "INFINITI", name: "New Haven territory · Example", boundary_version: 2, status: "draft", quote_note: null, term_note: null, zips: ["06510", "06511"] }],
+        allocations: [{ id: "al-1", territory_id: "ter-hartford", oem: "INFINITI", tenant_id: T, rooftop_ids: [R], status: "review_requested", hold_expires_at: null, effective_at: null, expires_at: null, contract_ref: null, tenants: { name: "Example Auto Group" } }] });
+    case "operator_offers_list":
+      return ok({ offers: [{ id: "of-1", tenant_id: T, rooftop_id: R, oem: "INFINITI", standard_note: null, premium_note: null, premium_offered: true, expires_at: at(31, 17), tenants: { name: "Example Auto Group" } }],
+        requests: [{ id: "rq-1", tenant_id: T, rooftop_id: R, oem: "INFINITI", plan: "autospy_premium", status: "requested", created_at: at(9, 9), tenants: { name: "Example Auto Group" } }] });
+    case "territory_request_review": case "activation_request":
+      return ok({ fixture: true, status: "requested", duplicate: false });
     case "member_set_state": case "watchlist_save": case "settings_save": case "event_review": case "review_request": case "watchlist_activate":
       return ok({ fixture: true, version: 5 });
     default:
