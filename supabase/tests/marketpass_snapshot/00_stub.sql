@@ -33,6 +33,7 @@ CREATE TABLE public.store_inventory (
   group_id uuid NOT NULL REFERENCES public.dealer_groups(id) ON DELETE RESTRICT,
   vin text NOT NULL CHECK (vin ~ '^[A-HJ-NPR-Z0-9]{17}$'),
   condition text NOT NULL DEFAULT 'new' CHECK (condition IN ('new','used','cpo')),
+  year integer, make text, model text, trim text,
   feed_price numeric(12,2) CHECK (feed_price IS NULL OR feed_price > 0),
   feed_price_status text NOT NULL DEFAULT 'unknown' CHECK (feed_price_status IN ('known','unknown','zero')),
   presence text NOT NULL DEFAULT 'present' CHECK (presence IN ('present','missing','retirement_review','retired','transferred')),

@@ -8,23 +8,26 @@ import { readCurrentMarketPassSnapshot } from "../../functions/marketpass-snapsh
 
 // AutoFilm's supabase/functions/marketpass-link/shared_contract.ts pins the same
 // digest. Change both copies and both pins together.
-const CONTRACT_SHA256 = "aef12bb1d5a779be3a82feb188be0556b5787e9f2cdde792c6f6c5bc0b98e716";
+const CONTRACT_SHA256 = "d90011b9e89052a0b737d5feaa76108e528d61c8a98df79e36bc27a01dbd76c3";
 
 const SCOPE: SharedScope = {
   tenantId: "a0000000-0000-4000-8000-000000000001", storeId: "a2000000-0000-4000-8000-000000000001",
   instanceId: "a4000000-0000-4000-8000-000000000001", vin: "JN8AZ3CC0T9622822",
 };
 const snap = (over: Record<string, unknown> = {}) => ({
-  contractVersion: "marketpass-shared-1.0.0",
+  contractVersion: "marketpass-shared-1.0.1",
   scope: { ...SCOPE },
   revisions: { source: "s1", publication: "p1", media: "m1", custodySeq: 0 },
   vehicle: { vin: SCOPE.vin, year: 2027, make: "INFINITI", model: "QX60", trim: "AUTOGRAPH", condition: "new" },
-  page: { contractVersion: "marketpass-page-1.0.0", audience: "public", vin: SCOPE.vin, slug: "fixture", header: { dealerName: "Fixture Store" } },
-  media: { hero: { family: "signature-v1", mode: "factory", url: "https://media.example.test/t/abc.webp", width: 3200, height: 1800, sha256: "a".repeat(64), label: SHARED_HERO_LABELS.factory } },
+  page: { contractVersion: "marketpass-page-1.0.0", audience: "public", vin: SCOPE.vin, slug: "fixture", header: { dealerName: "Fixture Store" },
+    hero: { identity: { conditionLabel: "New", title: "2027 INFINITI QX60" } } },
+  assessment: { status: "assessed", vehicle: { vin: SCOPE.vin } },
+  media: { hero: { family: "signature-v1", mode: "factory", url: "https://media.example.test/t/abc.webp", width: 3200, height: 1800, sha256: "a".repeat(64), label: SHARED_HERO_LABELS.factory,
+    configurationSha: "c".repeat(64), deliveryVersionId: "d0000000-0000-4000-8000-000000000001" } },
   ...over,
 });
 
-describe("marketpass-shared-1.0.0 contract", () => {
+describe("marketpass-shared-1.0.1 contract", () => {
   it("is the pinned byte-identical copy", () => {
     const sha = createHash("sha256").update(readFileSync("supabase/functions/marketpass-snapshot/contract.ts")).digest("hex");
     expect(sha).toBe(CONTRACT_SHA256);
@@ -52,8 +55,9 @@ describe("marketpass-shared-1.0.0 contract", () => {
     expect(validateSharedSnapshot(snap({ media: { hero: { ...hero, mode: "representative", label: SHARED_HERO_LABELS.representative } } }), SCOPE))
       .toEqual({ ok: false, reason: "hero_mode" });
     const used = { ...snap().vehicle, condition: "used" };
-    expect(validateSharedSnapshot(snap({ vehicle: used }), SCOPE)).toEqual({ ok: false, reason: "hero_mode" });
-    expect(validateSharedSnapshot(snap({ vehicle: used, media: { hero: { ...hero, mode: "actual-enhanced", label: SHARED_HERO_LABELS["actual-enhanced"] } } }), SCOPE))
+    const usedPage = { ...snap().page, hero: { identity: { conditionLabel: "Used" } } };
+    expect(validateSharedSnapshot(snap({ vehicle: used, page: usedPage }), SCOPE)).toEqual({ ok: false, reason: "hero_mode" });
+    expect(validateSharedSnapshot(snap({ vehicle: used, page: usedPage, media: { hero: { ...hero, mode: "actual-enhanced", label: SHARED_HERO_LABELS["actual-enhanced"] } } }), SCOPE))
       .toMatchObject({ ok: true });
   });
   it("refuses hero URLs with queries, credentials, traversal or http", () => {
@@ -66,6 +70,33 @@ describe("marketpass-shared-1.0.0 contract", () => {
   it("refuses a page that is not the governed public projection of this VIN", () => {
     expect(validateSharedSnapshot(snap({ page: { ...snap().page, audience: "dealer" } }), SCOPE)).toEqual({ ok: false, reason: "page" });
     expect(validateSharedSnapshot(snap({ page: { ...snap().page, vin: "5N1AL1F83VC332076" } }), SCOPE)).toEqual({ ok: false, reason: "page" });
+  });
+});
+
+describe("marketpass-shared-1.0.1 additions", () => {
+  it("uses the owner's disclosure for generated factory artwork, word for word", () => {
+    expect(SHARED_HERO_LABELS.factory).toBe("Vehicle illustration \u2014 not actual VIN photography.");
+  });
+  it("refuses a page whose condition label disagrees with the vehicle", () => {
+    const used = { ...snap().vehicle, condition: "used" };
+    expect(validateSharedSnapshot(snap({ vehicle: used, media: { hero: null } }), SCOPE)).toEqual({ ok: false, reason: "page_condition" });
+    const cpoPage = { ...snap().page, hero: { identity: { conditionLabel: "Certified Pre-Owned" } } };
+    expect(validateSharedSnapshot(snap({ vehicle: { ...snap().vehicle, condition: "cpo" }, page: cpoPage, media: { hero: null } }), SCOPE)).toMatchObject({ ok: true });
+    expect(validateSharedSnapshot(snap({ page: { ...snap().page, hero: null }, media: { hero: null } }), SCOPE)).toEqual({ ok: false, reason: "page_condition" });
+  });
+  it("carries the public assessment for this VIN or null, never another vehicle's", () => {
+    expect(validateSharedSnapshot(snap({ assessment: null }), SCOPE)).toMatchObject({ ok: true });
+    expect(validateSharedSnapshot(snap({ assessment: { vehicle: { vin: "5N1AL1F83VC332076" } } }), SCOPE)).toEqual({ ok: false, reason: "assessment" });
+    const { assessment: _a, ...without } = snap();
+    expect(validateSharedSnapshot(without, SCOPE)).toEqual({ ok: false, reason: "shape" });
+  });
+  it("factory artwork needs the exact configuration it was made for and its delivery version", () => {
+    const hero = snap().media.hero;
+    expect(validateSharedSnapshot(snap({ media: { hero: { ...hero, configurationSha: null } } }), SCOPE)).toEqual({ ok: false, reason: "hero_configuration" });
+    expect(validateSharedSnapshot(snap({ media: { hero: { ...hero, configurationSha: "approx" } } }), SCOPE)).toEqual({ ok: false, reason: "hero_configuration" });
+    expect(validateSharedSnapshot(snap({ media: { hero: { ...hero, deliveryVersionId: "latest" } } }), SCOPE)).toEqual({ ok: false, reason: "hero_delivery" });
+    const { configurationSha: _c, ...noKey } = hero;
+    expect(validateSharedSnapshot(snap({ media: { hero: noKey } }), SCOPE)).toEqual({ ok: false, reason: "hero" });
   });
 });
 

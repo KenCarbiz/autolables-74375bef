@@ -254,7 +254,8 @@ END $$;
 CREATE OR REPLACE FUNCTION public.mp_claim_snapshot_work(p_limit integer, p_lease_seconds integer)
 RETURNS TABLE (stay_id uuid, tenant_id uuid, store_id uuid, vin text, instance_id uuid, seq bigint, claim_token uuid,
   reason text, revision bigint, source_revision text, publication_revision text, media_revision text,
-  snapshot_custody_seq bigint, ready boolean, custody_seq bigint)
+  snapshot_custody_seq bigint, ready boolean, custody_seq bigint,
+  inv_condition text, inv_year integer, inv_make text, inv_model text, inv_trim text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
   IF (SELECT c.producing_paused FROM public.mp_snapshot_controls c WHERE c.id) IS NOT FALSE THEN RETURN; END IF;
@@ -272,8 +273,10 @@ BEGIN
   )
   SELECT s.id, s.tenant_id, s.store_id, s.vin, s.instance_id, t.seq, t.claim_token, t.reason,
          coalesce(q.revision, 0), q.source_revision, q.publication_revision, q.media_revision,
-         q.custody_seq, q.ready_sha IS NOT NULL, public.mp_custody_seq(s.instance_id)
+         q.custody_seq, q.ready_sha IS NOT NULL, public.mp_custody_seq(s.instance_id),
+         i.condition, i.year, i.make, i.model, i.trim
     FROM taken t JOIN public.mp_inventory_stays s ON s.id = t.stay_id
+    JOIN public.store_inventory i ON i.id = s.inventory_id
     LEFT JOIN public.mp_snapshot_state q ON q.stay_id = s.id;
 END $$;
 
