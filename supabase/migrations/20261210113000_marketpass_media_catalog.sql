@@ -1,6 +1,7 @@
 -- Draft service-only asset catalog. No object storage provisioning or publish grants.
+-- Replay-safe: every statement is guarded, so a second run changes nothing.
 BEGIN;
-CREATE TABLE public.mp_media_objects (
+CREATE TABLE IF NOT EXISTS public.mp_media_objects (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
  sha256 text NOT NULL CHECK(sha256 ~ '^[a-f0-9]{64}$'),
@@ -14,7 +15,7 @@ CREATE TABLE public.mp_media_objects (
  UNIQUE(tenant_id,sha256), UNIQUE(tenant_id,storage_key), UNIQUE(id,tenant_id,sha256),
  CHECK(storage_key = tenant_id::text || '/' || sha256 || CASE mime_type WHEN 'image/png' THEN '.png' WHEN 'image/webp' THEN '.webp' ELSE '.jpg' END)
 );
-CREATE TABLE public.mp_vehicle_masters (
+CREATE TABLE IF NOT EXISTS public.mp_vehicle_masters (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
  stay_id uuid, store_id uuid, vin text,
@@ -37,7 +38,7 @@ CREATE TABLE public.mp_vehicle_masters (
 );
 -- Each tenant gets its own licensed background assignment and byte record.
 -- Shared OEM catalog is a separate, platform-controlled future layer.
-CREATE TABLE public.mp_background_masters (
+CREATE TABLE IF NOT EXISTS public.mp_background_masters (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
  oem text NOT NULL CHECK(length(oem) BETWEEN 1 AND 64),
@@ -56,7 +57,7 @@ CREATE TABLE public.mp_background_masters (
  FOREIGN KEY(object_id,tenant_id,object_sha) REFERENCES public.mp_media_objects(id,tenant_id,sha256),
  CHECK(family='signature-v1' OR lighting='daylight')
 );
-CREATE TABLE public.mp_media_renditions (
+CREATE TABLE IF NOT EXISTS public.mp_media_renditions (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  tenant_id uuid NOT NULL, store_id uuid NOT NULL, stay_id uuid NOT NULL, vin text NOT NULL,
  master_id uuid NOT NULL, master_sha text NOT NULL,
@@ -81,11 +82,18 @@ CREATE TABLE public.mp_media_renditions (
  (family='retail-inventory-v1' AND channel IN ('website-vdp','website-srp','inventory-feed','my-domain-inventory')) OR
  (family='retail-marketing-v1' AND channel IN ('website-marketing','my-domain-marketing','social')))
 );
-CREATE INDEX mp_renditions_stay_channel ON public.mp_media_renditions(stay_id,channel,profile);
+CREATE INDEX IF NOT EXISTS mp_renditions_stay_channel ON public.mp_media_renditions(stay_id,channel,profile);
 ALTER TABLE public.mp_media_objects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mp_vehicle_masters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mp_background_masters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mp_media_renditions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.mp_media_objects,public.mp_vehicle_masters,public.mp_background_masters,public.mp_media_renditions FROM public,anon,authenticated,service_role;
+-- Hosted Lovable Cloud gives the sandbox_exec role (BYPASSRLS) default SELECT and
+-- INSERT on every new public table; row security does not stop it.
+DO $sbx$ DECLARE t text; BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
+  FOREACH t IN ARRAY ARRAY['mp_media_objects','mp_vehicle_masters','mp_background_masters','mp_media_renditions'] LOOP EXECUTE format('REVOKE ALL ON public.%I FROM sandbox_exec', t); END LOOP;
+ END IF;
+END $sbx$;
 -- No ingestion or direct table access until scoped RPCs and storage verification exist.
 COMMIT;
