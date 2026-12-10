@@ -57,11 +57,13 @@ sql -f /workspace/supabase/migrations/20261210116600_marketpass_platform_diagnos
 sql -f /workspace/supabase/migrations/20261210116700_marketpass_media_controls_candidate.sql
 sql -f /workspace/supabase/migrations/20261210116800_marketpass_media_control_transactions_candidate.sql
 sql -f /workspace/supabase/migrations/20261210116900_marketpass_dealer_preferences_candidate.sql
+sql -f /workspace/supabase/migrations/20261210117000_marketpass_runtime_control_fence_candidate.sql
 # Temp assertion helper and registration test share a single psql session.
 sql -c "CREATE FUNCTION pg_temp.ok(p_cond boolean,p_name text) RETURNS void LANGUAGE plpgsql AS \$\$ BEGIN IF p_cond IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %',p_name; END IF; RAISE NOTICE 'ok  %',p_name; END \$\$" -f /workspace/supabase/tests/marketpass_snapshot/50_media_storage_registration_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/50_invalidation.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/60_media_control_transactions_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/61_dealer_preferences_candidate.sql
+sql -f /workspace/supabase/tests/marketpass_snapshot/62_runtime_control_fence_candidate.sql
 # Baseline concurrency uses fresh connection(s), inside the disposable container.
 docker exec -w /workspace -e PGUSER=postgres "$CID" bash supabase/tests/marketpass_snapshot/40_concurrency.sh mp_combined
 echo "Combined initial application and included SQL checks passed on PG$MAJOR. This is not full production certification or replay certification."
