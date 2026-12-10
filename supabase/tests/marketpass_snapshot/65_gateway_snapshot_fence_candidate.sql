@@ -23,9 +23,16 @@ BEGIN
  VALUES(t,st,7,true,true,true);
  INSERT INTO public.mp_dealer_media_preferences(tenant_id,store_id,revision,platform_revision,rooftop_revision,new_mode,channels)
  VALUES(t,st,3,11,7,'factory',ARRAY['marketpass']);
- mo:=public.mp_register_verified_media_candidate(t,ms,'image/webp',3,1600,900);
- bo:=public.mp_register_verified_media_candidate(t,bs,'image/webp',3,1600,900);
- ro:=public.mp_register_verified_media_candidate(t,os,'image/webp',3,1600,900);
+ -- These are synthetic, already-verified catalog rows, not real storage bytes.
+ -- The entire DO is a single statement: clock_timestamp() during registration
+ -- would be later than statement_timestamp() in the gateway's read fence.
+ -- Registration behavior is tested separately; keep the real time fence intact.
+ INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+ VALUES(t,ms,t::text||'/'||ms||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO mo;
+ INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+ VALUES(t,bs,t::text||'/'||bs||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO bo;
+ INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+ VALUES(t,os,t::text||'/'||os||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO ro;
  INSERT INTO public.mp_vehicle_masters(tenant_id,source_kind,source_sha,exact_configuration_sha,camera_revision,lighting,design_revision,processor_revision,identity_sha,object_id,object_sha,rights_evidence_ref)
  VALUES(t,'factory',src,cfg,'cam','daylight','design','proc',repeat('f',64),mo,ms,'synthetic') RETURNING id INTO master;
  INSERT INTO public.mp_background_masters(tenant_id,oem,family,geometry_id,collection_revision,season,lighting,profile,object_id,object_sha,facility_evidence_ref,rights_evidence_ref)

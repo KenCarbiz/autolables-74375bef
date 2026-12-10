@@ -1,0 +1,57 @@
+name: MarketPASS isolated certification
+# This branch only. No deployment, hosted database, production credential or provider.
+on:
+  push:
+    branches:
+      - marketpass/runtime-control-fence-20261210
+permissions:
+  contents: read
+concurrency:
+  group: marketpass-isolated-certification
+  cancel-in-progress: true
+jobs:
+  media-contracts:
+    name: Node media contracts (real SHA-256)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run all isolated media contracts
+        shell: bash
+        run: bash scripts/test-marketpass-media-contracts.sh
+  codec:
+    name: Python codec and sizing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated codec dependency
+        run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Synthetic image codec tests
+        run: python scripts/marketpass-media/test_optimize_master.py
+  postgres:
+    name: Disposable PG${{ matrix.pg }} combined migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [16, 17]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preload public PostgreSQL test image
+        run: docker pull postgres:${{ matrix.pg }}
+      - name: Network-isolated scratch acceptance
+        run: bash scripts/test-marketpass-media-combined.sh ${{ matrix.pg }}
