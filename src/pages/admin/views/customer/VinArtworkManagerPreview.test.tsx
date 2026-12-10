@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { VinArtworkManagerPreview, type VinArtworkProjection, type VinArtworkScope } from "./VinArtworkManagerPreview";
+
+const scope: VinArtworkScope = { tenant:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",store:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",stay:"cccccccc-cccc-cccc-cccc-cccccccccccc",vin:"5N1AC0EXXVC610555" };
+const projection: VinArtworkProjection = {
+  scope, current:true, condition:"new", channel:"marketpass", profile:"wide-16x9",
+  revisions:{platform:"1",rooftop:"2",preferences:"3",head:"4",snapshot:"5"},
+  source:"factory",review:"approved",rights:"current",disclosure:"not-required",
+  history:[{version:"2",source:"original",review:"not-applicable"},{version:"4",source:"factory",review:"approved"}],
+  reviewableActions:["original","suppress"],
+};
+describe("VIN artwork manager preview",()=>{
+  it("renders current scope, source, history and a private-image placeholder",()=>{
+    render(<VinArtworkManagerPreview scope={scope} projection={projection}/>);
+    expect(screen.getByText(scope.vin)).toBeTruthy();
+    expect(screen.getByText("Private image preview not connected.",{exact:false})).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByRole("radio",{name:/restore original/i})).toBeEnabled();
+    expect(screen.getByRole("radio",{name:/assign reviewed/i})).toBeDisabled();
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+  it("rejects a different tenant, rooftop, VIN or inventory stay without disclosing history",()=>{
+    const {rerender}=render(<VinArtworkManagerPreview scope={scope} projection={projection}/>);
+    for(const changed of [{...scope,tenant:scope.store},{...scope,store:scope.tenant},{...scope,stay:scope.tenant},{...scope,vin:"5N1AC0EXXVC610556"}]){
+      rerender(<VinArtworkManagerPreview scope={changed} projection={projection}/>);
+      expect(screen.getByText("VIN artwork unavailable")).toBeTruthy();
+      expect(screen.queryByText(scope.vin)).toBeNull();
+      expect(screen.queryByRole("table")).toBeNull();
+    }
+  });
+  it("rejects ambiguous history, invalid revisions and unknown data",()=>{
+    const {rerender}=render(<VinArtworkManagerPreview scope={scope} projection={null}/>);
+    for(const changed of [{...projection,history:[...projection.history,projection.history[0]]},{...projection,revisions:{...projection.revisions,snapshot:"0"}},{...projection,history:[{...projection.history[0],version:"9"}]},{...projection,revisions:{...projection.revisions,head:"9223372036854775808"}}]){
+      rerender(<VinArtworkManagerPreview scope={scope} projection={changed}/>);
+      expect(screen.getByText("VIN artwork unavailable")).toBeTruthy();
+      expect(screen.queryByRole("table")).toBeNull();
+    }
+  });
+  it("discards local reason and action when any controlling revision changes",()=>{
+    const {rerender}=render(<VinArtworkManagerPreview scope={scope} projection={projection}/>);
+    fireEvent.click(screen.getByRole("radio",{name:/restore original/i}));
+    fireEvent.change(screen.getByRole("textbox",{name:/reason for change/i}),{target:{value:"Preserve actual photographs"}});
+    expect(screen.getByRole("textbox")).toHaveValue("Preserve actual photographs");
+    rerender(<VinArtworkManagerPreview scope={scope} projection={{...projection,revisions:{...projection.revisions,preferences:"4"}}}/>);
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("textbox")).toBeDisabled();
+    expect(screen.getByRole("radio",{name:/restore original/i})).not.toBeChecked();
+  });
+  it("discards local drafts when reviewable actions are withdrawn",()=>{
+    const {rerender}=render(<VinArtworkManagerPreview scope={scope} projection={projection}/>);
+    fireEvent.click(screen.getByRole("radio",{name:/restore original/i}));
+    fireEvent.change(screen.getByRole("textbox"),{target:{value:"Local draft"}});
+    rerender(<VinArtworkManagerPreview scope={scope} projection={{...projection,reviewableActions:[]}}/>);
+    expect(screen.getByRole("textbox")).toBeDisabled();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getAllByRole("radio").every(x=>(x as HTMLInputElement).disabled)).toBe(true);
+  });
+});
