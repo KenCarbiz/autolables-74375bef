@@ -26,10 +26,16 @@ tests=(
  test-vin-artwork-command.mjs
  test-cross-platform-artwork.mjs
  test-artwork-reference-exchange.mjs
+ test-artwork-exchange-runtime.mjs
 )
 # Fail closed if a new isolated test is added without registration here.
 shopt -s nullglob
-found=("$dir"/test-*.mjs)
+found=()
+for f in "$dir"/test-*.mjs; do
+  # Database-backed tests are run by their own scripts, not here.
+  case "$f" in *-integration.mjs) continue;; esac
+  found+=("$f")
+done
 [ "${#found[@]}" -eq "${#tests[@]}" ] || { echo "Media test inventory changed; review runner" >&2; exit 1; }
 for test in "${tests[@]}"; do
   echo "== $test =="
