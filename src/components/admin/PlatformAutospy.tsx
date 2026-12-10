@@ -17,7 +17,7 @@ interface Req { id: string; tenant_id: string; rooftop_id: string; oem: string; 
 const ERR: Record<string, string> = {
   territory_conflict: "Another hold or agreement already claims one of these ZIP codes.",
   existing_subscriber_conflict: "An existing subscriber for this OEM is inside the territory. Resolve that first; customers are never displaced automatically.",
-  premium_entitlement_missing: "Every covered store needs a paid AutoSpy Premium entitlement from billing before acceptance.",
+  premium_entitlement_missing: "Every covered store needs a paid AutoSpy Exclusive entitlement from billing before acceptance.",
   hold_expired: "The hold has expired. Place a new hold.",
   wrong_state: "That step does not apply in the current state.",
   territory_not_published: "Publish the territory first.",

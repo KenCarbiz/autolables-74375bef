@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { json } from "../_shared/http.ts";
 import { storeIdsFromProfile } from "./context.ts";
+import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
 import { timingSafeEqual } from "./staffProjection.ts";
 
 const PLANS = new Set(["autospy", "autospy_premium"]);
@@ -72,6 +73,15 @@ export async function billingEvent(req: Request, admin: SupabaseClient): Promise
   if (!profile.data || !storeIdsFromProfile(e.tenantId, profile.data.stores).includes(e.rooftopId)) {
     return json(422, { error: "unknown_rooftop" });
   }
+  // The brand must be one this rooftop actually sells when it has new stock on
+  // file; a rooftop with none yet is accepted on the brand billing named.
+  const { data: stock, error: se } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
+    .eq("tenant_id", e.tenantId).is("archived_at", null).limit(2000);
+  if (se) return json(503, { error: "unavailable" });
+  const makes = new Set(((stock ?? []) as OwnListingRow[])
+    .filter((r) => listingInRooftop(r, e.rooftopId, e.tenantId) && isOwnSubject(r))
+    .map((r) => (ownBuild(r).make ?? "").trim().toUpperCase()).filter(Boolean));
+  if (makes.size > 0 && !makes.has(e.oem.trim().toUpperCase())) return json(422, { error: "franchise_not_sold_here" });
   const sha = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
   const { data, error } = await admin.rpc("autospy_apply_billing_event", {
     p_event_id: e.eventId,
