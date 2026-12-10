@@ -20,6 +20,9 @@ tests=(
  test-private-storage-adapter.mjs
  test-private-storage.mjs
  test-regional-season.mjs
+ test-regional-library-plan.mjs
+ test-seasonal-preparation-plan.mjs
+ test-showroom-branding.mjs
  test-vin-artwork-command.mjs
 )
 # Fail closed if a new isolated test is added without registration here.
