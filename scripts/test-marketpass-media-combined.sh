@@ -77,4 +77,5 @@ sql -f /workspace/supabase/tests/marketpass_snapshot/68_local_rendition_release_
 # Baseline concurrency uses fresh connection(s), inside the disposable container.
 docker exec -w /workspace -e PGUSER=postgres "$CID" bash supabase/tests/marketpass_snapshot/40_concurrency.sh mp_combined
 docker exec -w /workspace -e MP_DISPOSABLE_TEST=1 "$CID" bash supabase/tests/marketpass_snapshot/66_media_processing_concurrency.sh mp_combined
+MP_DISPOSABLE_TEST=1 node "$ROOT/scripts/marketpass-media/test-runtime-http.mjs" "$CID"
 echo "Combined initial application and included SQL checks passed on PG$MAJOR. This is not full production certification or replay certification."

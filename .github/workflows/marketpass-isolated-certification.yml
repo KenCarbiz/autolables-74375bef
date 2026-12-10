@@ -51,7 +51,55 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Preload public PostgreSQL test image
         run: docker pull postgres:${{ matrix.pg }}
       - name: Network-isolated scratch acceptance
         run: bash scripts/test-marketpass-media-combined.sh ${{ matrix.pg }}
+  browser-fixtures:
+    name: AutoLabels browser fixture acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: https://marketpass-fixture.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: fixture-only-no-live-credentials
+      VITE_SUPABASE_ANON_KEY: fixture-only-no-live-credentials
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install frozen app dependencies
+        run: bun install --frozen-lockfile
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mp-playwright" --no-save --package-lock=false playwright@1.52.0
+          node "$RUNNER_TEMP/mp-playwright/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Build local fixture app
+        run: bun run build --mode certification
+      - name: Render existing layouts (external requests intercepted)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mp-visual"
+          bunx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/mp-visual/server.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          MP_PLAYWRIGHT_ROOT="$RUNNER_TEMP/mp-playwright" MP_VISUAL_OUT="$RUNNER_TEMP/mp-visual" node scripts/marketpass-media/test-browser-layouts.mjs
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketpass-browser-fixture-evidence
+          path: ${{ runner.temp }}/mp-visual/
+          if-no-files-found: warn
+          retention-days: 14
