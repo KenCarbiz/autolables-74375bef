@@ -415,6 +415,9 @@ const reviewRequest: OpHandler = async ({ ctx, body, admin }) => {
   if (!listingId || !UUID.test(listingId)) return bad("listing_required");
   const own = (await ownListings(admin, ctx)).find((r) => r.id === listingId);
   if (!own) return notFound();
+  const { data: open } = await admin.from("autospy_review_requests").select("id, status, created_at")
+    .eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("listing_id", listingId).eq("status", "open").limit(1).maybeSingle();
+  if (open) return ok({ request: open, duplicate: true, note: "price_unchanged_review_only" });
   const { data, error } = await admin.from("autospy_review_requests").insert({
     tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, listing_id: listingId, event_id: str(body.eventId, 400), requested_by: ctx.userId, note: str(body.note, 1000),
   }).select("id, status, created_at").single();

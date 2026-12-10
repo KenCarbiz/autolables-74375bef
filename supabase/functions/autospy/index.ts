@@ -11,7 +11,7 @@ import { resolveCaller, type CallerContext } from "./context.ts";
 import { NO_CAPABILITIES } from "./lib/contracts.ts";
 import { OPS } from "./ops.ts";
 import { billingEvent } from "./billingEvent.ts";
-import { staffProjection } from "./staffProjection.ts";
+import { staffProjection, staffReview } from "./staffProjection.ts";
 import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
 
 const NOT_FOUND = () => json(404, { error: "not_found" });
@@ -32,6 +32,14 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (path.endsWith("/staff-review")) {
+    try {
+      return await staffReview(req, adminClient());
+    } catch (e) {
+      console.error("[autospy] staff-review failed", (e as Error).message);
+      return json(503, { error: "unavailable" });
+    }
+  }
   if (path.endsWith("/billing-event")) {
     try {
       return await billingEvent(req, adminClient());
