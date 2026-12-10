@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { VinArtworkManagerPreview, type VinArtworkProjection, type VinArtworkScope } from "./VinArtworkManagerPreview";
 
-const scope: VinArtworkScope = { tenant:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",store:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",stay:"cccccccc-cccc-cccc-cccc-cccccccccccc",vin:"5N1AC0EXXVC610555" };
+const scope: VinArtworkScope = { tenant:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",store:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",stay:"cccccccc-cccc-cccc-cccc-cccccccccccc",vin:"TESTCAR1234567890" };
 const projection: VinArtworkProjection = {
   scope, current:true, condition:"new", channel:"marketpass", profile:"wide-16x9",
   revisions:{platform:"1",rooftop:"2",preferences:"3",head:"4",snapshot:"5"},
@@ -23,7 +23,7 @@ describe("VIN artwork manager preview",()=>{
   });
   it("rejects a different tenant, rooftop, VIN or inventory stay without disclosing history",()=>{
     const {rerender}=render(<VinArtworkManagerPreview scope={scope} projection={projection}/>);
-    for(const changed of [{...scope,tenant:scope.store},{...scope,store:scope.tenant},{...scope,stay:scope.tenant},{...scope,vin:"5N1AC0EXXVC610556"}]){
+    for(const changed of [{...scope,tenant:scope.store},{...scope,store:scope.tenant},{...scope,stay:scope.tenant},{...scope,vin:"TESTCAR1234567891"}]){
       rerender(<VinArtworkManagerPreview scope={changed} projection={projection}/>);
       expect(screen.getByText("VIN artwork unavailable")).toBeTruthy();
       expect(screen.queryByText(scope.vin)).toBeNull();
