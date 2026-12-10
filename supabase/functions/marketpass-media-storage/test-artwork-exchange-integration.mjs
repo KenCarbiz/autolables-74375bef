@@ -17,6 +17,7 @@ import {Readable} from "node:stream";
 import {createArtworkReferenceProducer,createArtworkReferenceConsumer,ARTWORK_TRANSPORT} from "./artwork-reference-exchange.mjs";
 import {parseArtworkExchangeKeys,createArtworkExchangePorts,createArtworkExchangeHandler} from "./artwork-exchange-runtime.mjs";
 
+const AF_TRANSPORT=process.env.ALX_AF_TRANSPORT?await import(process.env.ALX_AF_TRANSPORT):null;
 const DB=process.env.ALX_DB;
 if(!DB||!/^alx_[A-Za-z0-9_]+$/.test(DB)||!process.env.PGHOST||spawnSync("psql",["-X","-At","-d",DB,"-c","select 1"],{encoding:"utf8"}).status!==0){
  console.error("SKIPPED: no scratch PostgreSQL available (set ALX_DB to a database named alx_*, plus PGHOST/PGPORT/PGUSER). This test cannot run without one.");
@@ -122,7 +123,14 @@ async function startConsumer({label,producerUrl,key=k2,keys=[k2],context=null,re
   const authority=await ports.readAuthority(claims),ref=await ports.readReference(claims);
   return ref?{authority,expected:ref.expected}:null;
  });
- const exchange=async request=>{
+ // With ALX_AF_TRANSPORT set to AutoFilm's artwork_exchange_runtime.mjs, the
+ // consumer uses AutoFilm's real transport instead of the local stand-in.
+ const exchange=AF_TRANSPORT?(()=>{
+  const u=new URL(producerUrl);let last=null;
+  const send=AF_TRANSPORT.createArtworkExchangeTransport({origin:u.origin,allowLoopbackHttp:true,fetch:async(...a)=>{const res=await fetch(...a);last=res.status;return res;}});
+  if(u.pathname!=="/artwork-exchange/v1")throw Error("AutoFilm transport path differs from the producer path");
+  return async request=>{last=null;const reply=await send(request);record?.push({request,status:last});if(!reply)throw Error("refused");return reply;};
+ })():async request=>{
   const body=JSON.stringify(request);
   const res=await post(producerUrl,body);
   record?.push({request,status:res.status});
@@ -151,7 +159,10 @@ function signedClaims(target,{key=k2,mutate=null}={}){
 let cases=0;
 const ok=(name)=>{cases++;console.log("NOTICE:  ok  "+name);};
 const failures=[];
-async function test(name,fn){if(process.env.ALX_ONLY&&!name.includes(process.env.ALX_ONLY))return;try{await fn();ok(name);}catch(e){failures.push(name);console.log("FAILED: "+name+" -- "+(e&&e.message||e));}}
+async function test(name,fn){if(process.env.ALX_ONLY&&!name.includes(process.env.ALX_ONLY))return;const slot=()=>Math.floor((Date.now()+30000)/20000);let s0=slot();
+ // The authority expiry is quantised to 20 s; an exchange that straddles the boundary is refused by design.
+ // Such a case is rerun once, and only when the boundary was actually crossed.
+ try{await fn();ok(name);}catch(e){if(slot()!==s0){console.log("RERUN across the 20 s authority boundary: "+name);try{await fn();ok(name);return;}catch(e2){e=e2;}}failures.push(name);console.log("FAILED: "+name+" -- "+(e&&e.message||e));}}
 
 // ---------------------------------------------------------------- fail closed
 const A=await startProducer({label:"a"});

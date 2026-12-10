@@ -13,7 +13,7 @@
 -- Fields with no truthful primary source in the schema (the reference read
 -- returns zero rows rather than invent them): revisions.climate, via
 -- mp_artwork_exchange_climate_revision(), which ships returning NULL. See
--- ARTWORK-EXCHANGE-RUNTIME.txt.
+-- ARTWORK-EXCHANGE-RUNTIME.md.
 BEGIN;
 
 DO $$ BEGIN
