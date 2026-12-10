@@ -1,0 +1,20 @@
+name: MarketPASS cross-platform contract certification
+# Isolated candidate only. No production credentials, deployment or provider.
+on:
+  push:
+    branches:
+      - marketpass/cross-platform-artwork-contract-candidate
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/test-marketpass-media-contracts.sh
