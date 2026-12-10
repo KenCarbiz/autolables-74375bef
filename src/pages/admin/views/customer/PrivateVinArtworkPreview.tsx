@@ -30,7 +30,8 @@ export async function readPrivatePreview(transport:PrivatePreviewTransport,versi
    const part=await reader.read();
    if(signal.aborted)throw Error("preview unavailable");
    if(part.done)break;
-   if(!(part.value instanceof Uint8Array)||part.value.length>bytes-offset)throw Error("preview unavailable");
+   // Realm-safe: a stream chunk may come from another global (worker, test DOM).
+   if(Object.prototype.toString.call(part.value)!=="[object Uint8Array]"||part.value.length>bytes-offset)throw Error("preview unavailable");
    buffer.set(part.value,offset);offset+=part.value.length;
   }
   if(offset!==bytes)throw Error("preview unavailable");

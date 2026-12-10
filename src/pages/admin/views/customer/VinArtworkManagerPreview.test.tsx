@@ -57,4 +57,17 @@ describe("VIN artwork manager preview",()=>{
     expect(screen.getByRole("textbox")).toHaveValue("");
     expect(screen.getAllByRole("radio").every(x=>(x as HTMLInputElement).disabled)).toBe(true);
   });
+  it("connects the private preview only for approved artwork with current rights",()=>{
+    const transport=async()=>new Response(null,{status:404});
+    const connected={...projection,currentVersionId:"dddddddd-dddd-4ddd-8ddd-dddddddddddd"};
+    const {rerender}=render(<VinArtworkManagerPreview scope={scope} projection={connected} transport={transport}/>);
+    expect(screen.getByRole("button",{name:"Load private preview"})).toBeTruthy();
+    for(const changed of [{...connected,review:"revoked" as const},{...connected,rights:"expired" as const},{...connected,source:"original" as const},{...projection}]){
+      rerender(<VinArtworkManagerPreview scope={scope} projection={changed} transport={transport}/>);
+      expect(screen.queryByRole("button",{name:"Load private preview"})).toBeNull();
+      expect(screen.getByText("No approved artwork with current rights to preview.",{exact:false})).toBeTruthy();
+    }
+    rerender(<VinArtworkManagerPreview scope={scope} projection={{...connected,currentVersionId:"not-a-uuid"}} transport={transport}/>);
+    expect(screen.getByText("VIN artwork unavailable")).toBeTruthy();
+  });
 });

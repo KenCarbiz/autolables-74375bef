@@ -1,9 +1,10 @@
 name: MarketPASS isolated certification
-# This branch only. No deployment, hosted database, production credential or provider.
+# These isolated branches only. No deployment, hosted database, production credential or provider.
 on:
   push:
     branches:
       - marketpass/runtime-control-fence-20261210
+      - claude/project-thread-ckoyu1
 permissions:
   contents: read
 concurrency:
