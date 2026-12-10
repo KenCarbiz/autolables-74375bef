@@ -25,6 +25,7 @@ tests=(
  test-showroom-branding.mjs
  test-vin-artwork-command.mjs
  test-cross-platform-artwork.mjs
+ test-artwork-reference-exchange.mjs
 )
 # Fail closed if a new isolated test is added without registration here.
 shopt -s nullglob
