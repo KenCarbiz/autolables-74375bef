@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "801c809736a8e835e806447353429418570de72e",
+  "sourcePaths": [
+    "supabase/functions/marketpass-link/hero_catalog.ts",
+    "assets/customer-room-heroes/MANIFEST.json",
+    "docs/marketpass/signature-engine/phase1-reviewed-originals.json"
+  ],
+  "sourceCatalogRevision": "4c7bb4322d506f77",
+  "total": 716,
+  "counts": {
+    "oem-reference": 13,
+    "composite-hero": 476,
+    "device-export": 168,
+    "composite-master": 42,
+    "background-candidate": 16,
+    "design-reference": 1
+  },
+  "distinctReportedDigests": 716,
+  "duplicateDigestGroups": [],
+  "marketpassArchiveReportedPresent": 296,
+  "marketpassArchiveNotReportedPresent": 193,
+  "backgroundReviewCounts": {
+    "draft-geometry-review": 9,
+    "hold-baked-oem-mark": 6,
+    "draft-unmatched-geometry": 1,
+    "reference-only": 1
+  },
+  "eligible": 0,
+  "remoteBytesVerified": false,
+  "notes": "Metadata audit only, no image bytes inspected. Identical reported digest is a candidate for byte deduplication after verification, not visual equivalence or rights approval. Existing composite heroes are not isolated exterior vehicle masters."
+}

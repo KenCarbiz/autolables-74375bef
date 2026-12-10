@@ -79,6 +79,7 @@ const PlatformAdmin = () => {
           title="Platform Console"
           actions={
             <>
+              <LinkButton variant="secondary" to="/platform-console/brand/marketpass-intelligence">MarketPASS intelligence</LinkButton>
               <LinkButton variant="secondary" to="/platform-console/brand/link-previews">Link previews</LinkButton>
               {tab === "tenants" && <LinkButton variant="primary" to="/platform-admin?tab=tenants&new=1">Add tenant</LinkButton>}
             </>
