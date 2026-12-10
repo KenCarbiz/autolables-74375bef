@@ -24,7 +24,7 @@ export function createAdminArtworkPreview(config,ports){
    const url=new URL(request.url);
    // An eventual trusted router must pass only an exact version path parameter.
    // Reject URL claims/query tokens and cross-origin or non-browser fetches.
-   if(url.origin!==origin||url.search!==""||url.hash!==""||request.headers.get("sec-fetch-site")!=="same-origin")return deny();
+   if(url.origin!==origin||url.pathname!=="/api/marketpass/admin/artwork-preview/"+versionId||url.search!==""||url.hash!==""||request.headers.get("sec-fetch-site")!=="same-origin")return deny();
    const suppliedOrigin=request.headers.get("origin");
    if(suppliedOrigin!==null&&suppliedOrigin!==origin)return deny();
    if(request.headers.has("x-mp-media-proof")||request.headers.has("x-mp-media-signature"))return deny();
