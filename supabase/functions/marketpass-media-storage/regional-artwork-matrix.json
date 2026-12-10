@@ -8,6 +8,7 @@
   "regions": [
     {
       "id": "northeast",
+      "snowPermitted": true,
       "label": "Northeast and inland New England",
       "example": "Hartford",
       "seasons": [
@@ -20,6 +21,7 @@
     },
     {
       "id": "great-lakes",
+      "snowPermitted": true,
       "label": "Great Lakes and northern Midwest",
       "example": "Grand Rapids",
       "seasons": [
@@ -32,6 +34,7 @@
     },
     {
       "id": "central-plains",
+      "snowPermitted": true,
       "label": "Central Plains and prairie",
       "example": "Wichita",
       "seasons": [
@@ -44,6 +47,7 @@
     },
     {
       "id": "southern-plains",
+      "snowPermitted": false,
       "label": "Southern Plains and north Texas",
       "example": "Dallas",
       "seasons": [
@@ -56,6 +60,7 @@
     },
     {
       "id": "southeast",
+      "snowPermitted": false,
       "label": "Southeastern inland",
       "example": "Atlanta",
       "seasons": [
@@ -68,6 +73,7 @@
     },
     {
       "id": "gulf-coast",
+      "snowPermitted": false,
       "label": "Gulf and Atlantic subtropical coast",
       "example": "Tampa",
       "seasons": [
@@ -80,6 +86,7 @@
     },
     {
       "id": "south-florida",
+      "snowPermitted": false,
       "label": "South Florida tropical",
       "example": "Miami",
       "seasons": [
@@ -90,6 +97,7 @@
     },
     {
       "id": "desert-lowland",
+      "snowPermitted": false,
       "label": "Low desert Southwest",
       "example": "Phoenix",
       "seasons": [
@@ -101,6 +109,7 @@
     },
     {
       "id": "high-desert",
+      "snowPermitted": true,
       "label": "High desert and interior basin",
       "example": "Albuquerque",
       "seasons": [
@@ -113,6 +122,7 @@
     },
     {
       "id": "mountain-west",
+      "snowPermitted": true,
       "label": "Rockies and mountain elevation",
       "example": "Denver",
       "seasons": [
@@ -125,6 +135,7 @@
     },
     {
       "id": "pacific-northwest",
+      "snowPermitted": false,
       "label": "Marine Pacific Northwest",
       "example": "Seattle",
       "seasons": [
@@ -137,6 +148,7 @@
     },
     {
       "id": "coastal-california",
+      "snowPermitted": false,
       "label": "Mediterranean coastal California",
       "example": "San Diego",
       "seasons": [
@@ -148,6 +160,7 @@
     },
     {
       "id": "interior-california",
+      "snowPermitted": false,
       "label": "California interior valleys",
       "example": "Fresno",
       "seasons": [
@@ -160,6 +173,7 @@
     },
     {
       "id": "alaska",
+      "snowPermitted": true,
       "label": "Alaska subarctic urban",
       "example": "Anchorage",
       "seasons": [
@@ -172,6 +186,7 @@
     },
     {
       "id": "hawaii",
+      "snowPermitted": false,
       "label": "Hawaiian lowland tropical",
       "example": "Honolulu",
       "seasons": [

@@ -15,6 +15,16 @@ function runCases(a){
  check(()=>{const [c,q]=mk();c.condition="used";c.actualAllowed=true;c.candidate.sourceKind="actual-enhanced";c.candidate.actualStayVerified=true;a.equal(planVinArtworkChange(c,q).ok,true);c.candidate.actualStayVerified=false;a.equal(planVinArtworkChange(c,q).reason,"used-source-not-permitted")});
  check(()=>{const [c,q]=mk();c.condition="used";c.representativeAllowed=true;c.candidate.sourceKind="representative";a.equal(planVinArtworkChange(c,q).reason,"used-source-not-permitted");c.candidate.disclosureApproved=true;a.equal(planVinArtworkChange(c,q).ok,true)});
  check(()=>{const [c,q]=mk();c.condition="cpo";a.equal(planVinArtworkChange(c,q).reason,"cpo-not-permitted")});
+ for(const action of ["original","suppress"]){
+  const wq=q=>({...q,action,rendition:null,rollbackVersion:null,reason:"Withdraw generated artwork"});
+  for(const k of ["inStock","custodyVerified","subscribed"])check(()=>{const [c,q]=mk();c[k]=false;const x=planVinArtworkChange(c,wq(q));a.equal(x.ok,true);a.equal(x.command.action,action);a.equal(x.command.rendition,null);a.equal(x.publicationAuthorized,false);a.equal(x.paidDispatch,false)});
+  check(()=>{const [c,q]=mk();Object.assign(c,{inStock:false,custodyVerified:false,subscribed:false,deliveryAllowed:false,preferenceCurrent:false,channelAllowed:false,placementApproved:false});a.equal(planVinArtworkChange(c,wq(q)).ok,true)});
+  for(const k of ["authorized","current"])check(()=>{const [c,q]=mk();c[k]=false;c.inStock=false;a.equal(planVinArtworkChange(c,wq(q)).reason,"scope-not-current")});
+  check(()=>{const [c,q]=mk();c.inStock=false;const w=wq(q);w.stay=id(99);a.equal(planVinArtworkChange(c,w).reason,"stale-or-wrong-scope")});
+  check(()=>{const [c,q]=mk();c.inStock=false;const w=wq(q);w.headRevision="99";a.equal(planVinArtworkChange(c,w).reason,"stale-or-wrong-scope")});
+  check(()=>{const [c,q]=mk();c.subscribed=false;const w=wq(q);w.rendition=id(5);a.equal(planVinArtworkChange(c,w).reason,"invalid-target")});
+ }
+ for(const action of ["assign","rollback"])for(const k of ["inStock","custodyVerified","subscribed","deliveryAllowed"])check(()=>{const [c,q]=mk();c[k]=false;const w=action==="assign"?q:{...q,action,rendition:null,rollbackVersion:id(9)};a.equal(planVinArtworkChange(c,w).ok,false)});
  for(const action of ["original","suppress"])check(()=>{const [c,q]=mk();q.action=action;q.rendition=null;c.deliveryAllowed=false;c.candidate=null;a.equal(planVinArtworkChange(c,q).ok,true)});
  check(()=>{const [c,q]=mk();q.action="suppress";a.equal(planVinArtworkChange(c,q).reason,"invalid-target")});
  check(()=>{const [c,q]=mk();q.actor=id(99);a.equal(planVinArtworkChange(c,q).reason,"stale-or-wrong-scope")});
