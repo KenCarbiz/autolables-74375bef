@@ -979,14 +979,14 @@ export type Database = {
           {
             foreignKeyName: "autofilm_ownership_connections_tenant_id_fkey"
             columns: ["tenant_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "tenant_summary"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "autofilm_ownership_connections_tenant_id_fkey"
             columns: ["tenant_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
