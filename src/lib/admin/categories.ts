@@ -195,6 +195,12 @@ export const ADMIN_CATEGORIES: readonly AdminCategory[] = [
         ],
       },
       {
+        title: "MarketPASS",
+        rows: [
+          { key: "marketpass-image-studio", title: "MarketPASS Image Studio", description: "Vehicle imagery, regional scenery, channels and per-VIN artwork for this rooftop.", tab: "marketpass-image-studio", aliases: ["image studio", "vehicle imagery", "artwork", "vin artwork", "seasonal backgrounds", "factory imagery"] },
+        ],
+      },
+      {
         title: "Printing",
         rows: [
           { key: "marketpass-branding", title: "MarketPASS Branding", description: "Choose the MarketPASS design printed on window stickers.", tab: "marketpass-branding", aliases: ["marketpass", "sticker branding", "qr design"] },

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - marketpass/vin-image-studio-ui-candidate
+      - claude/project-thread-ckoyu1
 permissions:
   contents: read
 concurrency:
@@ -28,7 +29,8 @@ jobs:
         with:
           node-version: '22'
       - run: node supabase/functions/marketpass-media-storage/test-admin-artwork-preview.mjs
+      - run: node supabase/functions/marketpass-media-storage/test-dealer-admin-authority.mjs
       - run: bun install --frozen-lockfile
       - run: bunx tsc -p tsconfig.app.json --noEmit
-      - run: bun run test src/pages/admin/views/customer/VinArtworkManagerPreview.test.tsx src/pages/admin/views/customer/DealerImageStudioPreview.test.tsx
+      - run: bun run test src/pages/admin/views/customer/VinArtworkManagerPreview.test.tsx src/pages/admin/views/customer/PrivateVinArtworkPreview.test.tsx src/pages/admin/views/documents/MarketpassImageStudioView.test.tsx src/lib/marketpass/adminTransport.test.ts src/lib/marketpass/imageStudio.test.ts
       - run: bun run build --mode certification

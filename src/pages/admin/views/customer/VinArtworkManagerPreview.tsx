@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { CarFront, History, ImageOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { V3Surface } from "@/components/admin/v3/AdminV3";
+import { PrivateVinArtworkPreview, type PrivatePreviewTransport } from "./PrivateVinArtworkPreview";
 
 const CHANNELS = {
   marketpass:"MarketPASS", "customer-room":"Customer Room", "website-vdp":"Website vehicle detail",
@@ -29,6 +30,8 @@ export type VinArtworkProjection = {
   disclosure: "required"|"approved"|"not-required"|"unknown";
   history: readonly HistoryItem[];
   reviewableActions: readonly Action[];
+  /** Current head version id, when the head carries generated artwork. */
+  currentVersionId?: string;
 };
 
 const hasOwn=(v:object,k:PropertyKey)=>Object.prototype.hasOwnProperty.call(v,k);
@@ -49,21 +52,25 @@ function usable(scope:VinArtworkScope|null,p:VinArtworkProjection|null):p is Vin
     hasOwn(sources,p.source)&&hasOwn(reviews,p.review)&&
     ["current","expired","unknown","not-applicable"].includes(p.rights)&&["required","approved","not-required","unknown"].includes(p.disclosure)&&
     Array.isArray(p.reviewableActions)&&p.reviewableActions.every(a=>hasOwn(actions,a))&&new Set(p.reviewableActions).size===p.reviewableActions.length&&
+    (p.currentVersionId===undefined||uuid(p.currentVersionId))&&
     Array.isArray(p.history)&&p.history.length<=100&&p.history.every(h=>!!h&&revision(h.version)&&h.version!=="0"&&BigInt(h.version)<=BigInt(p.revisions.head)&&hasOwn(sources,h.source)&&hasOwn(reviews,h.review))&&new Set(p.history.map(h=>h.version)).size===p.history.length;
 }
 
-// Unmounted, read-only planning component. No image URLs, authorization tokens,
-// fetches, writes, provider calls, or client-side publication decisions.
-export function VinArtworkManagerPreview({scope,projection}:{scope:VinArtworkScope|null;projection:VinArtworkProjection|null}){
+// Read-only VIN artwork component. No image URLs, authorization tokens, writes,
+// provider calls, or client-side publication decisions. The only fetch is the
+// private preview, through the caller's same-origin authenticated transport;
+// the server re-checks role, rooftop, custody and revisions on every read.
+export function VinArtworkManagerPreview({scope,projection,transport}:{scope:VinArtworkScope|null;projection:VinArtworkProjection|null;transport?:PrivatePreviewTransport}){
   if(!usable(scope,projection))return <V3Surface className="p-4 sm:p-5">
     <h2 className="flex items-center gap-2 font-semibold"><LockKeyhole aria-hidden="true" size={20}/> VIN artwork unavailable</h2>
     <p role="status" className="mt-2 text-sm text-adm-muted">A current verified inventory stay and artwork record are required. No artwork or history is displayed.</p>
   </V3Surface>;
   const key=JSON.stringify([projection.scope,projection.channel,projection.profile,projection.revisions,projection.reviewableActions]);
-  return <VinArtworkBody key={key} projection={projection}/>;
+  return <VinArtworkBody key={key} projection={projection} transport={transport} binding={key}/>;
 }
 
-function VinArtworkBody({projection:p}:{projection:VinArtworkProjection}){
+function VinArtworkBody({projection:p,transport,binding}:{projection:VinArtworkProjection;transport?:PrivatePreviewTransport;binding:string}){
+  const previewable=!!transport&&!!p.currentVersionId&&p.review==="approved"&&p.rights==="current"&&p.source!=="original"&&p.source!=="none";
   const [action,setAction]=useState<Action|"">("");
   const [reason,setReason]=useState("");
   const id=useId();
@@ -76,9 +83,10 @@ function VinArtworkBody({projection:p}:{projection:VinArtworkProjection}){
       <p className="mt-1 text-sm text-adm-muted">{p.condition==="cpo"?"Certified pre-owned":p.condition==="new"?"New":"Used"} · {CHANNELS[p.channel]} · {p.profile}</p>
       <p className="mt-2 text-xs text-adm-muted">Inventory stay {p.scope.stay}</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {previewable&&p.currentVersionId?<PrivateVinArtworkPreview versionId={p.currentVersionId} profile={p.profile} transport={transport as PrivatePreviewTransport} binding={binding}/>:
         <div className="flex aspect-video items-center justify-center rounded-lg border border-adm-divider bg-adm-surface p-4 text-center text-sm text-adm-muted">
-          <div><ImageOff aria-hidden="true" className="mx-auto mb-2" size={26}/>Private image preview not connected.<br/>No substitute vehicle image is shown.</div>
-        </div>
+          <div><ImageOff aria-hidden="true" className="mx-auto mb-2" size={26}/>{transport?"No approved artwork with current rights to preview.":"Private image preview not connected."}<br/>No substitute vehicle image is shown.</div>
+        </div>}
         <dl className="grid content-start gap-3 rounded-lg border border-adm-divider p-3 text-sm">
           <div><dt className="text-xs text-adm-muted">Current source</dt><dd>{sources[p.source]}</dd></div>
           <div><dt className="text-xs text-adm-muted">Artwork review</dt><dd>{reviews[p.review]}</dd></div>

@@ -6,8 +6,10 @@ cd "$ROOT"
 node --version
 dir=supabase/functions/marketpass-media-storage
 tests=(
+ test-admin-artwork-preview.mjs
  test-appearance-identity.mjs
  test-classify-artwork.mjs
+ test-dealer-admin-authority.mjs
  test-dealer-preferences.mjs
  test-delivery-selection.mjs
  test-diagnostics-projection.mjs
@@ -19,6 +21,7 @@ tests=(
  test-runtime-authority-adapters.mjs
  test-private-storage-adapter.mjs
  test-private-storage.mjs
+ test-regional-rooftops.mjs
  test-regional-season.mjs
  test-vin-artwork-command.mjs
 )
