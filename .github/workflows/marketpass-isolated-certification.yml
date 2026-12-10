@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: marketpass-isolated-certification
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   media-contracts:
     name: Node media contracts (real SHA-256)

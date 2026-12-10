@@ -16,6 +16,7 @@ tests=(
  test-media-usage.mjs
  test-private-media-gateway.mjs
  test-runtime-delivery-adapter.mjs
+ test-runtime-authority-adapters.mjs
  test-private-storage-adapter.mjs
  test-private-storage.mjs
  test-regional-season.mjs
