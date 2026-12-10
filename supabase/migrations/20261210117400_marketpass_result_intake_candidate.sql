@@ -44,7 +44,7 @@ BEGIN
   VALUES(j.id,j.tenant_id,j.store_id,j.period_start,p_object,p_sha,'provider-quarantine');
  END IF;
  RETURN true;
-END $;
+END $$;
 CREATE FUNCTION public.mp_complete_local_media_candidate(
  p_tenant uuid,p_store uuid,p_job uuid,p_lease uuid,p_object uuid,p_sha text
 ) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
