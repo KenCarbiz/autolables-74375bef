@@ -1,4 +1,4 @@
-// marketpass-shared-1.0.0: the prepared MarketPASS vehicle snapshot that
+// marketpass-shared-1.0.1: the prepared MarketPASS vehicle snapshot that
 // AutoLabels produces and AutoLabels public MarketPASS and AutoFilm (standalone
 // /mp/ and the Customer Room) both read.
 //
@@ -11,15 +11,17 @@
 //
 // What the snapshot is: the vehicle only. Scope is the AutoLabels tenant, store,
 // custody instance (vehicle_instances.id) and VIN the server derived, never a
-// browser value. `page` is the existing governed marketpass-page-1.0.0
-// projection, unchanged: every price, check, disclosure and freshness rule that
-// public-listing-view applies is already inside it, and consumers still run
-// their own projection over it. `media.hero` is an approved, byte-verified
+// browser value. `page` and `assessment` are exactly what auto(LABELS)'
+// marketpass-assessment ?view=page answers today (the governed
+// marketpass-page-1.0.0 projection and the public assessment), unchanged: every
+// price, check, disclosure and freshness rule is already inside them, and
+// consumers still run their own projection over them. The page's condition
+// label must agree with `vehicle.condition`. `media.hero` is an approved, byte-verified
 // Signature image or null. Nothing about a customer, lead, room, session or
 // employee may appear anywhere in the body; that context is fetched separately
 // by the consumer and is never cached with the vehicle.
 
-export const MARKETPASS_SHARED_CONTRACT_VERSION = "marketpass-shared-1.0.0";
+export const MARKETPASS_SHARED_CONTRACT_VERSION = "marketpass-shared-1.0.1";
 export const MARKETPASS_SHARED_PAGE_CONTRACT = "marketpass-page-1.0.0";
 
 export type SharedCondition = "new" | "used" | "cpo";
@@ -36,13 +38,18 @@ export interface SharedHero {
   height: number;
   sha256: string;
   label: string;
+  /** Exact verified build the artwork was made for. Required for factory artwork: no approximate colour or trim. */
+  configurationSha: string | null;
+  /** The governed delivery version that put this image on the channel; revocation is checked against it. */
+  deliveryVersionId: string;
 }
 export interface MarketPassSharedSnapshot {
-  contractVersion: "marketpass-shared-1.0.0";
+  contractVersion: "marketpass-shared-1.0.1";
   scope: SharedScope;
   revisions: SharedRevisions;
   vehicle: SharedVehicle;
   page: Record<string, unknown>;
+  assessment: Record<string, unknown> | null;
   media: { hero: SharedHero | null };
 }
 export type SharedSnapshotResult = { ok: true; snapshot: MarketPassSharedSnapshot } | { ok: false; reason: string };
@@ -52,6 +59,11 @@ export const SHARED_HERO_LABELS: Readonly<Record<SharedHeroMode, string>> = Obje
   factory: "Vehicle illustration — not actual VIN photography.",
   "actual-enhanced": "Actual vehicle — background digitally enhanced.",
   representative: "Representative vehicle illustration — not a photo of this vehicle. Actual condition and equipment may differ.",
+});
+
+/** The page's hero.identity.conditionLabel for each condition (pageView.ts). */
+export const SHARED_CONDITION_LABELS: Readonly<Record<SharedCondition, string>> = Object.freeze({
+  new: "New", used: "Used", cpo: "Certified Pre-Owned",
 });
 
 /** Which hero modes each condition may ever show. New cars only show the exact factory build. */
@@ -70,7 +82,7 @@ const PRIVATE_KEYS = new Set([
   "customer", "customerid", "customername", "lead", "leadid", "room", "roomid", "roomtoken", "session", "sessionid",
   "visitor", "visitorid", "contact", "rep", "repid", "employee", "employeeid", "shortcode", "token",
 ]);
-const TOP = ["contractVersion", "scope", "revisions", "vehicle", "page", "media"];
+const TOP = ["contractVersion", "scope", "revisions", "vehicle", "page", "assessment", "media"];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -125,11 +137,15 @@ export function validateSharedSnapshot(raw: unknown, expected: SharedScope): Sha
   const page = raw.page;
   if (!isObj(page) || page.contractVersion !== MARKETPASS_SHARED_PAGE_CONTRACT || page.audience !== "public"
       || page.vin !== expected.vin) return no("page");
+  const identity = isObj(page.hero) && isObj(page.hero.identity) ? page.hero.identity : null;
+  if (!identity || identity.conditionLabel !== SHARED_CONDITION_LABELS[v.condition as SharedCondition]) return no("page_condition");
+  const a = raw.assessment;
+  if (a !== null && (!isObj(a) || !isObj(a.vehicle) || a.vehicle.vin !== expected.vin)) return no("assessment");
   const m = raw.media;
   if (!isObj(m) || !exactKeys(m, ["hero"])) return no("media");
   const h = m.hero;
   if (h !== null) {
-    if (!isObj(h) || !exactKeys(h, ["family", "mode", "url", "width", "height", "sha256", "label"]) || h.family !== "signature-v1"
+    if (!isObj(h) || !exactKeys(h, ["family", "mode", "url", "width", "height", "sha256", "label", "configurationSha", "deliveryVersionId"]) || h.family !== "signature-v1"
         || typeof h.mode !== "string" || !Object.prototype.hasOwnProperty.call(SHARED_HERO_LABELS, h.mode)
         || typeof h.url !== "string" || !IMAGE_URL.test(h.url) || h.url.includes("..")
         || typeof h.width !== "number" || !Number.isInteger(h.width) || h.width < 1 || h.width > 16384
@@ -138,6 +154,9 @@ export function validateSharedSnapshot(raw: unknown, expected: SharedScope): Sha
     const mode = h.mode as SharedHeroMode;
     if (h.label !== SHARED_HERO_LABELS[mode]) return no("hero_disclosure");
     if (!SHARED_HERO_MODES[v.condition as SharedCondition].includes(mode)) return no("hero_mode");
+    if (typeof h.deliveryVersionId !== "string" || !UUID.test(h.deliveryVersionId)) return no("hero_delivery");
+    if (h.configurationSha !== null && (typeof h.configurationSha !== "string" || !SHA.test(h.configurationSha))) return no("hero_configuration");
+    if (mode === "factory" && h.configurationSha === null) return no("hero_configuration");
   }
   const leak = privateKeyPath(raw, "$", 0);
   if (leak) return no("private_key");

@@ -27,9 +27,9 @@ BEGIN
 END $$;
 -- The body carries the scope of the stay it was prepared for.
 CREATE OR REPLACE FUNCTION pg_temp.body(p_stay uuid, p_extra jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
-  SELECT jsonb_build_object('contractVersion','marketpass-shared-1.0.0',
+  SELECT jsonb_build_object('contractVersion','marketpass-shared-1.0.1',
     'scope', jsonb_build_object('tenantId', s.tenant_id, 'storeId', s.store_id, 'instanceId', s.instance_id, 'vin', s.vin),
-    'vehicle', jsonb_build_object('vin', s.vin)) || p_extra
+    'vehicle', jsonb_build_object('vin', s.vin), 'media', jsonb_build_object('hero', NULL)) || p_extra
   FROM public.mp_inventory_stays s WHERE s.id = p_stay $$;
 
 -- Fixtures: tenant A with two subscribed stores in one group, tenant B.

@@ -40,3 +40,9 @@ CREATE TABLE public.store_inventory (
 CREATE UNIQUE INDEX store_inventory_store_vin ON public.store_inventory (store_id, vin);
 CREATE UNIQUE INDEX store_inventory_group_live_vin ON public.store_inventory (group_id, vin) WHERE presence NOT IN ('retired','transferred');
 CREATE UNIQUE INDEX vehicle_instances_one_active_per_tenant_vin ON public.vehicle_instances (tenant_id, vin) WHERE status = 'active';
+
+-- Minimal shapes of the two hosted tables the invalidation triggers watch.
+CREATE TABLE public.vehicle_listings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, vin text NOT NULL, slug text NOT NULL UNIQUE,
+  price numeric(10,2), view_count integer NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.dealer_profiles (tenant_id uuid PRIMARY KEY, settings jsonb NOT NULL DEFAULT '{}');

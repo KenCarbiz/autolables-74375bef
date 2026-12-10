@@ -1,7 +1,15 @@
 -- Prepared snapshot publication. Service-only; no public route or worker wired.
 -- A trusted producer must validate the complete governed public projection first.
+-- Replay-safe: the custody binding (20261210114000) replaces these functions under
+-- the same names, so once it is installed a replay of this file changes nothing.
 BEGIN;
-CREATE FUNCTION public.mp_publish_snapshot(
+DO $mig$ BEGIN
+ IF to_regprocedure('public.mp_custody_seq(uuid)') IS NOT NULL THEN
+  RAISE NOTICE '20261210112000: superseded by the custody binding, nothing to do';
+  RETURN;
+ END IF;
+ EXECUTE $stmt$
+CREATE OR REPLACE FUNCTION public.mp_publish_snapshot(
  p_tenant uuid,p_store uuid,p_stay uuid,p_revision bigint,
  p_source text,p_publication text,p_media text,p_body jsonb,p_expires timestamptz
 ) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -42,8 +50,10 @@ BEGIN
  VALUES(s.id,p_revision,h,'marketpass-shared-1.0.0',p_body,p_expires);
  UPDATE public.mp_snapshot_state SET ready_sha=h WHERE stay_id=s.id;
  RETURN h;
-END $$;
-CREATE FUNCTION public.mp_read_snapshot(
+END $$
+$stmt$;
+ EXECUTE $stmt$
+CREATE OR REPLACE FUNCTION public.mp_read_snapshot(
  p_tenant uuid,p_store uuid,p_stay uuid,p_revision bigint,p_source text,p_publication text,p_media text
 ) RETURNS TABLE(body jsonb,sha text,expires_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -56,7 +66,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  AND i.presence='present' AND d.status='active' AND d.subscription_status='subscribed'
  AND q.revision=p_revision AND q.source_revision=p_source AND q.publication_revision=p_publication
  AND q.media_revision=p_media AND c.expires_at>statement_timestamp()
-$$;
-REVOKE ALL ON FUNCTION public.mp_publish_snapshot(uuid,uuid,uuid,bigint,text,text,text,jsonb,timestamptz),public.mp_read_snapshot(uuid,uuid,uuid,bigint,text,text,text) FROM public,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.mp_publish_snapshot(uuid,uuid,uuid,bigint,text,text,text,jsonb,timestamptz),public.mp_read_snapshot(uuid,uuid,uuid,bigint,text,text,text) TO service_role;
+$$
+$stmt$;
+ EXECUTE $stmt$
+REVOKE ALL ON FUNCTION public.mp_publish_snapshot(uuid,uuid,uuid,bigint,text,text,text,jsonb,timestamptz),public.mp_read_snapshot(uuid,uuid,uuid,bigint,text,text,text) FROM public,anon,authenticated,service_role
+$stmt$;
+ EXECUTE $stmt$
+GRANT EXECUTE ON FUNCTION public.mp_publish_snapshot(uuid,uuid,uuid,bigint,text,text,text,jsonb,timestamptz),public.mp_read_snapshot(uuid,uuid,uuid,bigint,text,text,text) TO service_role
+$stmt$;
+
+END $mig$;
 COMMIT;

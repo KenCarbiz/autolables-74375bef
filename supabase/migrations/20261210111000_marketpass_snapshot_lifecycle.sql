@@ -1,6 +1,14 @@
 -- Development-only lifecycle RPCs. The trusted ingest adapter is not installed.
+-- Replay-safe: the custody binding (20261210114000) replaces these functions under
+-- the same names, so once it is installed a replay of this file changes nothing.
 BEGIN;
-CREATE FUNCTION public.mp_open_stay(p_tenant uuid,p_store uuid,p_inventory uuid,p_episode text)
+DO $mig$ BEGIN
+ IF to_regprocedure('public.mp_custody_seq(uuid)') IS NOT NULL THEN
+  RAISE NOTICE '20261210111000: superseded by the custody binding, nothing to do';
+  RETURN;
+ END IF;
+ EXECUTE $stmt$
+CREATE OR REPLACE FUNCTION public.mp_open_stay(p_tenant uuid,p_store uuid,p_inventory uuid,p_episode text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE inv public.store_inventory%ROWTYPE; prev public.mp_inventory_stays%ROWTYPE; result_id uuid;
 BEGIN
@@ -18,8 +26,10 @@ BEGIN
  INSERT INTO public.mp_inventory_stays(inventory_id,tenant_id,store_id,vin,episode_key)
  VALUES(p_inventory,p_tenant,p_store,inv.vin,p_episode) RETURNING id INTO result_id;
  RETURN result_id;
-END $$;
-CREATE FUNCTION public.mp_close_stay(p_tenant uuid,p_store uuid,p_stay uuid)
+END $$
+$stmt$;
+ EXECUTE $stmt$
+CREATE OR REPLACE FUNCTION public.mp_close_stay(p_tenant uuid,p_store uuid,p_stay uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE affected integer;
 BEGIN
@@ -29,8 +39,10 @@ BEGIN
  IF affected<>1 THEN RETURN false; END IF;
  UPDATE public.mp_snapshot_state SET ready_sha=NULL WHERE stay_id=p_stay;
  RETURN true;
-END $$;
-CREATE FUNCTION public.mp_advance_snapshot(p_tenant uuid,p_store uuid,p_stay uuid,p_revision bigint,p_source text,p_publication text,p_media text)
+END $$
+$stmt$;
+ EXECUTE $stmt$
+CREATE OR REPLACE FUNCTION public.mp_advance_snapshot(p_tenant uuid,p_store uuid,p_stay uuid,p_revision bigint,p_source text,p_publication text,p_media text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE s public.mp_inventory_stays%ROWTYPE; affected integer;
 BEGIN
@@ -45,7 +57,14 @@ BEGIN
  WHERE public.mp_snapshot_state.revision<EXCLUDED.revision;
  GET DIAGNOSTICS affected=ROW_COUNT;
  RETURN affected=1;
-END $$;
-REVOKE ALL ON FUNCTION public.mp_open_stay(uuid,uuid,uuid,text),public.mp_close_stay(uuid,uuid,uuid),public.mp_advance_snapshot(uuid,uuid,uuid,bigint,text,text,text) FROM public,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.mp_open_stay(uuid,uuid,uuid,text),public.mp_close_stay(uuid,uuid,uuid),public.mp_advance_snapshot(uuid,uuid,uuid,bigint,text,text,text) TO service_role;
+END $$
+$stmt$;
+ EXECUTE $stmt$
+REVOKE ALL ON FUNCTION public.mp_open_stay(uuid,uuid,uuid,text),public.mp_close_stay(uuid,uuid,uuid),public.mp_advance_snapshot(uuid,uuid,uuid,bigint,text,text,text) FROM public,anon,authenticated,service_role
+$stmt$;
+ EXECUTE $stmt$
+GRANT EXECUTE ON FUNCTION public.mp_open_stay(uuid,uuid,uuid,text),public.mp_close_stay(uuid,uuid,uuid),public.mp_advance_snapshot(uuid,uuid,uuid,bigint,text,text,text) TO service_role
+$stmt$;
+
+END $mig$;
 COMMIT;

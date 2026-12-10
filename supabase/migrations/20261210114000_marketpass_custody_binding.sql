@@ -137,7 +137,11 @@ BEGIN
      OR p_source IS NULL OR p_publication IS NULL OR p_media IS NULL OR p_body IS NULL
      OR p_expires IS NULL OR jsonb_typeof(p_body) <> 'object'
      OR octet_length(p_body::text) > 262144
-     OR p_body->>'contractVersion' IS DISTINCT FROM 'marketpass-shared-1.0.0' THEN RETURN NULL; END IF;
+     OR p_body->>'contractVersion' IS DISTINCT FROM 'marketpass-shared-1.0.1' THEN RETURN NULL; END IF;
+  -- Generated artwork is closed here until the media governance fence can vouch
+  -- for the exact delivery version at read time: a body may only say "no hero".
+  -- A revoked image therefore cannot be inside any prepared snapshot.
+  IF NOT (p_body ? 'media') OR p_body #> '{media,hero}' IS DISTINCT FROM 'null'::jsonb THEN RETURN NULL; END IF;
   PERFORM 1 FROM public.store_inventory i
     JOIN public.mp_inventory_stays x ON x.inventory_id = i.id AND x.store_id = i.store_id AND x.vin = i.vin
     JOIN public.dealer_stores d ON d.id = i.store_id AND d.group_id = i.group_id AND d.tenant_id = x.tenant_id
@@ -146,7 +150,7 @@ BEGIN
    FOR UPDATE OF i;
   IF NOT FOUND THEN RETURN NULL; END IF;
   SELECT * INTO s FROM public.mp_inventory_stays WHERE id = p_stay AND tenant_id = p_tenant AND store_id = p_store FOR UPDATE;
-  -- The body names the exact scope it was built for (marketpass-shared-1.0.0
+  -- The body names the exact scope it was built for (marketpass-shared-1.0.1
   -- scope block); a body prepared for another stay, store or custody instance
   -- is refused even when the VIN matches.
   IF NOT FOUND OR s.closed_at IS NOT NULL OR p_body #>> '{vehicle,vin}' IS DISTINCT FROM s.vin
@@ -176,7 +180,7 @@ BEGIN
     RETURN h;
   END IF;
   INSERT INTO public.mp_snapshot_content (stay_id, revision, sha, contract_version, body, expires_at)
-  VALUES (s.id, p_revision, h, 'marketpass-shared-1.0.0', p_body, p_expires);
+  VALUES (s.id, p_revision, h, 'marketpass-shared-1.0.1', p_body, p_expires);
   UPDATE public.mp_snapshot_state SET ready_sha = h WHERE stay_id = s.id;
   RETURN h;
 END $$;
@@ -238,6 +242,34 @@ GRANT EXECUTE ON FUNCTION public.mp_open_stay(uuid, uuid, uuid, uuid, text),
   public.mp_read_current_snapshot(uuid, uuid, text)
   TO service_role;
 
+-- The stored contract moves to marketpass-shared-1.0.1 (adds the public
+-- assessment and reconciles the page's condition label with the vehicle).
+ALTER TABLE public.mp_snapshot_content DROP CONSTRAINT IF EXISTS mp_snapshot_content_contract_version_check;
+ALTER TABLE public.mp_snapshot_content ADD CONSTRAINT mp_snapshot_content_contract_version_check
+  CHECK (contract_version IN ('marketpass-shared-1.0.0', 'marketpass-shared-1.0.1'));
+
+-- A stay's tenant, store, inventory row and custody instance must describe one
+-- vehicle at one rooftop whoever writes the row: the RPC checks it, and this
+-- holds the same line for any other writer (owner or BYPASSRLS role).
+CREATE OR REPLACE FUNCTION public.mp_stay_scope_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_inventory i
+      JOIN public.dealer_stores d ON d.id = i.store_id AND d.group_id = i.group_id
+      JOIN public.vehicle_instances vi ON vi.id = NEW.instance_id
+     WHERE i.id = NEW.inventory_id AND i.store_id = NEW.store_id AND i.vin = NEW.vin
+       AND d.tenant_id = NEW.tenant_id AND vi.tenant_id = NEW.tenant_id AND vi.vin = NEW.vin) THEN
+    RAISE EXCEPTION 'mp_inventory_stays: tenant, store, inventory row and custody instance do not agree'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_stay_scope_guard ON public.mp_inventory_stays;
+CREATE TRIGGER mp_stay_scope_guard BEFORE INSERT OR UPDATE OF tenant_id, store_id, inventory_id, instance_id, vin
+  ON public.mp_inventory_stays FOR EACH ROW EXECUTE FUNCTION public.mp_stay_scope_guard();
+REVOKE ALL ON FUNCTION public.mp_stay_scope_guard() FROM PUBLIC, anon, authenticated, service_role;
+
 -- Hosted Lovable Cloud gives sandbox_exec (BYPASSRLS) default SELECT+INSERT on
 -- new public tables; RLS does not stop it. None of the MarketPASS tables or
 -- functions are its to write or run.
@@ -248,7 +280,7 @@ BEGIN
     FOREACH t IN ARRAY ARRAY['mp_inventory_stays','mp_snapshot_state','mp_snapshot_content','mp_media_objects',
                              'mp_vehicle_masters','mp_background_masters','mp_media_renditions'] LOOP
       IF to_regclass('public.' || t) IS NOT NULL THEN
-        EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.%I FROM sandbox_exec', t);
+        EXECUTE format('REVOKE ALL ON public.%I FROM sandbox_exec', t);
       END IF;
     END LOOP;
     REVOKE EXECUTE ON FUNCTION public.mp_open_stay(uuid, uuid, uuid, uuid, text),
