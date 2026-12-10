@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   deriveHeroConfiguration, heroIdentityMaterial, PRODUCTION_RULES, CATALOG_VERSION_CODES, type HeroConfigInput,
+  appearanceIdentitySha, IDENTITY_DOMAINS, HERO_CONFIG_SCHEMA, type ReviewedRules, type InteriorVisibility,
 } from "../../functions/autofilm-feed/heroConfig.ts";
 import { mergeFeedMcAttributes } from "../../functions/_shared/mcAttributesMerge.ts";
 import { detailVersion } from "../../functions/_shared/lotFeedRow.ts";
@@ -270,13 +271,13 @@ describe("sanitization", () => {
     const nums: number[] = [];
     const walk = (v: unknown) => { if (typeof v === "number") nums.push(v); else if (v && typeof v === "object") Object.values(v).forEach(walk); };
     walk(b);
-    expect(nums.sort()).toEqual([2, 2027, 3]);
+    expect(nums.sort()).toEqual([1, 1, 1, 2, 2027, 3]);
     for (const bad of ["94590", "98205", "101505", "123457", "msrp", "price", "Kick Plates", "Premium Paint",
       "Dynamic Metal", "installed_options", "features", "warranty", "provider.example", "endpoint", "api_key", "sale_price"]) {
       expect(json, bad).not.toContain(bad);
     }
     expect(Object.keys(b).sort()).toEqual(["appearanceCodes", "condition", "configurationVerified", "conflicts", "detailVersion",
-      "drivetrain", "evidence", "inventoryInstanceId", "make", "model", "modelYear", "paintCode", "roofCode", "schemaVersion",
+      "drivetrain", "evidence", "identities", "inventoryInstanceId", "make", "model", "modelYear", "paintCode", "roofCode", "schemaVersion",
       "trim", "versionCode", "vin", "wheelCode"]);
   });
 });
@@ -338,5 +339,143 @@ describe("autofilm-feed wiring", () => {
   });
   it("cannot fail the detail call", () => {
     expect(feed).toMatch(/derivation_failed/);
+  });
+});
+
+describe("exterior-first appearance identities", () => {
+  const Q80 = "2027|INFINITI|QX80";
+  const rulesWith = (visibility: InteriorVisibility | null, interior = true): ReviewedRules => ({
+    ...TEST_RULES,
+    revision: "test-reviewed-appearance-1",
+    appearance: {
+      [Q80]: {
+        ...(visibility ? { exteriorProfile: { profileId: "signature-nose-left-dusk-v1", approvalRef: "profile-review-1", interiorVisibility: visibility } } : {}),
+        ...(interior ? { interior: {
+          "interior:TGRA": { color: "Graphite", material: "Semi-aniline leather", seating: "7-seat", dashboard: "Graphite open-pore wood", approvalRef: "int-review-1" },
+          "interior:TSAD": { color: "Saddle Brown", material: "Semi-aniline leather", seating: "7-seat", dashboard: "Graphite open-pore wood", approvalRef: "int-review-2" },
+        } } : {}),
+      },
+    },
+  });
+  const car = (interior: string | null, vin = "JN8AZ3BEXV9730011") => scenario(qx80Payload({ vin, interior_color: interior ? { code: interior, name: interior } : null, base_int_color: null }));
+
+  it("the block schema is version 2 and always carries all three identities", async () => {
+    const b = await T(scenario(qx80Payload()));
+    expect(HERO_CONFIG_SCHEMA).toBe("autolabels.verified-hero-configuration/2");
+    expect(Object.keys(b.identities).sort()).toEqual(["exteriorAppearance", "fullConfiguration", "interiorAppearance"]);
+    for (const [k, id] of Object.entries(b.identities)) {
+      expect(id.domain).toBe(IDENTITY_DOMAINS[k as keyof typeof IDENTITY_DOMAINS]);
+      expect(id.version).toBe(1);
+    }
+  });
+
+  it("production and today's test rules: every identity is unverified with a null sha (nothing is inferred)", async () => {
+    for (const b of [await deriveHeroConfiguration(car("TGRA")), await T(car("TGRA")), await T(scenario({ ...QX80_PARTIAL_BUILD_SPECS }))]) {
+      for (const id of Object.values(b.identities)) {
+        expect(id.status).toBe("unverified");
+        expect(id.sha).toBeNull();
+        expect(id.blockers.length).toBeGreaterThan(0);
+      }
+    }
+    const t = await T(car("TGRA"));
+    expect(t.identities.exteriorAppearance.blockers).toEqual(["camera_profile_unapproved"]);
+    expect(t.identities.interiorAppearance.blockers).toEqual(["interior_source_unproven"]);
+    expect((await deriveHeroConfiguration(car("TGRA"))).identities.exteriorAppearance.blockers).toEqual(["configuration_not_verified"]);
+  });
+
+  it("acceptance: two VINs differing only in non-visible upholstery share one exterior identity and keep different full configuration ids", async () => {
+    const rules = rulesWith("not-material");
+    const a = await T(car("TGRA", "JN8AZ3BEXV9730011"), { rules });
+    const b = await T(car("TSAD", "JN8AZ3BEXV9730012"), { rules });
+    expect(a.identities.exteriorAppearance.status).toBe("verified");
+    expect(a.identities.exteriorAppearance.sha).toMatch(/^[0-9a-f]{64}$/);
+    expect(a.identities.exteriorAppearance.sha).toBe(b.identities.exteriorAppearance.sha);
+    expect(a.identities.exteriorAppearance).toMatchObject({ profileId: "signature-nose-left-dusk-v1", approvalRef: "profile-review-1" });
+    expect(a.identities.fullConfiguration.status).toBe("verified");
+    expect(b.identities.fullConfiguration.status).toBe("verified");
+    expect(a.identities.fullConfiguration.sha).not.toBe(b.identities.fullConfiguration.sha);
+    expect(a.identities.interiorAppearance.sha).not.toBe(b.identities.interiorAppearance.sha);
+  });
+
+  it("visible upholstery (a profile that shows the interior) gives two different exterior identities", async () => {
+    const rules = rulesWith("material");
+    const a = await T(car("TGRA"), { rules });
+    const b = await T(car("TSAD"), { rules });
+    expect(a.identities.exteriorAppearance.status).toBe("verified");
+    expect(a.identities.exteriorAppearance.sha).not.toBe(b.identities.exteriorAppearance.sha);
+  });
+
+  it("unknown interior visibility fails closed", async () => {
+    const b = await T(car("TGRA"), { rules: rulesWith("unknown") });
+    expect(b.identities.exteriorAppearance).toMatchObject({ status: "unverified", sha: null, blockers: ["interior_visibility_unknown"] });
+  });
+
+  it("a visible interior that is not verified fails closed for the exterior too", async () => {
+    const b = await T(car("TZZZ"), { rules: rulesWith("material") });
+    expect(b.identities.interiorAppearance.blockers).toEqual(["interior_code_unreviewed"]);
+    expect(b.identities.exteriorAppearance).toMatchObject({ status: "unverified", sha: null, blockers: ["visible_interior_not_verified"] });
+    expect(b.identities.fullConfiguration).toMatchObject({ status: "unverified", sha: null });
+  });
+
+  it("no interior code: interior and full configuration unverified; exterior still verified under a not-material profile", async () => {
+    const b = await T(car(null), { rules: rulesWith("not-material") });
+    expect(b.identities.interiorAppearance.blockers).toEqual(["interior_code_missing"]);
+    expect(b.identities.fullConfiguration.sha).toBeNull();
+    expect(b.identities.exteriorAppearance.status).toBe("verified");
+  });
+
+  it("different paint, wheels or roof give different exterior identities", async () => {
+    const rules = rulesWith("not-material");
+    const base = (await T(car("TGRA"), { rules })).identities.exteriorAppearance.sha;
+    const wheel: ReviewedRules = { ...rules, codeMaps: { ...rules.codeMaps, [Q80]: { ...rules.codeMaps[Q80], wheel: { "version:83617": "TWHL23" } } } };
+    const roof: ReviewedRules = { ...rules, codeMaps: { ...rules.codeMaps, [Q80]: { ...rules.codeMaps[Q80], roof: { "paint:KCN": "TROOF9" } } } };
+    expect((await T(car("TGRA"), { rules: wheel })).identities.exteriorAppearance.sha).not.toBe(base);
+    expect((await T(car("TGRA"), { rules: roof })).identities.exteriorAppearance.sha).not.toBe(base);
+    const paintRules: ReviewedRules = { ...rules, codeMaps: { ...rules.codeMaps, [Q80]: { ...rules.codeMaps[Q80], roof: { "paint:KAD": "TROOF1" } } } };
+    const otherPaint = await T(scenario(qx80Payload({ interior_color: { code: "TGRA" }, exterior_color: { code: "KAD", name: "Test Paint" }, installed_options: [{ code: "KAD", name: "Test Paint", type: "Paint", verified: true }] })), { rules: paintRules });
+    expect(otherPaint.paintCode).toBe("KAD");
+    expect(otherPaint.identities.exteriorAppearance.status).toBe("verified");
+    expect(otherPaint.identities.exteriorAppearance.sha).not.toBe(base);
+  });
+
+  it("a different camera profile is a different exterior identity", async () => {
+    const r1 = rulesWith("not-material");
+    const r2: ReviewedRules = { ...r1, appearance: { [Q80]: { ...r1.appearance![Q80], exteriorProfile: { profileId: "retail-daylight-v1", approvalRef: "profile-review-2", interiorVisibility: "not-material" } } } };
+    expect((await T(car("TGRA"), { rules: r1 })).identities.exteriorAppearance.sha).not.toBe((await T(car("TGRA"), { rules: r2 })).identities.exteriorAppearance.sha);
+  });
+
+  it("an unverified configuration (used, conflict, generic) never yields an identity even with reviewed appearance rules", async () => {
+    const rules = rulesWith("not-material");
+    for (const s of [scenario(qx80Payload({ interior_color: { code: "TGRA" } }), { condition: "used" }),
+      scenario(qx80Payload({ interior_color: { code: "TGRA" }, version: "Autograph AWD" })),
+      scenario(qx80Payload({ interior_color: { code: "TGRA" }, is_generic: true }), { requestTier: "neovin_include_generic" })]) {
+      const b = await T(s, { rules });
+      expect(b.configurationVerified).toBe(false);
+      for (const id of Object.values(b.identities)) expect(id).toMatchObject({ status: "unverified", sha: null, blockers: ["configuration_not_verified"] });
+    }
+  });
+
+  it("domain separation: the same material hashes differently per identity and per version", async () => {
+    const m = { a: 1 };
+    const shas = await Promise.all([appearanceIdentitySha("fullConfiguration", m), appearanceIdentitySha("exteriorAppearance", m), appearanceIdentitySha("interiorAppearance", m), appearanceIdentitySha("exteriorAppearance", m, 2)]);
+    expect(new Set(shas).size).toBe(4);
+    expect(await appearanceIdentitySha("exteriorAppearance", { b: [1, 2], a: { y: 1, x: 2 } })).toBe(await appearanceIdentitySha("exteriorAppearance", { a: { x: 2, y: 1 }, b: [1, 2] }));
+  });
+
+  it("each identity records its source revision; the evidence revision moving moves it", async () => {
+    const rules = rulesWith("not-material");
+    const b = await T(car("TGRA"), { rules });
+    for (const id of Object.values(b.identities)) expect(id.sourceRevision).toBe(`${b.evidence.binding.rulesRevision}|${b.evidence.binding.sourceSnapshotId}`);
+  });
+
+  it("the identities move the block's detailVersion", async () => {
+    const a = await T(car("TGRA"), { rules: rulesWith("not-material") });
+    const b = await T(car("TGRA"), { rules: { ...rulesWith("not-material"), appearance: { [Q80]: { ...rulesWith("not-material").appearance![Q80], interior: {} } } } });
+    expect(a.evidence.binding.rulesRevision).toBe(b.evidence.binding.rulesRevision);
+    expect(a.detailVersion).not.toBe(b.detailVersion);
+  });
+
+  it("production ships no reviewed appearance evidence", () => {
+    expect(PRODUCTION_RULES.appearance).toBeUndefined();
   });
 });

@@ -11,7 +11,7 @@ const str = (v: unknown): string | null =>
   typeof v === "string" ? v.trim() || null : typeof v === "number" && Number.isFinite(v) ? String(v) : null;
 const up = (v: unknown): string | null => str(v)?.toUpperCase().replace(/\s+/g, " ") ?? null;
 
-export const HERO_CONFIG_SCHEMA = "autolabels.verified-hero-configuration/1";
+export const HERO_CONFIG_SCHEMA = "autolabels.verified-hero-configuration/2";
 
 // Catalog trim and drivetrain per 2027 INFINITI version code, from the hero
 // catalog's single-code rows (AutoFilm hero_catalog.ts revision 4c7bb4322d506f77).
@@ -43,6 +43,16 @@ export interface ReviewedRules {
   versionCodeField: string | null;
   /** Per "year|MAKE|MODEL"; a model with no entry has no reviewed mapping. */
   codeMaps: Record<string, ReviewedCodeMap>;
+  /** Per "year|MAKE|MODEL": reviewed appearance evidence. Absent: every appearance identity is unverified. */
+  appearance?: Record<string, ReviewedAppearance>;
+}
+
+export type InteriorVisibility = "not-material" | "material" | "unknown";
+export interface ReviewedAppearance {
+  /** The approved camera/lighting profile the exterior identity is computed for, and its interior-visibility review. */
+  exteriorProfile?: { profileId: string; approvalRef: string; interiorVisibility: InteriorVisibility };
+  /** Keyed "interior:<provider interior code>": the reviewed colour, material, seating and dashboard it stands for. */
+  interior?: Record<string, { color: string; material: string; seating: string; dashboard: string; approvalRef: string }>;
 }
 
 // No saved response proves a version, roof, wheel or appearance source, so
@@ -64,6 +74,40 @@ export type FieldStatus = "verified" | "missing" | "unproven_source" | "unrecogn
 export interface FieldEvidence { status: FieldStatus; source: string | null }
 export interface ConflictDetail { field: string; values: string[]; sources: string[] }
 
+// Exterior-first appearance policy (Ken, 10 Dec 2026; AL marketpass/media-governance-20261210
+// EXTERIOR-APPEARANCE-POLICY.md): three identities, each domain-separated and versioned so a
+// hash of one can never be read as another. None is the AutoFilm exact_configuration_sha.
+export const APPEARANCE_IDENTITY_VERSION = 1;
+export const IDENTITY_DOMAINS = {
+  fullConfiguration: "autolabels.full-configuration",
+  exteriorAppearance: "autolabels.exterior-appearance",
+  interiorAppearance: "autolabels.interior-appearance",
+} as const;
+export type IdentityKind = keyof typeof IDENTITY_DOMAINS;
+
+export interface AppearanceIdentity {
+  domain: string;
+  version: number;
+  sha: string | null;
+  status: "verified" | "unverified";
+  /** rulesRevision|sourceSnapshotId: the evidence revision this identity was computed from. */
+  sourceRevision: string;
+  evidence: string[];
+  profileId: string | null;
+  approvalRef: string | null;
+  blockers: string[];
+}
+
+const canonical = (v: unknown): string => Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
+  : isObj(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}` : JSON.stringify(v ?? null);
+
+/** SHA-256 over "<domain>/v<version>" NUL canonical JSON: the prefix keeps the three identities (and any future version) apart. */
+export async function appearanceIdentitySha(kind: IdentityKind, material: unknown, version = APPEARANCE_IDENTITY_VERSION): Promise<string> {
+  const text = `${IDENTITY_DOMAINS[kind]}/v${version}\u0000${canonical(material)}`;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface VerifiedHeroConfiguration {
   schemaVersion: string;
   vin: string;
@@ -82,6 +126,7 @@ export interface VerifiedHeroConfiguration {
   appearanceCodes: string[] | null;
   configurationVerified: boolean;
   conflicts: string[];
+  identities: Record<IdentityKind, AppearanceIdentity>;
   evidence: {
     binding: {
       tenantId: string; storeId: string | null; inventoryInstanceId: string | null; vin: string;
@@ -280,7 +325,10 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
     parserVersion: Number.isFinite(pv) && sheet?.parser_version != null ? pv : null,
     rulesRevision: heroConfigRevision(rules), truthSnapshotVersion: Number.isFinite(tv) && input.truth?.snapshot_version != null ? tv : null,
   };
-  const normalized = { condition, ...out, configurationVerified, conflicts, binding };
+  const identities = await deriveIdentities({ ...out, configurationVerified, ymmKey: `${out.modelYear}|${out.make}|${out.model}`, fields,
+    interiorCode: configurationVerified ? up(c?.colors.interior?.code) : null, rules, sourceRevision: `${binding.rulesRevision}|${binding.sourceSnapshotId ?? "none"}` });
+  const idShas = Object.fromEntries(Object.entries(identities).map(([k, v]) => [k, v.sha]));
+  const normalized = { condition, ...out, configurationVerified, conflicts, binding, identities: idShas };
   return {
     schemaVersion: HERO_CONFIG_SCHEMA,
     vin,
@@ -290,6 +338,7 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
     ...out,
     configurationVerified,
     conflicts,
+    identities,
     evidence: {
       binding,
       coverage: { basis: c?.coverage.basis ?? null, partial: c ? c.coverage.partial : null, generic: c ? c.generic : null },
@@ -305,3 +354,56 @@ export const heroIdentityMaterial = (row: Obj, file: Obj | null): unknown[] => [
   heroConfigRevision(), file?.year ?? null, file?.make ?? null, file?.model ?? null, file?.trim ?? null,
   row.owning_store_id ?? null, row.store_id ?? null,
 ];
+
+type IdentityInput = {
+  modelYear: number | null; make: string | null; model: string | null; trim: string | null; versionCode: string | null; drivetrain: string | null;
+  paintCode: string | null; roofCode: string | null; wheelCode: string | null; appearanceCodes: string[] | null;
+  configurationVerified: boolean; ymmKey: string; fields: Record<string, FieldEvidence>; interiorCode: string | null; rules: ReviewedRules; sourceRevision: string;
+};
+
+/** Never inferred: an identity is verified only from a verified configuration plus reviewed appearance evidence for that model. Otherwise sha null. */
+async function deriveIdentities(i: IdentityInput): Promise<Record<IdentityKind, AppearanceIdentity>> {
+  const make = (kind: IdentityKind, o: Partial<AppearanceIdentity>): AppearanceIdentity => ({
+    domain: IDENTITY_DOMAINS[kind], version: APPEARANCE_IDENTITY_VERSION, sha: null, status: "unverified", sourceRevision: i.sourceRevision,
+    evidence: [], profileId: null, approvalRef: null, blockers: [], ...o,
+  });
+  const config = { modelYear: i.modelYear, make: i.make, model: i.model, trim: i.trim, versionCode: i.versionCode, drivetrain: i.drivetrain,
+    paintCode: i.paintCode, roofCode: i.roofCode, wheelCode: i.wheelCode, appearanceCodes: i.appearanceCodes ? [...i.appearanceCodes].sort() : null };
+  const configEvidence = CONFIG_FIELDS.map((f) => i.fields[f]?.source).filter((x): x is string => !!x);
+  if (!i.configurationVerified) {
+    const b = ["configuration_not_verified"];
+    return { fullConfiguration: make("fullConfiguration", { blockers: b }), exteriorAppearance: make("exteriorAppearance", { blockers: b }), interiorAppearance: make("interiorAppearance", { blockers: b }) };
+  }
+  const review = i.rules.appearance?.[i.ymmKey] ?? null;
+
+  let interior: AppearanceIdentity;
+  const entry = i.interiorCode ? review?.interior?.[`interior:${i.interiorCode}`] : undefined;
+  if (!review?.interior) interior = make("interiorAppearance", { blockers: ["interior_source_unproven"] });
+  else if (!i.interiorCode) interior = make("interiorAppearance", { blockers: ["interior_code_missing"] });
+  else if (!entry || ![entry.color, entry.material, entry.seating, entry.dashboard, entry.approvalRef].every((x) => typeof x === "string" && x.trim())) {
+    interior = make("interiorAppearance", { blockers: ["interior_code_unreviewed"] });
+  } else {
+    const material = { modelYear: i.modelYear, make: i.make, model: i.model, trim: i.trim, versionCode: i.versionCode, appearanceCodes: config.appearanceCodes,
+      color: up(entry.color), material: up(entry.material), seating: up(entry.seating), dashboard: up(entry.dashboard) };
+    interior = make("interiorAppearance", { status: "verified", sha: await appearanceIdentitySha("interiorAppearance", material),
+      evidence: [...configEvidence, `reviewed_interior.interior:${i.interiorCode}`], approvalRef: entry.approvalRef });
+  }
+
+  const full = interior.status === "verified"
+    ? make("fullConfiguration", { status: "verified", sha: await appearanceIdentitySha("fullConfiguration", { ...config, interior: interior.sha }), evidence: configEvidence })
+    : make("fullConfiguration", { blockers: ["interior_not_verified"] });
+
+  let exterior: AppearanceIdentity;
+  const p = review?.exteriorProfile;
+  if (!p || !p.profileId?.trim() || !p.approvalRef?.trim()) exterior = make("exteriorAppearance", { blockers: ["camera_profile_unapproved"] });
+  else if (p.interiorVisibility === "not-material") {
+    exterior = make("exteriorAppearance", { status: "verified", sha: await appearanceIdentitySha("exteriorAppearance", { ...config, profileId: p.profileId, interior: "not-material" }),
+      evidence: configEvidence, profileId: p.profileId, approvalRef: p.approvalRef });
+  } else if (p.interiorVisibility === "material" && interior.status === "verified") {
+    exterior = make("exteriorAppearance", { status: "verified", sha: await appearanceIdentitySha("exteriorAppearance", { ...config, profileId: p.profileId, interior: interior.sha }),
+      evidence: [...configEvidence, ...interior.evidence.slice(-1)], profileId: p.profileId, approvalRef: p.approvalRef });
+  } else {
+    exterior = make("exteriorAppearance", { profileId: p.profileId, blockers: [p.interiorVisibility === "material" ? "visible_interior_not_verified" : "interior_visibility_unknown"] });
+  }
+  return { fullConfiguration: full, exteriorAppearance: exterior, interiorAppearance: interior };
+}
