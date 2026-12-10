@@ -14,7 +14,7 @@ BEGIN
  RESET ROLE;
  PERFORM pg_temp.ok(r.grant_revision='1' AND r.mapping_revision='1' AND r.stay_id=w.stay,'baseline: revision tokens and the stay come from the rows');
  PERFORM pg_temp.ok(r.grant_revision~'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$' AND r.mapping_revision~'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$','tokens fit the exchange token pattern');
- PERFORM pg_temp.ok(r.expires_at>clock_timestamp()+interval '19 seconds' AND r.expires_at<=clock_timestamp()+interval '30 seconds','expiry is within 30 seconds and at least 20 seconds ahead (10-second boundary)');
+ PERFORM pg_temp.ok(r.expires_at>clock_timestamp()+interval '9 seconds' AND r.expires_at<=clock_timestamp()+interval '30 seconds' AND extract(epoch FROM r.expires_at)::bigint%20=0,'expiry is 10 to 30 seconds ahead and on a 20-second boundary');
  PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_artwork_exchange_authority(w.tenant,w.store,w.instance,v,'autofilm','marketpass','wide-16x9',w.grant_id))=1,'exactly one row');
 
  -- Mapping (autofilm only; folded into entitled).

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Producer side of the artwork reference exchange against a scratch database only.
+# Needs a PostgreSQL server reachable with the libpq environment (PGHOST, PGPORT,
+# PGUSER, PGPASSWORD) and Node 22. Optional argument 16 or 17: assert the server
+# major version. It creates and drops one database named alx_<pid> and touches
+# nothing else; it never reads a hosted connection string.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+unset DATABASE_URL SUPABASE_DB_URL PGSERVICE PGSERVICEFILE
+WANT="${1:-}"
+case "$WANT" in ""|16|17) ;; *) echo "Use 16 or 17" >&2; exit 2;; esac
+DB="alx_$$"
+case "$DB" in alx_[0-9]*) ;; *) echo "refusing database name $DB" >&2; exit 2;; esac
+M=supabase/migrations
+T=supabase/tests/marketpass_artwork_exchange
+LOG="$(mktemp)"
+psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
+P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
+cleanup(){ psql_admin -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE)" >/dev/null 2>&1 || true; rm -f "$LOG"; }
+trap cleanup EXIT
+command -v psql >/dev/null || { echo "ERROR psql is not installed" >&2; exit 1; }
+psql_admin -At -c "select 1" >/dev/null 2>&1 || { echo "ERROR no PostgreSQL server is reachable with the PG environment" >&2; exit 1; }
+MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
+[ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
+psql_admin -At -c "select version()"
+psql_admin -c "CREATE DATABASE \"$DB\""
+
+"${P[@]}" -f supabase/tests/marketpass_snapshot/00_stub.sql >/dev/null 2>&1
+"${P[@]}" -f supabase/tests/marketpass_media_integration/00_prelude.sql
+"${P[@]}" -f "$T/00_entitlements_stub.sql"
+
+ALL=$(cd "$M" && ls 20261210*_marketpass_*.sql)
+MINE=20261210119000_marketpass_artwork_exchange_candidate.sql
+CHAIN=$(echo "$ALL" | grep -vx "$MINE")
+[ -n "$CHAIN" ] && echo "$ALL" | grep -qx "$MINE" || { echo "ERROR migration selection is empty" >&2; exit 1; }
+for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+echo "ok  $(echo "$CHAIN" | wc -l) chain migrations applied in filename order"
+"${P[@]}" -f "$M/$MINE" >/dev/null 2>"$LOG" || { echo "ERROR applying $MINE"; cat "$LOG"; exit 1; }
+echo "ok  $MINE applied"
+
+FP="SELECT md5(string_agg(x, '|' ORDER BY x)) FROM (
+  SELECT 'f:' || p.oid::regprocedure::text || md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') AS x FROM pg_proc p
+   WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'mp\\_%'
+  UNION ALL SELECT 'c:' || c.relname || c.relkind::text || coalesce(c.relacl::text, '') || c.relrowsecurity::text FROM pg_class c
+   WHERE c.relnamespace = 'public'::regnamespace AND c.relname LIKE 'mp\\_%'
+  UNION ALL SELECT 'a:' || a.attrelid::regclass::text || a.attname || a.atttypid::regtype::text || a.attnotnull::text || coalesce(pg_get_expr(d.adbin, d.adrelid), '') FROM pg_attribute a
+   JOIN pg_class c ON c.oid = a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+   WHERE c.relnamespace = 'public'::regnamespace AND c.relname LIKE 'mp\\_%' AND a.attnum > 0 AND NOT a.attisdropped
+  UNION ALL SELECT 'k:' || conrelid::regclass::text || conname || pg_get_constraintdef(oid) FROM pg_constraint
+   WHERE conrelid::regclass::text LIKE 'mp\\_%'
+  UNION ALL SELECT 'i:' || indexrelid::regclass::text || pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid::regclass::text LIKE 'mp\\_%'
+  UNION ALL SELECT 't:' || tgrelid::regclass::text || tgname || pg_get_triggerdef(oid) FROM pg_trigger WHERE tgname LIKE 'mp\\_%' AND NOT tgisinternal
+  UNION ALL SELECT 'p:' || polrelid::regclass::text || polname FROM pg_policy WHERE polrelid::regclass::text LIKE 'mp\\_%') s"
+BEFORE=$("${P[@]}" -At -c "$FP")
+for round in 1 2; do "${P[@]}" -f "$M/$MINE" >/dev/null 2>"$LOG" || { echo "ERROR replaying $MINE"; cat "$LOG"; exit 1; }; done
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying $MINE twice changed the schema ($BEFORE -> $AFTER)"; exit 1; }
+echo "ok  replaying $MINE twice leaves the schema fingerprint unchanged ($AFTER)"
+
+"${P[@]}" -f "$T/01_fixture.sql" >/dev/null
+for t in 10_nonce 20_grants 30_authority 40_privileges 50_reference; do
+  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
+  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
+  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+  [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
+  echo "ok  $t.sql: $N assertions"
+done
+bash "$T/11_nonce_concurrency.sh" "$DB"
+
+ALX_DB="$DB" node supabase/functions/marketpass-media-storage/test-artwork-exchange-integration.mjs
+echo "marketpass artwork exchange passed on $(psql_admin -At -c 'show server_version')"

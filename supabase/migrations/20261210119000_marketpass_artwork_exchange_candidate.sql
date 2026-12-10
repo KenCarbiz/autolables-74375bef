@@ -195,8 +195,10 @@ CREATE TRIGGER mp_autofilm_rooftop_revision BEFORE UPDATE ON public.mp_autofilm_
 
 -- 4. Authority read --------------------------------------------------------
 -- STABLE so every table read below uses the snapshot of the calling statement.
--- expires_at is the earliest of the grant expiry and the next 10-second boundary
--- at or below now+30s, so two reads inside one exchange agree on it.
+-- expires_at is the earliest of the grant expiry and the 20-second boundary at or
+-- below now+30s (so 10 to 30 seconds ahead). The producer and consumer compare
+-- the value across the reads of one exchange; a moving now+30s would never match.
+-- A read pair that straddles a boundary is refused and a retry succeeds.
 CREATE OR REPLACE FUNCTION public.mp_artwork_exchange_authority(
  p_tenant uuid,p_store uuid,p_instance uuid,p_vin text,p_app text,p_channel text,p_profile text,p_grant uuid
 ) RETURNS TABLE(verified boolean,current boolean,entitled boolean,placement_authorized boolean,custody_verified boolean,
@@ -204,7 +206,7 @@ CREATE OR REPLACE FUNCTION public.mp_artwork_exchange_authority(
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
  v_now timestamptz:=clock_timestamp();
- v_cap timestamptz:=to_timestamp(floor(extract(epoch FROM clock_timestamp()+interval '30 seconds')/10)*10);
+ v_cap timestamptz:=to_timestamp(floor(extract(epoch FROM clock_timestamp()+interval '30 seconds')/20)*20);
  v_wf boolean; v_ent integer; v_ent_ok integer; v_map integer; v_map_rev bigint;
  gr public.mp_artwork_placement_grants%ROWTYPE; v_have boolean;
  v_plat boolean; v_roof boolean; v_serve boolean; v_ctl integer; v_stays integer; v_stay uuid;
@@ -268,6 +270,9 @@ RETURNS text LANGUAGE sql STABLE SET search_path=pg_catalog AS $$ SELECT NULL::t
 -- One statement, so every table below is read from one snapshot. The pins are
 -- derived from the primary records and passed to the fenced lookup, which
 -- re-verifies them. raw_* come from the lookup; expected_* come from the tables.
+-- jit is off for this function: the set-returning fences are estimated at 1000
+-- rows each, the planner then prices the join at billions, and JIT compilation
+-- alone cost 1.5 seconds for a one-row answer.
 CREATE OR REPLACE FUNCTION public.mp_artwork_exchange_reference(
  p_tenant uuid,p_store uuid,p_instance uuid,p_vin text,p_app text,p_channel text,p_profile text,p_grant uuid
 ) RETURNS TABLE(
@@ -288,7 +293,7 @@ CREATE OR REPLACE FUNCTION public.mp_artwork_exchange_reference(
  expected_source_sha text,expected_background_sha text,
  expected_version_id uuid,expected_object_sha text,expected_mime text,expected_byte_count bigint,expected_width integer,expected_height integer,
  expected_profile text,expected_expires_at timestamptz
-) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog SET jit=off AS $$
  WITH a AS MATERIALIZED (
   SELECT * FROM public.mp_artwork_exchange_authority(p_tenant,p_store,p_instance,p_vin,p_app,p_channel,p_profile,p_grant)),
  base AS (
