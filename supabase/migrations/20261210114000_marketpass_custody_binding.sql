@@ -186,10 +186,15 @@ BEGIN
 END $$;
 
 -- One shared gate for both reads, so the two can never drift apart.
+-- Deliberately no SET clause: a SQL function with one cannot be inlined, and
+-- then every read builds every servable snapshot before filtering to one
+-- (measured: 24 ms against 1.6 ms at 5,000 vehicles). It is SECURITY INVOKER,
+-- fully schema-qualified, executable by no role and only ever called from the
+-- definer functions below, which pin search_path themselves.
 CREATE OR REPLACE FUNCTION public.mp_servable_snapshots()
 RETURNS TABLE (stay_id uuid, instance_id uuid, tenant_id uuid, store_id uuid, vin text, revision bigint,
   source_revision text, publication_revision text, media_revision text, sha text, body jsonb, expires_at timestamptz)
-LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+LANGUAGE sql STABLE AS $$
   SELECT s.id, s.instance_id, s.tenant_id, s.store_id, s.vin, q.revision, q.source_revision, q.publication_revision,
          q.media_revision, c.sha, c.body, c.expires_at
     FROM public.mp_inventory_stays s

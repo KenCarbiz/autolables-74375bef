@@ -74,6 +74,9 @@ BEGIN
     SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'mp\_%' AND p.prosecdef
       AND NOT coalesce(p.proconfig, '{}') @> ARRAY['search_path=pg_catalog']), 'every SECURITY DEFINER mp_ function pins search_path');
   PERFORM pg_temp.ok((SELECT serving_paused AND producing_paused FROM public.mp_snapshot_controls), 'controls are seeded paused');
+  PERFORM pg_temp.ok((SELECT p.proconfig IS NULL AND NOT p.prosecdef AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'sql')
+      FROM pg_proc p WHERE p.oid = 'public.mp_servable_snapshots()'::regprocedure),
+    'the shared read gate stays inlinable (no SET clause, invoker, SQL)');
 
   -- Mapping.
   SET LOCAL ROLE service_role;
