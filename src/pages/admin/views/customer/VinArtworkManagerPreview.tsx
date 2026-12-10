@@ -31,6 +31,7 @@ export type VinArtworkProjection = {
   reviewableActions: readonly Action[];
 };
 
+const hasOwn=(v:object,k:PropertyKey)=>Object.prototype.hasOwnProperty.call(v,k);
 const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const revision=(v:unknown)=>typeof v==="string"&&/^(0|[1-9][0-9]{0,18})$/.test(v)&&BigInt(v)<=9223372036854775807n;
 const sources:Record<Source,string>={factory:"Factory imagery","actual-enhanced":"Actual VIN enhancement",representative:"Representative imagery",original:"Original photography",none:"No generated artwork"};
@@ -42,13 +43,13 @@ function matchingScope(scope:VinArtworkScope,p:VinArtworkProjection){
 }
 function usable(scope:VinArtworkScope|null,p:VinArtworkProjection|null):p is VinArtworkProjection{
   return !!scope&&!!p&&matchingScope(scope,p)&&
-    Object.hasOwn(CHANNELS,p.channel)&&PROFILES.includes(p.profile)&&
+    hasOwn(CHANNELS,p.channel)&&PROFILES.includes(p.profile)&&
     ["new","used","cpo"].includes(p.condition)&&
     !!p.revisions&&["platform","rooftop","preferences","head","snapshot"].every(k=>revision(p.revisions[k as keyof RevisionSet]))&&p.revisions.snapshot!=="0"&&
-    Object.hasOwn(sources,p.source)&&Object.hasOwn(reviews,p.review)&&
+    hasOwn(sources,p.source)&&hasOwn(reviews,p.review)&&
     ["current","expired","unknown","not-applicable"].includes(p.rights)&&["required","approved","not-required","unknown"].includes(p.disclosure)&&
-    Array.isArray(p.reviewableActions)&&p.reviewableActions.every(a=>Object.hasOwn(actions,a))&&new Set(p.reviewableActions).size===p.reviewableActions.length&&
-    Array.isArray(p.history)&&p.history.length<=100&&p.history.every(h=>!!h&&revision(h.version)&&h.version!=="0"&&BigInt(h.version)<=BigInt(p.revisions.head)&&Object.hasOwn(sources,h.source)&&Object.hasOwn(reviews,h.review))&&new Set(p.history.map(h=>h.version)).size===p.history.length;
+    Array.isArray(p.reviewableActions)&&p.reviewableActions.every(a=>hasOwn(actions,a))&&new Set(p.reviewableActions).size===p.reviewableActions.length&&
+    Array.isArray(p.history)&&p.history.length<=100&&p.history.every(h=>!!h&&revision(h.version)&&h.version!=="0"&&BigInt(h.version)<=BigInt(p.revisions.head)&&hasOwn(sources,h.source)&&hasOwn(reviews,h.review))&&new Set(p.history.map(h=>h.version)).size===p.history.length;
 }
 
 // Unmounted, read-only planning component. No image URLs, authorization tokens,
