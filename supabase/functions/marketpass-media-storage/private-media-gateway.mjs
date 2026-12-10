@@ -13,7 +13,7 @@ export function createPrivateMediaGateway(config,ports){
   const deny=()=>({status:404,headers:{...headers,"content-length":"0"},body:null});
   const enabled=config?.enabled===true;
   const clock=ports?.now??Date.now;
-  const authKeys=["tenant","store","stay","channel","profile","policyRevision","settingsRevision","sourceKind","configurationSha","masterSourceSha","backgroundSha","scopeRevision"];
+  const authKeys=["tenant","store","stay","channel","profile","policyRevision","settingsRevision","sourceKind","configurationSha","masterSourceSha","backgroundSha","scopeRevision","sourceRevision","publicationRevision","mediaRevision","custodySeq","snapshotRevision","snapshotSha","authorityExpiresAt"];
   const rowScopeKeys=["tenant","store","stay","channel","profile","policyRevision"];
   const rowKeys=[...rowScopeKeys,"snapshotRevision","snapshotSha","versionId","headRevision","renditionId","objectSha","mime","byteCount","width","height","eligibleUntil","settingsRevision","sourceRevision","publicationRevision","mediaRevision","custodySeq"];
   function checkAuth(a){
