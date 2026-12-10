@@ -50,7 +50,7 @@ export interface ReviewedRules {
 export const PRODUCTION_RULES: ReviewedRules = { revision: "reviewed-0", versionCodeField: null, codeMaps: {} };
 
 export const heroConfigRevision = (rules: ReviewedRules = PRODUCTION_RULES): string =>
-  `hero-1;${NEOVIN_PARSER_ID}-${NEOVIN_PARSER_VERSION};${rules.revision}`;
+  `hero-2;${NEOVIN_PARSER_ID}-${NEOVIN_PARSER_VERSION};${rules.revision}`;
 
 const DRIVE: Record<string, string> = {
   "AWD": "AWD", "ALL WHEEL DRIVE": "AWD", "ALL-WHEEL DRIVE": "AWD",
@@ -215,17 +215,17 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
 
     // Installed = in the options_packages list or verified true; never verified false, never available-only.
     const installed = c!.installed.filter((i) => i.code && i.verified !== false && (i.in_options_packages || i.verified === true));
-    const ext = c!.colors.exterior;
-    const extCode = up(ext?.code);
+    // Paint needs the canonical exterior code AND an installed factory paint row with that code.
+    // The provider's exterior_color.confidence is never evidence on its own (Ken, 10 Dec 2026).
+    const extCode = up(c!.colors.exterior?.code);
     const paintItems = c!.installed.filter((i) => i.kind === "paint" && i.code && i.verified !== false);
+    const installedPaint = installed.filter((i) => i.kind === "paint");
     fields.paintCode = { status: "missing", source: src("exterior_color.code") };
     if (extCode) {
-      const confident = Number(str(ext?.confidence)) >= 1;
-      const itemMatch = paintItems.some((i) => up(i.code) === extCode);
       const other = paintItems.find((i) => up(i.code) !== extCode);
+      const proof = installedPaint.find((i) => up(i.code) === extCode);
       if (other) conflict("paintCode", [extCode, up(other.code)], [src("exterior_color.code"), other.sources[0]]);
-      else if (confident || itemMatch) { out.paintCode = extCode; fields.paintCode = { status: "verified", source: src("exterior_color.code") }; }
-      else fields.paintCode = { status: "unrecognized", source: src("exterior_color.code") };
+      else if (proof) { out.paintCode = extCode; fields.paintCode = { status: "verified", source: `${src("exterior_color.code")}+installed_paint` }; }
     }
 
     const map = rules.codeMaps[ymmKey] ?? null;

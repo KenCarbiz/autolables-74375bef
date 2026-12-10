@@ -12,7 +12,8 @@ export const STORE = "66666666-7777-4888-8999-000000000000";
 
 type Obj = Record<string, unknown>;
 
-/** A strict, complete 2027 QX80 response: the audited shape with record_source made complete and drivetrain present. */
+/** A strict, complete 2027 QX80 response: the audited shape with record_source made complete, drivetrain present and an
+ *  installed factory paint row for KCN. The audited response itself has no such row (see "paint needs installed evidence"). */
 export function qx80Payload(over: Obj = {}): Obj {
   return {
     ...QX80_PARTIAL_BUILD_SPECS,
@@ -21,6 +22,7 @@ export function qx80Payload(over: Obj = {}): Obj {
     drivetrain: "4WD",
     record_source: "build_specs",
     manufacturer_code: "83617",
+    installed_options: [{ code: "KCN", name: "Dynamic Metal", type: "Paint", verified: true }],
     ...over,
   };
 }
@@ -33,6 +35,7 @@ export function qx60Payload(over: Obj = {}): Obj {
     installed_options_details: [{ code: "TST1", name: "Test Appearance Package", msrp: "1000", type: "P", verified: true }],
     available_options_details: [{ code: "TSTW", name: "Test Wheel Option", msrp: "900", type: "O" }],
     exterior_color: { code: "TSTP", name: "Test Paint", confidence: "1.0" },
+    installed_options: [{ code: "TSTP", name: "Test Paint", type: "Paint", verified: true }],
     ...over,
   };
 }

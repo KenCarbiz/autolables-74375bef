@@ -95,7 +95,39 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
   });
 
   it("paint: low confidence with no installed paint row is unverified", async () => {
-    const b = await T(scenario(qx80Payload({ exterior_color: { code: "KCN", name: "Dynamic Metal", confidence: "0.6" } })));
+    const b = await T(scenario(qx80Payload({ exterior_color: { code: "KCN", name: "Dynamic Metal", confidence: "0.6" }, installed_options: [] })));
+    expect(b.paintCode).toBeNull();
+    expect(b.configurationVerified).toBe(false);
+  });
+
+  it("paint: full provider confidence alone never verifies; installed factory paint evidence is required", async () => {
+    const b = await T(scenario(qx80Payload({ exterior_color: { code: "KCN", name: "Dynamic Metal", confidence: "1.0" }, installed_options: [] })));
+    expect(b.paintCode).toBeNull();
+    expect(b.evidence.fields.paintCode.status).toBe("missing");
+    expect(b.roofCode).toBeNull();
+    expect(b.configurationVerified).toBe(false);
+  });
+
+  it("paint: the audited saved QX80 shape (confidence 1.0, paint only as an option row) does not verify paint", async () => {
+    const b = await deriveHeroConfiguration(scenario({ ...QX80_PARTIAL_BUILD_SPECS }));
+    expect(b.paintCode).toBeNull();
+    expect(b.evidence.fields.paintCode.status).toBe("missing");
+  });
+
+  it("paint: a paint row that is not installed (unverified and not in options_packages) is not evidence", async () => {
+    const b = await T(scenario(qx80Payload({ installed_options: [{ code: "KCN", name: "Dynamic Metal", type: "Paint", verified: null }] })));
+    expect(b.paintCode).toBeNull();
+    expect(b.configurationVerified).toBe(false);
+  });
+
+  it("paint: an installed paint row listed in options_packages verifies the matching canonical code", async () => {
+    const b = await T(scenario(qx80Payload({ options_packages: "N10,H92,E10,KCN", installed_options: [{ code: "KCN", name: "Dynamic Metal", type: "Paint", verified: null }] })));
+    expect(b.paintCode).toBe("KCN");
+    expect(b.evidence.fields.paintCode).toEqual({ status: "verified", source: "neovin_snapshot.exterior_color.code+installed_paint" });
+  });
+
+  it("paint: an installed paint row alone, with no canonical exterior code, does not verify", async () => {
+    const b = await T(scenario(qx80Payload({ exterior_color: undefined })));
     expect(b.paintCode).toBeNull();
     expect(b.configurationVerified).toBe(false);
   });
@@ -226,6 +258,8 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
       captureStatus: "stored", parser: "neovin-sheet", parserVersion: 2, truthSnapshotVersion: 3,
     });
     expect(b.evidence.binding.rulesRevision).toContain("test-reviewed-1");
+    // hero-2: paint needs installed evidence; the bump moves every detail_version once.
+    expect(b.evidence.binding.rulesRevision).toMatch(/^hero-2;/);
   });
 });
 
