@@ -11,7 +11,10 @@ export function planVinArtworkChange(current,request){
  const revisions=["platformRevision","rooftopRevision","preferenceRevision","headRevision","snapshotRevision"];
  const exact=(v,keys)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(v,k));
  if(!current||!["tenant","store","stay","actor"].every(k=>uuid(current[k]))||typeof current.vin!=="string"||!/^[A-HJ-NPR-Z0-9]{17}$/.test(current.vin)||!Object.prototype.hasOwnProperty.call(channels,current.channel)||!profiles.includes(current.profile)||!revisions.every(k=>rev(current[k],k!=="snapshotRevision"))||!["policy","settings","source","publication","media"].every(k=>token(current[k])))return deny("unverified-context");
- if(current.authorized!==true||current.current!==true||current.inStock!==true||current.custodyVerified!==true||current.subscribed!==true)return deny("scope-not-current");
+ // Withdrawal only reduces exposure, so it needs verified authority over the stay
+ // and nothing else: a sale, a lapsed subscription or a shutdown must not block it.
+ const withdrawal=!!request&&["original","suppress"].includes(request.action);
+ if(current.authorized!==true||current.current!==true||(!withdrawal&&(current.inStock!==true||current.custodyVerified!==true||current.subscribed!==true)))return deny("scope-not-current");
  if(!exact(request,[...scope,...revisions,"action","rendition","rollbackVersion","reason"])||!scope.every(k=>request[k]===current[k])||!revisions.every(k=>request[k]===current[k]))return deny("stale-or-wrong-scope");
  if(!["assign","rollback","original","suppress"].includes(request.action)||typeof request.reason!=="string"||request.reason.trim().length<1||request.reason.trim().length>256)return deny("invalid-command");
  const {action}=request;
