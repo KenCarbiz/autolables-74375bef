@@ -90,6 +90,12 @@ jobs:
       - name: Repair migrations, replay, assertions and two-session races
         shell: bash
         run: bash scripts/test-marketpass-integration-repairs.sh | tee /tmp/mpi.out && ! grep -q "ERROR\|FAILED" /tmp/mpi.out
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Artwork exchange producer (nonce store, grants, authority, signed HTTP exchange)
+        shell: bash
+        run: bash scripts/test-marketpass-artwork-exchange.sh ${{ matrix.postgres }} | tee /tmp/alx.out && ! grep -q "ERROR\|FAILED" /tmp/alx.out
   browser-fixtures:
     name: AutoLabels browser fixture acceptance
     runs-on: ubuntu-24.04

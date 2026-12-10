@@ -121,6 +121,12 @@ await test(async()=>{const {h,calls}=handler({reply:null});const sig=await denie
  others.push(await denied(await h(post(new Uint8Array([0xff,0xfe,0x7b])))));
  others.push(await denied(await h(post(""))));
  for(const s of others)assert.equal(s,sig);});
+await test(async()=>{const {h,calls}=handler();const good=JSON.stringify(envelope);const sig=await denied(await createArtworkExchangeHandler({enabled:true,produce:async()=>null})(post(good)));
+ const variants=[post(good,{headers:{"content-type":"text/plain"}}),post(good,{headers:{}}),post(good,{headers:{"content-type":"application/jsonx"}}),post(good,{headers:{"content-type":"text/html; application/json"}}),
+  post(good,{url:"http://x.invalid/artwork-exchange/v2"}),post(good,{url:"http://x.invalid/artwork-exchange/v1/"}),post(good,{url:"http://x.invalid/artwork-exchange/v1?a=1"}),
+  new Request(URL_OK,{method:"PUT",headers:{"content-type":"application/json"},body:good}),new Request(URL_OK,{method:"PATCH",headers:{"content-type":"application/json"},body:good})];
+ for(const v of variants)assert.equal(await denied(await h(v)),sig);
+ assert.equal(calls.length,0,"none of them reached the producer");});
 await test(async()=>{const {h,calls}=handler();const big=new Request(URL_OK,{method:"POST",headers:{"content-type":"application/json","content-length":"20001"},body:"{}"});await denied(await h(big));assert.equal(calls.length,0);});
 await test(async()=>{const {h,calls}=handler();const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(15000));c.enqueue(new Uint8Array(15000));c.close();}});
  await denied(await h(new Request(URL_OK,{method:"POST",headers:{"content-type":"application/json"},body:stream,duplex:"half"})));assert.equal(calls.length,0);});
