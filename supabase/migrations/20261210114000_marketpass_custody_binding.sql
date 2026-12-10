@@ -146,7 +146,14 @@ BEGIN
    FOR UPDATE OF i;
   IF NOT FOUND THEN RETURN NULL; END IF;
   SELECT * INTO s FROM public.mp_inventory_stays WHERE id = p_stay AND tenant_id = p_tenant AND store_id = p_store FOR UPDATE;
-  IF NOT FOUND OR s.closed_at IS NOT NULL OR p_body #>> '{vehicle,vin}' IS DISTINCT FROM s.vin THEN RETURN NULL; END IF;
+  -- The body names the exact scope it was built for (marketpass-shared-1.0.0
+  -- scope block); a body prepared for another stay, store or custody instance
+  -- is refused even when the VIN matches.
+  IF NOT FOUND OR s.closed_at IS NOT NULL OR p_body #>> '{vehicle,vin}' IS DISTINCT FROM s.vin
+     OR p_body #>> '{scope,vin}' IS DISTINCT FROM s.vin
+     OR p_body #>> '{scope,tenantId}' IS DISTINCT FROM s.tenant_id::text
+     OR p_body #>> '{scope,storeId}' IS DISTINCT FROM s.store_id::text
+     OR p_body #>> '{scope,instanceId}' IS DISTINCT FROM s.instance_id::text THEN RETURN NULL; END IF;
   SELECT * INTO q FROM public.mp_snapshot_state WHERE stay_id = s.id FOR UPDATE;
   IF NOT FOUND OR q.revision <> p_revision OR q.source_revision <> p_source OR q.publication_revision <> p_publication
      OR q.media_revision <> p_media THEN RETURN NULL; END IF;

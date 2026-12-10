@@ -25,8 +25,12 @@ BEGIN
   RESET ROLE;
   RETURN n;
 END $$;
-CREATE OR REPLACE FUNCTION pg_temp.body(p_vin text, p_extra jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
-  SELECT jsonb_build_object('contractVersion','marketpass-shared-1.0.0','vehicle',jsonb_build_object('vin',p_vin)) || p_extra $$;
+-- The body carries the scope of the stay it was prepared for.
+CREATE OR REPLACE FUNCTION pg_temp.body(p_stay uuid, p_extra jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('contractVersion','marketpass-shared-1.0.0',
+    'scope', jsonb_build_object('tenantId', s.tenant_id, 'storeId', s.store_id, 'instanceId', s.instance_id, 'vin', s.vin),
+    'vehicle', jsonb_build_object('vin', s.vin)) || p_extra
+  FROM public.mp_inventory_stays s WHERE s.id = p_stay $$;
 
 -- Fixtures: tenant A with two subscribed stores in one group, tenant B.
 INSERT INTO public.tenants VALUES ('a0000000-0000-4000-8000-000000000001'), ('b0000000-0000-4000-8000-000000000002');
@@ -87,8 +91,12 @@ BEGIN
   PERFORM pg_temp.ok(public.mp_advance_snapshot(ta,a1,s,1,'s1','p1','m1'), 'advance revision 1');
   PERFORM pg_temp.ok((SELECT custody_seq FROM public.mp_snapshot_state WHERE stay_id = s) = 0, 'revision records custody sequence 0');
   e1 := clock_timestamp() + interval '5 minutes';
-  h := public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e1);
+  h := public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e1);
   PERFORM pg_temp.ok(h ~ '^[a-f0-9]{64}$', 'publish returns the server digest');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',
+      jsonb_set(pg_temp.body(s),'{scope,instanceId}',to_jsonb(vib::text)),e1) IS NULL, 'body scoped to another custody instance refused');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',
+      jsonb_set(pg_temp.body(s),'{scope,storeId}',to_jsonb(a2::text)),e1) IS NULL, 'body scoped to another store refused');
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 1, 'current read returns the ready snapshot as service_role');
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,lower(v)) = 1, 'current read normalises VIN case');
   PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_read_snapshot(ta,a1,s,1,'s1','p1','m1')) = 1, 'revision-bound read still works');
@@ -97,21 +105,21 @@ BEGIN
 
   -- Renewal: same bytes extend the window; different bytes never replace.
   e2 := clock_timestamp() + interval '10 minutes';
-  h2 := public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e2);
+  h2 := public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e2);
   PERFORM pg_temp.ok(h2 = h AND (SELECT expires_at FROM public.mp_snapshot_content WHERE stay_id = s AND revision = 1) = e2,
     'republishing identical content renews the window');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e1) = h
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e1) = h
     AND (SELECT expires_at FROM public.mp_snapshot_content WHERE stay_id = s AND revision = 1) = e2, 'renewal never shortens the window');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v,'{"x":1}'),e2) IS NULL, 'different content at the same revision refused');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s,'{"x":1}'),e2) IS NULL, 'different content at the same revision refused');
   UPDATE public.mp_snapshot_content SET expires_at = clock_timestamp() - interval '1 second' WHERE stay_id = s;
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 0, 'expired snapshot is not served');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e2) = h AND pg_temp.cur(ta,a1,v) = 1,
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e2) = h AND pg_temp.cur(ta,a1,v) = 1,
     'expired snapshot can be renewed without a new revision');
 
   -- Feed gap: temporary missing hides the car; present again serves the same revision.
   UPDATE public.store_inventory SET presence = 'missing' WHERE id = inv;
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 0, 'missing inventory is not served');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e2) IS NULL, 'missing inventory cannot publish');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e2) IS NULL, 'missing inventory cannot publish');
   UPDATE public.store_inventory SET presence = 'present' WHERE id = inv;
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 1, 'present again serves the same revision');
 
@@ -122,17 +130,17 @@ BEGIN
   -- Sale, then void: the custody fence holds until a new revision is prepared.
   sold := pg_temp.ms(vi,'sold');
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 0, 'sold car is not served');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e2) IS NULL, 'sold car cannot publish or renew');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e2) IS NULL, 'sold car cannot publish or renew');
   PERFORM pg_temp.ms(vi,'sale_voided',sold);
   PERFORM pg_temp.ok((SELECT custody_state FROM public.vehicle_instances WHERE id = vi) = 'in_stock', 'void returns custody to in stock');
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 0, 'snapshot prepared before the sale stays fenced after the void');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e2) IS NULL, 'pre-sale revision cannot be renewed after the void');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e2) IS NULL, 'pre-sale revision cannot be renewed after the void');
   PERFORM pg_temp.ok(public.mp_advance_snapshot(ta,a1,s,2,'s2','p2','m2'), 'advance revision 2 after the void');
   PERFORM pg_temp.ok((SELECT custody_seq FROM public.mp_snapshot_state WHERE stay_id = s) = public.mp_custody_seq(vi)
     AND public.mp_custody_seq(vi) > 0, 'revision 2 records the current custody sequence');
   PERFORM pg_temp.ok(pg_temp.cur(ta,a1,v) = 0, 'advance clears the ready pointer');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(v),e2) IS NULL, 'late worker for revision 1 refused');
-  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,2,'s2','p2','m2',pg_temp.body(v),e2) IS NOT NULL AND pg_temp.cur(ta,a1,v) = 1,
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,1,'s1','p1','m1',pg_temp.body(s),e2) IS NULL, 'late worker for revision 1 refused');
+  PERFORM pg_temp.ok(public.mp_publish_snapshot(ta,a1,s,2,'s2','p2','m2',pg_temp.body(s),e2) IS NOT NULL AND pg_temp.cur(ta,a1,v) = 1,
     'revision 2 publishes and serves');
 
   -- Sister-store move inside the group: the old row is transferred, the same
@@ -149,7 +157,7 @@ BEGIN
 
   -- Delivery disposes the instance; a re-acquired car is a new instance and a new stay.
   PERFORM pg_temp.ok(public.mp_advance_snapshot(ta,a2,s2,1,'s1','p1','m1')
-    AND public.mp_publish_snapshot(ta,a2,s2,1,'s1','p1','m1',pg_temp.body(v),e2) IS NOT NULL AND pg_temp.cur(ta,a2,v) = 1, 'sister store serves');
+    AND public.mp_publish_snapshot(ta,a2,s2,1,'s1','p1','m1',pg_temp.body(s2),e2) IS NOT NULL AND pg_temp.cur(ta,a2,v) = 1, 'sister store serves');
   PERFORM pg_temp.ms(vi,'sold'); PERFORM pg_temp.ms(vi,'delivered');
   PERFORM pg_temp.ok((SELECT status FROM public.vehicle_instances WHERE id = vi) = 'disposed' AND pg_temp.cur(ta,a2,v) = 0, 'delivered car is not served');
   PERFORM pg_temp.ok(public.mp_advance_snapshot(ta,a2,s2,2,'s2','p2','m2') = false, 'disposed instance cannot advance');

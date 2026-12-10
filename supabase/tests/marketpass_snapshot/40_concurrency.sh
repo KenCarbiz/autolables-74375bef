@@ -20,7 +20,7 @@ R1=$(grep -E '^[0-9a-f-]{36}$|^null$' "$OUT1" | head -1); R2=$(grep -E '^[0-9a-f
 if [ "$R1" != null ] && [ "$R2" = null ]; then echo "ok  concurrent opens: first wins, second refused after the lock"; else echo "FAILED concurrent opens: $R1 / $R2" >&2; exit 1; fi
 S=$R1
 $P -c "SELECT public.mp_advance_snapshot('$TA','$A1','$S',1,'s1','p1','m1')" >/dev/null
-BODY="{\"contractVersion\":\"marketpass-shared-1.0.0\",\"vehicle\":{\"vin\":\"$VIN\"}}"
+BODY="{\"contractVersion\":\"marketpass-shared-1.0.0\",\"scope\":{\"tenantId\":\"$TA\",\"storeId\":\"$A1\",\"instanceId\":\"$VI\",\"vin\":\"$VIN\"},\"vehicle\":{\"vin\":\"$VIN\"}}"
 $P -c "BEGIN; SELECT public.mp_publish_snapshot('$TA','$A1','$S',1,'s1','p1','m1','$BODY'::jsonb, clock_timestamp()+interval '5 minutes'); SELECT pg_sleep(1.5); COMMIT;" >"$OUT1" &
 sleep 0.4
 $P -c "SET ROLE service_role; SELECT public.vehicle_history_record_milestone('$VI','sold',clock_timestamp(),NULL,'integration',NULL,NULL)" >"$OUT2"
