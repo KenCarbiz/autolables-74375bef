@@ -7,7 +7,7 @@ async function runGatewayTests(create,hash){
   const bytes=new Uint8Array([1,2,3,4]),digest=await hash(bytes);
   const scope={tenant:id(1),store:id(2),stay:id(3),channel:"marketpass",profile:"wide-16x9",policyRevision:"policy1",settingsRevision:"mpc1:1:1:1",sourceKind:"factory",configurationSha:"a".repeat(64),masterSourceSha:"b".repeat(64),backgroundSha:"c".repeat(64),scopeRevision:"auth1",current:true,entitled:true,channelAuthorized:true,placementApproved:true,appearanceVerified:true,regionVerified:true};
   const version=id(4);
-  const meta={versionId:version,headRevision:"1",renditionId:id(5),objectSha:digest,mime:"image/webp",byteCount:bytes.length,width:1600,height:900,eligibleUntil:"2030-01-01T00:00:00.000Z",settingsRevision:scope.settingsRevision,sourceRevision:"s1",publicationRevision:"p1",mediaRevision:"m1",custodySeq:"0"};
+  const meta={tenant:scope.tenant,store:scope.store,stay:scope.stay,channel:scope.channel,profile:scope.profile,policyRevision:scope.policyRevision,snapshotRevision:"2",snapshotSha:"d".repeat(64),versionId:version,headRevision:"1",renditionId:id(5),objectSha:digest,mime:"image/webp",byteCount:bytes.length,width:1600,height:900,eligibleUntil:"2030-01-01T00:00:00.000Z",settingsRevision:scope.settingsRevision,sourceRevision:"s1",publicationRevision:"p1",mediaRevision:"m1",custodySeq:"0"};
   const get={method:"GET",headers:{}};
   function fixture(overrides={},enabled=true){
     const state={a:{...scope},r:{...meta},calls:0,lookups:0,reads:0,hits:0,writes:0,now:Date.parse("2029-01-01T00:00:00Z")};
@@ -46,6 +46,15 @@ async function runGatewayTests(create,hash){
   f=fixture();r=await f.serve({method:"HEAD",headers:{"if-none-match":"x"}},version);expect(r.status===200&&r.body===null&&f.state.calls===2,"HEAD authorized, no bytes");
   f=fixture();r=await f.serve({method:"GET",headers:{"range":"bytes=0-1","if-none-match":"x"}},version);expect(r.status===200&&r.body.length===4&&f.state.calls===2,"range and conditional cannot bypass");
   f=fixture();f.state.a.entitled=false;r=await f.serve({method:"GET",headers:{"range":"bytes=0-1","if-none-match":"x"}},version);expect(r.status===404&&f.state.reads===0,"revoked conditional request");
+  for(const key of ["tenant","store","stay","channel","profile","policyRevision"]){
+    f=fixture();f.state.r[key]="mismatched";expect((await f.serve(get,version)).status===404&&f.state.reads===0,"lookup scope mismatch "+key);
+  }
+  f=fixture();delete f.state.r.snapshotSha;expect((await f.serve(get,version)).status===404,"missing ready snapshot digest");
+  f=fixture();f.state.r.snapshotRevision="0";expect((await f.serve(get,version)).status===404,"invalid snapshot revision");
+  f=fixture();f.state.r.width=1700;expect((await f.serve(get,version)).status===404,"profile dimensions mismatch");
+  f=fixture({readPrivate:async()=>{f.state.r={...meta,snapshotRevision:"3"};return {mime:meta.mime,bytes:bytes.slice()};}});expect((await f.serve(get,version)).status===404,"snapshot generation changes during read");
+  f=fixture({readPrivate:async()=>{f.state.r={...meta,snapshotSha:"e".repeat(64)};return {mime:meta.mime,bytes:bytes.slice()};}});expect((await f.serve(get,version)).status===404,"snapshot digest changes during read");
+  f=fixture();r=await f.serve(get,version);expect(r.headers["cdn-cache-control"]==="no-store"&&r.headers["surrogate-control"]==="no-store"&&r.headers["accept-ranges"]==="none","outer CDN cannot cache by intended response policy");
   return count;
 }
 const count=await runGatewayTests(createPrivateMediaGateway,async bytes=>createHash("sha256").update(bytes).digest("hex"));
