@@ -17,7 +17,7 @@ describe("MarketPASS planning preview",()=>{
  it("filters by region and search",()=>{
   render(<MediaPlanningBody/>);
   fireEvent.change(screen.getByLabelText("Region"),{target:{value:"south-florida"}});
-  expect(screen.getByText("South Florida tropical")).toBeTruthy();
+  expect(screen.getByRole("heading",{name:"South Florida tropical"})).toBeTruthy();
   expect(screen.getByText("1 regions displayed")).toBeTruthy();
   fireEvent.change(screen.getByPlaceholderText("Region, city or environment"),{target:{value:"not found"}});
   expect(screen.getByText("No regions match this filter.")).toBeTruthy();
