@@ -9,6 +9,10 @@ export type UsedMode = "original" | "actual-enhanced" | "representative" | "inte
 export type SeasonSelection = "year-round" | "default" | "manual";
 export type Season = "spring" | "summer" | "fall" | "winter";
 export type Signage = "none" | "dealer-name" | "dealer-logo";
+export type FacadeStyle = "default" | "straight-on" | "angled";
+export interface FacadePreferences { marketpass: FacadeStyle; retailInventory: FacadeStyle }
+export const DEFAULT_FACADES: FacadePreferences = { marketpass: "default", retailInventory: "default" };
+const FACADE_STYLES = ["default", "straight-on", "angled"] as const;
 
 export interface VinOverride { stayId: string; vin: string; channel: string; choice: "original" | "artwork"; renditionId: string | null }
 export interface StudioDocument {
@@ -16,6 +20,8 @@ export interface StudioDocument {
   families: { cinematic: boolean; retailInventory: boolean };
   season: { selection: SeasonSelection; manualSeason: Season | null };
   branding: { signage: Signage; showroomUltrawide: boolean };
+  // Optional during rollout to older document servers; new saves persist both.
+  facades?: FacadePreferences;
   vinOverrides: VinOverride[];
 }
 export interface StudioLimits {
@@ -24,6 +30,7 @@ export interface StudioLimits {
   families: { cinematic: boolean; retailInventory: boolean };
   channels: string[]; newModes: NewMode[]; usedModes: UsedMode[]; cpoModes: UsedMode[];
   seasonSelections: SeasonSelection[]; manualSeasons: Season[]; signage: Signage[]; showroomUltrawide: boolean; vinOverrides: boolean;
+  facades?: { marketpass: FacadeStyle[]; retailInventory: FacadeStyle[] };
   climate: { verified: boolean; region: string | null; timezone: string | null; stateCode: string | null; season: string; revision: string | null; verifiedAt: string | null };
   revisions: { platform: string; policy: string; rooftop: string | null; privilege: string | null };
 }
@@ -39,6 +46,7 @@ export const DEFAULT_DOCUMENT: StudioDocument = {
   families: { cinematic: false, retailInventory: false },
   season: { selection: "year-round", manualSeason: null },
   branding: { signage: "none", showroomUltrawide: false },
+  facades: { ...DEFAULT_FACADES },
   vinOverrides: [],
 };
 
@@ -66,6 +74,8 @@ export function parseDocument(raw: unknown): StudioDocument | null {
   if (!isObj(f) || typeof f.cinematic !== "boolean" || typeof f.retailInventory !== "boolean") return null;
   if (!isObj(s) || !oneOf(s.selection, ["year-round", "default", "manual"]) || !(s.manualSeason === null || oneOf(s.manualSeason, SEASONS))) return null;
   if (!isObj(b) || !oneOf(b.signage, ["none", "dealer-name", "dealer-logo"]) || typeof b.showroomUltrawide !== "boolean") return null;
+  if (raw.facades !== undefined && (!isObj(raw.facades) || Object.keys(raw.facades).length !== 2
+    || !oneOf(raw.facades.marketpass, FACADE_STYLES) || !oneOf(raw.facades.retailInventory, FACADE_STYLES))) return null;
   if (!Array.isArray(raw.vinOverrides) || !raw.vinOverrides.every((o) => isObj(o) && typeof o.stayId === "string" && UUID.test(o.stayId) && typeof o.vin === "string" && VIN.test(o.vin)
     && typeof o.channel === "string" && oneOf(o.choice, ["original", "artwork"]) && (o.renditionId === null || (typeof o.renditionId === "string" && UUID.test(o.renditionId))))) return null;
   return raw as unknown as StudioDocument;
@@ -79,6 +89,9 @@ export function parseStudioRead(raw: unknown, storeId: string): StudioRead | nul
   if (!isObj(l) || typeof l.base !== "boolean" || !Array.isArray(l.restrictions) || !isObj(l.families) || !strArr(l.channels) || !strArr(l.newModes) || !strArr(l.usedModes)
     || !strArr(l.cpoModes) || !strArr(l.seasonSelections) || !strArr(l.manualSeasons) || !strArr(l.signage) || typeof l.showroomUltrawide !== "boolean"
     || !isObj(l.climate) || typeof l.climate.verified !== "boolean" || !isObj(l.revisions)) return null;
+  if (l.facades !== undefined && (!isObj(l.facades) || !Array.isArray(l.facades.marketpass) || !Array.isArray(l.facades.retailInventory)
+    || !l.facades.marketpass.every((v) => oneOf(v, FACADE_STYLES)) || !l.facades.retailInventory.every((v) => oneOf(v, FACADE_STYLES))
+    || !l.facades.marketpass.includes("default") || !l.facades.retailInventory.includes("default"))) return null;
   if (!Array.isArray(raw.inventory) || !raw.inventory.every((i) => isObj(i) && typeof i.stayId === "string" && UUID.test(i.stayId) && typeof i.vin === "string" && VIN.test(i.vin) && Array.isArray(i.artwork))) return null;
   return raw as unknown as StudioRead;
 }
@@ -90,6 +103,7 @@ function normalize(d: StudioDocument): StudioDocument {
     families: { cinematic: d.families.cinematic, retailInventory: d.families.retailInventory },
     season: { selection: d.season.selection, manualSeason: d.season.selection === "manual" ? d.season.manualSeason : null },
     branding: { signage: d.branding.signage, showroomUltrawide: d.branding.showroomUltrawide },
+    facades: { marketpass: d.facades?.marketpass ?? "default", retailInventory: d.facades?.retailInventory ?? "default" },
     vinOverrides: [...d.vinOverrides].sort((x, y) => `${x.stayId}|${x.channel}`.localeCompare(`${y.stayId}|${y.channel}`))
       .map((o) => ({ stayId: o.stayId, vin: o.vin, channel: o.channel, choice: o.choice, renditionId: o.choice === "artwork" ? o.renditionId : null })),
   };

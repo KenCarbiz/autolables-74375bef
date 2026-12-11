@@ -55,7 +55,33 @@ describe("MarketPASS Image Studio", () => {
     expect(within(months).getAllByText("Snow ok").map((n) => n.parentElement?.textContent?.slice(0, 3))).toEqual(["Jan", "Feb", "Dec"]);
   });
 
+  it("shows native master requirements separately from delivery status", async () => {
+    show("mp-image-studio");
+    await ready();
+    const sizing = card("Native screen artwork profiles");
+    expect(within(sizing).getAllByText("1920 × 1280").length).toBeGreaterThanOrEqual(2);
+    expect(within(sizing).getByText("780 × 576")).toBeTruthy();
+    expect(within(sizing).getAllByText("3440 × 1440").length).toBeGreaterThan(0);
+  });
+
   describe("persistence", () => {
+    it("saves independent building styles in the same revisioned document", async () => {
+      const f = show("mp-image-studio");
+      await ready();
+      const styles = card("Dealership background composition");
+      fireEvent.click(within(styles).getByRole("radio", { name: /MarketPASS Classic/ }));
+      fireEvent.click(within(styles).getByRole("radio", { name: /Inventory OEM Signature/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText(/Saved settings, revision 4\./)).toBeTruthy();
+      expect(saves(f)[0]).toMatchObject({ facades: { marketpass: "straight-on", retailInventory: "angled" } });
+    });
+    it("restricts both building styles when the rooftop is suspended", async () => {
+      show("mp-image-studio-restricted");
+      await ready();
+      const styles = card("Dealership background composition");
+      expect(within(styles).getByRole("radio", { name: /MarketPASS Classic/ })).toBeDisabled();
+      expect(within(styles).getByRole("radio", { name: /Inventory OEM Signature/ })).toBeDisabled();
+    });
     it("saves through the document route and shows the server-confirmed revision", async () => {
       const f = show("mp-image-studio");
       await ready();
