@@ -267,6 +267,9 @@ export function collectAutospyLocal() {
     const reached = autospyReach(dir, lib);
     for (const [rel, body] of lib) {
       if (!reached.has(rel)) continue;
+      // V2 candidates have no deployed edge entry point yet. Do not ship unused
+      // modules; runtime integration must explicitly promote the required closure.
+      if (/V2\.ts$/.test(rel)) continue;
       const dest = dir + rel;
       out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
     }
