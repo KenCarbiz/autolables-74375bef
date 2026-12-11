@@ -37,9 +37,30 @@
         "https://www.chapmanhyundaiscottsdale.com/contact",
         "https://www.cityofbartlesville.org/wp-content/uploads/2024/08/City-Council-Packet-September-3-2024.pdf#page=283",
         "https://www.terrellhyundai.com/viewdetails/new/5nmja3de2th628428/2026-hyundai-tucson-sport-utility",
-        "https://www.dicksoncityhyundai.com/inventory/new-2026-hyundai-tucson-hybrid-sel-awd-awd-sport-utility-km8jbdd15tu402162/"
+        "https://www.dicksoncityhyundai.com/inventory/new-2026-hyundai-tucson-hybrid-sel-awd-awd-sport-utility-km8jbdd15tu402162/",
+        "https://cdn.3acompositesusa.com/downloads/Brand%20Identity%20Brochure06Nov2023Print.pdf#page=5",
+        "https://www.weareprogressive.com/projects/hyundai",
+        "https://cityclerk.lacity.org/onlinedocs/2025/25-0491_misc_4_05-05-25.pdf#page=11",
+        "https://www.rockwall.com/pz/Planning/Development%20Cases/2022/SP2022-003.pdf#page=5",
+        "https://www.cnharch.com/blog/buerkle-hyundai-designed-to-align/"
       ],
-      "notes": "Public municipal packet identifies Hyundai Motor America GDSI 2.0 release 3.3 dated 2021-06-30 and a 17,500-sf small-facility example. PDF page screenshot unavailable; exact facade dimensions not verified. Texas and Pennsylvania inventory examples appear to use the same standardized bronze backdrop; vendor/license unverified."
+      "notes": "Public municipal packet identifies Hyundai Motor America GDSI 2.0 release 3.3 dated 2021-06-30 and a 17,500-sf small-facility example. PDF page screenshot unavailable; exact facade dimensions not verified. Texas and Pennsylvania inventory examples appear to use the same standardized bronze backdrop; vendor/license unverified.",
+      "material_specification": {
+        "fascia": "Shaped Sky bronze ACM panel overlay on black ACM backing; dark fine joints, not flat brown or wood",
+        "entry": "Hyundai North America Bronze ACM",
+        "glazing": "structural silicone glazed curtain wall; clear anodized aluminum interior mullions",
+        "example_signage": "Rockwall 2022 project identifies 32-inch emblem and 23-inch dimensional chrome letters; project-specific, not a universal standard",
+        "dimension_status": "Public project material notes reviewed; drawing screenshot could not be retrieved. No exact building dimension claim or OEM approval."
+      },
+      "pilot_scene": {
+        "status": "generation-candidate-only",
+        "background": "front-on level camera, original generic GDSI-inspired showroom, bronze canopy across broad glazed wall, separate bronze entry portal, clear unmarked asphalt",
+        "signage": "blank mounting zone for licensed vector branding; no fake dealer name",
+        "vehicle": "Tucson model-family pilot only; exact vehicle identity must be independently confirmed",
+        "native_geometry": "Preserve image generation native 3:2; 1920x1280 production gate unchanged",
+        "lighting": "single neutral daylight scene; consistent light direction, ground contact and reflections",
+        "production_eligible": false
+      }
     },
     {
       "oem": "infiniti",
