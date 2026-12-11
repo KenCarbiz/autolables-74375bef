@@ -41,7 +41,7 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.14fr)_minmax(285px,0.86fr)]">
         <Panel
           id="competitors-h"
           title={`Same-brand competitors: ${dealer.oem} only`}
@@ -87,6 +87,15 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
           )}
         </Panel>
         <Panel id="watch-h" title="Watch list" description="Every dealer here is watched for every chosen vehicle.">
+          {view !== "map" && <div className="mb-5"><SchematicMap
+              className="mx-auto max-w-[330px]"
+              label={`Schematic map of ${dealer.oem} dealers around ${dealer.name}`}
+              center={dealer}
+              radiusMiles={demo.radiusMiles}
+              points={shown.map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, selected: selected.has(c.id), muted: c.feed !== "observed", note: c.feed !== "observed" ? "not observed" : undefined }))}
+              onToggle={toggle}
+            /></div>}
+          {weak.length > 0 && <a href="#recovery-h" className="mb-4 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-adm-primary hover:underline">Review {weak.length} coverage {weak.length === 1 ? "exception" : "exceptions"}</a>}
           <ol className="flex flex-col gap-2">
             {chosen.map((c, i) => (
               <li key={c.id} className="flex items-center gap-3">
