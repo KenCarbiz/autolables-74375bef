@@ -22,7 +22,9 @@ CHECKS = {"building-perspective", "vehicle-angle", "vehicle-scale",
           "vehicle-identity", "wheel-alignment", "ground-contact",
           "shadow-direction", "reflection-coherence", "paint-accuracy",
           "lighting-coherence", "native-geometry", "rights-and-branding",
-          "no-artifacts"}
+          "no-artifacts", "oem-facade-identity", "facade-proportions",
+          "material-and-panel-pattern", "signage-proportion-and-clearance",
+          "vehicle-to-building-scale"}
 IDENTITY_KEYS = {"oem", "model_year", "model", "trim", "drivetrain",
                  "paint_code", "roof_paint_code"}
 # Proposed pilot acceptance windows. Revision stays pending until visual
