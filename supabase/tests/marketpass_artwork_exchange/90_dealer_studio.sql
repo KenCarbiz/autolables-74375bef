@@ -48,7 +48,12 @@ BEGIN
   'a dealer administrator edits; limits come from the server (Florida: summer is approved, winter never offered)');
  PERFORM pg_temp.ok(jsonb_array_length(r->'inventory')=1 AND jsonb_array_length(r#>'{inventory,0,artwork}')=1,'the current inventory and its approved exact-match artwork are listed');
 
+ PERFORM pg_temp.ok(r#>'{limits,facades,marketpass}'='["default","straight-on","angled"]'::jsonb
+  AND r#>'{limits,facades,retailInventory}'='["default"]'::jsonb,'the rooftop receives both MarketPASS choices but no unauthorized retail choice');
+
  -- Refusals against the limits.
+ PERFORM pg_temp.ok(pg_temp.raises_like(pg_temp.save(w.store,3,pg_temp.doc('{"facades":{"marketpass":"tilted","retailInventory":"default"}}')),'22023','facades'),'unrecognized facade is refused');
+ PERFORM pg_temp.ok(pg_temp.raises_like(pg_temp.save(w.store,3,pg_temp.doc('{"facades":{"marketpass":"default","retailInventory":"angled"}}')),'42501','facades.retailInventory'),'a facade preference cannot widen a family or channel grant');
  PERFORM pg_temp.ok(pg_temp.raises_like(pg_temp.save(w.store,3,pg_temp.doc('{"paidGeneration":true}')),'22023','unknown field'),'a dealer cannot enable paid generation: there is no such field and it is refused');
  PERFORM pg_temp.ok((SELECT NOT paid_generation FROM public.mp_media_platform_control WHERE singleton) AND (SELECT NOT paid_generation FROM public.mp_media_rooftop_control WHERE store_id=w.store),
   'paid generation stays off everywhere');
@@ -70,6 +75,7 @@ BEGIN
  -- A valid save, then stale.
  good:=pg_temp.doc(jsonb_build_object('newMode','factory','usedMode','actual-enhanced','families','{"cinematic":true,"retailInventory":false}'::jsonb,
   'channels','["marketpass"]'::jsonb,'season','{"selection":"manual","manualSeason":"summer"}'::jsonb,'branding','{"signage":"dealer-name","showroomUltrawide":true}'::jsonb,
+  'facades','{"marketpass":"straight-on","retailInventory":"default"}'::jsonb,
   'vinOverrides',jsonb_build_array(jsonb_build_object('stayId',w.stay,'vin','1HGCM82633A004352','channel','marketpass','choice','artwork','renditionId',w.rendition))));
  n:=(SELECT count(*) FROM public.mp_dealer_media_preference_audit WHERE store_id=w.store);
  s:=public.mp_dealer_image_studio_save(w.store,3,good,'studio launch');
@@ -82,10 +88,15 @@ BEGIN
   AND public.mp_dealer_image_studio_history(w.store)->0->>'reason'='studio launch','the save is audited and appended to the history');
  PERFORM pg_temp.ok(pg_temp.raises_like(pg_temp.save(w.store,3,good),'40001','stale'),'a save from an older revision is refused as stale');
  PERFORM pg_temp.ok(NOT (public.mp_dealer_image_studio_save(w.store,4,good,'again')->>'changed')::boolean,'saving an unchanged document is a no-op');
+ PERFORM pg_temp.ok((SELECT marketpass_facade='straight-on' AND retail_facade='default' FROM public.mp_dealer_studio_settings WHERE store_id=w.store),
+  'independent facade preferences persist on this rooftop');
+ PERFORM pg_temp.ok(pg_temp.raises_like(pg_temp.save(w.store,4,good-'facades'),'40001','stale document'),'an older client cannot erase a saved facade');
  PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_dealer_studio_history SET reason=''x''','42501'),'the history is append-only');
  s:=public.mp_dealer_image_studio_save(w.store,4,pg_temp.doc(),'restore original photography');
  PERFORM pg_temp.ok(s->>'revision'='5' AND (SELECT new_mode='original' AND used_mode='original' AND channels='{}' FROM public.mp_dealer_media_preferences WHERE store_id=w.store),
   'restore original photography is a saved document like any other');
+ PERFORM pg_temp.ok(public.mp_dealer_image_studio(w.store)#>'{document,facades}'='{"marketpass":"default","retailInventory":"default"}'::jsonb,
+  'restore original clears both facade preferences');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_set_rooftop_privilege(%L,%L,2,''suspend'',''t'')',w.tenant,w.store),'42501'),'a dealer administrator cannot change Super Admin privileges');
 
  -- Suspension effect.
@@ -95,6 +106,8 @@ BEGIN
  r:=public.mp_dealer_image_studio(w.store);
  PERFORM pg_temp.ok(NOT (r#>>'{limits,base}')::boolean AND EXISTS(SELECT 1 FROM jsonb_array_elements(r#>'{limits,restrictions}') x WHERE x->>'code'='privilege')
   AND r#>'{limits,newModes}'='["original"]'::jsonb,'a suspended rooftop reads as restricted with only original photography allowed');
+ PERFORM pg_temp.ok(r#>'{limits,facades,marketpass}'='["default"]'::jsonb AND r#>'{limits,facades,retailInventory}'='["default"]'::jsonb,
+  'suspension removes both selectable facade options');
  PERFORM pg_temp.ok(pg_temp.raises(pg_temp.save(w.store,5,good),'42501'),'a suspended rooftop cannot save anything above original photography');
 
  -- Unknown stays NULL for a rooftop without a verified climate record.
