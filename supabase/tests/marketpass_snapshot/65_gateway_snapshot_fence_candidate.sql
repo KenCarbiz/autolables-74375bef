@@ -58,12 +58,10 @@ BEGIN
  UPDATE public.mp_dealer_media_preferences SET new_mode='original' WHERE tenant_id=t AND store_id=st;
  PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'assign',rend,NULL,actor,'wrong source','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'factory mode withdrawn');
  UPDATE public.mp_dealer_media_preferences SET new_mode='factory' WHERE tenant_id=t AND store_id=st;
- UPDATE public.dealer_stores SET subscription_status='suspended' WHERE id=st;
- PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'suppress',NULL,NULL,actor,'suspended','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'suspended rooftop cannot mutate assignment');
- UPDATE public.dealer_stores SET subscription_status='subscribed' WHERE id=st;
- PERFORM pg_temp.gateway_ok((SELECT revision=2 FROM public.mp_snapshot_state WHERE stay_id=stay) AND
+ -- Refusals above do not themselves change snapshot or assignment state.
+ PERFORM pg_temp.gateway_ok((SELECT revision=2 AND ready_sha IS NULL FROM public.mp_snapshot_state WHERE stay_id=stay) AND
  (SELECT version_id=ver AND revision=1 FROM public.mp_media_delivery_heads WHERE stay_id=stay AND channel='marketpass' AND profile='wide-16x9')
- AND (SELECT count(*)=1 FROM public.mp_media_delivery_versions WHERE stay_id=stay),'all refused assignments preserve head and snapshot');
+ AND (SELECT count(*)=1 FROM public.mp_media_delivery_versions WHERE stay_id=stay),'refused assignments preserve head and snapshot');
  UPDATE public.mp_snapshot_controls SET serving_paused=false WHERE id;
  PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'unready snapshot denies');
  -- Synthetic facts-only snapshot, not a real approved asset or hero publication.
@@ -72,7 +70,30 @@ BEGIN
  INSERT INTO public.mp_snapshot_content(stay_id,revision,sha,contract_version,body,expires_at)
  VALUES(stay,2,h,'marketpass-shared-1.0.1',body,expires);
  UPDATE public.mp_snapshot_state SET ready_sha=h WHERE stay_id=stay;
- PERFORM pg_temp.gateway_ok(EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs) x WHERE x.object_sha=os AND x.snapshot_revision=2 AND x.snapshot_sha=h AND x.byte_count=3 AND x.tenant_id=t AND x.eligible_until=expires),'exact current scoped metadata and bounded expiry');
+ PERFORM pg_temp.gateway_ok(EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs) x WHERE x.object_sha=os AND x.snapshot_revision=2 AND x.snapshot_sha=h AND x.byte_count=3 AND x.tenant_id=t AND x.eligible_until=expires),'exact current scoped metadata and bounded expiry before suspension');
+
+ -- Subscription changes independently invalidate the snapshot via the store
+ -- trigger (116000). Test the current CAS revision, not a stale one, so the
+ -- suspended assignment refusal cannot pass solely due to a stale revision.
+ UPDATE public.dealer_stores SET subscription_status='suspended' WHERE id=st;
+ PERFORM pg_temp.gateway_ok((SELECT revision=3 AND ready_sha IS NULL FROM public.mp_snapshot_state WHERE stay_id=stay)
+ AND (SELECT reason='store' FROM public.mp_snapshot_outbox WHERE stay_id=stay),'suspension invalidates and queues refresh');
+ PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'suspended store cannot serve formerly ready snapshot');
+ PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,3,'suppress',NULL,NULL,actor,'suspended','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'suspended rooftop cannot mutate assignment at current snapshot revision');
+ PERFORM pg_temp.gateway_ok((SELECT revision=3 AND ready_sha IS NULL FROM public.mp_snapshot_state WHERE stay_id=stay)
+ AND (SELECT version_id=ver AND revision=1 FROM public.mp_media_delivery_heads WHERE stay_id=stay AND channel='marketpass' AND profile='wide-16x9')
+ AND (SELECT count(*)=1 FROM public.mp_media_delivery_versions WHERE stay_id=stay),'suspended refusal leaves current snapshot and head unchanged');
+ UPDATE public.dealer_stores SET subscription_status='subscribed' WHERE id=st;
+ PERFORM pg_temp.gateway_ok((SELECT revision=4 AND ready_sha IS NULL FROM public.mp_snapshot_state WHERE stay_id=stay)
+ AND (SELECT reason='store' FROM public.mp_snapshot_outbox WHERE stay_id=stay)
+ AND (SELECT version_id=ver AND revision=1 FROM public.mp_media_delivery_heads WHERE stay_id=stay AND channel='marketpass' AND profile='wide-16x9')
+ AND (SELECT count(*)=1 FROM public.mp_media_delivery_versions WHERE stay_id=stay),'resubscription invalidates again without mutating assignment');
+ PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'resubscription does not resurrect old ready snapshot');
+ -- Only a newly prepared current revision may be read after resubscription.
+ INSERT INTO public.mp_snapshot_content(stay_id,revision,sha,contract_version,body,expires_at)
+ VALUES(stay,4,h,'marketpass-shared-1.0.1',body,expires);
+ UPDATE public.mp_snapshot_state SET ready_sha=h WHERE stay_id=stay;
+ PERFORM pg_temp.gateway_ok(EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs) x WHERE x.object_sha=os AND x.snapshot_revision=4 AND x.snapshot_sha=h AND x.byte_count=3 AND x.tenant_id=t AND x.eligible_until=expires),'exact current scoped metadata and bounded expiry after fresh snapshot');
  PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(gen_random_uuid(),st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'wrong tenant denies');
  PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'customer-room','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'wrong channel denies');
  PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',repeat('9',64),src,bs)),'wrong configuration denies');
