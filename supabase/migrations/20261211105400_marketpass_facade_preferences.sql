@@ -82,7 +82,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.mp_dealer_studio_default_document() RETURNS jsonb
 LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
  SELECT '{"newMode":"original","usedMode":"original","cpoMode":"original","channels":[],"families":{"cinematic":false,"retailInventory":false},
-  "season":{"selection":"year-round","manualSeason":null},"branding":{"signage":"none","showroomUltrawide":false},"facades":{"marketpass":"default","retailInventory":"default"},"vinOverrides":[]}'::jsonb $;
+  "season":{"selection":"year-round","manualSeason":null},"branding":{"signage":"none","showroomUltrawide":false},"facades":{"marketpass":"default","retailInventory":"default"},"vinOverrides":[]}'::jsonb $$;
 
 
 CREATE OR REPLACE FUNCTION public.mp_dealer_image_studio_save(p_store uuid,p_expected bigint,p_document jsonb,p_reason text)
