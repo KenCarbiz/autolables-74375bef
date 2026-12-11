@@ -95,7 +95,11 @@ def validate_registry(registry):
         if row["surface"] != SURFACE or row["revision"] != LOCKED_REVISION or (row["width"], row["height"]) != TARGET or type(row["width"]) is not int or type(row["height"]) is not int:
             raise ValueError("plate surface or native geometry")
         oem = row["oem"]
-        if not isinstance(oem, str) or oem not in PROGRAMS or row["architecture_program"] != PROGRAMS[oem]:
+        if not isinstance(oem, str) or oem not in PROGRAMS:
+            raise ValueError("incorrect OEM facility program")
+        program = row["architecture_program"]
+        permitted = (PROGRAMS[oem], "INFINITI-global-retail-2023") if oem == "infiniti" else (PROGRAMS[oem],)
+        if not isinstance(program, str) or program not in permitted:
             raise ValueError("incorrect OEM facility program")
         if not isinstance(row["climate_profile"], str) or row["climate_profile"] not in CLIMATES:
             raise ValueError("climate profile")
@@ -105,6 +109,10 @@ def validate_registry(registry):
         if not ((scope["kind"] == "shared-illustrative" and scope["rooftop_id"] is None) or
                 (scope["kind"] == "rooftop" and token(scope["rooftop_id"]))):
             raise ValueError("invalid plate scope")
+        # Legacy INFINITI architecture must be a matching, authorized rooftop
+        # reference, not the default shared illustrative master.
+        if oem == "infiniti" and program == "IREDI" and scope["kind"] != "rooftop":
+            raise ValueError("legacy INFINITI requires explicit rooftop scope")
         for key in ("plate_sha256", "lighting_reference_sha256", "dimension_evidence_sha256",
                     "rights_evidence_sha256", "review_evidence_sha256"):
             if not sha(row[key]):
