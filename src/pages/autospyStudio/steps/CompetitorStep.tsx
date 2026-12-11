@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { SideDrawer } from "@/components/product";
-import { SchematicMap } from "@/components/autospyStudio/SchematicMap";
+import { StudioMarketMap } from "@/components/autospyStudio/StudioMarketMap";
 import { when } from "@/components/autospyStudio/format";
 import { MAX_COMPETITORS, MIN_COMPETITORS } from "@/lib/autospyStudio/snapshot";
 import type { StudioCompetitor } from "@/lib/autospyStudio/types";
@@ -86,9 +86,8 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
             </ul>
         </Panel>
         <Panel id="watch-h" title="Market map" description="Pin numbers match the competitor list.">
-          <div className="mb-5"><SchematicMap
-              className={cn("mx-auto", view === "map" ? "max-w-[520px]" : "max-w-[420px]")}
-              label={`Schematic map of ${dealer.oem} dealers around ${dealer.name}`}
+          <div className={cn("mx-auto mb-5", view === "map" ? "max-w-[520px]" : "max-w-[420px]")}><StudioMarketMap
+              label={`${demo.radiusMiles} mi · ${dealer.name}`}
               center={dealer}
               radiusMiles={demo.radiusMiles}
               points={mapPoints}

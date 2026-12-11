@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { StudioSnapshot, VinComparison } from "@/lib/autospyStudio/types";
 import { ComparisonList, gapSentence, rankSentence } from "../ComparisonList";
 import { EvidencePanel } from "../EvidencePanel";
-import { SchematicMap } from "../SchematicMap";
+import { StudioMarketMap } from "../StudioMarketMap";
 import { SampleBadge } from "../SampleBadge";
 import { day, miles, money, vinTail, when } from "../format";
 import { ED } from "../tokens";
@@ -228,15 +228,20 @@ function OfferPage({ s, cmp, linkBase, rooftopId }: { s: StudioSnapshot; cmp: Vi
 }
 
 function MapPage({ s }: { s: StudioSnapshot }) {
+  const competitors = [...s.competitors].sort((a, b) => a.distanceMiles - b.distanceMiles);
+  const radius = Math.ceil(Math.max(5, ...competitors.map((c) => c.distanceMiles)) / 5) * 5;
   return (
     <div className="flex flex-col gap-6">
       <H1>Market map</H1>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <SchematicMap variant="editorial" label={`Schematic map of watched ${s.dealer.oem} dealers around ${s.dealer.name}`} center={s.dealer} radiusMiles={Math.ceil(Math.max(...s.competitors.map((c) => c.distanceMiles)) / 5) * 5} points={s.competitors.map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, selected: true, muted: c.feed !== "observed" }))} />
+        <StudioMarketMap variant="editorial" label={`Watched ${s.dealer.oem} dealers around ${s.dealer.name}`} center={s.dealer} radiusMiles={radius} points={competitors.map((c, index) => ({ ...c, number: index + 1, selected: true, muted: c.feed !== "observed" }))} />
         <ol className={cn("divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
-          {[...s.competitors].sort((a, b) => a.distanceMiles - b.distanceMiles).map((c) => (
+          {competitors.map((c, index) => (
             <li key={c.id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <span className="text-[15px] font-semibold">{c.name}</span>
+              <span className="flex items-center gap-2 text-[15px] font-semibold">
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#16392b] text-xs text-white">{index + 1}</span>
+                {c.name}
+              </span>
               <span className={cn("text-[14px]", ED.num, ED.muted)}>{miles(c.distanceMiles)}</span>
             </li>
           ))}
