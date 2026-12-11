@@ -296,22 +296,26 @@ const positions: OpHandler = async ({ ctx, body, admin }) => {
 
 const positionDetail: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canViewComparisons) return forbidden();
-  const oem = scopeOem(ctx, body);
+  const requestedOem = typeof body.oem === "string" ? canonicalOem(body.oem) : null;
   const listingId = str(body.listingId);
-  if (!oem || !listingId || !UUID.test(listingId)) return bad("listing_required");
+  if (!listingId || !UUID.test(listingId)) return bad("listing_required");
   const own = (await ownListings(admin, ctx)).find((r) => r.id === listingId);
-  if (!own || canonicalOem(ownBuild(own).make ?? "") !== oem) return notFound();
+  if (!own) return notFound();
+  const oem = canonicalOem(ownBuild(own).make ?? "");
+  if (!oem || !ctx.caps.oems.includes(oem) || (body.oem != null && requestedOem !== oem)) return notFound();
   const watch = await loadWatchlist(admin, ctx, oem);
   if (!watch || watch.status !== "active") return ok({ position: null, evidence: [], dealerNames: {} });
   const allowed = new Set((await loadMembers(admin, watch.id)).filter(m => m.state === "active").map(m => String(m.dealer_id)));
-  const { data } = await admin.from("autospy_positions").select("position").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).eq("listing_id", listingId).maybeSingle();
+  const { data, error: positionError } = await admin.from("autospy_positions").select("position").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("oem", oem).eq("listing_id", listingId).maybeSingle();
+  if (positionError) return json(503, { error: "comparison_unavailable" });
   const position = (data?.position as PricePosition | undefined) ?? null;
   const refs = position?.evidenceRefs ?? [];
   if (position && (position.subject.tenantId !== ctx.tenantId || position.subject.rooftopId !== ctx.rooftopId || position.subject.oem !== oem || position.subject.vin !== own.vin || position.subject.listingInstanceId !== listingId)) return notFound();
   if (position?.lowestCompetitorRooftopId && !allowed.has(position.lowestCompetitorRooftopId)) return ok({ position: null, evidence: [], dealerNames: {} });
-  const { data: evidence } = refs.length && allowed.size
+  const { data: evidence, error: evidenceError } = refs.length && allowed.size
     ? await admin.from("autospy_observations").select("id, dealer_id, listing_instance_id, vin, observed_at, fetched_at, price, build, stock, source_url, expires_at, autospy_directory(name, domain)").in("id", refs.slice(0, 100)).in("dealer_id", [...allowed]).gt("expires_at", new Date().toISOString())
-    : { data: [] };
+    : { data: [], error: null };
+  if (evidenceError) return json(503, { error: "comparison_unavailable" });
   if (refs.length && (evidence ?? []).length !== new Set(refs).size) return ok({ position: null, evidence: [], dealerNames: {} });
   const broaderIds = Array.from(new Set((position?.broaderComparisons ?? []).filter(b => allowed.has(b.rooftopId)).map((b) => b.rooftopId))).slice(0, 50);
   const { data: dirs } = broaderIds.length ? await admin.from("autospy_directory").select("id, name").in("id", broaderIds) : { data: [] };
