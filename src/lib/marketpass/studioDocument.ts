@@ -149,6 +149,11 @@ export function changedSections(a: StudioDocument, b: StudioDocument): string[] 
 export function firstDraftError(d: StudioDocument): string | undefined {
   if (d.season.selection === "manual" && !d.season.manualSeason) return "choose a season for manual seasonal scenery";
   if (d.vinOverrides.some((o) => o.choice === "artwork" && !o.renditionId)) return "choose the approved artwork for each VIN override";
+  for (const [surface, family] of [["marketpass", "cinematic"], ["retailInventory", "retail-inventory"]] as const) {
+    const chosen = d.compositions?.[surface];
+    if (chosen && chosen !== "default" && (!(surface === "marketpass" ? d.families.cinematic : d.families.retailInventory) || !d.channels.some((c) => channelFamily(c) === family)))
+      return `turn on the ${family === "cinematic" ? "cinematic" : "retail"} family and choose one of its channels before choosing ${chosen}`;
+  }
   return undefined;
 }
 

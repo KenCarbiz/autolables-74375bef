@@ -422,7 +422,9 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
             const compositionLock = (c: CompositionCatalogEntry) => {
               const allowed = !!l?.compositions?.[surface].includes(c.code);
               const why = l?.compositions ? lock(allowed) : "Approved compositions are not connected on this server.";
-              return why && !allowed && !c.enabled && read?.canEdit ? "Turned off by the Super Admin." : why;
+              if (why && !allowed && !c.enabled && read?.canEdit) return "Turned off by the Super Admin.";
+              if (!why && !(surface === "marketpass" ? draft.families.cinematic : draft.families.retailInventory)) return surface === "marketpass" ? "Turn on cinematic imagery first." : "Turn on retail inventory photography first.";
+              return why;
             };
             return (
               <div key={surface} className="space-y-3">

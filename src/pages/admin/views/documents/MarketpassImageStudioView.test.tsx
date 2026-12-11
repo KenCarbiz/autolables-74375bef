@@ -95,7 +95,10 @@ describe("MarketPASS Image Studio", () => {
       show("mp-image-studio");
       await ready();
       const styles = card("Dealership background composition");
-      for (const code of ["MP-01", "MP-02", "MP-03", "MP-04", "RI-01", "RI-02", "RI-03", "RI-04"]) expect(within(styles).getByRole("radio", { name: new RegExp(code) })).toBeEnabled();
+      for (const code of ["MP-01", "MP-02", "MP-03", "MP-04", "RI-01", "RI-02", "RI-03", "RI-04"]) expect(within(styles).getByRole("radio", { name: new RegExp(code) })).toBeInTheDocument();
+      for (const code of ["MP-01", "MP-02", "MP-03", "MP-04"]) expect(within(styles).getByRole("radio", { name: new RegExp(code) })).toBeEnabled();
+      for (const code of ["RI-01", "RI-02", "RI-03", "RI-04"]) expect(within(styles).getByRole("radio", { name: new RegExp(code) })).toBeDisabled();
+      expect(within(styles).getAllByText(/Turn on retail inventory photography first/).length).toBeGreaterThan(0);
       expect(within(styles).getAllByRole("radio", { name: /^Default/ })).toHaveLength(2);
       expect(within(styles).getAllByText(/Angled building · Straight wheels · Cinematic scene · Right anchor/)).toHaveLength(1);
       expect(within(styles).getAllByText(/Straight-on building · Turned front wheels/)).toHaveLength(1);

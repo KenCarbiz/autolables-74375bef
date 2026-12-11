@@ -108,6 +108,19 @@ INSERT INTO public.mp_composition_device_profiles(id,family,width,height,source_
  ('inventory-oem-signature-4x3','retail-inventory',1920,1440,'2026-12-11-r1'),
  ('inventory-oem-signature-square','retail-inventory',1280,1280,'2026-12-11-r1')
 ON CONFLICT (id) DO NOTHING;
+DROP TRIGGER IF EXISTS mp_composition_device_profiles_frozen ON public.mp_composition_device_profiles;
+CREATE TRIGGER mp_composition_device_profiles_frozen BEFORE UPDATE OR DELETE ON public.mp_composition_device_profiles
+ FOR EACH ROW EXECUTE FUNCTION public.mp_media_admin_audit_append_only();
+DO $frz$ DECLARE t text; BEGIN
+ FOREACH t IN ARRAY ARRAY['mp_composition_device_profiles','mp_approved_compositions','mp_composition_camera_profiles','mp_historical_artwork_digests'] LOOP
+  EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I',t||'_no_truncate',t);
+  EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.mp_media_admin_audit_append_only()',t||'_no_truncate',t);
+ END LOOP;
+END $frz$;
+-- The historical record only grows.
+DROP TRIGGER IF EXISTS mp_historical_artwork_digests_append_only ON public.mp_historical_artwork_digests;
+CREATE TRIGGER mp_historical_artwork_digests_append_only BEFORE UPDATE OR DELETE ON public.mp_historical_artwork_digests
+ FOR EACH ROW EXECUTE FUNCTION public.mp_media_admin_audit_append_only();
 
 CREATE TABLE IF NOT EXISTS public.mp_composition_admin_audit (
  seq bigserial PRIMARY KEY,
@@ -147,6 +160,19 @@ CREATE INDEX IF NOT EXISTS mp_composition_bindings_lookup ON public.mp_compositi
 DROP TRIGGER IF EXISTS mp_composition_bindings_immutable ON public.mp_composition_bindings;
 CREATE TRIGGER mp_composition_bindings_immutable BEFORE UPDATE OR DELETE ON public.mp_composition_bindings
  FOR EACH ROW EXECUTE FUNCTION public.mp_media_admin_audit_append_only();
+DROP TRIGGER IF EXISTS mp_composition_bindings_no_truncate ON public.mp_composition_bindings;
+CREATE TRIGGER mp_composition_bindings_no_truncate BEFORE TRUNCATE ON public.mp_composition_bindings
+ FOR EACH STATEMENT EXECUTE FUNCTION public.mp_media_admin_audit_append_only();
+
+-- True when any digest in a rendition's lineage (object, vehicle master and its
+-- source, background and its object) belongs to the historical archives.
+CREATE OR REPLACE FUNCTION public.mp_rendition_is_historical(p_rendition uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT EXISTS(SELECT 1 FROM public.mp_media_renditions r
+  LEFT JOIN public.mp_vehicle_masters m ON m.id=r.master_id AND m.tenant_id=r.tenant_id
+  JOIN public.mp_historical_artwork_digests h ON h.sha256 IN (r.object_sha,r.master_sha,r.background_sha,m.source_sha)
+  WHERE r.id=p_rendition)
+$$;
 
 ALTER TABLE public.mp_dealer_studio_settings
  ADD COLUMN IF NOT EXISTS marketpass_composition text REFERENCES public.mp_approved_compositions(code) ON DELETE RESTRICT,
@@ -157,6 +183,18 @@ DO $chk$ BEGIN
    CHECK ((marketpass_composition IS NULL OR marketpass_composition LIKE 'MP-%') AND (retail_composition IS NULL OR retail_composition LIKE 'RI-%'));
  END IF;
 END $chk$;
+-- Design freeze: MarketPASS has no straight-on background, and a chosen
+-- composition always carries its own building angle. Unapplied rows from the
+-- facade candidate alone are normalised before the constraint is added.
+UPDATE public.mp_dealer_studio_settings SET marketpass_facade='default' WHERE marketpass_facade='straight-on';
+DO $chk2$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='mp_dealer_studio_settings_composition_angle' AND conrelid='public.mp_dealer_studio_settings'::regclass) THEN
+  ALTER TABLE public.mp_dealer_studio_settings ADD CONSTRAINT mp_dealer_studio_settings_composition_angle CHECK (
+   marketpass_facade<>'straight-on'
+   AND (marketpass_composition IS NULL OR marketpass_facade='angled')
+   AND (retail_composition IS NULL OR (retail_composition IN ('RI-01','RI-02') AND retail_facade='straight-on') OR (retail_composition IN ('RI-03','RI-04') AND retail_facade='angled')));
+ END IF;
+END $chk2$;
 
 CREATE OR REPLACE FUNCTION public.mp_composition_catalog() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -469,10 +507,19 @@ BEGIN
  PERFORM 1 FROM public.mp_approved_compositions FOR SHARE;
  lim:=public.mp_dealer_studio_limits(a.tenant_id,p_store);
  IF ((lim#>'{compositions,marketpass}') ? (doc#>>'{compositions,marketpass}')) IS NOT TRUE THEN
-  PERFORM public.mp_dealer_studio_refuse('compositions.marketpass','This MarketPASS composition is not available for this rooftop.');
+  PERFORM public.mp_dealer_studio_refuse('compositions.marketpass',CASE WHEN c_mp.code IS NOT NULL AND NOT c_mp.enabled THEN c_mp.code||' has been turned off by the Super Admin.' ELSE 'This MarketPASS composition is not available for this rooftop.' END);
  END IF;
  IF ((lim#>'{compositions,retailInventory}') ? (doc#>>'{compositions,retailInventory}')) IS NOT TRUE THEN
-  PERFORM public.mp_dealer_studio_refuse('compositions.retailInventory','This retail composition is not available for this rooftop.');
+  PERFORM public.mp_dealer_studio_refuse('compositions.retailInventory',CASE WHEN c_ri.code IS NOT NULL AND NOT c_ri.enabled THEN c_ri.code||' has been turned off by the Super Admin.' ELSE 'This retail composition is not available for this rooftop.' END);
+ END IF;
+ -- A composition is only meaningful with its family on and one of its channels chosen.
+ IF c_mp.code IS NOT NULL AND (NOT (doc#>>'{families,cinematic}')::boolean OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements_text(doc->'channels') x
+   JOIN public.mp_image_family_channels f ON f.channel=x AND f.family='cinematic')) THEN
+  PERFORM public.mp_dealer_studio_invalid('compositions.marketpass (turn on cinematic imagery and choose a channel)');
+ END IF;
+ IF c_ri.code IS NOT NULL AND (NOT (doc#>>'{families,retailInventory}')::boolean OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements_text(doc->'channels') x
+   JOIN public.mp_image_family_channels f ON f.channel=x AND f.family='retail-inventory')) THEN
+  PERFORM public.mp_dealer_studio_invalid('compositions.retailInventory (turn on retail imagery and choose a channel)');
  END IF;
  IF ((lim#>'{facades,marketpass}') ? (doc#>>'{facades,marketpass}')) IS NOT TRUE THEN
   PERFORM public.mp_dealer_studio_refuse('facades.marketpass','MarketPASS background selection is not granted for this rooftop.');
@@ -629,6 +676,7 @@ CREATE OR REPLACE FUNCTION public.mp_admin_bind_composition(p_tenant uuid,p_rend
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_admin_require_super(); v_reason text:=public.mp_admin_check_reason(p_reason);
  r public.mp_media_renditions%ROWTYPE; c public.mp_approved_compositions%ROWTYPE; d public.mp_composition_device_profiles%ROWTYPE; fam text; n public.mp_composition_bindings%ROWTYPE;
+ o public.mp_media_objects%ROWTYPE;
 BEGIN
  IF p_tenant IS NULL OR p_rendition IS NULL OR p_code IS NULL OR p_device IS NULL THEN RAISE EXCEPTION 'invalid request' USING ERRCODE='22023'; END IF;
  SELECT * INTO r FROM public.mp_media_renditions WHERE id=p_rendition AND tenant_id=p_tenant FOR SHARE;
@@ -641,7 +689,11 @@ BEGIN
  IF fam IS DISTINCT FROM c.family OR d.family<>c.family THEN
   RAISE EXCEPTION 'cross-family binding refused' USING ERRCODE='22023';
  END IF;
- IF EXISTS(SELECT 1 FROM public.mp_historical_artwork_digests h WHERE h.sha256 IN (r.object_sha,r.master_sha,r.background_sha)) THEN
+ SELECT * INTO o FROM public.mp_media_objects x WHERE x.id=r.object_id AND x.tenant_id=r.tenant_id AND x.sha256=r.object_sha;
+ IF NOT FOUND OR o.width<>d.width OR o.height<>d.height THEN
+  RAISE EXCEPTION 'not a native master: % needs exactly %x%',d.id,d.width,d.height USING ERRCODE='22023';
+ END IF;
+ IF public.mp_rendition_is_historical(r.id) THEN
   RAISE EXCEPTION 'historical archive artwork cannot be a new production master' USING ERRCODE='42501';
  END IF;
  IF EXISTS(SELECT 1 FROM public.mp_composition_bindings b WHERE b.rendition_id=p_rendition) THEN
@@ -654,15 +706,16 @@ BEGIN
  RETURN jsonb_build_object('bound',true,'composition',c.code,'deviceProfile',d.id,'cameraProfile',c.camera_profile);
 END $$;
 
+DROP FUNCTION IF EXISTS public.mp_composition_resolve(uuid,uuid,uuid,text,text,text);
 -- Server-side resolution for one vehicle, channel and native device profile.
 -- Every gate fails closed to the fallback and names the reason.
-CREATE OR REPLACE FUNCTION public.mp_composition_resolve(p_tenant uuid,p_store uuid,p_stay uuid,p_channel text,p_device text,p_policy text)
+CREATE OR REPLACE FUNCTION public.mp_composition_resolve(p_tenant uuid,p_store uuid,p_stay uuid,p_channel text,p_device text)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE fam text; v_code text; d public.mp_composition_device_profiles%ROWTYPE; c public.mp_approved_compositions%ROWTYPE;
  k public.mp_composition_camera_profiles%ROWTYPE; lim jsonb; rid uuid;
  fallback CONSTANT jsonb:=jsonb_build_object('status','fallback','fallback','original-photo-or-neutral','renditionId',NULL);
 BEGIN
- IF p_tenant IS NULL OR p_store IS NULL OR p_stay IS NULL OR p_channel IS NULL OR p_device IS NULL OR p_policy IS NULL THEN
+ IF p_tenant IS NULL OR p_store IS NULL OR p_stay IS NULL OR p_channel IS NULL OR p_device IS NULL THEN
   RETURN fallback||jsonb_build_object('reason','invalid-request','composition',NULL);
  END IF;
  SELECT f.family INTO fam FROM public.mp_image_family_channels f WHERE f.channel=p_channel;
@@ -674,6 +727,9 @@ BEGIN
  IF v_code IS NULL THEN RETURN fallback||jsonb_build_object('reason','no-composition-selected','composition',NULL); END IF;
  SELECT * INTO c FROM public.mp_approved_compositions a WHERE a.code=v_code;
  IF NOT FOUND OR NOT c.enabled OR c.family<>fam THEN RETURN fallback||jsonb_build_object('reason','composition-disabled','composition',v_code); END IF;
+ IF NOT (SELECT g.delivery FROM public.mp_media_platform_control g WHERE g.singleton) THEN
+  RETURN fallback||jsonb_build_object('reason','delivery-closed','composition',v_code);
+ END IF;
  lim:=public.mp_dealer_studio_limits(p_tenant,p_store);
  IF lim IS NULL OR NOT (lim->>'base')::boolean OR NOT (lim->'channels') ? p_channel
   OR NOT (CASE fam WHEN 'cinematic' THEN (lim#>>'{families,cinematic}')::boolean ELSE (lim#>>'{families,retailInventory}')::boolean END)
@@ -683,13 +739,17 @@ BEGIN
  END IF;
  SELECT * INTO k FROM public.mp_composition_camera_profiles WHERE id=c.camera_profile;
  IF k.calibration<>'calibrated' THEN RETURN fallback||jsonb_build_object('reason','camera-uncalibrated','composition',v_code); END IF;
+ -- Approval is read from the rendition's own current decision (sticky revocation
+ -- included), never from a caller-supplied policy.
  SELECT r.id INTO rid FROM public.mp_composition_bindings b
   JOIN public.mp_media_renditions r ON r.id=b.rendition_id AND r.tenant_id=b.tenant_id AND r.object_sha=b.object_sha
+  JOIN public.mp_media_objects o ON o.id=r.object_id AND o.tenant_id=r.tenant_id AND o.sha256=r.object_sha AND o.width=d.width AND o.height=d.height
   JOIN public.mp_inventory_stays s ON s.id=r.stay_id AND s.tenant_id=r.tenant_id AND s.store_id=r.store_id AND s.closed_at IS NULL
+  CROSS JOIN LATERAL public.mp_artwork_approval_state(r.tenant_id,'rendition',r.id,r.object_sha) st
   WHERE b.tenant_id=p_tenant AND b.composition_code=c.code AND b.device_profile=d.id AND b.camera_profile=c.camera_profile
    AND r.store_id=p_store AND r.stay_id=p_stay AND r.channel=p_channel
-   AND NOT EXISTS(SELECT 1 FROM public.mp_historical_artwork_digests h WHERE h.sha256 IN (r.object_sha,r.master_sha,r.background_sha))
-   AND public.mp_rendition_approvals_current(r.tenant_id,r.id,p_policy)
+   AND NOT public.mp_rendition_is_historical(r.id)
+   AND st.state='approved' AND public.mp_rendition_approvals_current(r.tenant_id,r.id,st.policy_revision)
   ORDER BY b.bound_at DESC LIMIT 1;
  IF rid IS NULL THEN RETURN fallback||jsonb_build_object('reason','master-unavailable','composition',v_code); END IF;
  RETURN jsonb_build_object('status','available','composition',v_code,'deviceProfile',d.id,'cameraProfile',c.camera_profile,'renditionId',rid,'reason',NULL,'fallback',NULL);
@@ -707,6 +767,7 @@ REVOKE ALL ON FUNCTION
  public.mp_approved_compositions_frozen(),
  public.mp_composition_camera_frozen(),
  public.mp_composition_catalog(),
+ public.mp_rendition_is_historical(uuid),
  public.mp_dealer_studio_limits(uuid,uuid),
  public.mp_dealer_studio_document(uuid,uuid),
  public.mp_dealer_studio_default_document(),
@@ -715,7 +776,7 @@ REVOKE ALL ON FUNCTION
  public.mp_admin_set_composition_enabled(text,bigint,boolean,text),
  public.mp_admin_set_camera_geometry(text,bigint,jsonb,text),
  public.mp_admin_bind_composition(uuid,uuid,text,text,text),
- public.mp_composition_resolve(uuid,uuid,uuid,text,text,text)
+ public.mp_composition_resolve(uuid,uuid,uuid,text,text)
  FROM public,anon,authenticated,service_role;
 -- Each checks the caller itself (Super Admin or dealer administrator).
 GRANT EXECUTE ON FUNCTION
@@ -725,7 +786,7 @@ GRANT EXECUTE ON FUNCTION
  public.mp_admin_set_camera_geometry(text,bigint,jsonb,text),
  public.mp_admin_bind_composition(uuid,uuid,text,text,text)
  TO authenticated;
-GRANT EXECUTE ON FUNCTION public.mp_composition_resolve(uuid,uuid,uuid,text,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.mp_composition_resolve(uuid,uuid,uuid,text,text) TO service_role;
 DO $sbx$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
   EXECUTE 'REVOKE ALL ON public.mp_composition_camera_profiles,public.mp_approved_compositions,public.mp_composition_device_profiles,public.mp_composition_admin_audit,public.mp_composition_bindings FROM sandbox_exec';

@@ -7,10 +7,10 @@
 BEGIN;
 CREATE TEMP TABLE cw(tenant uuid,store uuid,stay uuid);
 CREATE FUNCTION pg_temp.res(p_channel text,p_device text) RETURNS jsonb LANGUAGE sql STABLE AS
- $$ SELECT public.mp_composition_resolve(cw.tenant,cw.store,cw.stay,p_channel,p_device,'policy') FROM cw $$;
+ $$ SELECT public.mp_composition_resolve(cw.tenant,cw.store,cw.stay,p_channel,p_device) FROM cw $$;
 DO $$
 DECLARE w record; admin text:='66000000-0000-4000-8000-000000000001'; mgr uuid:=gen_random_uuid(); r jsonb; s jsonb; g bigint; rv bigint;
- doc jsonb; bg uuid; v bigint; rev bigint; n_approved bigint;
+ doc jsonb; bg uuid; v bigint; rev bigint; n_approved bigint; v_part text;
 BEGIN
  SELECT * INTO w FROM alx_test.world();
  INSERT INTO cw VALUES(w.tenant,w.store,w.stay);
@@ -66,10 +66,32 @@ BEGIN
   AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
   AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-layered-desktop'',''t'')',w.tenant,w.rendition),'22023','device profile'),
   'a cinematic rendition cannot be bound to a retail composition, a retail device profile or the excluded legacy layered profile');
- INSERT INTO public.mp_historical_artwork_digests(sha256,source) SELECT r2.background_sha,'test' FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition;
- PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501','historical'),
-  'a rendition built on a historical archive digest cannot become a new production master');
- DELETE FROM public.mp_historical_artwork_digests WHERE source='test';
+ -- Test-only: the shared fixture's rendition object is 1600x900, which is no
+ -- native profile. The immutable-catalog trigger is lifted for this one rewrite
+ -- to 1920x1080 inside the rolled-back transaction, then restored.
+ ALTER TABLE public.mp_media_objects DISABLE TRIGGER mp_immutable_catalog_rows;
+ UPDATE public.mp_media_objects o SET width=1920,height=1080 FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition AND o.id=r2.object_id;
+ ALTER TABLE public.mp_media_objects ENABLE TRIGGER mp_immutable_catalog_rows;
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-ultrawide'',''t'')',w.tenant,w.rendition),'22023','native')
+  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-mobile'',''t'')',w.tenant,w.rendition),'22023','native'),
+  'NATIVE: a 1920x1080 master cannot be bound to the ultrawide or phone profile');
+ -- Each lineage digest in turn is made historical inside a block that is then rolled back.
+ FOR v_part IN SELECT unnest(ARRAY['object','master','background','master-source']) LOOP
+  BEGIN
+   INSERT INTO public.mp_historical_artwork_digests(sha256,source)
+   SELECT CASE v_part WHEN 'object' THEN r2.object_sha WHEN 'master' THEN r2.master_sha WHEN 'background' THEN r2.background_sha ELSE m.source_sha END,'test'
+   FROM public.mp_media_renditions r2 JOIN public.mp_vehicle_masters m ON m.id=r2.master_id WHERE r2.id=w.rendition
+   ON CONFLICT DO NOTHING;
+   PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501','historical'),
+    'a rendition whose '||v_part||' digest is a historical archive digest cannot become a new production master');
+   RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+  EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+  END;
+ END LOOP;
+ PERFORM pg_temp.ok(pg_temp.raises('DELETE FROM public.mp_historical_artwork_digests WHERE sha256 IN (SELECT sha256 FROM public.mp_historical_artwork_digests LIMIT 1)','42501')
+  AND pg_temp.raises('TRUNCATE public.mp_historical_artwork_digests','42501') AND pg_temp.raises('TRUNCATE public.mp_composition_bindings','42501')
+  AND pg_temp.raises('UPDATE public.mp_composition_device_profiles SET width=640 WHERE id=''mp-ref02-ultrawide''','42501'),
+  'the historical record, bindings, device profiles and compositions cannot be deleted, truncated or resized');
 
  -- Dealer setup (as in 90): Tampa, cinematic, MarketPASS channel.
 
@@ -96,6 +118,9 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_dealer_image_studio_save(%L,%s,%L,''t'')',w.store,rev,
    public.mp_dealer_studio_default_document()||'{"families":{"cinematic":true,"retailInventory":false},"channels":["marketpass"],"compositions":{"marketpass":"MP-03","retailInventory":"default"}}'),'42501','compositions.marketpass'),
   'a composition the Super Admin disabled cannot be selected');
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_dealer_image_studio_save(%L,%s,%L,''t'')',w.store,rev,
+   public.mp_dealer_studio_default_document()||'{"compositions":{"marketpass":"MP-02","retailInventory":"default"}}'),'22023','turn on cinematic'),
+  'a composition cannot be saved while its family is off or none of its channels is chosen');
  doc:=public.mp_dealer_studio_default_document()||'{"families":{"cinematic":true,"retailInventory":false},"channels":["marketpass"],"compositions":{"marketpass":"MP-02","retailInventory":"default"}}';
  s:=public.mp_dealer_image_studio_save(w.store,rev,doc,'choose MP-02');
  PERFORM pg_temp.act(NULL);
@@ -114,6 +139,12 @@ BEGIN
  PERFORM pg_temp.act(NULL);
  r:=pg_temp.res('marketpass','mp-ref02-desktop');
  PERFORM pg_temp.ok(r->>'status'='available' AND r->>'renditionId'=w.rendition::text AND r->>'composition'='MP-02','the exact composition, device profile and camera resolve to the bound master');
+ UPDATE public.mp_media_platform_control SET delivery=false WHERE singleton;
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='delivery-closed','with customer delivery closed nothing resolves to artwork');
+ UPDATE public.mp_media_platform_control SET delivery=true WHERE singleton;
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_dealer_studio_settings SET marketpass_facade=''straight-on'' WHERE store_id='''||w.store||'''','23514')
+  AND pg_temp.raises('UPDATE public.mp_dealer_studio_settings SET marketpass_facade=''default'' WHERE store_id='''||w.store||'''','23514'),
+  'the stored row cannot hold a straight-on MarketPASS facade or a facade that contradicts its composition');
  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-mobile')->>'reason'='master-unavailable'
   AND pg_temp.res('marketpass','mp-ref02-mobile')->>'renditionId' IS NULL,'NATIVE: the desktop master is never substituted for the phone profile');
  PERFORM pg_temp.ok(pg_temp.res('marketpass','inventory-oem-classic-3x2')->>'reason'='device-profile-unsupported'
