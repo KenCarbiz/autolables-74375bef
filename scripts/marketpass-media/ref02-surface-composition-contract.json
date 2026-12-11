@@ -1,0 +1,203 @@
+{
+  "schema": "mp-surface-composition-contract-v2",
+  "revision": "ref02-dual-facade-2026-12-11",
+  "state": "owner design direction confirmed; native plate geometry, camera profile, art and delivery remain unapproved",
+  "reference": {
+    "repository": "carbizken/autofilm-starter-4d8f66db",
+    "commit": "801c809736a8e835e806447353429418570de72e",
+    "manifest": "docs/marketpass/signature-engine/phase1-reviewed-originals.json",
+    "path": "reference/REF-02.jpeg",
+    "sha256": "7f7cfc33d461f435d760b79881b2498c6fcd421e9307eb3b0ddca7ec27e8f87c",
+    "width": 1446,
+    "height": 1125,
+    "classification": "UI design reference only, not an image master",
+    "user_supplied_empty_plate": {
+      "sha256": "c4b8e845b574f4673b25bdfe10f4d17c6cd4d7300b0d58e78eded80f9ac56b60",
+      "width": 1536,
+      "height": 1024,
+      "classification": "visual reference only; 3:2 source is not native 16:9 master"
+    }
+  },
+  "profiles": [
+    {
+      "id": "marketpass-signature-ref02",
+      "surface": "marketpass",
+      "native_composition": "wide-16x9",
+      "target": [
+        1920,
+        1080
+      ],
+      "layout": {
+        "coordinate_space": "actual image-bearing hero area, excluding separately rendered pricing panel",
+        "provisional_data_safe_x": [
+          0,
+          0.4
+        ],
+        "provisional_vehicle_bbox_x": [
+          0.44,
+          0.93
+        ],
+        "provisional_vehicle_center_x": 0.685,
+        "provisional_vehicle_width_fraction": [
+          0.45,
+          0.49
+        ],
+        "calibration_required": true,
+        "building": "right-side facade with diagonal recession; preserve recognizable OEM architecture",
+        "left": "dark, quiet mountain landscape, no building signage or car; sufficient contrast with separate accessible UI text",
+        "vehicle": "fully visible front three-quarter facing toward left, straight wheels, natural camera distance and believable size",
+        "pricing_panel": "reserved by responsive UI layout; never overlay vehicle",
+        "responsive": "explicit native compositions per viewport; no cropping or stretching; verify actual masks on desktop/tablet/mobile; fallback if overlays intersect vehicle"
+      },
+      "lighting": "coherent sky, glass, paint, contact and cast shadows; warm showroom glow; pavement reflection consistent with wetness",
+      "scenery": "mountains are reference style only; climate/region-aware alternatives required; never imply actual dealership location",
+      "text_baked_into_image": false,
+      "facade_style": "angled",
+      "label": "MarketPASS Signature - angled dealership",
+      "vehicle_camera_lock": "marketpass-ref02-exterior-lock-v1"
+    },
+    {
+      "id": "marketpass-classic-ref02",
+      "surface": "marketpass",
+      "native_composition": "wide-16x9",
+      "target": [
+        1920,
+        1080
+      ],
+      "layout": {
+        "coordinate_space": "actual image-bearing hero area, excluding separately rendered pricing panel",
+        "provisional_data_safe_x": [
+          0,
+          0.4
+        ],
+        "provisional_vehicle_bbox_x": [
+          0.44,
+          0.93
+        ],
+        "provisional_vehicle_center_x": 0.685,
+        "provisional_vehicle_width_fraction": [
+          0.45,
+          0.49
+        ],
+        "calibration_required": true,
+        "building": "Frontal OEM facade confined to the right-side presentation area; level verticals and horizontal roofline; preserve left data zone; never rotate the vehicle to match the building",
+        "left": "dark, quiet mountain landscape, no building signage or car; sufficient contrast with separate accessible UI text",
+        "vehicle": "fully visible front three-quarter facing toward left, straight wheels, natural camera distance and believable size",
+        "pricing_panel": "reserved by responsive UI layout; never overlay vehicle",
+        "responsive": "explicit native compositions per viewport; no cropping or stretching; verify actual masks on desktop/tablet/mobile; fallback if overlays intersect vehicle"
+      },
+      "lighting": "coherent sky, glass, paint, contact and cast shadows; warm showroom glow; pavement reflection consistent with wetness",
+      "scenery": "mountains are reference style only; climate/region-aware alternatives required; never imply actual dealership location",
+      "text_baked_into_image": false,
+      "facade_style": "straight-on",
+      "label": "MarketPASS Classic - straight-on dealership",
+      "vehicle_camera_lock": "marketpass-ref02-exterior-lock-v1"
+    },
+    {
+      "id": "retail-oem-classic",
+      "surface": "retail-inventory",
+      "native_composition": "landscape-3x2",
+      "target": [
+        1920,
+        1280
+      ],
+      "building": "frontal daylight facade",
+      "vehicle": "centered, frontal three-quarter, wheels straight",
+      "lighting": "natural neutral daylight"
+    },
+    {
+      "id": "retail-signature",
+      "surface": "retail-inventory",
+      "native_composition": "landscape-3x2",
+      "target": [
+        1920,
+        1280
+      ],
+      "building": "angled OEM facade with architectural depth",
+      "vehicle": "centered, premium three-quarter, wheels straight; separately composed from MarketPASS",
+      "lighting": "daylight or dusk appropriate to selected approved plate; matched reflections and shadows"
+    },
+    {
+      "id": "customer-room-signature",
+      "surface": "customer-room",
+      "native_composition": "wide-16x9",
+      "target": [
+        1920,
+        1080
+      ],
+      "building": "angled OEM facade or approved regional scene",
+      "vehicle": "composition matched to customer-room layout and UI overlays; independently reviewed",
+      "lighting": "matched scene reflections, shadows and vehicle paint"
+    }
+  ],
+  "dealer_admin": {
+    "requested_choices": [
+      "marketpass-signature-ref02",
+      "marketpass-classic-ref02",
+      "retail-oem-classic",
+      "retail-signature"
+    ],
+    "implementation_state": "MarketPASS dual styles design-confirmed; persistence and runtime not connected",
+    "default": "original-dealer-photography until authorized",
+    "scope": "per rooftop, entitled subscription and current approvals required",
+    "selection_scope": "independent per surface, per rooftop; saved choices do not grant entitlement"
+  },
+  "safeguards": {
+    "crop": false,
+    "stretch": false,
+    "upscale": false,
+    "exact_new_vehicle_identity_required": true,
+    "used_cpo_actual_vehicle_photography": true,
+    "separate_oem_branding_rights_review": true,
+    "never_cross_surface_without_separate_review": true,
+    "production_eligible": false,
+    "approved": false,
+    "original_dealer_photo_fallback": true
+  },
+  "review_required": [
+    "actual layout overlay collision test",
+    "camera and vehicle scale calibration",
+    "appearance",
+    "OEM building and vehicle accuracy",
+    "climate suitability",
+    "source rights and marks",
+    "original byte digest and readback"
+  ],
+  "binary_upload_status": "not performed; no claim of committed artwork bytes",
+  "shared_marketpass_vehicle_lock": {
+    "id": "marketpass-ref02-exterior-lock-v1",
+    "status": "pending authoritative camera calibration and review; does not replace existing approved camera profile",
+    "applies_to": [
+      "marketpass-signature-ref02",
+      "marketpass-classic-ref02"
+    ],
+    "vehicle_orientation": "driver-side front three-quarter, nose left",
+    "invariant_fields": [
+      "camera profile and revision",
+      "vehicle yaw",
+      "camera elevation and focal length",
+      "camera-to-vehicle distance for the same model",
+      "wheel steering",
+      "vehicle silhouette and real proportions",
+      "vehicle position and ground anchor for the same viewport"
+    ],
+    "rule": "Building angle is independently selectable. Do not rotate, mirror, stretch, resize or substitute vehicle geometry when changing building style. New paint, light and reflection layers must remain bound to the selected plate and exact exterior identity; actual physical differences between models are retained.",
+    "runtime_compatibility": "Existing AutoFilm ScenePlate uses a 3:2 layered frame. A native 16:9 composed master needs its own explicitly reviewed renderer and viewport mappings; never insert it into a 3:2 frame using object-fit:fill. This record does not change the current renderer."
+  },
+  "signage": {
+    "source": "approved rooftop brand display name",
+    "authorization": "same tenant/store; explicit branding rights; approved plate and sign design revision",
+    "rendering": "perspective mapped into a reviewed planar sign quadrilateral; localized illumination/shadows only; preserve unchanged plate outside signage support; no fake OEM certification",
+    "fallback": "blank approved sign; no cross-rooftop name substitution",
+    "cache_identity": [
+      "tenant",
+      "rooftop",
+      "branding revision",
+      "plate sha256",
+      "sign zone revision",
+      "renderer revision",
+      "composition profile",
+      "camera profile"
+    ]
+  }
+}
