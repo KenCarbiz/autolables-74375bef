@@ -1,0 +1,42 @@
+name: AutoSpy SQL certification
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/autospy/**'
+      - 'scripts/test-autospy-sql.sh'
+      - '.github/workflows/autospy-sql.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  autospy-sql:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run AutoSpy scratch database certification
+        run: bash scripts/test-autospy-sql.sh

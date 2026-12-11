@@ -1,6 +1,6 @@
 -- Candidate spend ledger. Integer microdollars preserve fractional-cent fees.
 -- No budgets seeded; reservations require an active signed license and budget.
-CREATE TABLE public.autospy_v2_budget (
+CREATE TABLE IF NOT EXISTS public.autospy_v2_budget (
  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
  rooftop_id text NOT NULL CHECK (trim(rooftop_id)<>''),
  month_start date NOT NULL CHECK (extract(day from month_start)=1),
@@ -9,7 +9,7 @@ CREATE TABLE public.autospy_v2_budget (
  enabled boolean NOT NULL DEFAULT false,
  PRIMARY KEY(tenant_id,rooftop_id,month_start)
 );
-CREATE TABLE public.autospy_v2_usage (
+CREATE TABLE IF NOT EXISTS public.autospy_v2_usage (
  request_id uuid PRIMARY KEY,
  tenant_id uuid NOT NULL,
  rooftop_id text NOT NULL,
@@ -24,7 +24,7 @@ ALTER TABLE public.autospy_v2_usage ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.autospy_v2_budget,public.autospy_v2_usage FROM PUBLIC,anon,authenticated;
 -- One request ID can be authorized only once. A retry needs a new reservation.
 -- Keep reservations charged conservatively until vendor reconciliation.
-CREATE FUNCTION public.autospy_v2_reserve(p_request uuid,p_tenant uuid,p_rooftop text,p_operation text,p_cost bigint)
+CREATE OR REPLACE FUNCTION public.autospy_v2_reserve(p_request uuid,p_tenant uuid,p_rooftop text,p_operation text,p_cost bigint)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE m date := date_trunc('month',now() AT TIME ZONE 'UTC')::date;
 DECLARE b public.autospy_v2_budget%ROWTYPE;
