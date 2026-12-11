@@ -13,8 +13,9 @@ import {
 } from "@/lib/marketpass/imageStudio";
 import {
   CHANNEL_LABEL, CINEMATIC_CHANNELS, DEFAULT_DOCUMENT, RETAIL_CHANNELS, SEASON_LABEL, changedSections, firstDraftError, lockReason, restoredOriginal, sameDocument,
-  type NewMode, type Season, type SeasonSelection, type Signage, type StudioDocument, type StudioRead, type UsedMode, type VinOverride,
+  DEFAULT_FACADES, type FacadeStyle, type FacadePreferences, type NewMode, type Season, type SeasonSelection, type Signage, type StudioDocument, type StudioRead, type UsedMode, type VinOverride,
 } from "@/lib/marketpass/studioDocument";
+import { NATIVE_SCREEN_PROFILES } from "@/lib/marketpass/nativeScreenProfiles";
 import { PrivateVinArtworkPreview } from "../customer/PrivateVinArtworkPreview";
 import { useImageStudio, useStudioDocument, type DocumentLoad } from "./marketpass/useImageStudio";
 
@@ -140,6 +141,25 @@ const SIGNAGE_OPTIONS: Option<Signage>[] = [
   { id: "dealer-logo", label: "Dealership logo", detail: "Your logo from MarketPASS Branding on the showroom sign." },
 ];
 
+const FACADE_OPTIONS: Record<keyof FacadePreferences, Option<FacadeStyle>[]> = {
+  marketpass: [
+    { id: "default", label: "Existing default", detail: "Keep the existing selection and original-photo fallback." },
+    { id: "straight-on", label: "MarketPASS Classic", detail: "Straight-on dealership, data-safe hero area, locked vehicle camera." },
+    { id: "angled", label: "MarketPASS Signature", detail: "Angled dealership, the same locked vehicle camera and data-safe hero area." },
+  ],
+  retailInventory: [
+    { id: "default", label: "Existing default", detail: "Keep the existing selection and original-photo fallback." },
+    { id: "straight-on", label: "Inventory OEM Classic", detail: "Frontal dealership and centered retail vehicle." },
+    { id: "angled", label: "Inventory OEM Signature", detail: "Angled dealership with the same calibrated retail vehicle camera." },
+  ],
+};
+const PROFILE_GROUPS = [
+  ["marketpass-signature", "MarketPASS"],
+  ["inventory-oem-classic", "Retail OEM Classic"],
+  ["inventory-oem-signature", "Retail OEM Signature"],
+  ["customer-room-signature", "Customer Room"],
+] as const;
+
 const NOT_CONNECTED: Record<Exclude<DocumentLoad["status"], "ready">, string> = {
   off: "Saving is not connected in this build.",
   loading: "Reading your saved settings…",
@@ -200,7 +220,10 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
     if (!read || firstError) return;
     setPhase("saving"); setMessage(null);
     try {
-      const rev = await save(read.revision, draft);
+      // Older servers do not yet accept the facade extension.
+      const payload = { ...draft };
+      if (!read.limits.facades) delete payload.facades;
+      const rev = await save(read.revision, payload);
       setConfirmedRevision(rev);
       await reload();
     } catch (e) {
@@ -336,6 +359,39 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
           onChange={(on) => edit((d) => ({ ...d, families: { ...d.families, retailInventory: on }, channels: on ? d.channels : d.channels.filter((c) => !RETAIL_CHANNELS.some(([x]) => x === c)) }))} />
         <ul className="grid gap-2 sm:grid-cols-2">{RETAIL_CHANNELS.map(([id, label]) => channelSwitch(id, label, draft.families.retailInventory, "retail inventory photography"))}</ul>
       </Section>
+
+      <SectionCard icon="globe" title="Dealership background composition" description="Independent rooftop preferences. Changing the building never changes the locked vehicle camera.">
+        <div className="space-y-4">
+          {(["marketpass", "retailInventory"] as const).map((surface) => (
+            <div key={surface} className="space-y-2">
+              <p className="text-[15px] font-semibold text-adm-ink">{surface === "marketpass" ? "MarketPASS" : "Retail inventory"}</p>
+              <ChoiceCards name={`studio-facade-${surface}`} legend={surface === "marketpass" ? "MarketPASS building style" : "Retail inventory building style"}
+                options={FACADE_OPTIONS[surface]} value={draft.facades?.[surface] ?? "default"}
+                lock={(style) => l?.facades ? lock(l.facades[surface].includes(style)) : "Background composition settings are not connected on this server."}
+                onChange={(style) => edit((d) => ({ ...d, facades: { ...DEFAULT_FACADES, ...d.facades, [surface]: style } }))} />
+            </div>
+          ))}
+          <p className="text-[13px] text-adm-muted">Saving a style does not authorize artwork, change a renderer or enable customer delivery. A matching native master, current approvals and a reviewed screen mapping are still required.</p>
+        </div>
+      </SectionCard>
+      <SectionCard icon="package" title="Native screen artwork profiles" description="Candidate master requirements, not uploaded artwork or production certification. No cropping, stretching or upscaling to another profile.">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {PROFILE_GROUPS.map(([family, label]) => (
+            <div key={family} className="rounded-lg border border-adm-divider p-3">
+              <p className="text-[14px] font-semibold text-adm-ink">{label}</p>
+              <dl className="mt-2 space-y-2 text-[13px]">
+                {NATIVE_SCREEN_PROFILES.filter((profile) => profile.family === family).map((profile) => (
+                  <div key={profile.id} className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-adm-muted">{profile.device}</dt>
+                    <dd className="font-medium tabular-nums text-adm-ink">{profile.width} × {profile.height}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[13px] text-adm-muted">The existing 3:2 MarketPASS scene and Customer Room banner formats are separate from the new REF-02 layouts. Mobile REF-02, desktop wide and showroom variants require renderer review before use. Dealership signage is measured independently for each final composition.</p>
+      </SectionCard>
 
       <VinOverrides p={p} transport={transport} read={read} draft={draft} editable={editable} lock={lock(!!l?.vinOverrides)}
         onChange={(v) => edit((d) => ({ ...d, vinOverrides: v }))} />
