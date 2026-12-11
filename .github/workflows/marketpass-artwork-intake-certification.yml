@@ -21,6 +21,7 @@ jobs:
       - run: python scripts/marketpass-media/test_audit_artwork_archive.py
       - run: python scripts/marketpass-media/test_optimize_master.py
       - run: python scripts/marketpass-media/test_retail_scene_gate.py
+      - run: python scripts/marketpass-media/test_retail_locked_compositor.py
       - name: Validate pinned manifest inventory
         run: |
           python - <<'PY'
