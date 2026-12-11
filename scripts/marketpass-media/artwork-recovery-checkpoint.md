@@ -30,3 +30,7 @@ JPEG frame-count handling corrected in archive and optimizer workers with actual
 - Private staging-only intake and digest read-back, revocation and fallback verification, then explicit production approval.
 
 Approved: 0. Production eligible: 0. No production, hosted storage, database, paid generation, or deployment change made.
+
+## Supplementary PNG candidate master review queue
+
+Read-only local inspection found exact sibling PNG paths for all 476 pinned WebP hero records: QX60 189, QX65 179, QX80 108. All 476 candidate PNGs decode successfully, match their paired delivery image pixel dimensions, have normal orientation, and have no decoder-reported metadata. Each candidate's archive path, SHA-256, dimensions and paired pinned delivery SHA-256 is recorded in the local review queue. No unmatched paths. Pairing is evidence for review, not proof of visual equivalence, source provenance, correct composition, licensing or approval. None of the 476 candidates is a pinned master or is eligible for production. No source bytes modified. The next gate is explicit visual/provenance/rights/native-geometry review followed by private staging-only intake.
