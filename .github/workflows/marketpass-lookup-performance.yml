@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - marketpass/final-integrated-acceptance-candidate
+      - claude/project-thread-267s89
     paths:
       - 'supabase/migrations/20261210*_marketpass_*.sql'
       - 'scripts/test-marketpass-lookup-performance.sh'

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - marketpass/physical-artwork-intake-candidate
+      - claude/project-thread-267s89
 permissions:
   contents: read
 jobs:
