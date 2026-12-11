@@ -6,31 +6,40 @@ cd "$ROOT"
 node --version
 dir=supabase/functions/marketpass-media-storage
 tests=(
+ test-admin-artwork-preview.mjs
  test-appearance-identity.mjs
+ test-artwork-exchange-runtime.mjs
+ test-artwork-reference-exchange.mjs
  test-classify-artwork.mjs
+ test-cross-platform-artwork.mjs
+ test-dealer-admin-authority.mjs
  test-dealer-preferences.mjs
  test-delivery-selection.mjs
  test-diagnostics-projection.mjs
  test-effective-controls.mjs
  test-inventory-preparation.mjs
  test-media-usage.mjs
+ test-national-artwork-coverage.mjs
  test-private-media-gateway.mjs
- test-runtime-delivery-adapter.mjs
- test-runtime-authority-adapters.mjs
  test-private-storage-adapter.mjs
  test-private-storage.mjs
- test-regional-season.mjs
  test-regional-library-plan.mjs
+ test-regional-rooftops.mjs
+ test-regional-season.mjs
+ test-runtime-authority-adapters.mjs
+ test-runtime-delivery-adapter.mjs
  test-seasonal-preparation-plan.mjs
  test-showroom-branding.mjs
  test-vin-artwork-command.mjs
- test-cross-platform-artwork.mjs
- test-artwork-reference-exchange.mjs
- test-national-artwork-coverage.mjs
 )
 # Fail closed if a new isolated test is added without registration here.
 shopt -s nullglob
-found=("$dir"/test-*.mjs)
+found=()
+for f in "$dir"/test-*.mjs; do
+  # Database-backed tests are run by their own scripts, not here.
+  case "$f" in *-integration.mjs) continue;; esac
+  found+=("$f")
+done
 [ "${#found[@]}" -eq "${#tests[@]}" ] || { echo "Media test inventory changed; review runner" >&2; exit 1; }
 for test in "${tests[@]}"; do
   echo "== $test =="

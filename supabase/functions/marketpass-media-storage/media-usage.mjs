@@ -48,5 +48,9 @@ export function summarizeMediaUsage(input){
     budgetStores.add(b.store);const s=row(b.store);s.budgetPresent=true;s.budgetFrozen=b.frozen;s.settledCents=BigInt(b.settledCents);s.reservedCents=BigInt(b.reservedCents);settledCents+=s.settledCents;reservedCents+=s.reservedCents;
   }
   const encode=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==="bigint"?v.toString():v]));
-  return {tenant,month,measurement:"partial-point-in-time",catalogVerifiedBytes:uniqueBytes.toString(),logicalReferenceBytes:logicalBytes.toString(),unallocatedBytes:unallocatedBytes.toString(),distinctObjects:objects.size,referenceCount:seenRef.size,observedMeterDays:windows.size,coverageComplete:false,totals:encode({deliveryBytes,originBytes,requests,cacheHits,settledCents,reservedCents}),stores:[...stores.values()].sort((a,b)=>a.store.localeCompare(b.store)).map(encode),invoice:null};
+  // Unknown is not zero: a rooftop with no finalized meter day has no measured
+  // delivery, and one with no budget row has no measured spend.
+  const metered=new Set([...windows].map(k=>k.split("/")[0]));
+  const unknownIf=(o,cond,keys)=>{if(cond)for(const k of keys)o[k]=null;return o};
+  return {tenant,month,measurement:"partial-point-in-time",catalogVerifiedBytes:uniqueBytes.toString(),logicalReferenceBytes:logicalBytes.toString(),unallocatedBytes:unallocatedBytes.toString(),distinctObjects:objects.size,referenceCount:seenRef.size,observedMeterDays:windows.size,coverageComplete:false,totals:unknownIf(unknownIf(encode({deliveryBytes,originBytes,requests,cacheHits,settledCents,reservedCents}),windows.size===0,["deliveryBytes","originBytes","requests","cacheHits"]),budgetStores.size===0,["settledCents","reservedCents"]),stores:[...stores.values()].sort((a,b)=>a.store.localeCompare(b.store)).map(encode).map(o=>unknownIf(unknownIf(o,!metered.has(o.store),["deliveryBytes","originBytes","requests","cacheHits"]),!o.budgetPresent,["settledCents","reservedCents"])),invoice:null};
 }

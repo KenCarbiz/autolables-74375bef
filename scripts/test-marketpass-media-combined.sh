@@ -63,6 +63,9 @@ sql -f /workspace/supabase/migrations/20261210117200_marketpass_private_gateway_
 sql -f /workspace/supabase/migrations/20261210117300_marketpass_gateway_snapshot_fence_candidate.sql
 sql -f /workspace/supabase/migrations/20261210117400_marketpass_result_intake_candidate.sql
 sql -f /workspace/supabase/migrations/20261210117500_marketpass_local_rendition_release_candidate.sql
+# Test-only: the ownership stub's tenant_members lacks the hosted role/accepted_at columns.
+sql -c 'ALTER TABLE public.tenant_members ADD COLUMN IF NOT EXISTS role text, ADD COLUMN IF NOT EXISTS accepted_at timestamptz'
+sql -f /workspace/supabase/migrations/20261210117600_marketpass_dealer_admin_authority_candidate.sql
 # Temp assertion helper and registration test share a single psql session.
 sql -c "CREATE FUNCTION pg_temp.ok(p_cond boolean,p_name text) RETURNS void LANGUAGE plpgsql AS \$\$ BEGIN IF p_cond IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %',p_name; END IF; RAISE NOTICE 'ok  %',p_name; END \$\$" -f /workspace/supabase/tests/marketpass_snapshot/50_media_storage_registration_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/50_invalidation.sql
@@ -74,6 +77,7 @@ sql -f /workspace/supabase/tests/marketpass_snapshot/64_private_gateway_candidat
 sql -f /workspace/supabase/tests/marketpass_snapshot/65_gateway_snapshot_fence_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/67_result_intake_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/68_local_rendition_release_candidate.sql
+sql -f /workspace/supabase/tests/marketpass_snapshot/70_dealer_admin_authority_candidate.sql
 # Baseline concurrency uses fresh connection(s), inside the disposable container.
 docker exec -w /workspace -e PGUSER=postgres "$CID" bash supabase/tests/marketpass_snapshot/40_concurrency.sh mp_combined
 docker exec -w /workspace -e MP_DISPOSABLE_TEST=1 "$CID" bash supabase/tests/marketpass_snapshot/66_media_processing_concurrency.sh mp_combined

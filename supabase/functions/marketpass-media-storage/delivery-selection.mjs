@@ -17,23 +17,29 @@ export function chooseDeliveryVariant(request, authorized) {
     if(matching.length!==1)return matching.length?"conflict":null;
     const h=matching[0];
     if(h.current!==true||!uuid(h.deliveryVersion)||!digest(h.compositionSha)||!Array.isArray(h.variants)||h.variants.length>32)return "conflict";
+    // Never upscale: without the composition's native width nothing can be proven
+    // to be at or below it, so even the smallest variant is withheld.
+    if(!Number.isInteger(h.nativeWidth)||h.nativeWidth<1||h.nativeWidth>16384)return "native-unknown";
     const out=[],widths=new Set(),ids=new Set();
     const [rw,rh]=profiles[profile];
     for(const v of h.variants){
       if(!v||v.current!==true||v.approved!==true)continue;
       if(v.tenant!==authorized.tenant||v.stay!==authorized.stay||v.deliveryVersion!==h.deliveryVersion||v.profile!==profile||v.sourceSha!==h.compositionSha||!uuid(v.id)||!digest(v.sha256)||v.mime!=="image/webp"||!Number.isInteger(v.width)||v.width<1||v.width>16384||!Number.isInteger(v.height)||v.height<1||v.height>16384||v.width*v.height>40000000||Math.abs(v.height-v.width*rh/rw)>2||!Number.isInteger(v.byteCount)||v.byteCount<1||v.byteCount>52428800||widths.has(v.width)||ids.has(v.id))return "conflict";
-      widths.add(v.width);ids.add(v.id);out.push(v);
+      widths.add(v.width);ids.add(v.id);
+      if(v.width<=h.nativeWidth)out.push(v);
     }
     return out.length?out.sort((a,b)=>a.width-b.width):null;
   }
   let profile=request.profile, variants=readProfile(profile),fit="contain";
   if(variants==="conflict")return unavailable("conflicting-evidence");
+  if(variants==="native-unknown")return unavailable("native-width-unknown");
   // Only the ultrawide-to-wide substitution is allowed; authorization must
   // independently cover both profiles. Never substitute across vehicle stays.
   if(!variants&&profile==="ultrawide-3440x1440"){
     profile="wide-16x9";variants=readProfile(profile);
   }
   if(variants==="conflict")return unavailable("conflicting-evidence");
+  if(variants==="native-unknown")return unavailable("native-width-unknown");
   if(!variants)return unavailable("no-approved-variant");
   const selected=variants.find(v=>v.width>=requested)||variants[variants.length-1];
   return Object.freeze({kind:"prepared",profile,fit,variantId:selected.id,deliveryVersion:selected.deliveryVersion,sha256:selected.sha256,width:selected.width,height:selected.height,byteCount:selected.byteCount,underTarget:selected.width<requested});

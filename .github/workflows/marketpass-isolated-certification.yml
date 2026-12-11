@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - marketpass/runtime-control-fence-20261210
+      - claude/project-thread-enl5ki
+      - claude/project-thread-ckoyu1
+      - marketpass/final-integrated-acceptance-candidate
 permissions:
   contents: read
 concurrency:
-  group: marketpass-isolated-certification
+  group: marketpass-isolated-certification-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   media-contracts:
@@ -38,7 +41,9 @@ jobs:
       - name: Install isolated codec dependency
         run: python -m pip install --disable-pip-version-check Pillow==11.3.0
       - name: Synthetic image codec tests
-        run: python scripts/marketpass-media/test_optimize_master.py
+        run: |
+          python scripts/marketpass-media/test_optimize_master.py
+          python scripts/marketpass-media/test_audit_artwork_archive.py
   postgres:
     name: Disposable PG${{ matrix.pg }} combined migrations
     runs-on: ubuntu-latest
@@ -58,6 +63,43 @@ jobs:
         run: docker pull postgres:${{ matrix.pg }}
       - name: Network-isolated scratch acceptance
         run: bash scripts/test-marketpass-media-combined.sh ${{ matrix.pg }}
+  integration-repairs:
+    name: Integration repairs on PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [16, 17]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Server version
+        run: psql -d postgres -tAc "select version()"
+      - name: Repair migrations, replay, assertions and two-session races
+        shell: bash
+        run: bash scripts/test-marketpass-integration-repairs.sh | tee /tmp/mpi.out && ! grep -q "ERROR\|FAILED" /tmp/mpi.out
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Artwork exchange producer (nonce store, grants, authority, signed HTTP exchange)
+        shell: bash
+        run: bash scripts/test-marketpass-artwork-exchange.sh ${{ matrix.postgres }} | tee /tmp/alx.out && ! grep -q "ERROR\|FAILED" /tmp/alx.out
   browser-fixtures:
     name: AutoLabels browser fixture acceptance
     runs-on: ubuntu-24.04
