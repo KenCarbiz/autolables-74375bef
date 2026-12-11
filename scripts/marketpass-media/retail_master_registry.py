@@ -218,8 +218,10 @@ def verify_candidate(registry, request, current_date, inputs, visual_review=None
         if visual_review is not None:
             keys = {"registry_revision", "scene_id", "identity",
                     "lighting_reference_sha256", "locked_review"}
-            if not isinstance(visual_review, dict) or set(visual_review) != keys:
+            if not isinstance(visual_review, dict) or set(visual_review) not in (keys, keys | {"photometry_evidence_sha256"}):
                 raise ValueError("review envelope")
+            if "photometry_evidence_sha256" in visual_review and not sha(visual_review["photometry_evidence_sha256"]):
+                raise ValueError("invalid photometry evidence digest")
             if (visual_review["registry_revision"] != REVISION or
                 visual_review["scene_id"] != match["scene_id"] or
                 visual_review["identity"] != request["identity"] or
