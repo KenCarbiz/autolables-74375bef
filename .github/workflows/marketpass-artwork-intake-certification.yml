@@ -22,6 +22,18 @@ jobs:
       - run: python scripts/marketpass-media/test_optimize_master.py
       - run: python scripts/marketpass-media/test_retail_scene_gate.py
       - run: python scripts/marketpass-media/test_retail_locked_compositor.py
+      - run: python scripts/marketpass-media/test_retail_master_registry.py
+      - name: Validate empty initial reviewed OEM registry
+        run: |
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts/marketpass-media')
+          from retail_master_registry import validate_registry
+          registry = json.loads(Path('scripts/marketpass-media/retail-master-registry-v1.json').read_text())
+          assert validate_registry(registry) == ({}, {})
+          print('No reviewed OEM masters or scenes promoted')
+          PY
       - name: Validate pinned manifest inventory
         run: |
           python - <<'PY'
