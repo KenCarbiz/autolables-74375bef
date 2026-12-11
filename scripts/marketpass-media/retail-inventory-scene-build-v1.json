@@ -24,7 +24,47 @@
     "vehicle_center_x_fraction_proposed": 0.5,
     "calibration_required": true,
     "crop": false,
-    "upscale": false
+    "upscale": false,
+    "proposed_calibration_acceptance": {
+      "vehicle_yaw_deg_from_head_on": [
+        28,
+        32
+      ],
+      "building_yaw_deg": [
+        -2,
+        2
+      ],
+      "camera_height_m": [
+        1.2,
+        1.3
+      ],
+      "lens_equivalent_mm": [
+        68,
+        72
+      ],
+      "wheel_steering_deg": [
+        -1,
+        1
+      ],
+      "vehicle_width_fraction": [
+        0.66,
+        0.78
+      ],
+      "vehicle_center_x_fraction": [
+        0.485,
+        0.515
+      ],
+      "vehicle_mask_bottom_fraction": [
+        0.8,
+        0.84
+      ],
+      "shadow_azimuth_delta_deg": [
+        0,
+        10
+      ],
+      "view_orientation": "driver-side-front-three-quarter-nose-left",
+      "note": "Proposed pilot tolerances, not verified 3D measurements. Confirm against first four approved full-resolution composites. Preserve real model proportions. No auto-approval."
+    }
   },
   "photometry": {
     "lighting": "neutral natural daylight",
