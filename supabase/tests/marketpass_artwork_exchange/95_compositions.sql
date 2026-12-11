@@ -1,0 +1,137 @@
+-- Approved composition freeze (20261211105500): Super Admin owns enablement,
+-- camera geometry and bindings; the design columns are frozen; historical
+-- archive digests cannot become new masters; resolution per vehicle, channel and
+-- native device profile fails closed with a named reason at every gate.
+\set ON_ERROR_STOP 1
+\ir 79_admin_helpers.sql
+BEGIN;
+CREATE TEMP TABLE cw(tenant uuid,store uuid,stay uuid);
+CREATE FUNCTION pg_temp.res(p_channel text,p_device text) RETURNS jsonb LANGUAGE sql STABLE AS
+ $$ SELECT public.mp_composition_resolve(cw.tenant,cw.store,cw.stay,p_channel,p_device,'policy') FROM cw $$;
+DO $$
+DECLARE w record; admin text:='66000000-0000-4000-8000-000000000001'; mgr uuid:=gen_random_uuid(); r jsonb; s jsonb; g bigint; rv bigint;
+ doc jsonb; bg uuid; v bigint; rev bigint; n_approved bigint;
+BEGIN
+ SELECT * INTO w FROM alx_test.world();
+ INSERT INTO cw VALUES(w.tenant,w.store,w.stay);
+ INSERT INTO public.tenant_members(tenant_id,user_id,role,accepted_at) VALUES(w.tenant,mgr,'manager',now());
+
+ -- Access: only the Super Admin reads or changes the program.
+ PERFORM pg_temp.act(mgr::text);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_compositions()','42501')
+  AND pg_temp.raises('SELECT public.mp_admin_set_composition_enabled(''MP-01'',1,false,''t'')','42501')
+  AND pg_temp.raises('SELECT public.mp_admin_set_camera_geometry(''ri-sport-turned'',1,NULL,''t'')','42501')
+  AND pg_temp.raises(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501'),
+  'a dealer administrator cannot read or change compositions, camera geometry or bindings');
+
+ PERFORM pg_temp.act(admin);
+ r:=public.mp_admin_compositions();
+ PERFORM pg_temp.ok(jsonb_array_length(r->'compositions')=8 AND jsonb_array_length(r->'cameraProfiles')=3 AND jsonb_array_length(r->'deviceProfiles')=11
+  AND (r->>'historicalDigests')::int=716 AND r->>'contractRevision'='2026-12-11-r1',
+  'the program lists the eight approved compositions, three camera profiles, eleven native device profiles and 716 historical digests');
+ PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM jsonb_array_elements(r->'cameraProfiles') k WHERE k->>'calibration'<>'pending-spec' OR k->'geometry'<>'null'::jsonb),
+  'no camera geometry is invented: every profile starts pending its specification');
+ PERFORM pg_temp.ok((SELECT bool_and(c->>'buildingAngle'='angled' AND c->>'cameraProfile'='mp-locked-straight' AND c->>'wheels'='straight' AND c->'requirements'='["visible-sky","regional-scenery"]'::jsonb)
+   FROM jsonb_array_elements(r->'compositions') c WHERE c->>'family'='cinematic')
+  AND (SELECT string_agg(c->>'code'||':'||(c->>'buildingAngle')||':'||(c->>'wheels'),',' ORDER BY c->>'code') FROM jsonb_array_elements(r->'compositions') c WHERE c->>'family'='retail-inventory')
+   ='RI-01:straight-on:straight,RI-02:straight-on:turned,RI-03:angled:straight,RI-04:angled:turned',
+  'MarketPASS: locked camera, straight wheels, angled background with sky; Retail: building angle and vehicle profile chosen independently');
+
+ -- Design freeze.
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_approved_compositions SET label=''Other'' WHERE code=''MP-01''','42501')
+  AND pg_temp.raises('UPDATE public.mp_approved_compositions SET camera_profile=''mp-locked-straight'',building_angle=''straight-on'' WHERE code=''RI-03''','42501')
+  AND pg_temp.raises('DELETE FROM public.mp_approved_compositions WHERE code=''RI-04''','42501')
+  AND pg_temp.raises('UPDATE public.mp_composition_camera_profiles SET wheels=''turned'' WHERE id=''ri-signature-straight''','42501'),
+  'the approved design and camera identity cannot be edited or deleted, even by the table owner');
+
+ -- Enablement.
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_set_composition_enabled(''MP-03'',7,false,''t'')','40001'),'a stale enablement change is refused');
+ s:=public.mp_admin_set_composition_enabled('MP-03',1,false,'pilot scope');
+ PERFORM pg_temp.ok(s->>'revision'='2' AND (SELECT count(*) FROM public.mp_composition_admin_audit WHERE subject='MP-03' AND reason='pilot scope')=1,'disabling a composition is revisioned and audited');
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_composition_admin_audit SET reason=''x''','42501'),'the composition audit is append-only');
+
+ -- Camera geometry: owned by the Super Admin, bounded by the wheel profile.
+ PERFORM pg_temp.ok(pg_temp.raises_like('SELECT public.mp_admin_set_camera_geometry(''ri-signature-straight'',1,''{"vehicleYawDeg":30,"cameraHeightM":1.25,"lensMm":70,"steeringDeg":5,"specRef":"spec r1"}'',''t'')','22023','straight')
+  AND pg_temp.raises_like('SELECT public.mp_admin_set_camera_geometry(''ri-sport-turned'',1,''{"vehicleYawDeg":30,"cameraHeightM":1.25,"lensMm":70,"steeringDeg":0,"specRef":"spec r1"}'',''t'')','22023','turned')
+  AND pg_temp.raises_like('SELECT public.mp_admin_set_camera_geometry(''ri-sport-turned'',1,''{"vehicleYawDeg":30,"cameraHeightM":1.25,"lensMm":70}'',''t'')','22023','geometry')
+  AND pg_temp.raises_like('SELECT public.mp_admin_set_camera_geometry(''ri-sport-turned'',1,''{"vehicleYawDeg":"30","cameraHeightM":1.25,"lensMm":70,"steeringDeg":12,"specRef":"s"}'',''t'')','22023','vehicleYawDeg'),
+  'straight wheels must be 0 degrees, turned wheels non-zero, and every measurement is required and numeric');
+ s:=public.mp_admin_set_camera_geometry('ri-sport-turned',1,'{"vehicleYawDeg":30,"cameraHeightM":1.25,"lensMm":70,"steeringDeg":-12,"specRef":"synthetic test spec"}','test calibration');
+ PERFORM pg_temp.ok(s->>'calibration'='calibrated' AND (SELECT steering_deg=-12 AND revision=2 FROM public.mp_composition_camera_profiles WHERE id='ri-sport-turned'),'a complete geometry calibrates the profile');
+ s:=public.mp_admin_set_camera_geometry('ri-sport-turned',2,NULL,'back to pending');
+ PERFORM pg_temp.ok(s->>'calibration'='pending-spec' AND (SELECT steering_deg IS NULL FROM public.mp_composition_camera_profiles WHERE id='ri-sport-turned'),'NULL returns a profile to pending-spec');
+
+ -- Bindings.
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''RI-01'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
+  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
+  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-layered-desktop'',''t'')',w.tenant,w.rendition),'22023','device profile'),
+  'a cinematic rendition cannot be bound to a retail composition, a retail device profile or the excluded legacy layered profile');
+ INSERT INTO public.mp_historical_artwork_digests(sha256,source) SELECT r2.background_sha,'test' FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition;
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501','historical'),
+  'a rendition built on a historical archive digest cannot become a new production master');
+ DELETE FROM public.mp_historical_artwork_digests WHERE source='test';
+
+ -- Dealer setup (as in 90): Tampa, cinematic, MarketPASS channel.
+
+ -- Super Admin setup through the audited RPCs: Tampa, Florida; cinematic only.
+ PERFORM pg_temp.act(admin);
+ PERFORM public.mp_admin_set_platform_policy(0,'{"channels":["marketpass","customer-room","website-vdp"],"conditions":{"new":true,"used":true,"cpo":true},"defaults":{"newMode":"original","usedMode":"original","cpoMode":"original","seasonMode":"year-round"}}','policy');
+ PERFORM public.mp_set_rooftop_climate(w.tenant,w.store,0,27.95,-82.46,'FL','US','America/New_York','florida-subtropical','NOAA 1991-2020 normals',1,'verified');
+ PERFORM public.mp_admin_set_rooftop_privilege(w.tenant,w.store,0,'grant','pilot');
+ PERFORM public.mp_admin_set_rooftop_families(w.tenant,w.store,1,true,false,'cinematic only');
+ SELECT revision INTO g FROM public.mp_media_platform_control WHERE singleton;
+ SELECT revision INTO rv FROM public.mp_media_rooftop_control WHERE tenant_id=w.tenant AND store_id=w.store;
+ PERFORM public.mp_admin_set_rooftop_controls(w.tenant,w.store,g,rv,pg_temp.flags('{"enabled":true,"preparation":true,"geographic":true,"seasonal":true,"marketpass":true,"used_enhancement":true,"cpo":true}'),'pilot grants');
+ PERFORM pg_temp.bg(w.tenant,'signature-v1','summer',repeat('c1',32));
+ PERFORM pg_temp.bg(w.tenant,'signature-v1','winter',repeat('c2',32));
+ UPDATE public.mp_dealer_media_preferences p SET platform_revision=g.revision,rooftop_revision=r2.revision
+  FROM public.mp_media_platform_control g, public.mp_media_rooftop_control r2 WHERE g.singleton AND r2.tenant_id=w.tenant AND r2.store_id=w.store AND p.tenant_id=w.tenant AND p.store_id=w.store;
+ PERFORM pg_temp.act(NULL);
+
+ -- Resolution: each gate names its reason and falls back; nothing is substituted.
+ SELECT count(*) INTO n_approved FROM public.mp_media_review_decisions WHERE decision='approved';
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='no-composition-selected','no composition selected: fallback');
+ PERFORM pg_temp.act(mgr::text);
+ SELECT (public.mp_dealer_image_studio(w.store)->>'revision')::bigint INTO rev;
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_dealer_image_studio_save(%L,%s,%L,''t'')',w.store,rev,
+   public.mp_dealer_studio_default_document()||'{"families":{"cinematic":true,"retailInventory":false},"channels":["marketpass"],"compositions":{"marketpass":"MP-03","retailInventory":"default"}}'),'42501','compositions.marketpass'),
+  'a composition the Super Admin disabled cannot be selected');
+ doc:=public.mp_dealer_studio_default_document()||'{"families":{"cinematic":true,"retailInventory":false},"channels":["marketpass"],"compositions":{"marketpass":"MP-02","retailInventory":"default"}}';
+ s:=public.mp_dealer_image_studio_save(w.store,rev,doc,'choose MP-02');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='camera-uncalibrated','the locked camera has no geometry yet: fallback');
+ PERFORM pg_temp.act(admin);
+ PERFORM public.mp_admin_set_camera_geometry('mp-locked-straight',1,'{"vehicleYawDeg":30,"cameraHeightM":1.25,"lensMm":70,"steeringDeg":0,"specRef":"synthetic test spec"}','test calibration');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','no bound master for this device profile: fallback');
+ PERFORM pg_temp.act(admin);
+ s:=public.mp_admin_bind_composition(w.tenant,w.rendition,'MP-02','mp-ref02-desktop','bind desktop master');
+ PERFORM pg_temp.ok((s->>'bound')::boolean AND s->>'cameraProfile'='mp-locked-straight'
+  AND (SELECT count(*) FROM public.mp_composition_admin_audit WHERE subject_kind='binding' AND subject=w.rendition::text)=1,'a binding records the composition, device and camera, and is audited');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'23505')
+  AND pg_temp.raises('UPDATE public.mp_composition_bindings SET composition_code=''MP-01''','42501')
+  AND pg_temp.raises('DELETE FROM public.mp_composition_bindings','42501'),'a binding is immutable');
+ PERFORM pg_temp.act(NULL);
+ r:=pg_temp.res('marketpass','mp-ref02-desktop');
+ PERFORM pg_temp.ok(r->>'status'='available' AND r->>'renditionId'=w.rendition::text AND r->>'composition'='MP-02','the exact composition, device profile and camera resolve to the bound master');
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-mobile')->>'reason'='master-unavailable'
+  AND pg_temp.res('marketpass','mp-ref02-mobile')->>'renditionId' IS NULL,'NATIVE: the desktop master is never substituted for the phone profile');
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','inventory-oem-classic-3x2')->>'reason'='device-profile-unsupported'
+  AND pg_temp.res('marketpass','mp-layered-desktop')->>'reason'='device-profile-unsupported'
+  AND pg_temp.res('poster','mp-ref02-desktop')->>'reason'='unknown-channel'
+  AND pg_temp.res('customer-room','mp-ref02-desktop')->>'reason'='not-authorized','unsupported device, unknown channel and unauthorized channel all fall back');
+ PERFORM pg_temp.act(admin);
+ PERFORM public.mp_admin_set_composition_enabled('MP-02',1,false,'pause');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='composition-disabled','a composition the Super Admin disables stops resolving at once');
+ PERFORM pg_temp.act(admin);
+ PERFORM public.mp_admin_set_composition_enabled('MP-02',2,true,'resume');
+ SELECT r2.background_id INTO bg FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition;
+ SELECT coalesce(max(d.decision_revision),0) INTO v FROM public.mp_media_review_decisions d WHERE d.tenant_id=w.tenant AND d.background_id=bg;
+ PERFORM public.mp_admin_artwork_revoke(w.tenant,'background',bg,v,repeat('b',64),'policy','licence withdrawn');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','a revoked master no longer resolves');
+ PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_media_review_decisions WHERE decision='approved')=n_approved,
+  'nothing in the composition program approves artwork');
+END $$;
+ROLLBACK;

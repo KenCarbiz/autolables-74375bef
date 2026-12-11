@@ -70,6 +70,19 @@ const ROUTES=[
   sha(b.previousSha256)&&text(b.policyRevision,128)&&iso(b.validUntil)&&text(b.reason,256)
    ?{p_tenant:b.tenantId,p_kind:b.assetKind,p_replacement:b.replacementId,p_replacement_expected:b.replacementExpectedRevision,p_previous:b.previousId,
      p_previous_expected:b.previousExpectedRevision,p_previous_digest:b.previousSha256,p_policy:b.policyRevision,p_valid_until:b.validUntil,p_reason:b.reason}:null],
+ ["GET",new RegExp(`^${P}command-center/compositions$`),"mp_admin_compositions",()=>({})],
+ ["POST",new RegExp(`^${P}command-center/composition-enabled$`),"mp_admin_set_composition_enabled",b=>
+  exact(b,["code","expectedRevision","enabled","reason"])&&typeof b.code==="string"&&/^(MP|RI)-0[1-4]$/.test(b.code)&&rev(b.expectedRevision)&&bool(b.enabled)&&text(b.reason,256)
+   ?{p_code:b.code,p_expected:b.expectedRevision,p_enabled:b.enabled,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/camera-geometry$`),"mp_admin_set_camera_geometry",b=>
+  exact(b,["profile","expectedRevision","geometry","reason"])&&typeof b.profile==="string"&&/^[a-z][a-z0-9-]{2,40}$/.test(b.profile)&&rev(b.expectedRevision)&&text(b.reason,256)&&
+  (b.geometry===null||exact(b.geometry,["vehicleYawDeg","cameraHeightM","lensMm","steeringDeg","specRef"])&&
+   ["vehicleYawDeg","cameraHeightM","lensMm","steeringDeg"].every(k=>Number.isFinite(b.geometry[k]))&&text(b.geometry.specRef,256))
+   ?{p_profile:b.profile,p_expected:b.expectedRevision,p_geometry:b.geometry,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/composition-binding$`),"mp_admin_bind_composition",b=>
+  exact(b,["tenantId","renditionId","code","deviceProfile","reason"])&&uuid(b.tenantId)&&uuid(b.renditionId)&&typeof b.code==="string"&&/^(MP|RI)-0[1-4]$/.test(b.code)&&
+  typeof b.deviceProfile==="string"&&/^[a-z][a-z0-9-]{2,64}$/.test(b.deviceProfile)&&text(b.reason,256)
+   ?{p_tenant:b.tenantId,p_rendition:b.renditionId,p_code:b.code,p_device:b.deviceProfile,p_reason:b.reason}:null],
  ["POST",new RegExp(`^${P}image-studio/${U}/document$`),"mp_dealer_image_studio_save",(b,m)=>
   exact(b,["expectedRevision","document","reason"])&&rev(b.expectedRevision)&&obj(b.document)&&text(b.reason,256)
    ?{p_store:m[1],p_expected:b.expectedRevision,p_document:b.document,p_reason:b.reason}:null],

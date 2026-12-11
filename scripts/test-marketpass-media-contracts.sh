@@ -12,6 +12,7 @@ tests=(
  test-artwork-exchange-runtime.mjs
  test-artwork-reference-exchange.mjs
  test-classify-artwork.mjs
+ test-composition-contract.mjs
  test-cross-platform-artwork.mjs
  test-dealer-admin-authority.mjs
  test-dealer-preferences.mjs

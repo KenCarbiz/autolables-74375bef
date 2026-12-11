@@ -50,6 +50,29 @@ for(const [code,status,kind] of [["40001",409,"stale"],["42501",403,"forbidden"]
  const b=await r.json();
  ok(r.status===status&&b.error===kind&&b.ok===undefined,`SQLSTATE ${code} maps to ${status} ${kind}, never ok`);
 }
+// Composition program routes.
+r=await h(req("/api/marketpass/admin/command-center/compositions"));
+ok(r.status===200&&calls.at(-1).fn==="mp_admin_compositions","the composition program read runs as the signed-in user");
+r=await h(req("/api/marketpass/admin/command-center/composition-enabled",{method:"POST",body:{code:"MP-03",expectedRevision:"1",enabled:false,reason:"pilot"}}));
+ok(r.status===200&&calls.at(-1).fn==="mp_admin_set_composition_enabled"&&calls.at(-1).args.p_code==="MP-03","an enablement change reaches its function");
+r=await h(req("/api/marketpass/admin/command-center/camera-geometry",{method:"POST",body:{profile:"ri-sport-turned",expectedRevision:"1",
+ geometry:{vehicleYawDeg:30,cameraHeightM:1.25,lensMm:70,steeringDeg:-12,specRef:"spec r1"},reason:"spec r1"}}));
+ok(r.status===200&&calls.at(-1).fn==="mp_admin_set_camera_geometry"&&calls.at(-1).args.p_geometry.steeringDeg===-12,"a geometry command reaches its function");
+r=await h(req("/api/marketpass/admin/command-center/camera-geometry",{method:"POST",body:{profile:"ri-sport-turned",expectedRevision:"2",geometry:null,reason:"reset"}}));
+ok(r.status===200&&calls.at(-1).args.p_geometry===null,"a geometry reset to pending passes NULL");
+r=await h(req("/api/marketpass/admin/command-center/composition-binding",{method:"POST",body:{tenantId:TENANT,renditionId:STORE,code:"MP-02",deviceProfile:"mp-ref02-desktop",reason:"bind"}}));
+ok(r.status===200&&calls.at(-1).fn==="mp_admin_bind_composition"&&calls.at(-1).args.p_device==="mp-ref02-desktop","a binding command reaches its function");
+const beforeC=calls.length;
+for(const [path,body] of [
+ ["composition-enabled",{code:"MP-05",expectedRevision:"1",enabled:false,reason:"x"}],
+ ["composition-enabled",{code:"MP-01",expectedRevision:"1",enabled:"no",reason:"x"}],
+ ["camera-geometry",{profile:"ri-sport-turned",expectedRevision:"1",geometry:{vehicleYawDeg:30,cameraHeightM:1.25,lensMm:70,specRef:"s"},reason:"x"}],
+ ["camera-geometry",{profile:"ri-sport-turned",expectedRevision:"1",geometry:{vehicleYawDeg:"30",cameraHeightM:1.25,lensMm:70,steeringDeg:1,specRef:"s"},reason:"x"}],
+ ["camera-geometry",{profile:"ri-sport-turned",expectedRevision:"1",geometry:{vehicleYawDeg:30,cameraHeightM:1.25,lensMm:70,steeringDeg:1,specRef:"s",extra:1},reason:"x"}],
+ ["composition-binding",{tenantId:TENANT,renditionId:"x",code:"MP-02",deviceProfile:"mp-ref02-desktop",reason:"x"}],
+ ["composition-binding",{tenantId:TENANT,renditionId:STORE,code:"MP-02",deviceProfile:"mp-ref02-desktop",reason:"x",approve:true}],
+]){r=await h(req("/api/marketpass/admin/command-center/"+path,{method:"POST",body}));ok(r.status===422,`malformed ${path} is refused before the database`);}
+ok(calls.length===beforeC,"no malformed composition command reached the database");
 const off=createAdminCommandHandler({enabled:false,origin:ORIGIN},ports());
 ok((await off(req("/api/marketpass/admin/command-center/state"))).status===404,"a disabled handler answers nothing");
 console.log(`${n} admin command route checks passed (mock ports; database behaviour is certified by the SQL suites)`);
