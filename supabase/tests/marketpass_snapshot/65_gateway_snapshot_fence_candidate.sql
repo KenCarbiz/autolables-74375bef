@@ -47,6 +47,23 @@ BEGIN
  VALUES(t,rend,os,1,'approved',actor,'synthetic','policy',clock_timestamp()+interval '1 hour');
  ver:=public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',0,1,'assign',rend,NULL,actor,'synthetic','policy','mpc1:11:7:3','s1','p1','m1');
  PERFORM pg_temp.gateway_ok(ver IS NOT NULL,'synthetic assigned head');
+ -- R4: rejection must leave the existing head and snapshot untouched.
+ PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'assign',rend,NULL,actor,'stale','policy','mpc1:999:999:999','s1','p1','m1') IS NULL,'invented settings revision denied');
+ UPDATE public.mp_media_platform_control SET enabled=false,preparation=false,delivery=false WHERE singleton;
+ PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'assign',rend,NULL,actor,'stopped','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'stopped platform cannot replace head');
+ UPDATE public.mp_media_platform_control SET enabled=true,preparation=true,delivery=true WHERE singleton;
+ UPDATE public.mp_media_rooftop_control SET marketpass=false WHERE tenant_id=t AND store_id=st;
+ PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'assign',rend,NULL,actor,'channel disabled','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'rooftop channel disabled');
+ UPDATE public.mp_media_rooftop_control SET marketpass=true WHERE tenant_id=t AND store_id=st;
+ UPDATE public.mp_dealer_media_preferences SET new_mode='original' WHERE tenant_id=t AND store_id=st;
+ PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'assign',rend,NULL,actor,'wrong source','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'factory mode withdrawn');
+ UPDATE public.mp_dealer_media_preferences SET new_mode='factory' WHERE tenant_id=t AND store_id=st;
+ UPDATE public.dealer_stores SET subscription_status='suspended' WHERE id=st;
+ PERFORM pg_temp.gateway_ok(public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',1,2,'suppress',NULL,NULL,actor,'suspended','policy','mpc1:11:7:3','s1','p1','m1') IS NULL,'suspended rooftop cannot mutate assignment');
+ UPDATE public.dealer_stores SET subscription_status='subscribed' WHERE id=st;
+ PERFORM pg_temp.gateway_ok((SELECT revision=2 FROM public.mp_snapshot_state WHERE stay_id=stay) AND
+ (SELECT version_id=ver AND revision=1 FROM public.mp_media_delivery_heads WHERE stay_id=stay AND channel='marketpass' AND profile='wide-16x9')
+ AND (SELECT count(*)=1 FROM public.mp_media_delivery_versions WHERE stay_id=stay),'all refused assignments preserve head and snapshot');
  UPDATE public.mp_snapshot_controls SET serving_paused=false WHERE id;
  PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'unready snapshot denies');
  -- Synthetic facts-only snapshot, not a real approved asset or hero publication.

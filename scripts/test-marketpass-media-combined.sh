@@ -66,6 +66,7 @@ sql -f /workspace/supabase/migrations/20261210117500_marketpass_local_rendition_
 # Test-only: the ownership stub's tenant_members lacks the hosted role/accepted_at columns.
 sql -c 'ALTER TABLE public.tenant_members ADD COLUMN IF NOT EXISTS role text, ADD COLUMN IF NOT EXISTS accepted_at timestamptz'
 sql -f /workspace/supabase/migrations/20261210117600_marketpass_dealer_admin_authority_candidate.sql
+sql -f /workspace/supabase/migrations/20261210119100_marketpass_assignment_control_fence_candidate.sql
 # Temp assertion helper and registration test share a single psql session.
 sql -c "CREATE FUNCTION pg_temp.ok(p_cond boolean,p_name text) RETURNS void LANGUAGE plpgsql AS \$\$ BEGIN IF p_cond IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %',p_name; END IF; RAISE NOTICE 'ok  %',p_name; END \$\$" -f /workspace/supabase/tests/marketpass_snapshot/50_media_storage_registration_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/50_invalidation.sql
