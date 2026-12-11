@@ -6,12 +6,24 @@ from retail_scene_photometry import (
     REVISION, CHECKS, verify_calibrated_candidate, exposed_shadow_measure,
 )
 from test_retail_master_registry import fixture, TODAY
+from test_retail_locked_compositor import shadow, digest
+from retail_locked_compositor import render_candidate
+from retail_master_registry import plate_pin
 
 
 def calibrated_fixture(oem="hyundai", mode="direct"):
     registry, req, inputs, review = fixture(oem)
     plate = registry["plates"][0]
     scene = registry["scenes"][0]
+    # A measurable directional shadow, rather than the shorter original
+    # ground-contact fixture, exercises the direction threshold itself.
+    inputs["shadow_layer"] = shadow((250, 1000, 1650, 1160))
+    inputs["composite"] = render_candidate(oem, plate_pin(plate), inputs["plate"],
+                                            inputs["vehicle_layer"], inputs["shadow_layer"])
+    scene["asset_digests"] = {k: digest(v) for k, v in inputs.items()}
+    review["locked_review"]["shadow_sha256"] = scene["asset_digests"]["shadow_layer"]
+    review["locked_review"]["scene_review"]["scene_digests"] = {
+        k: v for k, v in scene["asset_digests"].items() if k != "shadow_layer"}
     points = [[450, 1048], [1470, 1048]]
     measured = exposed_shadow_measure(inputs["vehicle_layer"], inputs["shadow_layer"], points)
     profile = {"revision": REVISION, "plate_id": plate["id"],
@@ -75,7 +87,7 @@ class PhotometryTests(unittest.TestCase):
         args = calibrated_fixture()
         result = run(args)
         self.assertTrue(result["photometry_evidence_matched"])
-        self.assertNotIn("directional-shadow-mismatch", result["photometry_holds"])
+        self.assertEqual(result["photometry_holds"], [])
         self.assert_safe(result)
 
     def test_wrong_direction_holds_even_with_valid_evidence_hashes(self):
