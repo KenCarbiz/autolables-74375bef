@@ -30,11 +30,11 @@ export function createAdminArtworkPreview(config,ports){
    if(request.headers.has("x-mp-media-proof")||request.headers.has("x-mp-media-signature"))return deny();
    const runtime=createMarketpassDeliveryRuntime({enabled:true},{
     ...ports,now,cache:undefined,
-    verifyRequest:async(req,id)=>{
+    verifyRequest:async(req,id,o)=>{
      // Trusted port MUST authenticate the session, check current rooftop-level
      // can_manage_settings, role revocation, exact stay custody and active version.
      // It may not use a browser claim, tenant-only membership or customer grant.
-     const g=await ports.readAdminGrant(req,id);
+     const g=await ports.readAdminGrant(req,id,o);
      if(!g||g.authority!=="autolabels-dealer-admin"||g.verified!==true||g.current!==true||
       g.canManageSettings!==true||g.rooftopVerified!==true||g.custodyVerified!==true||g.inStock!==true||
       !["tenant","store","stay","actor","versionId"].every(k=>uuid(g[k]))||g.versionId!==id||g.channel!=="marketpass"||

@@ -22,6 +22,7 @@ tests=(
  test-national-artwork-coverage.mjs
  test-private-media-gateway.mjs
  test-private-storage-adapter.mjs
+ test-private-storage-chain.mjs
  test-private-storage.mjs
  test-regional-library-plan.mjs
  test-regional-rooftops.mjs

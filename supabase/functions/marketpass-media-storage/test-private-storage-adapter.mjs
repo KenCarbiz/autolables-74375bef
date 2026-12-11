@@ -25,6 +25,21 @@ async function runAdapterCases(assert) {
   await check(async()=>{const before=requests;await assert.rejects(()=>adapter.putIfAbsent(key,bytes,{...metadata,contentType:"image/png"}));assert.equal(requests,before)});
   await check(async()=>{next=()=>{throw Error("test-token")};try{await adapter.readPrivate(key,{maxBytes:4});throw Error("unexpected")}catch(e){assert.equal(e.message,"private storage request failed")}});
   for(const change of [{enabled:false},{origin:"https://testproject.supabase.co.evil.example"},{origin:"http://testproject.supabase.co"},{accessToken:"test\nheader"},{timeoutMs:0}])await check(async()=>assert.throws(()=>createPrivateStorageAdapter({...config,...change},transport)));
+  // R2: the caller's signal is linked to the adapter's own controller.
+  await check(async()=>{
+    let seen=null;
+    const stalled=createPrivateStorageAdapter(config,async(url,options)=>{seen=options.signal;return new Promise((_,reject)=>options.signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}))});
+    const caller=new AbortController();
+    const pending=stalled.readPrivate(key,{maxBytes:4},{signal:caller.signal});
+    await new Promise(r=>setTimeout(r,5));
+    assert.equal(seen.aborted,false);caller.abort();
+    await assert.rejects(pending,/private storage request failed/);assert.equal(seen.aborted,true);
+  });
+  await check(async()=>{
+    const before=requests,caller=new AbortController();caller.abort();
+    await assert.rejects(()=>adapter.readPrivate(key,{maxBytes:4},{signal:caller.signal}));assert.equal(requests,before);
+  });
+  await check(async()=>{const before=requests;await assert.rejects(()=>adapter.readPrivate(key,{maxBytes:4},{signal:{aborted:false}}));assert.equal(requests,before)});
   return passed;
 }
 console.log(`${await runAdapterCases(assert)} private storage adapter cases passed`);

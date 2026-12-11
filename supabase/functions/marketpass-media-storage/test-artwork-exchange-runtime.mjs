@@ -91,6 +91,12 @@ await test(async()=>{const {row,s}=referenceRow();row.raw_source_kind="mystery";
 await test(async()=>{const p=createArtworkExchangePorts({rpc:()=>new Promise(()=>{}),now:()=>1,deadlineMs:30});const t=Date.now();
  for(const call of [()=>p.claimNonce({issuer:"autofilm-server",nonce:id(8),expiresMs:1}),()=>p.readAuthority(claims),()=>p.readReference(claims)])await assert.rejects(call(),/deadline/);
  assert.ok(Date.now()-t<1000);});
+// R2: the rpc transport receives a signal that aborts at the deadline.
+await test(async()=>{const seen=[];const p=createArtworkExchangePorts({rpc:(name,args,o)=>{seen.push(o);return new Promise((_,reject)=>o.signal.addEventListener("abort",()=>reject(Error("transport aborted")),{once:true}));},now:()=>1,deadlineMs:30});
+ for(const call of [()=>p.claimNonce({issuer:"autofilm-server",nonce:id(8),expiresMs:1}),()=>p.readAuthority(claims),()=>p.readReference(claims)])await assert.rejects(call(),/deadline/);
+ assert.equal(seen.length,3);for(const o of seen){assert.ok(o.signal instanceof AbortSignal);assert.equal(o.signal.aborted,true);assert.equal(o.statementTimeoutMs,30);}});
+await test(async()=>{const seen=[];const p=createArtworkExchangePorts({rpc:async(name,args,o)=>{seen.push(o);return true;},now:()=>1,deadlineMs:500});
+ assert.equal(await p.claimNonce({issuer:"autofilm-server",nonce:id(8),expiresMs:1}),true);assert.equal(seen.length,1);assert.equal(seen[0].signal.aborted,false);});
 await test(async()=>{const p=createArtworkExchangePorts({rpc:()=>{throw Error("sync boom");},now:()=>1});await assert.rejects(p.readAuthority(claims),/sync boom/);});
 await test(()=>{for(const bad of [0,-1,1.5,10001,"5"])assert.throws(()=>createArtworkExchangePorts({rpc:async()=>1,now:()=>1,deadlineMs:bad}));assert.throws(()=>createArtworkExchangePorts({now:()=>1}));});
 await test(()=>{const p=createArtworkExchangePorts({rpc:async()=>1,now:()=>1});assert.ok(Object.isFrozen(p));assert.deepEqual(Object.keys(p).sort(),["claimNonce","now","readAuthority","readReference"]);});

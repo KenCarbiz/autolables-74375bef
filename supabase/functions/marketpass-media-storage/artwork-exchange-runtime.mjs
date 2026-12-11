@@ -42,15 +42,20 @@ const iso=ms=>new Date(ms).toISOString();
 const ms=v=>{const n=Date.parse(v);if(!Number.isSafeInteger(n))throw Error("time");return n;};
 const one=rows=>{if(!Array.isArray(rows)||rows.length!==1||!rows[0]||typeof rows[0]!=="object")throw Error("rows");return rows[0];};
 
-// rpc(name, args) resolves to the function result: an array of row objects for a
-// set-returning function, a scalar otherwise, and rejects on any database error.
-// In production it wraps a service client's rpc(); tests use psql. Every call is
-// raced against the deadline, and a call that loses the race throws.
+// rpc(name, args, {signal, statementTimeoutMs}) resolves to the function result:
+// an array of row objects for a set-returning function, a scalar otherwise, and
+// rejects on any database error. In production it wraps a service client's rpc()
+// and must pass the signal to its transport (fetch) so the request, and with it
+// the statement, is cancelled; tests use psql and cancel the backend. Every call
+// is raced against the deadline; a call that loses the race throws and its
+// signal is aborted, so a late answer cannot be used and its I/O is cut off.
 export function createArtworkExchangePorts({rpc,now,deadlineMs=2000}){
  if(typeof rpc!=="function"||typeof now!=="function"||!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>10000)throw new TypeError("ports");
  const bounded=call=>new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(Error("deadline")),deadlineMs);
-  Promise.resolve().then(call).then(v=>{clearTimeout(timer);resolve(v);},e=>{clearTimeout(timer);reject(e);});
+  const controller=new AbortController();
+  const timer=setTimeout(()=>{controller.abort(Error("deadline"));reject(Error("deadline"));},deadlineMs);
+  const options=Object.freeze({signal:controller.signal,statementTimeoutMs:deadlineMs});
+  Promise.resolve().then(()=>call(options)).then(v=>{clearTimeout(timer);resolve(v);},e=>{clearTimeout(timer);reject(e);});
  });
  const sqlArgs=c=>({p_tenant:c.scope.tenantId,p_store:c.scope.storeId,p_instance:c.scope.instanceId,p_vin:c.scope.vin,
   p_app:"autofilm",p_channel:c.channel,p_profile:c.profile,p_grant:c.grantId});
@@ -58,16 +63,16 @@ export function createArtworkExchangePorts({rpc,now,deadlineMs=2000}){
   now,
   // One rpc is one statement and commits on its own; it is never wrapped in a
   // transaction with a later read, so a failure after it still leaves it consumed.
-  claimNonce:({issuer,nonce,expiresMs})=>bounded(async()=>(await rpc("mp_claim_artwork_exchange_nonce",{p_issuer:issuer,p_nonce:nonce,p_expires_ms:expiresMs}))===true),
-  readAuthority:c=>bounded(async()=>{
-   const a=one(await rpc("mp_artwork_exchange_authority",sqlArgs(c)));
+  claimNonce:({issuer,nonce,expiresMs})=>bounded(async o=>(await rpc("mp_claim_artwork_exchange_nonce",{p_issuer:issuer,p_nonce:nonce,p_expires_ms:expiresMs},o))===true),
+  readAuthority:c=>bounded(async o=>{
+   const a=one(await rpc("mp_artwork_exchange_authority",sqlArgs(c),o));
    return {scope:{tenantId:c.scope.tenantId,storeId:c.scope.storeId,instanceId:c.scope.instanceId,vin:c.scope.vin},
     channel:c.channel,profile:c.profile,grantId:c.grantId,grantRevision:a.grant_revision,mappingRevision:a.mapping_revision,
     verified:a.verified===true,current:a.current===true,entitled:a.entitled===true,placementAuthorized:a.placement_authorized===true,
     custodyVerified:a.custody_verified===true,inStock:a.in_stock===true,expiresMs:ms(a.expires_at)};
   }),
-  readReference:c=>bounded(async()=>{
-   const rows=await rpc("mp_artwork_exchange_reference",sqlArgs(c));
+  readReference:c=>bounded(async o=>{
+   const rows=await rpc("mp_artwork_exchange_reference",sqlArgs(c),o);
    if(Array.isArray(rows)&&rows.length===0)return null;
    const r=one(rows),issued=now(),authorityMs=ms(r.authority_expires_at);
    const disclosure=ARTWORK_DISCLOSURE[r.raw_source_kind];

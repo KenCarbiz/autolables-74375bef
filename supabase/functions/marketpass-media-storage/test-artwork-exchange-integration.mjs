@@ -56,14 +56,31 @@ class Psql{
 }
 const lit=v=>v===null||v===undefined?"NULL":typeof v==="number"?String(v):typeof v==="boolean"?String(v):"'"+String(v).replace(/'/g,"''")+"'";
 // rpc over a psql session: set-returning functions come back as an array of rows.
-const rpcOver=session=>async(name,args)=>{
- const call="public."+name+"("+Object.values(args).map(lit).join(",")+")";
- if(name==="mp_claim_artwork_exchange_nonce")return (await session.run("SELECT "+call))==="t";
- const out=await session.run("SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text FROM (SELECT * FROM "+call+") t");
- return JSON.parse(out);
+// When the port's signal aborts, the statement is cancelled on the server
+// (pg_cancel_backend from another session), as a production driver cancels its
+// request. Only the abort stops the statement; the deadline race alone does not.
+let owner;
+const cancellable=(session,pid)=>(sql,o)=>{
+ const job=session.run(sql);
+ const signal=o?.signal;
+ if(pid&&signal){
+  const cancel=()=>{owner.run("SELECT pg_cancel_backend("+Number(pid)+")").catch(()=>{});};
+  if(signal.aborted)cancel();else signal.addEventListener("abort",cancel,{once:true});
+  job.then(()=>signal.removeEventListener("abort",cancel),()=>signal.removeEventListener("abort",cancel));
+ }
+ return job;
+};
+const rpcOver=(session,pid=null)=>{
+ const run=cancellable(session,pid);
+ return async(name,args,o)=>{
+  const call="public."+name+"("+Object.values(args).map(lit).join(",")+")";
+  if(name==="mp_claim_artwork_exchange_nonce")return (await run("SELECT "+call,o))==="t";
+  const out=await run("SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text FROM (SELECT * FROM "+call+") t",o);
+  return JSON.parse(out);
+ };
 };
 
-const owner=new Psql("owner");
+owner=new Psql("owner");
 await owner.ready;
 const ownerRows=async sql=>(await owner.run(sql)).split("\n").filter(Boolean).map(l=>l.split("|"));
 let seq=0;
@@ -89,8 +106,9 @@ async function startProducer({label,keys=[k1,k2],deadlineMs=2000,wrap=null,enabl
  await session.ready;
  const pid=Number(await session.run("SELECT pg_backend_pid()"));
  const state={calls:{},authorityReads:0};
- const base=rpcOver(session);
- const rpc=async(name,args)=>{state.calls[name]=(state.calls[name]??0)+1;if(wrap)await wrap(name,state,args);const out=await base(name,args);if(process.env.ALX_TRACE)console.log("TRACE "+label+" "+name+" "+JSON.stringify(out).slice(0,300));return out;};
+ const base=rpcOver(session,pid);
+ const slow=cancellable(session,pid);
+ const rpc=async(name,args,o)=>{state.calls[name]=(state.calls[name]??0)+1;if(wrap)await wrap(name,state,args,o,slow);const out=await base(name,args,o);if(process.env.ALX_TRACE)console.log("TRACE "+label+" "+name+" "+JSON.stringify(out).slice(0,300));return out;};
  const ports=createArtworkExchangePorts({rpc,now:Date.now,deadlineMs});
  const produce=createArtworkReferenceProducer(configOf(...keys),ports);
  const handler=createArtworkExchangeHandler({enabled,produce});
@@ -392,14 +410,24 @@ await test("a port that never answers is cut off by the deadline: uniform 404, i
   assert.equal(res2.status,200,"the next request is served");
  }finally{await P.stop();}
 });
-await test("a database that is slow (pg_sleep) is cut off by the deadline too",async()=>{
+await test("a database that is slow (pg_sleep) is cut off by the deadline and the statement itself is cancelled",async()=>{
  const w=await world();
- const P=await startProducer({label:"slow",deadlineMs:300,wrap:async(name,state)=>{if(name==="mp_artwork_exchange_authority"&&++state.authorityReads===1)await P.session.run("SELECT pg_sleep(1.2)");}});
+ const P=await startProducer({label:"slow",deadlineMs:300,wrap:async(name,state,args,o,slow)=>{if(name==="mp_artwork_exchange_authority"&&++state.authorityReads===1)await slow("SELECT pg_sleep(20)",o);}});
  try{
   const t=await targetFor(C,w);
   const started=Date.now();
   const res=await post(P.url,JSON.stringify(signedClaims(t).envelope));
   assert.equal(res.status,404);assert.ok(Date.now()-started<1500);
+  let state="";
+  for(let i=0;i<40;i++){
+   state=await owner.run("SELECT coalesce((SELECT state||':'||left(query,40) FROM pg_stat_activity WHERE pid="+P.pid+"),'gone')");
+   if(!state.startsWith("active"))break;
+   await new Promise(r=>setTimeout(r,25));
+  }
+  assert.ok(state.startsWith("idle"),"the backend's pg_sleep was cancelled, not left running: "+state);
+  assert.ok(Date.now()-started<3000,"cancelled well before the 20 s sleep would end");
+  const res2=await post(P.url,JSON.stringify(signedClaims(t).envelope));
+  assert.equal(res2.status,200,"the same session serves the next request at once");
  }finally{await P.stop();}
 });
 await test("a hung nonce claim is cut off and the response is the uniform 404",async()=>{
