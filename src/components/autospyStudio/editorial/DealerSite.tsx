@@ -11,6 +11,7 @@ import { day, miles, money, vinTail, when } from "../format";
 import { ED } from "../tokens";
 import { SILVERADO_VIN } from "@/lib/autospyStudio/fixture";
 import silveradoDemo from "./assets/silverado-demo.webp";
+import silveradoMorning from "./assets/silverado-morning.webp";
 
 export type DealerPage = "overview" | "inventory" | "vin" | "offer" | "map" | "morning" | "states";
 
@@ -19,22 +20,22 @@ export const Wordmark = ({ className }: { className?: string }) => (
 );
 
 export const VehicleImage = ({ label, url, className }: { label: string; url: string | null; className?: string }) =>
-  url ? <img src={url} alt={label} className={cn("aspect-[4/3] w-full rounded-xl object-cover", className)} /> : (
+  url ? <img src={url} alt={label} className={cn("aspect-[4/3] w-full rounded-xl bg-[#EFE6D8] object-contain", className)} /> : (
     <div role="img" aria-label={`${label}, image placeholder`} className={cn("flex aspect-[4/3] w-full items-end rounded-xl bg-gradient-to-br from-[#ECE6DB] to-[#DCD4C6] p-4", className)}>
       <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#7D766A]">Image placeholder</span>
     </div>
   );
 
-function photoFor(snapshot: StudioSnapshot, vin: string) {
+export function photoFor(snapshot: StudioSnapshot, vin: string, treatment: "inventory" | "morning" = "inventory") {
   const url = snapshot.vehicles.find((vehicle) => vehicle.vin === vin)?.imageUrl;
   if (url) return { url, illustrative: false };
-  return snapshot.sample && vin === SILVERADO_VIN ? { url: silveradoDemo, illustrative: true } : null;
+  return snapshot.sample && vin === SILVERADO_VIN ? { url: treatment === "morning" ? silveradoMorning : silveradoDemo, illustrative: true } : null;
 }
 
-function DealerVehiclePhoto({ photo, label, className }: { photo: NonNullable<ReturnType<typeof photoFor>>; label: string; className?: string }) {
+export function DealerVehiclePhoto({ photo, label, className }: { photo: NonNullable<ReturnType<typeof photoFor>>; label: string; className?: string }) {
   return (
     <figure className={cn("flex min-w-0 flex-col justify-center bg-[#EFE6D8]", className)}>
-      <img src={photo.url} alt={photo.illustrative ? "Illustrative white Chevrolet Silverado" : label} className="block max-h-80 w-full object-contain" />
+      <img src={photo.url} alt={photo.illustrative ? `Illustrative ${label}` : label} className="block max-h-80 w-full object-contain" />
       {photo.illustrative && <figcaption className="px-3 py-1.5 text-right text-xs text-[#4E493F]">Illustrative vehicle image</figcaption>}
     </figure>
   );
@@ -248,7 +249,7 @@ function Morning({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
   const partial = s.morning.coverageNote.startsWith("Partial");
   const lead = s.morning.drops[0];
   const leadVin = lead && s.comparisons.find((comparison) => comparison.label === lead.label)?.vin;
-  const photo = leadVin && photoFor(s, leadVin);
+  const photo = leadVin && photoFor(s, leadVin, "morning");
   return (
     <div className="flex flex-col gap-6">
       <Eyebrow>Morning AutoSpy · {day(s.createdAt)}</Eyebrow>
