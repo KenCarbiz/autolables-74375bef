@@ -69,7 +69,9 @@ def assert_new_scene_assets(assets):
     if not isinstance(assets,dict) or set(assets)!=(RENDER_ROLES|{"source"}):
         raise ValueError("five exact asset roles required")
     generated,_=legacy_digests()
-    if not digest_ok(assets["source"]) or assets["source"] in generated:
-        raise ValueError("prior generated artwork cannot be source")
+    # The old cinematic design reference is not an authentic OEM vehicle photo.
+    old_design_reference = "7f7cfc33d461f435d760b79881b2498c6fcd421e9307eb3b0ddca7ec27e8f87c"
+    if not digest_ok(assets["source"]) or assets["source"] in generated or assets["source"] == old_design_reference:
+        raise ValueError("prior generated artwork or cinematic design cannot be source")
     for role in RENDER_ROLES:
         assert_new_render_digest(assets[role])
