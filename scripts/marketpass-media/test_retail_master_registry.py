@@ -103,6 +103,26 @@ class RegistryTests(unittest.TestCase):
         self.assertTrue(result["illustrative"])
         self.assertFalse(result["delivery_authorized"])
 
+    def test_infiniti_refreshed_and_existing_facility_programs(self):
+        registry, req, _, _ = fixture("infiniti")
+        plate = registry["plates"][0]
+        self.assertTrue(resolve_candidate(registry, req, TODAY)["match"])
+        plate["scope"] = {"kind": "shared-illustrative", "rooftop_id": None}
+        self.assert_hold(resolve_candidate(registry, req, TODAY), "registry-or-date-invalid")
+        plate["architecture_program"] = "INFINITI-global-retail-2023"
+        result = resolve_candidate(registry, req, TODAY)
+        self.assertTrue(result["match"])
+        self.assertTrue(result["illustrative"])
+        self.assertFalse(result["delivery_authorized"])
+        plate["architecture_program"] = "GDSI-2.0-bronze-shaped-sky"
+        self.assert_hold(resolve_candidate(registry, req, TODAY), "registry-or-date-invalid")
+
+    def test_refreshed_infiniti_program_not_reused_by_other_oems(self):
+        for oem in ("hyundai", "nissan", "volkswagen"):
+            registry, req, _, _ = fixture(oem)
+            registry["plates"][0]["architecture_program"] = "INFINITI-global-retail-2023"
+            self.assert_hold(resolve_candidate(registry, req, TODAY), "registry-or-date-invalid")
+
     def test_climate_and_surface(self):
         registry, req, _, _ = fixture()
         req["climate_profile"] = "florida"
