@@ -5,6 +5,8 @@ operator/server, never directly from browser or renderer input. Evidence
 digests identify external review records; they do not prove their authenticity.
 No database writes, network access, approvals or production authorization.
 """
+import hashlib
+import json
 import re
 from datetime import date
 
@@ -182,24 +184,54 @@ def resolve_candidate(registry, request, current_date):
             "plate_id": plate["id"], "plate_pin": plate_pin(plate),
             "lighting_reference_sha256": plate["lighting_reference_sha256"],
             "expected_digests": dict(scene["asset_digests"]),
+            "review_evidence_sha256": scene["review_evidence_sha256"],
+            "source_rights_evidence_sha256": scene["source_rights_evidence_sha256"],
+            "dimension_evidence_sha256": plate["dimension_evidence_sha256"],
+            "plate_rights_evidence_sha256": plate["rights_evidence_sha256"],
+            "plate_review_evidence_sha256": plate["review_evidence_sha256"],
             "rooftop_id": request["rooftop_id"], "inventory_stay_id": request["inventory_stay_id"],
             "illustrative": scope["kind"] == "shared-illustrative",
             "fallback": FALLBACK, "approved": False, "production_eligible": False,
             "delivery_authorized": False}
 
 
+def review_digest(review):
+    """Hash canonical JSON review evidence; not an authenticated attestation."""
+    raw = json.dumps(review, sort_keys=True, ensure_ascii=True,
+                     separators=(",", ":"), allow_nan=False).encode("ascii")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def verify_candidate(registry, request, current_date, inputs, visual_review=None):
-    """Re-resolve current catalog, then verify exact bytes and composition."""
+    """Re-resolve current catalog, then verify bytes and composition.
+
+    Optional visual_review is a catalog-bound envelope containing the full OEM
+    identity, lighting reference and locked-scene review. Authenticity of the
+    trusted registry and its evidence must be established upstream.
+    """
     match = resolve_candidate(registry, request, current_date)
     if not match["match"]:
         return match
     identity = {k: request["identity"][k] for k in IDENTITY_KEYS}
+    locked_review = None
     try:
+        if visual_review is not None:
+            keys = {"registry_revision", "scene_id", "identity",
+                    "lighting_reference_sha256", "locked_review"}
+            if not isinstance(visual_review, dict) or set(visual_review) != keys:
+                raise ValueError("review envelope")
+            if (visual_review["registry_revision"] != REVISION or
+                visual_review["scene_id"] != match["scene_id"] or
+                visual_review["identity"] != request["identity"] or
+                visual_review["lighting_reference_sha256"] != match["lighting_reference_sha256"] or
+                review_digest(visual_review) != match["review_evidence_sha256"]):
+                raise ValueError("stale or substituted catalog review")
+            locked_review = visual_review["locked_review"]
+            if not isinstance(locked_review, dict):
+                raise ValueError("locked review required")
         report = verify_locked_scene(identity, match["plate_pin"], inputs,
-                                     match["expected_digests"], visual_review)
-    except (ValueError, TypeError, KeyError):
+                                     match["expected_digests"], locked_review)
+    except (ValueError, TypeError, KeyError, OverflowError):
         return hold("locked-scene-byte-or-review-mismatch")
-    # Prior visual review is bound to core identity, all image bytes and pin.
-    # Extended identity and lighting evidence live in this trusted registry.
-    # No reviewer authentication or runtime authorization is implied.
-    return {**match, "technical_report": report}
+    return {**match, "review_evidence_digest_matched": visual_review is not None,
+            "technical_report": report}
