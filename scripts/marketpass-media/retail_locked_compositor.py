@@ -90,10 +90,18 @@ def compose_images(oem, pin, plate_raw, vehicle_raw, shadow_raw):
     validate_pin(pin, oem)
     if digest(plate_raw) != pin["plate_sha256"]:
         raise ValueError("locked plate digest mismatch")
-    # Reuse the existing framing and geometry requirements.
-    inspect("vehicle_layer", vehicle_raw)
+    # Reuse the existing framing and geometry requirements. Also bound every
+    # nonzero alpha pixel, not just the >=128 framing mask: otherwise a faint
+    # full-canvas overlay could silently recolor the protected facade.
+    framing = inspect("vehicle_layer", vehicle_raw)
     plate = decode(plate_raw, "RGB")
     vehicle = decode(vehicle_raw, "RGBA")
+    support = vehicle.getchannel("A").getbbox()
+    l, t, r, b = framing["mask_bounds_px"]
+    # Eight pixels of antialiasing/edge support, never a painted scene overlay.
+    margin = 8
+    if support is None or support[0] < max(1, l-margin) or support[1] < max(1, t-margin) or support[2] > min(TARGET[0]-1, r+margin) or support[3] > min(TARGET[1]-1, b+margin):
+        raise ValueError("vehicle alpha exceeds reviewed local support")
     shadow = decode(shadow_raw, "RGBA")
     shadow_box = validate_shadow(shadow, vehicle, pin)
     result = Image.alpha_composite(plate.convert("RGBA"), shadow)
