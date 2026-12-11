@@ -49,7 +49,7 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.14fr)_minmax(285px,0.86fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel
           id="competitors-h"
           title={`Same-brand competitors: ${dealer.oem} only`}
@@ -71,15 +71,6 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
               <span className="text-[13px] text-adm-muted">{inRadius.length} {dealer.oem} dealers in range</span>
             </div>
           )}
-          {view === "map" ? (
-            <SchematicMap
-              label={`Schematic map of ${dealer.oem} dealers around ${dealer.name}`}
-              center={dealer}
-              radiusMiles={demo.radiusMiles}
-              points={mapPoints}
-              onToggle={toggle}
-            />
-          ) : (
             <ul className="divide-y divide-adm-divider rounded-xl border border-adm-border">
               {shown.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-3">
@@ -93,17 +84,17 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
                 </li>
               ))}
             </ul>
-          )}
         </Panel>
-        <Panel id="watch-h" title="Watch list" description="Every dealer here is watched for every chosen vehicle.">
-          {view !== "map" && <div className="mb-5"><SchematicMap
-              className="mx-auto max-w-[330px]"
+        <Panel id="watch-h" title="Market map" description="Pin numbers match the competitor list.">
+          <div className="mb-5"><SchematicMap
+              className={cn("mx-auto", view === "map" ? "max-w-[520px]" : "max-w-[420px]")}
               label={`Schematic map of ${dealer.oem} dealers around ${dealer.name}`}
               center={dealer}
               radiusMiles={demo.radiusMiles}
               points={mapPoints}
               onToggle={toggle}
-            /></div>}
+            /></div>
+          <h3 className="mb-3 text-sm font-semibold">Watch list</h3>
           {weak.length > 0 && <a href="#recovery-h" className="mb-4 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-adm-primary hover:underline">Review {weak.length} coverage {weak.length === 1 ? "exception" : "exceptions"}</a>}
           <ol className="flex flex-col gap-2">
             {chosen.map((c) => (
