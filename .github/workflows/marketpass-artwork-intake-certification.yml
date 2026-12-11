@@ -23,6 +23,7 @@ jobs:
       - run: python scripts/marketpass-media/test_retail_scene_gate.py
       - run: python scripts/marketpass-media/test_retail_locked_compositor.py
       - run: python scripts/marketpass-media/test_retail_master_registry.py
+      - run: python scripts/marketpass-media/test_retail_scene_photometry.py
       - name: Validate empty initial reviewed OEM registry
         run: |
           python - <<'PY'
