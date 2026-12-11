@@ -34,6 +34,7 @@ export async function collectWatchlistV2(members: readonly WatchMember[], deps: 
     return out;
   }
   const ids=active.map(m=>m.providerDealerId);
+  if (new Set(ids).size !== ids.length) throw new Error("duplicate_provider_dealer");
   const batches=planBatch(ids,deps.maxIds);
   const byId=new Map(active.map(m=>[m.providerDealerId,m]));
   for(const ids of batches){
@@ -46,14 +47,17 @@ export async function collectWatchlistV2(members: readonly WatchMember[], deps: 
     const batch=await collectBatchedInventory(transport,selected,{maxIds:deps.maxIds,pageSize:deps.pageSize,maxPagesPerBatch:deps.maxPagesPerBatch},deps.now);
     if(!batch.complete){
       for(const id of ids) out[byId.get(id)!.rooftopId]=empty("failed",denied?"budget_refused":batch.issues.join(","));
+      if (denied || batch.issues.includes("rate_limited")) break; // stop further paid requests
       continue; // no partial rows, events or baseline advancement
     }
     for(const id of ids){
       const m=byId.get(id)!;
       try {
-        const previous=await deps.previous(m.rooftopId);
         const run=empty("fresh",null);
         run.rows=batch.rows.filter(r=>r.observation.competitorRooftopId===m.rooftopId);
+        // A combined total alone cannot prove that an individual dealer returned an empty lot.
+        if (run.rows.length===0) {out[m.rooftopId]=empty("failed","dealer_coverage_unverified");continue;}
+        const previous=await deps.previous(m.rooftopId);
         let advanced=0;
         for(const r of run.rows){
           const result=detectChange(previous.get(r.observation.listingInstanceId)??null,r.observation);
