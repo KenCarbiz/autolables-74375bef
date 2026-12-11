@@ -3,7 +3,7 @@
 ALTER TABLE public.autospy_observations ADD COLUMN IF NOT EXISTS msrp_cents bigint CHECK(msrp_cents IS NULL OR msrp_cents>0);
 ALTER TABLE public.autospy_observations ADD COLUMN IF NOT EXISTS v2_contract_ref text;
 
-CREATE FUNCTION public.autospy_v2_persist_run(p_dealer text,p_contract text,p_run_key text,p_status text,p_observations jsonb,p_events jsonb)
+CREATE OR REPLACE FUNCTION public.autospy_v2_persist_run(p_dealer text,p_contract text,p_run_key text,p_status text,p_observations jsonb,p_events jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE l public.autospy_v2_license%ROWTYPE;
 DECLARE o public.autospy_observations%ROWTYPE;
