@@ -67,6 +67,58 @@ function CameraCard({ k, props }: { k: CameraProfile; props: SectionProps }) {
   );
 }
 
+// Read-only binding preparation. The current write RPC does not atomically
+// fence the camera calibration digest, approval revision and binding selection.
+// Do not enable a write control until those server checks are certified.
+function BindingPreparation({ program, props }: { program: CompositionProgram; props: SectionProps }) {
+  const [code, setCode] = useState("");
+  const [deviceId, setDeviceId] = useState("");
+  const [assetKey, setAssetKey] = useState("");
+  const choice = program.compositions.find((c) => c.code === code);
+  const devices = program.deviceProfiles.filter((d) => d.family === choice?.family);
+  const device = devices.find((d) => d.id === deviceId);
+  const candidates = props.data.artwork.filter((a) => a.assetKind === "rendition" &&
+    a.libraryKind === "finished-composition" && a.family === choice?.family &&
+    a.approval.state === "approved");
+  const asset = candidates.find((a) => `${a.tenantId}/${a.assetId}` === assetKey);
+  const camera = program.cameraProfiles.find((k) => k.id === choice?.cameraProfile);
+  const selectClass = "mt-1 block min-h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[13px] font-normal";
+  return (
+    <Panel id="mp-binding-preparation" title="Master artwork binding" helper="Prepare the exact composition, native device and approved rendition. Binding writes are not enabled in this candidate.">
+      <div className="mt-4 flex flex-wrap items-center gap-2"><Chip tone="neutral">Read-only preparation</Chip><Chip tone="neutral">Delivery unchanged</Chip></div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        <label className="min-w-0 text-[13px] font-bold text-[#132A42]">Composition
+          <select className={selectClass} value={choice?.code ?? ""} onChange={(e) => { setCode(e.target.value); setDeviceId(""); setAssetKey(""); }}>
+            <option value="">Select composition</option>
+            {program.compositions.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-[13px] font-bold text-[#132A42]">Native device
+          <select className={selectClass} value={device?.id ?? ""} disabled={!choice} onChange={(e) => { setDeviceId(e.target.value); setAssetKey(""); }}>
+            <option value="">Select native size</option>
+            {devices.map((d) => <option key={d.id} value={d.id}>{d.id} — {d.width} × {d.height}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-[13px] font-bold text-[#132A42]">Approved rendition
+          <select className={selectClass} value={asset ? assetKey : ""} disabled={!device} onChange={(e) => setAssetKey(e.target.value)}>
+            <option value="">Select matching family</option>
+            {candidates.map((a) => <option key={`${a.tenantId}/${a.assetId}`} value={`${a.tenantId}/${a.assetId}`}>{a.assetId} · {a.sha256.slice(0,12)}</option>)}
+          </select>
+        </label>
+      </div>
+      {choice && <p className="mt-3 text-[13px] text-[#52677C]">Camera: {camera?.id ?? "Unknown"} · {camera ? CALIBRATION[camera.calibration][0] : "Unknown calibration"} · {choice.enabled ? "Composition enabled" : "Composition disabled"}</p>}
+      {device && candidates.length === 0 && <p className="mt-3 text-[13px] text-[#52677C]">No approved finished rendition in this family was returned by the server.</p>}
+      {asset && <dl className="mt-3 grid gap-2 break-all text-[12px] text-[#52677C]">
+        <div><dt className="font-bold">Tenant</dt><dd>{asset.tenantId}</dd></div>
+        <div><dt className="font-bold">Rendition</dt><dd>{asset.assetId}</dd></div>
+        <div><dt className="font-bold">SHA-256</dt><dd>{asset.sha256}</dd></div>
+        <div><dt className="font-bold">Approval revision</dt><dd>{asset.approval.decisionRevision}</dd></div>
+      </dl>}
+      <p className="mt-4 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />Family selection alone does not certify native dimensions, current approval, physical camera calibration or historical lineage. Binding requires authoritative server verification of those facts. No artwork is approved or delivered by this panel.</p>
+    </Panel>
+  );
+}
+
 export function CompositionsSection(props: SectionProps) {
   const exec = useExec(props);
   const program: CompositionProgram | null = props.data.compositions;
@@ -94,6 +146,7 @@ export function CompositionsSection(props: SectionProps) {
         <div className="mt-4"><DataTable rows={program.compositions} columns={columns} rowKey={(c) => c.code} caption="Approved compositions" rowHeight={64} /></div>
         <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical archive artwork cannot become a new master, and a composition with no bound approved master keeps the original dealer photo.</p>
       </Panel>
+      <BindingPreparation program={program} props={props} />
       <Panel id="mp-camera-profiles" title="Camera profiles" helper="Geometry belongs to the camera profile, not to a building. A profile with no geometry stays pending the master-artwork specification.">
         <div className="mt-4 grid gap-3 xl:grid-cols-3">{program.cameraProfiles.map((k) => <CameraCard key={k.id} k={k} props={props} />)}</div>
       </Panel>
