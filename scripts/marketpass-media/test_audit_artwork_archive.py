@@ -79,6 +79,15 @@ class ArchiveTests(unittest.TestCase):
         raw=image(pnginfo=meta)
         self.assertEqual(inspect(raw,row(raw))[0],"metadata-review")
 
+    def test_jpeg_reference_metadata_review(self):
+        raw=image(fmt="JPEG")
+        a=row(raw,path="reference/REF-02.jpeg",kind="design-reference")
+        p=audit([(a["path"],raw)],[a])
+        self.assertEqual(p["counts"],{"metadata-review":1})
+        self.assertEqual(p["records"][0]["actual_sha256"],a["sha256"])
+        self.assertEqual(p["records"][0]["format"],"JPEG")
+        self.assertFalse(p["records"][0]["production_eligible"])
+
     def test_corrupt(self):
         raw=b"not an image"
         self.assertEqual(inspect(raw,row(raw))[0],"decode-hold")
