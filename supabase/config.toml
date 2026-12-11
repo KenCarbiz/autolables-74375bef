@@ -116,3 +116,8 @@ verify_jwt = false
 # billing-event needs the AUTOSPY_BILLING_SECRET HMAC from AutoCurb.
 [functions.autospy]
 verify_jwt = false
+
+# autospy-studio serves the private prospect demo site with no JWT. Its admin
+# routes re-check has_role admin inside the function; /site checks the link.
+[functions.autospy-studio]
+verify_jwt = false

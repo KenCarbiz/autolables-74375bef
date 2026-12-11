@@ -32,3 +32,21 @@ describe("AutoSpy navigation", () => {
     expect(autospyNavSection(caps({ plan: "autospy_premium", canManageTerritory: true }))?.items.map((i) => i.label)).toContain("Territory");
   });
 });
+
+describe("AutoSpy Demo Studio navigation", () => {
+  const studio = (isAdmin: boolean, autospy: StaffCapabilities | null = null) =>
+    navSectionsForViewer({ role: "general_manager", isAdmin, badges, hasFeature: () => true, autospy }).find((s) => s.key === "autospy-studio");
+  it("draws the Studio row for a platform admin whose store has no AutoSpy", () => {
+    const s = studio(true);
+    expect(s?.items.map((i) => [i.label, i.path])).toEqual([["auto(SPY)", "/autospy-studio"]]);
+  });
+  it("never draws it for a dealer role, paid or not", () => {
+    expect(studio(false)).toBeUndefined();
+    expect(studio(false, caps())).toBeUndefined();
+  });
+  it("keeps the paid module separate and renames the Studio row beside it", () => {
+    const k = keys(caps(), "general_manager", true);
+    expect(k.indexOf("autospy-studio")).toBe(k.indexOf("autospy") + 1);
+    expect(studio(true, caps())?.items[0].label).toBe("auto(SPY) Studio");
+  });
+});

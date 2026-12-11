@@ -89,6 +89,9 @@ const WebsiteEmbed = lazy(() => import("./pages/WebsiteEmbed"));
 const AdminSpecsBackfillOne = lazy(() => import("./pages/AdminSpecsBackfillOne"));
 const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
 const PlatformConsole = lazy(() => import("./pages/platformConsole/PlatformConsole"));
+const AutospyStudio = lazy(() => import("./pages/autospyStudio/AutospyStudio"));
+const ProspectSite = lazy(() => import("./pages/autospyStudio/ProspectSite"));
+const StudioDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyStudio/StudioDesignFixture")) : null;
 const PlatformTenantDetail = lazy(() => import("./pages/PlatformTenantDetail"));
 const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
 const Inventory = lazy(() => import("./pages/Inventory"));
@@ -318,6 +321,7 @@ const App = () => (
                       <Route path="/vehicle/:vin" element={<VehicleVinRedirect />} />
                       {/* The canonical customer URL opts into MarketPASS only for the configured pilot VIN. */}
                       <Route path="/v/:slug" element={<VehiclePassportRoute />} />
+                      <Route path="/spy/:token/*" element={<ProspectSite />} />
                       {/* Direct path to the governed Passport for review and fallback. */}
                       <Route path="/v3/:slug" element={<VehiclePassportRoute />} />
                       <Route path="/v-next/:slug" element={<VehiclePassportNext />} />
@@ -476,6 +480,7 @@ const App = () => (
                         <Route path="/platform-admin/tenants/:tenantId" element={<PlatformTenantDetail />} />
                         <Route path="/platform-admin/members/:memberId" element={<PlatformMemberDetail />} />
                         <Route path="/platform-console/*" element={<PlatformConsole />} />
+                        <Route path="/autospy-studio/*" element={<AutospyStudio />} />
                       </Route>
 
                       {/* Development only: deterministic Administration screens
@@ -488,6 +493,9 @@ const App = () => (
                       )}
                       {import.meta.env.DEV && (
                         <Route path="/platform-console-fixture/:screen" element={ConsoleDesignFixture ? <ConsoleDesignFixture /> : null} />
+                      )}
+                      {import.meta.env.DEV && (
+                        <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
                       )}
 
                     <Route path="*" element={<NotFound />} />

@@ -28,7 +28,7 @@ const ROUTES = {
 type Layout = keyof typeof ROUTES;
 
 const toRegex = (pattern: string) =>
-  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/:[A-Za-z]+/g, "[^/]+").replace(/\*$/, ".*")}$`);
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/:[A-Za-z]+/g, "[^/]+").replace(/\/\*$/, "(?:/.*)?")}$`);
 
 const layoutOf = (href: string): Layout | null => {
   const pathname = href.split("?")[0];
@@ -56,7 +56,7 @@ describe("the route table is readable", () => {
     expect(adminStart).toBeGreaterThan(gatedStart);
     expect(devStart).toBeGreaterThan(adminStart);
     expect(ROUTES.gated).toContain("/dashboard");
-    expect(ROUTES.platform).toEqual(["/platform-admin", "/platform-admin/tenants/:tenantId", "/platform-admin/members/:memberId", "/platform-console/*"]);
+    expect(ROUTES.platform).toEqual(["/platform-admin", "/platform-admin/tenants/:tenantId", "/platform-admin/members/:memberId", "/platform-console/*", "/autospy-studio/*"]);
   });
 });
 
@@ -67,7 +67,7 @@ describe("every frame destination resolves to a registered route", () => {
       const leaves = sections.flatMap((s) => s.items.map((i) => i.path));
       expect(leaves.length).toBeGreaterThan(0);
       for (const href of leaves) {
-        const expected: Layout = href === "/platform-admin" || href.startsWith("/platform-console/") ? "platform" : "gated";
+        const expected: Layout = href === "/platform-admin" || href === "/autospy-studio" || href.startsWith("/platform-console/") ? "platform" : "gated";
         expect([href, layoutOf(href)]).toEqual([href, expected]);
         expect([href, adminTabResolves(href)]).toEqual([href, true]);
       }

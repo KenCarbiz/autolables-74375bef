@@ -561,6 +561,9 @@ describe("edge function gateway configuration", () => {
       // events (X-Autospy-Signature) carry no Supabase JWT; staff ops verify
       // the bearer inside the function and answer 404 without paid access.
       "autospy": false,
+      // The private prospect site carries no JWT; admin routes re-check
+      // has_role admin inside the function, and /site checks the link.
+      "autospy-studio": false,
     });
   });
 

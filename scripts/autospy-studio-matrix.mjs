@@ -1,0 +1,47 @@
+// Opens every Demo Studio acceptance view in Chromium against a running dev
+// server and checks that it rendered: the view's phrase is on the page and
+// no page error fired. Usage: node scripts/autospy-studio-matrix.mjs [origin] [outDir]
+// Screenshots are written only when outDir is given.
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Resolved through require so a globally installed Playwright also works.
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const origin = process.argv[2] ?? "http://127.0.0.1:5199";
+const outDir = process.argv[3];
+if (outDir) mkdirSync(outDir, { recursive: true });
+
+const src = readFileSync(new URL("../src/lib/autospyStudio/viewMatrix.ts", import.meta.url), "utf8");
+const body = src.slice(src.indexOf("export const STUDIO_VIEWS"));
+const D = "/autospy-studio-fixture/demos/demo-scranton-norwich";
+const G = "state=generated";
+const SIL = "3GCUDDED4TG102187";
+// The matrix is plain data; evaluate its array literal with the three constants it uses.
+const views = new Function("D", "G", "SIL", `return ${body.slice(body.indexOf("["), body.lastIndexOf("]") + 1)};`)(D, G, SIL);
+
+const browser = await chromium.launch();
+let failed = 0;
+for (const v of views) {
+  const mobile = v.viewport === "mobile";
+  const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: outDir ? 2 : 1, timezoneId: "America/New_York" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(origin + v.path, { waitUntil: "networkidle" });
+  for (const name of v.clicks ?? []) {
+    const target = page.getByRole("button", { name, exact: true }).or(page.getByRole("tab", { name, exact: true })).or(page.getByRole("checkbox", { name, exact: true })).first();
+    await target.click();
+    await page.waitForTimeout(name === "Generate" ? 1800 : 500);
+  }
+  await page.waitForTimeout(400);
+  const text = await page.locator("body").innerText();
+  const ok = text.toLowerCase().includes(v.expect.toLowerCase()) && errors.length === 0;
+  if (!ok) failed++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${v.id} ${v.name}${ok ? "" : ` (missing "${v.expect}"${errors.length ? `; errors: ${errors.join(" | ")}` : ""})`}`);
+  if (outDir) await page.screenshot({ path: join(outDir, `${v.id}-${v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}${mobile ? "-390" : "-1440"}.png`), fullPage: true });
+  await page.close();
+}
+await browser.close();
+console.log(`${views.length - failed} of ${views.length} views rendered`);
+process.exit(failed ? 1 : 0);
