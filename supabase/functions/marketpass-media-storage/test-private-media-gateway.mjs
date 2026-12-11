@@ -55,6 +55,36 @@ async function runGatewayTests(create,hash){
   f=fixture({readPrivate:async()=>{f.state.r={...meta,snapshotRevision:"3"};return {mime:meta.mime,bytes:bytes.slice()};}});expect((await f.serve(get,version)).status===404,"snapshot generation changes during read");
   f=fixture({readPrivate:async()=>{f.state.r={...meta,snapshotSha:"e".repeat(64)};return {mime:meta.mime,bytes:bytes.slice()};}});expect((await f.serve(get,version)).status===404,"snapshot digest changes during read");
   f=fixture();r=await f.serve(get,version);expect(r.headers["cdn-cache-control"]==="no-store"&&r.headers["surrogate-control"]==="no-store"&&r.headers["accept-ranges"]==="none","outer CDN cannot cache by intended response policy");
+  // Watchdog also makes a missing deadline fail promptly rather than hang CI.
+  const stall=()=>new Promise(()=>{});
+  const watchdog=async promise=>{
+    let timer;
+    try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("FAILED: gateway response never settled")),1500)})]);}
+    finally{clearTimeout(timer);}
+  };
+  const denyPromptly=async(label,overrides)=>{
+    const x=fixture(overrides);
+    const reply=await watchdog(create({enabled:true,portTimeoutMs:25,requestTimeoutMs:1000},x.ports)(get,version));
+    expect(reply.status===404&&reply.body===null&&reply.headers["cache-control"].includes("no-store"),label);
+  };
+  for(const name of ["authorizeRequest","lookupCurrent","readPrivate","sha256"])await denyPromptly("stalled "+name+" denied",{[name]:stall});
+  await denyPromptly("stalled cache read denied",{cache:{read:stall}});
+  await denyPromptly("stalled cache write denied",{cache:{read:async()=>null,write:stall}});
+  let authCalls=0;
+  await denyPromptly("stalled second authorization denies already read bytes",{authorizeRequest:async()=>++authCalls===1?scope:stall()});
+  let resolveLate;
+  f=fixture({authorizeRequest:()=>new Promise(resolve=>{resolveLate=resolve;})});
+  r=await watchdog(create({enabled:true,portTimeoutMs:25},f.ports)(get,version));
+  expect(r.status===404&&f.state.reads===0,"late grant not returned");
+  resolveLate(scope);await Promise.resolve();await Promise.resolve();
+  expect(f.state.lookups===0&&f.state.reads===0,"late grant does not resume gateway work");
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,35));
+  f=fixture();
+  const originalAuth=f.ports.authorizeRequest,originalLookup=f.ports.lookupCurrent;
+  f.ports.authorizeRequest=async(...args)=>{await pause();return originalAuth(...args);};
+  f.ports.lookupCurrent=async(...args)=>{await pause();return originalLookup(...args);};
+  r=await watchdog(create({enabled:true,portTimeoutMs:500,requestTimeoutMs:55},f.ports)(get,version));
+  expect(r.status===404&&f.state.reads===0,"total request deadline caps successive waits");
   return count;
 }
 const count=await runGatewayTests(createPrivateMediaGateway,async bytes=>createHash("sha256").update(bytes).digest("hex"));

@@ -47,4 +47,13 @@ check((await f.serve(req,scope.versionId)).status===200&&f.read===0&&f.bill===2,
 f.b.status="canceled";check((await f.serve(req,scope.versionId)).status===404,"cached bytes never bypass revoked billing");
 f=fixture();f.row.snapshot_revision=3n;f.row.custody_seq=2n;f.row.head_revision=1n;f.row.byte_count=4n;check((await f.serve(req,scope.versionId)).status===200,"safe bigint normalization");
 f=fixture();f.queryHook=()=>{throw Error("primary unavailable")};check((await f.serve(req,scope.versionId)).status===404&&f.read===0,"primary failure denies");
+const stall=()=>new Promise(()=>{});
+for(const name of ["verifyRequest","readBillingAuthority","readCurrentEvidence","queryPrimary","readPrivate","sha256"]){
+ f=fixture();f.ports[name]=stall;
+ let watchdog;
+ try{
+  r=await Promise.race([createMarketpassDeliveryRuntime({enabled:true,portTimeoutMs:25,requestTimeoutMs:1000},f.ports)(req,scope.versionId),new Promise((_,reject)=>{watchdog=setTimeout(()=>reject(Error("runtime deadline missing: "+name)),1500)})]);
+  check(r.status===404&&r.body===null,"runtime stalls fail closed: "+name);
+ }finally{clearTimeout(watchdog);}
+}
 console.log(n+" runtime delivery adapter cases passed (mock authority/DB/storage, real SHA-256)");

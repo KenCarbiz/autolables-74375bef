@@ -91,7 +91,7 @@ export function createMarketpassDeliveryRuntime(config,ports){
    settingsRevision:r.settings_revision,sourceRevision:r.source_revision,publicationRevision:r.publication_revision,
    mediaRevision:r.media_revision,custodySeq:toRevision(r.custody_seq)});
  }
- return createPrivateMediaGateway({enabled:true},{authorizeRequest,lookupCurrent,
+ return createPrivateMediaGateway({enabled:true,portTimeoutMs:config.portTimeoutMs,requestTimeoutMs:config.requestTimeoutMs},{authorizeRequest,lookupCurrent,
   readPrivate:(tenant,key,options)=>ports.readPrivate(tenant,key,options),sha256:bytes=>ports.sha256(bytes),now,
   ...(ports.cache?{cache:ports.cache}:{})});
 }

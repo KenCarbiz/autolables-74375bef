@@ -37,26 +37,46 @@ export function createPrivateMediaGateway(config,ports){
   }
   const snapshot=(o,keys)=>Object.freeze(Object.fromEntries(keys.map(k=>[k,o[k]])));
   const equal=(x,y,keys)=>keys.every(k=>x[k]===y[k]);
-  async function authorize(request,id){
-    const a=await ports.authorizeRequest(request,id);
+  // Per-operation and total response deadlines. A late port result cannot
+  // authorize delivery. A race alone does not cancel an adapter's I/O;
+  // production adapters must also enforce their own transport/SQL deadlines.
+  const bounded=(value,fallback,max)=>Number.isInteger(value)&&value>=1&&value<=max?value:fallback;
+  const portTimeoutMs=bounded(config?.portTimeoutMs,2000,10000);
+  const requestTimeoutMs=bounded(config?.requestTimeoutMs,8000,30000);
+  function deadline(){
+    const end=performance.now()+requestTimeoutMs;
+    return async function timed(call){
+      const remaining=Math.min(portTimeoutMs,end-performance.now());
+      if(remaining<=0)throw Error("media deadline");
+      let timer;
+      try {
+        return await Promise.race([
+          new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("media deadline")),remaining);}),
+          Promise.resolve().then(call)
+        ]);
+      }finally{clearTimeout(timer);}
+    };
+  }
+  async function authorize(request,id,timed){
+    const a=await timed(()=>ports.authorizeRequest(request,id));
     if(!checkAuth(a))return null;
     const scope=snapshot(a,authKeys);
-    const r=await ports.lookupCurrent(scope,id);
+    const r=await timed(()=>ports.lookupCurrent(scope,id));
     if(!checkRow(r,scope,id))return null;
     return {scope,row:snapshot(r,rowKeys)};
   }
-  async function readVerified(scope,row){
+  async function readVerified(scope,row,timed){
     // Byte cache must be private, tenant partitioned, and bounded by its adapter.
     // Cache cannot grant access and cannot return a URL or a redirect.
     const key=scope.tenant+"/"+row.objectSha+"."+ext[row.mime];
     const maxBytes=row.byteCount;
-    const cached=ports.cache?await ports.cache.read(key,{maxBytes}):null;
+    const cached=ports.cache?await timed(()=>ports.cache.read(key,{maxBytes})):null;
     const hit=cached!==null;
-    const found=hit?cached:await ports.readPrivate(scope.tenant,key,{maxBytes});
+    const found=hit?cached:await timed(()=>ports.readPrivate(scope.tenant,key,{maxBytes}));
     if(!found||found.mime!==row.mime||!(found.bytes instanceof Uint8Array)||found.bytes.length!==maxBytes)throw Error("invalid bytes");
     const bytes=Uint8Array.from(found.bytes);
-    if(await ports.sha256(bytes.slice())!==row.objectSha)throw Error("digest mismatch");
-    if(!hit&&ports.cache?.write)await ports.cache.write(key,{mime:row.mime,bytes:bytes.slice()});
+    if(await timed(()=>ports.sha256(bytes.slice()))!==row.objectSha)throw Error("digest mismatch");
+    if(!hit&&ports.cache?.write)await timed(()=>ports.cache.write(key,{mime:row.mime,bytes:bytes.slice()}));
     return bytes;
   }
   return async function serve(request,deliveryVersionId){
@@ -65,12 +85,13 @@ export function createPrivateMediaGateway(config,ports){
       // request is a trusted transport Request/context; no request-supplied
       // tenant, store, policy, storage key, dimensions or evidence is honored.
       const method=request.method;
-      const first=await authorize(request,deliveryVersionId);
+      const timed=deadline();
+      const first=await authorize(request,deliveryVersionId,timed);
       if(!first)return deny();
-      const bytes=await readVerified(first.scope,first.row);
+      const bytes=await readVerified(first.scope,first.row,timed);
       // Second fresh authoritative lookup even on cache HIT, HEAD, If-None-Match
       // and Range. Never return 304/206 or bypass the check.
-      const last=await authorize(request,deliveryVersionId);
+      const last=await authorize(request,deliveryVersionId,timed);
       if(!last||!equal(first.scope,last.scope,authKeys)||!equal(first.row,last.row,rowKeys)
         ||!(Date.parse(last.row.eligibleUntil)>clock()))return deny();
       return {status:200,headers:{...headers,"content-type":last.row.mime,"content-length":String(bytes.length),"accept-ranges":"none"},body:method==="HEAD"?null:bytes};
