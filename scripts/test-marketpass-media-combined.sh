@@ -67,6 +67,7 @@ sql -f /workspace/supabase/migrations/20261210117500_marketpass_local_rendition_
 sql -c 'ALTER TABLE public.tenant_members ADD COLUMN IF NOT EXISTS role text, ADD COLUMN IF NOT EXISTS accepted_at timestamptz'
 sql -f /workspace/supabase/migrations/20261210117600_marketpass_dealer_admin_authority_candidate.sql
 sql -f /workspace/supabase/migrations/20261210119100_marketpass_assignment_control_fence_candidate.sql
+sql -f /workspace/supabase/migrations/20261210119200_marketpass_lookup_inlining_candidate.sql
 # Temp assertion helper and registration test share a single psql session.
 sql -c "CREATE FUNCTION pg_temp.ok(p_cond boolean,p_name text) RETURNS void LANGUAGE plpgsql AS \$\$ BEGIN IF p_cond IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %',p_name; END IF; RAISE NOTICE 'ok  %',p_name; END \$\$" -f /workspace/supabase/tests/marketpass_snapshot/50_media_storage_registration_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/50_invalidation.sql
@@ -92,6 +93,9 @@ done
 sql -f /workspace/supabase/migrations/20261210115930_marketpass_media_digest_revocation_candidate.sql
 [ "$(approval_fingerprint)" = "$APPROVAL_BEFORE" ] || { echo "FAILED: approval security changed on repeat replay" >&2; exit 1; }
 echo "Approval security definition and ACL preserved across supported replay subset"
+# Reassert the final private invoker optimization after earlier definitions replay.
+sql -f /workspace/supabase/migrations/20261210119200_marketpass_lookup_inlining_candidate.sql
+sql -f /workspace/supabase/tests/marketpass_snapshot/71_lookup_inlining_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/67_result_intake_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/68_local_rendition_release_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/70_dealer_admin_authority_candidate.sql
