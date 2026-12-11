@@ -238,6 +238,7 @@ describe("AppShell rail rendering", () => {
     expect(hrefs(primaryNav())).toEqual([
       "/dashboard",
       "/inventory",
+      "/autospy-studio",
       "/window-sticker-studio",
       "/get-ready-command",
       "/customers",

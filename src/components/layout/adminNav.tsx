@@ -424,7 +424,25 @@ export function buildAdminNavSections({ badges, anyAdminTab, role, autospy }: Bu
   ];
   const spy = autospyNavSection(autospy);
   if (spy) sections.splice(sections.findIndex((s) => s.key === "vehicles") + 1, 0, spy);
+  const studio = autospyStudioNavSection(!!spy);
+  sections.splice(sections.findIndex((s) => s.key === (spy ? "autospy" : "vehicles")) + 1, 0, studio);
   return sections;
+}
+
+/**
+ * The platform Demo Studio. Its one item is requireAdmin, so filterNavSections
+ * drops it for every dealer role; it never reads the dealership's paid
+ * AutoSpy capabilities and is drawn whether or not the selected store pays.
+ */
+export const AUTOSPY_STUDIO_PATH = "/autospy-studio";
+export function autospyStudioNavSection(paidRowShown: boolean): AdminNavSection {
+  const label = paidRowShown ? "auto(SPY) Studio" : "auto(SPY)";
+  return {
+    key: "autospy-studio",
+    title: label,
+    icon: Crosshair,
+    items: [{ label, assetIcon: "141AC", path: AUTOSPY_STUDIO_PATH, icon: Crosshair, requireAdmin: true, match: underSegment(AUTOSPY_STUDIO_PATH) }],
+  };
 }
 
 export function isNavItemActive(item: AdminNavItem, pathname: string, search: string): boolean {

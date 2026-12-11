@@ -557,6 +557,9 @@ describe("edge function gateway configuration", () => {
       // AutoFilm's server mints no Supabase JWT for this project; the receiver
       // verifies X-Autofilm-Signature against AUTOFILM_OWNERSHIP_SECRET.
       "autofilm-ownership-ingest": false,
+      // The private prospect site carries no JWT; admin routes re-check
+      // has_role admin inside the function, and /site checks the link.
+      "autospy-studio": false,
     });
   });
 
