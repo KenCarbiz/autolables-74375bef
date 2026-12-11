@@ -244,6 +244,9 @@ export function collectFunctionLocal() {
 export function collectAutospyLocal() {
   const out = new Map();
   for (const [rel, body] of collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false)) {
+    // V2 candidates have no deployed edge entry point yet. Do not ship unused
+    // modules; runtime integration must explicitly promote the required closure.
+    if (/V2\.ts$/.test(rel)) continue;
     for (const dir of AUTOSPY_LOCAL_DIRS) {
       const dest = dir + rel;
       out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
