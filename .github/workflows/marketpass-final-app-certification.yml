@@ -4,6 +4,7 @@ on:
     branches:
       - marketpass/final-integrated-acceptance-candidate
       - claude/project-thread-267s89
+      - chatgpt/marketpass-facade-admin-20261211
 permissions:
   contents: read
 concurrency:
