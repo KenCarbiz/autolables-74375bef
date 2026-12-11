@@ -187,6 +187,7 @@ const captured=[];
 let C1=await startConsumer({label:"happy",producerUrl:A.url,record:captured});
 let t1,result1;
 await test("happy path: the real consumer obtains a validated reference over real HTTP",async()=>{
+ captured.length=0; // a boundary rerun must not count the refused first attempt
  t1=await targetFor(C1,w1);
  result1=await C1.consumer(t1);
  assert.ok(result1&&result1.ok===true);
