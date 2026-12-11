@@ -11,6 +11,7 @@ import re
 from datetime import date
 
 from retail_scene_gate import OEM, SHA, TARGET, IDENTITY_KEYS, valid_text
+from retail_artwork_retirement import legacy_digests, assert_new_render_digest, assert_new_scene_assets
 from retail_locked_compositor import REVISION as LOCKED_REVISION, validate_pin, verify_locked_scene
 
 SCHEMA = "mp-retail-master-registry-v1"
@@ -88,6 +89,7 @@ def validate_registry(registry):
         raise ValueError("registry revision")
     if not isinstance(registry["plates"], list) or not isinstance(registry["scenes"], list) or len(registry["plates"]) > 2000 or len(registry["scenes"]) > 100000:
         raise ValueError("registry size")
+    legacy_digests()  # Require the pinned policy even with an empty catalog.
     plates, scenes, plate_digests, scene_keys = {}, {}, set(), set()
     for row in registry["plates"]:
         if not isinstance(row, dict) or set(row) != PLATE_KEYS or not token(row["id"]) or row["id"] in plates:
@@ -121,6 +123,8 @@ def validate_registry(registry):
             raise ValueError("duplicate plate bytes; use one canonical master")
         validate_pin(plate_pin(row), oem)
         validate_state(row)
+        if row["state"] == "reviewed-candidate":
+            assert_new_render_digest(row["plate_sha256"])
         plate_digests.add(row["plate_sha256"])
         plates[row["id"]] = row
     for row in registry["scenes"]:
@@ -142,6 +146,7 @@ def validate_registry(registry):
         # Revoked historical scenes may remain in the ledger. Never choose
         # between two current reviewed candidates for the same identity.
         if row["state"] == "reviewed-candidate":
+            assert_new_scene_assets(assets)
             selector = (row["plate_id"], key)
             if selector in scene_keys:
                 raise ValueError("ambiguous exact scene")
@@ -160,7 +165,7 @@ def resolve_candidate(registry, request, current_date):
     try:
         today = day(current_date)
         plates, scenes = validate_registry(registry)
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, OSError):
         return hold("registry-or-date-invalid")
     if not isinstance(request, dict) or set(request) != REQUEST_KEYS:
         return hold("request-invalid")
