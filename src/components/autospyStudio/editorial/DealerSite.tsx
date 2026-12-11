@@ -10,6 +10,7 @@ import { SampleBadge } from "../SampleBadge";
 import { day, miles, money, vinTail, when } from "../format";
 import { ED } from "../tokens";
 import { SILVERADO_VIN } from "@/lib/autospyStudio/fixture";
+import { MorningDecisions } from "./MorningDecisions";
 import silveradoDemo from "./assets/silverado-demo.webp";
 import silveradoMorning from "./assets/silverado-morning.webp";
 
@@ -252,18 +253,22 @@ function Morning({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
   const photo = leadVin && photoFor(s, leadVin, "morning");
   return (
     <div className="flex flex-col gap-6">
-      <Eyebrow>Morning AutoSpy · {day(s.createdAt)}</Eyebrow>
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d6cec1] pb-4">
+        <h1 className={cn(ED.serif, "text-[40px] font-semibold leading-none tracking-tight sm:text-[56px]")}>Morning <span className={ED.forest}>AutoSpy</span></h1>
+        <Eyebrow>Market intelligence · {day(s.createdAt)}</Eyebrow>
+      </header>
       {lead ? (
         <section className={cn("overflow-hidden rounded-2xl border-l-4 border-[#2F5D46] bg-[#EEEFE8]", photo && "grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]")}>
           <div className="px-6 py-7 sm:px-8">
-            <H1>{lead.rivalName} cut {money(lead.change.fromCents - lead.change.toCents)} on a comparable offer.</H1>
+            <h2 className={cn(ED.serif, "text-3xl font-semibold leading-[1.1] sm:text-4xl")}>{lead.rivalName} cut {money(lead.change.fromCents - lead.change.toCents)}</h2>
             <p className={cn("mt-3 text-base", ED.num, ED.muted)}>{lead.label} · {money(lead.change.fromCents)} → {money(lead.change.toCents)}</p>
           </div>
           {photo && <DealerVehiclePhoto label={lead.label} photo={photo} />}
         </section>
-      ) : <H1>{partial ? "No drops seen, but coverage is partial." : "No price drops since yesterday."}</H1>}
+      ) : <h2 className={cn(ED.serif, "text-2xl font-semibold")}>{partial ? "No drops seen, but coverage is partial." : "No price drops since yesterday."}</h2>}
+      <MorningDecisions snapshot={s} />
+      <p className={cn("rounded-lg px-4 py-3 text-sm font-semibold", partial ? "bg-[#f3e8dc] text-[#743326]" : "bg-[#16392b] text-white")}>Coverage · {s.morning.coverageNote}</p>
       {lead && <h2 className={cn(ED.serif, "text-2xl font-semibold")}>Price changes since yesterday</h2>}
-      <p className={cn("text-[15px]", partial ? "font-semibold text-[#8A3B2E]" : ED.muted)}>{s.morning.coverageNote}</p>
       <ul className={cn("divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
         {s.morning.drops.map((d, i) => {
           const c = s.comparisons.find((x) => x.label === d.label);

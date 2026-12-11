@@ -4,6 +4,7 @@ import type { StudioSnapshot, VinComparison } from "@/lib/autospyStudio/types";
 import { day, miles, money, signedMoney, vinTail, when } from "../format";
 import { ED } from "../tokens";
 import { DealerVehiclePhoto, photoFor, Wordmark } from "./DealerSite";
+import { MorningDecisions } from "./MorningDecisions";
 
 export type PngKind = "executive" | "vin" | "morning";
 export const PNG_SIZE: Record<PngKind, { w: number; h: number }> = { executive: { w: 1200, h: 1500 }, vin: { w: 1080, h: 1350 }, morning: { w: 1080, h: 1350 } };
@@ -106,7 +107,10 @@ export const MorningPng = forwardRef<HTMLDivElement, { s: StudioSnapshot }>(({ s
   const photo = vin && photoFor(s, vin, "morning");
   return (
     <Frame ref={ref} kind="morning" s={s}>
-      <p className={cn("text-[19px] font-semibold uppercase tracking-[0.12em]", ED.forest)}>Morning AutoSpy · {day(s.createdAt)}</p>
+      <div className="flex items-end justify-between gap-3 border-b border-[#d6cec1] pb-4">
+        <p className={cn(ED.serif, "text-[55px] font-semibold leading-none tracking-tight")}>Morning <span className={ED.forest}>AutoSpy</span></p>
+        <p className={cn("text-[16px] font-semibold uppercase tracking-[0.1em]", ED.forest)}>Market intelligence · {day(s.createdAt)}</p>
+      </div>
       <section className={cn("mt-5 overflow-hidden rounded-2xl border-l-[6px] border-[#2f5d46] bg-[#e9eee7]", photo && "grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]")}>
         <div className="p-7">
           <h1 className={cn(ED.serif, "text-[42px] font-semibold leading-[1.06]")}>{lead ? `${lead.rivalName} cut ${money(lead.change.fromCents - lead.change.toCents)}` : "No price drops observed"}</h1>
@@ -114,16 +118,17 @@ export const MorningPng = forwardRef<HTMLDivElement, { s: StudioSnapshot }>(({ s
         </div>
         {photo && <DealerVehiclePhoto label={lead.label} photo={photo} />}
       </section>
-      <p className={cn("mt-5 text-[20px]", s.morning.coverageNote.startsWith("Partial") ? "font-semibold text-[#8A3B2E]" : ED.muted)}>{s.morning.coverageNote}</p>
+      <div className="mt-6"><MorningDecisions snapshot={s} print /></div>
+      <p className={cn("mt-5 rounded-lg px-5 py-3 text-[18px] font-semibold", s.morning.coverageNote.startsWith("Partial") ? "bg-[#f3e8dc] text-[#743326]" : "bg-[#16392b] text-white")}>Coverage · {s.morning.coverageNote}</p>
       {lead && <ul className={cn("mt-6 divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
-        {s.morning.drops.slice(0, 5).map((drop, index) => (
+        {s.morning.drops.slice(0, 3).map((drop, index) => (
           <li key={index} className="px-6 py-4">
             <p className="text-[21px] font-semibold">{drop.rivalName} · {drop.label}</p>
             <p className={cn("text-[18px]", ED.num, ED.muted)}>{money(drop.change.fromCents)} → {money(drop.change.toCents)} · {when(drop.change.at)}</p>
           </li>
         ))}
       </ul>}
-      {s.morning.drops.length > 5 && <p className={cn("mt-4 text-[18px]", ED.muted)}>{s.morning.drops.length - 5} more price changes in the full Morning AutoSpy report.</p>}
+      {s.morning.drops.length > 3 && <p className={cn("mt-4 text-[18px]", ED.muted)}>{s.morning.drops.length - 3} more price changes in the full Morning AutoSpy report.</p>}
     </Frame>
   );
 });
