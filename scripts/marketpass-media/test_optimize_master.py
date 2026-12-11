@@ -64,6 +64,14 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             optimize_master(raw,expected,"p","opaque-composition", "wide-16x9")
 
+    def test_jpeg_metadata_still_rejected(self):
+        out=io.BytesIO()
+        Image.new("RGB",(160,90)).save(out,format="JPEG")
+        raw=out.getvalue()
+        expected=dict(sha256=hashlib.sha256(raw).hexdigest(),byte_count=len(raw),width=160,height=90,format="JPEG")
+        with self.assertRaisesRegex(ValueError,"source metadata or animation"):
+            optimize_master(raw,expected,"p","opaque-composition","wide-16x9")
+
     def test_bad_profile(self):
         raw, expected=fixture()
         with self.assertRaises(ValueError):

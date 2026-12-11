@@ -59,7 +59,7 @@ def optimize_master(raw, expected, profile_revision, master_kind, composition_pr
                 raise ValueError("source dimensions")
             if not 0 < w <= MAX_DIM or not 0 < h <= MAX_DIM or w*h > MAX_PIXELS:
                 raise ValueError("source pixel budget")
-            if source.n_frames != 1 or source.info:
+            if getattr(source, "n_frames", 1 if source.format == "JPEG" else None) != 1 or source.info:
                 raise ValueError("source metadata or animation; normalize separately")
             required_mode = "RGBA" if master_kind == "transparent-master" else "RGB"
             if source.mode != required_mode:

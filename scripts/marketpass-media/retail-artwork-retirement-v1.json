@@ -1,0 +1,96 @@
+{
+  "schema": "mp-retail-clean-room-v1",
+  "revision": "retail-new-only-v1",
+  "surface": "retail-inventory",
+  "policy": "Newly authored retail assets only. Prior generated artwork is retired from this surface, not a generation input. Authentic OEM source references may be consulted only; existing real dealer photography stays the fallback. Do not crop, recolor, upscale, re-encode, trace, edit, or composite a prior generated scene into the new library. Do not alter other surface catalogs or delete original user files.",
+  "sources": [
+    {
+      "file": "marketpass.json",
+      "git_blob": "425fe36a3f49b2dca553243d6e0228e39cca23ff",
+      "records": 489
+    },
+    {
+      "file": "customer-room.json",
+      "git_blob": "cfa9c0931b3b92f80df2f3d4c339f329c6f552a0",
+      "records": 210
+    },
+    {
+      "file": "showroom-backgrounds.json",
+      "git_blob": "48ca3dd6641e8d40b85fe4ae5872ce88f9f95c75",
+      "records": 17
+    }
+  ],
+  "prior_pilots": [
+    {
+      "id": "generic-plate-01",
+      "sha256": "39944a42aeba0cc019b70806429dadb11bfc0955c4e0fb7cc6fd0c8f7a6ee2f0"
+    },
+    {
+      "id": "generic-plate-02",
+      "sha256": "884c5e3f399f1ef6167926806a8315606c17c46de245de12173554b0da41292b"
+    },
+    {
+      "id": "generic-plate-03",
+      "sha256": "324227f21b83496d813d3faa908237ba99c70c0ab7bf8660002a2ffbb732573d"
+    },
+    {
+      "id": "generic-plate-04",
+      "sha256": "46619f89cb945947f6f48364e472682a1e43aca7071cfd7d6f611dc0a352f3b6"
+    },
+    {
+      "id": "infiniti-qx60-pilot-01",
+      "sha256": "48420de317628a9940f880601f53a4a7820cefda26ca335cb6de56f036edc083"
+    },
+    {
+      "id": "nissan-rogue-pilot-01",
+      "sha256": "c0f937f8f6015d8929af60ab405c1e23afedd33bae7eab33c70de19f97c2c1c5"
+    },
+    {
+      "id": "nissan-rogue-pilot-02",
+      "sha256": "d83b56cb07408ead7b7c9d28fd4611ee9b7105288c2f640dd495a21724fdd9d6"
+    },
+    {
+      "id": "hyundai-tucson-pilot-01",
+      "sha256": "647d38fb78a2090e7b5e20d8dba43e506638b3e6c8fbc83ff95144a0fe9df915"
+    },
+    {
+      "id": "hyundai-tucson-pilot-02",
+      "sha256": "e4ccc621ce3cc6c2b66c7f5eea35c76477e65f30fe7e24b6bb8967895be8dbfe"
+    },
+    {
+      "id": "volkswagen-tiguan-pilot-01",
+      "sha256": "778c531491ab76331cd50a37f436a8951a20ae73eeab5fbcfb9d0da7bab1eb0f"
+    },
+    {
+      "id": "volkswagen-tiguan-pilot-02",
+      "sha256": "9dfdf41f10c181228c95ce11532de92745b64d357c65d98b9ec8c7a39d8463ac"
+    },
+    {
+      "id": "hyundai-bronze-plate-pilot-01",
+      "sha256": "d294495a42c2f339346fbb9ef2cf19b5bd7c9f2c96ca24b185c3c53b1672c8ee"
+    },
+    {
+      "id": "hyundai-bronze-composite-pilot-01",
+      "sha256": "3c79ede48e34cc0f20df883665c0872adbf2a9ce2a1f113d97621c9ab65fd39c"
+    }
+  ],
+  "required_origin_evidence": [
+    "new-generation-or-authorized-capture-job-id",
+    "creation timestamp",
+    "immutable new asset SHA-256",
+    "source reference identity and rights",
+    "no-prior-generated-artwork-as-input attestation",
+    "independent review of composition and provenance"
+  ],
+  "native_geometry": [
+    1920,
+    1280
+  ],
+  "facade_yaw_degrees": 0,
+  "vehicle_yaw_from_head_on_degrees": 30,
+  "orientation": "driver-side-front-three-quarter-nose-left",
+  "lighting": "neutral daylight",
+  "fallback": "original-dealer-photography",
+  "approved": false,
+  "production_eligible": false
+}

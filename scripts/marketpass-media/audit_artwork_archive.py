@@ -88,7 +88,7 @@ def inspect(raw, r):
                     return "format-mismatch", facts
                 if (w, h) != (r["width"], r["height"]):
                     return "dimension-mismatch", facts
-                if im.n_frames != 1:
+                if getattr(im, "n_frames", 1 if im.format == "JPEG" else None) != 1:
                     return "animation-hold", facts
                 im.verify()
             with Image.open(io.BytesIO(raw)) as im:
