@@ -246,7 +246,10 @@ export function collectAutospyLocal() {
   for (const [rel, body] of collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false)) {
     for (const dir of AUTOSPY_LOCAL_DIRS) {
       const dest = dir + rel;
-      out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+      // Keep the V2 policy and evidence rationale in function-local mirrors for audit review.
+      // Existing modules retain the compact printer output; all copies remain byte-tested.
+      const source = HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body;
+      out.set(dest, /V2\.ts$/.test(rel) ? source : stripComments(dest, source));
     }
   }
   return out;
