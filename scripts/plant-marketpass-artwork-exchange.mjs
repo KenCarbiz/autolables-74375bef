@@ -11,6 +11,8 @@ import {fileURLToPath} from "node:url";
 const ROOT=join(dirname(fileURLToPath(import.meta.url)),"..");
 const MIG="supabase/migrations/20261210119000_marketpass_artwork_exchange_candidate.sql";
 const RUNTIME="supabase/functions/marketpass-media-storage/artwork-exchange-runtime.mjs";
+const CLIMATE="supabase/migrations/20261211100000_marketpass_rooftop_climate_authority.sql";
+const SERVER="supabase/migrations/20261211100100_marketpass_server_authority_reads.sql";
 const UNIT="supabase/functions/marketpass-media-storage/test-artwork-exchange-runtime.mjs";
 const DB="scripts/test-marketpass-artwork-exchange.sh";
 
@@ -28,6 +30,15 @@ const plants=[
  {name:"ignore the sale in in_stock",file:MIG,from:"AND i.presence='present' AND vi.status='active' AND vi.custody_state='in_stock');",to:"AND i.presence='present' AND vi.status='active');",suite:"db"},
  {name:"reference ignores the authority verdict",file:MIG,from:"  WHERE a.current AND p_app='autofilm'),",to:"  WHERE p_app='autofilm'),",suite:"db"},
  {name:"invent a climate revision",file:MIG,from:"RETURNS text LANGUAGE sql STABLE SET search_path=pg_catalog AS $$ SELECT NULL::text $$;",to:"RETURNS text LANGUAGE sql STABLE SET search_path=pg_catalog AS $$ SELECT 'invented-climate'::text $$;",suite:"db"},
+ {name:"climate: Florida gets a snow winter",file:CLIMATE,from:"p_region IN ('northeast','midwest','great-plains','mountain') THEN 'winter'",to:"p_region IN ('northeast','midwest','great-plains','mountain','florida-subtropical') THEN 'winter'",suite:"db"},
+ {name:"climate: unknown region gets a season",file:CLIMATE,from:"OR NOT isfinite(p_at) OR p_region='unknown'",to:"OR NOT isfinite(p_at)",suite:"db"},
+ {name:"climate: any authenticated caller may write",file:CLIMATE,from:"IF v_actor IS NULL OR public.has_role(v_actor,'admin'::public.app_role) IS DISTINCT FROM true THEN\n  RAISE EXCEPTION 'not authorized' USING ERRCODE='42501';\n END IF;\n IF p_tenant IS NULL OR p_store IS NULL OR p_expected",to:"IF p_tenant IS NULL OR p_store IS NULL OR p_expected",suite:"db"},
+ {name:"climate: ignore the expected revision",file:CLIMATE,from:"IF old_row.tenant_id<>p_tenant OR old_row.revision<>p_expected THEN",to:"IF old_row.tenant_id<>p_tenant THEN",suite:"db"},
+ {name:"climate: a classification change keeps the snapshot",file:CLIMATE,from:"IF TG_OP='INSERT' OR NEW.region IS DISTINCT FROM OLD.region OR",to:"IF TG_OP='INSERT' OR",suite:"db"},
+ {name:"climate: invent a revision without a record",file:CLIMATE,from:" SELECT public.mp_rooftop_climate_revision(p_tenant,p_store,statement_timestamp())\n WHERE EXISTS",to:" SELECT coalesce(public.mp_rooftop_climate_revision(p_tenant,p_store,statement_timestamp()),'mpcl1:invented')\n WHERE EXISTS",suite:"db"},
+ {name:"server reads: duplicate entitlements accepted",file:SERVER,from:" IF n_ent<>1 THEN RETURN; END IF;",to:" IF n_ent<1 THEN RETURN; END IF;",suite:"db"},
+ {name:"server reads: evidence ignores the climate record",file:SERVER,from:" v_region:=v_climate IS NOT NULL AND",to:" v_region:=",suite:"db"},
+ {name:"server reads: grant environment ignored",file:SERVER,from:" AND g.environment=p_environment",to:"",suite:"db"},
  {name:"skip the deadline",file:RUNTIME,from:"const timer=setTimeout(()=>{controller.abort(Error(\"deadline\"));reject(Error(\"deadline\"));},deadlineMs);",to:"const timer=setTimeout(()=>{},deadlineMs);",suite:"unit"},
  {name:"race the deadline without aborting the transport (unit)",file:RUNTIME,from:"controller.abort(Error(\"deadline\"));reject(",to:"reject(",suite:"unit"},
  {name:"race the deadline without aborting the transport (database statement keeps running)",file:RUNTIME,from:"controller.abort(Error(\"deadline\"));reject(",to:"reject(",suite:"db"},
@@ -40,7 +51,7 @@ function copyTree(dest){
  mkdirSync(join(dest,"scripts"),{recursive:true});
  cpSync(join(ROOT,DB),join(dest,DB));
  mkdirSync(join(dest,"supabase/migrations"),{recursive:true});
- for(const f of readdirSync(join(ROOT,"supabase/migrations")).filter(f=>/^20261210.*_marketpass_.*\.sql$/.test(f)))cpSync(join(ROOT,"supabase/migrations",f),join(dest,"supabase/migrations",f));
+ for(const f of readdirSync(join(ROOT,"supabase/migrations")).filter(f=>/^2026121[01].*_marketpass_.*\.sql$/.test(f)))cpSync(join(ROOT,"supabase/migrations",f),join(dest,"supabase/migrations",f));
  mkdirSync(join(dest,"supabase/tests"),{recursive:true});
  for(const d of ["marketpass_snapshot","marketpass_media_integration","marketpass_artwork_exchange","autofilm_ownership"])cpSync(join(ROOT,"supabase/tests",d),join(dest,"supabase/tests",d),{recursive:true});
  cpSync(join(ROOT,"supabase/functions/marketpass-media-storage"),join(dest,"supabase/functions/marketpass-media-storage"),{recursive:true,filter:p=>!/\.(md|json)$/.test(p)});

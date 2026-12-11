@@ -28,12 +28,13 @@ async function runAdapterCases(assert) {
   // R2: the caller's signal is linked to the adapter's own controller.
   await check(async()=>{
     let seen=null;
-    const stalled=createPrivateStorageAdapter(config,async(url,options)=>{seen=options.signal;return new Promise((_,reject)=>options.signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}))});
+    const stalled=createPrivateStorageAdapter({...config,timeoutMs:5000},async(url,options)=>{seen=options.signal;return new Promise((_,reject)=>options.signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}))});
     const caller=new AbortController();
     const pending=stalled.readPrivate(key,{maxBytes:4},{signal:caller.signal});
     await new Promise(r=>setTimeout(r,5));
-    assert.equal(seen.aborted,false);caller.abort();
+    assert.equal(seen.aborted,false);caller.abort();const t=Date.now();
     await assert.rejects(pending,/private storage request failed/);assert.equal(seen.aborted,true);
+    assert.ok(Date.now()-t<500,"the caller's abort, not the 5 s storage timeout, ended the request");
   });
   await check(async()=>{
     const before=requests,caller=new AbortController();caller.abort();

@@ -18,7 +18,8 @@ const toSize=v=>{const s=toRevision(v);return revision(s)&&BigInt(s)<=16777216n?
 // the deadline; a port that ignores it is not a production adapter.
 const live=o=>{if(o?.signal?.aborted)throw Error("media deadline");return Object.freeze({signal:o?.signal})};
 const statementMs=o=>Number.isInteger(o?.timeoutMs)&&o.timeoutMs>=1?Math.min(o.timeoutMs,10000):2000;
-const sql=`SELECT tenant_id,store_id,stay_id,channel,profile,policy_revision,
+// Exported so the server composition can refuse any other statement.
+export const PRIMARY_LOOKUP_SQL=`SELECT tenant_id,store_id,stay_id,channel,profile,policy_revision,
  snapshot_revision::text,snapshot_sha,version_id,head_revision::text,rendition_id,object_sha,
  mime_type,byte_count::text,width,height,eligible_until,settings_revision,source_revision,
  publication_revision,media_revision,custody_seq::text
@@ -77,7 +78,7 @@ export function createMarketpassDeliveryRuntime(config,ports){
  async function lookupCurrent(a,id,o){
   // Execute using a primary READ COMMITTED connection with separately
   // certified least privilege. Never use service-role RPC as a bypass.
-  const rows=await ports.queryPrimary(sql,[a.tenant,a.store,a.stay,a.channel,a.profile,a.policyRevision,
+  const rows=await ports.queryPrimary(PRIMARY_LOOKUP_SQL,[a.tenant,a.store,a.stay,a.channel,a.profile,a.policyRevision,
    a.settingsRevision,id,a.sourceKind,a.configurationSha,a.masterSourceSha,a.backgroundSha],
    Object.freeze({signal:live(o).signal,statementTimeoutMs:statementMs(o)}));
   if(!Array.isArray(rows)||rows.length!==1||!rows[0])return null;

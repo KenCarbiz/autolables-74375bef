@@ -29,6 +29,7 @@ tests=(
  test-regional-season.mjs
  test-runtime-authority-adapters.mjs
  test-runtime-delivery-adapter.mjs
+ test-server-authority-ports.mjs
  test-seasonal-preparation-plan.mjs
  test-showroom-branding.mjs
  test-vin-artwork-command.mjs

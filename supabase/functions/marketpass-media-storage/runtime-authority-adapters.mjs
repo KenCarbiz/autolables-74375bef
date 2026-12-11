@@ -5,7 +5,7 @@ const slug=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const profiles=["wide-16x9","compact-4x3","landscape-4x3","landscape-3x2","square-1x1","ultrawide-3440x1440"];
 const scopeKeys=["tenant","store","stay","channel","profile","versionId"];
-const MEDIA_AUDIENCE="autolabels-private-marketpass-media";
+export const MEDIA_AUDIENCE="autolabels-private-marketpass-media";
 const proofKeys=["issuer","audience","environment","grantId",...scopeKeys,"accessRevision","method","issuedMs","expiresMs"];
 const scopeValid=s=>s&&["tenant","store","stay","versionId"].every(k=>uuid(s[k]))&&s.channel==="marketpass"&&profiles.includes(s.profile);
 const equal=(a,b,keys)=>keys.every(k=>a[k]===b[k]);
