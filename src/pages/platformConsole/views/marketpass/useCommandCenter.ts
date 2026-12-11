@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useConsoleFixture } from "@/lib/platformConsole/dataSource";
 import { adminCommand, adminRead, AdminCommandError, createSameOriginAdminTransport, studioRouteEnabled, type AdminTransport } from "@/lib/marketpass/adminTransport";
-import { parseArtwork, parseArtworkDetail, parseDiagnostics, parseRooftops, parseState, type ArtworkDetail, type CommandCenterData } from "@/lib/marketpass/commandCenter";
+import { parseArtwork, parseArtworkDetail, parseCompositions, parseDiagnostics, parseRooftops, parseState, type ArtworkDetail, type CommandCenterData } from "@/lib/marketpass/commandCenter";
 
 export const COMMAND_CENTER_VIEW = "marketpass-command-center";
-export type CommandSection = "platform" | "rooftops" | "artwork" | "diagnostics" | "planning";
+export type CommandSection = "platform" | "rooftops" | "artwork" | "compositions" | "diagnostics" | "planning";
 export interface CommandCenterFixture { transport: AdminTransport; section?: CommandSection }
 
 export type CommandCenterStatus = "not-connected" | "loading" | "denied" | "unavailable" | "invalid" | "ready";
@@ -39,7 +39,9 @@ export function useCommandCenter(): CommandCenter {
       if (mine !== seq.current) return;
       const state = parseState(s), rooftops = parseRooftops(r), artwork = parseArtwork(a), diagnostics = parseDiagnostics(d);
       if (!state || !rooftops || !artwork || !diagnostics) { setData(null); setStatus("invalid"); return; }
-      setData({ state, rooftops, artwork, diagnostics });
+      const compositions = await adminRead(transport, BASE + "compositions").then(parseCompositions, () => null);
+      if (mine !== seq.current) return;
+      setData({ state, rooftops, artwork, diagnostics, compositions });
       setStatus("ready");
     } catch (e) {
       if (mine !== seq.current) return;

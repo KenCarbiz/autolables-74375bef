@@ -66,7 +66,7 @@ export const CONSOLE_FIXTURES: Record<string, ConsoleFixtureEntry> = {
   "D10-ratings": { path: "/platform-console/data/ratings", frame: "desktop", fixture: base("D10-ratings", { ratings: RATINGS_FIXTURE }) },
   "M03-import": { path: "/platform-console/data/imports/IMP-1042", frame: "phone", fixture: base("M03-import", { import: IMPORT_FIXTURE }) },
   // end builder A
-  ...Object.fromEntries((["platform", "rooftops", "artwork", "diagnostics"] as const).flatMap((section) => (["desktop", "tablet", "phone"] as const).map((frame) => {
+  ...Object.fromEntries((["platform", "rooftops", "artwork", "compositions", "diagnostics"] as const).flatMap((section) => (["desktop", "tablet", "phone"] as const).map((frame) => {
     const id = `${frame === "phone" ? "M" : frame === "tablet" ? "T" : "D"}-mp-command-${section}`;
     return [id, { path: "/platform-console/brand/marketpass-intelligence", frame, fixture: base(id, { "marketpass-command-center": { transport: createCommandCenterFixtureTransport(), section } }) }];
   }))),

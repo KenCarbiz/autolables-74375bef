@@ -59,9 +59,24 @@ describe("MarketPASS Image Studio", () => {
     show("mp-image-studio");
     await ready();
     const sizing = card("Native screen artwork profiles");
-    expect(within(sizing).getAllByText("1920 × 1280").length).toBeGreaterThanOrEqual(2);
-    expect(within(sizing).getByText("780 × 576")).toBeTruthy();
-    expect(within(sizing).getAllByText("3440 × 1440").length).toBeGreaterThan(0);
+    expect(within(sizing).getAllByText(/Original photography\. No composition is chosen/).length).toBe(2);
+    fireEvent.click(within(card("Dealership background composition")).getByRole("radio", { name: /MP-01/ }));
+    fireEvent.click(within(card("Dealership background composition")).getByRole("radio", { name: /RI-02/ }));
+    expect(within(sizing).getByText("1920 × 1080")).toBeTruthy();
+    expect(within(sizing).getByText("3440 × 1440")).toBeTruthy();
+    expect(within(sizing).getAllByText("1920 × 1280").length).toBe(2);
+    expect(within(sizing).queryByText("780 × 576")).toBeNull();
+    expect(within(sizing).getByText(/falls back to the original dealer photo\. No other size is substituted/)).toBeTruthy();
+  });
+
+  it("older servers without composition limits keep the legacy profile list", async () => {
+    const read = studioRead("open");
+    delete read.limits.compositions;
+    delete read.limits.compositionCatalog;
+    mount({ ...studioFixture("mp-image-studio"), transport: createStudioFixtureTransport(read) });
+    await ready();
+    expect(within(card("Native screen artwork profiles")).getByText("780 × 576")).toBeTruthy();
+    expect(within(card("Dealership background composition")).queryByRole("radio", { name: /MP-01/ })).toBeNull();
   });
 
   describe("persistence", () => {
@@ -69,18 +84,65 @@ describe("MarketPASS Image Studio", () => {
       const f = show("mp-image-studio");
       await ready();
       const styles = card("Dealership background composition");
-      fireEvent.click(within(styles).getByRole("radio", { name: /MarketPASS Classic/ }));
+      expect(within(styles).queryByRole("radio", { name: /MarketPASS Classic/ })).toBeNull();
+      fireEvent.click(within(styles).getByRole("radio", { name: /MarketPASS Signature/ }));
       fireEvent.click(within(styles).getByRole("radio", { name: /Inventory OEM Signature/ }));
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       expect(await screen.findByText(/Saved settings, revision 4\./)).toBeTruthy();
-      expect(saves(f)[0]).toMatchObject({ facades: { marketpass: "straight-on", retailInventory: "angled" } });
+      expect(saves(f)[0]).toMatchObject({ facades: { marketpass: "angled", retailInventory: "angled" }, compositions: { marketpass: "default", retailInventory: "default" } });
+    });
+    it("renders the four MarketPASS and four retail composition cards with their facts", async () => {
+      show("mp-image-studio");
+      await ready();
+      const styles = card("Dealership background composition");
+      for (const code of ["MP-01", "MP-02", "MP-03", "MP-04", "RI-01", "RI-02", "RI-03", "RI-04"]) expect(within(styles).getByRole("radio", { name: new RegExp(code) })).toBeEnabled();
+      expect(within(styles).getAllByRole("radio", { name: /^Default/ })).toHaveLength(2);
+      expect(within(styles).getAllByText(/Angled building · Straight wheels · Cinematic scene · Right anchor/)).toHaveLength(1);
+      expect(within(styles).getAllByText(/Straight-on building · Turned front wheels/)).toHaveLength(1);
+      expect(within(styles).getAllByText(/pending the master-artwork specification/)).toHaveLength(8);
+    });
+    it("locks retail compositions when the retail family is not granted", async () => {
+      const read = studioRead("open");
+      read.limits.families.retailInventory = false;
+      read.limits.compositions = { marketpass: read.limits.compositions!.marketpass, retailInventory: ["default"] };
+      mount({ ...studioFixture("mp-image-studio"), transport: createStudioFixtureTransport(read) });
+      await ready();
+      const styles = card("Dealership background composition");
+      for (const code of ["RI-01", "RI-02", "RI-03", "RI-04"]) expect(within(styles).getByRole("radio", { name: new RegExp(code) })).toBeDisabled();
+      expect(within(styles).getByRole("radio", { name: /MP-01/ })).toBeEnabled();
+    });
+    it("choosing MP-02 is one change, locks the facade to the angle and saves both keys", async () => {
+      const f = show("mp-image-studio");
+      await ready();
+      const styles = card("Dealership background composition");
+      fireEvent.click(within(styles).getByRole("radio", { name: /MP-02/ }));
+      expect(screen.getByText("1 unsaved change")).toBeTruthy();
+      expect(within(styles).getByRole("radio", { name: /MarketPASS Signature/ })).toBeChecked();
+      expect(within(styles).getByRole("radio", { name: /MarketPASS Signature/ })).toBeDisabled();
+      expect(within(styles).getAllByText(/Set by MP-02/).length).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText(/Saved settings, revision 4\./)).toBeTruthy();
+      expect(saves(f)[0]).toMatchObject({ compositions: { marketpass: "MP-02", retailInventory: "default" }, facades: { marketpass: "angled" } });
+    });
+    it("an older server without composition limits omits the compositions key", async () => {
+      const read = studioRead("open");
+      delete read.limits.compositions;
+      delete read.limits.compositionCatalog;
+      const f = mount({ ...studioFixture("mp-image-studio"), transport: createStudioFixtureTransport(read) });
+      await ready();
+      fireEvent.click(within(card("Dealership background composition")).getByRole("radio", { name: /MarketPASS Signature/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText(/Saved settings, revision 4\./)).toBeTruthy();
+      expect(saves(f)[0]).not.toHaveProperty("compositions");
+      expect(saves(f)[0]).toMatchObject({ facades: { marketpass: "angled" } });
     });
     it("restricts both building styles when the rooftop is suspended", async () => {
       show("mp-image-studio-restricted");
       await ready();
       const styles = card("Dealership background composition");
-      expect(within(styles).getByRole("radio", { name: /MarketPASS Classic/ })).toBeDisabled();
+      expect(within(styles).getByRole("radio", { name: /MarketPASS Signature/ })).toBeDisabled();
       expect(within(styles).getByRole("radio", { name: /Inventory OEM Signature/ })).toBeDisabled();
+      expect(within(styles).getByRole("radio", { name: /MP-01/ })).toBeDisabled();
     });
     it("saves through the document route and shows the server-confirmed revision", async () => {
       const f = show("mp-image-studio");

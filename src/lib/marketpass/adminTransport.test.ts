@@ -82,6 +82,14 @@ describe("command-center and studio document routes", () => {
     expect(init.body).toBe(JSON.stringify({ expectedRevision: "4" }));
     expect(new Headers(init.headers).get("content-type")).toBe("application/json");
   });
+  it("allows the composition read and the two composition commands, and no binding route", async () => {
+    const { t, fetchImpl } = setup(TOKEN, answer(200, { ok: true, result: {} }));
+    await adminRead(t, "/api/marketpass/admin/command-center/compositions");
+    await adminCommand(t, "/api/marketpass/admin/command-center/composition-enabled", { code: "MP-01" });
+    await adminCommand(t, "/api/marketpass/admin/command-center/camera-geometry", { profile: "mp-locked-straight" });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    await expect(t("/api/marketpass/admin/command-center/composition-binding", { method: "POST", body: "{}" })).rejects.toThrow("path");
+  });
   it("refuses a POST to a read path and a GET-only path list outside the routes", async () => {
     const { t, fetchImpl } = setup();
     await expect(t("/api/marketpass/admin/command-center/state", { method: "POST", body: "{}" })).rejects.toThrow("path");

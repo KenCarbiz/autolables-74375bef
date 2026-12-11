@@ -142,6 +142,61 @@ describe("Image Intelligence Command Center", () => {
     expect(within(totals).getByText("1")).toBeTruthy();
   });
 
+  it("compositions: the panel lists the eight approved compositions with their camera facts", async () => {
+    center("compositions");
+    await screen.findByRole("heading", { name: "Approved compositions" });
+    const table = screen.getAllByRole("table", { name: "Approved compositions" })[0];
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(8);
+    expect(within(rows[0]).getByText("MP-01")).toBeTruthy();
+    expect(within(rows[5]).getByText(/Turned front wheels/)).toBeTruthy();
+    expect(within(table).getAllByText("Enabled")).toHaveLength(8);
+    expect(screen.getAllByText(/Historical archive artwork cannot become a new master/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/716 historical archive digests/)).toBeTruthy();
+    const devices = screen.getByRole("region", { name: "Cinematic device profiles" });
+    expect(within(devices).getByText("3440 × 1440")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Retail inventory device profiles" })).getAllByText("1920 × 1280")).toHaveLength(2);
+  });
+
+  it("compositions: disabling posts the code, expected revision, flag and reason", async () => {
+    const inner = createCommandCenterFixtureTransport();
+    const posts: Array<{ path: string; body: Record<string, unknown> }> = [];
+    const spy: AdminTransport = async (path, init) => { if (init.method === "POST") posts.push({ path, body: JSON.parse(String(init.body)) }); return inner(path, init); };
+    center("compositions", spy);
+    await screen.findByRole("heading", { name: "Approved compositions" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Disable MP-02" })[0]);
+    await confirmWith("hold the right anchor", /^Disable$/);
+    expect(await screen.findByText(/MP-02 disable confirmed by the server · revision 2\./)).toBeTruthy();
+    expect(posts).toEqual([{ path: "/api/marketpass/admin/command-center/composition-enabled", body: { code: "MP-02", expectedRevision: "1", enabled: false, reason: "hold the right anchor" } }]);
+    expect(screen.getAllByText("Disabled").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Enable MP-02" }).length).toBeGreaterThan(0);
+  });
+
+  it("compositions: geometry fields start empty while pending, and apply or reset post to camera-geometry", async () => {
+    const inner = createCommandCenterFixtureTransport();
+    const posts: Array<Record<string, unknown>> = [];
+    const spy: AdminTransport = async (path, init) => { if (init.method === "POST") posts.push(JSON.parse(String(init.body))); return inner(path, init); };
+    center("compositions", spy);
+    const form = await screen.findByRole("form", { name: "Geometry for ri-sport-turned" });
+    for (const input of within(form).getAllByRole("spinbutton")) expect(input).toHaveValue(null);
+    expect(within(form).getByLabelText("Specification reference")).toHaveValue("");
+    expect(within(form).getByRole("button", { name: "Apply geometry" })).toBeDisabled();
+    expect(within(form).getByRole("button", { name: "Reset to pending" })).toBeDisabled();
+    for (const [label, value] of [["Vehicle yaw (degrees)", "-12.5"], ["Camera height (metres)", "1.4"], ["Lens (millimetres)", "50"], ["Steering angle (degrees)", "18"], ["Specification reference", "spec-test-1"]])
+      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    fireEvent.click(within(form).getByRole("button", { name: "Apply geometry" }));
+    await confirmWith("from the signed specification", /^Apply geometry$/);
+    expect(await screen.findByText(/Camera geometry for ri-sport-turned confirmed by the server · revision 2\./)).toBeTruthy();
+    expect(posts[0]).toEqual({ profile: "ri-sport-turned", expectedRevision: "1", geometry: { vehicleYawDeg: -12.5, cameraHeightM: 1.4, lensMm: 50, steeringDeg: 18, specRef: "spec-test-1" }, reason: "from the signed specification" });
+    const after = screen.getByRole("form", { name: "Geometry for ri-sport-turned" });
+    expect(within(after).getByLabelText("Lens (millimetres)")).toHaveValue(50);
+    fireEvent.click(within(after).getByRole("button", { name: "Reset to pending" }));
+    await confirmWith("spec withdrawn", /^Reset to pending$/);
+    expect(await screen.findByText(/Reset of ri-sport-turned confirmed by the server · revision 3\./)).toBeTruthy();
+    expect(posts[1]).toEqual({ profile: "ri-sport-turned", expectedRevision: "2", geometry: null, reason: "spec withdrawn" });
+    expect(within(screen.getByRole("form", { name: "Geometry for ri-sport-turned" })).getByLabelText("Lens (millimetres)")).toHaveValue(null);
+  });
+
   it("live build without the route switch shows no controls", async () => {
     render(<MemoryRouter><MarketpassIntelligenceView /></MemoryRouter>);
     expect(screen.getByText("Not connected", { selector: "strong" })).toBeTruthy();

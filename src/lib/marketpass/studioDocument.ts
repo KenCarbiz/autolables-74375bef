@@ -13,6 +13,15 @@ export type FacadeStyle = "default" | "straight-on" | "angled";
 export interface FacadePreferences { marketpass: FacadeStyle; retailInventory: FacadeStyle }
 export const DEFAULT_FACADES: FacadePreferences = { marketpass: "default", retailInventory: "default" };
 const FACADE_STYLES = ["default", "straight-on", "angled"] as const;
+export interface CompositionPreferences { marketpass: string; retailInventory: string }
+export const DEFAULT_COMPOSITIONS: CompositionPreferences = { marketpass: "default", retailInventory: "default" };
+export type CompositionFamily = "cinematic" | "retail-inventory";
+export interface CompositionCatalogEntry {
+  code: string; family: CompositionFamily; label: string; scene: string | null; anchor: string | null; buildingAngle: "straight-on" | "angled";
+  cameraProfile: string; wheels: "straight" | "turned"; calibration: "pending-spec" | "calibrated"; requirements: string[]; enabled: boolean; revision: string; deviceProfiles: string[];
+}
+const COMPOSITION_CODE = /^(MP|RI)-0[1-4]$/;
+const compositionCode = (v: unknown, family: "MP" | "RI") => typeof v === "string" && (v === "default" || (COMPOSITION_CODE.test(v) && v.startsWith(family)));
 
 export interface VinOverride { stayId: string; vin: string; channel: string; choice: "original" | "artwork"; renditionId: string | null }
 export interface StudioDocument {
@@ -22,6 +31,7 @@ export interface StudioDocument {
   branding: { signage: Signage; showroomUltrawide: boolean };
   // Optional during rollout to older document servers; new saves persist both.
   facades?: FacadePreferences;
+  compositions?: CompositionPreferences;
   vinOverrides: VinOverride[];
 }
 export interface StudioLimits {
@@ -31,6 +41,8 @@ export interface StudioLimits {
   channels: string[]; newModes: NewMode[]; usedModes: UsedMode[]; cpoModes: UsedMode[];
   seasonSelections: SeasonSelection[]; manualSeasons: Season[]; signage: Signage[]; showroomUltrawide: boolean; vinOverrides: boolean;
   facades?: { marketpass: FacadeStyle[]; retailInventory: FacadeStyle[] };
+  compositions?: { marketpass: string[]; retailInventory: string[] };
+  compositionCatalog?: CompositionCatalogEntry[];
   climate: { verified: boolean; region: string | null; timezone: string | null; stateCode: string | null; season: string; revision: string | null; verifiedAt: string | null };
   revisions: { platform: string; policy: string; rooftop: string | null; privilege: string | null };
 }
@@ -47,6 +59,7 @@ export const DEFAULT_DOCUMENT: StudioDocument = {
   season: { selection: "year-round", manualSeason: null },
   branding: { signage: "none", showroomUltrawide: false },
   facades: { ...DEFAULT_FACADES },
+  compositions: { ...DEFAULT_COMPOSITIONS },
   vinOverrides: [],
 };
 
@@ -76,9 +89,20 @@ export function parseDocument(raw: unknown): StudioDocument | null {
   if (!isObj(b) || !oneOf(b.signage, ["none", "dealer-name", "dealer-logo"]) || typeof b.showroomUltrawide !== "boolean") return null;
   if (raw.facades !== undefined && (!isObj(raw.facades) || Object.keys(raw.facades).length !== 2
     || !oneOf(raw.facades.marketpass, FACADE_STYLES) || !oneOf(raw.facades.retailInventory, FACADE_STYLES))) return null;
+  if (raw.compositions !== undefined && (!isObj(raw.compositions) || Object.keys(raw.compositions).length !== 2
+    || !compositionCode(raw.compositions.marketpass, "MP") || !compositionCode(raw.compositions.retailInventory, "RI"))) return null;
   if (!Array.isArray(raw.vinOverrides) || !raw.vinOverrides.every((o) => isObj(o) && typeof o.stayId === "string" && UUID.test(o.stayId) && typeof o.vin === "string" && VIN.test(o.vin)
     && typeof o.channel === "string" && oneOf(o.choice, ["original", "artwork"]) && (o.renditionId === null || (typeof o.renditionId === "string" && UUID.test(o.renditionId))))) return null;
   return raw as unknown as StudioDocument;
+}
+
+function validCatalogEntry(e: unknown): boolean {
+  if (!isObj(e) || typeof e.code !== "string" || !COMPOSITION_CODE.test(e.code) || !oneOf(e.family, ["cinematic", "retail-inventory"])) return false;
+  if ((e.family === "cinematic") !== e.code.startsWith("MP")) return false;
+  return typeof e.label === "string" && (e.scene === null || typeof e.scene === "string") && (e.anchor === null || typeof e.anchor === "string")
+    && oneOf(e.buildingAngle, ["straight-on", "angled"]) && typeof e.cameraProfile === "string" && oneOf(e.wheels, ["straight", "turned"])
+    && oneOf(e.calibration, ["pending-spec", "calibrated"]) && strArr(e.requirements) && typeof e.enabled === "boolean"
+    && typeof e.revision === "string" && REV.test(e.revision) && strArr(e.deviceProfiles);
 }
 
 export function parseStudioRead(raw: unknown, storeId: string): StudioRead | null {
@@ -92,6 +116,10 @@ export function parseStudioRead(raw: unknown, storeId: string): StudioRead | nul
   if (l.facades !== undefined && (!isObj(l.facades) || !Array.isArray(l.facades.marketpass) || !Array.isArray(l.facades.retailInventory)
     || !l.facades.marketpass.every((v) => oneOf(v, FACADE_STYLES)) || !l.facades.retailInventory.every((v) => oneOf(v, FACADE_STYLES))
     || !l.facades.marketpass.includes("default") || !l.facades.retailInventory.includes("default"))) return null;
+  if (l.compositions !== undefined && (!isObj(l.compositions) || !Array.isArray(l.compositions.marketpass) || !Array.isArray(l.compositions.retailInventory)
+    || !l.compositions.marketpass.every((c) => compositionCode(c, "MP")) || !l.compositions.retailInventory.every((c) => compositionCode(c, "RI"))
+    || !l.compositions.marketpass.includes("default") || !l.compositions.retailInventory.includes("default"))) return null;
+  if (l.compositionCatalog !== undefined && (!Array.isArray(l.compositionCatalog) || !l.compositionCatalog.every(validCatalogEntry))) return null;
   if (!Array.isArray(raw.inventory) || !raw.inventory.every((i) => isObj(i) && typeof i.stayId === "string" && UUID.test(i.stayId) && typeof i.vin === "string" && VIN.test(i.vin) && Array.isArray(i.artwork))) return null;
   return raw as unknown as StudioRead;
 }
@@ -104,6 +132,7 @@ function normalize(d: StudioDocument): StudioDocument {
     season: { selection: d.season.selection, manualSeason: d.season.selection === "manual" ? d.season.manualSeason : null },
     branding: { signage: d.branding.signage, showroomUltrawide: d.branding.showroomUltrawide },
     facades: { marketpass: d.facades?.marketpass ?? "default", retailInventory: d.facades?.retailInventory ?? "default" },
+    compositions: { marketpass: d.compositions?.marketpass ?? "default", retailInventory: d.compositions?.retailInventory ?? "default" },
     vinOverrides: [...d.vinOverrides].sort((x, y) => `${x.stayId}|${x.channel}`.localeCompare(`${y.stayId}|${y.channel}`))
       .map((o) => ({ stayId: o.stayId, vin: o.vin, channel: o.channel, choice: o.choice, renditionId: o.choice === "artwork" ? o.renditionId : null })),
   };
@@ -112,7 +141,8 @@ function normalize(d: StudioDocument): StudioDocument {
 /** The changed top-level sections, for the save bar count. */
 export function changedSections(a: StudioDocument, b: StudioDocument): string[] {
   const x = normalize(a), y = normalize(b);
-  return (Object.keys(x) as Array<keyof StudioDocument>).filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]));
+  const changed = (Object.keys(x) as Array<keyof StudioDocument>).filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]));
+  return changed.includes("compositions") ? changed.filter((k) => k !== "facades") : changed;
 }
 
 /** Client-side check before Save; the server is still the authority. */

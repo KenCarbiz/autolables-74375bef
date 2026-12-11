@@ -1,5 +1,6 @@
 import type { AdminTransport } from "@/lib/marketpass/adminTransport";
-import { rooftopFlagLock, ROOFTOP_FLAG_KEYS, type ArtworkItem, type CommandCenterState, type Diagnostics, type RooftopRow, type RooftopFlags } from "@/lib/marketpass/commandCenter";
+import { COMPOSITION_CATALOG } from "@/pages/admin/fixtures/MarketpassImageStudioFixtures";
+import { rooftopFlagLock, ROOFTOP_FLAG_KEYS, type ArtworkItem, type CompositionProgram, type CommandCenterState, type Diagnostics, type RooftopRow, type RooftopFlags } from "@/lib/marketpass/commandCenter";
 
 // DESIGN FIXTURE. An in-memory stand-in for the command-center routes so the
 // visual harness and the component tests can drive every control through the
@@ -17,7 +18,7 @@ const AT = "2026-10-31T09:30:00Z";
 const flags = (on: Partial<RooftopFlags> = {}): RooftopFlags & { revision: string } =>
   ({ ...Object.fromEntries(ROOFTOP_FLAG_KEYS.map((k) => [k, false])), ...on, revision: "1" }) as RooftopFlags & { revision: string };
 
-export interface CommandCenterFixtureData { state: CommandCenterState; rooftops: RooftopRow[]; artwork: ArtworkItem[]; diagnostics: Diagnostics; events: Record<string, Array<{ action: string; relatedAssetId: string | null }>> }
+export interface CommandCenterFixtureData { state: CommandCenterState; rooftops: RooftopRow[]; artwork: ArtworkItem[]; diagnostics: Diagnostics; compositions: CompositionProgram; events: Record<string, Array<{ action: string; relatedAssetId: string | null }>> }
 
 export function commandCenterSeed(): CommandCenterFixtureData {
   const rooftop = (storeId: string, name: string, region: string | null, stateCode: string | null, over: Partial<RooftopRow>): RooftopRow => ({
@@ -82,6 +83,23 @@ export function commandCenterSeed(): CommandCenterFixtureData {
       ],
       totals: { missingImages: null, failedAssignments: null, rejectedAssets: null, storageIntegrityProblems: null, generationCostCents: null, quarantinedResults: null, subscriptionRestrictions: 1 },
     },
+    compositions: {
+      contractRevision: "2026-12-11-r1", program: "mp-native-2026-12",
+      compositions: JSON.parse(JSON.stringify(COMPOSITION_CATALOG)) as CompositionProgram["compositions"],
+      cameraProfiles: [
+        { id: "mp-locked-straight", family: "cinematic", wheels: "straight", label: "MarketPASS locked vehicle camera (original), straight wheels", calibration: "pending-spec", geometry: null, specRef: null, revision: "1", updatedAt: null },
+        { id: "ri-signature-straight", family: "retail-inventory", wheels: "straight", label: "Retail Signature vehicle profile, straight wheels", calibration: "pending-spec", geometry: null, specRef: null, revision: "1", updatedAt: null },
+        { id: "ri-sport-turned", family: "retail-inventory", wheels: "turned", label: "Retail Sport vehicle profile, turned front wheels", calibration: "pending-spec", geometry: null, specRef: null, revision: "1", updatedAt: null },
+      ],
+      deviceProfiles: [
+        ...["mp-ref02-desktop:1920:1080", "mp-ref02-desktop-hidpi:2560:1440", "mp-ref02-tablet:1600:1200", "mp-ref02-mobile:1280:960", "mp-ref02-ultrawide:3440:1440"]
+          .map((x) => x.split(":")).map(([id, w, h]) => ({ id, family: "cinematic" as const, width: Number(w), height: Number(h), sourceRevision: "2026-12-11-r1" })),
+        ...["inventory-oem-classic-3x2:1920:1280", "inventory-oem-classic-4x3:1920:1440", "inventory-oem-classic-square:1280:1280", "inventory-oem-signature-3x2:1920:1280", "inventory-oem-signature-4x3:1920:1440", "inventory-oem-signature-square:1280:1280"]
+          .map((x) => x.split(":")).map(([id, w, h]) => ({ id, family: "retail-inventory" as const, width: Number(w), height: Number(h), sourceRevision: "2026-12-11-r1" })),
+      ],
+      bindings: {}, historicalDigests: 716,
+      recentAudit: [],
+    },
     events: {},
   };
 }
@@ -103,6 +121,7 @@ export function createCommandCenterFixtureTransport(seed: CommandCenterFixtureDa
       if (p === "rooftops") return ok(db.rooftops);
       if (p === "artwork") return ok(db.artwork);
       if (p === "diagnostics") return ok(db.diagnostics);
+      if (p === "compositions") return ok(db.compositions);
       const m = /^artwork\/(master|background|rendition)\/(.+)$/.exec(p);
       const a = m && db.artwork.find((x) => x.assetKind === m[1] && x.assetId === m[2]);
       if (a) return ok({ ...a, decisions: a.approval.reviewedAt ? [{ revision: a.approval.decisionRevision, decision: a.approval.state === "revoked" ? "revoked" : "approved", sha256: a.sha256, policyRevision: a.approval.policyRevision ?? "", reviewerId: "test-reviewer", reviewedAt: a.approval.reviewedAt, validUntil: a.approval.validUntil, evidence: "Test fixture review" }] : [],
@@ -142,6 +161,32 @@ export function createCommandCenterFixtureTransport(seed: CommandCenterFixtureDa
       }
       audit("emergency-shutdown", reason, st.policy.revision);
       return ok({ changed: true, revision: st.policy.revision, emergencyShutdown: st.policy.emergencyShutdown });
+    }
+    if (p === "composition-enabled") {
+      const c = db.compositions.compositions.find((x) => x.code === b.code);
+      if (!c) return fail(422, "unknown composition");
+      if (b.expectedRevision !== c.revision) return fail(409, "stale revision");
+      if (typeof b.enabled !== "boolean") return fail(422, "invalid request");
+      if (c.enabled === b.enabled) return ok({ changed: false, revision: c.revision });
+      c.enabled = b.enabled;
+      c.revision = bump(c.revision);
+      db.compositions.recentAudit.unshift({ seq: db.compositions.recentAudit.length + 1, kind: "composition", subject: c.code, revision: c.revision, reason, at: AT });
+      return ok({ changed: true, revision: c.revision });
+    }
+    if (p === "camera-geometry") {
+      const k = db.compositions.cameraProfiles.find((x) => x.id === b.profile);
+      if (!k) return fail(422, "unknown camera profile");
+      if (b.expectedRevision !== k.revision) return fail(409, "stale revision");
+      const g = b.geometry as (CompositionProgram["cameraProfiles"][number]["geometry"] & { specRef: string }) | null;
+      if (g && (k.wheels === "straight" ? g.steeringDeg !== 0 : g.steeringDeg === 0)) return fail(422, `geometry outside the permitted range for a ${k.wheels} wheel profile`);
+      k.calibration = g ? "calibrated" : "pending-spec";
+      k.geometry = g ? { vehicleYawDeg: g.vehicleYawDeg, cameraHeightM: g.cameraHeightM, lensMm: g.lensMm, steeringDeg: g.steeringDeg } : null;
+      k.specRef = g ? g.specRef.trim() : null;
+      k.revision = bump(k.revision);
+      k.updatedAt = AT;
+      for (const c of db.compositions.compositions) if (c.cameraProfile === k.id) c.calibration = k.calibration;
+      db.compositions.recentAudit.unshift({ seq: db.compositions.recentAudit.length + 1, kind: "camera-profile", subject: k.id, revision: k.revision, reason, at: AT });
+      return ok({ changed: true, revision: k.revision, calibration: k.calibration });
     }
     const row = db.rooftops.find((r) => r.storeId === b.storeId && r.tenantId === b.tenantId);
     if (p.startsWith("rooftop-")) {

@@ -11,7 +11,7 @@ import type { CommandCenter } from "./useCommandCenter";
 
 export interface SectionProps { cc: CommandCenter; data: CommandCenterData; ask: (r: ReasonRequest) => void; setNotice: (n: Notice) => void }
 
-const useExec = ({ cc, setNotice }: SectionProps) => async (what: string, command: string, payload: Record<string, unknown>) => {
+export const useExec = ({ cc, setNotice }: SectionProps) => async (what: string, command: string, payload: Record<string, unknown>) => {
   try { const r = await cc.run(command, payload); setNotice(confirmed(what, r.revision)); return true; } catch (e) { setNotice(noticeFromError(e)); return false; }
 };
 

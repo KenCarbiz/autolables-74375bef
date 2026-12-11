@@ -1,7 +1,7 @@
 import type { AdminScreenFixture } from "./index";
 import type { AdminTransport } from "@/lib/marketpass/adminTransport";
 import type { StudioFixture } from "@/pages/admin/views/documents/marketpass/useImageStudio";
-import { DEFAULT_DOCUMENT, type StudioDocument, type StudioLimits, type StudioRead } from "@/lib/marketpass/studioDocument";
+import { DEFAULT_DOCUMENT, type CompositionCatalogEntry, type StudioDocument, type StudioLimits, type StudioRead } from "@/lib/marketpass/studioDocument";
 import { TEST_CARD_PNG_BASE64 } from "./marketpassImageStudioTestCard";
 
 // Synthetic Image Studio screens for the parity harness and the component
@@ -19,6 +19,25 @@ const v = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
+const MP_DEVICES = ["mp-ref02-desktop", "mp-ref02-desktop-hidpi", "mp-ref02-tablet", "mp-ref02-mobile", "mp-ref02-ultrawide"];
+const RI_DEVICES = ["inventory-oem-classic-3x2", "inventory-oem-classic-4x3", "inventory-oem-classic-square", "inventory-oem-signature-3x2", "inventory-oem-signature-4x3", "inventory-oem-signature-square"];
+const mp = (code: string, label: string, scene: string, anchor: string): CompositionCatalogEntry => ({
+  code, family: "cinematic", label, scene, anchor, buildingAngle: "angled", cameraProfile: "mp-locked-straight", wheels: "straight", calibration: "pending-spec",
+  requirements: ["visible-sky", "regional-scenery"], enabled: true, revision: "1", deviceProfiles: MP_DEVICES,
+});
+const ri = (code: string, label: string, angle: "straight-on" | "angled", sport: boolean): CompositionCatalogEntry => ({
+  code, family: "retail-inventory", label, scene: null, anchor: null, buildingAngle: angle, cameraProfile: sport ? "ri-sport-turned" : "ri-signature-straight",
+  wheels: sport ? "turned" : "straight", calibration: "pending-spec", requirements: [], enabled: true, revision: "1", deviceProfiles: RI_DEVICES,
+});
+export const COMPOSITION_CATALOG: CompositionCatalogEntry[] = [
+  mp("MP-01", "Signature Cinematic — Centered", "cinematic", "centered"), mp("MP-02", "Signature Cinematic — Right", "cinematic", "right"),
+  mp("MP-03", "Signature Daylight — Centered", "daylight", "centered"), mp("MP-04", "Signature Daylight — Right", "daylight", "right"),
+  ri("RI-01", "OEM Straight-on — Signature vehicle", "straight-on", false), ri("RI-02", "OEM Straight-on — Sport vehicle", "straight-on", true),
+  ri("RI-03", "OEM Angled — Signature vehicle", "angled", false), ri("RI-04", "OEM Angled — Sport vehicle", "angled", true),
+];
+const ALL_MP = COMPOSITION_CATALOG.filter((c) => c.family === "cinematic").map((c) => c.code);
+const ALL_RI = COMPOSITION_CATALOG.filter((c) => c.family === "retail-inventory").map((c) => c.code);
+
 const LIMITS_OPEN: StudioLimits = {
   base: true,
   restrictions: [{ code: "delivery-closed", message: "Customer delivery of generated imagery is closed in this build." }],
@@ -27,7 +46,9 @@ const LIMITS_OPEN: StudioLimits = {
   newModes: ["original", "factory"], usedModes: ["original", "actual-enhanced"], cpoModes: ["original", "actual-enhanced"],
   seasonSelections: ["year-round", "default", "manual"], manualSeasons: ["spring", "summer", "fall", "winter"],
   signage: ["none", "dealer-name", "dealer-logo"], showroomUltrawide: true, vinOverrides: true,
-  facades: { marketpass: ["default", "straight-on", "angled"], retailInventory: ["default", "straight-on", "angled"] },
+  facades: { marketpass: ["default", "angled"], retailInventory: ["default", "straight-on", "angled"] },
+  compositions: { marketpass: ["default", ...ALL_MP], retailInventory: ["default", ...ALL_RI] },
+  compositionCatalog: COMPOSITION_CATALOG,
   climate: { verified: true, region: "northeast", timezone: "America/New_York", stateCode: "CT", season: "winter", revision: "4", verifiedAt: "2026-11-02T15:00:00Z" },
   revisions: { platform: "11", policy: "3", rooftop: "7", privilege: "2" },
 };
@@ -43,6 +64,7 @@ const LIMITS_RESTRICTED: StudioLimits = {
   families: { cinematic: false, retailInventory: false }, channels: [], newModes: ["original"], usedModes: ["original"], cpoModes: ["original"],
   seasonSelections: ["year-round"], manualSeasons: [], signage: ["none"], showroomUltrawide: false, vinOverrides: false,
   facades: { marketpass: ["default"], retailInventory: ["default"] },
+  compositions: { marketpass: ["default"], retailInventory: ["default"] },
   climate: { verified: false, region: null, timezone: null, stateCode: null, season: "unknown", revision: null, verifiedAt: null },
   revisions: { platform: "12", policy: "3", rooftop: null, privilege: null },
 };
@@ -58,6 +80,7 @@ const SAVED: StudioDocument = {
   families: { cinematic: true, retailInventory: false }, season: { selection: "default", manualSeason: null },
   branding: { signage: "dealer-logo", showroomUltrawide: true },
   facades: { marketpass: "default", retailInventory: "default" },
+  compositions: { marketpass: "default", retailInventory: "default" },
   vinOverrides: [{ stayId: v(1), vin: "JN1TESTADMN000001", channel: "marketpass", choice: "artwork", renditionId: v(11) }],
 };
 
@@ -73,11 +96,11 @@ export function studioRead(kind: "open" | "restricted" | "readonly" | "unsaved")
   return {
     tenantId: TENANT, storeId: STORE, storeName: "Example INFINITI", role: kind === "readonly" ? "sales" : kind === "restricted" ? "manager" : "general_manager",
     canEdit: kind !== "readonly", saved, revision: saved ? "3" : "0", current: saved ? kind !== "restricted" : null,
-    document: JSON.parse(JSON.stringify(saved ? SAVED : DEFAULT_DOCUMENT)) as StudioDocument, limits, inventory: kind === "restricted" ? [INVENTORY[0]] : INVENTORY,
+    document: JSON.parse(JSON.stringify(saved ? SAVED : DEFAULT_DOCUMENT)) as StudioDocument, limits: JSON.parse(JSON.stringify(limits)) as StudioLimits, inventory: kind === "restricted" ? [INVENTORY[0]] : INVENTORY,
   };
 }
 
-const DOC_KEYS = ["newMode", "usedMode", "cpoMode", "channels", "families", "season", "branding", "vinOverrides", "facades"];
+const DOC_KEYS = ["newMode", "usedMode", "cpoMode", "channels", "families", "season", "branding", "vinOverrides", "facades", "compositions"];
 
 /** Test stand-in for the studio routes: document read and save, history, and the neutral test-card preview. */
 export function createStudioFixtureTransport(seed: StudioRead | null): AdminTransport & { saves: StudioDocument[] } {
@@ -102,6 +125,17 @@ export function createStudioFixtureTransport(seed: StudioRead | null): AdminTran
       if (d.families.cinematic && !l.families.cinematic) return refuse("families.cinematic", "the Super Admin has not enabled this family");
       if (d.families.retailInventory && !l.families.retailInventory) return refuse("families.retailInventory", "the Super Admin has not enabled this family");
       if (d.facades && (!l.facades?.marketpass.includes(d.facades.marketpass) || !l.facades?.retailInventory.includes(d.facades.retailInventory))) return refuse("facades", "not granted for this rooftop");
+      if (d.compositions) {
+        if (!l.compositions) return refuse("compositions", "not offered by this server");
+        for (const [surface, family] of [["marketpass", "cinematic"], ["retailInventory", "retail-inventory"]] as const) {
+          const code = d.compositions[surface];
+          if (!l.compositions[surface].includes(code)) return refuse(`compositions.${surface}`, "not granted for this rooftop");
+          const entry = l.compositionCatalog?.find((c) => c.code === code && c.family === family);
+          if (code !== "default" && !entry) return refuse(`compositions.${surface}`, "unknown composition");
+          if (entry && d.facades && d.facades[surface] !== "default" && d.facades[surface] !== entry.buildingAngle) return refuse("facades", `contradicts ${code}`);
+          if (entry && d.facades) d.facades[surface] = entry.buildingAngle;
+        }
+      }
       const notAllowed = d.channels.find((c) => !l.channels.includes(c));
       if (notAllowed) return refuse(`channels.${notAllowed}`, "not granted for this rooftop");
       if (!l.seasonSelections.includes(d.season.selection)) return refuse("season", "not available for this rooftop");

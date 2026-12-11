@@ -13,7 +13,7 @@ import {
 } from "@/lib/marketpass/imageStudio";
 import {
   CHANNEL_LABEL, CINEMATIC_CHANNELS, DEFAULT_DOCUMENT, RETAIL_CHANNELS, SEASON_LABEL, changedSections, firstDraftError, lockReason, restoredOriginal, sameDocument,
-  DEFAULT_FACADES, type FacadeStyle, type FacadePreferences, type NewMode, type Season, type SeasonSelection, type Signage, type StudioDocument, type StudioRead, type UsedMode, type VinOverride,
+  DEFAULT_COMPOSITIONS, DEFAULT_FACADES, type CompositionCatalogEntry, type CompositionPreferences, type FacadeStyle, type FacadePreferences, type NewMode, type Season, type SeasonSelection, type Signage, type StudioDocument, type StudioRead, type UsedMode, type VinOverride,
 } from "@/lib/marketpass/studioDocument";
 import { NATIVE_SCREEN_PROFILES } from "@/lib/marketpass/nativeScreenProfiles";
 import { PrivateVinArtworkPreview } from "../customer/PrivateVinArtworkPreview";
@@ -80,7 +80,7 @@ const LockNote = ({ text }: { text: string }) => (
   <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-[18px] text-adm-muted"><AdminIcon name="lock" size="compact" className="mt-[1px] shrink-0" />{text}</span>
 );
 
-type Option<T extends string> = { id: T; label: string; detail: string };
+type Option<T extends string> = { id: T; label: string; detail: ReactNode };
 function ChoiceCards<T extends string>({ name, legend, options, value, lock, onChange }: {
   name: string; legend: string; options: Option<T>[]; value: T; lock: (id: T) => string | null; onChange: (id: T) => void;
 }) {
@@ -153,6 +153,56 @@ const FACADE_OPTIONS: Record<keyof FacadePreferences, Option<FacadeStyle>[]> = {
     { id: "angled", label: "Inventory OEM Signature", detail: "Angled dealership with the same calibrated retail vehicle camera." },
   ],
 };
+const FAMILY_KEY = { marketpass: "cinematic", retailInventory: "retail-inventory" } as const;
+const WHEELS_LABEL = { straight: "Straight wheels", turned: "Turned front wheels" } as const;
+const ANGLE_LABEL = { "straight-on": "Straight-on building", angled: "Angled building" } as const;
+const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+
+function compositionOption(c: CompositionCatalogEntry): Option<string> {
+  const facts = [ANGLE_LABEL[c.buildingAngle], WHEELS_LABEL[c.wheels], ...(c.scene ? [`${titleCase(c.scene)} scene`] : []), ...(c.anchor ? [`${titleCase(c.anchor)} anchor`] : [])];
+  return {
+    id: c.code, label: `${c.code} ${c.label}`,
+    detail: (
+      <>
+        <span className="block" data-composition-facts>{facts.join(" · ")}</span>
+        {c.calibration === "pending-spec" && (
+          <span className="mt-1 block" data-composition-pending>Camera geometry is pending the master-artwork specification, so vehicles keep original photography until masters exist.</span>
+        )}
+      </>
+    ),
+  };
+}
+
+function ScreenRequirements({ catalog, selected }: { catalog: CompositionCatalogEntry[]; selected: CompositionPreferences }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {(["marketpass", "retailInventory"] as const).map((surface) => {
+        const entry = catalog.find((c) => c.code === selected[surface]);
+        return (
+          <div key={surface} className="rounded-lg border border-adm-divider p-3">
+            <p className="text-[14px] font-semibold text-adm-ink">{surface === "marketpass" ? "MarketPASS" : "Retail inventory"}{entry ? ` · ${entry.code}` : ""}</p>
+            {entry ? (
+              <dl className="mt-2 space-y-2 text-[13px]">
+                {entry.deviceProfiles.map((id) => {
+                  const profile = NATIVE_SCREEN_PROFILES.find((x) => x.id === id);
+                  return (
+                    <div key={id} className="flex flex-wrap justify-between gap-x-3">
+                      <dt className="text-adm-muted">{profile?.device ?? id}</dt>
+                      <dd className="font-medium tabular-nums text-adm-ink">{profile ? `${profile.width} × ${profile.height}` : "Size not listed"}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            ) : (
+              <p className="mt-2 text-[13px] text-adm-muted">Original photography. No composition is chosen, so no native master is required.</p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const PROFILE_GROUPS = [
   ["marketpass-signature", "MarketPASS"],
   ["inventory-oem-classic", "Retail OEM Classic"],
@@ -223,6 +273,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
       // Older servers do not yet accept the facade extension.
       const payload = { ...draft };
       if (!read.limits.facades) delete payload.facades;
+      if (!read.limits.compositions) delete payload.compositions;
       const rev = await save(read.revision, payload);
       setConfirmedRevision(rev);
       await reload();
@@ -362,35 +413,67 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
 
       <SectionCard icon="globe" title="Dealership background composition" description="Independent rooftop preferences. Changing the building never changes the locked vehicle camera.">
         <div className="space-y-4">
-          {(["marketpass", "retailInventory"] as const).map((surface) => (
-            <div key={surface} className="space-y-2">
-              <p className="text-[15px] font-semibold text-adm-ink">{surface === "marketpass" ? "MarketPASS" : "Retail inventory"}</p>
-              <ChoiceCards name={`studio-facade-${surface}`} legend={surface === "marketpass" ? "MarketPASS building style" : "Retail inventory building style"}
-                options={FACADE_OPTIONS[surface]} value={draft.facades?.[surface] ?? "default"}
-                lock={(style) => l?.facades ? lock(l.facades[surface].includes(style)) : "Background composition settings are not connected on this server."}
-                onChange={(style) => edit((d) => ({ ...d, facades: { ...DEFAULT_FACADES, ...d.facades, [surface]: style } }))} />
-            </div>
-          ))}
+          {(["marketpass", "retailInventory"] as const).map((surface) => {
+            const family = FAMILY_KEY[surface];
+            const entries = (l?.compositionCatalog ?? []).filter((c) => c.family === family);
+            const code = draft.compositions?.[surface] ?? "default";
+            const chosen = entries.find((c) => c.code === code);
+            const surfaceName = surface === "marketpass" ? "MarketPASS" : "Retail inventory";
+            const compositionLock = (c: CompositionCatalogEntry) => {
+              const allowed = !!l?.compositions?.[surface].includes(c.code);
+              const why = l?.compositions ? lock(allowed) : "Approved compositions are not connected on this server.";
+              return why && !allowed && !c.enabled && read?.canEdit ? "Turned off by the Super Admin." : why;
+            };
+            return (
+              <div key={surface} className="space-y-3">
+                <p className="text-[15px] font-semibold text-adm-ink">{surfaceName}</p>
+                {entries.length > 0 && (
+                  <ChoiceCards name={`studio-composition-${surface}`} legend={`${surfaceName} approved composition`}
+                    options={[{ id: "default", label: "Default", detail: "Original photography. No approved composition is applied." }, ...entries.map(compositionOption)]}
+                    value={code}
+                    lock={(id) => id === "default" ? lock(true) : compositionLock(entries.find((c) => c.code === id) as CompositionCatalogEntry)}
+                    onChange={(id) => edit((d) => ({
+                      ...d,
+                      compositions: { ...DEFAULT_COMPOSITIONS, ...d.compositions, [surface]: id },
+                      facades: { ...DEFAULT_FACADES, ...d.facades, [surface]: entries.find((c) => c.code === id)?.buildingAngle ?? "default" },
+                    }))} />
+                )}
+                <ChoiceCards name={`studio-facade-${surface}`} legend={surface === "marketpass" ? "MarketPASS building style" : "Retail inventory building style"}
+                  options={FACADE_OPTIONS[surface].filter((o) => surface !== "marketpass" || o.id !== "straight-on" || !l?.compositions || l.facades?.marketpass.includes("straight-on") || draft.facades?.marketpass === "straight-on")} value={chosen ? chosen.buildingAngle : draft.facades?.[surface] ?? "default"}
+                  lock={(style) => chosen ? `Set by ${chosen.code}: the building angle follows the chosen composition.` : l?.facades ? lock(l.facades[surface].includes(style)) : "Background composition settings are not connected on this server."}
+                  onChange={(style) => edit((d) => ({ ...d, facades: { ...DEFAULT_FACADES, ...d.facades, [surface]: style } }))} />
+              </div>
+            );
+          })}
           <p className="text-[13px] text-adm-muted">Saving a style does not authorize artwork, change a renderer or enable customer delivery. A matching native master, current approvals and a reviewed screen mapping are still required.</p>
         </div>
       </SectionCard>
       <SectionCard icon="package" title="Native screen artwork profiles" description="Candidate master requirements, not uploaded artwork or production certification. No cropping, stretching or upscaling to another profile.">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {PROFILE_GROUPS.map(([family, label]) => (
-            <div key={family} className="rounded-lg border border-adm-divider p-3">
-              <p className="text-[14px] font-semibold text-adm-ink">{label}</p>
-              <dl className="mt-2 space-y-2 text-[13px]">
-                {NATIVE_SCREEN_PROFILES.filter((profile) => profile.family === family).map((profile) => (
-                  <div key={profile.id} className="flex flex-wrap justify-between gap-x-3">
-                    <dt className="text-adm-muted">{profile.device}</dt>
-                    <dd className="font-medium tabular-nums text-adm-ink">{profile.width} × {profile.height}</dd>
-                  </div>
-                ))}
-              </dl>
+        {l?.compositionCatalog ? (
+          <>
+            <ScreenRequirements catalog={l.compositionCatalog} selected={{ ...DEFAULT_COMPOSITIONS, ...draft.compositions }} />
+            <p className="mt-3 text-[13px] text-adm-muted">A screen without its own approved master falls back to the original dealer photo. No other size is substituted, cropped, stretched or upscaled to stand in for it.</p>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {PROFILE_GROUPS.map(([family, label]) => (
+                <div key={family} className="rounded-lg border border-adm-divider p-3">
+                  <p className="text-[14px] font-semibold text-adm-ink">{label}</p>
+                  <dl className="mt-2 space-y-2 text-[13px]">
+                    {NATIVE_SCREEN_PROFILES.filter((profile) => profile.family === family).map((profile) => (
+                      <div key={profile.id} className="flex flex-wrap justify-between gap-x-3">
+                        <dt className="text-adm-muted">{profile.device}</dt>
+                        <dd className="font-medium tabular-nums text-adm-ink">{profile.width} × {profile.height}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <p className="mt-3 text-[13px] text-adm-muted">The existing 3:2 MarketPASS scene and Customer Room banner formats are separate from the new REF-02 layouts. Mobile REF-02, desktop wide and showroom variants require renderer review before use. Dealership signage is measured independently for each final composition.</p>
+            <p className="mt-3 text-[13px] text-adm-muted">The existing 3:2 MarketPASS scene and Customer Room banner formats are separate from the new REF-02 layouts. Mobile REF-02, desktop wide and showroom variants require renderer review before use. Dealership signage is measured independently for each final composition.</p>
+          </>
+        )}
       </SectionCard>
 
       <VinOverrides p={p} transport={transport} read={read} draft={draft} editable={editable} lock={lock(!!l?.vinOverrides)}

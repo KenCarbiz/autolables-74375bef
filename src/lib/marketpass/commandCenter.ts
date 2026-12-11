@@ -1,3 +1,5 @@
+import type { CompositionCatalogEntry } from "./studioDocument";
+
 // Super Admin Image Intelligence Command Center model. The four reads are
 // server projections (mp_admin_command_center, mp_admin_rooftops,
 // mp_admin_artwork_library, mp_admin_image_diagnostics); this module only
@@ -74,7 +76,20 @@ export interface Diagnostics {
     generationCostCents: string | null; quarantinedResults: number | null; subscriptionRestrictions: number | null };
 }
 
-export interface CommandCenterData { state: CommandCenterState; rooftops: RooftopRow[]; artwork: ArtworkItem[]; diagnostics: Diagnostics }
+export interface CameraGeometry { vehicleYawDeg: number; cameraHeightM: number; lensMm: number; steeringDeg: number }
+export interface CameraProfile {
+  id: string; family: Family; wheels: "straight" | "turned"; label: string; calibration: "pending-spec" | "calibrated";
+  geometry: CameraGeometry | null; specRef: string | null; revision: string; updatedAt: string | null;
+}
+export interface DeviceProfileRow { id: string; family: Family; width: number; height: number; sourceRevision: string }
+export interface CompositionProgram {
+  contractRevision: string; program: string;
+  compositions: CompositionCatalogEntry[]; cameraProfiles: CameraProfile[]; deviceProfiles: DeviceProfileRow[];
+  bindings: Record<string, number>; historicalDigests: number;
+  recentAudit: Array<{ seq: number; kind: string; subject: string; revision: string; reason: string; at: string }>;
+}
+
+export interface CommandCenterData { state: CommandCenterState; rooftops: RooftopRow[]; artwork: ArtworkItem[]; diagnostics: Diagnostics; compositions: CompositionProgram | null }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -130,6 +145,24 @@ export function parseDiagnostics(raw: unknown): Diagnostics | null {
     if (!["missingImages", "failedAssignments", "rejectedAssets", "storageIntegrityProblems", "quarantinedResults"].every((k) => nnum(r[k]))) return null;
   }
   return raw as unknown as Diagnostics;
+}
+
+export function parseCompositions(raw: unknown): CompositionProgram | null {
+  if (!isObj(raw) || !str(raw.contractRevision) || !str(raw.program) || !Array.isArray(raw.compositions) || !Array.isArray(raw.cameraProfiles)
+    || !Array.isArray(raw.deviceProfiles) || !isObj(raw.bindings) || !nnum(raw.historicalDigests) || raw.historicalDigests === null || !Array.isArray(raw.recentAudit)) return null;
+  const family = (v: unknown) => v === "cinematic" || v === "retail-inventory";
+  const strs = (v: unknown) => Array.isArray(v) && v.every(str);
+  const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  if (!raw.compositions.every((c) => isObj(c) && str(c.code) && /^(MP|RI)-0[1-4]$/.test(c.code as string) && family(c.family) && str(c.label) && nstr(c.scene) && nstr(c.anchor)
+    && ["straight-on", "angled"].includes(c.buildingAngle as string) && str(c.cameraProfile) && ["straight", "turned"].includes(c.wheels as string)
+    && ["pending-spec", "calibrated"].includes(c.calibration as string) && strs(c.requirements) && typeof c.enabled === "boolean" && str(c.revision) && REV.test(c.revision as string) && strs(c.deviceProfiles))) return null;
+  if (!raw.cameraProfiles.every((k) => isObj(k) && str(k.id) && family(k.family) && ["straight", "turned"].includes(k.wheels as string) && str(k.label)
+    && ["pending-spec", "calibrated"].includes(k.calibration as string) && str(k.revision) && REV.test(k.revision as string) && nstr(k.specRef) && nstr(k.updatedAt)
+    && (k.geometry === null || (isObj(k.geometry) && ["vehicleYawDeg", "cameraHeightM", "lensMm", "steeringDeg"].every((f) => finite((k.geometry as Record<string, unknown>)[f])))))) return null;
+  if (!raw.deviceProfiles.every((d) => isObj(d) && str(d.id) && family(d.family) && Number.isSafeInteger(d.width) && Number.isSafeInteger(d.height) && str(d.sourceRevision))) return null;
+  if (!Object.values(raw.bindings).every((n) => nnum(n) && n !== null)) return null;
+  if (!raw.recentAudit.every((a) => isObj(a) && str(a.reason) && str(a.subject) && str(a.at))) return null;
+  return raw as unknown as CompositionProgram;
 }
 
 export const CONFLICT_LABEL: Record<string, string> = {

@@ -8,9 +8,9 @@
 export type AdminTransport = (path: string, init: RequestInit) => Promise<Response>;
 
 const U = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const READ_PATH = new RegExp(`^/api/marketpass/admin/(?:(?:artwork-preview|image-studio)/${U}|image-studio/${U}/(?:document|history)|command-center/(?:state|rooftops|artwork|diagnostics)|command-center/artwork/(?:master|background|rendition)/${U})$`);
+const READ_PATH = new RegExp(`^/api/marketpass/admin/(?:(?:artwork-preview|image-studio)/${U}|image-studio/${U}/(?:document|history)|command-center/(?:state|rooftops|artwork|diagnostics|compositions)|command-center/artwork/(?:master|background|rendition)/${U})$`);
 // Writes: the Super Admin commands and the dealer studio save. JSON body only.
-const WRITE_PATH = new RegExp(`^/api/marketpass/admin/(?:image-studio/${U}/document|command-center/(?:platform-controls|platform-policy|emergency-shutdown|rooftop-privilege|rooftop-families|rooftop-controls|artwork-approve|artwork-revoke|artwork-replace|artwork-rollback))$`);
+const WRITE_PATH = new RegExp(`^/api/marketpass/admin/(?:image-studio/${U}/document|command-center/(?:platform-controls|platform-policy|emergency-shutdown|rooftop-privilege|rooftop-families|rooftop-controls|artwork-approve|artwork-revoke|artwork-replace|artwork-rollback|composition-enabled|camera-geometry))$`);
 
 export class TransportRefused extends Error {}
 
