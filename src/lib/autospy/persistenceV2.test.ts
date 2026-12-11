@@ -12,7 +12,7 @@ describe("licensed persistence planning",()=>{
  it("binds observations to the dealer, expiry and contract and strips credentials",()=>{
   const out=planObservationPersistence("dealer1",fixture(),license,now);
   expect(out.contractRef).toBe("fixture");expect(out.observations[0].dealer_id).toBe("dealer1");
-  expect(out.observations[0].expires_at).toBe(license.validUntil);
+  expect(Date.parse(out.observations[0].expires_at)).toBe(Date.parse(license.validUntil));
   expect(out.observations[0].msrp_cents).toBe(5500000);
   expect(out.observations[0].source_url).toBe("https://example.com/car?view=1");
  });
