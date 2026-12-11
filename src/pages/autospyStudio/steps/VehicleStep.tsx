@@ -49,12 +49,17 @@ export function VehicleStep({ demo }: { demo: Demo }) {
 
       {view === "select" && (
         <Panel id="vehicles-h" title={`New ${dealer.oem} vehicles`} description={`Choose ${MIN_VINS} to ${MAX_VINS}. New vehicles only. ${count} chosen.`}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-adm-workspace px-4 py-3">
+            <p className="text-sm font-semibold tabular-nums">{count} new vehicles · {rivals.length} watched dealers</p>
+            <button type="button" className="text-sm font-semibold text-adm-primary underline-offset-4 hover:underline" onClick={() => setParam("view", "matrix")}>Review coverage matrix</button>
+          </div>
           <ul className="divide-y divide-adm-divider rounded-xl border border-adm-border">
             {vehicles.map((v) => {
               const c = byVin.get(v.vin)!;
               return (
-                <li key={v.vin} className="flex items-center gap-3 px-4 py-3">
+                <li key={v.vin} className={cn("flex items-center gap-3 px-4 py-3", chosen.has(v.vin) && "bg-adm-selected/40")}>
                   <Checkbox className="h-5 w-5" checked={chosen.has(v.vin)} onCheckedChange={() => toggle(v.vin)} aria-label={`Include ${v.label}`} disabled={!chosen.has(v.vin) && count >= MAX_VINS} />
+                  {v.imageUrl && <img src={v.imageUrl} alt="" className="hidden h-10 w-16 rounded-md object-contain sm:block" loading="lazy" />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold">{v.label}</span>
                     <span className="block text-[13px] text-adm-muted tabular-nums">VIN {vinTail(v.vin)} · Stock {v.stock} · {v.exterior}</span>

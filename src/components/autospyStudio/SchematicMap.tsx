@@ -8,6 +8,7 @@ export interface MapPoint {
   selected?: boolean;
   muted?: boolean;
   note?: string;
+  number?: number;
 }
 
 const MI_PER_DEG_LAT = 69;
@@ -41,24 +42,35 @@ export function SchematicMap({ center, points, radiusMiles, onToggle, variant = 
     <figure className={cn("flex flex-col gap-2", className)}>
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className={cn("h-auto w-full rounded-2xl border", ed ? "border-[#E6E0D6] bg-[#F4EFE6]" : "border-adm-border bg-[#F3F6FA]")}>
         {[0.5, 1].map((f) => (
-          <circle key={f} cx={size / 2} cy={size / 2} r={radiusMiles * scale * f} fill={f === 1 ? (ed ? "rgba(47,93,70,0.06)" : "rgba(18,83,221,0.05)") : "none"} stroke={ed ? "#CFC6B6" : "#C6D2E4"} strokeDasharray={f === 1 ? "0" : "4 6"} />
+          <circle key={f} cx={size / 2} cy={size / 2} r={radiusMiles * scale * f} fill={f === 1 ? (ed ? "rgba(47,93,70,0.06)" : "rgba(18,83,221,0.05)") : "none"} stroke={f === 1 ? accent : ed ? "#CFC6B6" : "#C6D2E4"} strokeWidth={f === 1 ? 2 : 1} strokeDasharray={f === 1 ? "8 6" : "4 6"} />
         ))}
         <text x={size / 2} y={size / 2 - radiusMiles * scale - 8} textAnchor="middle" fontSize="13" fill={ed ? "#6B6A66" : "#5B6B80"}>{radiusMiles} mi</text>
         {placeLabels(points.map((p) => ({ p, ...xy(p) })), size).map(({ p, x, y, ly, anchor }) => {
           const body = (
             <g>
-              <circle cx={x} cy={y} r={p.selected ? 9 : 7} fill={p.selected ? accent : "#fff"} stroke={p.muted ? "#A9A49B" : accent} strokeWidth={2} />
-              <text x={anchor === "end" ? x - 13 : x + 13} y={ly + 4} textAnchor={anchor} fontSize="13" fill={p.muted ? "#8A867E" : ed ? "#23262B" : "#14213A"} fontWeight={p.selected ? 600 : 400}>{p.name}</text>
+              <title>{p.name}</title>
+              {p.number != null ? (
+                <g transform={`translate(${x} ${y})`}>
+                  <path d="M0 0C-3-5-12-12-12-21a12 12 0 1 1 24 0C12-12 3-5 0 0Z" fill={p.selected ? accent : "#fff"} stroke={p.muted ? "#8B94A1" : accent} strokeWidth={2} />
+                  <text y={-17} textAnchor="middle" fontSize="12" fontWeight={700} fill={p.selected ? "#fff" : "#14213A"}>{p.number}</text>
+                </g>
+              ) : (
+                <>
+                  <circle cx={x} cy={y} r={p.selected ? 9 : 7} fill={p.selected ? accent : "#fff"} stroke={p.muted ? "#A9A49B" : accent} strokeWidth={2} />
+                  <text x={anchor === "end" ? x - 13 : x + 13} y={ly + 4} textAnchor={anchor} fontSize="13" fill={p.muted ? "#8A867E" : ed ? "#23262B" : "#14213A"} fontWeight={p.selected ? 600 : 400}>{p.name}</text>
+                </>
+              )}
             </g>
           );
           return onToggle ? (
-            <g key={p.id} role="button" tabIndex={0} aria-pressed={!!p.selected} aria-label={`${p.selected ? "Remove" : "Add"} ${p.name}${p.note ? `, ${p.note}` : ""}`} className="cursor-pointer focus:outline-none [&:focus-visible>g>circle]:stroke-[3]" onClick={() => onToggle(p.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(p.id); } }}>
+            <g key={p.id} role="button" tabIndex={0} aria-pressed={!!p.selected} aria-label={`${p.selected ? "Remove" : "Add"} ${p.name}${p.note ? `, ${p.note}` : ""}`} className="cursor-pointer focus:outline-none [&:focus-visible_circle]:stroke-[3] [&:focus-visible_path]:stroke-[4]" onClick={() => onToggle(p.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(p.id); } }}>
               {body}
             </g>
           ) : <g key={p.id}>{body}</g>;
         })}
         <g>
-          <rect x={size / 2 - 8} y={size / 2 - 8} width={16} height={16} rx={3} fill={ed ? "#23262B" : "#0B1F3A"} />
+          <circle cx={size / 2} cy={size / 2} r={10} fill={ed ? "#23262B" : "#0B1F3A"} stroke="white" strokeWidth={2} />
+          <circle cx={size / 2} cy={size / 2} r={3} fill="white" />
           <text x={size / 2 + 14} y={size / 2 + 5} fontSize="14" fontWeight={700} fill={ed ? "#23262B" : "#0B1F3A"}>{center.name}</text>
         </g>
       </svg>

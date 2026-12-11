@@ -32,7 +32,7 @@ for (const v of views) {
   for (const name of v.clicks ?? []) {
     const target = page.getByRole("button", { name, exact: true }).or(page.getByRole("tab", { name, exact: true })).or(page.getByRole("checkbox", { name, exact: true })).first();
     await target.click();
-    await page.waitForTimeout(name === "Generate" ? 1800 : 500);
+    await page.waitForTimeout(name === "Generate preview" ? 1800 : 500);
   }
   await page.waitForTimeout(400);
   const text = await page.locator("body").innerText();
