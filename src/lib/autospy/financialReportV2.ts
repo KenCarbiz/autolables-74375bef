@@ -1,4 +1,4 @@
-import {summarizeExpenses,type Operation,type Reservation} from "./expensesV2.ts";
+import {summarizeExpenses,type Reservation} from "./expensesV2.ts";
 export type RooftopScope={tenantId:string;rooftopId:string};
 export type BudgetRow=RooftopScope & {monthStart:string;limitMicrousd:number;reservedMicrousd:number;enabled:boolean};
 export type LedgerRow=RooftopScope & Reservation & {monthStart:string;source:"individual"|"shared"};
