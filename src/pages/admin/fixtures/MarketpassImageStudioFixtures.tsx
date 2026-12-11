@@ -27,6 +27,7 @@ const LIMITS_OPEN: StudioLimits = {
   newModes: ["original", "factory"], usedModes: ["original", "actual-enhanced"], cpoModes: ["original", "actual-enhanced"],
   seasonSelections: ["year-round", "default", "manual"], manualSeasons: ["spring", "summer", "fall", "winter"],
   signage: ["none", "dealer-name", "dealer-logo"], showroomUltrawide: true, vinOverrides: true,
+  facades: { marketpass: ["default", "straight-on", "angled"], retailInventory: ["default", "straight-on", "angled"] },
   climate: { verified: true, region: "northeast", timezone: "America/New_York", stateCode: "CT", season: "winter", revision: "4", verifiedAt: "2026-11-02T15:00:00Z" },
   revisions: { platform: "11", policy: "3", rooftop: "7", privilege: "2" },
 };
@@ -41,6 +42,7 @@ const LIMITS_RESTRICTED: StudioLimits = {
   ],
   families: { cinematic: false, retailInventory: false }, channels: [], newModes: ["original"], usedModes: ["original"], cpoModes: ["original"],
   seasonSelections: ["year-round"], manualSeasons: [], signage: ["none"], showroomUltrawide: false, vinOverrides: false,
+  facades: { marketpass: ["default"], retailInventory: ["default"] },
   climate: { verified: false, region: null, timezone: null, stateCode: null, season: "unknown", revision: null, verifiedAt: null },
   revisions: { platform: "12", policy: "3", rooftop: null, privilege: null },
 };
@@ -55,6 +57,7 @@ const SAVED: StudioDocument = {
   newMode: "factory", usedMode: "actual-enhanced", cpoMode: "original", channels: ["marketpass", "customer-room"],
   families: { cinematic: true, retailInventory: false }, season: { selection: "default", manualSeason: null },
   branding: { signage: "dealer-logo", showroomUltrawide: true },
+  facades: { marketpass: "default", retailInventory: "default" },
   vinOverrides: [{ stayId: v(1), vin: "JN1TESTADMN000001", channel: "marketpass", choice: "artwork", renditionId: v(11) }],
 };
 
@@ -74,7 +77,7 @@ export function studioRead(kind: "open" | "restricted" | "readonly" | "unsaved")
   };
 }
 
-const DOC_KEYS = ["newMode", "usedMode", "cpoMode", "channels", "families", "season", "branding", "vinOverrides"];
+const DOC_KEYS = ["newMode", "usedMode", "cpoMode", "channels", "families", "season", "branding", "vinOverrides", "facades"];
 
 /** Test stand-in for the studio routes: document read and save, history, and the neutral test-card preview. */
 export function createStudioFixtureTransport(seed: StudioRead | null): AdminTransport & { saves: StudioDocument[] } {
@@ -98,6 +101,7 @@ export function createStudioFixtureTransport(seed: StudioRead | null): AdminTran
       if (!l.cpoModes.includes(d.cpoMode)) return refuse("cpoMode", "not granted for this rooftop");
       if (d.families.cinematic && !l.families.cinematic) return refuse("families.cinematic", "the Super Admin has not enabled this family");
       if (d.families.retailInventory && !l.families.retailInventory) return refuse("families.retailInventory", "the Super Admin has not enabled this family");
+      if (d.facades && (!l.facades?.marketpass.includes(d.facades.marketpass) || !l.facades?.retailInventory.includes(d.facades.retailInventory))) return refuse("facades", "not granted for this rooftop");
       const notAllowed = d.channels.find((c) => !l.channels.includes(c));
       if (notAllowed) return refuse(`channels.${notAllowed}`, "not granted for this rooftop");
       if (!l.seasonSelections.includes(d.season.selection)) return refuse("season", "not available for this rooftop");
