@@ -66,16 +66,26 @@
       "oem": "infiniti",
       "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
       "must_include": [
-        "reference-specific upscale contemporary materials",
-        "large glass product gallery",
-        "appropriate canopy and natural material accents"
+        "reference-specific architecture for the selected facility generation",
+        "refreshed design: deep horizontal eave, extensive glazing, minimalist natural materials",
+        "existing IREDI: match authorized rooftop elevation rather than blend generations"
       ],
       "reference_urls": [
-        "https://pohwarchitects.com/Projects/infiniti-national-facility-program"
+        "https://pohwarchitects.com/Projects/infiniti-national-facility-program",
+        "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d30691d5-retail-architecture"
       ],
       "reject": [
-        "substitution of Hyundai bronze patterned fascia or VW White Frame"
-      ]
+        "substitution of Hyundai bronze patterned fascia or VW White Frame",
+        "unverified blend of existing and refreshed INFINITI architecture"
+      ],
+      "supported_programs": [
+        "IREDI",
+        "INFINITI-global-retail-2023"
+      ],
+      "default_shared_program": "INFINITI-global-retail-2023",
+      "legacy_scope": "authorized matching rooftop only",
+      "retail_exterior_plan": "scripts/marketpass-media/infiniti-retail-exterior-v1.json",
+      "exact_dimensions_verified": false
     },
     {
       "oem": "nissan",
