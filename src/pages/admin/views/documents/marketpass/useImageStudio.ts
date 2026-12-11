@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useViewFixture } from "@/lib/admin/dataSource";
-import { createSameOriginAdminTransport, readStudioProjection, studioRouteEnabled, TransportRefused, type AdminTransport } from "@/lib/marketpass/adminTransport";
+import { adminCommand, adminRead, AdminCommandError, createSameOriginAdminTransport, readStudioProjection, studioRouteEnabled, TransportRefused, type AdminTransport } from "@/lib/marketpass/adminTransport";
+import { parseStudioRead, type StudioDocument, type StudioRead } from "@/lib/marketpass/studioDocument";
 import { isUuid, parseStudioProjection, type StudioProjection } from "@/lib/marketpass/imageStudio";
 
 export const IMAGE_STUDIO_VIEW_ID = "marketpass-image-studio";
@@ -62,4 +63,33 @@ function useLiveImageStudio(enabled: boolean): StudioLoad {
   if (!connected) return { status: "not-connected", projection: null, transport: null, storeName, fixture: false };
   if (!storeId) return { status: "no-store", projection: null, transport, storeName, fixture: false };
   return state?.key === key ? state.load : { status: "loading", projection: null, transport, storeName, fixture: false };
+}
+
+export type DocumentLoad =
+  | { status: "off" | "loading" | "denied" | "unavailable" | "invalid"; read: null }
+  | { status: "ready"; read: StudioRead };
+
+/** The persisted Image Studio document (mp_dealer_image_studio). Saving resolves only on a server-confirmed revision. */
+export function useStudioDocument(transport: AdminTransport | null, storeId: string | null) {
+  const [load, setLoad] = useState<DocumentLoad>({ status: transport && storeId ? "loading" : "off", read: null });
+  const seq = useRef(0);
+  const path = storeId ? `/api/marketpass/admin/image-studio/${storeId}/document` : null;
+  const reload = useCallback(async () => {
+    if (!transport || !path || !storeId) { setLoad({ status: "off", read: null }); return; }
+    const mine = ++seq.current;
+    try {
+      const read = parseStudioRead(await adminRead(transport, path), storeId);
+      if (mine === seq.current) setLoad(read ? { status: "ready", read } : { status: "invalid", read: null });
+    } catch (e) {
+      if (mine === seq.current) setLoad({ status: e instanceof AdminCommandError && e.kind === "forbidden" ? "denied" : "unavailable", read: null });
+    }
+  }, [transport, path, storeId]);
+  useEffect(() => { void reload(); return () => { seq.current++; }; }, [reload]);
+  const save = useCallback(async (expectedRevision: string, document: StudioDocument): Promise<string> => {
+    if (!transport || !path) throw new AdminCommandError("unavailable", "Saving is not connected in this build.");
+    const result = (await adminCommand(transport, path, { expectedRevision, document, reason: "Saved from Image Studio" })) as { revision?: unknown } | null;
+    if (!result || typeof result.revision !== "string") throw new AdminCommandError("unavailable", "The server answer did not confirm a revision.");
+    return result.revision;
+  }, [transport, path]);
+  return { load, reload, save };
 }

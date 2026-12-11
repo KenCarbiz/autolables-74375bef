@@ -6,6 +6,10 @@ import { ConsoleFrame } from "@/components/platformConsole/ConsoleFrame";
 import { Card, Chip, Panel } from "@/components/platformConsole/ui";
 import { MEDIA_PLAN } from "@/lib/platformConsole/mediaPlan";
 import type { ReactNode } from "react";
+import { useConsoleFixture } from "@/lib/platformConsole/dataSource";
+import { useCommandCenter, type CommandCenterStatus, type CommandSection } from "./marketpass/useCommandCenter";
+import { CommandNotice, ReasonDialog, type Notice, type ReasonRequest } from "./marketpass/controls";
+import { ArtworkSection, DiagnosticsSection, PlatformSection, RooftopsSection } from "./marketpass/CommandCenterSections";
 
 const modules = [
   { title: "OEM and vehicle masters", detail: "Exterior appearance evidence, source rights, VIN-specific interior imagery.", icon: Images },
@@ -57,9 +61,53 @@ export function MediaPlanningBody() {
  </>;
 }
 
+const SECTIONS: Array<{ id: CommandSection; label: string }> = [
+ { id: "platform", label: "Platform controls" }, { id: "rooftops", label: "Rooftops" }, { id: "artwork", label: "Artwork governance" },
+ { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
+];
+
+function CommandCenterBody() {
+ const cc = useCommandCenter();
+ const [section, setSection] = useState<CommandSection>(cc.initialSection);
+ const [notice, setNotice] = useState<Notice>(null);
+ const [request, setRequest] = useState<ReasonRequest | null>(null);
+ const close = () => { request?.onClosed?.(); setRequest(null); };
+ const tabs = cc.status === "ready" ? SECTIONS : SECTIONS.filter((s) => s.id === "planning");
+ const active = tabs.some((t) => t.id === section) ? section : "planning";
+ const props = cc.data ? { cc, data: cc.data, ask: setRequest, setNotice } : null;
+ return <div data-mp-admin className="flex flex-col gap-[22px]">
+  {cc.fixture && <p role="note" className="rounded-[6px] border border-[#D7E1ED] bg-white px-4 py-3 text-[13px]"><strong>Design fixture.</strong> Synthetic test rooftops and test digests served by an in-memory stand-in; nothing is persisted.</p>}
+  {cc.status !== "ready" && <div role="status" className="rounded-[6px] border border-[#D7E1ED] bg-white px-4 py-3 text-[13px]"><strong>{STATUS_TEXT[cc.status].title}</strong><p className="mt-1 text-[#52677C]">{STATUS_TEXT[cc.status].detail}</p>{(cc.status === "unavailable" || cc.status === "invalid") && <button type="button" onClick={() => void cc.reload()} className="mt-2 h-11 rounded-[6px] border border-[#D7E1ED] px-3 font-bold">Try again</button>}</div>}
+  <div role="tablist" aria-label="Command center sections" className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#D7E1ED] px-1">
+   {tabs.map((t) => <button key={t.id} type="button" role="tab" id={`mp-tab-${t.id}`} aria-selected={active === t.id} aria-controls={`mp-panel-${t.id}`} onClick={() => setSection(t.id)}
+    className={`-mb-px h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[14px] ${active === t.id ? "border-[#075BE8] font-bold text-[#075BE8]" : "border-transparent text-[#52677C]"}`}>{t.label}</button>)}
+  </div>
+  <CommandNotice notice={notice} onReload={() => { setNotice(null); void cc.reload(); }} onDismiss={() => setNotice(null)} />
+  <div role="tabpanel" id={`mp-panel-${active}`} aria-labelledby={`mp-tab-${active}`} className="flex min-w-0 flex-col gap-[22px]">
+   {active === "planning" && <MediaPlanningBody />}
+   {props && active === "platform" && <PlatformSection {...props} />}
+   {props && active === "rooftops" && <RooftopsSection {...props} />}
+   {props && active === "artwork" && <ArtworkSection {...props} />}
+   {props && active === "diagnostics" && <DiagnosticsSection {...props} />}
+  </div>
+  <ReasonDialog request={request} onClose={close} />
+ </div>;
+}
+
+const STATUS_TEXT: Record<Exclude<CommandCenterStatus, "ready">, { title: string; detail: string }> = {
+ "not-connected": { title: "Not connected", detail: "The command-center routes are not enabled in this build, so no controls are shown. The planning library below is read-only." },
+ loading: { title: "Reading the server state", detail: "Controls appear once the server projections are read." },
+ denied: { title: "Access refused", detail: "The server checks Super Admin access and refused it." },
+ unavailable: { title: "Server unavailable", detail: "The server did not answer. No control is shown until it does." },
+ invalid: { title: "Server answer rejected", detail: "The server answer did not pass validation, so no control is shown." },
+};
+
 export default function MarketpassIntelligenceView() {
  const {user,isAdmin,loading}=useAuth();
- if(loading)return <p role="status">Checking platform access…</p>;
- if(!user||!isAdmin)return <p>Platform administrator access required.</p>;
- return <ConsoleFrame title="MarketPASS Intelligence Center" subtitle="Artwork planning, geographic coverage and operational readiness." scope="Planning only · Platform administration"><Link to="/platform-admin?tab=health" className="text-sm font-semibold text-[#075BE8]">Platform tools</Link><MediaPlanningBody/></ConsoleFrame>;
+ const fixture=useConsoleFixture();
+ if(!fixture){
+  if(loading)return <p role="status">Checking platform access…</p>;
+  if(!user||!isAdmin)return <p>Platform administrator access required.</p>;
+ }
+ return <div data-mp-console><ConsoleFrame title="Image Intelligence Command Center" subtitle="Platform controls, rooftop privileges, artwork governance and diagnostics for MarketPASS imagery." scope="Super Admin · MarketPASS imagery"><Link to="/platform-admin?tab=health" className="text-sm font-semibold text-[#075BE8]">Platform tools</Link><CommandCenterBody/></ConsoleFrame></div>;
 }

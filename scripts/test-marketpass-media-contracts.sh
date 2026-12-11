@@ -7,6 +7,7 @@ node --version
 dir=supabase/functions/marketpass-media-storage
 tests=(
  test-admin-artwork-preview.mjs
+ test-admin-command-routes.mjs
  test-appearance-identity.mjs
  test-artwork-exchange-runtime.mjs
  test-artwork-reference-exchange.mjs

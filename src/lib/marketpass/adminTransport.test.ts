@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSameOriginAdminTransport, readStudioProjection, TransportRefused } from "./adminTransport";
+import { adminCommand, adminRead, AdminCommandError, createSameOriginAdminTransport, readStudioProjection, TransportRefused } from "./adminTransport";
 
 const ORIGIN = "https://dealer.example.test";
 const ID = "50000000-0000-4000-8000-000000000001";
@@ -70,4 +70,36 @@ describe("readStudioProjection", () => {
   });
   it("treats a cacheable answer as not connected", async () => { await expect(read(json({}, { "cache-control": "max-age=60" }))).rejects.toThrow("unavailable"); });
   it("maps a bodiless 404 to denied", async () => { await expect(read(new Response(null, { status: 404 }))).rejects.toThrow("denied"); });
+});
+
+describe("command-center and studio document routes", () => {
+  const answer = (status: number, body: unknown) => () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  it("POSTs a JSON string body with content-type only to a write path", async () => {
+    const { t, fetchImpl } = setup(TOKEN, answer(200, { ok: true, result: { revision: "5" } }));
+    await expect(adminCommand(t, "/api/marketpass/admin/command-center/platform-controls", { expectedRevision: "4" })).resolves.toEqual({ revision: "5" });
+    const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(JSON.stringify({ expectedRevision: "4" }));
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
+  });
+  it("refuses a POST to a read path and a GET-only path list outside the routes", async () => {
+    const { t, fetchImpl } = setup();
+    await expect(t("/api/marketpass/admin/command-center/state", { method: "POST", body: "{}" })).rejects.toThrow("path");
+    await expect(t("/api/marketpass/admin/command-center/platform-controls", { method: "GET" })).rejects.toThrow("path");
+    await expect(t(`/api/marketpass/admin/image-studio/${ID}/document`, { method: "POST", body: new Blob(["{}"]) as unknown as string })).rejects.toThrow("body");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it.each([[409, "stale"], [403, "forbidden"], [422, "invalid"], [502, "unavailable"]] as const)("maps %i to %s with the server message", async (status, kind) => {
+    const { t } = setup(TOKEN, answer(status, { error: kind, message: "server says no" }));
+    const e = await adminCommand(t, `/api/marketpass/admin/image-studio/${ID}/document`, {}).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(AdminCommandError);
+    expect((e as AdminCommandError).kind).toBe(kind);
+    expect((e as AdminCommandError).message).toBe("server says no");
+  });
+  it("a bodiless 404 denial is forbidden; a read needs ok:true", async () => {
+    const { t } = setup(TOKEN, () => new Response(null, { status: 404 }));
+    await expect(adminRead(t, "/api/marketpass/admin/command-center/state")).rejects.toMatchObject({ kind: "forbidden" });
+    const bad = setup(TOKEN, answer(200, { result: {} }));
+    await expect(adminRead(bad.t, "/api/marketpass/admin/command-center/state")).rejects.toMatchObject({ kind: "unavailable" });
+  });
 });
