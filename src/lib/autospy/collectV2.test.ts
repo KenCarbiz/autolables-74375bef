@@ -36,3 +36,34 @@ describe("V2 collection orchestration",()=>{
   const out=await collectWatchlistV2(members,d);expect(out.a.status).toBe("failed");expect(out.a.rows).toHaveLength(0);expect(d.previous).not.toHaveBeenCalled();
  });
 });
+
+describe("V2 collection coverage and stop conditions",()=>{
+ it("does not infer empty inventory from a combined response",async()=>{
+  const d=fixture();d.transport.get=vi.fn(async()=>({status:200,body:{listings:[rows[0]],num_found:1}}));
+  const out=await collectWatchlistV2(members,d);
+  expect(out.a.status).toBe("baseline_pending");
+  expect(out.b.reason).toBe("dealer_coverage_unverified");
+  expect(d.previous).not.toHaveBeenCalledWith("b");
+ });
+ it("rejects duplicate provider IDs before requesting data",async()=>{
+  const d=fixture();
+  await expect(collectWatchlistV2([members[0],{...members[1],providerDealerId:"pa"}],d)).rejects.toThrow("duplicate_provider_dealer");
+  expect(d.transport.get).not.toHaveBeenCalled();
+ });
+ it("stops subsequent batches after provider throttling",async()=>{
+  const d=fixture();d.maxIds=1;d.transport.get=vi.fn(async()=>({status:429,body:null}));
+  const out=await collectWatchlistV2(members,d);
+  expect(d.transport.get).toHaveBeenCalledTimes(1);
+  expect(d.reservePage).toHaveBeenCalledTimes(1);
+  expect(out.a.reason).toContain("rate_limited");
+  expect(out.b.reason).toBe("not_collected");
+ });
+ it("stops subsequent batches after a budget refusal",async()=>{
+  const d=fixture();d.maxIds=1;d.reservePage=vi.fn(async()=>false);
+  const out=await collectWatchlistV2(members,d);
+  expect(d.reservePage).toHaveBeenCalledTimes(1);
+  expect(d.transport.get).not.toHaveBeenCalled();
+  expect(out.a.reason).toBe("budget_refused");
+  expect(out.b.reason).toBe("not_collected");
+ });
+});
