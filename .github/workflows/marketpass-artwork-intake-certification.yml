@@ -26,6 +26,8 @@ jobs:
       - run: python scripts/marketpass-media/test_retail_scene_photometry.py
       - run: python scripts/marketpass-media/test_retail_reference_drift.py
       - run: python scripts/marketpass-media/test_intake_infiniti_references.py
+      - run: python scripts/marketpass-media/test_retail_artwork_retirement.py
+      - run: python scripts/marketpass-media/test_intake_oem_exterior_references.py
       - name: Validate empty initial reviewed OEM registry
         run: |
           python - <<'PY'
