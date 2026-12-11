@@ -101,7 +101,7 @@ for round in 1 2; do for f in $ADMIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG
 AFTER=$("${P[@]}" -At -c "$FP")
 [ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the administration migrations twice changed the schema ($BEFORE -> $AFTER)"; exit 1; }
 echo "ok  $(echo $ADMIN | wc -w) administration migrations applied and replayed twice with an unchanged fingerprint"
-for t in 80_command_center 85_artwork_governance 90_dealer_studio; do
+for t in 80_command_center 85_artwork_governance 87_governance_exchange 90_dealer_studio; do
   OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
   echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
   N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
