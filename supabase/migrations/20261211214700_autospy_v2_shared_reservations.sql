@@ -1,12 +1,12 @@
 -- Shared request reservations: all sponsoring budgets change in one transaction.
 -- No release, license, rate or budget is seeded by this migration.
-CREATE TABLE public.autospy_v2_shared_request (
+CREATE TABLE IF NOT EXISTS public.autospy_v2_shared_request (
  request_id uuid PRIMARY KEY,
  operation text NOT NULL CHECK(operation IN ('inventory_page','enhanced_decode','listing_check')),
  total_microusd bigint NOT NULL CHECK(total_microusd>0),
  created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE TABLE public.autospy_v2_shared_allocation (
+CREATE TABLE IF NOT EXISTS public.autospy_v2_shared_allocation (
  request_id uuid NOT NULL REFERENCES public.autospy_v2_shared_request(request_id) ON DELETE RESTRICT,
  tenant_id uuid NOT NULL,
  rooftop_id text NOT NULL,
@@ -21,7 +21,7 @@ REVOKE ALL ON public.autospy_v2_shared_request,public.autospy_v2_shared_allocati
 
 -- Caller must derive sponsors from authorized watchlists and provider scope,
 -- verify the provider contract and use the certified rate. This is not a public RPC.
-CREATE FUNCTION public.autospy_v2_reserve_shared(p_request uuid,p_operation text,p_total bigint,p_sponsors jsonb)
+CREATE OR REPLACE FUNCTION public.autospy_v2_reserve_shared(p_request uuid,p_operation text,p_total bigint,p_sponsors jsonb)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE m date := date_trunc('month',now() AT TIME ZONE 'UTC')::date;
 DECLARE n integer; i integer:=0; part bigint; s record; b public.autospy_v2_budget%ROWTYPE;
