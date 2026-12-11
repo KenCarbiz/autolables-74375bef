@@ -70,3 +70,15 @@ export function createPrivateStorageAdapter(config,transport,makeAbort=()=>new A
     }
   });
 }
+
+// R7: adapt the tenant-bound REST reader to the gateway's three-argument port.
+// The configured tenant is trusted server configuration, not request input.
+// A multi-tenant server must choose this bound port via authoritative scope.
+export function createPrivateStorageReadPort(config,transport,makeAbort) {
+  const tenant=config.tenant;
+  const adapter=createPrivateStorageAdapter(config,transport,makeAbort);
+  return async function readPrivate(requestedTenant,key,options) {
+    if(requestedTenant!==tenant)throw Error("private storage tenant mismatch");
+    return adapter.readPrivate(key,options);
+  };
+}
