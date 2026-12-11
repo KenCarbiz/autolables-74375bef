@@ -75,6 +75,22 @@ sql -f /workspace/supabase/tests/marketpass_snapshot/62_runtime_control_fence_ca
 sql -f /workspace/supabase/tests/marketpass_snapshot/63_atomic_processing_fence_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/64_private_gateway_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/65_gateway_snapshot_fence_candidate.sql
+# Regression R1: replay the previously replayable security-chain migrations.
+# The approval definition and ACL must be identical after each transaction,
+# and the actual provider quarantine/local-release fixtures must still pass.
+approval_fingerprint(){ sql -Atq -c "SELECT md5(pg_get_functiondef(p.oid)||coalesce(p.proacl::text,'')) FROM pg_proc p WHERE p.oid='public.mp_media_approval_current(uuid,text,uuid,text,text)'::regprocedure"; }
+APPROVAL_BEFORE="$(approval_fingerprint)"
+[ -n "$APPROVAL_BEFORE" ] || { echo "Approval fingerprint missing" >&2; exit 1; }
+for prefix in 110000 111000 112000 113000 114000 115920 115930 116000 116300 116400 116600 117000 117300; do
+  files=("$ROOT"/supabase/migrations/20261210${prefix}_marketpass_*.sql)
+  [ "${#files[@]}" -eq 1 ] && [ -f "${files[0]}" ] || { echo "Missing or ambiguous replay migration $prefix" >&2; exit 1; }
+  sql -f "/workspace/supabase/migrations/$(basename "${files[0]}")"
+  [ "$(approval_fingerprint)" = "$APPROVAL_BEFORE" ] || { echo "FAILED: approval security changed replaying $prefix" >&2; exit 1; }
+done
+# Targeted replay again in isolation, then run the actual behavior checks.
+sql -f /workspace/supabase/migrations/20261210115930_marketpass_media_digest_revocation_candidate.sql
+[ "$(approval_fingerprint)" = "$APPROVAL_BEFORE" ] || { echo "FAILED: approval security changed on repeat replay" >&2; exit 1; }
+echo "Approval security definition and ACL preserved across supported replay subset"
 sql -f /workspace/supabase/tests/marketpass_snapshot/67_result_intake_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/68_local_rendition_release_candidate.sql
 sql -f /workspace/supabase/tests/marketpass_snapshot/70_dealer_admin_authority_candidate.sql
