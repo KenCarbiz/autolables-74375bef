@@ -85,6 +85,49 @@ async function runGatewayTests(create,hash){
   f.ports.lookupCurrent=async(...args)=>{await pause();return originalLookup(...args);};
   r=await watchdog(create({enabled:true,portTimeoutMs:500,requestTimeoutMs:55},f.ports)(get,version));
   expect(r.status===404&&f.state.reads===0,"total request deadline caps successive waits");
+  // R2: real cancellation. Each stalled port records the trailing {signal}
+  // argument it was handed and settles only when that signal aborts, as a
+  // conforming transport does. A race that merely rejects leaves it pending.
+  const observe=()=>{
+    const seen=[];
+    const port=(...args)=>{
+      const o=args[args.length-1];seen.push(o);
+      return new Promise((_,reject)=>o?.signal?.addEventListener("abort",()=>reject(Error("transport aborted")),{once:true}));
+    };
+    return {seen,port};
+  };
+  const aborted=(seen)=>seen.length===1&&seen[0]?.signal instanceof AbortSignal&&seen[0].signal.aborted===true&&Number.isInteger(seen[0].timeoutMs)&&seen[0].timeoutMs>=1;
+  for(const name of ["authorizeRequest","lookupCurrent","readPrivate","sha256"]){
+    const o=observe();const x=fixture({[name]:o.port});
+    const reply=await watchdog(create({enabled:true,portTimeoutMs:25,requestTimeoutMs:1000},x.ports)(get,version));
+    expect(reply.status===404&&aborted(o.seen),"stalled "+name+" transport observes abort");
+  }
+  for(const [label,cache] of [["cache read",o=>({read:o.port})],["cache write",o=>({read:async()=>null,write:o.port})]]){
+    const o=observe();const x=fixture({cache:cache(o)});
+    const reply=await watchdog(create({enabled:true,portTimeoutMs:25,requestTimeoutMs:1000},x.ports)(get,version));
+    expect(reply.status===404&&aborted(o.seen),"stalled "+label+" transport observes abort");
+  }
+  {
+    const o=observe();let n=0;
+    const x=fixture({authorizeRequest:(...args)=>++n===1?scope:o.port(...args)});
+    const reply=await watchdog(create({enabled:true,portTimeoutMs:25,requestTimeoutMs:1000},x.ports)(get,version));
+    expect(reply.status===404&&aborted(o.seen),"stalled second authorization transport observes abort");
+  }
+  {
+    // Total deadline shorter than the per-port deadline still aborts in-flight I/O.
+    const o=observe();
+    const x=fixture({lookupCurrent:o.port});
+    const started=performance.now();
+    const reply=await watchdog(create({enabled:true,portTimeoutMs:5000,requestTimeoutMs:40},x.ports)(get,version));
+    expect(reply.status===404&&aborted(o.seen)&&performance.now()-started<1000,"total deadline aborts in-flight transport");
+  }
+  {
+    const signals=[];
+    const x=fixture();
+    for(const name of ["authorizeRequest","lookupCurrent","readPrivate","sha256"]){const orig=x.ports[name];x.ports[name]=(...args)=>{signals.push(args[args.length-1].signal);return orig(...args);};}
+    const reply=await create({enabled:true},x.ports)(get,version);
+    expect(reply.status===200&&signals.length===6&&signals.every(v=>v instanceof AbortSignal),"every port call receives a signal on success");
+  }
   return count;
 }
 const count=await runGatewayTests(createPrivateMediaGateway,async bytes=>createHash("sha256").update(bytes).digest("hex"));

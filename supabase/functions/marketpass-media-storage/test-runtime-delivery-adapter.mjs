@@ -56,4 +56,22 @@ for(const name of ["verifyRequest","readBillingAuthority","readCurrentEvidence",
   check(r.status===404&&r.body===null,"runtime stalls fail closed: "+name);
  }finally{clearTimeout(watchdog);}
 }
+// R2: the trailing {signal} reaches every authoritative port, and a stalled
+// port's transport observes the abort; queryPrimary also gets a statement bound.
+for(const name of ["verifyRequest","readBillingAuthority","readCurrentEvidence","queryPrimary","readPrivate"]){
+ f=fixture();const seen=[];
+ f.ports[name]=(...args)=>{const o=args[args.length-1];seen.push(o);return new Promise((_,reject)=>o?.signal?.addEventListener("abort",()=>reject(Error("transport aborted")),{once:true}))};
+ let watchdog;
+ try{
+  r=await Promise.race([createMarketpassDeliveryRuntime({enabled:true,portTimeoutMs:30,requestTimeoutMs:1000},f.ports)(req,scope.versionId),new Promise((_,reject)=>{watchdog=setTimeout(()=>reject(Error("runtime deadline missing: "+name)),1500)})]);
+ }finally{clearTimeout(watchdog);}
+ check(r.status===404&&seen.length===1&&seen[0].signal instanceof AbortSignal&&seen[0].signal.aborted===true,"stalled "+name+" transport observes abort");
+ if(name==="queryPrimary")check(Number.isInteger(seen[0].statementTimeoutMs)&&seen[0].statementTimeoutMs>=1&&seen[0].statementTimeoutMs<=30,"queryPrimary statement timeout bounded by the port deadline");
+}
+{
+ f=fixture();const got={};
+ for(const name of ["verifyRequest","readBillingAuthority","readCurrentEvidence","queryPrimary","readPrivate"]){const orig=f.ports[name];f.ports[name]=(...args)=>{(got[name]??=[]).push(args[args.length-1]);return orig(...args)}}
+ r=await createMarketpassDeliveryRuntime({enabled:true},f.ports)(req,scope.versionId);
+ check(r.status===200&&Object.values(got).flat().every(o=>o.signal instanceof AbortSignal)&&Object.keys(got).length===5&&got.queryPrimary.every(o=>o.statementTimeoutMs>=1&&o.statementTimeoutMs<=2000),"every authoritative port receives a signal on the served path");
+}
 console.log(n+" runtime delivery adapter cases passed (mock authority/DB/storage, real SHA-256)");

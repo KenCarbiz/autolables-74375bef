@@ -38,30 +38,42 @@ export function createPrivateMediaGateway(config,ports){
   const snapshot=(o,keys)=>Object.freeze(Object.fromEntries(keys.map(k=>[k,o[k]])));
   const equal=(x,y,keys)=>keys.every(k=>x[k]===y[k]);
   // Per-operation and total response deadlines. A late port result cannot
-  // authorize delivery. A race alone does not cancel an adapter's I/O;
-  // production adapters must also enforce their own transport/SQL deadlines.
+  // authorize delivery. Every port call receives an added trailing
+  // {signal,timeoutMs} argument; the signal aborts when the per-port or total
+  // deadline elapses, or when the response settles, so a conforming adapter
+  // cancels its transport or SQL I/O instead of running on after a denial.
   const bounded=(value,fallback,max)=>Number.isInteger(value)&&value>=1&&value<=max?value:fallback;
   const portTimeoutMs=bounded(config?.portTimeoutMs,2000,10000);
   const requestTimeoutMs=bounded(config?.requestTimeoutMs,8000,30000);
   function deadline(){
     const end=performance.now()+requestTimeoutMs;
-    return async function timed(call){
+    const total=new AbortController();
+    const totalTimer=setTimeout(()=>total.abort(Error("media deadline")),requestTimeoutMs);
+    async function timed(call){
       const remaining=Math.min(portTimeoutMs,end-performance.now());
-      if(remaining<=0)throw Error("media deadline");
+      if(remaining<=0||total.signal.aborted)throw Error("media deadline");
+      const local=new AbortController();
+      const stop=()=>local.abort(Error("media deadline"));
+      total.signal.addEventListener("abort",stop,{once:true});
       let timer;
       try {
         return await Promise.race([
-          new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("media deadline")),remaining);}),
-          Promise.resolve().then(call)
+          new Promise((_,reject)=>{
+            timer=setTimeout(()=>{stop();reject(Error("media deadline"));},remaining);
+            local.signal.addEventListener("abort",()=>reject(Error("media deadline")),{once:true});
+          }),
+          Promise.resolve().then(()=>call(Object.freeze({signal:local.signal,timeoutMs:Math.max(1,Math.floor(remaining))})))
         ]);
-      }finally{clearTimeout(timer);}
-    };
+      }finally{clearTimeout(timer);total.signal.removeEventListener("abort",stop);}
+    }
+    timed.close=()=>{clearTimeout(totalTimer);total.abort(Error("media request settled"));};
+    return timed;
   }
   async function authorize(request,id,timed){
-    const a=await timed(()=>ports.authorizeRequest(request,id));
+    const a=await timed(o=>ports.authorizeRequest(request,id,o));
     if(!checkAuth(a))return null;
     const scope=snapshot(a,authKeys);
-    const r=await timed(()=>ports.lookupCurrent(scope,id));
+    const r=await timed(o=>ports.lookupCurrent(scope,id,o));
     if(!checkRow(r,scope,id))return null;
     return {scope,row:snapshot(r,rowKeys)};
   }
@@ -70,22 +82,23 @@ export function createPrivateMediaGateway(config,ports){
     // Cache cannot grant access and cannot return a URL or a redirect.
     const key=scope.tenant+"/"+row.objectSha+"."+ext[row.mime];
     const maxBytes=row.byteCount;
-    const cached=ports.cache?await timed(()=>ports.cache.read(key,{maxBytes})):null;
+    const cached=ports.cache?await timed(o=>ports.cache.read(key,{maxBytes},o)):null;
     const hit=cached!==null;
-    const found=hit?cached:await timed(()=>ports.readPrivate(scope.tenant,key,{maxBytes}));
+    const found=hit?cached:await timed(o=>ports.readPrivate(scope.tenant,key,{maxBytes},o));
     if(!found||found.mime!==row.mime||!(found.bytes instanceof Uint8Array)||found.bytes.length!==maxBytes)throw Error("invalid bytes");
     const bytes=Uint8Array.from(found.bytes);
-    if(await timed(()=>ports.sha256(bytes.slice()))!==row.objectSha)throw Error("digest mismatch");
-    if(!hit&&ports.cache?.write)await timed(()=>ports.cache.write(key,{mime:row.mime,bytes:bytes.slice()}));
+    if(await timed(o=>ports.sha256(bytes.slice(),o))!==row.objectSha)throw Error("digest mismatch");
+    if(!hit&&ports.cache?.write)await timed(o=>ports.cache.write(key,{mime:row.mime,bytes:bytes.slice()},o));
     return bytes;
   }
   return async function serve(request,deliveryVersionId){
+    let timed=null;
     try{
       if(!enabled||!uuid(deliveryVersionId)||!["GET","HEAD"].includes(request?.method))return deny();
       // request is a trusted transport Request/context; no request-supplied
       // tenant, store, policy, storage key, dimensions or evidence is honored.
       const method=request.method;
-      const timed=deadline();
+      timed=deadline();
       const first=await authorize(request,deliveryVersionId,timed);
       if(!first)return deny();
       const bytes=await readVerified(first.scope,first.row,timed);
@@ -96,5 +109,6 @@ export function createPrivateMediaGateway(config,ports){
         ||!(Date.parse(last.row.eligibleUntil)>clock()))return deny();
       return {status:200,headers:{...headers,"content-type":last.row.mime,"content-length":String(bytes.length),"accept-ranges":"none"},body:method==="HEAD"?null:bytes};
     }catch{return deny();}
+    finally{timed?.close();}
   };
 }

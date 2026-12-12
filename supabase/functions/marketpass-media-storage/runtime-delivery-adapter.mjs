@@ -13,7 +13,13 @@ const scopeOf=o=>Object.freeze(Object.fromEntries(scopeKeys.map(k=>[k,o[k]])));
 const time=v=>typeof v==="string"?Date.parse(v):NaN;
 const toRevision=v=>typeof v==="bigint"?v.toString():typeof v==="number"&&Number.isSafeInteger(v)&&v>=0?String(v):v;
 const toSize=v=>{const s=toRevision(v);return revision(s)&&BigInt(s)<=16777216n?Number(s):NaN};
-const sql=`SELECT tenant_id,store_id,stay_id,channel,profile,policy_revision,
+// The gateway hands every port call {signal,timeoutMs}. Each authoritative
+// port receives that signal so its transport or SQL statement is cancelled at
+// the deadline; a port that ignores it is not a production adapter.
+const live=o=>{if(o?.signal?.aborted)throw Error("media deadline");return Object.freeze({signal:o?.signal})};
+const statementMs=o=>Number.isInteger(o?.timeoutMs)&&o.timeoutMs>=1?Math.min(o.timeoutMs,10000):2000;
+// Exported so the server composition can refuse any other statement.
+export const PRIMARY_LOOKUP_SQL=`SELECT tenant_id,store_id,stay_id,channel,profile,policy_revision,
  snapshot_revision::text,snapshot_sha,version_id,head_revision::text,rendition_id,object_sha,
  mime_type,byte_count::text,width,height,eligible_until,settings_revision,source_revision,
  publication_revision,media_revision,custody_seq::text
@@ -32,19 +38,19 @@ export function createMarketpassDeliveryRuntime(config,ports){
  }
  const now=ports.now;
  const future=v=>Number.isFinite(time(v))&&time(v)>now();
- async function authorizeRequest(request,id){
-  const r=await ports.verifyRequest(request,id);
+ async function authorizeRequest(request,id,o){
+  const r=await ports.verifyRequest(request,id,live(o));
   if(!r||r.verified!==true||r.current!==true||r.versionId!==id||r.channel!=="marketpass"||
    !["tenant","store","stay"].every(k=>uuid(r[k]))||!profiles.includes(r.profile)||
    !token(r.accessRevision)||!future(r.expiresAt))return null;
   const scope=scopeOf(r), accessRevision=r.accessRevision, accessExpiry=r.expiresAt;
   // Must be a current authoritative server read, not a cached UI gate or an
   // unverified email lookup. Both billing and evidence must bind this scope.
-  const b=await ports.readBillingAuthority(scope);
+  const b=await ports.readBillingAuthority(scope,live(o));
   if(!b||!exactScope(b,scope)||b.verified!==true||b.current!==true||
    b.app!=="autolabels"||b.status!=="active"||!token(b.billingRevision)||!future(b.expiresAt))return null;
   const billingRevision=b.billingRevision,billingExpiry=b.expiresAt;
-  const e=await ports.readCurrentEvidence(scope);
+  const e=await ports.readCurrentEvidence(scope,live(o));
   if(!e||!exactScope(e,scope)||e.verified!==true||e.current!==true||
    e.placementApproved!==true||e.appearanceVerified!==true||e.regionVerified!==true||
    !token(e.evidenceRevision)||!token(e.policyRevision)||!/^mpc1:[0-9]+:[0-9]+:[0-9]+$/.test(e.settingsRevision)||
@@ -61,6 +67,7 @@ export function createMarketpassDeliveryRuntime(config,ports){
    configurationSha:e.configurationSha,masterSourceSha:e.masterSourceSha,backgroundSha:e.backgroundSha,
    sourceRevision:e.sourceRevision,publicationRevision:e.publicationRevision,mediaRevision:e.mediaRevision,
    custodySeq:e.custodySeq,snapshotRevision:e.snapshotRevision,snapshotSha:e.snapshotSha,authorityExpiresAt};
+  live(o);
   const scopeRevision=await ports.sha256(new TextEncoder().encode(JSON.stringify([
    "mp-runtime-binding-v1",id,scope.tenant,scope.store,scope.stay,scope.channel,scope.profile,
    accessRevision,billingRevision,e.evidenceRevision, ...Object.values(bound)
@@ -68,11 +75,12 @@ export function createMarketpassDeliveryRuntime(config,ports){
   if(!digest(scopeRevision)||!future(authorityExpiresAt))return null;
   return Object.freeze({...bound,scopeRevision,current:true,entitled:true,channelAuthorized:true,placementApproved:true,appearanceVerified:true,regionVerified:true});
  }
- async function lookupCurrent(a,id){
+ async function lookupCurrent(a,id,o){
   // Execute using a primary READ COMMITTED connection with separately
   // certified least privilege. Never use service-role RPC as a bypass.
-  const rows=await ports.queryPrimary(sql,[a.tenant,a.store,a.stay,a.channel,a.profile,a.policyRevision,
-   a.settingsRevision,id,a.sourceKind,a.configurationSha,a.masterSourceSha,a.backgroundSha]);
+  const rows=await ports.queryPrimary(PRIMARY_LOOKUP_SQL,[a.tenant,a.store,a.stay,a.channel,a.profile,a.policyRevision,
+   a.settingsRevision,id,a.sourceKind,a.configurationSha,a.masterSourceSha,a.backgroundSha],
+   Object.freeze({signal:live(o).signal,statementTimeoutMs:statementMs(o)}));
   if(!Array.isArray(rows)||rows.length!==1||!rows[0])return null;
   const r=rows[0];
   if(r.tenant_id!==a.tenant||r.store_id!==a.store||r.stay_id!==a.stay||r.channel!==a.channel||
@@ -92,6 +100,6 @@ export function createMarketpassDeliveryRuntime(config,ports){
    mediaRevision:r.media_revision,custodySeq:toRevision(r.custody_seq)});
  }
  return createPrivateMediaGateway({enabled:true,portTimeoutMs:config.portTimeoutMs,requestTimeoutMs:config.requestTimeoutMs},{authorizeRequest,lookupCurrent,
-  readPrivate:(tenant,key,options)=>ports.readPrivate(tenant,key,options),sha256:bytes=>ports.sha256(bytes),now,
+  readPrivate:(tenant,key,options,o)=>ports.readPrivate(tenant,key,options,live(o)),sha256:bytes=>ports.sha256(bytes),now,
   ...(ports.cache?{cache:ports.cache}:{})});
 }

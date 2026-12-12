@@ -69,4 +69,43 @@ done
 bash "$T/11_nonce_concurrency.sh" "$DB"
 
 ALX_DB="$DB" node supabase/functions/marketpass-media-storage/test-artwork-exchange-integration.mjs
+
+# Runtime authority follow-on (20261211100000-20261211104999): rooftop climate
+# authority and the server authority reads. Applied on top of the exchange world;
+# it replaces the test-only climate stand-in with the real record lookup.
+RUNTIME=$(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 < "20261211105000"')
+[ "$(echo "$RUNTIME" | grep -c .)" -ge 2 ] || { echo "ERROR runtime authority migrations missing" >&2; exit 1; }
+for f in $RUNTIME; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+BEFORE=$("${P[@]}" -At -c "$FP")
+for round in 1 2; do for f in $RUNTIME; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR replaying $f"; cat "$LOG"; exit 1; }; done; done
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the runtime authority migrations twice changed the schema ($BEFORE -> $AFTER)"; exit 1; }
+echo "ok  $(echo $RUNTIME | wc -w) runtime authority migrations applied and replayed twice with an unchanged fingerprint"
+for t in 60_climate_authority 70_server_authority; do
+  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
+  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
+  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+  [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
+  echo "ok  $t.sql: $N assertions"
+done
+ALX_DB="$DB" node supabase/functions/marketpass-media-storage/test-server-authority-integration.mjs
+
+# Administration follow-on (20261211105000-20261211109999): image families, the
+# Super Admin command center, artwork governance and Dealer Image Studio
+# persistence, applied on top of the runtime authority world.
+ADMIN=$(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211105000" && $0 < "20261211110000"')
+[ "$(echo "$ADMIN" | grep -c .)" -ge 4 ] || { echo "ERROR administration migrations missing" >&2; exit 1; }
+for f in $ADMIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+BEFORE=$("${P[@]}" -At -c "$FP")
+for round in 1 2; do for f in $ADMIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR replaying $f"; cat "$LOG"; exit 1; }; done; done
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the administration migrations twice changed the schema ($BEFORE -> $AFTER)"; exit 1; }
+echo "ok  $(echo $ADMIN | wc -w) administration migrations applied and replayed twice with an unchanged fingerprint"
+for t in 80_command_center 85_artwork_governance 87_governance_exchange 90_dealer_studio 95_compositions; do
+  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
+  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
+  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+  [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
+  echo "ok  $t.sql: $N assertions"
+done
 echo "marketpass artwork exchange passed on $(psql_admin -At -c 'show server_version')"

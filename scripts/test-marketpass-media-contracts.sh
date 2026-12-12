@@ -7,10 +7,12 @@ node --version
 dir=supabase/functions/marketpass-media-storage
 tests=(
  test-admin-artwork-preview.mjs
+ test-admin-command-routes.mjs
  test-appearance-identity.mjs
  test-artwork-exchange-runtime.mjs
  test-artwork-reference-exchange.mjs
  test-classify-artwork.mjs
+ test-composition-contract.mjs
  test-cross-platform-artwork.mjs
  test-dealer-admin-authority.mjs
  test-dealer-preferences.mjs
@@ -22,12 +24,14 @@ tests=(
  test-national-artwork-coverage.mjs
  test-private-media-gateway.mjs
  test-private-storage-adapter.mjs
+ test-private-storage-chain.mjs
  test-private-storage.mjs
  test-regional-library-plan.mjs
  test-regional-rooftops.mjs
  test-regional-season.mjs
  test-runtime-authority-adapters.mjs
  test-runtime-delivery-adapter.mjs
+ test-server-authority-ports.mjs
  test-seasonal-preparation-plan.mjs
  test-showroom-branding.mjs
  test-vin-artwork-command.mjs
