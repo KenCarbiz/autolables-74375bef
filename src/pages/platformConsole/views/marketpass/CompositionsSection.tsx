@@ -3,6 +3,8 @@ import { Camera, Info } from "lucide-react";
 import { Card, Chip, DataTable, Panel, type Column } from "@/components/platformConsole/ui";
 import { FAMILY_LABEL, type CameraProfile, type CompositionProgram } from "@/lib/marketpass/commandCenter";
 import type { CompositionCatalogEntry } from "@/lib/marketpass/studioDocument";
+import { compositionBindingWriteEnabled } from "@/lib/marketpass/adminTransport";
+import { buildCompositionBinding } from "@/lib/marketpass/compositionBinding";
 import { Btn } from "./controls";
 import { useExec, type SectionProps } from "./CommandCenterSections";
 
@@ -67,10 +69,10 @@ function CameraCard({ k, props }: { k: CameraProfile; props: SectionProps }) {
   );
 }
 
-// Read-only binding preparation. The current write RPC does not atomically
-// fence the camera calibration digest, approval revision and binding selection.
-// Do not enable a write control until those server checks are certified.
+// The separately gated write uses the existing version-fenced server RPC.
+// The browser never infers a camera fingerprint or eligibility from an image preview.
 function BindingPreparation({ program, props }: { program: CompositionProgram; props: SectionProps }) {
+  const exec = useExec(props);
   const [code, setCode] = useState("");
   const [deviceId, setDeviceId] = useState("");
   const [assetKey, setAssetKey] = useState("");
@@ -82,10 +84,23 @@ function BindingPreparation({ program, props }: { program: CompositionProgram; p
     a.approval.state === "approved");
   const asset = candidates.find((a) => `${a.tenantId}/${a.assetId}` === assetKey);
   const camera = program.cameraProfiles.find((k) => k.id === choice?.cameraProfile);
+  const writeEnabled = !props.cc.fixture && compositionBindingWriteEnabled();
+  const binding = writeEnabled && choice && device && camera && asset ? buildCompositionBinding(choice, device, camera, asset) : null;
+  const requestBinding = () => {
+    if (!binding || !camera) return;
+    props.ask({
+      title: "Bind this approved artwork",
+      confirmLabel: "Bind master",
+      body: <>Bind <strong>{binding.renditionId}</strong> to {binding.code} / {binding.deviceProfile} with camera {camera.id}. The server verifies the exact artwork and calibration revisions. This does not approve artwork or turn on delivery. If two eligible masters match the same slot, the resolver falls back rather than choosing one.</>,
+      run: async (reason) => {
+        if (await exec("Master artwork binding", "composition-binding", { ...binding, reason })) setAssetKey("");
+      },
+    });
+  };
   const selectClass = "mt-1 block min-h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[13px] font-normal";
   return (
-    <Panel id="mp-binding-preparation" title="Master artwork binding" helper="Prepare the exact composition, native device and approved rendition. Binding writes are not enabled in this candidate.">
-      <div className="mt-4 flex flex-wrap items-center gap-2"><Chip tone="neutral">Read-only preparation</Chip><Chip tone="neutral">Delivery unchanged</Chip></div>
+    <Panel id="mp-binding-preparation" title="Master artwork binding" helper="Choose the exact composition, native device and approved rendition. Binding does not turn on delivery.">
+      <div className="mt-4 flex flex-wrap items-center gap-2"><Chip tone="neutral">{writeEnabled ? "Binding enabled for this build" : "Read-only preparation"}</Chip><Chip tone="neutral">Delivery unchanged</Chip></div>
       <div className="mt-4 grid gap-3 lg:grid-cols-3">
         <label className="min-w-0 text-[13px] font-bold text-[#132A42]">Composition
           <select className={selectClass} value={choice?.code ?? ""} onChange={(e) => { setCode(e.target.value); setDeviceId(""); setAssetKey(""); }}>
@@ -114,6 +129,10 @@ function BindingPreparation({ program, props }: { program: CompositionProgram; p
         <div><dt className="font-bold">SHA-256</dt><dd>{asset.sha256}</dd></div>
         <div><dt className="font-bold">Approval revision</dt><dd>{asset.approval.decisionRevision}</dd></div>
       </dl>}
+      {writeEnabled && <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Btn tone="primary" disabled={!binding} onClick={requestBinding}>Bind master</Btn>
+        {!binding && <p className="text-[12px] text-[#52677C]">Select an enabled composition, native size, calibrated camera and currently approved rendition.</p>}
+      </div>}
       <p className="mt-4 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />Family selection alone does not certify native dimensions, current approval, physical camera calibration or historical lineage. Binding requires authoritative server verification of those facts. No artwork is approved or delivered by this panel.</p>
     </Panel>
   );
@@ -135,7 +154,7 @@ export function CompositionsSection(props: SectionProps) {
     { key: "label", header: "Composition", width: "minmax(0,1.6fr)", render: (c) => <span>{c.label}<span className="block text-[12px] text-[#52677C]">{c.family === "cinematic" ? `${c.scene} scene · ${c.anchor} anchor` : FAMILY_LABEL[c.family]}</span></span> },
     { key: "angle", header: "Building", width: "minmax(0,0.8fr)", render: (c) => ANGLE[c.buildingAngle] },
     { key: "camera", header: "Camera profile", width: "minmax(0,1.3fr)", render: (c) => <span className="break-words">{c.cameraProfile}<span className="block text-[12px] text-[#52677C]">{WHEELS[c.wheels]} · {CALIBRATION[c.calibration][0]}</span></span> },
-    { key: "bindings", header: "Bound masters", width: "96px", cardLabel: "Bound masters", render: (c) => <span className="tabular-nums">{program.bindings[c.code] ?? 0}</span> },
+    { key: "bindings", header: "Binding records", width: "96px", cardLabel: "Binding records", render: (c) => <span className="tabular-nums">{program.bindings[c.code] ?? 0}</span> },
     { key: "status", header: "Status", width: "92px", render: (c) => <Chip tone={c.enabled ? "good" : "neutral"}>{c.enabled ? "Enabled" : "Disabled"}</Chip> },
     { key: "action", header: "Control", width: "104px", cardLabel: "Control", render: (c) => <Btn onClick={() => toggle(c)}><span aria-hidden>{c.enabled ? "Disable" : "Enable"}</span><span className="sr-only">{c.enabled ? "Disable" : "Enable"} {c.code}</span></Btn> },
   ];
@@ -144,7 +163,7 @@ export function CompositionsSection(props: SectionProps) {
     <>
       <Panel id="mp-compositions" title="Approved compositions" helper={`Contract revision ${program.contractRevision}, program ${program.program}. Disabling a composition removes it from every dealer's choices.`}>
         <div className="mt-4"><DataTable rows={program.compositions} columns={columns} rowKey={(c) => c.code} caption="Approved compositions" rowHeight={64} /></div>
-        <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical archive artwork cannot become a new master, and a composition with no bound approved master keeps the original dealer photo.</p>
+        <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical archive artwork cannot become a new master. Binding counts are saved records, not a delivery check. If the requested slot has none or more than one eligible master, it uses the original dealer photo or approved neutral scenery.</p>
       </Panel>
       <BindingPreparation program={program} props={props} />
       <Panel id="mp-camera-profiles" title="Camera profiles" helper="Geometry belongs to the camera profile, not to a building. A profile with no geometry stays pending the master-artwork specification.">
