@@ -38,7 +38,22 @@ export interface GmTruckBrand {
   siteX: number;
 }
 
-const g = gmGrid();
+const baseGrid = gmGrid();
+// The three verified GM heavy-vehicle originals place the equipment /
+// regulatory boundary near 414 pt. Move that band down from the shared GM
+// compact-car grid while fading out the adjustment at the disclosure end.
+const BAND_Y_PX = 575;
+const FOOTER_ANCHOR_PX = 1045;
+const BAND_SHIFT_PT = 28;
+const g = {
+  ...baseGrid,
+  y(px: number): number {
+    const blend = px <= BAND_Y_PX
+      ? Math.max(0, px) / BAND_Y_PX
+      : Math.max(0, FOOTER_ANCHOR_PX - px) / (FOOTER_ANCHOR_PX - BAND_Y_PX);
+    return baseGrid.y(px) + BAND_SHIFT_PT * blend;
+  },
+};
 
 interface Placed {
   text: string;
