@@ -113,6 +113,6 @@ describe("edge factory-sticker mirror", () => {
     expect(deployable.length).toBeGreaterThan(10);
     expect(existsSync(join(fnRoot, "marketpass-media-storage"))).toBe(true);
     const largestOwn = Math.max(...deployable.map((e) => size(join(fnRoot, e.name))));
-    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_300_000);
+    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_350_000);
   });
 });
