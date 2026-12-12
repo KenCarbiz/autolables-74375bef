@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function readScopedCollectionConfig(get: (key: string) => string | undefined) {
   const on = (key: string) => (get(key) ?? "").trim().toLowerCase() === "true";
   // The legacy collector must be off before the V2 pilot can spend.
-  if (!["AUTOSPY_RELEASE_ENABLED", "AUTOSPY_V2_COLLECTION_ENABLED", "AUTOSPY_V2_PROVIDER_CERTIFIED"].every(on) || on("AUTOSPY_COLLECTION_ENABLED")) return null;
+  if (!["AUTOSPY_RELEASE_ENABLED", "AUTOSPY_V2_COLLECTION_ENABLED", "AUTOSPY_V2_PROVIDER_CERTIFIED", "AUTOSPY_V2_PAID_CALLS_ENABLED"].every(on) || on("AUTOSPY_COLLECTION_ENABLED")) return null;
   const watchlistId = get("AUTOSPY_V2_PILOT_WATCHLIST_ID") ?? "";
   const contractRef = (get("AUTOSPY_V2_CERTIFIED_CONTRACT_REF") ?? "").trim();
   const number = (key: string, max: number) => {
