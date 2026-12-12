@@ -24,6 +24,7 @@ $$;
 DO $$
 DECLARE w record; admin text:='66000000-0000-4000-8000-000000000001'; mgr uuid:=gen_random_uuid(); r jsonb; s jsonb; g bigint; rv bigint;
  doc jsonb; bg uuid; v bigint; rev bigint; n_approved bigint; v_part text; selection jsonb; fp text;
+ b uuid; bo uuid; b_sha text; a_sha text; b_rev bigint; rollback_result jsonb;
 BEGIN
  SELECT * INTO w FROM alx_test.world();
  INSERT INTO cw VALUES(w.tenant,w.store,w.stay);
@@ -214,6 +215,63 @@ BEGIN
   RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
  EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
  END;
+ -- Test-only second rendition for the exact same tenant/store/stay/channel,
+ -- composition and native device. Authentic binding and approval RPCs are
+ -- exercised against it; no catalog bindings or revisions are rewritten.
+ BEGIN
+  b_sha:=encode(sha256(convert_to(gen_random_uuid()::text,'UTF8')),'hex');
+  INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+   VALUES(w.tenant,b_sha,w.tenant::text||'/'||b_sha||'.webp','image/webp',3,1920,1080,statement_timestamp()-interval '1 second')
+   RETURNING id INTO bo;
+  INSERT INTO public.mp_media_renditions(tenant_id,store_id,stay_id,vin,master_id,master_sha,background_id,background_sha,
+   object_id,object_sha,family,channel,profile,source_revision,publication_revision,media_revision,sign_revision,compositor_revision,identity_sha)
+   SELECT x.tenant_id,x.store_id,x.stay_id,x.vin,x.master_id,x.master_sha,x.background_id,x.background_sha,
+    bo,b_sha,x.family,x.channel,x.profile,x.source_revision,x.publication_revision,x.media_revision,x.sign_revision,x.compositor_revision,b_sha
+   FROM public.mp_media_renditions x WHERE x.id=w.rendition RETURNING id INTO b;
+  SELECT object_sha INTO a_sha FROM public.mp_media_renditions WHERE id=w.rendition;
+  BEGIN
+   PERFORM pg_temp.act(admin);
+   r:=public.mp_admin_artwork_replace(w.tenant,'rendition',w.rendition,1,a_sha,b,0,b_sha,'policy',clock_timestamp()+interval '1 hour','fixture A to B');
+   PERFORM pg_temp.ok(r->>'oldDecisionRevision'='2' AND r->>'newDecisionRevision'='1','replacement changes approvals, not bindings');
+   PERFORM pg_temp.act(NULL);
+   r:=pg_temp.res('marketpass','mp-ref02-desktop');
+   PERFORM pg_temp.ok(r->>'reason'='master-unavailable' AND r->>'renditionId' IS NULL,'after replacement, B is not selected until bound');
+   PERFORM pg_temp.act(admin);
+   PERFORM pg_temp.bind(w.tenant,b,'MP-02','mp-ref02-desktop','fixture bind B');
+   PERFORM pg_temp.act(NULL);
+   PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'renditionId'=b::text,'B is the sole current binding after B is bound');
+   PERFORM pg_temp.act(admin);
+   rollback_result:=public.mp_admin_artwork_rollback(w.tenant,'rendition',b,1,w.rendition,2,a_sha,'policy',clock_timestamp()+interval '1 hour','fixture approval rollback');
+   PERFORM pg_temp.ok(rollback_result->>'previousDecisionRevision'='3' AND rollback_result->>'replacementDecisionRevision'='2'
+    AND EXISTS(SELECT 1 FROM public.mp_composition_bindings x WHERE x.rendition_id=w.rendition AND x.approval_revision=1),
+    'approval rollback records A revision 3 and leaves its immutable revision-1 binding unchanged');
+   PERFORM pg_temp.ok(pg_temp.raises(format('SELECT pg_temp.bind(%L,%L,''MP-02'',''mp-ref02-desktop'',''fixture rebind A'')',w.tenant,w.rendition),'23505'),
+    'approval rollback cannot silently rewrite or reinsert A binding');
+   PERFORM pg_temp.act(NULL);
+   r:=pg_temp.res('marketpass','mp-ref02-desktop');
+   PERFORM pg_temp.ok(r->>'status'='fallback' AND r->>'reason'='master-unavailable' AND r->>'fallback'='original-photo-or-neutral'
+    AND r->>'renditionId' IS NULL,'after approval rollback the current resolver uses fallback, not A or B');
+   RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+  EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+  END;
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'renditionId'=w.rendition::text,'before the duplicate scenario, unchanged A is the only eligible binding');
+  PERFORM pg_temp.act(admin);
+  r:=public.mp_admin_artwork_approve(w.tenant,'rendition',b,0,b_sha,'policy',clock_timestamp()+interval '1 hour','synthetic','fixture independent approval');
+  b_rev:=(r->>'decisionRevision')::bigint;
+  PERFORM pg_temp.bind(w.tenant,b,'MP-02','mp-ref02-desktop','fixture competing current B binding');
+  PERFORM pg_temp.act(NULL);
+  r:=pg_temp.res('marketpass','mp-ref02-desktop');
+  PERFORM pg_temp.ok(r->>'status'='fallback' AND r->>'reason'='master-unavailable' AND r->>'fallback'='original-photo-or-neutral'
+   AND r->>'renditionId' IS NULL,'two current eligible bindings in the same exact slot fall back, never choose by recency');
+  PERFORM pg_temp.act(admin);
+  PERFORM public.mp_admin_artwork_revoke(w.tenant,'rendition',b,b_rev,b_sha,'policy','fixture withdraw B');
+  PERFORM pg_temp.act(NULL);
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'renditionId'=w.rendition::text,
+   'A resolves after B is revoked because A approval and binding never changed in the duplicate scenario');
+  RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+ EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+ END;
+ PERFORM pg_temp.act(NULL);
  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'status'='available','original binding remains valid before the independent lineage revocation test');
  PERFORM pg_temp.act(admin);
  SELECT r2.background_id INTO bg FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition;

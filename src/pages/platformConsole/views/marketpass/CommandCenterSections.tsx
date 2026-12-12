@@ -376,13 +376,13 @@ function ArtworkDrawer(props: SectionProps & { item: ArtworkItem; onClose: () =>
             {field("Replace with (same library and family)", <select value={replacement} onChange={(e) => setReplacement(e.target.value)} className={cls}>
               <option value="">Choose artwork</option>{candidates.map((c) => <option key={c.assetId} value={c.assetId}>{c.assetId.slice(0, 8)} · {STATE_LABEL[c.approval.state]}</option>)}</select>)}
             <Btn disabled={!replacement || !policyOk} onClick={() => { const n = candidates.find((c) => c.assetId === replacement); if (!n) return; ask({ title: "Replace artwork", confirmLabel: "Replace",
-              body: <>This artwork is rejected as superseded and the replacement is approved for its exact digest.</>,
-              run: async (reason) => { await exec("Replacement", "artwork-replace", { ...base, oldId: item.assetId, oldExpectedRevision: item.approval.decisionRevision, oldSha256: item.sha256, newId: n.assetId, newExpectedRevision: n.approval.decisionRevision, newSha256: n.sha256, policyRevision: policy.trim(), validUntil, reason }); } }); }}>Replace</Btn>
+              body: <>This rejects the current approval and approves the replacement’s exact digest. It does not transfer a composition binding or switch the artwork customers see.</>,
+              run: async (reason) => { await exec("Approval replacement", "artwork-replace", { ...base, oldId: item.assetId, oldExpectedRevision: item.approval.decisionRevision, oldSha256: item.sha256, newId: n.assetId, newExpectedRevision: n.approval.decisionRevision, newSha256: n.sha256, policyRevision: policy.trim(), validUntil, reason }); } }); }}>Replace</Btn>
           </div>
           {previous && (
-            <Btn disabled={!policyOk || previous.approval.state === "revoked"} title={previous.approval.state === "revoked" ? "Revoked artwork cannot be restored." : undefined} onClick={() => ask({ title: "Roll back to the previous artwork", confirmLabel: "Roll back",
-              body: <>Restores {previous.assetId.slice(0, 8)} and rejects this replacement.</>,
-              run: async (reason) => { await exec("Rollback", "artwork-rollback", { ...base, replacementId: item.assetId, replacementExpectedRevision: item.approval.decisionRevision, previousId: previous.assetId, previousExpectedRevision: previous.approval.decisionRevision, previousSha256: previous.sha256, policyRevision: policy.trim(), validUntil, reason }); } })}>Roll back to {previous.assetId.slice(0, 8)}</Btn>
+            <Btn disabled={!policyOk || previous.approval.state === "revoked"} title={previous.approval.state === "revoked" ? "Revoked artwork cannot be restored." : undefined} onClick={() => ask({ title: "Roll back artwork approvals", confirmLabel: "Roll back approvals",
+              body: <>Rejects this replacement and records a new approval for {previous.assetId.slice(0, 8)}. It does not restore a previous composition binding. If no single eligible master remains, delivery falls back to original photography or approved neutral scenery.</>,
+              run: async (reason) => { await exec("Approval rollback", "artwork-rollback", { ...base, replacementId: item.assetId, replacementExpectedRevision: item.approval.decisionRevision, previousId: previous.assetId, previousExpectedRevision: previous.approval.decisionRevision, previousSha256: previous.sha256, policyRevision: policy.trim(), validUntil, reason }); } })}>Roll back approvals to {previous.assetId.slice(0, 8)}</Btn>
           )}
         </div>
       )}

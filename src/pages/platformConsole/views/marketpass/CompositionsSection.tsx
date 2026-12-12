@@ -91,7 +91,7 @@ function BindingPreparation({ program, props }: { program: CompositionProgram; p
     props.ask({
       title: "Bind this approved artwork",
       confirmLabel: "Bind master",
-      body: <>Bind <strong>{binding.renditionId}</strong> to {binding.code} / {binding.deviceProfile} with camera {camera.id}. The server verifies the exact artwork and calibration revisions. This does not approve artwork or turn on delivery.</>,
+      body: <>Bind <strong>{binding.renditionId}</strong> to {binding.code} / {binding.deviceProfile} with camera {camera.id}. The server verifies the exact artwork and calibration revisions. This does not approve artwork or turn on delivery. If two eligible masters match the same slot, the resolver falls back rather than choosing one.</>,
       run: async (reason) => {
         if (await exec("Master artwork binding", "composition-binding", { ...binding, reason })) setAssetKey("");
       },
@@ -154,7 +154,7 @@ export function CompositionsSection(props: SectionProps) {
     { key: "label", header: "Composition", width: "minmax(0,1.6fr)", render: (c) => <span>{c.label}<span className="block text-[12px] text-[#52677C]">{c.family === "cinematic" ? `${c.scene} scene · ${c.anchor} anchor` : FAMILY_LABEL[c.family]}</span></span> },
     { key: "angle", header: "Building", width: "minmax(0,0.8fr)", render: (c) => ANGLE[c.buildingAngle] },
     { key: "camera", header: "Camera profile", width: "minmax(0,1.3fr)", render: (c) => <span className="break-words">{c.cameraProfile}<span className="block text-[12px] text-[#52677C]">{WHEELS[c.wheels]} · {CALIBRATION[c.calibration][0]}</span></span> },
-    { key: "bindings", header: "Bound masters", width: "96px", cardLabel: "Bound masters", render: (c) => <span className="tabular-nums">{program.bindings[c.code] ?? 0}</span> },
+    { key: "bindings", header: "Binding records", width: "96px", cardLabel: "Binding records", render: (c) => <span className="tabular-nums">{program.bindings[c.code] ?? 0}</span> },
     { key: "status", header: "Status", width: "92px", render: (c) => <Chip tone={c.enabled ? "good" : "neutral"}>{c.enabled ? "Enabled" : "Disabled"}</Chip> },
     { key: "action", header: "Control", width: "104px", cardLabel: "Control", render: (c) => <Btn onClick={() => toggle(c)}><span aria-hidden>{c.enabled ? "Disable" : "Enable"}</span><span className="sr-only">{c.enabled ? "Disable" : "Enable"} {c.code}</span></Btn> },
   ];
@@ -163,7 +163,7 @@ export function CompositionsSection(props: SectionProps) {
     <>
       <Panel id="mp-compositions" title="Approved compositions" helper={`Contract revision ${program.contractRevision}, program ${program.program}. Disabling a composition removes it from every dealer's choices.`}>
         <div className="mt-4"><DataTable rows={program.compositions} columns={columns} rowKey={(c) => c.code} caption="Approved compositions" rowHeight={64} /></div>
-        <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical archive artwork cannot become a new master, and a composition with no bound approved master keeps the original dealer photo.</p>
+        <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical artwork cannot be a new master. Binding counts are saved records, not a delivery check. If the requested slot has none or more than one eligible master, it uses the original dealer photo or approved neutral scenery.</p>
       </Panel>
       <BindingPreparation program={program} props={props} />
       <Panel id="mp-camera-profiles" title="Camera profiles" helper="Geometry belongs to the camera profile, not to a building. A profile with no geometry stays pending the master-artwork specification.">

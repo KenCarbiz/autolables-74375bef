@@ -14,16 +14,18 @@ export const confirmed = (what: string, revision: string | null): Notice => ({ t
 export function CommandNotice({ notice, onReload, onDismiss }: { notice: Notice; onReload: () => void; onDismiss: () => void }) {
   if (!notice) return null;
   const stale = notice.tone === "error" && notice.kind === "stale";
+  const uncertain = notice.tone === "error" && notice.kind === "unavailable";
   return (
     <div role={notice.tone === "error" ? "alert" : "status"} className={cn("flex flex-wrap items-start gap-3 rounded-[8px] border px-4 py-3 text-[13px]",
       notice.tone === "done" ? "border-[#B9DFCB] bg-[#E8F5EF] text-[#11734E]" : "border-[#F2C4C9] bg-[#FFF0F1] text-[#B42332]")}>
       {notice.tone === "done" ? <CheckCircle2 size={20} aria-hidden className="shrink-0" /> : <AlertTriangle size={20} aria-hidden className="shrink-0" />}
       <div className="min-w-0 flex-1">
         {stale && <p className="font-bold">Someone changed this first. Nothing was saved.</p>}
-        {notice.tone === "error" && !stale && <p className="font-bold">The server refused the change. Nothing was saved.</p>}
+        {uncertain && <p className="font-bold">The result was not verified. Check the audit before retrying.</p>}
+        {notice.tone === "error" && !stale && !uncertain && <p className="font-bold">The server refused the change. Nothing was saved.</p>}
         <p className="break-words">{notice.text}</p>
       </div>
-      {stale && <button type="button" onClick={onReload} className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-current px-3 font-bold"><RefreshCw size={20} aria-hidden />Reload current state</button>}
+      {(stale || uncertain) && <button type="button" onClick={onReload} className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-current px-3 font-bold"><RefreshCw size={20} aria-hidden />Reload current state</button>}
       <button type="button" onClick={onDismiss} aria-label="Dismiss" className="inline-flex h-11 w-11 items-center justify-center rounded-[6px]"><X size={20} aria-hidden /></button>
     </div>
   );
