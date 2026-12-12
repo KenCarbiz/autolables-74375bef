@@ -10,7 +10,8 @@ import { adminClient } from "../_shared/supabase.ts";
 import { resolveCaller, type CallerContext } from "./context.ts";
 import { NO_CAPABILITIES } from "./lib/contracts.ts";
 import { OPS } from "./ops.ts";
-import { staffProjection } from "./staffProjection.ts";
+import { billingEvent } from "./billingEvent.ts";
+import { staffProjection, staffReview } from "./staffProjection.ts";
 import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
 
 const NOT_FOUND = () => json(404, { error: "not_found" });
@@ -27,6 +28,23 @@ Deno.serve(async (req) => {
       return await staffProjection(req, adminClient());
     } catch (e) {
       console.error("[autospy] staff-projection failed", (e as Error).message);
+      return json(503, { error: "unavailable" });
+    }
+  }
+
+  if (path.endsWith("/staff-review")) {
+    try {
+      return await staffReview(req, adminClient());
+    } catch (e) {
+      console.error("[autospy] staff-review failed", (e as Error).message);
+      return json(503, { error: "unavailable" });
+    }
+  }
+  if (path.endsWith("/billing-event")) {
+    try {
+      return await billingEvent(req, adminClient());
+    } catch (e) {
+      console.error("[autospy] billing-event failed", (e as Error).message);
       return json(503, { error: "unavailable" });
     }
   }
@@ -71,7 +89,14 @@ Deno.serve(async (req) => {
     ctx = null;
   }
 
-  if (op === "capabilities") return json(200, { capabilities: ctx?.caps ?? NO_CAPABILITIES });
+  if (op === "capabilities") {
+    const caps = ctx?.caps ?? NO_CAPABILITIES;
+    // The Maps browser key is public by design (it rides in the script URL and is
+    // locked to our referrers in Google Cloud); serving it at runtime keeps it out
+    // of the repository, and only a caller with live access receives it.
+    const mapsBrowserKey = caps.available ? (Deno.env.get("AUTOSPY_MAPS_BROWSER_KEY") ?? "").trim() : "";
+    return json(200, mapsBrowserKey ? { capabilities: caps, mapsBrowserKey } : { capabilities: caps });
+  }
 
   // A plan offer is the one thing a not-yet-paying member can open, and only
   // when an operator made one for this rooftop; the handler answers 404 otherwise.

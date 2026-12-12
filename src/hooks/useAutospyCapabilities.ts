@@ -4,6 +4,7 @@ import { useAutospySource } from "@/components/autospy/AutospySource";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
+import { setMapsBrowserKey } from "@/components/autospy/googleMaps";
 import { NO_CAPABILITIES, type StaffCapabilities } from "@/lib/autospy/contracts";
 
 // The only client read of AutoSpy access. The server decides; the browser keeps
@@ -37,6 +38,7 @@ export function useAutospyAccess(wanted = true): AutospyAccess {
       });
       if (error) return NO_CAPABILITIES;
       const caps = (data as { capabilities?: StaffCapabilities } | null)?.capabilities;
+      setMapsBrowserKey((data as { mapsBrowserKey?: unknown } | null)?.mapsBrowserKey);
       return caps && caps.schemaVersion === "autospy/1" && caps.available === true ? caps : NO_CAPABILITIES;
     },
   });

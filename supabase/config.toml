@@ -111,6 +111,12 @@ verify_jwt = false
 [functions.autofilm-ownership-ingest]
 verify_jwt = false
 
+# autospy authenticates every route itself: staff ops resolve the bearer and
+# answer 404 without paid access, staff-projection needs x-lookup-secret, and
+# billing-event needs the AUTOSPY_BILLING_SECRET HMAC from AutoCurb.
+[functions.autospy]
+verify_jwt = false
+
 # autospy-studio serves the private prospect demo site with no JWT. Its admin
 # routes re-check has_role admin inside the function; /site checks the link.
 [functions.autospy-studio]
