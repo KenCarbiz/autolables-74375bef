@@ -2256,6 +2256,76 @@ export type Database = {
           },
         ]
       }
+      autospy_v2_factory_cache: {
+        Row: {
+          build_code: string
+          contract_ref: string
+          decoder_revision: string
+          expires_at: string
+          option_codes: string[]
+          provider: string
+          verified_at: string
+          version: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          build_code: string
+          contract_ref: string
+          decoder_revision: string
+          expires_at: string
+          option_codes: string[]
+          provider: string
+          verified_at: string
+          version: string
+          vin: string
+        }
+        Update: {
+          build_code?: string
+          contract_ref?: string
+          decoder_revision?: string
+          expires_at?: string
+          option_codes?: string[]
+          provider?: string
+          verified_at?: string
+          version?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_factory_cache_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_license"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      autospy_v2_license: {
+        Row: {
+          contract_ref: string
+          provider: string
+          retention_seconds: number
+          shared_cache_allowed: boolean
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_ref: string
+          provider: string
+          retention_seconds: number
+          shared_cache_allowed?: boolean
+          valid_until: string
+        }
+        Update: {
+          contract_ref?: string
+          provider?: string
+          retention_seconds?: number
+          shared_cache_allowed?: boolean
+          valid_until?: string
+        }
+        Relationships: []
+      }
       autospy_watchlist_members: {
         Row: {
           added_at: string
@@ -21654,6 +21724,40 @@ export type Database = {
       autospy_territory_sweep: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      autospy_v2_cache_get: {
+        Args: { p_revision: string; p_vin: string }
+        Returns: {
+          build_code: string
+          contract_ref: string
+          decoder_revision: string
+          expires_at: string
+          option_codes: string[]
+          provider: string
+          verified_at: string
+          version: string
+          vin: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "autospy_v2_factory_cache"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      autospy_v2_cache_purge: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      autospy_v2_cache_put: {
+        Args: {
+          p_build: string
+          p_options: string[]
+          p_revision: string
+          p_version: string
+          p_vin: string
+        }
+        Returns: boolean
       }
       autospy_zip_blocked: {
         Args: { p_oem: string; p_tenant: string; p_zip: string }
