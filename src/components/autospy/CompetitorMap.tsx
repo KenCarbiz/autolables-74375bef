@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Map as MapGlyph, Minus, Plus, LocateFixed } from "lucide-react";
 import type { DirectoryResult } from "@/lib/autospy/directory";
 import homeMarker from "@/assets/autospy/markers/home.svg";
@@ -12,6 +12,15 @@ import { loadGoogleMaps, mapsConfigured, MAPS_AUTH_FAILED, type GCircle, type GM
 // focuses that dealer (the card opens); it never selects. Panning never
 // changes the search origin or the results. Any failure leaves the list as
 // the complete way to choose.
+
+type MapDealer = Pick<DirectoryResult, "id" | "name" | "location" | "coverage" | "distanceMiles"> & { number?: number };
+
+function numberedMarker(number: number, selected: boolean, coverage: MapDealer["coverage"], accent: string) {
+  const fill = selected ? accent : coverage === "available" ? "#ffffff" : "#fff1d7";
+  const text = selected ? "#ffffff" : accent;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48"><path d="M20 46C16 39 2 31 2 21a18 18 0 0 1 36 0c0 10-14 18-18 25Z" fill="${fill}" stroke="${accent}" stroke-width="2"/><text x="20" y="27" fill="${text}" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700">${number}</text></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
 
 export type MapStatus = "unconfigured" | "loading" | "ready" | "failed";
 
@@ -30,15 +39,19 @@ export function CompetitorMap({
   onFocus,
   onStatus,
   label,
+  fallback,
+  variant = "admin",
 }: {
   origin: LatLngLiteral | null;
   radiusMiles: number;
-  dealers: DirectoryResult[];
+  dealers: MapDealer[];
   selected: Set<string>;
   focusedId: string | null;
   onFocus: (id: string) => void;
   onStatus?: (s: MapStatus) => void;
   label: string;
+  fallback?: ReactNode;
+  variant?: "admin" | "editorial";
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<GMap | null>(null);
@@ -48,6 +61,9 @@ export function CompetitorMap({
   const home = useRef<GMarker | null>(null);
   const [status, setStatus] = useState<MapStatus>(mapsConfigured() ? "loading" : "unconfigured");
   const [attempt, setAttempt] = useState(0);
+  const accent = variant === "editorial" ? "#16392b" : "#2454ea";
+  const onFocusRef = useRef(onFocus);
+  useEffect(() => { onFocusRef.current = onFocus; }, [onFocus]);
 
   useEffect(() => { onStatus?.(status); }, [status, onStatus]);
 
@@ -70,9 +86,27 @@ export function CompetitorMap({
         setStatus("ready");
       })
       .catch(() => live && setStatus("failed"));
-    const onAuth = () => live && setStatus("failed");
+    const releaseMap = () => {
+      for (const marker of markers.current.values()) marker.setMap(null);
+      markers.current.clear();
+      home.current?.setMap(null);
+      circle.current?.setMap(null);
+      home.current = null;
+      circle.current = null;
+      map.current = null;
+      g.current = null;
+    };
+    const onAuth = () => {
+      live = false;
+      releaseMap();
+      setStatus("failed");
+    };
     window.addEventListener(MAPS_AUTH_FAILED, onAuth);
-    return () => { live = false; window.removeEventListener(MAPS_AUTH_FAILED, onAuth); };
+    return () => {
+      live = false;
+      releaseMap();
+      window.removeEventListener(MAPS_AUTH_FAILED, onAuth);
+    };
     // origin only seeds the first center; fitting happens below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
@@ -96,10 +130,10 @@ export function CompetitorMap({
     circle.current?.setMap(null);
     if (origin) {
       home.current = new maps.Marker({ map: m, position: origin, icon: icon(maps, homeMarker), title: "Search origin", zIndex: 1000 });
-      circle.current = new maps.Circle({ map: m, center: origin, radius: radiusMiles * MILE, strokeColor: "#2454EA", strokeOpacity: 0.8, strokeWeight: 2, fillColor: "#2454EA", fillOpacity: 0.06, clickable: false });
+      circle.current = new maps.Circle({ map: m, center: origin, radius: radiusMiles * MILE, strokeColor: accent, strokeOpacity: 0.8, strokeWeight: 2, fillColor: accent, fillOpacity: 0.06, clickable: false });
     }
     fit();
-  }, [status, origin, radiusMiles, fit]);
+  }, [status, origin, radiusMiles, fit, accent]);
 
   // Competitor markers follow the results; icons follow selection.
   useEffect(() => {
@@ -110,18 +144,21 @@ export function CompetitorMap({
     for (const d of dealers) {
       if (!d.location) continue;
       keep.add(d.id);
-      const url = selected.has(d.id) ? selectedMarker : d.coverage === "available" ? availableMarker : pendingMarker;
+      const picked = selected.has(d.id);
+      const url = d.number != null
+        ? numberedMarker(d.number, picked, d.coverage, accent)
+        : picked ? selectedMarker : d.coverage === "available" ? availableMarker : pendingMarker;
       let mk = markers.current.get(d.id);
       if (!mk) {
         mk = new maps.Marker({ map: m, position: d.location, title: `${d.name}, ${d.distanceMiles.toFixed(0)} miles` });
-        mk.addListener("click", () => onFocus(d.id));
+        mk.addListener("click", () => onFocusRef.current(d.id));
         markers.current.set(d.id, mk);
       }
       mk.setIcon(icon(maps, url));
       mk.setZIndex(d.id === focusedId ? 900 : selected.has(d.id) ? 500 : 100);
     }
     for (const [id, mk] of markers.current) if (!keep.has(id)) { mk.setMap(null); markers.current.delete(id); }
-  }, [status, dealers, selected, focusedId, onFocus]);
+  }, [status, dealers, selected, focusedId, accent]);
 
   useEffect(() => {
     const d = dealers.find((x) => x.id === focusedId);
@@ -132,6 +169,12 @@ export function CompetitorMap({
   const ctl = "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-adm-border bg-white text-adm-primary shadow-sm hover:bg-adm-workspace focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary";
 
   if (status === "unconfigured" || status === "failed") {
+    if (fallback) return (
+      <div>
+        {fallback}
+        {status === "failed" && <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 min-h-11 rounded-lg border px-4 text-sm font-semibold">Retry geographic map</button>}
+      </div>
+    );
     return (
       <div role="status" className="flex h-full min-h-[320px] flex-col items-center justify-center gap-3 rounded-xl border border-adm-border bg-adm-surface p-8 text-center">
         <MapGlyph aria-hidden="true" className="h-12 w-12 text-adm-primary" strokeWidth={1.8} />

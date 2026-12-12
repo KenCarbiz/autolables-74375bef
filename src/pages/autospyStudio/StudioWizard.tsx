@@ -11,6 +11,14 @@ import { GenerateStep } from "./steps/GenerateStep";
 import { ReviewStep } from "./steps/ReviewStep";
 import { MIN_COMPETITORS, MAX_COMPETITORS, MIN_VINS, MAX_VINS } from "@/lib/autospyStudio/snapshot";
 
+const STEP_TITLES: Record<StepKey, string> = {
+  dealer: "Choose the target dealer",
+  competitors: "Select competing dealers",
+  vehicles: "Choose vehicles for the demo",
+  generate: "Generate the dealer demo",
+  review: "Review & share",
+};
+
 export function stepDone(d: Demo, key: StepKey): boolean {
   switch (key) {
     case "dealer": return !!d.dealer?.rooftopConfirmed && !!d.dealer?.oemConfirmed;
@@ -39,7 +47,7 @@ export default function StudioWizard() {
     <PageBody width="wide">
       <PageHeader
         scope={<Link to={base} className="hover:underline">Demo Studio</Link>}
-        title={demo.dealer?.name ?? "New demo"}
+        title={STEP_TITLES[key]}
         description={`Step ${index + 1} of ${STEPS.length}: ${STEPS[index].label}`}
         meta={<SampleBadge />}
       />
@@ -70,6 +78,13 @@ export default function StudioWizard() {
           })}
         </ol>
       </nav>
+      {demo.dealer && (
+        <dl className="grid grid-cols-2 gap-3 rounded-xl border border-adm-border bg-adm-surface px-4 py-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr]">
+          <div className="col-span-2 sm:col-span-1"><dt className="text-xs text-adm-muted">Target dealer</dt><dd className="font-semibold">{demo.dealer.name}</dd></div>
+          <div><dt className="text-xs text-adm-muted">OEM</dt><dd className="font-semibold">{demo.dealer.oem}</dd></div>
+          <div><dt className="text-xs text-adm-muted">Location</dt><dd className="font-semibold">{demo.dealer.city}, {demo.dealer.state}</dd></div>
+        </dl>
+      )}
       {key === "dealer" && <DealerStep demo={demo} />}
       {key === "competitors" && <CompetitorStep demo={demo} />}
       {key === "vehicles" && <VehicleStep demo={demo} />}
