@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
 import { DealerMasthead } from "./EditorialBrand";
+import { ListingEligibility } from "./ListingEligibility";
 import expiredLandscape from "./assets/expired-landscape.svg";
 import { cn } from "@/lib/utils";
 import type { StudioSnapshot, VinComparison } from "@/lib/autospyStudio/types";
@@ -15,7 +16,7 @@ import { MorningDecisions } from "./MorningDecisions";
 import silveradoDemo from "./assets/silverado-demo.webp";
 import silveradoMorning from "./assets/silverado-morning.webp";
 
-export type DealerPage = "overview" | "inventory" | "vin" | "offer" | "map" | "morning" | "states";
+export type DealerPage = "overview" | "inventory" | "vin" | "offer" | "map" | "morning" | "states" | "eligibility";
 
 export const Wordmark = ({ className }: { className?: string }) => (
   <span className={cn(ED.serif, "text-[22px] font-semibold tracking-[-0.01em]", className)}>auto<span className={ED.forest}>(SPY)</span></span>
@@ -46,6 +47,7 @@ export function DealerVehiclePhoto({ photo, label, className }: { photo: NonNull
 const NAV: { key: DealerPage; label: string; to: string }[] = [
   { key: "overview", label: "Overview", to: "" },
   { key: "inventory", label: "Inventory", to: "inventory" },
+  { key: "eligibility", label: "Listing eligibility", to: "eligibility" },
   { key: "map", label: "Market map", to: "map" },
   { key: "morning", label: "Morning AutoSpy", to: "morning" },
   { key: "states", label: "How to read this", to: "states" },
@@ -77,6 +79,7 @@ export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }:
         {page === "inventory" && <Inventory s={snapshot} linkBase={linkBase} />}
         {page === "vin" && (cmp && vehicle ? <VinPage s={snapshot} cmp={cmp} linkBase={linkBase} exterior={vehicle.exterior} /> : <Missing linkBase={linkBase} what="This vehicle is not in the demo." />)}
         {page === "offer" && (cmp && row ? <OfferPage s={snapshot} cmp={cmp} linkBase={linkBase} rooftopId={row.rooftopId} /> : <Missing linkBase={linkBase} what="This offer is not in the demo." />)}
+        {page === "eligibility" && <ListingEligibility snapshot={snapshot} linkBase={linkBase} />}
         {page === "map" && <MapPage s={snapshot} />}
         {page === "morning" && <Morning s={snapshot} linkBase={linkBase} />}
         {page === "states" && <States />}
@@ -203,7 +206,7 @@ function VinPage({ s, cmp, linkBase, exterior }: { s: StudioSnapshot; cmp: VinCo
           {cmp.headlineChange && (
             <div className="rounded-2xl bg-[#EEF3EF] p-5">
               <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#2F5D46]">Price change</p>
-              <p className={cn("mt-1 text-[16px] font-semibold", ED.num)}>{cmp.headlineChange.rivalName} dropped from {money(cmp.headlineChange.change.fromCents)} to {money(cmp.headlineChange.change.toCents)}, now {money(cmp.headlineChange.belowSubjectCents)} below yours.</p>
+              <p className={cn("mt-1 text-[16px] font-semibold", ED.num)}>{cmp.headlineChange.rivalName} dropped from {money(cmp.headlineChange.change.fromCents)} to {money(cmp.headlineChange.change.toCents)}, now {cmp.headlineChange.belowSubjectCents === 0 ? "at your advertised price" : `${money(Math.abs(cmp.headlineChange.belowSubjectCents))} ${cmp.headlineChange.belowSubjectCents > 0 ? "below" : "above"} yours`}.</p>
               <p className={cn("mt-1 text-[13px]", ED.muted)}>Observed {when(cmp.headlineChange.change.at)}{s.sample ? " (sample)" : ""}.</p>
             </div>
           )}
@@ -211,7 +214,7 @@ function VinPage({ s, cmp, linkBase, exterior }: { s: StudioSnapshot; cmp: VinCo
         <div className="flex flex-col gap-3">
           <div><Eyebrow>Market comparison</Eyebrow><h2 className={cn(ED.serif, "text-4xl font-semibold leading-tight sm:text-5xl")}>Price ladder</h2><p className={cn("text-sm", ED.muted)}>Qualified offers, lowest first</p></div>
           <ComparisonList cmp={cmp} onOpen={(r) => navigate(`${linkBase}/vin/${cmp.vin}/offer/${r.rooftopId}`)} />
-          <p className={cn("text-[13px]", ED.muted)}>Select a dealer to see the listing, when it was observed, why it matched and its offer terms. Distances are sample values.</p>
+          <p className={cn("text-[13px]", ED.muted)}>Select a dealer to see the listing, when it was observed, why it matched and its offer terms.{s.sample ? " Distances are sample values." : ""}</p>
         </div>
       </section>
     </div>
@@ -221,14 +224,17 @@ function VinPage({ s, cmp, linkBase, exterior }: { s: StudioSnapshot; cmp: VinCo
 function OfferPage({ s, cmp, linkBase, rooftopId }: { s: StudioSnapshot; cmp: VinComparison; linkBase: string; rooftopId: string }) {
   const row = cmp.rows.find((r) => r.rooftopId === rooftopId)!;
   return (
-    <div className="flex max-w-[760px] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Link to={`${linkBase}/vin/${cmp.vin}`} className={cn("inline-flex w-fit items-center gap-1 text-[14px] font-semibold", ED.forest)}><ArrowLeft className="h-5 w-5" aria-hidden="true" />{cmp.label}</Link>
       <div>
         <Eyebrow>Offer evidence</Eyebrow>
-        <h1 className={cn(ED.serif, "mt-1 text-[32px] font-semibold leading-tight")}>{row.name}</h1>
+        <h1 className={cn(ED.serif, "mt-1 text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-tight")}>{row.name}</h1>
         <p className={cn("mt-1 text-[15px]", ED.muted, ED.num)}>{miles(row.distanceMiles)} · {row.matched ? `Ranked #${row.rank} of ${cmp.denominator}` : "Watched, not ranked"}</p>
       </div>
-      <div className={cn("rounded-2xl border bg-white p-6", ED.rule)}><EvidencePanel row={row} sample={s.sample} /></div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="border-y border-[#b9bcb0] py-5"><EvidencePanel row={row} sample={s.sample} /></div>
+        <aside className="self-start border-t-4 border-[#123F2A] bg-[#eeefe8] p-5"><h2 className={cn(ED.serif, "text-2xl font-semibold")}>Before taking action</h2><p className="mt-3 text-sm leading-relaxed">Compare the original advertised terms, required equipment and any unknown fees or incentives. A qualified build does not establish a verified out-the-door offer.</p><Link to={`${linkBase}/eligibility`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#123F2A] px-4 text-sm font-semibold text-white">Listing eligibility <ArrowRight className="size-4" aria-hidden="true" /></Link></aside>
+      </div>
     </div>
   );
 }
