@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { SideDrawer } from "@/components/product";
-import { SchematicMap } from "@/components/autospyStudio/SchematicMap";
+import { StudioMarketMap } from "@/components/autospyStudio/StudioMarketMap";
 import { when } from "@/components/autospyStudio/format";
 import { MAX_COMPETITORS, MIN_COMPETITORS } from "@/lib/autospyStudio/snapshot";
 import type { StudioCompetitor } from "@/lib/autospyStudio/types";
@@ -23,7 +23,7 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
   const [sp, setSp] = useSearchParams();
   const view = (sp.get("view") ?? "radius") as (typeof VIEWS)[number]["key"];
   const dealer = demo.dealer!;
-  const all = src.competitors(dealer);
+  const all = [...src.competitors(dealer)].sort((a, b) => a.distanceMiles - b.distanceMiles);
   const inRadius = all.filter((c) => c.distanceMiles <= demo.radiusMiles);
   const shown = view === "radius" ? inRadius : all;
   const selected = new Set(demo.competitorIds);
@@ -33,6 +33,14 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
   };
   const detail = all.find((c) => c.id === sp.get("rival"));
   const setParam = (k: string, v: string | null) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
+  const pinNumber = new Map(all.map((competitor, index) => [competitor.id, index + 1]));
+  const mapPoints = shown.map((competitor) => ({
+    ...competitor,
+    number: pinNumber.get(competitor.id),
+    selected: selected.has(competitor.id),
+    muted: competitor.feed !== "observed",
+    note: competitor.feed === "observed" ? undefined : "not observed",
+  }));
   const chosen = all.filter((c) => selected.has(c.id));
   const weak = chosen.filter((c) => c.feed !== "observed");
   const count = demo.competitorIds.length;
@@ -41,7 +49,7 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel
           id="competitors-h"
           title={`Same-brand competitors: ${dealer.oem} only`}
@@ -63,19 +71,11 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
               <span className="text-[13px] text-adm-muted">{inRadius.length} {dealer.oem} dealers in range</span>
             </div>
           )}
-          {view === "map" ? (
-            <SchematicMap
-              label={`Schematic map of ${dealer.oem} dealers around ${dealer.name}`}
-              center={dealer}
-              radiusMiles={demo.radiusMiles}
-              points={all.map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, selected: selected.has(c.id), muted: c.feed !== "observed", note: c.feed !== "observed" ? "not observed" : undefined }))}
-              onToggle={toggle}
-            />
-          ) : (
             <ul className="divide-y divide-adm-divider rounded-xl border border-adm-border">
               {shown.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-3">
                   <Checkbox className="h-5 w-5" checked={selected.has(c.id)} onCheckedChange={() => toggle(c.id)} aria-label={`Watch ${c.name}`} disabled={!selected.has(c.id) && count >= MAX_COMPETITORS} />
+                  <span aria-hidden="true" className={cn("grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums", selected.has(c.id) ? "bg-adm-primary text-white" : "bg-adm-workspace text-adm-muted")}>{pinNumber.get(c.id)}</span>
                   <button className="min-w-0 flex-1 text-left" onClick={() => setParam("rival", c.id)}>
                     <span className="block text-[15px] font-semibold hover:underline">{c.name}</span>
                     <span className="block text-[13px] text-adm-muted tabular-nums">{c.distanceMiles.toFixed(1)} mi (sample) · {c.newVehicleCount ?? "Unknown"} new vehicles</span>
@@ -84,13 +84,21 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
                 </li>
               ))}
             </ul>
-          )}
         </Panel>
-        <Panel id="watch-h" title="Watch list" description="Every dealer here is watched for every chosen vehicle.">
+        <Panel id="watch-h" title="Market map" description="Pin numbers match the competitor list.">
+          <div className={cn("mx-auto mb-5", view === "map" ? "max-w-[520px]" : "max-w-[420px]")}><StudioMarketMap
+              label={`${demo.radiusMiles} mi · ${dealer.name}`}
+              center={dealer}
+              radiusMiles={demo.radiusMiles}
+              points={mapPoints}
+              onToggle={toggle}
+            /></div>
+          <h3 className="mb-3 text-sm font-semibold">Watch list</h3>
+          {weak.length > 0 && <a href="#recovery-h" className="mb-4 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-adm-primary hover:underline">Review {weak.length} coverage {weak.length === 1 ? "exception" : "exceptions"}</a>}
           <ol className="flex flex-col gap-2">
-            {chosen.map((c, i) => (
+            {chosen.map((c) => (
               <li key={c.id} className="flex items-center gap-3">
-                <span className="w-5 text-[13px] text-adm-muted tabular-nums">{i + 1}</span>
+                <span className="w-5 text-[13px] text-adm-muted tabular-nums">{pinNumber.get(c.id)}</span>
                 <button className="min-w-0 flex-1 truncate text-left text-[14px] font-semibold hover:underline" onClick={() => setParam("rival", c.id)}>{c.name}</button>
                 {feedPill(c)}
               </li>

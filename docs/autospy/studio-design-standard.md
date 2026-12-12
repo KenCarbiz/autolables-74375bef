@@ -1,0 +1,39 @@
+# AutoSpy Studio design standard
+
+Use Ken’s uploaded screenshots as the visual acceptance baseline. Use approved original assets for production artwork. The screenshots establish composition and design, while the snapshot supplies prices, ranks, dates, eligibility and coverage.
+
+## The two surfaces
+
+**Super Admin** uses the AutoLabels navy navigation, white workspace, cobalt active states, compact information hierarchy and consistent Lucide outline icons. Keep the five-step workflow and prospect summary visible throughout. Use restrained status colors for coverage, validation and build progress.
+
+**Dealer presentation** uses the reference’s warm paper, graphite text, editorial serif display type, deep forest green and fine dividers. Preserve the dealer masthead, illustrative disclosure, full vehicle silhouette, and prominent price and rank. The dealer site and generated pitch exports use the same snapshot and editorial hierarchy. Adapt the composition to the export dimensions and mobile width.
+
+## Reference map
+
+| Uploaded reference | Required visual anchor |
+| --- | --- |
+| AutoSpy Demo Studio dealer dashboard-1.png | Target summary, demo library and recent run activity |
+| Automotive competitor coverage dashboard-2.png | Competitor coverage exceptions, feed state and retry |
+| AutoSpy target dealer selection screen-3.png | Directory results beside rooftop preview |
+| AutoSpy vehicle coverage matrix-4.png | Dealer-by-VIN matrix with readable qualification states |
+| High-end Silverado dealer price ladder-5.png | Vehicle artwork beside the ladder, deep green in-order store row, prices and last observed changes |
+| Automotive private demo review dashboard-6.png | Share readiness, expiry, copy and revoke |
+| Silverado #3_ $1,500 dealer savings-7.png | Offer headline, vehicle hero and clear price comparison |
+| AutoSpy target dealer setup-8.png | Confirm dealer, OEM, address and internal contact |
+| Silverado match quality review-9.png | VIN inspection, original offer, equipment and unknown terms |
+| Luxury dealer eligibility table-10.png | Eligibility by listing, clear distinction between qualifying and missing matches |
+| Chevrolet competitor mapping dashboard-11.png | Radius control, competitor list beside map, numbered pins and a distinct target rooftop |
+| AutoSpy Demo Studio_ Generate preview-12.png | Illustrated output tiles, executive brief options and run summary |
+| AutoSpy dealer review dashboard-13.png | Dealer preview and export controls |
+| Chevrolet vehicle selection dashboard-14.png | Vehicle rows, selection count, summary and visible next action |
+| Morning AutoSpy dealer decision brief-15.png | Editorial masthead, vehicle hero, Review / Hold / Feature and coverage band |
+| Silverado moved to #3 offer-16.png | Editorial offer hero and direct path to VIN evidence |
+| AutoSpy demo generation progress-17.png | Build activity, active stage and progress |
+| AutoSpy Demo Studio Preview Retry-18.png | Failed output, available outputs and retry |
+| Morning AutoSpy_ Silverado slips to #3-20.png | Price move as the main headline, report evidence and full vehicle image |
+
+## Visual acceptance
+
+Compare each rendered state against the applicable reference at desktop and verify mobile reflow. Check composition, typography, palette, spacing, iconography, artwork and data legibility. Review generated PNGs at their native sizes, including the longest supported names and maximum selected rooftop count. Clearly label sample values. Show rank movement only when comparable historical ranks exist. Use verified inventory images where present and label illustrative vehicle imagery.
+
+The 27-view browser matrix checks reachability and rendering. The 95% design target requires visual comparison of those views, including artwork and map treatment.

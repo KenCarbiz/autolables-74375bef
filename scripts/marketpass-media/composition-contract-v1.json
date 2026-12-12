@@ -1,0 +1,173 @@
+{
+ "schema": "mp-composition-contract-v1",
+ "revision": "2026-12-11-r1",
+ "approval": {
+  "by": "Ken",
+  "on": "2026-12-11",
+  "scope": "design freeze of the eight composition combinations; approves no artwork"
+ },
+ "generation_program": "mp-native-2026-12",
+ "camera_profiles": [
+  {
+   "id": "mp-locked-straight",
+   "family": "cinematic",
+   "wheels": "straight",
+   "label": "MarketPASS locked vehicle camera (original), straight wheels",
+   "geometry": null,
+   "calibration": "pending-spec",
+   "geometry_owner": "super-admin",
+   "spec_owner": "chatgpt"
+  },
+  {
+   "id": "ri-signature-straight",
+   "family": "retail-inventory",
+   "wheels": "straight",
+   "label": "Retail Signature vehicle profile, straight wheels",
+   "geometry": null,
+   "calibration": "pending-spec",
+   "geometry_owner": "super-admin",
+   "spec_owner": "chatgpt"
+  },
+  {
+   "id": "ri-sport-turned",
+   "family": "retail-inventory",
+   "wheels": "turned",
+   "label": "Retail Sport vehicle profile, turned front wheels",
+   "geometry": null,
+   "calibration": "pending-spec",
+   "geometry_owner": "super-admin",
+   "spec_owner": "chatgpt"
+  }
+ ],
+ "compositions": [
+  {
+   "code": "MP-01",
+   "family": "cinematic",
+   "label": "Signature Cinematic — Centered",
+   "scene": "cinematic",
+   "anchor": "centered",
+   "building_angle": "angled",
+   "camera_profile": "mp-locked-straight",
+   "requirements": [
+    "visible-sky",
+    "regional-scenery"
+   ]
+  },
+  {
+   "code": "MP-02",
+   "family": "cinematic",
+   "label": "Signature Cinematic — Right",
+   "scene": "cinematic",
+   "anchor": "right",
+   "building_angle": "angled",
+   "camera_profile": "mp-locked-straight",
+   "requirements": [
+    "visible-sky",
+    "regional-scenery"
+   ]
+  },
+  {
+   "code": "MP-03",
+   "family": "cinematic",
+   "label": "Signature Daylight — Centered",
+   "scene": "daylight",
+   "anchor": "centered",
+   "building_angle": "angled",
+   "camera_profile": "mp-locked-straight",
+   "requirements": [
+    "visible-sky",
+    "regional-scenery"
+   ]
+  },
+  {
+   "code": "MP-04",
+   "family": "cinematic",
+   "label": "Signature Daylight — Right",
+   "scene": "daylight",
+   "anchor": "right",
+   "building_angle": "angled",
+   "camera_profile": "mp-locked-straight",
+   "requirements": [
+    "visible-sky",
+    "regional-scenery"
+   ]
+  },
+  {
+   "code": "RI-01",
+   "family": "retail-inventory",
+   "label": "OEM Straight-on — Signature vehicle",
+   "scene": null,
+   "anchor": null,
+   "building_angle": "straight-on",
+   "camera_profile": "ri-signature-straight",
+   "requirements": []
+  },
+  {
+   "code": "RI-02",
+   "family": "retail-inventory",
+   "label": "OEM Straight-on — Sport vehicle",
+   "scene": null,
+   "anchor": null,
+   "building_angle": "straight-on",
+   "camera_profile": "ri-sport-turned",
+   "requirements": []
+  },
+  {
+   "code": "RI-03",
+   "family": "retail-inventory",
+   "label": "OEM Angled — Signature vehicle",
+   "scene": null,
+   "anchor": null,
+   "building_angle": "angled",
+   "camera_profile": "ri-signature-straight",
+   "requirements": []
+  },
+  {
+   "code": "RI-04",
+   "family": "retail-inventory",
+   "label": "OEM Angled — Sport vehicle",
+   "scene": null,
+   "anchor": null,
+   "building_angle": "angled",
+   "camera_profile": "ri-sport-turned",
+   "requirements": []
+  }
+ ],
+ "device_profiles": {
+  "source": {
+   "repository": "KenCarbiz/marketpass-artwork",
+   "commit": "dcc9346fb4623be8cae000171e11a31a6a83384e",
+   "path": "manifests/native-screen-profiles-v1.json",
+   "sha256": "bea87dac8569450e0eb72d91ab826b863c03312d4c113463383462aea9ff7cc8",
+   "revision": "2026-12-11-r1"
+  },
+  "by_family": {
+   "cinematic": [
+    "mp-ref02-desktop",
+    "mp-ref02-desktop-hidpi",
+    "mp-ref02-tablet",
+    "mp-ref02-mobile",
+    "mp-ref02-ultrawide"
+   ],
+   "retail-inventory": [
+    "inventory-oem-classic-3x2",
+    "inventory-oem-classic-4x3",
+    "inventory-oem-classic-square",
+    "inventory-oem-signature-3x2",
+    "inventory-oem-signature-4x3",
+    "inventory-oem-signature-square"
+   ]
+  },
+  "excluded": {
+   "mp-layered-desktop": "legacy layered composition, not part of the approved set",
+   "cr-*": "Customer Room banners are not among the eight approved compositions"
+  }
+ },
+ "historical_archives": {
+  "status": "superseded for the new generation program",
+  "source": "scripts/marketpass-media/artwork-repository-pin.json",
+  "records": 716,
+  "rule": "Immutable originals and retirement records are preserved; no historical digest may be bound as a new production master."
+ },
+ "fail_closed": "A composition with no bound, approved master for the exact device profile resolves to the original dealer photo, else approved neutral scenery. No other device profile is substituted and no geometry is inferred."
+}

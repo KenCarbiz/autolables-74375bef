@@ -62,11 +62,18 @@ Deno.serve(async (req) => {
   // Platform operator console: no tenant scope, never reachable by dealer staff.
   if (op.startsWith("operator_")) {
     const handler = OPERATOR_OPS[op];
-    if (!handler || !bearer) return NOT_FOUND();
+    if ((!handler && op !== "operator_financial_snapshot") || !bearer) return NOT_FOUND();
     const { data: who } = await admin.auth.getUser(bearer).catch(() => ({ data: null }));
     const userId = who?.user?.id ?? null;
     if (!userId || !(await isPlatformOperator(admin, userId))) return NOT_FOUND();
     try {
+      if (op === "operator_financial_snapshot") {
+        const month = body.monthStart;
+        if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(month) || month > new Date().toISOString().slice(0, 7) + "-01") return json(400, { error: "invalid_month" });
+        const { data, error } = await admin.rpc("autospy_v2_financial_snapshot", { p_month: month });
+        if (error || !data) return json(503, { error: "financial_snapshot_unavailable" });
+        return json(200, { snapshot: data });
+      }
       return await handler({ userId, body, admin });
     } catch (e) {
       console.error(`[autospy] ${op} failed`, (e as Error).message);

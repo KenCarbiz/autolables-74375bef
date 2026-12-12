@@ -1,0 +1,36 @@
+name: MarketPASS VIN studio preview checks
+# Only this isolated candidate branch. No deployment or live backend.
+on:
+  push:
+    branches:
+      - marketpass/vin-image-studio-ui-candidate
+      - claude/project-thread-ckoyu1
+permissions:
+  contents: read
+concurrency:
+  group: marketpass-vin-studio-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://marketpass-fixture.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: fixture-only-no-live-credentials
+      VITE_SUPABASE_ANON_KEY: fixture-only-no-live-credentials
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node supabase/functions/marketpass-media-storage/test-admin-artwork-preview.mjs
+      - run: node supabase/functions/marketpass-media-storage/test-dealer-admin-authority.mjs
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc -p tsconfig.app.json --noEmit
+      - run: bun run test src/pages/admin/views/customer/VinArtworkManagerPreview.test.tsx src/pages/admin/views/customer/PrivateVinArtworkPreview.test.tsx src/pages/admin/views/documents/MarketpassImageStudioView.test.tsx src/lib/marketpass/adminTransport.test.ts src/lib/marketpass/imageStudio.test.ts
+      - run: bun run build --mode certification

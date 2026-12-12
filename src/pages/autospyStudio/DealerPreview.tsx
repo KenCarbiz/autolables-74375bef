@@ -25,8 +25,8 @@ export function PngPreview({ s, kind, vin, filename }: { s: StudioSnapshot; kind
   return (
     <div className="flex flex-col items-start gap-4">
       <Button className="h-10 gap-2" onClick={() => ref.current && exportPng(ref.current, filename)}><Download className="h-5 w-5" aria-hidden="true" />Download PNG ({w} x {h})</Button>
-      <div className="overflow-hidden rounded-xl border border-adm-border shadow-sm" style={{ width: w * scale, height: h * scale }}>
-        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
+      <div data-png-preview className="overflow-hidden rounded-xl border border-adm-border shadow-sm" style={{ width: w * scale, height: h * scale }}>
+        <div data-png-preview-scale style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
           {kind === "executive" && <ExecutivePng ref={ref} s={s} />}
           {kind === "vin" && <VinPng ref={ref} s={s} cmp={cmp} />}
           {kind === "morning" && <MorningPng ref={ref} s={s} />}

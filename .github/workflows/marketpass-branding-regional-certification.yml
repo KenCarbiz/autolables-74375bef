@@ -1,0 +1,24 @@
+name: MarketPASS branding and regional certification
+# Isolated branch only. No deployment, database or paid provider.
+on:
+  push:
+    branches:
+      - marketpass/branding-regional-library-candidate
+permissions:
+  contents: read
+concurrency:
+  group: marketpass-branding-regional-certification
+  cancel-in-progress: true
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify all isolated media contracts
+        run: bash scripts/test-marketpass-media-contracts.sh

@@ -263,13 +263,21 @@ function autospyReach(dir, lib) {
 export function collectAutospyLocal() {
   const out = new Map();
   const lib = collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false);
-  for (const dir of AUTOSPY_LOCAL_DIRS) {
-    const reached = autospyReach(dir, lib);
-    for (const [rel, body] of lib) {
-      if (!reached.has(rel)) continue;
-      // V2 candidates have no deployed edge entry point yet. Do not ship unused
-      // modules; runtime integration must explicitly promote the required closure.
-      if (/V2\.ts$/.test(rel)) continue;
+  const reach = new Map(AUTOSPY_LOCAL_DIRS.map((dir) => [dir, autospyReach(dir, lib)]));
+  for (const [rel, body] of lib) {
+    // V2 candidates have no deployed edge entry point yet. Do not ship unused
+    // modules; runtime integration must explicitly promote the required closure.
+    if (/V2\.ts$/.test(rel)) {
+      // Explicit dependency closure for the guarded collection route only.
+      // Keep these local to jobs; no new shared bytes or staff API modules.
+      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
+        const dest = "autospy-jobs/lib/" + rel;
+        out.set(dest, HEADER.replace("{src}", "src/lib/autospy/" + rel) + body);
+      }
+      continue;
+    }
+    for (const dir of AUTOSPY_LOCAL_DIRS) {
+      if (!reach.get(dir).has(rel)) continue;
       const dest = dir + rel;
       out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
     }

@@ -1,3 +1,4 @@
+import AutospyFinancialControl from "./AutospyFinancialControl";
 import AutospyExpensePlanner from "./AutospyExpensePlanner";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -79,6 +80,7 @@ export default function PlatformAutospy() {
     <div className="flex flex-col gap-4">
       {msg && <p role="status" className={`rounded-lg px-4 py-3 text-[14px] font-semibold ${msg.tone === "ok" ? "bg-[#E7F6EC] text-[#166534]" : "bg-[#FEF3DC] text-[#7A3E00]"}`}>{msg.text}</p>}
 
+      <AutospyFinancialControl />
       <AutospyExpensePlanner />
 
       <Panel title="Territory requests and agreements">
