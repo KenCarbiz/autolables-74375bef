@@ -1114,6 +1114,81 @@ export type Database = {
           },
         ]
       }
+      autospy_access_appearance: {
+        Row: {
+          enabled_variant_ids: string[]
+          id: number
+          mode: string
+          selected_variant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled_variant_ids?: string[]
+          id?: number
+          mode?: string
+          selected_variant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          enabled_variant_ids?: string[]
+          id?: number
+          mode?: string
+          selected_variant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
+      autospy_access_cursors: {
+        Row: {
+          position: number
+          scope: string
+        }
+        ComputedFields: never
+        Insert: {
+          position?: number
+          scope: string
+        }
+        Update: {
+          position?: number
+          scope?: string
+        }
+        Relationships: []
+      }
+      autospy_access_visits: {
+        Row: {
+          config_version: number
+          created_at: string
+          rooftop_scope: string
+          user_id: string
+          variant_id: string
+          visit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          config_version: number
+          created_at?: string
+          rooftop_scope: string
+          user_id: string
+          variant_id: string
+          visit_id: string
+        }
+        Update: {
+          config_version?: number
+          created_at?: string
+          rooftop_scope?: string
+          user_id?: string
+          variant_id?: string
+          visit_id?: string
+        }
+        Relationships: []
+      }
       autospy_activation_requests: {
         Row: {
           created_at: string
@@ -21424,6 +21499,20 @@ export type Database = {
       autolabels_ownership_tick: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      autospy_access_allocate: {
+        Args: { p_scope: string; p_user: string; p_visit: string }
+        Returns: string
+      }
+      autospy_appearance_save: {
+        Args: {
+          p_actor: string
+          p_enabled: string[]
+          p_expected_version: number
+          p_mode: string
+          p_selected: string
+        }
+        Returns: string
       }
       autospy_apply_billing_event: {
         Args: {
