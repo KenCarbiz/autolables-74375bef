@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import {planInventoryPreparation} from "./inventory-preparation.mjs";
+function runCases(assert){
+ const id=n=>"a0000000-0000-4000-8000-"+String(n).padStart(12,"0"),tenant=id(1),store=id(2),stay=id(3),vin="5N1DL1GS9PC374214",a="a".repeat(64),b="b".repeat(64),c="c".repeat(64);
+ const mk=()=>({tenant,store,stay,vin,condition:"new",channel:"marketpass",profile:"wide-16x9",trigger:"inventory-upsert",current:true,inStock:true,entitled:true,enabled:true,suppressed:false,mode:"factory",policyRevision:"p1",settingsRevision:"s1",compositorRevision:"c1",signRevision:"sign1",cameraRevision:"cam1",sourceRevision:"src1",lighting:"dusk",season:"winter",geometry:"g1",appearance:{current:true,verified:true,kind:"exterior",tenant,stay,sourceRevision:"src1",cameraRevision:"cam1",lighting:"dusk",sha:a},background:{current:true,approved:true,tenant,family:"signature-v1",profile:"wide-16x9",lighting:"dusk",season:"winter",geometry:"g1",sha:b},master:{current:true,approved:true,tenant,sourceKind:"factory",matchSha:a,cameraRevision:"cam1",lighting:"dusk",sha:c}});
+ let n=0;const check=fn=>{fn();n++};
+ const first=planInventoryPreparation(mk());check(()=>assert.equal(first.action,"prepare"));check(()=>assert.equal(first.maxProviderCostCents,0));check(()=>assert.equal(first.paidDispatch,false));
+ check(()=>{const s=mk();s.price=50000;assert.equal(planInventoryPreparation(s).identity,first.identity)});
+ check(()=>{const s=mk();s.trigger="price-only";assert.equal(planInventoryPreparation(s).reason,"price-only-no-image-work")});
+ check(()=>{const s=mk();s.fullConfigurationSha="d".repeat(64);assert.equal(planInventoryPreparation(s).identity,first.identity)});
+ check(()=>{const s=mk();s.sourceRevision="src2";s.appearance.sourceRevision="src2";assert.equal(planInventoryPreparation(s).identity,first.identity)});
+ for(const k of ["signRevision","compositorRevision","settingsRevision","policyRevision"])check(()=>{const s=mk();s[k]="changed";assert.notEqual(planInventoryPreparation(s).identity,first.identity)});
+ check(()=>{const s=mk();s.prepared={current:true,approved:true,identity:first.identity,sha:c};assert.equal(planInventoryPreparation(s).action,"reuse")});
+ check(()=>{const s=mk();s.prepared={current:true,approved:false,identity:first.identity,sha:c};assert.equal(planInventoryPreparation(s).reason,"prepared-awaiting-approval")});
+ check(()=>{const s=mk();s.prepared={current:false,approved:true,identity:first.identity,sha:c};assert.equal(planInventoryPreparation(s).action,"prepare")});
+ check(()=>{const s=mk();s.master=null;assert.equal(planInventoryPreparation(s).action,"artwork-gap");assert.equal(planInventoryPreparation(s).paidDispatch,false)});
+ for(const k of ["current","inStock","entitled","enabled"])check(()=>{const s=mk();s[k]=false;assert.equal(planInventoryPreparation(s).action,"hold")});
+ check(()=>{const s=mk();s.suppressed=true;assert.equal(planInventoryPreparation(s).action,"hold")});
+ for(const mutate of [s=>s.appearance.current=false,s=>s.appearance.kind="interior",s=>s.appearance.tenant=id(99),s=>s.appearance.stay=id(99),s=>s.appearance.sourceRevision="stale",s=>s.appearance.lighting="daylight",s=>s.appearance.verified=false])check(()=>{const s=mk();mutate(s);assert.equal(planInventoryPreparation(s).reason,"appearance-not-verified")});
+ for(const mutate of [s=>s.background.approved=false,s=>s.background.tenant=id(99),s=>s.background.season="summer",s=>s.background.profile="square-1x1",s=>s.background.geometry="g2",s=>s.background.family="retail-inventory-v1"])check(()=>{const s=mk();mutate(s);assert.equal(planInventoryPreparation(s).reason,"background-not-approved")});
+ for(const mutate of [s=>s.master.approved=false,s=>s.master.matchSha=b,s=>s.master.tenant=id(99),s=>s.master.sourceKind="representative"])check(()=>{const s=mk();mutate(s);assert.equal(planInventoryPreparation(s).reason,"conflicting-master-evidence")});
+ check(()=>{const s=mk();s.mode="original";assert.equal(planInventoryPreparation(s).reason,"original-mode")});
+ check(()=>{const s=mk();s.condition="used";assert.equal(planInventoryPreparation(s).reason,"used-factory-forbidden")});
+ check(()=>{const s=mk();s.condition="cpo";s.mode="intelligent";assert.equal(planInventoryPreparation(s).reason,"cpo-not-enabled")});
+ check(()=>{const s=mk();s.condition="used";s.mode="representative";assert.equal(planInventoryPreparation(s).reason,"no-authorized-used-source")});
+ check(()=>{const s=mk();s.condition="used";s.mode="representative";s.representativeEnabled=true;s.master.sourceKind="representative";assert.equal(planInventoryPreparation(s).action,"prepare")});
+ check(()=>{const s=mk();s.condition="used";s.mode="actual-enhanced";assert.equal(planInventoryPreparation(s).reason,"actual-photo-not-verified")});
+ check(()=>{const s=mk();s.condition="used";s.mode="intelligent";s.actual={current:true,authorized:true,tenant,store,stay,vin,sha:a};s.master={...s.master,sourceKind:"actual-enhanced",store,stay,vin};assert.equal(planInventoryPreparation(s).action,"prepare");s.master.stay=id(99);assert.equal(planInventoryPreparation(s).reason,"conflicting-master-evidence")});
+ check(()=>{const s=mk();s.channel="website-vdp";assert.equal(planInventoryPreparation(s).reason,"retail-daylight-required")});
+ check(()=>{const s=mk();s.channel="constructor";assert.equal(planInventoryPreparation(s).reason,"invalid-scope")});
+ return n;
+}
+console.log(`${runCases(assert)} inventory preparation cases passed`);

@@ -1,0 +1,73 @@
+{
+  "schema": "mp-retail-pilot-evidence-v1",
+  "revision": "retail-oem-facade-v1",
+  "surface": "retail-inventory",
+  "oem": "hyundai",
+  "architecture": "GDSI 2.0 bronze Shaped Sky",
+  "reference_spec": "scripts/marketpass-media/oem-retail-facade-reference-v1.json",
+  "reference_spec_commit": "5ab2486b37671d29ff8cef2d147f118725dab018",
+  "status": "calibration-hold",
+  "approved": false,
+  "production_eligible": false,
+  "original_bytes_committed": false,
+  "remote_bytes_verified": false,
+  "notes": [
+    "Original image files were independently decoded and hashed in the local environment. This commit records evidence only, not binary delivery.",
+    "Generated 3:2 candidates are 1536x1024. Existing native 1920x1280 production master requirement remains in effect. No cropping or upscaling was performed.",
+    "The plate has the intended bronze architectural direction but exact OEM proportions and rights have not been established.",
+    "The composite does not preserve the same architectural geometry and contains unverified built-in signage. The SUV identity is not established as a Tucson. Do not use it as a new inventory hero.",
+    "Do not batch-generate additional model variants until an authorized dimensioned facade reference and exact verified OEM vehicle source are selected, the scene is calibrated, and the plate is preserved in the composite."
+  ],
+  "records": [
+    {
+      "id": "hyundai-gdsi-bronze-plate-pilot-01",
+      "role": "plate",
+      "source_filename": "a_crisp_ultra_realistic_wide_centered_architect.png",
+      "file_id": "file_00000000252081f5b7bf34a55c3c2e24",
+      "sha256": "d294495a42c2f339346fbb9ef2cf19b5bd7c9f2c96ca24b185c3c53b1672c8ee",
+      "byte_count": 2608473,
+      "width": 1536,
+      "height": 1024,
+      "format": "PNG",
+      "mode": "RGB",
+      "orientation": 1,
+      "decode_verified": true,
+      "review_state": "reference-candidate-hold",
+      "holds": [
+        "factory-dimension-evidence",
+        "native-master-resolution",
+        "rights-and-provenance",
+        "github-original-byte-transfer"
+      ],
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "hyundai-gdsi-bronze-composite-pilot-01",
+      "role": "composite",
+      "source_filename": "a_crisp_ultra_realistic_high_detail_wide_strai.png",
+      "file_id": "file_0000000060ac81f588869c73fe26c18e",
+      "sha256": "3c79ede48e34cc0f20df883665c0872adbf2a9ce2a1f113d97621c9ab65fd39c",
+      "byte_count": 2635181,
+      "width": 1536,
+      "height": 1024,
+      "format": "PNG",
+      "mode": "RGB",
+      "orientation": 1,
+      "decode_verified": true,
+      "review_state": "rejected-for-calibration",
+      "holds": [
+        "exact-oem-vehicle-identity",
+        "plate-preservation",
+        "signage-proportion-and-rights",
+        "vehicle-to-building-scale",
+        "vehicle-angle-and-photometry",
+        "native-master-resolution",
+        "github-original-byte-transfer"
+      ],
+      "approved": false,
+      "production_eligible": false
+    }
+  ],
+  "fallback": "original-dealer-photography"
+}

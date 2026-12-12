@@ -1,0 +1,69 @@
+-- Disposable HTTP integration fixture. Never run against a hosted database.
+\set ON_ERROR_STOP 1
+BEGIN;
+CREATE TEMP TABLE mp_http_input(sha text,n integer);
+INSERT INTO mp_http_input VALUES(:'asset_sha',:'asset_bytes'::integer);
+CREATE TEMP TABLE mp_http_result(data jsonb);
+CREATE FUNCTION pg_temp.gateway_ok(b boolean,label text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN IF b IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %',label; END IF; RAISE NOTICE 'ok %',label; END $$;
+DO $$
+DECLARE t uuid:=gen_random_uuid(); st uuid:=gen_random_uuid(); grp uuid:=gen_random_uuid();
+ inv uuid:=gen_random_uuid(); vi uuid:=gen_random_uuid(); stay uuid; actor uuid:=gen_random_uuid();
+ mo uuid; bo uuid; ro uuid; master uuid; bg uuid; rend uuid; ver uuid; h text; body jsonb;
+ v text:='1HGCM82633A004352'; ms text:=repeat('a',64); bs text:=repeat('b',64); os text:=(SELECT sha FROM mp_http_input);
+ src text:=repeat('d',64); cfg text:=repeat('e',64); expires timestamptz:=statement_timestamp()+interval '10 minutes';
+BEGIN
+ INSERT INTO public.tenants(id) VALUES(t);
+ INSERT INTO public.dealer_groups(id,tenant_id,name) VALUES(grp,t,'Synthetic group');
+ INSERT INTO public.dealer_stores(id,group_id,tenant_id,display_name,status,subscription_status) VALUES(st,grp,t,'Synthetic store','active','subscribed');
+ INSERT INTO public.store_inventory(id,store_id,group_id,vin,condition) VALUES(inv,st,grp,v,'new');
+ INSERT INTO public.vehicle_instances(id,tenant_id,store_id,vin) VALUES(vi,t,st,v);
+ stay:=public.mp_open_stay(t,st,inv,vi,'synthetic-gateway');
+ PERFORM pg_temp.gateway_ok(stay IS NOT NULL,'open stay');
+ PERFORM pg_temp.gateway_ok(public.mp_advance_snapshot(t,st,stay,1,'s1','p1','m1'),'advance');
+ UPDATE public.mp_media_platform_control SET revision=11,enabled=true,preparation=true,delivery=true WHERE singleton;
+ INSERT INTO public.mp_media_rooftop_control(tenant_id,store_id,revision,enabled,preparation,marketpass)
+ VALUES(t,st,7,true,true,true);
+ INSERT INTO public.mp_dealer_media_preferences(tenant_id,store_id,revision,platform_revision,rooftop_revision,new_mode,channels)
+ VALUES(t,st,3,11,7,'factory',ARRAY['marketpass']);
+ -- These are synthetic, already-verified catalog rows, not real storage bytes.
+ -- The entire DO is a single statement: clock_timestamp() during registration
+ -- would be later than statement_timestamp() in the gateway's read fence.
+ -- Registration behavior is tested separately; keep the real time fence intact.
+ INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+ VALUES(t,ms,t::text||'/'||ms||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO mo;
+ INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+ VALUES(t,bs,t::text||'/'||bs||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO bo;
+ INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
+ VALUES(t,os,t::text||'/'||os||'.png','image/png',(SELECT n FROM mp_http_input),1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO ro;
+ INSERT INTO public.mp_vehicle_masters(tenant_id,source_kind,source_sha,exact_configuration_sha,camera_revision,lighting,design_revision,processor_revision,identity_sha,object_id,object_sha,rights_evidence_ref)
+ VALUES(t,'factory',src,cfg,'cam','daylight','design','proc',repeat('f',64),mo,ms,'synthetic') RETURNING id INTO master;
+ INSERT INTO public.mp_background_masters(tenant_id,oem,family,geometry_id,collection_revision,season,lighting,profile,object_id,object_sha,facility_evidence_ref,rights_evidence_ref)
+ VALUES(t,'INFINITI','signature-v1','geo','col','master','daylight','wide-16x9',bo,bs,'synthetic','synthetic') RETURNING id INTO bg;
+ INSERT INTO public.mp_media_renditions(tenant_id,store_id,stay_id,vin,master_id,master_sha,background_id,background_sha,object_id,object_sha,family,channel,profile,source_revision,publication_revision,media_revision,sign_revision,compositor_revision,identity_sha)
+ VALUES(t,st,stay,v,master,ms,bg,bs,ro,os,'signature-v1','marketpass','wide-16x9','s1','p1','m1','sign','comp',repeat('1',64)) RETURNING id INTO rend;
+ INSERT INTO public.mp_media_review_decisions(tenant_id,master_id,object_sha,decision_revision,decision,reviewer_id,evidence_ref,policy_revision,rights_valid_until)
+ VALUES(t,master,ms,1,'approved',actor,'synthetic','policy',clock_timestamp()+interval '1 hour');
+ INSERT INTO public.mp_media_review_decisions(tenant_id,background_id,object_sha,decision_revision,decision,reviewer_id,evidence_ref,policy_revision,rights_valid_until)
+ VALUES(t,bg,bs,1,'approved',actor,'synthetic','policy',clock_timestamp()+interval '1 hour');
+ INSERT INTO public.mp_media_review_decisions(tenant_id,rendition_id,object_sha,decision_revision,decision,reviewer_id,evidence_ref,policy_revision,rights_valid_until)
+ VALUES(t,rend,os,1,'approved',actor,'synthetic','policy',clock_timestamp()+interval '1 hour');
+ ver:=public.mp_stage_media_assignment(t,st,stay,'marketpass','wide-16x9',0,1,'assign',rend,NULL,actor,'synthetic','policy','mpc1:11:7:3','s1','p1','m1');
+ PERFORM pg_temp.gateway_ok(ver IS NOT NULL,'synthetic assigned head');
+ UPDATE public.mp_snapshot_controls SET serving_paused=false WHERE id;
+ PERFORM pg_temp.gateway_ok(NOT EXISTS(SELECT 1 FROM public.mp_private_rendition_lookup_candidate(t,st,stay,'marketpass','wide-16x9','policy','mpc1:11:7:3',ver,'factory',cfg,src,bs)),'unready snapshot denies');
+ -- Synthetic facts-only snapshot, not a real approved asset or hero publication.
+ body:=jsonb_build_object('contractVersion','marketpass-shared-1.0.1','vehicle',jsonb_build_object('vin',v),'scope',jsonb_build_object('vin',v,'tenantId',t,'storeId',st,'instanceId',vi),'media',jsonb_build_object('hero',NULL));
+ h:=encode(sha256(convert_to(body::text,'UTF8')),'hex');
+ INSERT INTO public.mp_snapshot_content(stay_id,revision,sha,contract_version,body,expires_at)
+ VALUES(stay,2,h,'marketpass-shared-1.0.1',body,expires);
+ UPDATE public.mp_snapshot_state SET ready_sha=h WHERE stay_id=stay;
+ INSERT INTO mp_http_result SELECT jsonb_build_object('tenant',t,'store',st,'stay',stay,'versionId',ver,'renditionId',rend,
+ 'channel','marketpass','profile','wide-16x9','policyRevision','policy','settingsRevision','mpc1:11:7:3',
+ 'sourceKind','factory','configurationSha',cfg,'masterSourceSha',src,'backgroundSha',bs,
+ 'sourceRevision','s1','publicationRevision','p1','mediaRevision','m1','custodySeq',q.custody_seq::text,
+ 'snapshotRevision',q.revision::text,'snapshotSha',q.ready_sha,'expiresAt',expires)
+ FROM public.mp_snapshot_state q WHERE q.stay_id=stay;
+END $$;
+COMMIT;
+SELECT data FROM mp_http_result;

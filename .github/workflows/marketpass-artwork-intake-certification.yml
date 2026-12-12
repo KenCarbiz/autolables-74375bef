@@ -1,0 +1,64 @@
+name: MarketPASS physical artwork intake certification
+# Synthetic ZIP fixtures and pinned metadata only. No asset uploads or deployment.
+on:
+  push:
+    branches:
+      - marketpass/physical-artwork-intake-candidate
+      - claude/project-thread-267s89
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+      - run: python scripts/marketpass-media/test_audit_artwork_archive.py
+      - run: python scripts/marketpass-media/test_optimize_master.py
+      - run: python scripts/marketpass-media/test_retail_scene_gate.py
+      - run: python scripts/marketpass-media/test_retail_locked_compositor.py
+      - run: python scripts/marketpass-media/test_retail_master_registry.py
+      - run: python scripts/marketpass-media/test_retail_scene_photometry.py
+      - run: python scripts/marketpass-media/test_retail_reference_drift.py
+      - run: python scripts/marketpass-media/test_intake_infiniti_references.py
+      - run: python scripts/marketpass-media/test_retail_artwork_retirement.py
+      - run: python scripts/marketpass-media/test_intake_oem_exterior_references.py
+      - name: Validate empty initial reviewed OEM registry
+        run: |
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts/marketpass-media')
+          from retail_master_registry import validate_registry
+          registry = json.loads(Path('scripts/marketpass-media/retail-master-registry-v1.json').read_text())
+          assert validate_registry(registry) == ({}, {})
+          print('No reviewed OEM masters or scenes promoted')
+          PY
+      - name: Validate pinned manifest inventory
+        run: |
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts/marketpass-media")
+          from audit_artwork_archive import rows_from_manifest
+          root = Path("scripts/marketpass-media/audit-manifests")
+          expected = {"marketpass":489,"customer-room":210,"showroom-backgrounds":17}
+          digests = set()
+          for name,count in expected.items():
+              data = json.loads((root/(name+".json")).read_text())
+              assert data["sourceCommit"] == "801c809736a8e835e806447353429418570de72e"
+              assert data["production_eligible"] is False
+              assert data["remote_bytes_verified"] is False
+              rows = list(rows_from_manifest(data))
+              assert len(rows) == count
+              digests.update(r["sha256"] for r in rows)
+              print(name, len(rows), "metadata records validated; no physical assets certified")
+          assert len(digests)==716
+          print("716 distinct reported digests; byte verification pending")
+          PY

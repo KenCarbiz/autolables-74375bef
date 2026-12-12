@@ -1,0 +1,1902 @@
+{
+  "schema": "mp-archive-audit-input-v1",
+  "sourceRepository": "carbizken/autofilm-starter-4d8f66db",
+  "sourceCommit": "801c809736a8e835e806447353429418570de72e",
+  "sourcePath": "assets/customer-room-heroes/MANIFEST.json",
+  "sourceGitBlob": "35c0ffd7db9946cfac68c252460da6a691776ae2",
+  "archiveRoot": "paths exactly as supplied by the source manifest; do not infer alternate paths",
+  "records": [
+    {
+      "id": "QX60/alternate/city/desktop",
+      "path": "heroes/qx60/alternate/city/desktop.webp",
+      "kind": "device-export",
+      "sha256": "2f38604914ad60a83c7ba5999a920a5cccc3edd5ec7c50b79d8c93c6dac7a464",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/city/desktop-wide",
+      "path": "heroes/qx60/alternate/city/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "f346dd7bce06ea3b9519f4d52010162c14153bcc496543849b11155fbdf4d17a",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/city/tablet",
+      "path": "heroes/qx60/alternate/city/tablet.webp",
+      "kind": "device-export",
+      "sha256": "8f514e5e5929206b010474ab2309a05c18dc0f278e4a66a8cfa0bcd0dfa1edca",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/city/mobile",
+      "path": "heroes/qx60/alternate/city/mobile.webp",
+      "kind": "device-export",
+      "sha256": "aa7ff52e320f7f5d7923ad5d73bfd1b37857e34761145bbdd6f3616acff44b52",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/city/master",
+      "path": "heroes/masters/qx60-alternate-city.webp",
+      "kind": "composite-master",
+      "sha256": "dcae25707b19eafb7685c2ae871862a6d20848661a9df8d977c237b599a25480",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/dealership/desktop",
+      "path": "heroes/qx60/alternate/dealership/desktop.webp",
+      "kind": "device-export",
+      "sha256": "f2116b2c8297fa49b3e8fb60f72f4023e256e4bfd4c2554de1ae547389ba27e2",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/dealership/desktop-wide",
+      "path": "heroes/qx60/alternate/dealership/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "9667d28a5ecc93faff270651bb9487b65c85b18f75a069f1954af7488e40ab54",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/dealership/tablet",
+      "path": "heroes/qx60/alternate/dealership/tablet.webp",
+      "kind": "device-export",
+      "sha256": "727700db21ef55d8079d3581368a14d6f9cfe59d12884012c5bfe92b658cd034",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/dealership/mobile",
+      "path": "heroes/qx60/alternate/dealership/mobile.webp",
+      "kind": "device-export",
+      "sha256": "317209e5dff48bd81635c342e64d95d63ad8c5baad94b5d059ca5802b08b170a",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/dealership/master",
+      "path": "heroes/masters/qx60-alternate-dealership.webp",
+      "kind": "composite-master",
+      "sha256": "638edd6c7137c2a88bec89a71ec1662ba5e72746bbcc37cb21af997c5fa7102c",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/default/desktop",
+      "path": "heroes/qx60/alternate/default/desktop.webp",
+      "kind": "device-export",
+      "sha256": "811863b6207175693f219ce5de9444f1c590fbd33aacc1011b51f7d993fbd3d4",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/default/desktop-wide",
+      "path": "heroes/qx60/alternate/default/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "ad23da269176094faadbbc21d3cdfd7545eeeb6b917493b2e227b326960aac1d",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/default/tablet",
+      "path": "heroes/qx60/alternate/default/tablet.webp",
+      "kind": "device-export",
+      "sha256": "2211b4c88da34509e86c2f861234ef262c4c733c93b3be30018c11b3b3269feb",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/default/mobile",
+      "path": "heroes/qx60/alternate/default/mobile.webp",
+      "kind": "device-export",
+      "sha256": "67f7fbd2e89ba3e5570d20893136e57da0b88fb35cfabe298422172271df067b",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/default/master",
+      "path": "heroes/masters/qx60-alternate-default.webp",
+      "kind": "composite-master",
+      "sha256": "46ead4dbc75fe09c8825e2620d12219e22fbe7557426a7049707bf1f774911a7",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/fall/desktop",
+      "path": "heroes/qx60/alternate/fall/desktop.webp",
+      "kind": "device-export",
+      "sha256": "e883f4b2f98a96bd51487c66157670a13243d520c627a780db02e1e6b389d46b",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/fall/desktop-wide",
+      "path": "heroes/qx60/alternate/fall/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "7dfd39c88c8a153030d3281a1ac582f6a332ecfebd6bd07ca8392ae3f3a54cd6",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/fall/tablet",
+      "path": "heroes/qx60/alternate/fall/tablet.webp",
+      "kind": "device-export",
+      "sha256": "790a704d7dd730cad639a496994a7d2ca8183e1d317735e571ca8f83560b98bf",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/fall/mobile",
+      "path": "heroes/qx60/alternate/fall/mobile.webp",
+      "kind": "device-export",
+      "sha256": "6cfab4548324f31a78b248cdbe9555c89cfe179a1f9b706865ce4b5633a31b88",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/fall/master",
+      "path": "heroes/masters/qx60-alternate-fall.webp",
+      "kind": "composite-master",
+      "sha256": "3243a834ace9a95325dfefcd931115902764112af7135aa85fc6ddb4be2e49f9",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/spring/desktop",
+      "path": "heroes/qx60/alternate/spring/desktop.webp",
+      "kind": "device-export",
+      "sha256": "f0ba553ced1527ed3142147f49d2a41b45f5d15e70342f2471f856d82d2b3a97",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/spring/desktop-wide",
+      "path": "heroes/qx60/alternate/spring/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "3ef92e206b02a19b87460ad4d076dab1c8362064d9babf9773bd943ee97ed687",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/spring/tablet",
+      "path": "heroes/qx60/alternate/spring/tablet.webp",
+      "kind": "device-export",
+      "sha256": "8d1bd938eb7c663e3e1774fa683ce38d9d7a82fefa97f507393889deb9767c22",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/spring/mobile",
+      "path": "heroes/qx60/alternate/spring/mobile.webp",
+      "kind": "device-export",
+      "sha256": "0841db7f2f6311085b4f9ffa5c44f73be2c9a037ea3ea5de992ad4055a500d98",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/spring/master",
+      "path": "heroes/masters/qx60-alternate-spring.webp",
+      "kind": "composite-master",
+      "sha256": "3b5976c62c5c27aa148976e302cb07c30cdc0dab5439f1398c36d3d9512eed0b",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/summer/desktop",
+      "path": "heroes/qx60/alternate/summer/desktop.webp",
+      "kind": "device-export",
+      "sha256": "3bd42f5d64bc3aa5467ef24f9d7655bd567d938216d1ac0727d90d56a32c7cd5",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/summer/desktop-wide",
+      "path": "heroes/qx60/alternate/summer/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "4e201ab57818ee3b136bbfd9914f1f7f666e2d35774cd8ebf68dcea1497f1e69",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/summer/tablet",
+      "path": "heroes/qx60/alternate/summer/tablet.webp",
+      "kind": "device-export",
+      "sha256": "5425562fe738b4d8b3eeac071dbc23c103277a4bf80a232f1e75bd9e1244b8bd",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/summer/mobile",
+      "path": "heroes/qx60/alternate/summer/mobile.webp",
+      "kind": "device-export",
+      "sha256": "ff68f16ab4ae3752864996b62299d98b950cfa9f21fb1ce7d28d43c69c7a4d3a",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/summer/master",
+      "path": "heroes/masters/qx60-alternate-summer.webp",
+      "kind": "composite-master",
+      "sha256": "9c4fe934555465d759add02d72ffb70c728a2d358b98c0ac58f9ef2c989043b7",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/winter/desktop",
+      "path": "heroes/qx60/alternate/winter/desktop.webp",
+      "kind": "device-export",
+      "sha256": "3d69657df0cd4fb6b6bd951cb665b9f09e604bad0237f29357dd60c7b06066ec",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/winter/desktop-wide",
+      "path": "heroes/qx60/alternate/winter/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "286d92bb92f0333894eeeb48283a5fd7a5b5b059b03c6f190f28f10ba45fcffc",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/winter/tablet",
+      "path": "heroes/qx60/alternate/winter/tablet.webp",
+      "kind": "device-export",
+      "sha256": "8a8d0cfd9dd0fb275bded57673aa51755754ca58df523e3d4c2056f86e5a6499",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/winter/mobile",
+      "path": "heroes/qx60/alternate/winter/mobile.webp",
+      "kind": "device-export",
+      "sha256": "7933edd2cadb282f3f95af6eee74e77dae1ad3c0c64f0ad4588d911bd451c609",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/alternate/winter/master",
+      "path": "heroes/masters/qx60-alternate-winter.webp",
+      "kind": "composite-master",
+      "sha256": "df03112577c82afeb65cc75e133065b182dfd5f9145330fffeb08ca21091b5d2",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/city/desktop",
+      "path": "heroes/qx60/white/city/desktop.webp",
+      "kind": "device-export",
+      "sha256": "0e3d3a7d1f18a4eb5ebf9da731747101c34c5b32e18d71d5dcb9d3156c19d719",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/city/desktop-wide",
+      "path": "heroes/qx60/white/city/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "6de8fdccdf45e3dda4101f956525ba041946e8eae2abe163291dec4db2cb52ed",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/city/tablet",
+      "path": "heroes/qx60/white/city/tablet.webp",
+      "kind": "device-export",
+      "sha256": "599f48160cbc5ae12f98bcdde1d3b72061d67279761cb305b76d66da354f0f7e",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/city/mobile",
+      "path": "heroes/qx60/white/city/mobile.webp",
+      "kind": "device-export",
+      "sha256": "6b27031cd60ba172e4eace7ab6698721615fc9764def13f72410d789fc4a16af",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/city/master",
+      "path": "heroes/masters/qx60-white-city.webp",
+      "kind": "composite-master",
+      "sha256": "7887488b67555964a8e9263d12b99f4a06fda3135fbc7f621cb4cb6fb2a18a08",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/dealership/desktop",
+      "path": "heroes/qx60/white/dealership/desktop.webp",
+      "kind": "device-export",
+      "sha256": "94da72443bc419442897bb56a1630a313b1f9adf853d8ec877dd3d9556278638",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/dealership/desktop-wide",
+      "path": "heroes/qx60/white/dealership/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "0da25fbe3a32b7c88ce11881204711ae925226c54d58592cae669e8d90a9c8c6",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/dealership/tablet",
+      "path": "heroes/qx60/white/dealership/tablet.webp",
+      "kind": "device-export",
+      "sha256": "3946175e55ba3254ab494bf0cfac73198e304d7c8f204c667117c45ccda24d0f",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/dealership/mobile",
+      "path": "heroes/qx60/white/dealership/mobile.webp",
+      "kind": "device-export",
+      "sha256": "d8cbd343639c0bec5454c7705476dcafe8f713ce1d6cc0bec75d88667acad0b6",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/dealership/master",
+      "path": "heroes/masters/qx60-white-dealership.webp",
+      "kind": "composite-master",
+      "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/default/desktop",
+      "path": "heroes/qx60/white/default/desktop.webp",
+      "kind": "device-export",
+      "sha256": "99947487205ac3e08078d4d5bace810b7c8e5352f902274445fd4726363cc000",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/default/desktop-wide",
+      "path": "heroes/qx60/white/default/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "46449f9e4b94076d27877ff3e0190043ef2099d5c75b393d65990bae8a45c79f",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/default/tablet",
+      "path": "heroes/qx60/white/default/tablet.webp",
+      "kind": "device-export",
+      "sha256": "340fa7d6f4d1e494c7474863d6d72b80dd6c2c40e082f85102b19edb7c4b6d20",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/default/mobile",
+      "path": "heroes/qx60/white/default/mobile.webp",
+      "kind": "device-export",
+      "sha256": "6abae35c0c291e69ffb262998a67bc3597d6d57f0e3f25c05ccfaf40842e8b7d",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/default/master",
+      "path": "heroes/masters/qx60-white-default.webp",
+      "kind": "composite-master",
+      "sha256": "8b3dbec7fde18423ba589bcc5e3e95fc90790df951130c30644ef86fab124ca7",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/fall/desktop",
+      "path": "heroes/qx60/white/fall/desktop.webp",
+      "kind": "device-export",
+      "sha256": "2107ce8c5bffe739dc79f654d8e4ed8ddcd107e7201b66b6dae8e9c763709b09",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/fall/desktop-wide",
+      "path": "heroes/qx60/white/fall/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "a507679622db74d65b72e4f1d941bb9f47c07081591b02c2fe1023ddd4d3d8b3",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/fall/tablet",
+      "path": "heroes/qx60/white/fall/tablet.webp",
+      "kind": "device-export",
+      "sha256": "8e9401ac110673f5f9d1ebd10f0c12ae82ff2d8547ba14ae003752425299e103",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/fall/mobile",
+      "path": "heroes/qx60/white/fall/mobile.webp",
+      "kind": "device-export",
+      "sha256": "e8821ca47ef82484038ec84cedebbfd61c032aabe4522b6446c9638cef2cefcc",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/fall/master",
+      "path": "heroes/masters/qx60-white-fall.webp",
+      "kind": "composite-master",
+      "sha256": "925dc2e4ce10a69e3b4e48628b9ac3e6d4d7d592482bad5c7a5c292ba96f5957",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/spring/desktop",
+      "path": "heroes/qx60/white/spring/desktop.webp",
+      "kind": "device-export",
+      "sha256": "bad2f5fdfd565002b38acf8b80ace59c60b70ad36ea9ab39e363a8486b33039f",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/spring/desktop-wide",
+      "path": "heroes/qx60/white/spring/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "69aefef46ee06b07fff636281bb95d1754629c721db95a2940828be682031d23",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/spring/tablet",
+      "path": "heroes/qx60/white/spring/tablet.webp",
+      "kind": "device-export",
+      "sha256": "3ca5accce5b8abfa3558617884beaec4fbba8e48760979b8959b5c865cca1867",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/spring/mobile",
+      "path": "heroes/qx60/white/spring/mobile.webp",
+      "kind": "device-export",
+      "sha256": "fe19b7b1f75240f914a0b44233aa5084a95aadc09d582a19911fab34e0e94538",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/spring/master",
+      "path": "heroes/masters/qx60-white-spring.webp",
+      "kind": "composite-master",
+      "sha256": "d8de7e7a1f7db5bd698f7ff5d135681acae5224f464757f2fdb6ba967eb94633",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/summer/desktop",
+      "path": "heroes/qx60/white/summer/desktop.webp",
+      "kind": "device-export",
+      "sha256": "d2c6ac06fac12255e50a2291300caac9b8b19ad956644fc31e4d448519445502",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/summer/desktop-wide",
+      "path": "heroes/qx60/white/summer/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "0395468216bc074bf031521ecc3953295b9dc2773a4782506f29aa2cdebd1809",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/summer/tablet",
+      "path": "heroes/qx60/white/summer/tablet.webp",
+      "kind": "device-export",
+      "sha256": "ffb20a0dcc55b7f14bc61272416f9a56188fb1cc2520f50e0065fb987597cea2",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/summer/mobile",
+      "path": "heroes/qx60/white/summer/mobile.webp",
+      "kind": "device-export",
+      "sha256": "d765fa9496b312495b6ce11f9a347b6f4ae54adcd7b5cf58b0ec43f380e9cd0a",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/summer/master",
+      "path": "heroes/masters/qx60-white-summer.webp",
+      "kind": "composite-master",
+      "sha256": "cb22521288befca1a486010a3cde68c96814786ff809f13423f041e608b080d8",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/winter/desktop",
+      "path": "heroes/qx60/white/winter/desktop.webp",
+      "kind": "device-export",
+      "sha256": "49f896ebac60c4df886e76e66af776652f5751c5e4c3e0fff71a5879929d5807",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/winter/desktop-wide",
+      "path": "heroes/qx60/white/winter/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "198aeaa276381ea9d5891e6fe3f82ea26d6b16a8ee4f135a8754cbcc87bd01b0",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/winter/tablet",
+      "path": "heroes/qx60/white/winter/tablet.webp",
+      "kind": "device-export",
+      "sha256": "2cc486dc1bc01d9953f221769bed29ddf605e459a3e8c79eda4452ed3b9a2958",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/winter/mobile",
+      "path": "heroes/qx60/white/winter/mobile.webp",
+      "kind": "device-export",
+      "sha256": "986c04354d05b8536c54012609a43b9812422fa601730f048739ff92ec9ec389",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX60/white/winter/master",
+      "path": "heroes/masters/qx60-white-winter.webp",
+      "kind": "composite-master",
+      "sha256": "3ea206848d742c22064d5e9fba5a2b53649fe0401448d27621a94824a4fda49a",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/city/desktop",
+      "path": "heroes/qx65/alternate/city/desktop.webp",
+      "kind": "device-export",
+      "sha256": "c608e19d2afecd53560512ed95c428f58665d2f8b5f29c3e587bdf8aa669f99d",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/city/desktop-wide",
+      "path": "heroes/qx65/alternate/city/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "ed9fda52ef26cf8dedd03025d47b9971816057dee861f84e87d54ba1ab7f5ba3",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/city/tablet",
+      "path": "heroes/qx65/alternate/city/tablet.webp",
+      "kind": "device-export",
+      "sha256": "93794b0c8a6cc6fff4a293baa6385bc0e241b11c014b75eeec2c31fdb8254253",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/city/mobile",
+      "path": "heroes/qx65/alternate/city/mobile.webp",
+      "kind": "device-export",
+      "sha256": "b10a49736ed54c5d587cb6e081b80dd6777e1f5a49ed3326d46d380c565bc65e",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/city/master",
+      "path": "heroes/masters/qx65-alternate-city.webp",
+      "kind": "composite-master",
+      "sha256": "9b8ec91196c62ab50c6f970faa1de66f77948be2c045804d8d68b5998eaf89ee",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/dealership/desktop",
+      "path": "heroes/qx65/alternate/dealership/desktop.webp",
+      "kind": "device-export",
+      "sha256": "272e15fafb808a7043b3b9b140a6c2bb99aef000ad7dab5ec80b79ddd0c98d08",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/dealership/desktop-wide",
+      "path": "heroes/qx65/alternate/dealership/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "03f5462a8bb0a9721e2b9e84ccefc500e2264d5a6c281bbbcc543c9dad368037",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/dealership/tablet",
+      "path": "heroes/qx65/alternate/dealership/tablet.webp",
+      "kind": "device-export",
+      "sha256": "a50d17c0c6247ecd551e7ffdc842fdd95786cc8a45bbef999a5afc0a853398e2",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/dealership/mobile",
+      "path": "heroes/qx65/alternate/dealership/mobile.webp",
+      "kind": "device-export",
+      "sha256": "bbbe369dfa549048063d6d4a85c9cd3468fe8f07a157da7b487765dc18161b74",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/dealership/master",
+      "path": "heroes/masters/qx65-alternate-dealership.webp",
+      "kind": "composite-master",
+      "sha256": "179dd3a8fe54bd724bd815745125bfa853786fc370e7eb5a698d42928bd6db81",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/default/desktop",
+      "path": "heroes/qx65/alternate/default/desktop.webp",
+      "kind": "device-export",
+      "sha256": "cec0fa0aaa4837f5b51b2bca44423abf6b31dfcb44e9eb7bfefe6703dbdbba23",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/default/desktop-wide",
+      "path": "heroes/qx65/alternate/default/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "4e1f33b10881ab5f30b9a932c626cbfc65851fd4d93f8cb99483d569a8409b4b",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/default/tablet",
+      "path": "heroes/qx65/alternate/default/tablet.webp",
+      "kind": "device-export",
+      "sha256": "bf12cd49ebee0c3decabc5f96d698ad1fbe335173242923ad2292fb0d2a3b473",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/default/mobile",
+      "path": "heroes/qx65/alternate/default/mobile.webp",
+      "kind": "device-export",
+      "sha256": "5df509becd3851a966e30076dbf0d6cf9f9bc0e3c5288c069afa1cd7ff525905",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/default/master",
+      "path": "heroes/masters/qx65-alternate-default.webp",
+      "kind": "composite-master",
+      "sha256": "77e8c1717034d97a48524f8b01d7448318066ade7d2f9ce450ecd7499a955594",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/fall/desktop",
+      "path": "heroes/qx65/alternate/fall/desktop.webp",
+      "kind": "device-export",
+      "sha256": "4e34966b315d772167d804c2944cfbda848f8be72359196c9b8b1d3bba8aa324",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/fall/desktop-wide",
+      "path": "heroes/qx65/alternate/fall/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "ff5be125f3557b02bfcd048b7035ac51e59db493b7c5453323262bfd45e3da56",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/fall/tablet",
+      "path": "heroes/qx65/alternate/fall/tablet.webp",
+      "kind": "device-export",
+      "sha256": "316424d9a6c676dd12921e8a49961de2ed26bb68c41e8762231b1e4c7036a549",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/fall/mobile",
+      "path": "heroes/qx65/alternate/fall/mobile.webp",
+      "kind": "device-export",
+      "sha256": "ea21591efd0e1bc4982336ade327b9c04195ea9a8d4881c8dbbf00587ded2771",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/fall/master",
+      "path": "heroes/masters/qx65-alternate-fall.webp",
+      "kind": "composite-master",
+      "sha256": "c197ffc49a5a408da3bad842d99cdc5d8f1ffe7d43d1ab2293ee1dfba7779322",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/spring/desktop",
+      "path": "heroes/qx65/alternate/spring/desktop.webp",
+      "kind": "device-export",
+      "sha256": "1dac40c23e9e4235a120993cf4d7ca3b2272b6e1798ddeb6b682a6b2ba2338e4",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/spring/desktop-wide",
+      "path": "heroes/qx65/alternate/spring/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "f329764661c231843e0029161389c5041d69b559acca2ac5a39a1bf0a5a2e9b8",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/spring/tablet",
+      "path": "heroes/qx65/alternate/spring/tablet.webp",
+      "kind": "device-export",
+      "sha256": "5e67a1a4e8c3a346fb02708c6366d907aae9c7acb801b95795e3d8a3abe343b1",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/spring/mobile",
+      "path": "heroes/qx65/alternate/spring/mobile.webp",
+      "kind": "device-export",
+      "sha256": "37561851dfc81bba0330ad4a60c14e4b5404de0fbb968fb033918a0b218381ed",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/spring/master",
+      "path": "heroes/masters/qx65-alternate-spring.webp",
+      "kind": "composite-master",
+      "sha256": "d750d2972baa89862aaaea836234af6bcac1696bd3f6305ae86b0277af75ce81",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/summer/desktop",
+      "path": "heroes/qx65/alternate/summer/desktop.webp",
+      "kind": "device-export",
+      "sha256": "4c7538a5ae44069354a207116b90d95c1035891bbee2b9c9288ff36dd72f69a2",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/summer/desktop-wide",
+      "path": "heroes/qx65/alternate/summer/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "9d2e9da6031adae34e6a370d877edfb6cae23b8daeed20600b05cd91883aa5a9",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/summer/tablet",
+      "path": "heroes/qx65/alternate/summer/tablet.webp",
+      "kind": "device-export",
+      "sha256": "2c35084694403762a267eb47e755e84c88609ff310f9f5daf83d8487b0e3e764",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/summer/mobile",
+      "path": "heroes/qx65/alternate/summer/mobile.webp",
+      "kind": "device-export",
+      "sha256": "ede4010471ed5b11994306a01d7c5213839f135fe8f167e6f35a6470a162b61b",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/summer/master",
+      "path": "heroes/masters/qx65-alternate-summer.webp",
+      "kind": "composite-master",
+      "sha256": "962a898ada803d2a1f7182298ca3d52a8f522804f54659902252a40c507b6a8c",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/winter/desktop",
+      "path": "heroes/qx65/alternate/winter/desktop.webp",
+      "kind": "device-export",
+      "sha256": "346c0fb4300c87950272c4115bf748cd95819aa5efd842b9a202f5a2521b1345",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/winter/desktop-wide",
+      "path": "heroes/qx65/alternate/winter/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "8b265a074ff1e0d1d2266c5c583372d68b94b04634499d2729a8b4dd305ff4d3",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/winter/tablet",
+      "path": "heroes/qx65/alternate/winter/tablet.webp",
+      "kind": "device-export",
+      "sha256": "06fe8f5dfedbf76938d495e88052bea89c17ea3328af8d8897c3e3a0b5dca95f",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/winter/mobile",
+      "path": "heroes/qx65/alternate/winter/mobile.webp",
+      "kind": "device-export",
+      "sha256": "b4e896fde25b02f0e73b1d63d89b4b0d9bf3f4ff448ab23c1f31d0f14248d479",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/alternate/winter/master",
+      "path": "heroes/masters/qx65-alternate-winter.webp",
+      "kind": "composite-master",
+      "sha256": "c27f9141f9197147a64ce05d930ee5df4dbe15961d8c4042b74826cda9af924e",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/city/desktop",
+      "path": "heroes/qx65/white/city/desktop.webp",
+      "kind": "device-export",
+      "sha256": "7821b05aec1904cbbc38d0c105ecb07456f7829ac436db9885f246612819aa58",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/city/desktop-wide",
+      "path": "heroes/qx65/white/city/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "b29431d2e0b127e9c2308df9508c504ab0acb66f42087d41a700d958ce4d5333",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/city/tablet",
+      "path": "heroes/qx65/white/city/tablet.webp",
+      "kind": "device-export",
+      "sha256": "d9b00e6a0b29f183574c476763098ca2b08bf5f7dfa1d0c6c5c0c63dc2cc4c70",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/city/mobile",
+      "path": "heroes/qx65/white/city/mobile.webp",
+      "kind": "device-export",
+      "sha256": "1a66513ca698f98c56b3766c9a983b65814272bd85d86cf532cbbf3977396c5e",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/city/master",
+      "path": "heroes/masters/qx65-white-city.webp",
+      "kind": "composite-master",
+      "sha256": "db720b080b0bda3a5250f589264a380678bf748b6c7189babbd7b6ee7c15893e",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/dealership/desktop",
+      "path": "heroes/qx65/white/dealership/desktop.webp",
+      "kind": "device-export",
+      "sha256": "9c8803ee4770c08e95e347421153d2c94d2966ce7e8355621192cf5895a5125b",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/dealership/desktop-wide",
+      "path": "heroes/qx65/white/dealership/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "ad453c0f09c982c8b642478b031d62f0db50aa5ad7f4dfbee6397c020d591046",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/dealership/tablet",
+      "path": "heroes/qx65/white/dealership/tablet.webp",
+      "kind": "device-export",
+      "sha256": "415c17ef8ff9d27edd543c19fdc67776db7520c3714d1b498925ab280b4100a9",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/dealership/mobile",
+      "path": "heroes/qx65/white/dealership/mobile.webp",
+      "kind": "device-export",
+      "sha256": "0b4d5fdc9acb98c30daa0b8b1ec9eca3e53cfda7310298a03631bf21ec8553ec",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/dealership/master",
+      "path": "heroes/masters/qx65-white-dealership.webp",
+      "kind": "composite-master",
+      "sha256": "adb93019c9c4b5b12e08c5613e7b00a0239dbd7223e3f90d0b89bcef340ceb6c",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/default/desktop",
+      "path": "heroes/qx65/white/default/desktop.webp",
+      "kind": "device-export",
+      "sha256": "89e728638a566577daaa146623297c20ad1283ef773bb8d968e32a6885cb58b4",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/default/desktop-wide",
+      "path": "heroes/qx65/white/default/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "8615cbf0a6ed22492cc82b836683f571bcfec11c3e2c780630e7f2290814e796",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/default/tablet",
+      "path": "heroes/qx65/white/default/tablet.webp",
+      "kind": "device-export",
+      "sha256": "1a52bfe62d792a5e9ace1230c46ba515abc822192ec31833c41c4fbed64777f8",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/default/mobile",
+      "path": "heroes/qx65/white/default/mobile.webp",
+      "kind": "device-export",
+      "sha256": "85175df2576da1af0882e2eaa3239e0b3af9d1c85fa8a8230722cf0d2bfa6aee",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/default/master",
+      "path": "heroes/masters/qx65-white-default.webp",
+      "kind": "composite-master",
+      "sha256": "6e1e35a0db41b18bf81e8465952a2c92d9f9aca9788e1632c8f6703ddf2e0c87",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/fall/desktop",
+      "path": "heroes/qx65/white/fall/desktop.webp",
+      "kind": "device-export",
+      "sha256": "9efe039c5b31be4ea23c9dca5b7b3100e1c9aa930aed2a5e4b90e71f624e42a3",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/fall/desktop-wide",
+      "path": "heroes/qx65/white/fall/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "f6c20b97cd89eb21199e428ccdcb4df519cf337f4a365290c914278ff517c410",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/fall/tablet",
+      "path": "heroes/qx65/white/fall/tablet.webp",
+      "kind": "device-export",
+      "sha256": "6cdbfff70eaab4c9e757b44f3d3886e61531194accbf30932d349b5bec046ce7",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/fall/mobile",
+      "path": "heroes/qx65/white/fall/mobile.webp",
+      "kind": "device-export",
+      "sha256": "47f4d811d7365ef12aae43afe6bf8df9276e17ec44fb532491102f08e7720df0",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/fall/master",
+      "path": "heroes/masters/qx65-white-fall.webp",
+      "kind": "composite-master",
+      "sha256": "ee87380d726061fccb2c8ab4bb21272a90b0e3f48fea023df4e730a45f4db877",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/spring/desktop",
+      "path": "heroes/qx65/white/spring/desktop.webp",
+      "kind": "device-export",
+      "sha256": "60fc013230ac38e4f6aebcd25190b8f3bd9b6fababbf56af550e7fa826f571de",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/spring/desktop-wide",
+      "path": "heroes/qx65/white/spring/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "5f99a28a77c9956abb2d767c3851fc541df96e1705c901e84af19df539161c62",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/spring/tablet",
+      "path": "heroes/qx65/white/spring/tablet.webp",
+      "kind": "device-export",
+      "sha256": "9791d1cb9362b381328b6796e07d7395c0c7238f62be8781c685ebaefc941d53",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/spring/mobile",
+      "path": "heroes/qx65/white/spring/mobile.webp",
+      "kind": "device-export",
+      "sha256": "3ce8fcdb3e9de57d7d121801f60d338c021b4484bc3f65cf930af1e93141c8eb",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/spring/master",
+      "path": "heroes/masters/qx65-white-spring.webp",
+      "kind": "composite-master",
+      "sha256": "d2502dca62000e732f30fd7e73190a27a7adaf4c49a26a0176295c7699faf3de",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/summer/desktop",
+      "path": "heroes/qx65/white/summer/desktop.webp",
+      "kind": "device-export",
+      "sha256": "78db85b913999ce74fe37e3bb3983e0f40b00728c3848b72bb5c748a545ff4bd",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/summer/desktop-wide",
+      "path": "heroes/qx65/white/summer/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "ec530cbfa6e7afb070dac44060f062742ecb9ccd2fd8423215740b83fe5e1879",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/summer/tablet",
+      "path": "heroes/qx65/white/summer/tablet.webp",
+      "kind": "device-export",
+      "sha256": "50fd892bced50f19c6cc148fe31f189cc8ad1903d71f2d8714e059dcac2e790b",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/summer/mobile",
+      "path": "heroes/qx65/white/summer/mobile.webp",
+      "kind": "device-export",
+      "sha256": "d219c41d27030759480cbe4d6c7d58eff81dc9f770dabb06a9f64fc6ea243d0c",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/summer/master",
+      "path": "heroes/masters/qx65-white-summer.webp",
+      "kind": "composite-master",
+      "sha256": "36ed0d5901c57d5d9443218448d1f4c559eda743a24330a3828787eb06046802",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/winter/desktop",
+      "path": "heroes/qx65/white/winter/desktop.webp",
+      "kind": "device-export",
+      "sha256": "d348c1b08fd623ae64b19009a66b1d9d244db4d85d74ffe4db1adeb1adfb316e",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/winter/desktop-wide",
+      "path": "heroes/qx65/white/winter/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "77e5b456779dd6867b87e4e2fbee2d1c345f2f563fe12f3c1e869c15c63e1679",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/winter/tablet",
+      "path": "heroes/qx65/white/winter/tablet.webp",
+      "kind": "device-export",
+      "sha256": "47b0e5157cd91989b457386bdb3868b8dbf9695c2df660c1c14a02fb2ac62ed1",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/winter/mobile",
+      "path": "heroes/qx65/white/winter/mobile.webp",
+      "kind": "device-export",
+      "sha256": "a0a547514f6737720a5009707981fe233898fa139eb90230241a0c6d06aedf1d",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX65/white/winter/master",
+      "path": "heroes/masters/qx65-white-winter.webp",
+      "kind": "composite-master",
+      "sha256": "c1faa4c668c929b8dd08e2f66b116d476e45a209601b590abe82b56fd50a8016",
+      "width": 2173,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/city/desktop",
+      "path": "heroes/qx80/alternate/city/desktop.webp",
+      "kind": "device-export",
+      "sha256": "8d2e49188cb2ab2887b3df8cc66d4db801246666b468062767fb065850659c93",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/city/desktop-wide",
+      "path": "heroes/qx80/alternate/city/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "c9a3283c1369ed111db8ff9862379b551bbcff0e4fd970701686edc8da0859ea",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/city/tablet",
+      "path": "heroes/qx80/alternate/city/tablet.webp",
+      "kind": "device-export",
+      "sha256": "9fd2e1a3b02ea04d4f891d45bd5e7f2589e2cb84699a7f551f14126c6ec284f2",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/city/mobile",
+      "path": "heroes/qx80/alternate/city/mobile.webp",
+      "kind": "device-export",
+      "sha256": "9a637e536138814d207e7c8d357265761171ff616db3880ae72ac09132fffe01",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/city/master",
+      "path": "heroes/masters/qx80-alternate-city.webp",
+      "kind": "composite-master",
+      "sha256": "e32ba42c9efea15f6e6308be549754e18ce9643ad461d7871d9cfb9f7d2c252f",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/dealership/desktop",
+      "path": "heroes/qx80/alternate/dealership/desktop.webp",
+      "kind": "device-export",
+      "sha256": "661d43025dcf1c6ef9f7b04104456c99011c9850edbab407df9de8167a9254f1",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/dealership/desktop-wide",
+      "path": "heroes/qx80/alternate/dealership/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "5584ba35c78da2f607d3472a3a4ee8257063ea23d3854e6039efb0365b4e0e13",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/dealership/tablet",
+      "path": "heroes/qx80/alternate/dealership/tablet.webp",
+      "kind": "device-export",
+      "sha256": "f167a96aa63f9f576be9bac611269d6874dc6b09426d2197249aeb1d05b367c9",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/dealership/mobile",
+      "path": "heroes/qx80/alternate/dealership/mobile.webp",
+      "kind": "device-export",
+      "sha256": "f40a80efd8640cc13742c3d175c76dfc6bf39d1aeea74a95d9920e87802b06c6",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/dealership/master",
+      "path": "heroes/masters/qx80-alternate-dealership.webp",
+      "kind": "composite-master",
+      "sha256": "9e1b1be19aee7ac4bd51fb1feaf883ee5352a28fef5fe2c596527ebac586d6cb",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/default/desktop",
+      "path": "heroes/qx80/alternate/default/desktop.webp",
+      "kind": "device-export",
+      "sha256": "52d3b6a78175ee5842900aa8fe94235725613768d6eb96652f03cc68523d7424",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/default/desktop-wide",
+      "path": "heroes/qx80/alternate/default/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "f1e6b1bd2425a6aebad7411c7bf93cea4a2881c1280f871c869c832cc09df84a",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/default/tablet",
+      "path": "heroes/qx80/alternate/default/tablet.webp",
+      "kind": "device-export",
+      "sha256": "bf4cabf38f62ba20fd83bcd2ca7fea3ccd82e7f6ce93c6eb9197f9806027c523",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/default/mobile",
+      "path": "heroes/qx80/alternate/default/mobile.webp",
+      "kind": "device-export",
+      "sha256": "3269a89c83c08e793015c3db50e15b4228c49b7dd29ca6c2c1f1c401085d457e",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/default/master",
+      "path": "heroes/masters/qx80-alternate-default.webp",
+      "kind": "composite-master",
+      "sha256": "ece2fbfce13ae863f4d757f78b79ce7d862afc822a1cb887c543eeed9c899f39",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/fall/desktop",
+      "path": "heroes/qx80/alternate/fall/desktop.webp",
+      "kind": "device-export",
+      "sha256": "aa325a69b3026a4057cdedac8b1f6e0027731bfc1606a0c1d28b56d4f80473be",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/fall/desktop-wide",
+      "path": "heroes/qx80/alternate/fall/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "78c68b35e94dcdbd2e0ff8b423915039126a9b5c953debfc8759e93089560245",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/fall/tablet",
+      "path": "heroes/qx80/alternate/fall/tablet.webp",
+      "kind": "device-export",
+      "sha256": "25e6b42a98c01c9a7da4292d5cb64474c4568ffa2a2647c3a6ad06eab1c5fd9c",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/fall/mobile",
+      "path": "heroes/qx80/alternate/fall/mobile.webp",
+      "kind": "device-export",
+      "sha256": "874b690892a72680a8b708617bf80dbb277b9b972440b47fe48972bc6a5689f7",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/fall/master",
+      "path": "heroes/masters/qx80-alternate-fall.webp",
+      "kind": "composite-master",
+      "sha256": "8e42bf085ab4476967ad86bad927b92b017637ef1822c9f32b5ec0604a554b46",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/spring/desktop",
+      "path": "heroes/qx80/alternate/spring/desktop.webp",
+      "kind": "device-export",
+      "sha256": "10100431ee9ce868a1b9ed9581a0d061dd09f6b6eb3a5b0c91830e87f9818aa4",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/spring/desktop-wide",
+      "path": "heroes/qx80/alternate/spring/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "2e6de213e18baeedd23c24ab2706c1176f273de38b306eba8d05cb0e0c5f6384",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/spring/tablet",
+      "path": "heroes/qx80/alternate/spring/tablet.webp",
+      "kind": "device-export",
+      "sha256": "ab70bda5d9fa719803066b1293371f6a4e1817228011ee5933e9451ee94751e0",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/spring/mobile",
+      "path": "heroes/qx80/alternate/spring/mobile.webp",
+      "kind": "device-export",
+      "sha256": "3a7f7a40899913c20d1aeb450185dc6128350854a675aeb8b0182e84be92bf92",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/spring/master",
+      "path": "heroes/masters/qx80-alternate-spring.webp",
+      "kind": "composite-master",
+      "sha256": "a3bdcc6b442abb9416cee68f8d6168fdc32b30e54e4c2e157561bca52189c3bd",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/summer/desktop",
+      "path": "heroes/qx80/alternate/summer/desktop.webp",
+      "kind": "device-export",
+      "sha256": "24f169fbaf4997ac6bdd74709b146cf535c0eff7f55794aec078be2b1baed0a8",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/summer/desktop-wide",
+      "path": "heroes/qx80/alternate/summer/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "44a0999deb79da6116053eee6fb246b77d74489a14a04b16e880f48ac9f7aaa4",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/summer/tablet",
+      "path": "heroes/qx80/alternate/summer/tablet.webp",
+      "kind": "device-export",
+      "sha256": "1886a4222e5b6067acec591562c494c6fb21b3c8d34a076fc80c2b62096e479a",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/summer/mobile",
+      "path": "heroes/qx80/alternate/summer/mobile.webp",
+      "kind": "device-export",
+      "sha256": "32d1927c9975f8f9f4fe0bed045a6c433428b27c065b688d5db450ec3ddf75ed",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/summer/master",
+      "path": "heroes/masters/qx80-alternate-summer.webp",
+      "kind": "composite-master",
+      "sha256": "3a2bca2d57c53c47e874779cd7859a3626e973a9658d7383594e64356d8cb530",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/winter/desktop",
+      "path": "heroes/qx80/alternate/winter/desktop.webp",
+      "kind": "device-export",
+      "sha256": "a3cfcd93c9048e170cde1f26c79b25a5ea072bc7d66d0f3ce25b33958aecae58",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/winter/desktop-wide",
+      "path": "heroes/qx80/alternate/winter/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "1ba461d54a82b307962d74fc259afa8a07de613e6f894a7f062f71237b029533",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/winter/tablet",
+      "path": "heroes/qx80/alternate/winter/tablet.webp",
+      "kind": "device-export",
+      "sha256": "5859226e772afe8ccf2c8c49cb1dffe8b1b1212965ae195dfc06558e4267baa0",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/winter/mobile",
+      "path": "heroes/qx80/alternate/winter/mobile.webp",
+      "kind": "device-export",
+      "sha256": "b4782e82a3155070de181aeef84160c6ea4976be9d7a318b27b172e41ceaaaf3",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/alternate/winter/master",
+      "path": "heroes/masters/qx80-alternate-winter.webp",
+      "kind": "composite-master",
+      "sha256": "b3888c9676185b04aaa74c048aa762e8a28fa836ff6f82fdc05c0944586fa2c0",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/city/desktop",
+      "path": "heroes/qx80/white/city/desktop.webp",
+      "kind": "device-export",
+      "sha256": "200764ac9d3545289436bda24b646c255b5f830c63f5690044f3df4bcebc6597",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/city/desktop-wide",
+      "path": "heroes/qx80/white/city/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "e72c416dff60ff26938cd74704e49b6bc7a6ec0a028b52f8925041451090ae05",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/city/tablet",
+      "path": "heroes/qx80/white/city/tablet.webp",
+      "kind": "device-export",
+      "sha256": "79d4f3d0938981840260e2d5306bd626d909b5c42d87109a27092c47e207a5bf",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/city/mobile",
+      "path": "heroes/qx80/white/city/mobile.webp",
+      "kind": "device-export",
+      "sha256": "607a57a9021eb64a8039d364954491410061883070a396f51b7ba81026a69b78",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/city/master",
+      "path": "heroes/masters/qx80-white-city.webp",
+      "kind": "composite-master",
+      "sha256": "8b995767cbda667107c85c1c5bc39f320eefe4fbc3a2fc0cea421721af2e8629",
+      "width": 2170,
+      "height": 725,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/dealership/desktop",
+      "path": "heroes/qx80/white/dealership/desktop.webp",
+      "kind": "device-export",
+      "sha256": "98fa50e44846baf47c59b6e7ace6c73dfb8a5561d1dd7791099bacfd828ff3fd",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/dealership/desktop-wide",
+      "path": "heroes/qx80/white/dealership/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "b70d2d72c8210e8f758febbffb1ba7b74bb9f091a752574a673800df8b2094df",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/dealership/tablet",
+      "path": "heroes/qx80/white/dealership/tablet.webp",
+      "kind": "device-export",
+      "sha256": "acbe0e5fbbcd66b945dc2c5fd4bac2c1b82d48571665651069ea89d5593daf0b",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/dealership/mobile",
+      "path": "heroes/qx80/white/dealership/mobile.webp",
+      "kind": "device-export",
+      "sha256": "ad46aceb30dd5f6162a9f8521e1977944a4d5f0eb60a970bb2bdfdf7ed5509a4",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/dealership/master",
+      "path": "heroes/masters/qx80-white-dealership.webp",
+      "kind": "composite-master",
+      "sha256": "9cfb1f58ec3f67cb73b0e6fea84dca6c16952efc3510aa79f9656b7907a77458",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/default/desktop",
+      "path": "heroes/qx80/white/default/desktop.webp",
+      "kind": "device-export",
+      "sha256": "e1ed1fa5e396a1bb394a0c82d612121dfa1ccb0151bb73dbfc25de7f2ad2add4",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/default/desktop-wide",
+      "path": "heroes/qx80/white/default/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "01c70a14476d2f6c41fe08bce86fc5651dfbbc73670db191f8b10153174f4d36",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/default/tablet",
+      "path": "heroes/qx80/white/default/tablet.webp",
+      "kind": "device-export",
+      "sha256": "6079ec801c59fd15943032407dd54f05387e586b8c7f87badc913aceff438711",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/default/mobile",
+      "path": "heroes/qx80/white/default/mobile.webp",
+      "kind": "device-export",
+      "sha256": "773e09cb02a2b439d2fba2f096a97acbf283696a9bf06931f132cf3bc874f44f",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/default/master",
+      "path": "heroes/masters/qx80-white-default.webp",
+      "kind": "composite-master",
+      "sha256": "facf188305cc366de561231cdda33fc82434497c587d2213ecde37ab6bd688c7",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/fall/desktop",
+      "path": "heroes/qx80/white/fall/desktop.webp",
+      "kind": "device-export",
+      "sha256": "33cf0c5ef19e1470ea556b6c72b662235dbc35e8bf9cc97609ae8ab2fdee403a",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/fall/desktop-wide",
+      "path": "heroes/qx80/white/fall/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "9c51c4cd91eaa4f8b9ca1e4a00bea74909a7dfb7aac3128ef0e730933193e694",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/fall/tablet",
+      "path": "heroes/qx80/white/fall/tablet.webp",
+      "kind": "device-export",
+      "sha256": "774abc86c106c949b1c4dca77eac57e5d760055233a9b1928456f075dc07661e",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/fall/mobile",
+      "path": "heroes/qx80/white/fall/mobile.webp",
+      "kind": "device-export",
+      "sha256": "4cdf4fd9da64062aed36b85b98fd992941a4da2da4671f56bba72288d87270de",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/fall/master",
+      "path": "heroes/masters/qx80-white-fall.webp",
+      "kind": "composite-master",
+      "sha256": "c52db404bc6069dd17042de1149759c765d9d344a4cac479e6756491464bfea9",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/spring/desktop",
+      "path": "heroes/qx80/white/spring/desktop.webp",
+      "kind": "device-export",
+      "sha256": "d4846f5fcc3277b6fea8b995340711fbe51a0335d7175b750217fed049d06c80",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/spring/desktop-wide",
+      "path": "heroes/qx80/white/spring/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "e7a454e2a5bb5e9fc46d5c1590f3bf232ea3ed35739fd051767b8bc25a6f2d4b",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/spring/tablet",
+      "path": "heroes/qx80/white/spring/tablet.webp",
+      "kind": "device-export",
+      "sha256": "f693abe346d9bdd08b76045f30e09f14cade2aaeae26d692a477b78092a1eb1a",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/spring/mobile",
+      "path": "heroes/qx80/white/spring/mobile.webp",
+      "kind": "device-export",
+      "sha256": "108e00fe0f96ad3c4736df54c501135b363f3947ff5298ca527696f3768182f9",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/spring/master",
+      "path": "heroes/masters/qx80-white-spring.webp",
+      "kind": "composite-master",
+      "sha256": "e584a2d298963b7afd51703748aa78dbda36266c2a1e83d726969a68fdb29f64",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/summer/desktop",
+      "path": "heroes/qx80/white/summer/desktop.webp",
+      "kind": "device-export",
+      "sha256": "abea3b5b78ec74996f87e4797d2e1c8cd4d95bc0db2064cc0f0aef3e8a5614df",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/summer/desktop-wide",
+      "path": "heroes/qx80/white/summer/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "d37fe4e5c409a63b86ddd6120d8652e11bee015c574c144963dca17f390fae0a",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/summer/tablet",
+      "path": "heroes/qx80/white/summer/tablet.webp",
+      "kind": "device-export",
+      "sha256": "a606fa751aa19d918eb9c1f06989ea5a6edb711b622db3049fc3f92da2864b28",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/summer/mobile",
+      "path": "heroes/qx80/white/summer/mobile.webp",
+      "kind": "device-export",
+      "sha256": "4d2f9b4776d4d16a9e7a4cb911381176be8fb32105b179c4354c56cac163ed9b",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/summer/master",
+      "path": "heroes/masters/qx80-white-summer.webp",
+      "kind": "composite-master",
+      "sha256": "1e9507a3bc47598fd20f2fe153d55cb8c39bc23352e930275ac7b7004734ffaa",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/winter/desktop",
+      "path": "heroes/qx80/white/winter/desktop.webp",
+      "kind": "device-export",
+      "sha256": "178b8c291b057e941ff86508f7e74833ab66b11c382a6726a4b4a4d001ed35e3",
+      "width": 1536,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/winter/desktop-wide",
+      "path": "heroes/qx80/white/winter/desktop-wide.webp",
+      "kind": "device-export",
+      "sha256": "d0fc69fb402a3f98e20a6582f943b9c36a8142bbcddc8645f3fa13c701b407aa",
+      "width": 1920,
+      "height": 382,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/winter/tablet",
+      "path": "heroes/qx80/white/winter/tablet.webp",
+      "kind": "device-export",
+      "sha256": "01a9aecdf819eb60fa35d9e20c5757dc9a46e1bd19dad5c18e43facc67785e4b",
+      "width": 1536,
+      "height": 486,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/winter/mobile",
+      "path": "heroes/qx80/white/winter/mobile.webp",
+      "kind": "device-export",
+      "sha256": "e7e671a46d5d0058b95fe5a421ebb53449d6793a5e685a8f486ea50ca063e841",
+      "width": 780,
+      "height": 576,
+      "profile": null
+    },
+    {
+      "id": "QX80/white/winter/master",
+      "path": "heroes/masters/qx80-white-winter.webp",
+      "kind": "composite-master",
+      "sha256": "1f068118aa16fd09e8850e8ead45f364c1ba34bf187cf6be5fbffcd078182dd7",
+      "width": 2172,
+      "height": 724,
+      "profile": null
+    }
+  ],
+  "production_eligible": false,
+  "remote_bytes_verified": false
+}

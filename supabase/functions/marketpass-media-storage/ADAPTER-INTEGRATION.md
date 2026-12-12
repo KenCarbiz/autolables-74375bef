@@ -1,0 +1,7 @@
+# Private storage adapter — integration gate
+This is a server-only candidate for the existing Supabase infrastructure. No bucket is provisioned and no credential is read or written. Explicit enable is required. The adapter is scoped to one trusted tenant and a fixed private bucket, accepts canonical keys only, disallows redirects, uses create-only upload and bounded authenticated streaming readback. It never returns a public URL. The worker still verifies byte equality and SHA-256.
+
+The REST paths, raw binary POST, cache headers, private GET behavior, 409 duplicate response and actual storage limits must be tested against the deployed storage version in a disposable environment before use. Other duplicate response codes fail closed until verified. No hosted storage changes. The adapter requires a transport that honors AbortSignal, a trusted origin, and server-only credentials. A storage timeout is not proof of absence. Never overwrite or delete to recover.
+
+Run: node supabase/functions/marketpass-media-storage/test-private-storage-adapter.mjs
+Mock transport tests do not establish real network behavior, timeout enforcement, actual RLS, decoder safety, or CDN performance. Audit all broad storage policies and service privileges before provisioning. Prefer narrowly scoped worker credentials where supported. No public bucket, signed URL or production enablement. Existing hero-null gate remains.

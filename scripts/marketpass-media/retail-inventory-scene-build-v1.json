@@ -1,0 +1,148 @@
+{
+  "schema": "mp-retail-scene-build-v1",
+  "revision": "retail-daylight-v1-calibration",
+  "surface": "retail-inventory",
+  "status": "calibration-pending",
+  "production_eligible": false,
+  "reference": {
+    "signature_only": "reference/REF-02.jpeg",
+    "sha256": "7f7cfc33d461f435d760b79881b2498c6fcd421e9307eb3b0ddca7ec27e8f87c",
+    "note": "Cinematic signature reference; not a frontal retail plate."
+  },
+  "geometry": {
+    "target_width": 1920,
+    "target_height": 1280,
+    "building_yaw_deg": 0,
+    "vehicle_yaw_deg_from_head_on": 30,
+    "camera_height_m": 1.25,
+    "lens_equivalent_mm": 70,
+    "wheel_steering_deg": 0,
+    "vehicle_width_fraction_proposed": [
+      0.66,
+      0.78
+    ],
+    "vehicle_center_x_fraction_proposed": 0.5,
+    "calibration_required": true,
+    "crop": false,
+    "upscale": false,
+    "proposed_calibration_acceptance": {
+      "vehicle_yaw_deg_from_head_on": [
+        28,
+        32
+      ],
+      "building_yaw_deg": [
+        -2,
+        2
+      ],
+      "camera_height_m": [
+        1.2,
+        1.3
+      ],
+      "lens_equivalent_mm": [
+        68,
+        72
+      ],
+      "wheel_steering_deg": [
+        -1,
+        1
+      ],
+      "vehicle_width_fraction": [
+        0.66,
+        0.78
+      ],
+      "vehicle_center_x_fraction": [
+        0.485,
+        0.515
+      ],
+      "vehicle_mask_bottom_fraction": [
+        0.8,
+        0.84
+      ],
+      "shadow_azimuth_delta_deg": [
+        0,
+        10
+      ],
+      "view_orientation": "driver-side-front-three-quarter-nose-left",
+      "note": "Proposed pilot tolerances, not verified 3D measurements. Confirm against first four approved full-resolution composites. Preserve real model proportions. No auto-approval."
+    }
+  },
+  "photometry": {
+    "lighting": "neutral natural daylight",
+    "light_direction": "record from approved plate; match vehicle highlights, contact shadow and cast shadow",
+    "paint": "OEM paint and two-tone identity; neutral white balance",
+    "reflections": "match windows, sky, facade, ground and trees; no unrelated studio strips or sunset highlights",
+    "ground": "same horizon and perspective; tires contact pavement; no floating, halos, or duplicate shadows",
+    "vehicle_geometry": "correct body, wheels, tires, trim, grille, roofline, badges and glass; do not invent options",
+    "source_policy": "verified OEM reference or real authorized image; retain unchanged original, separate vehicle layer and final rendered composition"
+  },
+  "oems": [
+    {
+      "oem": "infiniti",
+      "architecture": "IREDI-inspired horizontal canopy, wood accents and glass frontage; branding separate",
+      "pilot_model": "QX60",
+      "pilot_identity": "pending verified model year, trim, drivetrain, OEM paint code and authorized reference",
+      "plate_status": "awaiting_original_bytes",
+      "vehicle_status": "awaiting_original_bytes",
+      "composite_status": "awaiting_original_bytes",
+      "production_eligible": false
+    },
+    {
+      "oem": "nissan",
+      "architecture": "Nissan retail-inspired silver and charcoal fascia, glazing, red identity zone; branding separate",
+      "pilot_model": "Rogue",
+      "pilot_identity": "pending verified model year, trim, drivetrain, OEM paint code and authorized reference",
+      "plate_status": "awaiting_original_bytes",
+      "vehicle_status": "awaiting_original_bytes",
+      "composite_status": "awaiting_original_bytes",
+      "production_eligible": false
+    },
+    {
+      "oem": "hyundai",
+      "architecture": "GDSI-inspired bronze geometric facade and glazing; branding separate",
+      "pilot_model": "Tucson",
+      "pilot_identity": "pending verified model year, trim, drivetrain, OEM paint code and authorized reference",
+      "plate_status": "awaiting_original_bytes",
+      "vehicle_status": "awaiting_original_bytes",
+      "composite_status": "awaiting_original_bytes",
+      "production_eligible": false
+    },
+    {
+      "oem": "volkswagen",
+      "architecture": "White Frame-inspired rectilinear glass facade; branding separate",
+      "pilot_model": "Tiguan",
+      "pilot_identity": "pending verified model year, trim, drivetrain, OEM paint code and authorized reference",
+      "plate_status": "awaiting_original_bytes",
+      "vehicle_status": "awaiting_original_bytes",
+      "composite_status": "awaiting_original_bytes",
+      "production_eligible": false
+    }
+  ],
+  "sequence": [
+    "freeze approved empty daylight plate per OEM",
+    "verify pilot vehicle exact identity and rights",
+    "generate or capture vehicle at matched perspective and lighting",
+    "render full native composition with coherent reflections and shadows",
+    "inspect original PNG hashes and dimensions; record source linkage",
+    "human visual review at full resolution; reject any mismatch",
+    "approve calibrated geometry before regional plates and additional models",
+    "bind to authoritative new inventory only; used/CPO actual photography",
+    "deploy only after separately authorized staging and production gates"
+  ],
+  "required_review": [
+    "building-perspective",
+    "vehicle-angle",
+    "vehicle-scale",
+    "vehicle-identity",
+    "wheel-alignment",
+    "ground-contact",
+    "shadow-direction",
+    "reflection-coherence",
+    "paint-accuracy",
+    "lighting-coherence",
+    "native-geometry",
+    "rights-and-branding",
+    "no-artifacts"
+  ],
+  "fallback": "original-dealer-photography",
+  "automatic_visual_certification": false
+}
