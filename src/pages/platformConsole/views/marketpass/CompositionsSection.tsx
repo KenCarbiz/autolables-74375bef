@@ -75,7 +75,7 @@ function BindingPreparation({ program, props }: { program: CompositionProgram; p
   const [deviceId, setDeviceId] = useState("");
   const [assetKey, setAssetKey] = useState("");
   const choice = program.compositions.find((c) => c.code === code);
-  const devices = program.deviceProfiles.filter((d) => d.family === choice?.family);
+  const devices = program.deviceProfiles.filter((d) => choice && d.family === choice.family && choice.deviceProfiles.includes(d.id));
   const device = devices.find((d) => d.id === deviceId);
   const candidates = props.data.artwork.filter((a) => a.assetKind === "rendition" &&
     a.libraryKind === "finished-composition" && a.family === choice?.family &&
