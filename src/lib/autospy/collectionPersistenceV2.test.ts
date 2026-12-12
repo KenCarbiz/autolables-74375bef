@@ -21,7 +21,7 @@ describe("transactional collection integration", () => {
   it("reserves, calls the provider and persists licensed evidence in order", async () => {
     const d = fixture(), order: string[] = [], get = d.transport.get;
     d.reserveShared = vi.fn(async () => { order.push("reserve"); return true; });
-    d.transport.get = vi.fn(async (...args) => { order.push("provider"); return get(...args); });
+    d.transport.get = vi.fn(async (path: string, params: Record<string, string>) => { order.push("provider"); return get(path, params); });
     const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => { order.push("persist"); return { data: { observations_inserted: 1, events_inserted: 0 }, error: null }; });
     d.persist = createV2PersistenceWriter(rpc);
     const result = await collectAndPersistV2(members, d);
