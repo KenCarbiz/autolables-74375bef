@@ -241,9 +241,30 @@ export function collectFunctionLocal() {
   return out;
 }
 
+// Each function ships only the engine files its own code reaches, because the
+// autospy function sits at the shared upload ceiling (edgeLibSync.test.ts).
+function autospyReach(dir, lib) {
+  const fnDir = join(FUNCTIONS_DIR, dirname(dir));
+  const libImports = (body) => [...body.matchAll(/from\s+"\.\/lib\/([^"]+)"/g)].map((m) => m[1]);
+  const siblings = (body) => [...body.matchAll(/from\s+"\.\/([^"/]+)"/g)].map((m) => m[1]);
+  const queue = existsSync(fnDir)
+    ? readdirSync(fnDir).filter((n) => n.endsWith(".ts")).flatMap((n) => libImports(readFileSync(join(fnDir, n), "utf8")))
+    : [];
+  const reached = new Set();
+  while (queue.length) {
+    const rel = queue.pop();
+    if (reached.has(rel) || !lib.has(rel)) continue;
+    reached.add(rel);
+    queue.push(...siblings(lib.get(rel)));
+  }
+  return reached;
+}
+
 export function collectAutospyLocal() {
   const out = new Map();
-  for (const [rel, body] of collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false)) {
+  const lib = collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false);
+  const reach = new Map(AUTOSPY_LOCAL_DIRS.map((dir) => [dir, autospyReach(dir, lib)]));
+  for (const [rel, body] of lib) {
     // V2 candidates have no deployed edge entry point yet. Do not ship unused
     // modules; runtime integration must explicitly promote the required closure.
     if (/V2\.ts$/.test(rel)) {
@@ -256,6 +277,7 @@ export function collectAutospyLocal() {
       continue;
     }
     for (const dir of AUTOSPY_LOCAL_DIRS) {
+      if (!reach.get(dir).has(rel)) continue;
       const dest = dir + rel;
       out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
     }

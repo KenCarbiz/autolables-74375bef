@@ -372,6 +372,90 @@
       "when": 1797076608157,
       "tag": "0052_autospy_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797115200266,
+      "tag": "0053_autospy_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797115259516,
+      "tag": "0054_autospy_territory",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797115321651,
+      "tag": "0055_autospy_access_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797115382429,
+      "tag": "0056_autospy_studio",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797115446534,
+      "tag": "0057_autospy_v2_factory_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797115533170,
+      "tag": "0058_autospy_v2_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797115607469,
+      "tag": "0059_autospy_v2_shared_reservations",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797115673552,
+      "tag": "0060_autospy_v2_transactional_persistence",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797115742631,
+      "tag": "0061_autospy_v2_financial_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797115804094,
+      "tag": "0062_autospy_v2_collection_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797115866307,
+      "tag": "0063_autospy_v2_daily_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797115929536,
+      "tag": "0064_autospy_v2_current_pricing_evidence",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,42 @@ const ZIP = /^\d{5}$/;
 
 const SUBSCRIPTION_ROLES = new Set(["owner", "general_manager", "admin", "biller"]);
 
+// Ken's list prices, USD cents per rooftop per month (Dec 10). Stripe holds the
+// charged amount; AutoCurb refuses a subscription whose price differs.
+export const LIST_PRICES = { standalone: 99_500, addon: 59_900, exclusive: 219_500 } as const;
+const APP_ORIGIN = () => (Deno.env.get("AUTOSPY_APP_ORIGIN") ?? "https://autolabels.io").replace(/\/+$/, "");
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const billingConfigured = () =>
+  !!(Deno.env.get("AUTOCURB_AUTOSPY_BILLING_URL") ?? "").trim() && (Deno.env.get("AUTOSPY_BILLING_SECRET") ?? "").trim().length >= 32;
+
+/** A signed call to AutoCurb's autospy-billing function; AutoCurb alone talks to Stripe. */
+async function autocurbBilling(route: "checkout" | "portal", payload: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> {
+  const base = (Deno.env.get("AUTOCURB_AUTOSPY_BILLING_URL") ?? "").trim().replace(/\/+$/, "");
+  const secret = (Deno.env.get("AUTOSPY_BILLING_SECRET") ?? "").trim();
+  if (!base || secret.length < 32) return { status: 503, body: { error: "billing_not_configured" } };
+  const raw = JSON.stringify(payload);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw)));
+  try {
+    const res = await fetch(`${base}/${route}`, { method: "POST", headers: { "content-type": "application/json", "x-autospy-signature": `sha256=${sig}` }, body: raw, signal: AbortSignal.timeout(10_000) });
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { status: res.status, body };
+  } catch {
+    return { status: 502, body: { error: "billing_unavailable" } };
+  }
+}
+
+// Only Stripe-hosted pages come back to the browser.
+const stripeUrl = (u: unknown): string | null => {
+  try {
+    const url = new URL(String(u));
+    return url.protocol === "https:" && /(^|\.)stripe\.com$/.test(url.hostname) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
 async function rooftopZip(admin: SupabaseClient, ctx: CallerContext): Promise<string | null> {
   const { data } = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle();
   const stores = Array.isArray(data?.stores) ? (data!.stores as Record<string, unknown>[]) : [];
@@ -127,6 +163,17 @@ const subscriptionGet: Handler = async ({ ctx, admin }) => {
   });
 };
 
+// Stores manage payment method, invoices and cancellation in Stripe's portal.
+// Reachable without live access on purpose: a past-due store must be able to
+// fix its card. Subscription roles only; AutoCurb answers 404 with no account.
+const billingPortal: Handler = async ({ ctx }) => {
+  if (!ctx.role || !SUBSCRIPTION_ROLES.has(ctx.role.trim().toLowerCase())) return notFound();
+  const r = await autocurbBilling("portal", { tenantId: ctx.tenantId, returnUrl: `${APP_ORIGIN()}/autospy/subscription` });
+  const url = stripeUrl(r.body.portalUrl);
+  if (r.status !== 200 || !url) return json(r.status === 404 ? 404 : 503, { error: String(r.body.error ?? "billing_unavailable") });
+  return ok({ portalUrl: url });
+};
+
 export const TERRITORY_OPS: Record<string, Handler> = {
   territory_get: territoryGet,
   territory_request_review: territoryRequestReview,
@@ -157,7 +204,36 @@ const offerGet: Handler = async ({ ctx, admin }) => {
       openRequest: (reqs ?? []).find((r) => r.oem === o.oem) ?? null,
     });
   }
-  return ok({ rooftopId: ctx.rooftopId, offers: out });
+  return ok({ rooftopId: ctx.rooftopId, offers: out, checkout: { available: billingConfigured(), exclusive: false }, listPrices: LIST_PRICES });
+};
+
+// Pay by card for this rooftop. One subscription covers every brand AutoLabels
+// offered this rooftop. Exclusive is proposed only: no checkout until Ken
+// finalizes it. AutoCurb re-checks everything (add-on needs the rooftop's own
+// active AutoFilm, no second subscription) and access starts only when the
+// signed billing event reports a paid invoice.
+const checkoutStart: Handler = async ({ ctx, body, admin }) => {
+  const offers = await liveOffer(admin, ctx);
+  if (!offers || offers.length === 0) return notFound();
+  const offer = body.offer === "standalone" || body.offer === "addon" ? body.offer : body.offer === "exclusive" ? "exclusive" : null;
+  if (!offer) return bad("offer_invalid");
+  if (offer === "exclusive") return json(403, { error: "exclusive_not_offered" });
+  if (!billingConfigured()) return json(503, { error: "billing_not_configured" });
+  const oems = [...new Set(offers.map((o) => canonicalOem(String(o.oem))).filter(Boolean))];
+  const { data: who } = await admin.auth.admin.getUserById(ctx.userId).catch(() => ({ data: null }));
+  const requestId = crypto.randomUUID().replace(/-/g, "");
+  const r = await autocurbBilling("checkout", {
+    requestId, tenantId: ctx.tenantId, rooftopId: ctx.rooftopId, oems, offer,
+    customerEmail: who?.user?.email ?? null,
+    successUrl: `${APP_ORIGIN()}/autospy/subscription?checkout=returned`,
+    cancelUrl: `${APP_ORIGIN()}/autospy/plans?checkout=canceled`,
+  });
+  const url = stripeUrl(r.body.checkoutUrl);
+  await staffAudit(admin, ctx, "checkout_started", requestId, { offer, oems, status: r.status, error: r.body.error ?? null });
+  if (r.status === 200 && url) return ok({ checkoutUrl: url });
+  const known = ["autofilm_required", "already_subscribed", "exclusive_not_offered", "price_not_configured", "billing_not_configured"];
+  const err = String(r.body.error ?? "");
+  return json(r.status >= 400 && r.status < 500 ? r.status : 503, { error: known.includes(err) ? err : "billing_unavailable" });
 };
 
 const activationRequest: Handler = async ({ ctx, body, admin }) => {
@@ -198,6 +274,8 @@ const accessScreen: Handler = async ({ ctx, body, admin }) => {
 export const OFFER_OPS: Record<string, Handler> = {
   offer_get: offerGet,
   activation_request: activationRequest,
+  checkout_start: checkoutStart,
+  billing_portal: billingPortal,
   access_screen: accessScreen,
 };
 

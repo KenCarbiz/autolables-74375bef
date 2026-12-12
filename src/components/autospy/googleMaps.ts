@@ -1,5 +1,6 @@
 // Google Maps JavaScript API loader for the auto(SPY) competitor map. The
-// browser key comes from VITE_GOOGLE_MAPS_BROWSER_KEY and must be restricted
+// browser key comes from VITE_GOOGLE_MAPS_BROWSER_KEY at build time, or else from
+// the server's capabilities answer (secret AUTOSPY_MAPS_BROWSER_KEY), and must be restricted
 // to this app's HTTP referrers and to the Maps JavaScript API in Google Cloud.
 // Without a key the map reports "unconfigured" and the list keeps working.
 // Only the members this screen uses are typed here.
@@ -29,8 +30,12 @@ export interface GMaps {
   Point: new (x: number, y: number) => unknown;
 }
 
-const KEY = (import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY as string | undefined)?.trim() ?? "";
+let KEY = (import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY as string | undefined)?.trim() ?? "";
 export const mapsConfigured = (): boolean => KEY.length > 0;
+/** A build-time key wins; the runtime key fills in only when none was built in. */
+export function setMapsBrowserKey(k: unknown): void {
+  if (!KEY && typeof k === "string" && /^[A-Za-z0-9_-]{20,100}$/.test(k.trim())) KEY = k.trim();
+}
 
 let pending: Promise<GMaps> | null = null;
 /** Fired when Google rejects the key after the script loaded; a drawn map must fall back. */
