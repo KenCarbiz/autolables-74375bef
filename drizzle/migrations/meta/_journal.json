@@ -393,6 +393,13 @@
       "when": 1797115321651,
       "tag": "0055_autospy_access_appearance",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797115382429,
+      "tag": "0056_autospy_studio",
+      "breakpoints": true
     }
   ]
 }
