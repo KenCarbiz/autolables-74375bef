@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
+import { DealerMasthead } from "./EditorialBrand";
+import expiredLandscape from "./assets/expired-landscape.svg";
 import { cn } from "@/lib/utils";
 import type { StudioSnapshot, VinComparison } from "@/lib/autospyStudio/types";
 import { ComparisonList, gapSentence, rankSentence } from "../ComparisonList";
 import { EvidencePanel } from "../EvidencePanel";
 import { StudioMarketMap } from "../StudioMarketMap";
-import { SampleBadge } from "../SampleBadge";
 import { day, miles, money, vinTail, when } from "../format";
 import { ED } from "../tokens";
 import { SILVERADO_VIN } from "@/lib/autospyStudio/fixture";
@@ -35,8 +36,8 @@ export function photoFor(snapshot: StudioSnapshot, vin: string, treatment: "inve
 
 export function DealerVehiclePhoto({ photo, label, className }: { photo: NonNullable<ReturnType<typeof photoFor>>; label: string; className?: string }) {
   return (
-    <figure className={cn("flex min-w-0 flex-col justify-center bg-[#EFE6D8]", className)}>
-      <img src={photo.url} alt={photo.illustrative ? `Illustrative ${label}` : label} className="block max-h-80 w-full object-contain" />
+    <figure className={cn("flex min-w-0 flex-col justify-center bg-transparent", className)}>
+      <img src={photo.url} alt={photo.illustrative ? `Illustrative ${label}` : label} className="block max-h-[480px] w-full object-contain" />
       {photo.illustrative && <figcaption className="px-3 py-1.5 text-right text-xs text-[#4E493F]">Illustrative vehicle image</figcaption>}
     </figure>
   );
@@ -58,12 +59,10 @@ export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }:
     <div className={cn("min-h-screen", ED.paper, ED.ink)} data-surface="autospy-editorial">
       {banner}
       <header className={cn("border-b bg-[#FAF7F2]/95", ED.rule)}>
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 sm:px-8">
-          <Wordmark />
-          <span className={cn("text-[14px]", ED.muted)}>Prepared for <span className="font-semibold text-[#23262B]">{snapshot.dealer.name}</span></span>
-          {snapshot.sample && <SampleBadge tone="editorial" className="ml-auto" />}
+        <div className="mx-auto max-w-[1440px] px-5 py-5 sm:px-8">
+          <DealerMasthead dealer={snapshot.dealer} sample={snapshot.sample} />
         </div>
-        <nav aria-label="Demo pages" className="mx-auto max-w-[1180px] overflow-x-auto px-3 sm:px-6">
+        <nav aria-label="Demo pages" className="mx-auto max-w-[1440px] overflow-x-auto px-3 sm:px-6">
           <ul className="flex gap-1">
             {NAV.map((n) => (
               <li key={n.key}>
@@ -73,7 +72,7 @@ export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }:
           </ul>
         </nav>
       </header>
-      <main className="mx-auto max-w-[1180px] px-5 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-10">
         {page === "overview" && <Overview s={snapshot} linkBase={linkBase} />}
         {page === "inventory" && <Inventory s={snapshot} linkBase={linkBase} />}
         {page === "vin" && (cmp && vehicle ? <VinPage s={snapshot} cmp={cmp} linkBase={linkBase} exterior={vehicle.exterior} /> : <Missing linkBase={linkBase} what="This vehicle is not in the demo." />)}
@@ -95,19 +94,26 @@ export function DealerOverviewHero({ snapshot: s, linkBase, compact = false }: {
     .sort((a, b) => Date.parse(b.headline.change.at) - Date.parse(a.headline.change.at))[0];
   const Title = compact ? "h3" : "h1";
   const photo = top && photoFor(s, top.comparison.vin);
+  const c = top?.comparison;
   return (
-    <section className={cn("overflow-hidden rounded-2xl bg-[#17392D] text-[#FFFCF7]", photo && !compact && "grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]")}>
-      <div className={cn("flex flex-col items-start gap-4", compact ? "p-5 sm:p-6" : "px-6 py-8 sm:px-10 sm:py-12")}>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#C7E4D2]">Prepared for {s.dealer.name}{s.sample ? " · Sample data" : ""}</p>
-        <Title className={cn(ED.serif, "font-semibold leading-tight tracking-tight", compact ? "text-2xl" : "text-3xl sm:text-5xl")}>
-          {top && top.comparison.rank != null ? `${top.comparison.label} is #${top.comparison.rank} of ${top.comparison.denominator}` : `Your new ${s.dealer.oem} price position`}
+    <section data-editorial="price-hero" className={cn("relative isolate overflow-hidden border-y border-[#c8c9b9] bg-[#F6F3EB]", photo && !compact && "grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]")}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-2/5 bg-[#123F2A] lg:block" style={{ clipPath: "polygon(100% 0,100% 100%,0 100%)" }} />
+      <div className={cn("flex min-w-0 flex-col items-start gap-5", compact ? "p-5 sm:p-6" : "px-5 py-8 sm:px-8 sm:py-12")}>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#123F2A]"><LockKeyhole className="size-4" aria-hidden="true" />Private VIN {s.sample ? "demo" : "comparison"}</p>
+        <Title className={cn(ED.serif, "font-semibold leading-[1.02] tracking-[-0.035em]", compact ? "text-2xl" : "text-[clamp(2.5rem,5.1vw,5.4rem)]")}>
+          {c ? <>Your {s.vehicles.find(v => v.vin === c.vin)?.build.model ?? c.label} {c.rank != null ? <>is <span className="text-[#123F2A]">#{c.rank}</span></> : "is unranked"}</> : <>Your new {s.dealer.oem} price position</>}
         </Title>
-        {top ? <>
-          <p className={cn(ED.num, "max-w-xl text-sm leading-relaxed text-[#E3EEE6] sm:text-base")}>{top.headline.rivalName} dropped from {money(top.headline.change.fromCents)} to {money(top.headline.change.toCents)}. That offer is {money(top.headline.belowSubjectCents)} below your {money(top.comparison.subjectCents)}.</p>
-          <Link to={`${linkBase}/vin/${top.comparison.vin}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#FFFCF7] px-4 text-sm font-semibold text-[#17392D] hover:bg-[#DCEBDF]">View VIN comparison <ArrowRight className="size-4" aria-hidden="true" /></Link>
-        </> : <Link to={`${linkBase}/inventory`} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#FFFCF7] px-4 text-sm font-semibold text-[#17392D] hover:bg-[#DCEBDF]">View inventory <ArrowRight className="size-4" aria-hidden="true" /></Link>}
+        {top && c ? <>
+          <p className={cn(ED.serif, "bg-[#123F2A] px-4 py-2 text-xl italic text-white sm:text-3xl")}>{top.headline.rivalName} cut <strong className="not-italic">{money(top.headline.change.fromCents - top.headline.change.toCents)}</strong>.</p>
+          <div aria-label="Competitor advertised price change" className={cn(ED.serif, ED.num, "flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[clamp(1.8rem,3.4vw,3.8rem)] leading-tight")}>
+            <span className="text-[#53534d] line-through">{money(top.headline.change.fromCents)}</span><span aria-hidden="true" className="text-[#123F2A]">→</span><strong className="text-[#123F2A]">{money(top.headline.change.toCents)}</strong>
+          </div>
+          <p className={cn(ED.num, "text-base font-semibold text-[#123F2A]")}>Your advertised price: {money(c.subjectCents)}{c.gapToLowestCents != null && <> · {gapSentence(c)}.</>}</p>
+          <Link to={`${linkBase}/vin/${c.vin}`} className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#123F2A] px-6 text-base font-semibold text-white hover:bg-[#23533b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#123F2A]">Review {s.vehicles.find(v => v.vin === c.vin)?.build.model ?? "vehicle"} <ArrowRight className="size-5" aria-hidden="true" /></Link>
+          <p className="text-sm text-[#55564f]">Observed {when(top.headline.change.at)}. Advertised prices; fees and incentives not verified.</p>
+        </> : <Link to={`${linkBase}/inventory`} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#123F2A] px-5 font-semibold text-white hover:bg-[#23533b]">View inventory <ArrowRight className="size-5" aria-hidden="true" /></Link>}
       </div>
-      {top && photo && !compact && <DealerVehiclePhoto label={top.comparison.label} photo={photo} />}
+      {top && photo && !compact && <DealerVehiclePhoto label={top.comparison.label} photo={photo} className="self-center p-3 sm:p-6" />}
     </section>
   );
 }
@@ -149,21 +155,21 @@ function Overview({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
 function Inventory({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
   return (
     <div className="flex flex-col gap-6">
-      <H1>Inventory</H1>
-      <div className={cn("overflow-x-auto rounded-2xl border bg-white", ED.rule)}>
+      <div><Eyebrow>Dealer inventory</Eyebrow><H1>Your new inventory</H1><div aria-hidden="true" className="mt-4 h-1 w-28 bg-[#123F2A]" /></div>
+      <div className={cn("overflow-x-auto border-y border-[#b9bcb0] bg-transparent", ED.rule)}>
         <table className={cn("w-full min-w-[760px] text-[15px]", ED.num)}>
-          <thead><tr className={cn("border-b text-left text-[12px] uppercase tracking-[0.06em]", ED.rule, ED.muted)}>
-            <th className="px-5 py-3 font-semibold">Vehicle</th><th className="px-3 py-3 text-right font-semibold">Your price</th><th className="px-3 py-3 text-right font-semibold">Rank</th><th className="px-3 py-3 text-right font-semibold">Lowest rival</th><th className="px-3 py-3 text-right font-semibold">Gap</th><th className="px-5 py-3 text-right font-semibold">Matched</th>
+          <thead><tr className="bg-[#123F2A] text-left text-[12px] uppercase tracking-[0.12em] text-white">
+            <th className="px-5 py-3 font-semibold">Vehicle</th><th className="px-3 py-3 text-right font-semibold">Your price</th><th className="px-3 py-3 text-right font-semibold">Rank</th><th className="px-3 py-3 text-right font-semibold">Lowest rival</th><th className="px-3 py-3 text-right font-semibold">Gap</th><th className="px-5 py-3 text-right font-semibold">Matched</th><th scope="col" className="px-4 py-3 text-right font-semibold">Review</th>
           </tr></thead>
           <tbody className="divide-y divide-[#EFEAE1]">
             {s.comparisons.map((c) => (
               <tr key={c.vin}>
-                <td className="px-5 py-4"><Link to={`${linkBase}/vin/${c.vin}`} className="font-semibold underline-offset-4 hover:underline">{c.label}</Link><span className={cn("block text-[13px]", ED.muted)}>VIN {vinTail(c.vin)}</span></td>
-                <td className="px-3 py-4 text-right">{money(c.subjectCents)}</td>
+                <td className="px-5 py-4"><Link to={`${linkBase}/vin/${c.vin}`} className={cn(ED.serif, "text-xl font-semibold underline-offset-4 hover:underline")}>{c.label}</Link><span className={cn("block text-[13px]", ED.muted)}>VIN {vinTail(c.vin)}</span></td>
+                <td className={cn(ED.serif, "px-3 py-4 text-right text-xl font-semibold")}>{money(c.subjectCents)}</td>
                 <td className="px-3 py-4 text-right font-semibold">{c.rank != null ? `#${c.rank} of ${c.denominator}` : "Unranked"}</td>
                 <td className="px-3 py-4 text-right">{c.lowestRivalCents != null ? money(c.lowestRivalCents) : "None matched"}</td>
                 <td className={cn("px-3 py-4 text-right", (c.gapToLowestCents ?? 0) > 0 && "text-[#8A3B2E]")}>{c.gapToLowestCents == null ? "" : c.gapToLowestCents > 0 ? `+${money(c.gapToLowestCents)}` : money(c.gapToLowestCents)}</td>
-                <td className="px-5 py-4 text-right">{c.matchedRivals} of {c.watchedRivals}</td>
+                <td className="px-5 py-4 text-right">{c.matchedRivals} of {c.watchedRivals}</td><td className="px-4 py-3 text-right"><Link aria-label={`Review ${c.label}`} to={`${linkBase}/vin/${c.vin}`} className="inline-flex min-h-11 items-center rounded-md bg-[#123F2A] px-4 font-semibold text-white hover:bg-[#23533b]">Review</Link></td>
               </tr>
             ))}
           </tbody>
@@ -183,10 +189,10 @@ function VinPage({ s, cmp, linkBase, exterior }: { s: StudioSnapshot; cmp: VinCo
       <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex flex-col gap-4">
           <div>
-            <h1 className={cn(ED.serif, "text-[30px] font-semibold leading-tight")}>{cmp.label}</h1>
+            <h1 className={cn(ED.serif, "text-4xl font-semibold leading-tight sm:text-5xl")}>{cmp.label}</h1>
             <p className={cn("mt-1 text-[14px]", ED.muted, ED.num)}>VIN {vinTail(cmp.vin)} · {exterior}</p>
           </div>
-          <div className={cn("rounded-2xl border bg-white p-5", ED.rule)}>
+          <div className="border-y border-[#b9bcb0] py-5">
             <p className={cn("text-[13px]", ED.muted)}>Your advertised price</p>
             <p className={cn(ED.serif, ED.num, "text-[36px] font-semibold leading-tight")}>{money(cmp.subjectCents)}</p>
             <p className={cn(ED.serif, ED.num, "mt-3 text-[22px] font-semibold", ED.forest)}>{cmp.rank != null ? `#${cmp.rank} of ${cmp.denominator}` : "Unranked"}</p>
@@ -203,7 +209,7 @@ function VinPage({ s, cmp, linkBase, exterior }: { s: StudioSnapshot; cmp: VinCo
           )}
         </div>
         <div className="flex flex-col gap-3">
-          <h2 className={cn(ED.serif, "text-[22px] font-semibold")}>Qualified offers, lowest first</h2>
+          <div><Eyebrow>Market comparison</Eyebrow><h2 className={cn(ED.serif, "text-4xl font-semibold leading-tight sm:text-5xl")}>Price ladder</h2><p className={cn("text-sm", ED.muted)}>Qualified offers, lowest first</p></div>
           <ComparisonList cmp={cmp} onOpen={(r) => navigate(`${linkBase}/vin/${cmp.vin}/offer/${r.rooftopId}`)} />
           <p className={cn("text-[13px]", ED.muted)}>Select a dealer to see the listing, when it was observed, why it matched and its offer terms. Distances are sample values.</p>
         </div>
@@ -259,20 +265,20 @@ function Morning({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d6cec1] pb-4">
-        <h1 className={cn(ED.serif, "text-[40px] font-semibold leading-none tracking-tight sm:text-[56px]")}>Morning <span className={ED.forest}>AutoSpy</span></h1>
+        <h1 className={cn(ED.serif, "text-[clamp(2.5rem,5.2vw,5rem)] font-semibold leading-none tracking-tight")}>Morning <span className={ED.forest}>AutoSpy</span></h1>
         <Eyebrow>Market intelligence · {day(s.createdAt)}</Eyebrow>
       </header>
       {lead ? (
-        <section className={cn("overflow-hidden rounded-2xl border-l-4 border-[#2F5D46] bg-[#EEEFE8]", photo && "grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]")}>
+        <section className={cn("overflow-hidden border-l-[6px] border-[#123F2A] bg-[#F6F3EB]", photo && "grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]")}>
           <div className="px-6 py-7 sm:px-8">
-            <h2 className={cn(ED.serif, "text-3xl font-semibold leading-[1.1] sm:text-4xl")}>{lead.rivalName} cut {money(lead.change.fromCents - lead.change.toCents)}</h2>
-            <p className={cn("mt-3 text-base", ED.num, ED.muted)}>{lead.label} · {money(lead.change.fromCents)} → {money(lead.change.toCents)}</p>
+            <h2 className={cn(ED.serif, "text-4xl font-semibold leading-[1.06] sm:text-5xl lg:text-6xl")}>{lead.rivalName} cut {money(lead.change.fromCents - lead.change.toCents)}</h2>
+            <p className={cn(ED.serif, ED.num, "mt-4 text-2xl leading-tight")}>{lead.label} · {money(lead.change.fromCents)} → <strong className="text-[#123F2A]">{money(lead.change.toCents)}</strong></p>
           </div>
           {photo && <DealerVehiclePhoto label={lead.label} photo={photo} />}
         </section>
       ) : <h2 className={cn(ED.serif, "text-2xl font-semibold")}>{partial ? "No drops seen, but coverage is partial." : "No price drops since yesterday."}</h2>}
       <MorningDecisions snapshot={s} />
-      <p className={cn("rounded-lg px-4 py-3 text-sm font-semibold", partial ? "bg-[#f3e8dc] text-[#743326]" : "bg-[#16392b] text-white")}>Coverage · {s.morning.coverageNote}</p>
+      <p className={cn(ED.serif, "px-5 py-4 text-xl font-semibold sm:text-3xl", partial ? "bg-[#f3e8dc] text-[#743326]" : "bg-[#123F2A] text-white")}>Coverage: {s.morning.coverageNote}</p>
       {lead && <h2 className={cn(ED.serif, "text-2xl font-semibold")}>Price changes since yesterday</h2>}
       <ul className={cn("divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
         {s.morning.drops.map((d, i) => {
@@ -330,10 +336,14 @@ function Footer({ s }: { s: StudioSnapshot }) {
 
 export function ExpiredLink() {
   return (
-    <div className={cn("flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center", ED.paper, ED.ink)}>
-      <Wordmark className="text-[28px]" />
-      <h1 className={cn(ED.serif, "text-[30px] font-semibold")}>This private link is no longer available.</h1>
-      <p className={cn("max-w-[440px] text-[16px]", ED.muted)}>It may have expired or been withdrawn. Ask the person who shared it for a new link.</p>
-    </div>
+    <main data-editorial="expired-link" className={cn("relative isolate flex min-h-screen flex-col items-center justify-center gap-7 overflow-hidden px-6 pb-36 pt-20 text-center sm:pb-44", ED.paper, ED.ink)}>
+      <img src={expiredLandscape} alt="" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[clamp(100px,23vw,270px)] w-full object-cover object-bottom" />
+      <div className="absolute right-6 top-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#123F2A]"><LockKeyhole className="size-5" aria-hidden="true" />Private link</div>
+      <Wordmark className="text-4xl sm:text-5xl" />
+      <h1 className={cn(ED.serif, "max-w-[1150px] text-[clamp(2.4rem,5.8vw,5.6rem)] font-semibold leading-[1.06] tracking-tight")}>This private link is no longer available.</h1>
+      <div aria-hidden="true" className="flex w-full max-w-lg items-center gap-4 text-[#123F2A]"><span className="h-px flex-1 bg-current" /><LockKeyhole className="size-7" /><span className="h-px flex-1 bg-current" /></div>
+      <p className={cn(ED.serif, "max-w-3xl text-xl leading-snug sm:text-3xl")}>It may have expired or been withdrawn. Contact your AutoSpy representative for a fresh link.</p>
+      <span className="rounded-md bg-[#123F2A] px-8 py-3 text-2xl font-bold tracking-tight text-white">AutoSpy</span>
+    </main>
   );
 }
