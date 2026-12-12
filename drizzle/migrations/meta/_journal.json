@@ -442,6 +442,13 @@
       "when": 1797115804094,
       "tag": "0062_autospy_v2_collection_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797115866307,
+      "tag": "0063_autospy_v2_daily_claim",
+      "breakpoints": true
     }
   ]
 }

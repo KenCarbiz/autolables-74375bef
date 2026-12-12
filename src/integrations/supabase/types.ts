@@ -2305,6 +2305,34 @@ export type Database = {
           },
         ]
       }
+      autospy_v2_daily_claim: {
+        Row: {
+          claim_id: string
+          contract_ref: string
+          created_at: string
+          dealer_id: string
+          run_day: string
+          watchlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id: string
+          contract_ref: string
+          created_at?: string
+          dealer_id: string
+          run_day: string
+          watchlist_id: string
+        }
+        Update: {
+          claim_id?: string
+          contract_ref?: string
+          created_at?: string
+          dealer_id?: string
+          run_day?: string
+          watchlist_id?: string
+        }
+        Relationships: []
+      }
       autospy_v2_factory_cache: {
         Row: {
           build_code: string
@@ -21908,6 +21936,15 @@ export type Database = {
           p_vin: string
         }
         Returns: boolean
+      }
+      autospy_v2_claim_collection: {
+        Args: {
+          p_claim: string
+          p_contract: string
+          p_run_day: string
+          p_watchlist: string
+        }
+        Returns: Json
       }
       autospy_v2_collection_scope: {
         Args: { p_contract: string }
