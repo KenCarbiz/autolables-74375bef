@@ -53,10 +53,10 @@ BEGIN
  END IF;
  -- Short Super Admin transaction. Serialize against append-only review/digest
  -- writes, including sticky revocation of the same digest on another asset.
- LOCK TABLE public.mp_media_review_decisions,public.mp_historical_artwork_digests IN SHARE MODE;
- SELECT * INTO r FROM public.mp_media_renditions WHERE id=p_rendition AND tenant_id=p_tenant FOR SHARE;
+ LOCK TABLE public.mp_media_review_decisions,public.mp_historical_artwork_digests IN SHARE MODE NOWAIT;
+ SELECT * INTO r FROM public.mp_media_renditions WHERE id=p_rendition AND tenant_id=p_tenant FOR SHARE NOWAIT;
  IF NOT FOUND THEN RAISE EXCEPTION 'rendition not found' USING ERRCODE='22023'; END IF;
- SELECT * INTO c FROM public.mp_approved_compositions WHERE code=p_code FOR SHARE;
+ SELECT * INTO c FROM public.mp_approved_compositions WHERE code=p_code FOR SHARE NOWAIT;
  IF NOT FOUND THEN RAISE EXCEPTION 'unknown composition' USING ERRCODE='22023'; END IF;
  SELECT * INTO d FROM public.mp_composition_device_profiles WHERE id=p_device;
  IF NOT FOUND THEN RAISE EXCEPTION 'unknown device profile' USING ERRCODE='22023'; END IF;
@@ -68,7 +68,7 @@ BEGIN
  END IF;
  IF public.mp_rendition_is_historical(r.id) IS DISTINCT FROM FALSE THEN RAISE EXCEPTION 'historical archive artwork cannot be a new production master' USING ERRCODE='42501'; END IF;
  IF EXISTS(SELECT 1 FROM public.mp_composition_bindings b WHERE b.rendition_id=p_rendition) THEN RAISE EXCEPTION 'rendition is already bound' USING ERRCODE='23505'; END IF;
- SELECT * INTO k FROM public.mp_composition_camera_profiles WHERE id=c.camera_profile AND family=c.family FOR SHARE;
+ SELECT * INTO k FROM public.mp_composition_camera_profiles WHERE id=c.camera_profile AND family=c.family FOR SHARE NOWAIT;
  fp:=public.mp_composition_camera_fingerprint(c.camera_profile);
  IF NOT FOUND OR k.calibration IS DISTINCT FROM 'calibrated' OR fp IS NULL OR c.enabled IS DISTINCT FROM TRUE THEN
   RAISE EXCEPTION 'camera or composition not ready' USING ERRCODE='42501';

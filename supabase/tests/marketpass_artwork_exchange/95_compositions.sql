@@ -184,6 +184,12 @@ BEGIN
   RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
  EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
  END;
+ BEGIN
+  UPDATE public.mp_dealer_studio_settings SET preference_revision=preference_revision+1 WHERE store_id=w.store AND tenant_id=w.tenant;
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='not-authorized','stale dealer studio preferences cannot authorize delivery');
+  RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+ EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+ END;
  UPDATE public.mp_media_platform_control SET delivery=false WHERE singleton;
  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='delivery-closed','with customer delivery closed nothing resolves to artwork');
  UPDATE public.mp_media_platform_control SET delivery=true WHERE singleton;
@@ -196,14 +202,19 @@ BEGIN
   AND pg_temp.res('marketpass','mp-layered-desktop')->>'reason'='device-profile-unsupported'
   AND pg_temp.res('poster','mp-ref02-desktop')->>'reason'='unknown-channel'
   AND pg_temp.res('customer-room','mp-ref02-desktop')->>'reason'='not-authorized','unsupported device, unknown channel and unauthorized channel all fall back');
- PERFORM pg_temp.act(admin);
- PERFORM public.mp_admin_set_composition_enabled('MP-02',1,false,'pause');
- PERFORM pg_temp.act(NULL);
- PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='composition-disabled','a composition the Super Admin disables stops resolving at once');
- PERFORM pg_temp.act(admin);
- PERFORM public.mp_admin_set_composition_enabled('MP-02',2,true,'resume');
- PERFORM pg_temp.act(NULL);
- PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','re-enabling a composition does not revive its stale binding');
+ BEGIN
+  PERFORM pg_temp.act(admin);
+  PERFORM public.mp_admin_set_composition_enabled('MP-02',1,false,'pause');
+  PERFORM pg_temp.act(NULL);
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='composition-disabled','a composition the Super Admin disables stops resolving at once');
+  PERFORM pg_temp.act(admin);
+  PERFORM public.mp_admin_set_composition_enabled('MP-02',2,true,'resume');
+  PERFORM pg_temp.act(NULL);
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','re-enabling a composition does not revive its stale binding');
+  RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+ EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+ END;
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'status'='available','original binding remains valid before the independent lineage revocation test');
  PERFORM pg_temp.act(admin);
  SELECT r2.background_id INTO bg FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition;
  SELECT coalesce(max(d.decision_revision),0) INTO v FROM public.mp_media_review_decisions d WHERE d.tenant_id=w.tenant AND d.background_id=bg;
