@@ -21909,6 +21909,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      autospy_v2_financial_snapshot: {
+        Args: { p_month: string }
+        Returns: Json
+      }
       autospy_v2_persist_run: {
         Args: {
           p_contract: string

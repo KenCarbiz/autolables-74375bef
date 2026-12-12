@@ -428,6 +428,13 @@
       "when": 1797115673552,
       "tag": "0060_autospy_v2_transactional_persistence",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797115742631,
+      "tag": "0061_autospy_v2_financial_snapshot",
+      "breakpoints": true
     }
   ]
 }
