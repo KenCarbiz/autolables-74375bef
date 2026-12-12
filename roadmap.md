@@ -5,3 +5,4 @@
 - [x] Add focused regression tests, deploy `marketcheck-sync`, and request the frontend publish.
 - [x] Run the Handoff V2 pre-apply backup on production (owner go, Dec 8) and report counts.
 - [x] Fix only the five selected database security findings and verify their access rules.
+- [ ] AutoSpy #114: apply staff review migration, redeploy `autospy` and `autospy-jobs` from `7492c7e`, then fix the preview build error.
