@@ -21909,6 +21909,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      autospy_v2_collection_scope: {
+        Args: { p_contract: string }
+        Returns: {
+          dealer_id: string
+          member_state: string
+          provider_dealer_id: string
+          rooftop_id: string
+          tenant_id: string
+          watchlist_id: string
+        }[]
+      }
       autospy_v2_financial_snapshot: {
         Args: { p_month: string }
         Returns: Json
@@ -21924,6 +21935,22 @@ export type Database = {
         }
         Returns: Json
       }
+      autospy_v2_persist_scoped_run: {
+        Args: {
+          p_contract: string
+          p_dealer: string
+          p_events: Json
+          p_observations: Json
+          p_run_key: string
+          p_status: string
+          p_watchlist: string
+        }
+        Returns: Json
+      }
+      autospy_v2_previous_observations: {
+        Args: { p_contract: string; p_dealer: string; p_watchlist: string }
+        Returns: Json
+      }
       autospy_v2_reserve: {
         Args: {
           p_cost: number
@@ -21931,6 +21958,16 @@ export type Database = {
           p_request: string
           p_rooftop: string
           p_tenant: string
+        }
+        Returns: boolean
+      }
+      autospy_v2_reserve_inventory_page: {
+        Args: {
+          p_contract: string
+          p_provider_ids: string[]
+          p_request: string
+          p_total: number
+          p_watchlist: string
         }
         Returns: boolean
       }
