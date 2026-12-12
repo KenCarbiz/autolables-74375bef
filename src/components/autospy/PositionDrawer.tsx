@@ -81,14 +81,15 @@ export function PositionBody({ caps, listingId, showFileLink = true }: { caps: S
         ) : (
           <div className="flex flex-col gap-5 p-5">
             <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Our comparable price</dt><dd className="text-[22px] font-bold tabular-nums">{formatCents(p.ownComparableCents)}</dd></div>
-              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Lowest comparable</dt><dd className="text-[22px] font-bold tabular-nums">{formatCents(p.lowestCompetitorComparableCents)}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">{p.basis === "verified_comparable_total" ? "Our verified comparable price" : "Our advertised price"}</dt><dd className="text-[22px] font-bold tabular-nums">{formatCents(p.ownComparableCents)}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">{p.basis === "verified_comparable_total" ? "Lowest verified comparable" : "Lowest advertised comparable"}</dt><dd className="text-[22px] font-bold tabular-nums">{formatCents(p.lowestCompetitorComparableCents)}</dd></div>
               <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Gap</dt><dd className="mt-1"><GapChip cents={p.gapCents} /></dd></div>
-              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Price rank, comparable VINs</dt><dd className="text-[22px] font-bold tabular-nums">{p.rank ? `${p.rank.position} of ${p.rank.denominatorIncludesSubject}` : "Not ranked"}</dd></div>
-              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Dealer position</dt><dd className="text-[22px] font-bold tabular-nums">{p.dealerRank ? `${p.dealerRank.position} of ${p.dealerRank.denominatorIncludesSubjectDealer}` : "Not ranked"}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Verified price rank</dt><dd className="text-[22px] font-bold tabular-nums">{p.basis === "verified_comparable_total" && p.rank ? `${p.rank.position} of ${p.rank.denominatorIncludesSubject}` : "Not verified"}</dd></div>
+              <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Dealer position</dt><dd className="text-[22px] font-bold tabular-nums">{p.basis === "verified_comparable_total" && p.dealerRank ? `${p.dealerRank.position} of ${p.dealerRank.denominatorIncludesSubjectDealer}` : "Not verified"}</dd></div>
               <div className="rounded-lg border border-adm-border p-3"><dt className="text-[13px] text-adm-muted">Evidence quality</dt><dd className="text-[15px] font-semibold">{evidenceText(p)}</dd></div>
             </dl>
-            {(p.rank?.tiedCount ?? 0) > 0 && <p className="text-[13px] text-adm-muted">{p.rank!.tiedCount} comparable VIN{p.rank!.tiedCount === 1 ? " is" : "s are"} tied at your price; a tie shares the better position.</p>}
+            {p.basis === "verified_comparable_total" && (p.rank?.tiedCount ?? 0) > 0 && <p className="text-[13px] text-adm-muted">{p.rank!.tiedCount} comparable VIN{p.rank!.tiedCount === 1 ? " is" : "s are"} tied at your price; a tie shares the better position.</p>}
+            {p.basis !== "verified_comparable_total" && <p role="status" className="rounded-lg border border-amber-600 p-3 text-[13px]">Advertised price differences are informational. Required fees and offer conditions are not fully verified; no verified ranking is shown.</p>}
             <ul className="flex flex-col gap-2 text-[14px] leading-[20px]">
               <li><span className="font-semibold">Status:</span> {STATE_LABEL[p.state]}</li>
               <li><span className="font-semibold">Match:</span> {TIER_LABEL[p.matchTier]}</li>

@@ -4,6 +4,7 @@
 // checks the cron/service secret and its own switches before doing anything.
 import { json, preflight } from "../_shared/http.ts";
 import { runCollect } from "./collectJob.ts";
+import { runCollectV2 } from "./collectV2Job.ts";
 import { runDeliver } from "./deliverJob.ts";
 
 Deno.serve(async (req) => {
@@ -11,6 +12,7 @@ Deno.serve(async (req) => {
   if (pf) return pf;
   if (req.method !== "POST") return json(404, { error: "not_found" });
   const path = new URL(req.url).pathname;
+  if (path.endsWith("/collect-v2")) return runCollectV2(req);
   if (path.endsWith("/collect")) return runCollect(req);
   if (path.endsWith("/deliver")) return runDeliver(req);
   return json(404, { error: "not_found" });

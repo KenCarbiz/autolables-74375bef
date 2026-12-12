@@ -7,5 +7,5 @@ The adapter must reject oversized reads before buffering, use atomic conditional
 
 Delivery: prepare optimized device variants before customer arrival; use a private origin and a channel-aware authorization gateway. Cache immutable bytes internally by tenant and digest, but do not cache authorization decisions across requests. No public permanent URL, long-lived signed URL or public cache bypass of revocation. A browser that already received an image cannot be made to forget it. Existing hero URL contract and origin/key equality need revision before enabling a revocable gateway. Keep hero-null publication gate intact. Never perform decode, hash, upload, resize or paid generation in a customer read.
 
-Run: node supabase/functions/marketpass-media-storage/test-private-storage.mjs
+Run: node services/marketpass-media-storage/test-private-storage.mjs
 The tests use mock storage and decoder with real Node SHA-256. They do not certify a real decoder, actual storage permissions, CDN, catalog registration, production latency or PostgreSQL. The same cases were exercised in the tool runtime using a digest test double. No production configuration or paid calls.
