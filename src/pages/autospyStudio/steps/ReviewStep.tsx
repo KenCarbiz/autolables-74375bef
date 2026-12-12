@@ -4,6 +4,7 @@ import { Copy, ExternalLink, Image as ImageIcon, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DealerOverviewHero } from "@/components/autospyStudio/editorial/DealerSite";
 import { day, vinTail, when } from "@/components/autospyStudio/format";
 import { DEFAULT_LINK_DAYS, linkState, type StudioLink } from "../../../../supabase/functions/autospy-studio/policy.ts";
 import { useStudioSource } from "../studioSource";
@@ -34,7 +35,7 @@ export function ReviewStep({ demo }: { demo: Demo }) {
   const refresh = useCallback(() => src.listLinks(demo.id).then(setLinks), [src, demo.id]);
   useEffect(() => { void refresh(); }, [refresh]);
   const now = Date.now();
-  const pages: [string, string][] = [["Overview", ""], ["Inventory", "/inventory"], ...s.comparisons.slice(0, 3).map((c): [string, string] => [`${c.label} ${vinTail(c.vin)}`, `/vin/${c.vin}`]), ["Market map", "/map"], ["Morning AutoSpy", "/morning"], ["How to read this", "/states"], ["Expired-link page", "/expired"]];
+  const pages: [string, string][] = [["Overview", ""], ["Inventory", "/inventory"], ...s.comparisons.map((c): [string, string] => [`${c.label} ${vinTail(c.vin)}`, `/vin/${c.vin}`]), ["Market map", "/map"], ["Morning AutoSpy", "/morning"], ["How to read this", "/states"], ["Expired-link page", "/expired"]];
   const images: [string, string][] = [
     ...(s.outputs.png.executive ? [["Executive summary", "/png/executive"] as [string, string]] : []),
     ...(s.outputs.png.vin ? s.comparisons.map((c): [string, string] => [`${c.label} ${vinTail(c.vin)}`, `/png/vin/${c.vin}`]) : []),
@@ -58,20 +59,22 @@ export function ReviewStep({ demo }: { demo: Demo }) {
       </div>
 
       {view === "preview" && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <Panel id="pages-h" title="Dealer pages" description={s.outputs.site ? "Open each page exactly as the prospect will see it." : "The private site is not part of this demo."}>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+          <Panel id="pages-h" title="Dealer preview" description={s.outputs.site ? "Review what the prospect will see." : "The private site is not part of this demo."}>
+            {s.outputs.site && <div className="mb-4"><DealerOverviewHero snapshot={s} linkBase={pv} compact /></div>}
+            {s.outputs.site && <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {pages.map(([name, path]) => (
                 <li key={path}><Link to={`${pv}${path}`} className="flex items-center gap-2 rounded-xl border border-adm-border px-3 py-2.5 text-[14px] font-semibold hover:bg-adm-workspace"><FileText className="h-5 w-5 text-adm-muted" aria-hidden="true" /><span className="truncate">{name}</span></Link></li>
               ))}
-            </ul>
+            </ul>}
           </Panel>
-          <Panel id="images-h" title="Images" description={images.length ? "Each image renders from the same snapshot and downloads as PNG." : "No images chosen."}>
+          <Panel id="images-h" title="Image exports" description={images.length ? "Each image renders from the same snapshot and downloads as PNG." : "No images chosen."}>
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {images.map(([name, path]) => (
                 <li key={path}><Link to={`${pv}${path}`} className="flex items-center gap-2 rounded-xl border border-adm-border px-3 py-2.5 text-[14px] font-semibold hover:bg-adm-workspace"><ImageIcon className="h-5 w-5 text-adm-muted" aria-hidden="true" /><span className="truncate">{name}</span></Link></li>
               ))}
             </ul>
+            {s.outputs.site && <Button variant="outline" className="mt-4" onClick={() => setSp({ view: "publish" }, { replace: true })}>Review private link settings</Button>}
             <p className="mt-3 text-[12px] text-adm-muted">Snapshot {s.id}, fingerprint {s.fingerprint}. Labeled as sample data in every page and image.</p>
           </Panel>
         </div>

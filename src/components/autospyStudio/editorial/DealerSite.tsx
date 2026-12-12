@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { ArrowLeft, TrendingDown } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { StudioSnapshot, VinComparison } from "@/lib/autospyStudio/types";
 import { ComparisonList, gapSentence, rankSentence } from "../ComparisonList";
 import { EvidencePanel } from "../EvidencePanel";
-import { SchematicMap } from "../SchematicMap";
+import { StudioMarketMap } from "../StudioMarketMap";
 import { SampleBadge } from "../SampleBadge";
 import { day, miles, money, vinTail, when } from "../format";
 import { ED } from "../tokens";
+import { SILVERADO_VIN } from "@/lib/autospyStudio/fixture";
+import { MorningDecisions } from "./MorningDecisions";
+import silveradoDemo from "./assets/silverado-demo.webp";
+import silveradoMorning from "./assets/silverado-morning.webp";
 
 export type DealerPage = "overview" | "inventory" | "vin" | "offer" | "map" | "morning" | "states";
 
@@ -17,11 +21,26 @@ export const Wordmark = ({ className }: { className?: string }) => (
 );
 
 export const VehicleImage = ({ label, url, className }: { label: string; url: string | null; className?: string }) =>
-  url ? <img src={url} alt={label} className={cn("aspect-[4/3] w-full rounded-xl object-cover", className)} /> : (
+  url ? <img src={url} alt={label} className={cn("aspect-[4/3] w-full rounded-xl bg-[#EFE6D8] object-contain", className)} /> : (
     <div role="img" aria-label={`${label}, image placeholder`} className={cn("flex aspect-[4/3] w-full items-end rounded-xl bg-gradient-to-br from-[#ECE6DB] to-[#DCD4C6] p-4", className)}>
       <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#7D766A]">Image placeholder</span>
     </div>
   );
+
+export function photoFor(snapshot: StudioSnapshot, vin: string, treatment: "inventory" | "morning" = "inventory") {
+  const url = snapshot.vehicles.find((vehicle) => vehicle.vin === vin)?.imageUrl;
+  if (url) return { url, illustrative: false };
+  return snapshot.sample && vin === SILVERADO_VIN ? { url: treatment === "morning" ? silveradoMorning : silveradoDemo, illustrative: true } : null;
+}
+
+export function DealerVehiclePhoto({ photo, label, className }: { photo: NonNullable<ReturnType<typeof photoFor>>; label: string; className?: string }) {
+  return (
+    <figure className={cn("flex min-w-0 flex-col justify-center bg-[#EFE6D8]", className)}>
+      <img src={photo.url} alt={photo.illustrative ? `Illustrative ${label}` : label} className="block max-h-80 w-full object-contain" />
+      {photo.illustrative && <figcaption className="px-3 py-1.5 text-right text-xs text-[#4E493F]">Illustrative vehicle image</figcaption>}
+    </figure>
+  );
+}
 
 const NAV: { key: DealerPage; label: string; to: string }[] = [
   { key: "overview", label: "Overview", to: "" },
@@ -57,7 +76,7 @@ export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }:
       <main className="mx-auto max-w-[1180px] px-5 py-8 sm:px-8 sm:py-10">
         {page === "overview" && <Overview s={snapshot} linkBase={linkBase} />}
         {page === "inventory" && <Inventory s={snapshot} linkBase={linkBase} />}
-        {page === "vin" && (cmp && vehicle ? <VinPage s={snapshot} cmp={cmp} linkBase={linkBase} imageUrl={vehicle.imageUrl} exterior={vehicle.exterior} /> : <Missing linkBase={linkBase} what="This vehicle is not in the demo." />)}
+        {page === "vin" && (cmp && vehicle ? <VinPage s={snapshot} cmp={cmp} linkBase={linkBase} exterior={vehicle.exterior} /> : <Missing linkBase={linkBase} what="This vehicle is not in the demo." />)}
         {page === "offer" && (cmp && row ? <OfferPage s={snapshot} cmp={cmp} linkBase={linkBase} rooftopId={row.rooftopId} /> : <Missing linkBase={linkBase} what="This offer is not in the demo." />)}
         {page === "map" && <MapPage s={snapshot} />}
         {page === "morning" && <Morning s={snapshot} linkBase={linkBase} />}
@@ -71,35 +90,43 @@ export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }:
 const H1 = ({ children }: { children: ReactNode }) => <h1 className={cn(ED.serif, "text-[32px] font-semibold leading-[1.15] tracking-[-0.015em] sm:text-[44px]")}>{children}</h1>;
 const Eyebrow = ({ children }: { children: ReactNode }) => <p className={cn("text-[12px] font-semibold uppercase tracking-[0.1em]", ED.forest)}>{children}</p>;
 
+export function DealerOverviewHero({ snapshot: s, linkBase, compact = false }: { snapshot: StudioSnapshot; linkBase: string; compact?: boolean }) {
+  const top = s.comparisons.flatMap((comparison) => comparison.headlineChange ? [{ comparison, headline: comparison.headlineChange }] : [])
+    .sort((a, b) => Date.parse(b.headline.change.at) - Date.parse(a.headline.change.at))[0];
+  const Title = compact ? "h3" : "h1";
+  const photo = top && photoFor(s, top.comparison.vin);
+  return (
+    <section className={cn("overflow-hidden rounded-2xl bg-[#17392D] text-[#FFFCF7]", photo && !compact && "grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]")}>
+      <div className={cn("flex flex-col items-start gap-4", compact ? "p-5 sm:p-6" : "px-6 py-8 sm:px-10 sm:py-12")}>
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#C7E4D2]">Prepared for {s.dealer.name}{s.sample ? " · Sample data" : ""}</p>
+        <Title className={cn(ED.serif, "font-semibold leading-tight tracking-tight", compact ? "text-2xl" : "text-3xl sm:text-5xl")}>
+          {top && top.comparison.rank != null ? `${top.comparison.label} is #${top.comparison.rank} of ${top.comparison.denominator}` : `Your new ${s.dealer.oem} price position`}
+        </Title>
+        {top ? <>
+          <p className={cn(ED.num, "max-w-xl text-sm leading-relaxed text-[#E3EEE6] sm:text-base")}>{top.headline.rivalName} dropped from {money(top.headline.change.fromCents)} to {money(top.headline.change.toCents)}. That offer is {money(top.headline.belowSubjectCents)} below your {money(top.comparison.subjectCents)}.</p>
+          <Link to={`${linkBase}/vin/${top.comparison.vin}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#FFFCF7] px-4 text-sm font-semibold text-[#17392D] hover:bg-[#DCEBDF]">View VIN comparison <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        </> : <Link to={`${linkBase}/inventory`} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#FFFCF7] px-4 text-sm font-semibold text-[#17392D] hover:bg-[#DCEBDF]">View inventory <ArrowRight className="size-4" aria-hidden="true" /></Link>}
+      </div>
+      {top && photo && !compact && <DealerVehiclePhoto label={top.comparison.label} photo={photo} />}
+    </section>
+  );
+}
+
 function Overview({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
-  const top = s.comparisons.map((c) => c.headlineChange && { c, h: c.headlineChange }).filter(Boolean).sort((a, b) => Date.parse(b!.h.change.at) - Date.parse(a!.h.change.at))[0];
   const stats: [string, string][] = [
     ["New vehicles compared", String(s.vehicles.length)],
     [`${s.dealer.oem} dealers watched`, String(s.competitors.length)],
     ["Price drops in the last 24 hours", String(s.morning.drops.length)],
   ];
   return (
-    <div className="flex flex-col gap-10">
-      <section className="flex flex-col gap-4">
-        <Eyebrow>Snapshot of {day(s.createdAt)}</Eyebrow>
-        <H1>Where your new {s.dealer.oem} prices stand against the dealers you compete with.</H1>
-        <p className={cn("max-w-[680px] text-[17px] leading-7", ED.muted)}>Same-brand dealers only, new vehicles only, matched build for build. Prices are advertised prices; fees were not verified on every side.</p>
-      </section>
+    <div className="flex flex-col gap-8">
+      <DealerOverviewHero snapshot={s} linkBase={linkBase} />
       <dl className={cn("grid grid-cols-1 divide-y rounded-2xl border bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0", ED.rule, "divide-[#EFEAE1]")}>
         {stats.map(([k, v]) => (
           <div key={k} className="px-6 py-5"><dt className={cn("text-[13px]", ED.muted)}>{k}</dt><dd className={cn(ED.serif, ED.num, "mt-1 text-[36px] font-semibold leading-none")}>{v}</dd></div>
         ))}
       </dl>
-      {top && (
-        <Link to={`${linkBase}/vin/${top.c.vin}`} className={cn("flex items-start gap-4 rounded-2xl border bg-white p-6 hover:border-[#2F5D46]", ED.rule)}>
-          <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF3EF]"><TrendingDown className="h-5 w-5 text-[#2F5D46]" aria-hidden="true" /></span>
-          <span>
-            <span className="block text-[13px] font-semibold uppercase tracking-[0.08em] text-[#6B6A66]">Latest move</span>
-            <span className={cn(ED.serif, "mt-1 block text-[22px] font-semibold leading-snug")}>{top.h.rivalName} dropped the {top.c.label} from {money(top.h.change.fromCents)} to {money(top.h.change.toCents)}.</span>
-            <span className={cn("mt-1 block text-[15px]", ED.num, ED.muted)}>Now {money(top.h.belowSubjectCents)} below your {money(top.c.subjectCents)}. Observed {when(top.h.change.at)}{s.sample ? " (sample)" : ""}.</span>
-          </span>
-        </Link>
-      )}
+      <p className={cn("text-sm", ED.muted)}>Snapshot of {day(s.createdAt)} · Same-brand new vehicles. Advertised prices may exclude fees or incentives.</p>
       <section aria-labelledby="ov-veh" className="flex flex-col gap-4">
         <h2 id="ov-veh" className={cn(ED.serif, "text-[24px] font-semibold")}>Your vehicles</h2>
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -147,14 +174,14 @@ function Inventory({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
   );
 }
 
-function VinPage({ s, cmp, linkBase, imageUrl, exterior }: { s: StudioSnapshot; cmp: VinComparison; linkBase: string; imageUrl: string | null; exterior: string }) {
+function VinPage({ s, cmp, linkBase, exterior }: { s: StudioSnapshot; cmp: VinComparison; linkBase: string; exterior: string }) {
   const navigate = useNavigate();
+  const photo = photoFor(s, cmp.vin);
   return (
     <div className="flex flex-col gap-8">
       <Link to={`${linkBase}/inventory`} className={cn("inline-flex w-fit items-center gap-1 text-[14px] font-semibold", ED.forest)}><ArrowLeft className="h-5 w-5" aria-hidden="true" />Inventory</Link>
       <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex flex-col gap-4">
-          <VehicleImage label={cmp.label} url={imageUrl} />
           <div>
             <h1 className={cn(ED.serif, "text-[30px] font-semibold leading-tight")}>{cmp.label}</h1>
             <p className={cn("mt-1 text-[14px]", ED.muted, ED.num)}>VIN {vinTail(cmp.vin)} · {exterior}</p>
@@ -166,6 +193,7 @@ function VinPage({ s, cmp, linkBase, imageUrl, exterior }: { s: StudioSnapshot; 
             <p className={cn("text-[14px]", ED.muted)}>{rankSentence(cmp)}. {cmp.matchedRivals} of {cmp.watchedRivals} watched rivals matched.</p>
             {cmp.gapToLowestCents != null && <p className={cn("mt-2 text-[14px]", ED.num)}>{gapSentence(cmp)}.</p>}
           </div>
+          {photo && <DealerVehiclePhoto label={cmp.label} photo={photo} className="overflow-hidden rounded-xl" />}
           {cmp.headlineChange && (
             <div className="rounded-2xl bg-[#EEF3EF] p-5">
               <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#2F5D46]">Price change</p>
@@ -200,15 +228,20 @@ function OfferPage({ s, cmp, linkBase, rooftopId }: { s: StudioSnapshot; cmp: Vi
 }
 
 function MapPage({ s }: { s: StudioSnapshot }) {
+  const competitors = [...s.competitors].sort((a, b) => a.distanceMiles - b.distanceMiles);
+  const radius = Math.ceil(Math.max(5, ...competitors.map((c) => c.distanceMiles)) / 5) * 5;
   return (
     <div className="flex flex-col gap-6">
       <H1>Market map</H1>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <SchematicMap variant="editorial" label={`Schematic map of watched ${s.dealer.oem} dealers around ${s.dealer.name}`} center={s.dealer} radiusMiles={Math.ceil(Math.max(...s.competitors.map((c) => c.distanceMiles)) / 5) * 5} points={s.competitors.map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, selected: true, muted: c.feed !== "observed" }))} />
+        <StudioMarketMap variant="editorial" label={`Watched ${s.dealer.oem} dealers around ${s.dealer.name}`} center={s.dealer} radiusMiles={radius} points={competitors.map((c, index) => ({ ...c, number: index + 1, selected: true, muted: c.feed !== "observed" }))} />
         <ol className={cn("divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
-          {[...s.competitors].sort((a, b) => a.distanceMiles - b.distanceMiles).map((c) => (
+          {competitors.map((c, index) => (
             <li key={c.id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <span className="text-[15px] font-semibold">{c.name}</span>
+              <span className="flex items-center gap-2 text-[15px] font-semibold">
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#16392b] text-xs text-white">{index + 1}</span>
+                {c.name}
+              </span>
               <span className={cn("text-[14px]", ED.num, ED.muted)}>{miles(c.distanceMiles)}</span>
             </li>
           ))}
@@ -220,11 +253,27 @@ function MapPage({ s }: { s: StudioSnapshot }) {
 
 function Morning({ s, linkBase }: { s: StudioSnapshot; linkBase: string }) {
   const partial = s.morning.coverageNote.startsWith("Partial");
+  const lead = s.morning.drops[0];
+  const leadVin = lead && s.comparisons.find((comparison) => comparison.label === lead.label)?.vin;
+  const photo = leadVin && photoFor(s, leadVin, "morning");
   return (
-    <div className="flex max-w-[820px] flex-col gap-6">
-      <Eyebrow>Morning AutoSpy · {day(s.createdAt)}</Eyebrow>
-      <H1>{s.morning.drops.length ? `${s.morning.drops.length} price ${s.morning.drops.length === 1 ? "drop" : "drops"} since yesterday.` : partial ? "No drops seen, but coverage is partial." : "No price drops since yesterday."}</H1>
-      <p className={cn("text-[15px]", partial ? "font-semibold text-[#8A3B2E]" : ED.muted)}>{s.morning.coverageNote}</p>
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d6cec1] pb-4">
+        <h1 className={cn(ED.serif, "text-[40px] font-semibold leading-none tracking-tight sm:text-[56px]")}>Morning <span className={ED.forest}>AutoSpy</span></h1>
+        <Eyebrow>Market intelligence · {day(s.createdAt)}</Eyebrow>
+      </header>
+      {lead ? (
+        <section className={cn("overflow-hidden rounded-2xl border-l-4 border-[#2F5D46] bg-[#EEEFE8]", photo && "grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]")}>
+          <div className="px-6 py-7 sm:px-8">
+            <h2 className={cn(ED.serif, "text-3xl font-semibold leading-[1.1] sm:text-4xl")}>{lead.rivalName} cut {money(lead.change.fromCents - lead.change.toCents)}</h2>
+            <p className={cn("mt-3 text-base", ED.num, ED.muted)}>{lead.label} · {money(lead.change.fromCents)} → {money(lead.change.toCents)}</p>
+          </div>
+          {photo && <DealerVehiclePhoto label={lead.label} photo={photo} />}
+        </section>
+      ) : <h2 className={cn(ED.serif, "text-2xl font-semibold")}>{partial ? "No drops seen, but coverage is partial." : "No price drops since yesterday."}</h2>}
+      <MorningDecisions snapshot={s} />
+      <p className={cn("rounded-lg px-4 py-3 text-sm font-semibold", partial ? "bg-[#f3e8dc] text-[#743326]" : "bg-[#16392b] text-white")}>Coverage · {s.morning.coverageNote}</p>
+      {lead && <h2 className={cn(ED.serif, "text-2xl font-semibold")}>Price changes since yesterday</h2>}
       <ul className={cn("divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
         {s.morning.drops.map((d, i) => {
           const c = s.comparisons.find((x) => x.label === d.label);
