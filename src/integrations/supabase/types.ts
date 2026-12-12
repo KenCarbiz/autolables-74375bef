@@ -21598,14 +21598,6 @@ export type Database = {
       }
       autofilm_mpi_public: { Args: { p_slug: string }; Returns: Json }
       autofilm_ownership_apply: { Args: { p_event: Json }; Returns: Json }
-      autolabels_ownership_scheduler_secret: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
-      autolabels_ownership_tick: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
       autospy_access_allocate: {
         Args: { p_scope: string; p_user: string; p_visit: string }
         Returns: string
