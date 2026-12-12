@@ -42,6 +42,7 @@ import {
 import { paletteSearchScope, searchPrompt } from "@/components/layout/searchScope";
 import { useNavDrawer } from "@/components/layout/useNavDrawer";
 import { AppRail } from "@/components/layout/AppRail";
+import { useAutospyCapabilities } from "@/hooks/useAutospyCapabilities";
 import { SectionLinksContext, sectionLinksForRoute } from "@/components/layout/SectionTabs";
 import { AppHeader } from "@/components/layout/AppHeader";
 import {
@@ -126,7 +127,8 @@ const AppShell = ({ children }: AppShellProps) => {
 
   // One capability-gated model from ./adminNav; the rail and the drawer are
   // the same element, so both read this.
-  const visibleSections = navSectionsForViewer({ role, isAdmin, badges, hasFeature });
+  const autospy = useAutospyCapabilities();
+  const visibleSections = navSectionsForViewer({ role, isAdmin, badges, hasFeature, autospy });
   const sectionLinks = sectionLinksForRoute(visibleSections, location.pathname, location.search);
   const activeLeaf = findActiveNavItem(visibleSections, location.pathname, location.search);
 

@@ -14,6 +14,20 @@ EXCEPTION WHEN OTHERS THEN
   RETURN SQLERRM;
 END $$;
 
+DO $$ BEGIN
+  IF has_table_privilege('anon', 'public.evidence_integrity_tables', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.evidence_integrity_tables', 'SELECT') THEN
+    RAISE EXCEPTION 'FAILED client role can read evidence registry';
+  END IF;
+  IF NOT has_table_privilege('service_role', 'public.evidence_integrity_tables', 'SELECT') THEN
+    RAISE EXCEPTION 'FAILED service role cannot read evidence registry';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'public.evidence_integrity_tables'::regclass) THEN
+    RAISE EXCEPTION 'FAILED evidence registry still has a client access policy';
+  END IF;
+  RAISE NOTICE 'ok  evidence registry is server-only';
+END $$;
+
 INSERT INTO public.tenants VALUES ('10000000-0000-4000-8000-000000000001'), ('10000000-0000-4000-8000-000000000002');
 INSERT INTO public.tenant_members (tenant_id, user_id, role) VALUES
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'general_manager'),

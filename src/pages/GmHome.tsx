@@ -1,3 +1,4 @@
+import { AutospyBriefingStrip } from "@/components/autospy/BriefingStrip";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -395,6 +396,7 @@ const GmHome = () => {
         meta={reading ? undefined : `Last updated ${new Date().toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}`}
         actions={<LinkButton to="/command-center">Command Center</LinkButton>}
       />
+      <AutospyBriefingStrip />
 
       {metricsError && (
         <InlineNote tone="warning" title="Operating counts are unavailable">{metricsError}</InlineNote>

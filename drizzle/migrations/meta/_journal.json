@@ -267,6 +267,76 @@
       "when": 1796761029331,
       "tag": "0037_autofilm_ownership_append_only_revoke",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796773013033,
+      "tag": "0038_handoff_v2_pre_apply_backup",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796773227226,
+      "tag": "0039_install_proof_fail_closed",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796773903374,
+      "tag": "0040_vehicle_instance_evidence_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796780002275,
+      "tag": "0041_deal_versions_item_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796780117883,
+      "tag": "0042_evidence_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796780171354,
+      "tag": "0043_fi_price_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796780219149,
+      "tag": "0044_command_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796780268787,
+      "tag": "0045_fi_price_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796837682035,
+      "tag": "0046_restrict_evidence_maintenance_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796870297608,
+      "tag": "0047_autofilm_ownership_multi_rooftop",
+      "breakpoints": true
     }
   ]
 }

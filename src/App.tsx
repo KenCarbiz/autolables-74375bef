@@ -74,6 +74,7 @@ const AdminV2 = lazy(() => import("./pages/AdminV2"));
 // Development only: the parity fixture page. The dynamic import sits inside the
 // DEV branch so a production bundle carries neither the route nor the chunk.
 const AdminDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/admin/AdminDesignFixture")) : null;
+const AutospyDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospy/AutospyDesignFixture")) : null;
 const ConsoleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/platformConsole/ConsoleDesignFixture")) : null;
 const AdminSmokeTest = lazy(() => import("./pages/AdminSmokeTest"));
 const AddendumIconLibrary = lazy(() => import("./pages/AddendumIconLibrary"));
@@ -88,11 +89,15 @@ const WebsiteEmbed = lazy(() => import("./pages/WebsiteEmbed"));
 const AdminSpecsBackfillOne = lazy(() => import("./pages/AdminSpecsBackfillOne"));
 const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
 const PlatformConsole = lazy(() => import("./pages/platformConsole/PlatformConsole"));
+const AutospyStudio = lazy(() => import("./pages/autospyStudio/AutospyStudio"));
+const ProspectSite = lazy(() => import("./pages/autospyStudio/ProspectSite"));
+const StudioDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyStudio/StudioDesignFixture")) : null;
 const PlatformTenantDetail = lazy(() => import("./pages/PlatformTenantDetail"));
 const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const InventoryCommandCenterV2 = lazy(() => import("./pages/InventoryCommandCenterV2"));
 const VehicleFile = lazy(() => import("./pages/VehicleFile"));
+const AutospyRoutes = lazy(() => import("./pages/autospy/AutospyRoutes"));
 const SavedAddendums = lazy(() => import("./pages/SavedAddendums"));
 const SignatureQueue = lazy(() => import("./pages/SignatureQueue"));
 const MobileSigning = lazy(() => import("./pages/MobileSigning"));
@@ -316,6 +321,7 @@ const App = () => (
                       <Route path="/vehicle/:vin" element={<VehicleVinRedirect />} />
                       {/* The canonical customer URL opts into MarketPASS only for the configured pilot VIN. */}
                       <Route path="/v/:slug" element={<VehiclePassportRoute />} />
+                      <Route path="/spy/:token/*" element={<ProspectSite />} />
                       {/* Direct path to the governed Passport for review and fallback. */}
                       <Route path="/v3/:slug" element={<VehiclePassportRoute />} />
                       <Route path="/v-next/:slug" element={<VehiclePassportNext />} />
@@ -384,6 +390,7 @@ const App = () => (
                         <Route path="/inventory-v2" element={<InventoryCommandCenterV2 />} />
                         <Route path="/dashboard-legacy" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/vehicle-file/:id" element={<VehicleFile />} />
+                        <Route path="/autospy/*" element={<AutospyRoutes />} />
                         <Route path="/vehicle-file/:id/documents/:docId" element={<DocumentApprovalPage />} />
                         <Route path="/factory-sticker/:vehicleId" element={<FactoryStickerWorkspace />} />
                         <Route path="/window-sticker-studio" element={<WindowStickerStudio />} />
@@ -473,6 +480,7 @@ const App = () => (
                         <Route path="/platform-admin/tenants/:tenantId" element={<PlatformTenantDetail />} />
                         <Route path="/platform-admin/members/:memberId" element={<PlatformMemberDetail />} />
                         <Route path="/platform-console/*" element={<PlatformConsole />} />
+                        <Route path="/autospy-studio/*" element={<AutospyStudio />} />
                       </Route>
 
                       {/* Development only: deterministic Administration screens
@@ -481,7 +489,13 @@ const App = () => (
                         <Route path="/admin/design-fixture/:screen" element={AdminDesignFixture ? <AdminDesignFixture /> : null} />
                       )}
                       {import.meta.env.DEV && (
+                        <Route path="/autospy-fixture/*" element={AutospyDesignFixture ? <AutospyDesignFixture /> : null} />
+                      )}
+                      {import.meta.env.DEV && (
                         <Route path="/platform-console-fixture/:screen" element={ConsoleDesignFixture ? <ConsoleDesignFixture /> : null} />
+                      )}
+                      {import.meta.env.DEV && (
+                        <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
                       )}
 
                     <Route path="*" element={<NotFound />} />

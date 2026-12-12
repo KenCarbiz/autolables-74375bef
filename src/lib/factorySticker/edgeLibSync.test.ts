@@ -105,9 +105,14 @@ describe("edge factory-sticker mirror", () => {
       .reduce((n, e) => n + (e.isDirectory() ? size(join(dir, e.name)) : statSync(join(dir, e.name)).size), 0);
     const fnRoot = resolve(TARGET_DIR, "../../..");
     const shared = size(join(fnRoot, "_shared"));
-    const largestOwn = Math.max(...readdirSync(fnRoot, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
-      .map((e) => size(join(fnRoot, e.name))));
-    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_350_000);
+    // Only a folder with an index.ts entrypoint is uploaded as a function.
+    // marketpass-media-storage is an undeployed candidate library (docs, .mjs
+    // adapters, tests); if it ever gains an entrypoint it is counted again.
+    const deployable = readdirSync(fnRoot, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith("_") && existsSync(join(fnRoot, e.name, "index.ts")));
+    expect(deployable.length).toBeGreaterThan(10);
+    expect(existsSync(join(fnRoot, "marketpass-media-storage"))).toBe(true);
+    const largestOwn = Math.max(...deployable.map((e) => size(join(fnRoot, e.name))));
+    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_300_000);
   });
 });

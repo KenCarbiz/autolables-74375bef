@@ -41,6 +41,17 @@ CREATE FUNCTION pg_temp.clear(v text) RETURNS text LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.as_user(u text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('test.uid', u, false) $$;
 
 DO $$ BEGIN
+  IF has_function_privilege('anon', 'public.vehicle_instance_isolation_backfill(uuid, boolean, integer)', 'execute')
+     OR has_function_privilege('authenticated', 'public.vehicle_instance_isolation_backfill(uuid, boolean, integer)', 'execute') THEN
+    RAISE EXCEPTION 'FAILED client role can execute platform backfill';
+  END IF;
+  IF NOT has_function_privilege('service_role', 'public.vehicle_instance_isolation_backfill(uuid, boolean, integer)', 'execute') THEN
+    RAISE EXCEPTION 'FAILED service role cannot execute platform backfill';
+  END IF;
+  RAISE NOTICE 'ok  platform backfill is server-only';
+END $$;
+
+DO $$ BEGIN
   IF pg_temp.clear('5N1AL1F83VC332076') <> 'cleared_for_delivery' THEN
     RAISE EXCEPTION 'FAILED legacy behaviour changed before enforcement';
   END IF;

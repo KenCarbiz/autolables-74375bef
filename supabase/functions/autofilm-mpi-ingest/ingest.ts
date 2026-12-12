@@ -27,7 +27,7 @@ export interface MpiEvent {
 export interface IngestDeps {
   secret: string | undefined;
   nowSeconds: () => number;
-  rpc: (args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>;
+  rpc: (args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 }
 
 export interface IngestResult { status: number; body: Record<string, unknown> }

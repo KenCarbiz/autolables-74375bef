@@ -41,7 +41,7 @@ export interface IngestDeps {
   secret: string | undefined;
   enabled: boolean;
   nowSeconds: () => number;
-  rpc: (event: OwnershipEvent) => Promise<{ data: unknown; error: { message?: string } | null }>;
+  rpc: (event: OwnershipEvent) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 }
 
 export interface IngestResult { status: number; body: Record<string, unknown> }
