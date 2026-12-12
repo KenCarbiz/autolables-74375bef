@@ -220,6 +220,8 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
     const cases = [
       scenario(qx80Payload(), { snapshotOver: { vin: "JN8AZ3BEXV9739999" } }),
       scenario(qx80Payload(), { snapshotOver: { tenant_id: "00000000-0000-4000-8000-000000000000" } }),
+      scenario(qx80Payload(), { snapshotOver: { tenant_id: null } }),
+      scenario(qx80Payload(), { snapshotOver: { tenant_id: undefined } }),
       scenario(qx80Payload(), { snapshotOver: { id: "other" } }),
       scenario(qx80Payload(), { snapshotOver: { payload_hash: "0".repeat(64) } }),
     ];
@@ -235,6 +237,37 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
     expect(listingVin.evidence.blockers).toContain("listing_vin_mismatch");
     const unread = await T({ ...scenario(qx80Payload()), snapshot: null });
     expect(unread.evidence.blockers).toContain("source_snapshot_unreadable");
+  });
+
+  it("missing listing custody or failed identity reads cannot expose a verified configuration", async () => {
+    const cases = [
+      [scenario(qx80Payload(), { listingOver: { tenant_id: null } }), "listing_tenant_mismatch"],
+      [scenario(qx80Payload(), { listingOver: { tenant_id: "other" } }), "listing_tenant_mismatch"],
+      [scenario(qx80Payload(), { listingOver: { id: null } }), "inventory_instance_missing"],
+      [scenario(qx80Payload(), { listingOver: { owning_store_id: null, store_id: null } }), "owning_store_missing"],
+      [{ ...scenario(qx80Payload()), identityReadFailed: true }, "identity_read_failed"],
+    ] as const;
+    for (const [s, blocker] of cases) {
+      const b = await T(s);
+      expect(b.evidence.blockers).toContain(blocker);
+      expect(b.configurationVerified).toBe(false);
+      expect(b.paintCode).toBeNull();
+      expect(Object.values(b.identities).every(i => i.status === "unverified" && i.sha === null)).toBe(true);
+    }
+  });
+
+  it("contradictory request tiers cannot masquerade as a strict decode", async () => {
+    const original = scenario(qx80Payload());
+    const mc = original.listing.mc_attributes as Record<string, unknown>;
+    const sheet = mc.build_sheet as Record<string, unknown>;
+    const ss = sheet.source_snapshot as Record<string, unknown>;
+    for (const [a, b] of [["neovin_strict", "basic_decoder"], ["neovin_include_generic", "neovin_strict"]]) {
+      const candidate = scenario(qx80Payload(), { sheetOver: { request_tier: a, source_snapshot: { ...ss, request_tier: b } } });
+      const result = await T(candidate);
+      expect(result.evidence.blockers).toContain("request_tier_not_strict");
+      expect(result.configurationVerified).toBe(false);
+      expect(Object.values(result.identities).every(i => i.sha === null)).toBe(true);
+    }
   });
 
   it("stale parser, unconfirmed capture, unlive listing and open truth conflicts all block", async () => {
@@ -259,8 +292,8 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
       captureStatus: "stored", parser: "neovin-sheet", parserVersion: 2, truthSnapshotVersion: 3,
     });
     expect(b.evidence.binding.rulesRevision).toContain("test-reviewed-1");
-    // hero-2: paint needs installed evidence; the bump moves every detail_version once.
-    expect(b.evidence.binding.rulesRevision).toMatch(/^hero-2;/);
+    // hero-3: custody and contradictory tier checks invalidate cached detail once.
+    expect(b.evidence.binding.rulesRevision).toMatch(/^hero-3;/);
   });
 });
 
@@ -336,6 +369,9 @@ describe("autofilm-feed wiring", () => {
   });
   it("list and detail fold the same identity material into detail_version", () => {
     expect(feed.match(/heroIdentityMaterial\(/g)?.length).toBe(2);
+  });
+  it("passes authoritative file and truth read failures into the fail-closed resolver", () => {
+    expect(feed).toContain("identityReadFailed: Boolean(fileRes.error || snapRes.error)");
   });
   it("cannot fail the detail call", () => {
     expect(feed).toMatch(/derivation_failed/);

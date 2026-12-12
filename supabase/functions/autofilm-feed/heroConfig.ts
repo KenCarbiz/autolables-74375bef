@@ -60,7 +60,7 @@ export interface ReviewedAppearance {
 export const PRODUCTION_RULES: ReviewedRules = { revision: "reviewed-0", versionCodeField: null, codeMaps: {} };
 
 export const heroConfigRevision = (rules: ReviewedRules = PRODUCTION_RULES): string =>
-  `hero-2;${NEOVIN_PARSER_ID}-${NEOVIN_PARSER_VERSION};${rules.revision}`;
+  `hero-3;${NEOVIN_PARSER_ID}-${NEOVIN_PARSER_VERSION};${rules.revision}`;
 
 const DRIVE: Record<string, string> = {
   "AWD": "AWD", "ALL WHEEL DRIVE": "AWD", "ALL-WHEEL DRIVE": "AWD",
@@ -149,6 +149,8 @@ export interface HeroConfigInput {
   /** neovin_snapshots row named by build_sheet.source_snapshot.id, read tenant+VIN scoped. */
   snapshot: Obj | null;
   truth: { has_unresolved_conflicts?: unknown; snapshot_version?: unknown } | null;
+  /** A failed authoritative read is not evidence of an absent conflict or file. */
+  identityReadFailed?: boolean;
   /** The response's detail_version. */
   detailVersion: string;
   rules?: ReviewedRules;
@@ -183,6 +185,10 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
   if (condition !== "new") blockers.push(condition ? "condition_not_new" : "condition_unknown");
   if (L.archived_at != null || !["published", "active"].includes(String(L.status ?? ""))) blockers.push("listing_not_live");
   if (str(L.vin)?.toUpperCase() !== vin) blockers.push("listing_vin_mismatch");
+  if (!input.tenantId.trim() || L.tenant_id !== input.tenantId) blockers.push("listing_tenant_mismatch");
+  if (!str(L.id)) blockers.push("inventory_instance_missing");
+  if (!(str(L.owning_store_id) ?? str(L.store_id))) blockers.push("owning_store_missing");
+  if (input.identityReadFailed === true) blockers.push("identity_read_failed");
 
   // Binding: sheet -> saved response -> current parser.
   const pv = Number(sheet?.parser_version);
@@ -190,7 +196,8 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
   else {
     if (sheet.parser_version == null || pv !== NEOVIN_PARSER_VERSION) blockers.push("parser_revision_stale");
     if (sheet.generic === true) blockers.push("generic_build");
-    if (sheet.request_tier !== "neovin_strict" && ss?.request_tier !== "neovin_strict") blockers.push("request_tier_not_strict");
+    if ((sheet.request_tier ?? ss?.request_tier) !== "neovin_strict" ||
+      (ss?.request_tier != null && ss.request_tier !== "neovin_strict")) blockers.push("request_tier_not_strict");
   }
   if (!ss?.id) blockers.push("source_snapshot_unnamed");
   else if (ss.capture_status !== "stored" && ss.capture_status !== "deduplicated") blockers.push("source_capture_unconfirmed");
@@ -198,7 +205,7 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
   let payload: unknown = null;
   if (ss?.id) {
     if (!snap) blockers.push("source_snapshot_unreadable");
-    else if (snap.id !== ss.id || (snap.tenant_id != null && snap.tenant_id !== input.tenantId)
+    else if (snap.id !== ss.id || snap.tenant_id !== input.tenantId
       || str(snap.vin)?.toUpperCase() !== vin || !ss.payload_hash || snap.payload_hash !== ss.payload_hash) {
       blockers.push("source_snapshot_mismatch");
     } else payload = snap.payload;
@@ -210,7 +217,8 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
   if (c?.coverage.partial) blockers.push("provider_record_partial");
   if (c?.coverage.basis === "listing") blockers.push("provider_record_from_listing");
 
-  const usable = !!c && !blockers.includes("payload_vin_mismatch") && condition === "new";
+  const bindingInvalid = ["payload_vin_mismatch", "listing_vin_mismatch", "listing_tenant_mismatch", "inventory_instance_missing", "owning_store_missing", "identity_read_failed"];
+  const usable = !!c && !bindingInvalid.some((b) => blockers.includes(b)) && condition === "new";
   const src = (k: string) => `neovin_snapshot.${k}`;
   const out = { modelYear: null as number | null, make: null as string | null, model: null as string | null, trim: null as string | null,
     versionCode: null as string | null, drivetrain: null as string | null, paintCode: null as string | null,

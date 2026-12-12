@@ -338,7 +338,7 @@ serve(async (req) => {
         verified_hero_configuration = await deriveHeroConfiguration({
           tenantId, vin: detailVin, listing: row, file,
           snapshot: neo.error ? null : (neo.data as Record<string, unknown> | null),
-          truth: snap, detailVersion: String(vehicle.detail_version),
+          truth: snap, identityReadFailed: Boolean(fileRes.error || snapRes.error), detailVersion: String(vehicle.detail_version),
         });
       } catch {
         verified_hero_configuration = {
