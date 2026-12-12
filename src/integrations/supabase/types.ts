@@ -2369,6 +2369,68 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_v2_shared_allocation: {
+        Row: {
+          month_start: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          month_start: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          month_start?: string
+          request_id?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_shared_allocation_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_shared_request"
+            referencedColumns: ["request_id"]
+          },
+          {
+            foreignKeyName: "autospy_v2_shared_allocation_tenant_id_rooftop_id_month_st_fkey"
+            columns: ["tenant_id", "rooftop_id", "month_start"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_budget"
+            referencedColumns: ["tenant_id", "rooftop_id", "month_start"]
+          },
+        ]
+      }
+      autospy_v2_shared_request: {
+        Row: {
+          created_at: string
+          operation: string
+          request_id: string
+          total_microusd: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          operation: string
+          request_id: string
+          total_microusd: number
+        }
+        Update: {
+          created_at?: string
+          operation?: string
+          request_id?: string
+          total_microusd?: number
+        }
+        Relationships: []
+      }
       autospy_v2_usage: {
         Row: {
           created_at: string
@@ -21848,6 +21910,15 @@ export type Database = {
           p_request: string
           p_rooftop: string
           p_tenant: string
+        }
+        Returns: boolean
+      }
+      autospy_v2_reserve_shared: {
+        Args: {
+          p_operation: string
+          p_request: string
+          p_sponsors: Json
+          p_total: number
         }
         Returns: boolean
       }
