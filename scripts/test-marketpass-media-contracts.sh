@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 node --version
-dir=supabase/functions/marketpass-media-storage
+dir=services/marketpass-media-storage
 tests=(
  test-admin-artwork-preview.mjs
  test-admin-command-routes.mjs

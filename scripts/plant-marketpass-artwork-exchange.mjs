@@ -10,10 +10,10 @@ import {fileURLToPath} from "node:url";
 
 const ROOT=join(dirname(fileURLToPath(import.meta.url)),"..");
 const MIG="supabase/migrations/20261210119000_marketpass_artwork_exchange_candidate.sql";
-const RUNTIME="supabase/functions/marketpass-media-storage/artwork-exchange-runtime.mjs";
+const RUNTIME="services/marketpass-media-storage/artwork-exchange-runtime.mjs";
 const CLIMATE="supabase/migrations/20261211100000_marketpass_rooftop_climate_authority.sql";
 const SERVER="supabase/migrations/20261211100100_marketpass_server_authority_reads.sql";
-const UNIT="supabase/functions/marketpass-media-storage/test-artwork-exchange-runtime.mjs";
+const UNIT="services/marketpass-media-storage/test-artwork-exchange-runtime.mjs";
 const DB="scripts/test-marketpass-artwork-exchange.sh";
 
 const plants=[
@@ -54,7 +54,7 @@ function copyTree(dest){
  for(const f of readdirSync(join(ROOT,"supabase/migrations")).filter(f=>/^2026121[01].*_marketpass_.*\.sql$/.test(f)))cpSync(join(ROOT,"supabase/migrations",f),join(dest,"supabase/migrations",f));
  mkdirSync(join(dest,"supabase/tests"),{recursive:true});
  for(const d of ["marketpass_snapshot","marketpass_media_integration","marketpass_artwork_exchange","autofilm_ownership"])cpSync(join(ROOT,"supabase/tests",d),join(dest,"supabase/tests",d),{recursive:true});
- cpSync(join(ROOT,"supabase/functions/marketpass-media-storage"),join(dest,"supabase/functions/marketpass-media-storage"),{recursive:true,filter:p=>!/\.(md|json)$/.test(p)});
+ cpSync(join(ROOT,"services/marketpass-media-storage"),join(dest,"services/marketpass-media-storage"),{recursive:true,filter:p=>!/\.(md|json)$/.test(p)});
 }
 function run(dest,suite){
  const cmd=suite==="db"?["bash",[join(dest,DB)]]:["node",[join(dest,UNIT)]];

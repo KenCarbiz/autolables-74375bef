@@ -6,7 +6,7 @@ const VERSION = "40000000-0000-4000-8000-000000000001";
 const OTHER = "40000000-0000-4000-8000-000000000002";
 const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
 const ok = (over: Partial<{ type: string; length: string; cache: string; body: Uint8Array | null; status: number }> = {}) =>
-  new Response(over.body === null ? null : (over.body ?? PNG), { status: over.status ?? 200, headers: {
+  new Response(over.body === null ? null : Uint8Array.from(over.body ?? PNG).buffer, { status: over.status ?? 200, headers: {
     "content-type": over.type ?? "image/png", "content-length": over.length ?? String((over.body ?? PNG).length), "cache-control": over.cache ?? "private, no-store" } });
 
 let created: string[] = [], revoked: string[] = [];

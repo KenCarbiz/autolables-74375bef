@@ -25,7 +25,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
-          import {buildNationalArtworkCoverage} from './supabase/functions/marketpass-media-storage/national-artwork-coverage.mjs';
+          import {buildNationalArtworkCoverage} from './services/marketpass-media-storage/national-artwork-coverage.mjs';
           const names=['marketpass','customer-room','showroom-backgrounds'];
           const manifests=Object.fromEntries(names.map(n=>[n,JSON.parse(readFileSync('scripts/marketpass-media/audit-manifests/'+n+'.json','utf8'))]));
           const report=buildNationalArtworkCoverage({manifests,asOf:'2026-12-10T19:00:00.000Z'});
