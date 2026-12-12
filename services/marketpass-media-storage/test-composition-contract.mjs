@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-const root=fileURLToPath(new URL("../../../",import.meta.url));
+const root=fileURLToPath(new URL("../../",import.meta.url));
 const read=p=>readFileSync(root+p,"utf8");
 const contract=JSON.parse(read("scripts/marketpass-media/composition-contract-v1.json"));
 const sql=read("supabase/migrations/20261211105500_marketpass_approved_compositions.sql");
