@@ -1985,6 +1985,112 @@ export type Database = {
           },
         ]
       }
+      autospy_studio_access_log: {
+        Row: {
+          allowed: boolean
+          at: string
+          id: number
+          link_id: string | null
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed: boolean
+          at?: string
+          id?: never
+          link_id?: string | null
+          reason: string
+        }
+        Update: {
+          allowed?: boolean
+          at?: string
+          id?: never
+          link_id?: string | null
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_studio_access_log_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_studio_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_studio_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          demo_id: string
+          expires_at: string
+          id: string
+          label: string
+          revoked_at: string | null
+          revoked_by: string | null
+          snapshot_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          demo_id: string
+          expires_at: string
+          id?: string
+          label?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          snapshot_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          demo_id?: string
+          expires_at?: string
+          id?: string
+          label?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          snapshot_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_studio_links_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_studio_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_studio_snapshots: {
+        Row: {
+          body: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          fingerprint: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          fingerprint: string
+          id: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          fingerprint?: string
+          id?: string
+        }
+        Relationships: []
+      }
       autospy_territories: {
         Row: {
           boundary_version: number
