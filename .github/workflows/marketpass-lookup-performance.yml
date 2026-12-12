@@ -1,0 +1,23 @@
+name: MarketPASS lookup performance candidate
+on:
+  push:
+    branches:
+      - marketpass/final-integrated-acceptance-candidate
+      - claude/project-thread-267s89
+    paths:
+      - 'supabase/migrations/20261210*_marketpass_*.sql'
+      - 'scripts/test-marketpass-lookup-performance.sh'
+      - 'supabase/tests/marketpass_performance/**'
+      - '.github/workflows/marketpass-lookup-performance.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker pull postgres:17
+      - run: bash scripts/test-marketpass-lookup-performance.sh 17
