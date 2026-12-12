@@ -86,6 +86,7 @@ describe("buildAdminNavSections — the rail's eight groups", () => {
     expect(sections.map((s) => s.key)).toEqual([
       "today",
       "vehicles",
+      "autospy-studio",
       "merchandising",
       "getready",
       "customers",
@@ -97,6 +98,7 @@ describe("buildAdminNavSections — the rail's eight groups", () => {
     expect(sections.map((s) => s.title)).toEqual([
       "Today",
       "Vehicles",
+      "auto(SPY)",
       "Merchandising",
       "Get Ready",
       "Customers & Deals",
@@ -188,6 +190,7 @@ describe("rail groups", () => {
     expect(full.map((s) => groupHref(s))).toEqual([
       "/dashboard",
       "/inventory",
+      "/autospy-studio",
       "/window-sticker-studio",
       "/get-ready-command",
       "/customers",
@@ -682,7 +685,8 @@ describe("role matrix: the rail each role is drawn, from the real capability con
     for (const role of [...Object.keys(dealerRoleCapabilityMap), "staff", null]) {
       expect(rail(role, false)).not.toContain("Platform console");
     }
-    expect(rail("admin", true)).toEqual([...ALL, "Platform console"]);
+    // The platform Demo Studio rides the same authority, right after Vehicles.
+    expect(rail("admin", true)).toEqual([ALL[0], ALL[1], "auto(SPY)", ...ALL.slice(2), "Platform console"]);
     expect(rail("salesperson", true)).toContain("Platform console");
     expect(rail(null, true)).toContain("Platform console");
     // Vendors and technicians are contained by role, platform admin or not.
@@ -716,7 +720,7 @@ describe("railRows (the rows the rail and the role preview draw)", () => {
   it("draws one row per group, named as the rail names it, with the pages of a larger group", () => {
     const rows = railRows(filterNavSections(build(), allowAll));
     expect(rows.map((r) => r.label)).toEqual([
-      "Today", "Vehicles", "Merchandising", "Get Ready", "Customers & Deals", "Compliance", "Reports", "Administration", "Platform console",
+      "Today", "Vehicles", "auto(SPY)", "Merchandising", "Get Ready", "Customers & Deals", "Compliance", "Reports", "Administration", "Platform console",
     ]);
     expect(rows.find((r) => r.key === "today")?.leaves).toEqual([]);
     expect(rows.find((r) => r.key === "vehicles")?.leaves).toEqual(["Inventory", "Inventory Intelligence", "Work Queue"]);

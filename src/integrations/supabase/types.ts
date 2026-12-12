@@ -979,14 +979,14 @@ export type Database = {
           {
             foreignKeyName: "autofilm_ownership_connections_tenant_id_fkey"
             columns: ["tenant_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "tenant_summary"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "autofilm_ownership_connections_tenant_id_fkey"
             columns: ["tenant_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -17696,6 +17696,14 @@ export type Database = {
       }
       autofilm_mpi_public: { Args: { p_slug: string }; Returns: Json }
       autofilm_ownership_apply: { Args: { p_event: Json }; Returns: Json }
+      autolabels_ownership_scheduler_secret: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      autolabels_ownership_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       backfill_oem_distribution_entitlements: {
         Args: { _limit?: number; _tenant_id: string }
         Returns: number

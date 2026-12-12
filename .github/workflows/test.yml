@@ -48,3 +48,34 @@ jobs:
 
       - name: Production build smoke
         run: bun run build
+
+  # The MarketPASS snapshot migrations against disposable databases only: apply,
+  # full replay, behaviour, concurrency. The hosted database is PostgreSQL 17;
+  # 16 is what the local harness runs.
+  marketpass-snapshot-sql:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [16, 17]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Server version
+        run: psql -d postgres -tAc "select version()"
+      - name: Snapshot migrations
+        run: bash scripts/test-marketpass-snapshot-sql.sh | tee /tmp/sql.out && ! grep -q "ERROR\|FAILED" /tmp/sql.out
