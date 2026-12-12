@@ -163,7 +163,7 @@ export function CompositionsSection(props: SectionProps) {
     <>
       <Panel id="mp-compositions" title="Approved compositions" helper={`Contract revision ${program.contractRevision}, program ${program.program}. Disabling a composition removes it from every dealer's choices.`}>
         <div className="mt-4"><DataTable rows={program.compositions} columns={columns} rowKey={(c) => c.code} caption="Approved compositions" rowHeight={64} /></div>
-        <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical artwork cannot be a new master. Binding counts are saved records, not a delivery check. If the requested slot has none or more than one eligible master, it uses the original dealer photo or approved neutral scenery.</p>
+        <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical archive artwork cannot become a new master. Binding counts are saved records, not a delivery check. If the requested slot has none or more than one eligible master, it uses the original dealer photo or approved neutral scenery.</p>
       </Panel>
       <BindingPreparation program={program} props={props} />
       <Panel id="mp-camera-profiles" title="Camera profiles" helper="Geometry belongs to the camera profile, not to a building. A profile with no geometry stays pending the master-artwork specification.">
