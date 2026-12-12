@@ -31,6 +31,9 @@ DECLARE result jsonb;
 BEGIN
  result:=public.autospy_v2_persist_run('v2-fixture','v2-fixture','v2-run1','baseline_pending',o,'[]');
  PERFORM pg_temp.ok((result->>'observations_inserted')::int=1,'valid observation persisted');
+ PERFORM pg_temp.ok((SELECT msrp_cents=5500000 AND v2_contract_ref='v2-fixture' AND expires_at>now() AND expires_at<=observed_at+interval '1 day' FROM public.autospy_observations WHERE id='v2-o1'),'pricing evidence preserves MSRP, contract and expiry');
+ PERFORM pg_temp.ok(NOT has_table_privilege('authenticated','public.autospy_observations','SELECT'),'pricing evidence is not directly readable by dealer users');
+
  BEGIN
   PERFORM public.autospy_v2_persist_run('v2-fixture','v2-fixture','v2-run2','baseline_pending',jsonb_set(o,'{0,id}','"v2-rollback"')||jsonb_build_array(jsonb_set(o->0,'{dealer_id}','"other-dealer"')),'[]');
   RAISE EXCEPTION 'FAILED: invalid batch accepted';

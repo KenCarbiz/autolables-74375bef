@@ -1,0 +1,73 @@
+// GENERATED — do not edit.
+// Mirror of src/lib/autospy/batchInventoryV2.ts, copied so the edge runtime can
+// bundle the engine (Supabase ships only supabase/functions/). Edit the
+// source file and run `bun run sync:edge-sticker`.
+import { planBatch } from "./intelligenceV2.ts";
+import { parseInventoryRow, MC_DEALER_INVENTORY_PATH, type InventoryRow, type AutospyTransport } from "./provider.ts";
+
+export type SelectedDealer = { rooftopId: string; providerDealerId: string };
+export type BatchResult = { rows: InventoryRow[]; complete: boolean; pages: number; issues: string[] };
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj | null => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Obj : null;
+const id = (v: unknown): string | null => typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" && Number.isSafeInteger(v) ? String(v) : null;
+
+// Candidate adapter. The attribution fields must be certified against the licensed
+// provider response before runtime use. Never attribute by request order or domain.
+export async function collectBatchedInventory(
+  transport: AutospyTransport,
+  selected: readonly SelectedDealer[],
+  config: { maxIds: number; pageSize: number; maxPagesPerBatch: number },
+  now: Date,
+): Promise<BatchResult> {
+  if (!Number.isSafeInteger(config.pageSize) || config.pageSize < 1 || config.pageSize > 1500 ||
+      !Number.isSafeInteger(config.maxPagesPerBatch) || config.maxPagesPerBatch < 1 || config.maxPagesPerBatch > 20 ||
+      !Number.isFinite(now.getTime()) || selected.some(d => !d.rooftopId.trim()) ||
+      new Set(selected.map(d => d.rooftopId)).size !== selected.length) throw new Error("invalid_batch_config");
+  const batches = planBatch(selected.map(d => d.providerDealerId), config.maxIds);
+  const byProvider = new Map(selected.map(d => [d.providerDealerId, d.rooftopId]));
+  const rows: InventoryRow[] = [], issues: string[] = [];
+  const seen = new Set<string>();
+  let pages = 0;
+  for (const batch of batches) {
+    let expected: number | null = null, consumed = 0, finished = false;
+    for (let page = 0; page < config.maxPagesPerBatch; page++) {
+      let response;
+      try {
+        response = await transport.get(MC_DEALER_INVENTORY_PATH, {
+          mc_rooftop_id: batch.join(","), owned: "true", car_type: "new",
+          rows: String(config.pageSize), start: String(page * config.pageSize),
+          include_non_vin_listings: "false",
+        });
+      } catch { issues.push("transport_failed"); break; }
+      pages++;
+      if (response.status < 200 || response.status >= 300) {
+        issues.push(response.status === 429 ? "rate_limited" : "provider_failed"); break;
+      }
+      const body = obj(response.body);
+      if (!body || !Array.isArray(body.listings) || !Number.isSafeInteger(body.num_found) ||
+          (body.num_found as number) < 0 || body.listings.length > config.pageSize) { issues.push("invalid_page"); break; }
+      const total = body.num_found as number;
+      if (expected !== null && expected !== total) { issues.push("unstable_total"); break; }
+      expected = total;
+      for (const raw of body.listings) {
+        const listing = obj(raw);
+        if (!listing) { issues.push("invalid_listing"); continue; }
+        const direct = id(listing.mc_rooftop_id), nested = id(obj(listing.dealer)?.mc_rooftop_id);
+        const owner = direct ?? nested;
+        if (!owner || (direct && nested && direct !== nested) || !batch.includes(owner)) {
+          issues.push("unverified_rooftop"); continue;
+        }
+        const row = parseInventoryRow(listing, byProvider.get(owner)!, now.toISOString());
+        if (!row) { issues.push("invalid_listing"); continue; }
+        const key = JSON.stringify([owner, row.observation.vin]);
+        if (seen.has(key)) { issues.push("duplicate_vin"); continue; }
+        seen.add(key); rows.push(row);
+      }
+      consumed += body.listings.length;
+      if (consumed === expected) { finished = true; break; }
+      if (consumed > expected || body.listings.length < config.pageSize) { issues.push("incomplete_page"); break; }
+    }
+    if (!finished) issues.push("incomplete_batch");
+  }
+  return { rows, complete: batches.length > 0 && issues.length === 0, pages, issues: [...new Set(issues)] };
+}

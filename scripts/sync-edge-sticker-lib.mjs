@@ -246,7 +246,15 @@ export function collectAutospyLocal() {
   for (const [rel, body] of collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false)) {
     // V2 candidates have no deployed edge entry point yet. Do not ship unused
     // modules; runtime integration must explicitly promote the required closure.
-    if (/V2\.ts$/.test(rel)) continue;
+    if (/V2\.ts$/.test(rel)) {
+      // Explicit dependency closure for the guarded collection route only.
+      // Keep these local to jobs; no new shared bytes or staff API modules.
+      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
+        const dest = "autospy-jobs/lib/" + rel;
+        out.set(dest, HEADER.replace("{src}", "src/lib/autospy/" + rel) + body);
+      }
+      continue;
+    }
     for (const dir of AUTOSPY_LOCAL_DIRS) {
       const dest = dir + rel;
       out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));

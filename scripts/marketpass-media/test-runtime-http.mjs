@@ -8,7 +8,7 @@ import {mkdtemp,readFile,writeFile,mkdir,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {deflateSync} from "node:zlib";
-import {createMarketpassHttpHandler} from "../../supabase/functions/marketpass-media-storage/runtime-http-handler.mjs";
+import {createMarketpassHttpHandler} from "../../services/marketpass-media-storage/runtime-http-handler.mjs";
 const cid=process.argv[2];
 assert.equal(process.env.MP_DISPOSABLE_TEST,"1");
 assert.match(cid,/^[a-f0-9]{64}$/);

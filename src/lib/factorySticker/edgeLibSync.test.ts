@@ -104,15 +104,19 @@ describe("edge factory-sticker mirror", () => {
     const size = (dir: string): number => readdirSync(dir, { withFileTypes: true })
       .reduce((n, e) => n + (e.isDirectory() ? size(join(dir, e.name)) : statSync(join(dir, e.name)).size), 0);
     const fnRoot = resolve(TARGET_DIR, "../../..");
-    const shared = size(join(fnRoot, "_shared"));
-    // Only a folder with an index.ts entrypoint is uploaded as a function.
-    // marketpass-media-storage is an undeployed candidate library (docs, .mjs
-    // adapters, tests); if it ever gains an entrypoint it is counted again.
-    const deployable = readdirSync(fnRoot, { withFileTypes: true })
+    // Lovable uploads a function's own folder plus every file under
+    // supabase/functions that is not inside another function's folder
+    // (Dec 12: a 479 KB non-function folder pushed autospy-studio to 4.6 MB).
+    const entries = readdirSync(fnRoot, { withFileTypes: true });
+    const deployable = entries
       .filter((e) => e.isDirectory() && !e.name.startsWith("_") && existsSync(join(fnRoot, e.name, "index.ts")));
     expect(deployable.length).toBeGreaterThan(10);
-    expect(existsSync(join(fnRoot, "marketpass-media-storage"))).toBe(true);
+    expect(existsSync(join(fnRoot, "_shared", "functionAuth.ts"))).toBe(true);
+    const deployableNames = new Set(deployable.map((e) => e.name));
+    const shared = entries
+      .filter((e) => !deployableNames.has(e.name))
+      .reduce((n, e) => n + (e.isDirectory() ? size(join(fnRoot, e.name)) : statSync(join(fnRoot, e.name)).size), 0);
     const largestOwn = Math.max(...deployable.map((e) => size(join(fnRoot, e.name))));
-    expect(shared + largestOwn, `shared ${shared} + largest function ${largestOwn}`).toBeLessThan(4_350_000);
+    expect(shared + largestOwn, `shared (everything outside function folders) ${shared} + largest function ${largestOwn}`).toBeLessThan(4_350_000);
   });
 });

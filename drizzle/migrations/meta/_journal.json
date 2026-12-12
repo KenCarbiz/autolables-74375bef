@@ -337,6 +337,41 @@
       "when": 1796870297608,
       "tag": "0047_autofilm_ownership_multi_rooftop",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797075980973,
+      "tag": "0048_autospy_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797076111519,
+      "tag": "0049_autospy_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797076201965,
+      "tag": "0050_autospy_territory",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797076468407,
+      "tag": "0051_autospy_access_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797076608157,
+      "tag": "0052_autospy_studio",
+      "breakpoints": true
     }
   ]
 }

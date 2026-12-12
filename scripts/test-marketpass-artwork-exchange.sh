@@ -68,7 +68,7 @@ for t in 10_nonce 20_grants 30_authority 40_privileges 50_reference; do
 done
 bash "$T/11_nonce_concurrency.sh" "$DB"
 
-ALX_DB="$DB" node supabase/functions/marketpass-media-storage/test-artwork-exchange-integration.mjs
+ALX_DB="$DB" node services/marketpass-media-storage/test-artwork-exchange-integration.mjs
 
 # Runtime authority follow-on (20261211100000-20261211104999): rooftop climate
 # authority and the server authority reads. Applied on top of the exchange world;
@@ -88,7 +88,7 @@ for t in 60_climate_authority 70_server_authority; do
   [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
   echo "ok  $t.sql: $N assertions"
 done
-ALX_DB="$DB" node supabase/functions/marketpass-media-storage/test-server-authority-integration.mjs
+ALX_DB="$DB" node services/marketpass-media-storage/test-server-authority-integration.mjs
 
 # Administration follow-on (20261211105000-20261211109999): image families, the
 # Super Admin command center, artwork governance and Dealer Image Studio
