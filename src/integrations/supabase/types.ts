@@ -1114,6 +1114,172 @@ export type Database = {
           },
         ]
       }
+      autospy_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_kind: string
+          after: Json | null
+          before: Json | null
+          created_at: string
+          id: number
+          rooftop_id: string | null
+          subject: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_kind: string
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          id?: number
+          rooftop_id?: string | null
+          subject?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_kind?: string
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          id?: number
+          rooftop_id?: string | null
+          subject?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      autospy_billing_events: {
+        Row: {
+          event_created_at: string
+          oem: string
+          outcome: string
+          payload_sha256: string
+          provider_event_id: string
+          received_at: string
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_created_at: string
+          oem: string
+          outcome: string
+          payload_sha256: string
+          provider_event_id: string
+          received_at?: string
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          event_created_at?: string
+          oem?: string
+          outcome?: string
+          payload_sha256?: string
+          provider_event_id?: string
+          received_at?: string
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      autospy_entitlements: {
+        Row: {
+          billing_ref: string | null
+          cancel_at_period_end: boolean
+          created_at: string
+          id: string
+          last_event_at: string | null
+          oem: string
+          paid_through: string | null
+          plan: string
+          rooftop_id: string
+          source: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          billing_ref?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          id?: string
+          last_event_at?: string | null
+          oem: string
+          paid_through?: string | null
+          plan: string
+          rooftop_id: string
+          source: string
+          status: string
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          billing_ref?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          id?: string
+          last_event_at?: string | null
+          oem?: string
+          paid_through?: string | null
+          plan?: string
+          rooftop_id?: string
+          source?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_entitlements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_entitlements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_release_controls: {
+        Row: {
+          enabled: boolean
+          reason: string | null
+          scope: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          reason?: string | null
+          scope: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          reason?: string | null
+          scope?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       billing_events: {
         Row: {
           created_at: string
@@ -9131,6 +9297,2625 @@ export type Database = {
           },
           {
             foreignKeyName: "marketpass_branding_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_appearance_evidence: {
+        Row: {
+          appearance_kind: string
+          appearance_sha: string
+          evidence_ref: string
+          full_configuration_sha: string
+          id: string
+          profile_revision: string
+          reviewed_at: string
+          reviewer_ref: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          upholstery_visibility: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          appearance_kind: string
+          appearance_sha: string
+          evidence_ref: string
+          full_configuration_sha: string
+          id?: string
+          profile_revision: string
+          reviewed_at?: string
+          reviewer_ref: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          upholstery_visibility: string
+          vin: string
+        }
+        Update: {
+          appearance_kind?: string
+          appearance_sha?: string
+          evidence_ref?: string
+          full_configuration_sha?: string
+          id?: string
+          profile_revision?: string
+          reviewed_at?: string
+          reviewer_ref?: string
+          source_revision?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          upholstery_visibility?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_appearance_evidence_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+          {
+            foreignKeyName: "mp_appearance_evidence_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_appearance_evidence_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_approved_compositions: {
+        Row: {
+          anchor: string | null
+          building_angle: string
+          camera_profile: string
+          code: string
+          contract_revision: string
+          enabled: boolean
+          family: string
+          label: string
+          requirements: string[]
+          revision: number
+          scene: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anchor?: string | null
+          building_angle: string
+          camera_profile: string
+          code: string
+          contract_revision: string
+          enabled?: boolean
+          family: string
+          label: string
+          requirements?: string[]
+          revision?: number
+          scene?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          anchor?: string | null
+          building_angle?: string
+          camera_profile?: string
+          code?: string
+          contract_revision?: string
+          enabled?: boolean
+          family?: string
+          label?: string
+          requirements?: string[]
+          revision?: number
+          scene?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_approved_compositions_camera_profile_family_fkey"
+            columns: ["camera_profile", "family"]
+            isOneToOne: false
+            referencedRelation: "mp_composition_camera_profiles"
+            referencedColumns: ["id", "family"]
+          },
+          {
+            foreignKeyName: "mp_approved_compositions_family_fkey"
+            columns: ["family"]
+            isOneToOne: false
+            referencedRelation: "mp_image_families"
+            referencedColumns: ["family"]
+          },
+        ]
+      }
+      mp_artwork_exchange_nonces: {
+        Row: {
+          claimed_at: string | null
+          expires_at: string
+          issuer: string
+          nonce: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          expires_at: string
+          issuer: string
+          nonce: string
+        }
+        Update: {
+          claimed_at?: string | null
+          expires_at?: string
+          issuer?: string
+          nonce?: string
+        }
+        Relationships: []
+      }
+      mp_artwork_governance_events: {
+        Row: {
+          action: string
+          actor_id: string
+          asset_id: string
+          asset_kind: string
+          created_at: string
+          decision_revision: number
+          digest: string
+          policy_revision: string
+          reason: string
+          related_asset_id: string | null
+          seq: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          asset_id: string
+          asset_kind: string
+          created_at?: string
+          decision_revision: number
+          digest: string
+          policy_revision: string
+          reason: string
+          related_asset_id?: string | null
+          seq?: number
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          asset_id?: string
+          asset_kind?: string
+          created_at?: string
+          decision_revision?: number
+          digest?: string
+          policy_revision?: string
+          reason?: string
+          related_asset_id?: string | null
+          seq?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_artwork_governance_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_artwork_governance_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_artwork_placement_grant_audit: {
+        Row: {
+          actor: string
+          app: string
+          channel: string
+          expires_at: string
+          grant_id: string
+          new_status: string
+          old_status: string | null
+          op: string
+          reason: string | null
+          recorded_at: string
+          revision: number
+          seq: number
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string
+          app: string
+          channel: string
+          expires_at: string
+          grant_id: string
+          new_status: string
+          old_status?: string | null
+          op: string
+          reason?: string | null
+          recorded_at?: string
+          revision: number
+          seq?: number
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor?: string
+          app?: string
+          channel?: string
+          expires_at?: string
+          grant_id?: string
+          new_status?: string
+          old_status?: string | null
+          op?: string
+          reason?: string | null
+          recorded_at?: string
+          revision?: number
+          seq?: number
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      mp_artwork_placement_grants: {
+        Row: {
+          app: string
+          channel: string
+          created_at: string
+          expires_at: string
+          id: string
+          reason: string | null
+          revision: number
+          status: string
+          store_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          app: string
+          channel: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          reason?: string | null
+          revision?: number
+          status?: string
+          store_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          app?: string
+          channel?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          reason?: string | null
+          revision?: number
+          status?: string
+          store_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_artwork_placement_grants_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_artwork_placement_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_artwork_placement_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_autofilm_rooftop_stores: {
+        Row: {
+          autofilm_rooftop_id: string
+          created_at: string
+          enabled: boolean
+          revision: number
+          store_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          autofilm_rooftop_id: string
+          created_at?: string
+          enabled?: boolean
+          revision?: number
+          store_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          autofilm_rooftop_id?: string
+          created_at?: string
+          enabled?: boolean
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_autofilm_rooftop_stores_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_autofilm_rooftop_stores_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_autofilm_rooftop_stores_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_background_masters: {
+        Row: {
+          collection_revision: string
+          created_at: string
+          facility_evidence_ref: string
+          family: string
+          geometry_id: string
+          id: string
+          lighting: string
+          object_id: string
+          object_sha: string
+          oem: string
+          profile: string
+          rights_evidence_ref: string
+          season: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection_revision: string
+          created_at?: string
+          facility_evidence_ref: string
+          family: string
+          geometry_id: string
+          id?: string
+          lighting: string
+          object_id: string
+          object_sha: string
+          oem: string
+          profile: string
+          rights_evidence_ref: string
+          season: string
+          tenant_id: string
+        }
+        Update: {
+          collection_revision?: string
+          created_at?: string
+          facility_evidence_ref?: string
+          family?: string
+          geometry_id?: string
+          id?: string
+          lighting?: string
+          object_id?: string
+          object_sha?: string
+          oem?: string
+          profile?: string
+          rights_evidence_ref?: string
+          season?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_background_masters_object_id_tenant_id_object_sha_fkey"
+            columns: ["object_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_objects"
+            referencedColumns: ["id", "tenant_id", "sha256"]
+          },
+          {
+            foreignKeyName: "mp_background_masters_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_background_masters_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_composition_admin_audit: {
+        Row: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state: Json | null
+          created_at: string
+          reason: string
+          revision: number | null
+          seq: number
+          subject: string
+          subject_kind: string
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state?: Json | null
+          created_at?: string
+          reason: string
+          revision?: number | null
+          seq?: number
+          subject: string
+          subject_kind: string
+          tenant_id?: string | null
+        }
+        Update: {
+          actor_id?: string
+          after_state?: NonNullable<Json>
+          before_state?: Json | null
+          created_at?: string
+          reason?: string
+          revision?: number | null
+          seq?: number
+          subject?: string
+          subject_kind?: string
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      mp_composition_bindings: {
+        Row: {
+          approval_policy_revision: string | null
+          approval_revision: number | null
+          bound_at: string
+          bound_by: string
+          camera_fingerprint: string | null
+          camera_profile: string
+          camera_revision: number | null
+          composition_code: string
+          composition_revision: number | null
+          contract_revision: string
+          device_profile: string
+          object_sha: string
+          program: string
+          rendition_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approval_policy_revision?: string | null
+          approval_revision?: number | null
+          bound_at?: string
+          bound_by: string
+          camera_fingerprint?: string | null
+          camera_profile: string
+          camera_revision?: number | null
+          composition_code: string
+          composition_revision?: number | null
+          contract_revision: string
+          device_profile: string
+          object_sha: string
+          program: string
+          rendition_id: string
+          tenant_id: string
+        }
+        Update: {
+          approval_policy_revision?: string | null
+          approval_revision?: number | null
+          bound_at?: string
+          bound_by?: string
+          camera_fingerprint?: string | null
+          camera_profile?: string
+          camera_revision?: number | null
+          composition_code?: string
+          composition_revision?: number | null
+          contract_revision?: string
+          device_profile?: string
+          object_sha?: string
+          program?: string
+          rendition_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_composition_bindings_camera_profile_fkey"
+            columns: ["camera_profile"]
+            isOneToOne: false
+            referencedRelation: "mp_composition_camera_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_composition_bindings_composition_code_fkey"
+            columns: ["composition_code"]
+            isOneToOne: false
+            referencedRelation: "mp_approved_compositions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "mp_composition_bindings_device_profile_fkey"
+            columns: ["device_profile"]
+            isOneToOne: false
+            referencedRelation: "mp_composition_device_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_composition_bindings_rendition_id_tenant_id_object_sha_fkey"
+            columns: ["rendition_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_renditions"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+        ]
+      }
+      mp_composition_camera_profiles: {
+        Row: {
+          calibration: string
+          camera_height_m: number | null
+          family: string
+          id: string
+          label: string
+          lens_mm: number | null
+          revision: number
+          spec_ref: string | null
+          steering_deg: number | null
+          updated_at: string
+          updated_by: string | null
+          vehicle_yaw_deg: number | null
+          wheels: string
+        }
+        ComputedFields: never
+        Insert: {
+          calibration?: string
+          camera_height_m?: number | null
+          family: string
+          id: string
+          label: string
+          lens_mm?: number | null
+          revision?: number
+          spec_ref?: string | null
+          steering_deg?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_yaw_deg?: number | null
+          wheels: string
+        }
+        Update: {
+          calibration?: string
+          camera_height_m?: number | null
+          family?: string
+          id?: string
+          label?: string
+          lens_mm?: number | null
+          revision?: number
+          spec_ref?: string | null
+          steering_deg?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_yaw_deg?: number | null
+          wheels?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_composition_camera_profiles_family_fkey"
+            columns: ["family"]
+            isOneToOne: false
+            referencedRelation: "mp_image_families"
+            referencedColumns: ["family"]
+          },
+        ]
+      }
+      mp_composition_device_profiles: {
+        Row: {
+          family: string
+          height: number
+          id: string
+          source_revision: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          family: string
+          height: number
+          id: string
+          source_revision: string
+          width: number
+        }
+        Update: {
+          family?: string
+          height?: number
+          id?: string
+          source_revision?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_composition_device_profiles_family_fkey"
+            columns: ["family"]
+            isOneToOne: false
+            referencedRelation: "mp_image_families"
+            referencedColumns: ["family"]
+          },
+        ]
+      }
+      mp_dealer_media_preference_audit: {
+        Row: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state: NonNullable<Json>
+          created_at: string
+          reason: string
+          revision: number
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state: NonNullable<Json>
+          created_at?: string
+          reason: string
+          revision: number
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          after_state?: NonNullable<Json>
+          before_state?: NonNullable<Json>
+          created_at?: string
+          reason?: string
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_dealer_media_preference_audit_tenant_id_store_id_fkey"
+            columns: ["tenant_id", "store_id"]
+            isOneToOne: false
+            referencedRelation: "mp_dealer_media_preferences"
+            referencedColumns: ["tenant_id", "store_id"]
+          },
+        ]
+      }
+      mp_dealer_media_preferences: {
+        Row: {
+          channels: string[]
+          cpo_mode: string
+          new_mode: string
+          platform_revision: number
+          revision: number
+          rooftop_revision: number
+          season_mode: string
+          store_id: string
+          tenant_id: string
+          used_mode: string
+        }
+        ComputedFields: never
+        Insert: {
+          channels?: string[]
+          cpo_mode?: string
+          new_mode?: string
+          platform_revision: number
+          revision?: number
+          rooftop_revision: number
+          season_mode?: string
+          store_id: string
+          tenant_id: string
+          used_mode?: string
+        }
+        Update: {
+          channels?: string[]
+          cpo_mode?: string
+          new_mode?: string
+          platform_revision?: number
+          revision?: number
+          rooftop_revision?: number
+          season_mode?: string
+          store_id?: string
+          tenant_id?: string
+          used_mode?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_dealer_media_preferences_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_dealer_media_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_dealer_media_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_dealer_media_preferences_tenant_id_store_id_fkey"
+            columns: ["tenant_id", "store_id"]
+            isOneToOne: true
+            referencedRelation: "mp_media_rooftop_control"
+            referencedColumns: ["tenant_id", "store_id"]
+          },
+        ]
+      }
+      mp_dealer_studio_history: {
+        Row: {
+          actor_id: string
+          created_at: string
+          document: NonNullable<Json>
+          platform_revision: number
+          reason: string
+          revision: number
+          rooftop_revision: number
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          document: NonNullable<Json>
+          platform_revision: number
+          reason: string
+          revision: number
+          rooftop_revision: number
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          document?: NonNullable<Json>
+          platform_revision?: number
+          reason?: string
+          revision?: number
+          rooftop_revision?: number
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      mp_dealer_studio_settings: {
+        Row: {
+          channels: string[]
+          cinematic: boolean
+          manual_season: string | null
+          marketpass_composition: string | null
+          marketpass_facade: string
+          preference_revision: number
+          retail_composition: string | null
+          retail_facade: string
+          retail_inventory: boolean
+          season_selection: string
+          showroom_ultrawide: boolean
+          signage: string
+          store_id: string
+          tenant_id: string
+          vin_overrides: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          channels?: string[]
+          cinematic?: boolean
+          manual_season?: string | null
+          marketpass_composition?: string | null
+          marketpass_facade?: string
+          preference_revision: number
+          retail_composition?: string | null
+          retail_facade?: string
+          retail_inventory?: boolean
+          season_selection?: string
+          showroom_ultrawide?: boolean
+          signage?: string
+          store_id: string
+          tenant_id: string
+          vin_overrides?: NonNullable<Json>
+        }
+        Update: {
+          channels?: string[]
+          cinematic?: boolean
+          manual_season?: string | null
+          marketpass_composition?: string | null
+          marketpass_facade?: string
+          preference_revision?: number
+          retail_composition?: string | null
+          retail_facade?: string
+          retail_inventory?: boolean
+          season_selection?: string
+          showroom_ultrawide?: boolean
+          signage?: string
+          store_id?: string
+          tenant_id?: string
+          vin_overrides?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_dealer_studio_settings_marketpass_composition_fkey"
+            columns: ["marketpass_composition"]
+            isOneToOne: false
+            referencedRelation: "mp_approved_compositions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "mp_dealer_studio_settings_retail_composition_fkey"
+            columns: ["retail_composition"]
+            isOneToOne: false
+            referencedRelation: "mp_approved_compositions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "mp_dealer_studio_settings_tenant_id_store_id_fkey"
+            columns: ["tenant_id", "store_id"]
+            isOneToOne: true
+            referencedRelation: "mp_dealer_media_preferences"
+            referencedColumns: ["tenant_id", "store_id"]
+          },
+        ]
+      }
+      mp_historical_artwork_digests: {
+        Row: {
+          sha256: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          sha256: string
+          source?: string
+        }
+        Update: {
+          sha256?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      mp_image_families: {
+        Row: {
+          catalog_family: string
+          family: string
+          label: string
+        }
+        ComputedFields: never
+        Insert: {
+          catalog_family: string
+          family: string
+          label: string
+        }
+        Update: {
+          catalog_family?: string
+          family?: string
+          label?: string
+        }
+        Relationships: []
+      }
+      mp_image_family_channels: {
+        Row: {
+          channel: string
+          family: string
+          label: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          family: string
+          label: string
+          sort_order: number
+        }
+        Update: {
+          channel?: string
+          family?: string
+          label?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_image_family_channels_family_fkey"
+            columns: ["family"]
+            isOneToOne: false
+            referencedRelation: "mp_image_families"
+            referencedColumns: ["family"]
+          },
+        ]
+      }
+      mp_image_family_masters: {
+        Row: {
+          bound_at: string
+          family: string
+          master_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bound_at?: string
+          family: string
+          master_id: string
+          tenant_id: string
+        }
+        Update: {
+          bound_at?: string
+          family?: string
+          master_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_image_family_masters_family_fkey"
+            columns: ["family"]
+            isOneToOne: false
+            referencedRelation: "mp_image_families"
+            referencedColumns: ["family"]
+          },
+          {
+            foreignKeyName: "mp_image_family_masters_master_id_fkey"
+            columns: ["master_id"]
+            isOneToOne: true
+            referencedRelation: "mp_vehicle_masters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_inventory_stays: {
+        Row: {
+          closed_at: string | null
+          episode_key: string
+          id: string
+          instance_id: string
+          inventory_id: string
+          opened_at: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          episode_key: string
+          id?: string
+          instance_id: string
+          inventory_id: string
+          opened_at?: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          closed_at?: string | null
+          episode_key?: string
+          id?: string
+          instance_id?: string
+          inventory_id?: string
+          opened_at?: string
+          store_id?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_inventory_stays_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_inventory_stays_inventory_id_fkey"
+            columns: ["inventory_id"]
+            isOneToOne: false
+            referencedRelation: "store_inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_inventory_stays_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_inventory_stays_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_inventory_stays_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_media_admin_audit: {
+        Row: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state: Json | null
+          created_at: string
+          reason: string
+          revision: number | null
+          scope: string
+          seq: number
+          store_id: string | null
+          subject: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state?: Json | null
+          created_at?: string
+          reason: string
+          revision?: number | null
+          scope: string
+          seq?: number
+          store_id?: string | null
+          subject?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          actor_id?: string
+          after_state?: NonNullable<Json>
+          before_state?: Json | null
+          created_at?: string
+          reason?: string
+          revision?: number | null
+          scope?: string
+          seq?: number
+          store_id?: string | null
+          subject?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      mp_media_budget_events: {
+        Row: {
+          created_at: string
+          event_key: string
+          event_kind: string
+          id: string
+          job_id: string
+          period_start: string
+          receipt_ref: string | null
+          reserved_delta: number
+          settled_delta: number
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_key: string
+          event_kind: string
+          id?: string
+          job_id: string
+          period_start: string
+          receipt_ref?: string | null
+          reserved_delta: number
+          settled_delta: number
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          event_kind?: string
+          id?: string
+          job_id?: string
+          period_start?: string
+          receipt_ref?: string | null
+          reserved_delta?: number
+          settled_delta?: number
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_budget_events_job_id_tenant_id_store_id_period_st_fkey"
+            columns: ["job_id", "tenant_id", "store_id", "period_start"]
+            isOneToOne: false
+            referencedRelation: "mp_media_jobs"
+            referencedColumns: ["id", "tenant_id", "store_id", "period_start"]
+          },
+        ]
+      }
+      mp_media_budgets: {
+        Row: {
+          cap_cents: number
+          enabled: boolean
+          frozen: boolean
+          period_start: string
+          reserved_cents: number
+          settled_cents: number
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cap_cents?: number
+          enabled?: boolean
+          frozen?: boolean
+          period_start: string
+          reserved_cents?: number
+          settled_cents?: number
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          cap_cents?: number
+          enabled?: boolean
+          frozen?: boolean
+          period_start?: string
+          reserved_cents?: number
+          settled_cents?: number
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_budgets_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_budgets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_budgets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_media_control_audit: {
+        Row: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state: NonNullable<Json>
+          created_at: string
+          id: string
+          reason: string
+          revision: number
+          scope: string
+          store_id: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          after_state: NonNullable<Json>
+          before_state: NonNullable<Json>
+          created_at?: string
+          id?: string
+          reason: string
+          revision: number
+          scope: string
+          store_id?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          actor_id?: string
+          after_state?: NonNullable<Json>
+          before_state?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          reason?: string
+          revision?: number
+          scope?: string
+          store_id?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      mp_media_delivery_heads: {
+        Row: {
+          channel: string
+          profile: string
+          revision: number
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          profile: string
+          revision: number
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          vin: string
+        }
+        Update: {
+          channel?: string
+          profile?: string
+          revision?: number
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          version_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_delivery_heads_version_id_tenant_id_store_id_stay_fkey"
+            columns: [
+              "version_id",
+              "tenant_id",
+              "store_id",
+              "stay_id",
+              "vin",
+              "channel",
+              "profile",
+              "revision",
+            ]
+            isOneToOne: false
+            referencedRelation: "mp_media_delivery_versions"
+            referencedColumns: [
+              "id",
+              "tenant_id",
+              "store_id",
+              "stay_id",
+              "vin",
+              "channel",
+              "profile",
+              "revision",
+            ]
+          },
+        ]
+      }
+      mp_media_delivery_versions: {
+        Row: {
+          action: string
+          actor_id: string
+          background_review_id: string | null
+          channel: string
+          created_at: string
+          id: string
+          master_review_id: string | null
+          media_revision: string
+          policy_revision: string
+          previous_version_id: string | null
+          profile: string
+          publication_revision: string
+          reason: string
+          rendition_id: string | null
+          rendition_review_id: string | null
+          revision: number
+          settings_revision: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          background_review_id?: string | null
+          channel: string
+          created_at?: string
+          id?: string
+          master_review_id?: string | null
+          media_revision: string
+          policy_revision: string
+          previous_version_id?: string | null
+          profile: string
+          publication_revision: string
+          reason: string
+          rendition_id?: string | null
+          rendition_review_id?: string | null
+          revision: number
+          settings_revision: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          background_review_id?: string | null
+          channel?: string
+          created_at?: string
+          id?: string
+          master_review_id?: string | null
+          media_revision?: string
+          policy_revision?: string
+          previous_version_id?: string | null
+          profile?: string
+          publication_revision?: string
+          reason?: string
+          rendition_id?: string | null
+          rendition_review_id?: string | null
+          revision?: number
+          settings_revision?: string
+          source_revision?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_delivery_versions_background_review_id_fkey"
+            columns: ["background_review_id"]
+            isOneToOne: false
+            referencedRelation: "mp_media_review_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_delivery_versions_master_review_id_fkey"
+            columns: ["master_review_id"]
+            isOneToOne: false
+            referencedRelation: "mp_media_review_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_delivery_versions_previous_version_id_tenant_id_s_fkey"
+            columns: [
+              "previous_version_id",
+              "tenant_id",
+              "store_id",
+              "stay_id",
+              "vin",
+              "channel",
+              "profile",
+            ]
+            isOneToOne: false
+            referencedRelation: "mp_media_delivery_versions"
+            referencedColumns: [
+              "id",
+              "tenant_id",
+              "store_id",
+              "stay_id",
+              "vin",
+              "channel",
+              "profile",
+            ]
+          },
+          {
+            foreignKeyName: "mp_media_delivery_versions_rendition_id_tenant_id_store_id_fkey"
+            columns: [
+              "rendition_id",
+              "tenant_id",
+              "store_id",
+              "stay_id",
+              "vin",
+              "channel",
+              "profile",
+            ]
+            isOneToOne: false
+            referencedRelation: "mp_media_renditions"
+            referencedColumns: [
+              "id",
+              "tenant_id",
+              "store_id",
+              "stay_id",
+              "vin",
+              "channel",
+              "profile",
+            ]
+          },
+          {
+            foreignKeyName: "mp_media_delivery_versions_rendition_review_id_fkey"
+            columns: ["rendition_review_id"]
+            isOneToOne: false
+            referencedRelation: "mp_media_review_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_delivery_versions_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+        ]
+      }
+      mp_media_jobs: {
+        Row: {
+          actual_cost_cents: number | null
+          attempt: number
+          candidate_channel: string | null
+          candidate_custody_seq: number | null
+          candidate_source_kind: string | null
+          created_at: string
+          dispatch_key: string | null
+          dispatched_at: string | null
+          id: string
+          identity_sha: string
+          lease_token: string | null
+          lease_until: string | null
+          max_cost_cents: number
+          media_revision: string
+          operation: string
+          period_start: string
+          policy_revision: string
+          provider_id: string | null
+          publication_revision: string
+          receipt_ref: string | null
+          reservation_cents: number
+          result_object_id: string | null
+          result_sha: string | null
+          settings_revision: string
+          source_revision: string
+          state: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          trigger_kind: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_cost_cents?: number | null
+          attempt?: number
+          candidate_channel?: string | null
+          candidate_custody_seq?: number | null
+          candidate_source_kind?: string | null
+          created_at?: string
+          dispatch_key?: string | null
+          dispatched_at?: string | null
+          id?: string
+          identity_sha: string
+          lease_token?: string | null
+          lease_until?: string | null
+          max_cost_cents: number
+          media_revision: string
+          operation: string
+          period_start: string
+          policy_revision: string
+          provider_id?: string | null
+          publication_revision: string
+          receipt_ref?: string | null
+          reservation_cents: number
+          result_object_id?: string | null
+          result_sha?: string | null
+          settings_revision: string
+          source_revision: string
+          state?: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          trigger_kind: string
+          vin: string
+        }
+        Update: {
+          actual_cost_cents?: number | null
+          attempt?: number
+          candidate_channel?: string | null
+          candidate_custody_seq?: number | null
+          candidate_source_kind?: string | null
+          created_at?: string
+          dispatch_key?: string | null
+          dispatched_at?: string | null
+          id?: string
+          identity_sha?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          max_cost_cents?: number
+          media_revision?: string
+          operation?: string
+          period_start?: string
+          policy_revision?: string
+          provider_id?: string | null
+          publication_revision?: string
+          receipt_ref?: string | null
+          reservation_cents?: number
+          result_object_id?: string | null
+          result_sha?: string | null
+          settings_revision?: string
+          source_revision?: string
+          state?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          trigger_kind?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_jobs_result_object_id_tenant_id_result_sha_fkey"
+            columns: ["result_object_id", "tenant_id", "result_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_objects"
+            referencedColumns: ["id", "tenant_id", "sha256"]
+          },
+          {
+            foreignKeyName: "mp_media_jobs_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+          {
+            foreignKeyName: "mp_media_jobs_tenant_id_store_id_period_start_fkey"
+            columns: ["tenant_id", "store_id", "period_start"]
+            isOneToOne: false
+            referencedRelation: "mp_media_budgets"
+            referencedColumns: ["tenant_id", "store_id", "period_start"]
+          },
+        ]
+      }
+      mp_media_local_release: {
+        Row: {
+          actor_id: string
+          background_review_id: string
+          configuration_sha: string | null
+          created_at: string
+          evidence_ref: string
+          evidence_sha: string
+          job_id: string
+          master_review_id: string
+          object_sha: string
+          reason: string
+          rendition_id: string
+          rendition_review_id: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          background_review_id: string
+          configuration_sha?: string | null
+          created_at?: string
+          evidence_ref: string
+          evidence_sha: string
+          job_id: string
+          master_review_id: string
+          object_sha: string
+          reason: string
+          rendition_id: string
+          rendition_review_id: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          background_review_id?: string
+          configuration_sha?: string | null
+          created_at?: string
+          evidence_ref?: string
+          evidence_sha?: string
+          job_id?: string
+          master_review_id?: string
+          object_sha?: string
+          reason?: string
+          rendition_id?: string
+          rendition_review_id?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_local_release_background_review_id_fkey"
+            columns: ["background_review_id"]
+            isOneToOne: false
+            referencedRelation: "mp_media_review_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_local_release_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "mp_media_result_intake"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "mp_media_local_release_master_review_id_fkey"
+            columns: ["master_review_id"]
+            isOneToOne: false
+            referencedRelation: "mp_media_review_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_local_release_rendition_id_tenant_id_object_sha_fkey"
+            columns: ["rendition_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_renditions"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+          {
+            foreignKeyName: "mp_media_local_release_rendition_review_id_fkey"
+            columns: ["rendition_review_id"]
+            isOneToOne: false
+            referencedRelation: "mp_media_review_decisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_media_objects: {
+        Row: {
+          byte_count: number
+          created_at: string
+          height: number
+          id: string
+          mime_type: string
+          sha256: string
+          storage_key: string
+          tenant_id: string
+          verified_at: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          byte_count: number
+          created_at?: string
+          height: number
+          id?: string
+          mime_type: string
+          sha256: string
+          storage_key: string
+          tenant_id: string
+          verified_at: string
+          width: number
+        }
+        Update: {
+          byte_count?: number
+          created_at?: string
+          height?: number
+          id?: string
+          mime_type?: string
+          sha256?: string
+          storage_key?: string
+          tenant_id?: string
+          verified_at?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_objects_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_objects_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_media_platform_control: {
+        Row: {
+          delivery: boolean
+          enabled: boolean
+          paid_generation: boolean
+          preparation: boolean
+          revision: number
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          delivery?: boolean
+          enabled?: boolean
+          paid_generation?: boolean
+          preparation?: boolean
+          revision?: number
+          singleton?: boolean
+        }
+        Update: {
+          delivery?: boolean
+          enabled?: boolean
+          paid_generation?: boolean
+          preparation?: boolean
+          revision?: number
+          singleton?: boolean
+        }
+        Relationships: []
+      }
+      mp_media_platform_policy: {
+        Row: {
+          authorized_channels: string[]
+          condition_cpo: boolean
+          condition_new: boolean
+          condition_used: boolean
+          default_cpo_mode: string
+          default_new_mode: string
+          default_season_mode: string
+          default_used_mode: string
+          emergency_shutdown: boolean
+          revision: number
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          authorized_channels?: string[]
+          condition_cpo?: boolean
+          condition_new?: boolean
+          condition_used?: boolean
+          default_cpo_mode?: string
+          default_new_mode?: string
+          default_season_mode?: string
+          default_used_mode?: string
+          emergency_shutdown?: boolean
+          revision?: number
+          singleton?: boolean
+        }
+        Update: {
+          authorized_channels?: string[]
+          condition_cpo?: boolean
+          condition_new?: boolean
+          condition_used?: boolean
+          default_cpo_mode?: string
+          default_new_mode?: string
+          default_season_mode?: string
+          default_used_mode?: string
+          emergency_shutdown?: boolean
+          revision?: number
+          singleton?: boolean
+        }
+        Relationships: []
+      }
+      mp_media_renditions: {
+        Row: {
+          background_id: string
+          background_sha: string
+          channel: string
+          compositor_revision: string
+          created_at: string
+          family: string
+          id: string
+          identity_sha: string
+          master_id: string
+          master_sha: string
+          media_revision: string
+          object_id: string
+          object_sha: string
+          profile: string
+          publication_revision: string
+          sign_revision: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          background_id: string
+          background_sha: string
+          channel: string
+          compositor_revision: string
+          created_at?: string
+          family: string
+          id?: string
+          identity_sha: string
+          master_id: string
+          master_sha: string
+          media_revision: string
+          object_id: string
+          object_sha: string
+          profile: string
+          publication_revision: string
+          sign_revision: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          background_id?: string
+          background_sha?: string
+          channel?: string
+          compositor_revision?: string
+          created_at?: string
+          family?: string
+          id?: string
+          identity_sha?: string
+          master_id?: string
+          master_sha?: string
+          media_revision?: string
+          object_id?: string
+          object_sha?: string
+          profile?: string
+          publication_revision?: string
+          sign_revision?: string
+          source_revision?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_renditions_background_id_tenant_id_background_sha_fkey"
+            columns: ["background_id", "tenant_id", "background_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_background_masters"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+          {
+            foreignKeyName: "mp_media_renditions_master_id_tenant_id_master_sha_fkey"
+            columns: ["master_id", "tenant_id", "master_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_vehicle_masters"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+          {
+            foreignKeyName: "mp_media_renditions_object_id_tenant_id_object_sha_fkey"
+            columns: ["object_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_objects"
+            referencedColumns: ["id", "tenant_id", "sha256"]
+          },
+          {
+            foreignKeyName: "mp_media_renditions_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+        ]
+      }
+      mp_media_request_grants: {
+        Row: {
+          audience: string
+          channel: string
+          created_at: string
+          environment: string
+          expires_at: string
+          id: string
+          issuer: string
+          profile: string
+          revision: number
+          status: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          channel: string
+          created_at?: string
+          environment: string
+          expires_at: string
+          id?: string
+          issuer: string
+          profile: string
+          revision?: number
+          status?: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          vin: string
+        }
+        Update: {
+          audience?: string
+          channel?: string
+          created_at?: string
+          environment?: string
+          expires_at?: string
+          id?: string
+          issuer?: string
+          profile?: string
+          revision?: number
+          status?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          version_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_request_grants_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+        ]
+      }
+      mp_media_result_intake: {
+        Row: {
+          created_at: string
+          disposition: string
+          job_id: string
+          object_id: string
+          object_sha: string
+          period_start: string
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          disposition: string
+          job_id: string
+          object_id: string
+          object_sha: string
+          period_start: string
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          disposition?: string
+          job_id?: string
+          object_id?: string
+          object_sha?: string
+          period_start?: string
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_result_intake_job_id_tenant_id_store_id_period_st_fkey"
+            columns: ["job_id", "tenant_id", "store_id", "period_start"]
+            isOneToOne: false
+            referencedRelation: "mp_media_jobs"
+            referencedColumns: ["id", "tenant_id", "store_id", "period_start"]
+          },
+          {
+            foreignKeyName: "mp_media_result_intake_object_id_tenant_id_object_sha_fkey"
+            columns: ["object_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_objects"
+            referencedColumns: ["id", "tenant_id", "sha256"]
+          },
+        ]
+      }
+      mp_media_review_decisions: {
+        Row: {
+          background_id: string | null
+          decision: string
+          decision_revision: number
+          evidence_ref: string
+          id: string
+          master_id: string | null
+          object_sha: string
+          policy_revision: string
+          rendition_id: string | null
+          reviewed_at: string
+          reviewer_id: string
+          rights_valid_until: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          background_id?: string | null
+          decision: string
+          decision_revision: number
+          evidence_ref: string
+          id?: string
+          master_id?: string | null
+          object_sha: string
+          policy_revision: string
+          rendition_id?: string | null
+          reviewed_at?: string
+          reviewer_id: string
+          rights_valid_until?: string | null
+          tenant_id: string
+        }
+        Update: {
+          background_id?: string | null
+          decision?: string
+          decision_revision?: number
+          evidence_ref?: string
+          id?: string
+          master_id?: string | null
+          object_sha?: string
+          policy_revision?: string
+          rendition_id?: string | null
+          reviewed_at?: string
+          reviewer_id?: string
+          rights_valid_until?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_review_decisions_background_id_tenant_id_object_s_fkey"
+            columns: ["background_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_background_masters"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+          {
+            foreignKeyName: "mp_media_review_decisions_master_id_tenant_id_object_sha_fkey"
+            columns: ["master_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_vehicle_masters"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+          {
+            foreignKeyName: "mp_media_review_decisions_rendition_id_tenant_id_object_sh_fkey"
+            columns: ["rendition_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_renditions"
+            referencedColumns: ["id", "tenant_id", "object_sha"]
+          },
+          {
+            foreignKeyName: "mp_media_review_decisions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_review_decisions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_media_rooftop_control: {
+        Row: {
+          cpo: boolean
+          customer_room: boolean
+          enabled: boolean
+          geographic: boolean
+          inventory_feed: boolean
+          marketing: boolean
+          marketpass: boolean
+          my_domain_inventory: boolean
+          paid_generation: boolean
+          preparation: boolean
+          representative_used: boolean
+          revision: number
+          seasonal: boolean
+          store_id: string
+          tenant_id: string
+          used_enhancement: boolean
+          website_inventory: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          cpo?: boolean
+          customer_room?: boolean
+          enabled?: boolean
+          geographic?: boolean
+          inventory_feed?: boolean
+          marketing?: boolean
+          marketpass?: boolean
+          my_domain_inventory?: boolean
+          paid_generation?: boolean
+          preparation?: boolean
+          representative_used?: boolean
+          revision?: number
+          seasonal?: boolean
+          store_id: string
+          tenant_id: string
+          used_enhancement?: boolean
+          website_inventory?: boolean
+        }
+        Update: {
+          cpo?: boolean
+          customer_room?: boolean
+          enabled?: boolean
+          geographic?: boolean
+          inventory_feed?: boolean
+          marketing?: boolean
+          marketpass?: boolean
+          my_domain_inventory?: boolean
+          paid_generation?: boolean
+          preparation?: boolean
+          representative_used?: boolean
+          revision?: number
+          seasonal?: boolean
+          store_id?: string
+          tenant_id?: string
+          used_enhancement?: boolean
+          website_inventory?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_rooftop_control_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_rooftop_control_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_rooftop_control_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_media_rooftop_privilege: {
+        Row: {
+          cinematic: boolean
+          held_flags: Json | null
+          retail_inventory: boolean
+          revision: number
+          status: string
+          store_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          cinematic?: boolean
+          held_flags?: Json | null
+          retail_inventory?: boolean
+          revision: number
+          status: string
+          store_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          cinematic?: boolean
+          held_flags?: Json | null
+          retail_inventory?: boolean
+          revision?: number
+          status?: string
+          store_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_media_rooftop_privilege_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_rooftop_privilege_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_media_rooftop_privilege_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_rooftop_climate: {
+        Row: {
+          country_code: string
+          evidence_source: string
+          latitude: number
+          longitude: number
+          region: string
+          revision: number
+          signage_revision: number
+          state_code: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          verified_at: string
+          verified_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          evidence_source: string
+          latitude: number
+          longitude: number
+          region: string
+          revision: number
+          signage_revision: number
+          state_code: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          verified_at: string
+          verified_by: string
+        }
+        Update: {
+          country_code?: string
+          evidence_source?: string
+          latitude?: number
+          longitude?: number
+          region?: string
+          revision?: number
+          signage_revision?: number
+          state_code?: string
+          store_id?: string
+          tenant_id?: string
+          timezone?: string
+          verified_at?: string
+          verified_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_rooftop_climate_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_rooftop_climate_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_rooftop_climate_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_rooftop_climate_audit: {
+        Row: {
+          actor_id: string | null
+          after_state: NonNullable<Json>
+          before_state: Json | null
+          reason: string
+          recorded_at: string
+          revision: number
+          seq: number
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          after_state: NonNullable<Json>
+          before_state?: Json | null
+          reason: string
+          recorded_at?: string
+          revision: number
+          seq?: number
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          after_state?: NonNullable<Json>
+          before_state?: Json | null
+          reason?: string
+          recorded_at?: string
+          revision?: number
+          seq?: number
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      mp_snapshot_content: {
+        Row: {
+          body: NonNullable<Json>
+          contract_version: string
+          created_at: string
+          expires_at: string
+          revision: number
+          sha: string
+          stay_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          contract_version: string
+          created_at?: string
+          expires_at: string
+          revision: number
+          sha: string
+          stay_id: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          contract_version?: string
+          created_at?: string
+          expires_at?: string
+          revision?: number
+          sha?: string
+          stay_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_snapshot_content_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_snapshot_controls: {
+        Row: {
+          id: boolean
+          producing_paused: boolean
+          serving_paused: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          producing_paused?: boolean
+          serving_paused?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          producing_paused?: boolean
+          serving_paused?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mp_snapshot_outbox: {
+        Row: {
+          attempts: number
+          claim_token: string | null
+          claimed_until: string | null
+          next_attempt_at: string
+          reason: string
+          requested_at: string
+          seq: number
+          stay_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claim_token?: string | null
+          claimed_until?: string | null
+          next_attempt_at?: string
+          reason: string
+          requested_at?: string
+          seq?: number
+          stay_id: string
+        }
+        Update: {
+          attempts?: number
+          claim_token?: string | null
+          claimed_until?: string | null
+          next_attempt_at?: string
+          reason?: string
+          requested_at?: string
+          seq?: number
+          stay_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_snapshot_outbox_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: true
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_snapshot_state: {
+        Row: {
+          custody_seq: number
+          media_revision: string
+          publication_revision: string
+          ready_sha: string | null
+          revision: number
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          custody_seq: number
+          media_revision: string
+          publication_revision: string
+          ready_sha?: string | null
+          revision: number
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          custody_seq?: number
+          media_revision?: string
+          publication_revision?: string
+          ready_sha?: string | null
+          revision?: number
+          source_revision?: string
+          stay_id?: string
+          store_id?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_ready_content_fk"
+            columns: ["stay_id", "revision", "ready_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_snapshot_content"
+            referencedColumns: ["stay_id", "revision", "sha"]
+          },
+          {
+            foreignKeyName: "mp_snapshot_state_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+        ]
+      }
+      mp_vehicle_masters: {
+        Row: {
+          camera_revision: string
+          created_at: string
+          design_revision: string
+          exact_configuration_sha: string | null
+          id: string
+          identity_sha: string
+          lighting: string
+          object_id: string
+          object_sha: string
+          processor_revision: string
+          rights_evidence_ref: string
+          source_kind: string
+          source_sha: string
+          stay_id: string | null
+          store_id: string | null
+          tenant_id: string
+          vin: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          camera_revision: string
+          created_at?: string
+          design_revision: string
+          exact_configuration_sha?: string | null
+          id?: string
+          identity_sha: string
+          lighting: string
+          object_id: string
+          object_sha: string
+          processor_revision: string
+          rights_evidence_ref: string
+          source_kind: string
+          source_sha: string
+          stay_id?: string | null
+          store_id?: string | null
+          tenant_id: string
+          vin?: string | null
+        }
+        Update: {
+          camera_revision?: string
+          created_at?: string
+          design_revision?: string
+          exact_configuration_sha?: string | null
+          id?: string
+          identity_sha?: string
+          lighting?: string
+          object_id?: string
+          object_sha?: string
+          processor_revision?: string
+          rights_evidence_ref?: string
+          source_kind?: string
+          source_sha?: string
+          stay_id?: string | null
+          store_id?: string | null
+          tenant_id?: string
+          vin?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_vehicle_masters_object_id_tenant_id_object_sha_fkey"
+            columns: ["object_id", "tenant_id", "object_sha"]
+            isOneToOne: false
+            referencedRelation: "mp_media_objects"
+            referencedColumns: ["id", "tenant_id", "sha256"]
+          },
+          {
+            foreignKeyName: "mp_vehicle_masters_stay_id_tenant_id_store_id_vin_fkey"
+            columns: ["stay_id", "tenant_id", "store_id", "vin"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_stays"
+            referencedColumns: ["id", "tenant_id", "store_id", "vin"]
+          },
+          {
+            foreignKeyName: "mp_vehicle_masters_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_vehicle_masters_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -17704,6 +20489,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      autospy_apply_billing_event: {
+        Args: {
+          p_billing_ref: string
+          p_cancel_at_end: boolean
+          p_event_created_at: string
+          p_event_id: string
+          p_oem: string
+          p_paid_through: string
+          p_payload_sha256: string
+          p_plan: string
+          p_rooftop_id: string
+          p_status: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       backfill_oem_distribution_entitlements: {
         Args: { _limit?: number; _tenant_id: string }
         Returns: number
@@ -19213,6 +22014,1300 @@ export type Database = {
         }[]
       }
       money_cents: { Args: { v: Json }; Returns: number }
+      mp_admin_activation_locked: { Args: { p_key: string }; Returns: boolean }
+      mp_admin_artwork_approve: {
+        Args: {
+          p_asset: string
+          p_digest: string
+          p_evidence: string
+          p_expected: number
+          p_kind: string
+          p_policy: string
+          p_reason: string
+          p_tenant: string
+          p_valid_until: string
+        }
+        Returns: Json
+      }
+      mp_admin_artwork_check: {
+        Args: {
+          p_asset: string
+          p_digest: string
+          p_kind: string
+          p_tenant: string
+        }
+        Returns: Record<string, unknown>
+      }
+      mp_admin_artwork_detail: {
+        Args: { p_asset: string; p_kind: string }
+        Returns: Json
+      }
+      mp_admin_artwork_item: {
+        Args: { p_asset: string; p_kind: string }
+        Returns: Json
+      }
+      mp_admin_artwork_library: {
+        Args: { p_library_kind?: string; p_tenant?: string }
+        Returns: Json
+      }
+      mp_admin_artwork_preview_grant_candidate: {
+        Args: { p_user: string; p_version: string }
+        Returns: {
+          channel: string
+          grant_revision: string
+          profile: string
+          role: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          vin: string
+        }[]
+      }
+      mp_admin_artwork_record: {
+        Args: {
+          p_actor: string
+          p_asset: string
+          p_decision: string
+          p_evidence: string
+          p_expected: number
+          p_kind: string
+          p_policy: string
+          p_tenant: string
+          p_until: string
+        }
+        Returns: number
+      }
+      mp_admin_artwork_replace: {
+        Args: {
+          p_kind: string
+          p_new: string
+          p_new_digest: string
+          p_new_expected: number
+          p_old: string
+          p_old_digest: string
+          p_old_expected: number
+          p_policy: string
+          p_reason: string
+          p_tenant: string
+          p_valid_until: string
+        }
+        Returns: Json
+      }
+      mp_admin_artwork_revoke: {
+        Args: {
+          p_asset: string
+          p_digest: string
+          p_expected: number
+          p_kind: string
+          p_policy: string
+          p_reason: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      mp_admin_artwork_rollback: {
+        Args: {
+          p_kind: string
+          p_policy: string
+          p_previous: string
+          p_previous_digest: string
+          p_previous_expected: number
+          p_reason: string
+          p_replacement: string
+          p_replacement_expected: number
+          p_tenant: string
+          p_valid_until: string
+        }
+        Returns: Json
+      }
+      mp_admin_bind_composition:
+        | {
+            Args: {
+              p_code: string
+              p_device: string
+              p_reason: string
+              p_rendition: string
+              p_tenant: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_code: string
+              p_device: string
+              p_reason: string
+              p_rendition: string
+              p_selection: Json
+              p_tenant: string
+            }
+            Returns: Json
+          }
+      mp_admin_check_reason: { Args: { p_reason: string }; Returns: string }
+      mp_admin_command_center: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      mp_admin_compositions: { Args: Record<PropertyKey, never>; Returns: Json }
+      mp_admin_emergency_shutdown: {
+        Args: {
+          p_confirm: string
+          p_engage: boolean
+          p_expected_policy: number
+          p_reason: string
+        }
+        Returns: Json
+      }
+      mp_admin_image_diagnostics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      mp_admin_require_super: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      mp_admin_rooftop_climate: {
+        Args: { p_store?: string; p_tenant?: string }
+        Returns: {
+          climate_revision: string
+          climate_status: string
+          country_code: string
+          current_season: string
+          evidence_source: string
+          latitude: number
+          longitude: number
+          region: string
+          revision: string
+          signage_revision: string
+          state_code: string
+          store_id: string
+          store_name: string
+          tenant_id: string
+          timezone: string
+          verified_at: string
+          verified_by: string
+        }[]
+      }
+      mp_admin_rooftop_counts: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: {
+          active: number
+          budget_rows: number
+          covered: number
+          delivering: number
+          failed_jobs: number
+          integrity: number
+          pending: number
+          quarantined: number
+          rejected: number
+          settled_cents: number
+        }[]
+      }
+      mp_admin_rooftop_flag_keys: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      mp_admin_rooftop_flags: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: Json
+      }
+      mp_admin_rooftops: { Args: Record<PropertyKey, never>; Returns: Json }
+      mp_admin_set_camera_geometry: {
+        Args: {
+          p_expected: number
+          p_geometry: Json
+          p_profile: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      mp_admin_set_composition_enabled: {
+        Args: {
+          p_code: string
+          p_enabled: boolean
+          p_expected: number
+          p_reason: string
+        }
+        Returns: Json
+      }
+      mp_admin_set_platform_controls: {
+        Args: { p_expected: number; p_flags: Json; p_reason: string }
+        Returns: Json
+      }
+      mp_admin_set_platform_policy: {
+        Args: { p_expected: number; p_policy: Json; p_reason: string }
+        Returns: Json
+      }
+      mp_admin_set_rooftop_controls: {
+        Args: {
+          p_expected: number
+          p_flags: Json
+          p_platform_expected: number
+          p_reason: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      mp_admin_set_rooftop_families: {
+        Args: {
+          p_cinematic: boolean
+          p_expected: number
+          p_reason: string
+          p_retail: boolean
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      mp_admin_set_rooftop_privilege: {
+        Args: {
+          p_action: string
+          p_expected: number
+          p_reason: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      mp_admin_zero_rooftop: {
+        Args: { p_reason: string; p_store: string; p_tenant: string }
+        Returns: undefined
+      }
+      mp_advance_snapshot: {
+        Args: {
+          p_media: string
+          p_publication: string
+          p_revision: number
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_artwork_approval_state: {
+        Args: {
+          p_asset: string
+          p_digest: string
+          p_kind: string
+          p_tenant: string
+        }
+        Returns: {
+          decision_revision: number
+          policy_revision: string
+          reviewed_at: string
+          reviewer_id: string
+          state: string
+          valid_until: string
+        }[]
+      }
+      mp_artwork_asset: {
+        Args: { p_asset: string; p_kind: string }
+        Returns: {
+          digest: string
+          family: string
+          library_kind: string
+          scope_key: string
+          tenant_id: string
+        }[]
+      }
+      mp_artwork_exchange_authority: {
+        Args: {
+          p_app: string
+          p_channel: string
+          p_grant: string
+          p_instance: string
+          p_profile: string
+          p_store: string
+          p_tenant: string
+          p_vin: string
+        }
+        Returns: {
+          current: boolean
+          custody_verified: boolean
+          entitled: boolean
+          expires_at: string
+          grant_revision: string
+          in_stock: boolean
+          mapping_revision: string
+          placement_authorized: boolean
+          stay_id: string
+          verified: boolean
+        }[]
+      }
+      mp_artwork_exchange_climate_revision: {
+        Args: { p_stay: string; p_store: string; p_tenant: string }
+        Returns: string
+      }
+      mp_artwork_exchange_reference: {
+        Args: {
+          p_app: string
+          p_channel: string
+          p_grant: string
+          p_instance: string
+          p_profile: string
+          p_store: string
+          p_tenant: string
+          p_vin: string
+        }
+        Returns: {
+          authority_current: boolean
+          authority_custody_verified: boolean
+          authority_entitled: boolean
+          authority_expires_at: string
+          authority_grant_revision: string
+          authority_in_stock: boolean
+          authority_mapping_revision: string
+          authority_placement_authorized: boolean
+          authority_verified: boolean
+          expected_appearance_sha: string
+          expected_artwork_id: string
+          expected_background_sha: string
+          expected_byte_count: number
+          expected_climate: string
+          expected_composition_sha: string
+          expected_condition: string
+          expected_configuration_sha: string
+          expected_custody_seq: string
+          expected_expires_at: string
+          expected_head: string
+          expected_height: number
+          expected_instance_id: string
+          expected_media: string
+          expected_mime: string
+          expected_object_sha: string
+          expected_platform: string
+          expected_policy: string
+          expected_preferences: string
+          expected_profile: string
+          expected_publication: string
+          expected_rooftop: string
+          expected_sign: string
+          expected_snapshot: string
+          expected_source: string
+          expected_source_kind: string
+          expected_source_sha: string
+          expected_store_id: string
+          expected_tenant_id: string
+          expected_version_id: string
+          expected_vin: string
+          expected_width: number
+          raw_appearance_sha: string
+          raw_artwork_id: string
+          raw_background_sha: string
+          raw_byte_count: number
+          raw_climate: string
+          raw_composition_sha: string
+          raw_condition: string
+          raw_configuration_sha: string
+          raw_custody_seq: string
+          raw_expires_at: string
+          raw_head: string
+          raw_height: number
+          raw_instance_id: string
+          raw_media: string
+          raw_mime: string
+          raw_object_sha: string
+          raw_platform: string
+          raw_policy: string
+          raw_preferences: string
+          raw_profile: string
+          raw_publication: string
+          raw_rooftop: string
+          raw_sign: string
+          raw_snapshot: string
+          raw_source: string
+          raw_source_kind: string
+          raw_source_sha: string
+          raw_store_id: string
+          raw_tenant_id: string
+          raw_version_id: string
+          raw_vin: string
+          raw_width: number
+        }[]
+      }
+      mp_authority_cap: { Args: Record<PropertyKey, never>; Returns: string }
+      mp_cancel_undispatched_media_job: {
+        Args: { p_job: string; p_store: string; p_tenant: string }
+        Returns: boolean
+      }
+      mp_claim_artwork_exchange_nonce: {
+        Args: { p_expires_ms: number; p_issuer: string; p_nonce: string }
+        Returns: boolean
+      }
+      mp_claim_media_job: {
+        Args: {
+          p_job: string
+          p_seconds: number
+          p_store: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      mp_claim_snapshot_work: {
+        Args: { p_lease_seconds: number; p_limit: number }
+        Returns: {
+          claim_token: string
+          custody_seq: number
+          instance_id: string
+          inv_condition: string
+          inv_make: string
+          inv_model: string
+          inv_trim: string
+          inv_year: number
+          media_revision: string
+          publication_revision: string
+          ready: boolean
+          reason: string
+          revision: number
+          seq: number
+          snapshot_custody_seq: number
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }[]
+      }
+      mp_climate_season: {
+        Args: { p_at: string; p_region: string; p_timezone: string }
+        Returns: string
+      }
+      mp_close_stay: {
+        Args: { p_stay: string; p_store: string; p_tenant: string }
+        Returns: boolean
+      }
+      mp_complete_local_media_candidate: {
+        Args: {
+          p_job: string
+          p_lease: string
+          p_object: string
+          p_sha: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_complete_snapshot_work: {
+        Args: {
+          p_done: boolean
+          p_seq: number
+          p_stay: string
+          p_token: string
+        }
+        Returns: string
+      }
+      mp_composition_camera_fingerprint: {
+        Args: { p_profile: string }
+        Returns: string
+      }
+      mp_composition_catalog: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      mp_composition_resolve: {
+        Args: {
+          p_channel: string
+          p_device: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      mp_custody_seq: { Args: { p_instance: string }; Returns: number }
+      mp_dealer_admin_member_candidate: {
+        Args: { p_store: string; p_tenant: string; p_user: string }
+        Returns: {
+          member_revision: string
+          role: string
+          store_active: boolean
+          store_subscribed: boolean
+        }[]
+      }
+      mp_dealer_current_season: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: {
+          climate_revision: string
+          local_date: string
+          next_season: string
+          next_season_starts: string
+          region: string
+          season: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          verified: boolean
+        }[]
+      }
+      mp_dealer_image_studio: { Args: { p_store: string }; Returns: Json }
+      mp_dealer_image_studio_history: {
+        Args: { p_limit?: number; p_store: string }
+        Returns: Json
+      }
+      mp_dealer_image_studio_save: {
+        Args: {
+          p_document: Json
+          p_expected: number
+          p_reason: string
+          p_store: string
+        }
+        Returns: Json
+      }
+      mp_dealer_studio_access: {
+        Args: { p_store: string }
+        Returns: Record<string, unknown>
+      }
+      mp_dealer_studio_default_document: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      mp_dealer_studio_document: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: Json
+      }
+      mp_dealer_studio_invalid: {
+        Args: { p_field: string }
+        Returns: undefined
+      }
+      mp_dealer_studio_limits: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: Json
+      }
+      mp_dealer_studio_refuse: {
+        Args: { p_field: string; p_message: string }
+        Returns: undefined
+      }
+      mp_delivery_reviews_current: {
+        Args: { p_policy: string; p_tenant: string; p_version: string }
+        Returns: boolean
+      }
+      mp_effective_dealer_media_preferences: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: Json
+      }
+      mp_enqueue_expiring: {
+        Args: { p_within_seconds: number }
+        Returns: number
+      }
+      mp_epoch_ms: { Args: { p: string }; Returns: number }
+      mp_image_family_of: {
+        Args: { p_catalog_family: string }
+        Returns: string
+      }
+      mp_image_studio_projection_candidate: {
+        Args: { p_store: string; p_user: string }
+        Returns: Json
+      }
+      mp_invalidate_stays: {
+        Args: { p_reason: string; p_stays: string[]; p_unpoint: boolean }
+        Returns: number
+      }
+      mp_issue_artwork_placement_grant: {
+        Args: {
+          p_app: string
+          p_channel: string
+          p_expires: string
+          p_reason: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      mp_issue_media_request_grant: {
+        Args: {
+          p_environment: string
+          p_expires: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_version: string
+        }
+        Returns: string
+      }
+      mp_local_release_current_candidate: {
+        Args: {
+          p_job: string
+          p_policy: string
+          p_rendition: string
+          p_review: string
+          p_sha: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_lock_bound_media_job_candidate: {
+        Args: { p_job: string; p_store: string; p_tenant: string }
+        Returns: {
+          actual_cost_cents: number | null
+          attempt: number
+          candidate_channel: string | null
+          candidate_custody_seq: number | null
+          candidate_source_kind: string | null
+          created_at: string
+          dispatch_key: string | null
+          dispatched_at: string | null
+          id: string
+          identity_sha: string
+          lease_token: string | null
+          lease_until: string | null
+          max_cost_cents: number
+          media_revision: string
+          operation: string
+          period_start: string
+          policy_revision: string
+          provider_id: string | null
+          publication_revision: string
+          receipt_ref: string | null
+          reservation_cents: number
+          result_object_id: string | null
+          result_sha: string | null
+          settings_revision: string
+          source_revision: string
+          state: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          trigger_kind: string
+          vin: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "mp_media_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      mp_lock_media_processing_context_candidate: {
+        Args: {
+          p_channel: string
+          p_kind: string
+          p_media: string
+          p_operation: string
+          p_publication: string
+          p_settings: string
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_trigger: string
+        }
+        Returns: number
+      }
+      mp_media_approval_current: {
+        Args: {
+          p_asset: string
+          p_kind: string
+          p_policy: string
+          p_sha: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_media_billing_authority: {
+        Args: { p_app: string; p_rooftop: string; p_tenant: string }
+        Returns: {
+          app: string
+          authority: string
+          current: boolean
+          current_period_end_ms: number
+          grant_expires_ms: number
+          product_ids: string[]
+          rooftop_active: boolean
+          rooftop_grant_revision: string
+          rooftop_id: string
+          status: string
+          subscription_revision: string
+          tenant_active: boolean
+          tenant_id: string
+          verified: boolean
+        }[]
+      }
+      mp_media_billing_mapping: {
+        Args: {
+          p_channel: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_version: string
+        }
+        Returns: {
+          current: boolean
+          expires_ms: number
+          mapping_revision: string
+          upstream_rooftop_id: string
+          upstream_tenant_id: string
+          verified: boolean
+        }[]
+      }
+      mp_media_control_context_candidate: {
+        Args: {
+          p_channel: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: {
+          allow_actual: boolean
+          allow_delivery: boolean
+          allow_factory: boolean
+          allow_paid_policy: boolean
+          allow_prepare: boolean
+          allow_representative: boolean
+          allow_seasonal: boolean
+          condition: string
+          settings_revision: string
+        }[]
+      }
+      mp_media_controlled_head_candidate: {
+        Args: {
+          p_channel: string
+          p_policy: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: {
+          eligible_until: string
+          head_revision: number
+          object_sha: string
+          rendition_id: string
+          settings_revision: string
+          version_id: string
+        }[]
+      }
+      mp_media_delivery_evidence: {
+        Args: {
+          p_channel: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_version: string
+        }
+        Returns: {
+          appearance_verified: boolean
+          background_sha: string
+          configuration_sha: string
+          current: boolean
+          custody_seq: string
+          evidence_revision: string
+          expires_ms: number
+          master_source_sha: string
+          media_revision: string
+          placement_approved: boolean
+          policy_revision: string
+          publication_revision: string
+          region_verified: boolean
+          settings_revision: string
+          snapshot_revision: string
+          snapshot_sha: string
+          source_kind: string
+          source_revision: string
+          verified: boolean
+        }[]
+      }
+      mp_media_head_lifecycle_candidate: {
+        Args: {
+          p_channel: string
+          p_policy: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: {
+          eligible_until: string
+          head_revision: number
+          object_sha: string
+          rendition_id: string
+          version_id: string
+        }[]
+      }
+      mp_media_head_servable: {
+        Args: {
+          p_channel: string
+          p_policy: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: {
+          eligible_until: string
+          head_revision: number
+          object_sha: string
+          rendition_id: string
+          settings_revision: string
+          version_id: string
+        }[]
+      }
+      mp_media_request_grant_current: {
+        Args: {
+          p_access_revision: string
+          p_audience: string
+          p_channel: string
+          p_environment: string
+          p_grant: string
+          p_issuer: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_version: string
+        }
+        Returns: {
+          access_revision: string
+          audience: string
+          channel: string
+          current: boolean
+          environment: string
+          expires_ms: number
+          grant_id: string
+          issuer: string
+          profile: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          verified: boolean
+          version_id: string
+        }[]
+      }
+      mp_open_stay: {
+        Args: {
+          p_episode: string
+          p_instance: string
+          p_inventory: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      mp_platform_media_diagnostics_candidate: {
+        Args: { p_tenant: string }
+        Returns: Json
+      }
+      mp_private_rendition_lookup_candidate: {
+        Args: {
+          p_background_sha: string
+          p_channel: string
+          p_configuration_sha: string
+          p_kind: string
+          p_master_source_sha: string
+          p_policy: string
+          p_profile: string
+          p_settings: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_version: string
+        }
+        Returns: {
+          byte_count: number
+          channel: string
+          custody_seq: number
+          eligible_until: string
+          head_revision: number
+          height: number
+          media_revision: string
+          mime_type: string
+          object_sha: string
+          policy_revision: string
+          profile: string
+          publication_revision: string
+          rendition_id: string
+          settings_revision: string
+          snapshot_revision: number
+          snapshot_sha: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          width: number
+        }[]
+      }
+      mp_private_rendition_lookup_service: {
+        Args: {
+          p_background_sha: string
+          p_channel: string
+          p_configuration_sha: string
+          p_kind: string
+          p_master_source_sha: string
+          p_policy: string
+          p_profile: string
+          p_settings: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_version: string
+        }
+        Returns: {
+          byte_count: number
+          channel: string
+          custody_seq: number
+          eligible_until: string
+          head_revision: number
+          height: number
+          media_revision: string
+          mime_type: string
+          object_sha: string
+          policy_revision: string
+          profile: string
+          publication_revision: string
+          rendition_id: string
+          settings_revision: string
+          snapshot_revision: number
+          snapshot_sha: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          version_id: string
+          width: number
+        }[]
+      }
+      mp_publish_snapshot: {
+        Args: {
+          p_body: Json
+          p_expires: string
+          p_media: string
+          p_publication: string
+          p_revision: number
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      mp_purge_artwork_exchange_nonces: {
+        Args: { p_limit: number }
+        Returns: number
+      }
+      mp_read_current_snapshot: {
+        Args: { p_store: string; p_tenant: string; p_vin: string }
+        Returns: {
+          body: Json
+          expires_at: string
+          instance_id: string
+          media_revision: string
+          publication_revision: string
+          revision: number
+          sha: string
+          source_revision: string
+          stay_id: string
+        }[]
+      }
+      mp_read_rooftop_snapshot: {
+        Args: { p_rooftop: string; p_vin: string }
+        Returns: {
+          body: Json
+          expires_at: string
+          instance_id: string
+          revision: number
+          sha: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+        }[]
+      }
+      mp_read_snapshot: {
+        Args: {
+          p_media: string
+          p_publication: string
+          p_revision: number
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: {
+          body: Json
+          expires_at: string
+          sha: string
+        }[]
+      }
+      mp_record_media_review: {
+        Args: {
+          p_asset: string
+          p_decision: string
+          p_evidence: string
+          p_expected_revision: number
+          p_kind: string
+          p_policy: string
+          p_reviewer: string
+          p_rights_until: string
+          p_tenant: string
+        }
+        Returns: number
+      }
+      mp_recover_media_lease: {
+        Args: { p_job: string; p_store: string; p_tenant: string }
+        Returns: string
+      }
+      mp_register_verified_media_candidate: {
+        Args: {
+          p_bytes: number
+          p_height: number
+          p_mime: string
+          p_sha: string
+          p_tenant: string
+          p_width: number
+        }
+        Returns: string
+      }
+      mp_release_local_rendition_candidate: {
+        Args: {
+          p_configuration_sha: string
+          p_evidence_ref: string
+          p_evidence_sha: string
+          p_job: string
+          p_reason: string
+          p_rendition: string
+          p_review: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_rendition_approvals_current: {
+        Args: { p_policy: string; p_rendition: string; p_tenant: string }
+        Returns: boolean
+      }
+      mp_rendition_is_historical: {
+        Args: { p_rendition: string }
+        Returns: boolean
+      }
+      mp_reserve_controlled_media_job_candidate: {
+        Args: {
+          p_channel: string
+          p_cost: number
+          p_identity: string
+          p_kind: string
+          p_media: string
+          p_operation: string
+          p_period: string
+          p_policy: string
+          p_publication: string
+          p_settings: string
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_trigger: string
+        }
+        Returns: string
+      }
+      mp_reserve_media_job: {
+        Args: {
+          p_cost: number
+          p_identity: string
+          p_media: string
+          p_operation: string
+          p_period: string
+          p_policy: string
+          p_publication: string
+          p_settings: string
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_trigger: string
+        }
+        Returns: string
+      }
+      mp_revoke_media_request_grant: {
+        Args: { p_expected: number; p_grant: string }
+        Returns: number
+      }
+      mp_rooftop_allowed_channels: {
+        Args: { p_store: string; p_tenant: string }
+        Returns: string[]
+      }
+      mp_rooftop_background_season_permitted: {
+        Args: {
+          p_at: string
+          p_season: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_rooftop_climate_revision: {
+        Args: { p_at: string; p_store: string; p_tenant: string }
+        Returns: string
+      }
+      mp_servable_snapshots: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: Json
+          expires_at: string
+          instance_id: string
+          media_revision: string
+          publication_revision: string
+          revision: number
+          sha: string
+          source_revision: string
+          stay_id: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }[]
+      }
+      mp_set_artwork_placement_grant_status: {
+        Args: {
+          p_expected_revision: number
+          p_grant: string
+          p_reason: string
+          p_status: string
+        }
+        Returns: number
+      }
+      mp_set_dealer_media_preferences_candidate: {
+        Args: {
+          p_channels: string[]
+          p_cpo: string
+          p_expected: number
+          p_new: string
+          p_platform_revision: number
+          p_reason: string
+          p_rooftop_revision: number
+          p_season: string
+          p_store: string
+          p_tenant: string
+          p_used: string
+        }
+        Returns: Json
+      }
+      mp_set_platform_media_controls_candidate: {
+        Args: { p_expected: number; p_flags: Json; p_reason: string }
+        Returns: Json
+      }
+      mp_set_rooftop_climate: {
+        Args: {
+          p_country: string
+          p_evidence_source: string
+          p_expected: number
+          p_latitude: number
+          p_longitude: number
+          p_reason: string
+          p_region: string
+          p_signage_revision: number
+          p_state: string
+          p_store: string
+          p_tenant: string
+          p_timezone: string
+        }
+        Returns: Json
+      }
+      mp_set_rooftop_media_controls_candidate: {
+        Args: {
+          p_expected: number
+          p_flags: Json
+          p_platform_expected: number
+          p_reason: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      mp_set_rooftop_store: {
+        Args: {
+          p_enabled: boolean
+          p_rooftop: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_set_snapshot_controls: {
+        Args: { p_producing_paused: boolean; p_serving_paused: boolean }
+        Returns: boolean
+      }
+      mp_settle_media_job: {
+        Args: {
+          p_actual: number
+          p_dispatch: string
+          p_job: string
+          p_object: string
+          p_receipt: string
+          p_sha: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_shared_hero_channel_candidate: {
+        Args: {
+          p_body: Json
+          p_channel: string
+          p_marketpass_enabled: boolean
+          p_marketpass_settings: string
+          p_policy: string
+          p_profile: string
+          p_room_enabled: boolean
+          p_room_settings: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_trusted_origin: string
+          p_verified_configuration: string
+        }
+        Returns: boolean
+      }
+      mp_snapshot_hero_reference_candidate: {
+        Args: {
+          p_body: Json
+          p_channel: string
+          p_policy: string
+          p_profile: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+          p_trusted_origin: string
+          p_verified_configuration: string
+        }
+        Returns: boolean
+      }
+      mp_stage_media_assignment: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_channel: string
+          p_expected_head: number
+          p_expected_snapshot: number
+          p_media: string
+          p_policy: string
+          p_profile: string
+          p_publication: string
+          p_reason: string
+          p_rendition: string
+          p_rollback_version: string
+          p_settings: string
+          p_source: string
+          p_stay: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      mp_stage_media_dispatch: {
+        Args: {
+          p_job: string
+          p_key: string
+          p_lease: string
+          p_provider: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      mp_sync_open_stays: { Args: { p_limit: number }; Returns: number }
       next_description_reconcile_batch: {
         Args: { p_limit?: number; p_sweep_start?: string; p_tenant_id?: string }
         Returns: {
