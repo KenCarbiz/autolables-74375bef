@@ -1114,6 +1114,55 @@ export type Database = {
           },
         ]
       }
+      autospy_activation_requests: {
+        Row: {
+          created_at: string
+          id: string
+          oem: string
+          plan: string
+          requested_by: string
+          rooftop_id: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          oem: string
+          plan: string
+          requested_by: string
+          rooftop_id: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          oem?: string
+          plan?: string
+          requested_by?: string
+          rooftop_id?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_activation_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_activation_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autospy_audit: {
         Row: {
           action: string
@@ -1551,6 +1600,61 @@ export type Database = {
           },
         ]
       }
+      autospy_offers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          oem: string
+          premium_note: string | null
+          premium_offered: boolean
+          rooftop_id: string
+          standard_note: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          oem: string
+          premium_note?: string | null
+          premium_offered?: boolean
+          rooftop_id: string
+          standard_note?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          oem?: string
+          premium_note?: string | null
+          premium_offered?: boolean
+          rooftop_id?: string
+          standard_note?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autospy_outbox: {
         Row: {
           attempts: number
@@ -1802,6 +1906,171 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_territories: {
+        Row: {
+          boundary_version: number
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          oem: string
+          quote_note: string | null
+          rule: string
+          status: string
+          term_note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          boundary_version: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          oem: string
+          quote_note?: string | null
+          rule?: string
+          status?: string
+          term_note?: string | null
+        }
+        Update: {
+          boundary_version?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          oem?: string
+          quote_note?: string | null
+          rule?: string
+          status?: string
+          term_note?: string | null
+        }
+        Relationships: []
+      }
+      autospy_territory_allocations: {
+        Row: {
+          contract_ref: string | null
+          created_at: string
+          effective_at: string | null
+          expires_at: string | null
+          hold_expires_at: string | null
+          id: string
+          oem: string
+          requested_by: string | null
+          rooftop_ids: string[]
+          status: string
+          tenant_id: string
+          territory_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          contract_ref?: string | null
+          created_at?: string
+          effective_at?: string | null
+          expires_at?: string | null
+          hold_expires_at?: string | null
+          id?: string
+          oem: string
+          requested_by?: string | null
+          rooftop_ids: string[]
+          status: string
+          tenant_id: string
+          territory_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          contract_ref?: string | null
+          created_at?: string
+          effective_at?: string | null
+          expires_at?: string | null
+          hold_expires_at?: string | null
+          id?: string
+          oem?: string
+          requested_by?: string | null
+          rooftop_ids?: string[]
+          status?: string
+          tenant_id?: string
+          territory_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_territory_allocations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_territory_allocations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_territory_allocations_territory_id_fkey"
+            columns: ["territory_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_territories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_territory_claims: {
+        Row: {
+          allocation_id: string
+          oem: string
+          zip: string
+        }
+        ComputedFields: never
+        Insert: {
+          allocation_id: string
+          oem: string
+          zip: string
+        }
+        Update: {
+          allocation_id?: string
+          oem?: string
+          zip?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_territory_claims_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_territory_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_territory_zips: {
+        Row: {
+          territory_id: string
+          zip: string
+        }
+        ComputedFields: never
+        Insert: {
+          territory_id: string
+          zip: string
+        }
+        Update: {
+          territory_id?: string
+          zip?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_territory_zips_territory_id_fkey"
+            columns: ["territory_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_territories"
             referencedColumns: ["id"]
           },
         ]
@@ -21173,6 +21442,36 @@ export type Database = {
         Returns: string
       }
       autospy_purge_expired: { Args: { p_now?: string }; Returns: Json }
+      autospy_territory_accept: {
+        Args: {
+          p_actor: string
+          p_allocation: string
+          p_contract_ref: string
+          p_effective: string
+          p_expires: string
+        }
+        Returns: string
+      }
+      autospy_territory_availability: {
+        Args: { p_tenant: string; p_territory: string }
+        Returns: string
+      }
+      autospy_territory_hold: {
+        Args: { p_actor: string; p_allocation: string; p_hold_hours: number }
+        Returns: string
+      }
+      autospy_territory_release: {
+        Args: { p_actor: string; p_allocation: string }
+        Returns: string
+      }
+      autospy_territory_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      autospy_zip_blocked: {
+        Args: { p_oem: string; p_tenant: string; p_zip: string }
+        Returns: boolean
+      }
       backfill_oem_distribution_entitlements: {
         Args: { _limit?: number; _tenant_id: string }
         Returns: number
