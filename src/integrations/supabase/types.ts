@@ -2256,6 +2256,49 @@ export type Database = {
           },
         ]
       }
+      autospy_v2_budget: {
+        Row: {
+          enabled: boolean
+          limit_microusd: number
+          month_start: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          limit_microusd: number
+          month_start: string
+          reserved_microusd?: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          enabled?: boolean
+          limit_microusd?: number
+          month_start?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_budget_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_v2_budget_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autospy_v2_factory_cache: {
         Row: {
           build_code: string
@@ -2325,6 +2368,45 @@ export type Database = {
           valid_until?: string
         }
         Relationships: []
+      }
+      autospy_v2_usage: {
+        Row: {
+          created_at: string
+          month_start: string
+          operation: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          month_start: string
+          operation: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          month_start?: string
+          operation?: string
+          request_id?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_usage_tenant_id_rooftop_id_month_start_fkey"
+            columns: ["tenant_id", "rooftop_id", "month_start"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_budget"
+            referencedColumns: ["tenant_id", "rooftop_id", "month_start"]
+          },
+        ]
       }
       autospy_watchlist_members: {
         Row: {
@@ -21756,6 +21838,16 @@ export type Database = {
           p_revision: string
           p_version: string
           p_vin: string
+        }
+        Returns: boolean
+      }
+      autospy_v2_reserve: {
+        Args: {
+          p_cost: number
+          p_operation: string
+          p_request: string
+          p_rooftop: string
+          p_tenant: string
         }
         Returns: boolean
       }
