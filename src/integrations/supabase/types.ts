@@ -1188,6 +1188,186 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_change_events: {
+        Row: {
+          basis_version: string
+          classification: string
+          created_at: string
+          dealer_id: string
+          id: string
+          listing_instance_id: string
+          metric: string
+          new_cents: number
+          new_observation_id: string
+          old_cents: number
+          old_observation_id: string
+          vin: string
+          window_from: string
+          window_to: string
+        }
+        ComputedFields: never
+        Insert: {
+          basis_version: string
+          classification: string
+          created_at?: string
+          dealer_id: string
+          id: string
+          listing_instance_id: string
+          metric: string
+          new_cents: number
+          new_observation_id: string
+          old_cents: number
+          old_observation_id: string
+          vin: string
+          window_from: string
+          window_to: string
+        }
+        Update: {
+          basis_version?: string
+          classification?: string
+          created_at?: string
+          dealer_id?: string
+          id?: string
+          listing_instance_id?: string
+          metric?: string
+          new_cents?: number
+          new_observation_id?: string
+          old_cents?: number
+          old_observation_id?: string
+          vin?: string
+          window_from?: string
+          window_to?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_change_events_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_change_events_new_observation_id_fkey"
+            columns: ["new_observation_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_observations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_change_events_old_observation_id_fkey"
+            columns: ["old_observation_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_observations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_collection_runs: {
+        Row: {
+          completed_at: string | null
+          dealer_id: string
+          id: number
+          pages: number | null
+          provider: string
+          reason: string | null
+          row_count: number | null
+          run_key: string
+          skipped: number | null
+          started_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          dealer_id: string
+          id?: number
+          pages?: number | null
+          provider: string
+          reason?: string | null
+          row_count?: number | null
+          run_key: string
+          skipped?: number | null
+          started_at?: string
+          status: string
+        }
+        Update: {
+          completed_at?: string | null
+          dealer_id?: string
+          id?: number
+          pages?: number | null
+          provider?: string
+          reason?: string | null
+          row_count?: number | null
+          run_key?: string
+          skipped?: number | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_collection_runs_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_directory: {
+        Row: {
+          address: string | null
+          city: string | null
+          coverage: string
+          domain: string | null
+          franchises: string[]
+          group_id: string | null
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+          provider: string
+          provider_dealer_id: string
+          refreshed_at: string
+          state: string | null
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          coverage?: string
+          domain?: string | null
+          franchises?: string[]
+          group_id?: string | null
+          id: string
+          lat?: number | null
+          lng?: number | null
+          name: string
+          provider: string
+          provider_dealer_id: string
+          refreshed_at?: string
+          state?: string | null
+          zip?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          coverage?: string
+          domain?: string | null
+          franchises?: string[]
+          group_id?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          provider?: string
+          provider_dealer_id?: string
+          refreshed_at?: string
+          state?: string | null
+          zip?: string | null
+        }
+        Relationships: []
+      }
       autospy_entitlements: {
         Row: {
           billing_ref: string | null
@@ -1255,6 +1435,239 @@ export type Database = {
           },
         ]
       }
+      autospy_event_reviews: {
+        Row: {
+          assigned_to: string | null
+          event_id: string
+          rooftop_id: string
+          state: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          event_id: string
+          rooftop_id: string
+          state?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          assigned_to?: string | null
+          event_id?: string
+          rooftop_id?: string
+          state?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_event_reviews_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_change_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_event_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_event_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_observations: {
+        Row: {
+          build: NonNullable<Json>
+          content_sha256: string | null
+          dealer_id: string
+          expires_at: string | null
+          fetched_at: string
+          id: string
+          listing_instance_id: string
+          observed_at: string | null
+          price: NonNullable<Json>
+          processed_at: string
+          provider: string
+          source_url: string | null
+          stock: string | null
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          build: NonNullable<Json>
+          content_sha256?: string | null
+          dealer_id: string
+          expires_at?: string | null
+          fetched_at: string
+          id: string
+          listing_instance_id: string
+          observed_at?: string | null
+          price: NonNullable<Json>
+          processed_at?: string
+          provider: string
+          source_url?: string | null
+          stock?: string | null
+          vin: string
+        }
+        Update: {
+          build?: NonNullable<Json>
+          content_sha256?: string | null
+          dealer_id?: string
+          expires_at?: string | null
+          fetched_at?: string
+          id?: string
+          listing_instance_id?: string
+          observed_at?: string | null
+          price?: NonNullable<Json>
+          processed_at?: string
+          provider?: string
+          source_url?: string | null
+          stock?: string | null
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_observations_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_outbox: {
+        Row: {
+          attempts: number
+          channel: string
+          created_at: string
+          id: number
+          idempotency_key: string
+          last_error: string | null
+          recipient_user_id: string
+          report_id: string
+          report_version: number
+          rooftop_id: string
+          sent_at: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          channel: string
+          created_at?: string
+          id?: number
+          idempotency_key: string
+          last_error?: string | null
+          recipient_user_id: string
+          report_id: string
+          report_version: number
+          rooftop_id: string
+          sent_at?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          created_at?: string
+          id?: number
+          idempotency_key?: string
+          last_error?: string | null
+          recipient_user_id?: string
+          report_id?: string
+          report_version?: number
+          rooftop_id?: string
+          sent_at?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_outbox_report_id_report_version_fkey"
+            columns: ["report_id", "report_version"]
+            isOneToOne: false
+            referencedRelation: "autospy_reports"
+            referencedColumns: ["id", "version"]
+          },
+          {
+            foreignKeyName: "autospy_outbox_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_outbox_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_positions: {
+        Row: {
+          calculated_at: string
+          listing_id: string
+          oem: string
+          position: NonNullable<Json>
+          result_version: string
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          calculated_at: string
+          listing_id: string
+          oem: string
+          position: NonNullable<Json>
+          result_version: string
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          calculated_at?: string
+          listing_id?: string
+          oem?: string
+          position?: NonNullable<Json>
+          result_version?: string
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_positions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_positions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autospy_release_controls: {
         Row: {
           enabled: boolean
@@ -1277,6 +1690,260 @@ export type Database = {
           scope?: string
           updated_at?: string
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      autospy_reports: {
+        Row: {
+          coverage: string
+          expires_at: string | null
+          generated_at: string
+          id: string
+          local_date: string
+          oem: string
+          report: NonNullable<Json>
+          rooftop_id: string
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          coverage: string
+          expires_at?: string | null
+          generated_at: string
+          id: string
+          local_date: string
+          oem: string
+          report: NonNullable<Json>
+          rooftop_id: string
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          coverage?: string
+          expires_at?: string | null
+          generated_at?: string
+          id?: string
+          local_date?: string
+          oem?: string
+          report?: NonNullable<Json>
+          rooftop_id?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_reports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_reports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_review_requests: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          event_id: string | null
+          id: string
+          listing_id: string
+          note: string | null
+          requested_by: string
+          rooftop_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          listing_id: string
+          note?: string | null
+          requested_by: string
+          rooftop_id: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          listing_id?: string
+          note?: string | null
+          requested_by?: string
+          rooftop_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_review_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_review_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_watchlist_members: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          baseline_at: string | null
+          changed_at: string
+          dealer_id: string
+          state: string
+          watchlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          baseline_at?: string | null
+          changed_at?: string
+          dealer_id: string
+          state?: string
+          watchlist_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          baseline_at?: string | null
+          changed_at?: string
+          dealer_id?: string
+          state?: string
+          watchlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_watchlist_members_dealer_id_fkey"
+            columns: ["dealer_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_watchlist_members_watchlist_id_fkey"
+            columns: ["watchlist_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_watchlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_watchlists: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          created_at: string
+          hide_own_group: boolean
+          id: string
+          oem: string
+          origin_kind: string
+          origin_zip: string | null
+          radius_miles: number
+          rooftop_id: string
+          same_brand_only: boolean
+          settings: NonNullable<Json>
+          status: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          created_at?: string
+          hide_own_group?: boolean
+          id?: string
+          oem: string
+          origin_kind?: string
+          origin_zip?: string | null
+          radius_miles?: number
+          rooftop_id: string
+          same_brand_only?: boolean
+          settings?: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          created_at?: string
+          hide_own_group?: boolean
+          id?: string
+          oem?: string
+          origin_kind?: string
+          origin_zip?: string | null
+          radius_miles?: number
+          rooftop_id?: string
+          same_brand_only?: boolean
+          settings?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_watchlists_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_watchlists_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_zip_centroids: {
+        Row: {
+          lat: number
+          lng: number
+          zip: string
+        }
+        ComputedFields: never
+        Insert: {
+          lat: number
+          lng: number
+          zip: string
+        }
+        Update: {
+          lat?: number
+          lng?: number
+          zip?: string
         }
         Relationships: []
       }
@@ -20505,6 +21172,7 @@ export type Database = {
         }
         Returns: string
       }
+      autospy_purge_expired: { Args: { p_now?: string }; Returns: Json }
       backfill_oem_distribution_entitlements: {
         Args: { _limit?: number; _tenant_id: string }
         Returns: number
