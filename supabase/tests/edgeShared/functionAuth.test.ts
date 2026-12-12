@@ -541,6 +541,9 @@ describe("edge function gateway configuration", () => {
       "packet-backfill": true,
       "oem-document-store": true,
       "market-valuation-write": false,
+      // Shoppers have no session; customer grants need a server-issued nonce
+      // and staff_attest verifies the staff JWT in the handler.
+      "consent-capture": false,
       // Signal House mints no Supabase JWT; the function authenticates the
       // delivery itself against SIGNALHOUSE_WEBHOOK_SECRET.
       "signalhouse-webhook": false,
@@ -550,6 +553,9 @@ describe("edge function gateway configuration", () => {
       // Share crawlers fetch the homepage og:image with no JWT. Settings
       // reads and writes re-check has_role admin inside the function.
       "link-previews": false,
+      // Opened from an email link with no session; authenticates by an
+      // HMAC-signed token and can only append a suppression row.
+      "email-unsubscribe": false,
       // AutoFilm signs MPI events with AUTOFILM_MPI_SECRET; no Supabase JWT.
       "autofilm-mpi-ingest": false,
       // AutoCurb signs pulls with AUTOCURB_HANDOFF_SECRET; no Supabase JWT.

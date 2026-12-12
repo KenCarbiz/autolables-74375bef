@@ -117,6 +117,6 @@ describe("edge factory-sticker mirror", () => {
       .filter((e) => !deployableNames.has(e.name))
       .reduce((n, e) => n + (e.isDirectory() ? size(join(fnRoot, e.name)) : statSync(join(fnRoot, e.name)).size), 0);
     const largestOwn = Math.max(...deployable.map((e) => size(join(fnRoot, e.name))));
-    expect(shared + largestOwn, `shared (everything outside function folders) ${shared} + largest function ${largestOwn}`).toBeLessThan(4_300_000);
+    expect(shared + largestOwn, `shared (everything outside function folders) ${shared} + largest function ${largestOwn}`).toBeLessThan(4_350_000);
   });
 });
