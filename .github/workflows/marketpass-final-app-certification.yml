@@ -1,0 +1,32 @@
+name: MarketPASS consolidated application acceptance
+on:
+  push:
+    branches:
+      - marketpass/final-integrated-acceptance-candidate
+      - claude/project-thread-267s89
+      - chatgpt/marketpass-facade-admin-20261211
+permissions:
+  contents: read
+concurrency:
+  group: marketpass-consolidated-app
+  cancel-in-progress: false
+jobs:
+  app:
+    name: AutoLabels full application regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_SUPABASE_URL: https://marketpass-fixture.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: fixture-only-no-live-credentials
+      VITE_SUPABASE_ANON_KEY: fixture-only-no-live-credentials
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc -p tsconfig.app.json --noEmit
+      - run: bun run test
+      - run: bun run build --mode certification

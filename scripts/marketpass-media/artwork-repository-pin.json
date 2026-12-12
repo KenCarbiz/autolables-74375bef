@@ -1,0 +1,14 @@
+{
+ "schema": "mp-artwork-repository-pin-v1",
+ "repository": "KenCarbiz/marketpass-artwork",
+ "visibility": "private",
+ "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
+ "manifest_path": "manifests/originals.json",
+ "manifest_sha256": "d834862b5547f037cbfa046bd56b12c74397b93de985de7770dfe70f8b57cea0",
+ "expected_records": 716,
+ "uploaded_remote_verified": 506,
+ "held_bytes_not_received": 210,
+ "approved": 0,
+ "production_eligible": 0,
+ "note": "Reference only. Artwork bytes live in the private repository and are never committed here. The backend reads them server-side with a read-only token scoped to that repository and verifies each SHA-256 against this pinned manifest before private storage intake."
+}

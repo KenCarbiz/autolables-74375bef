@@ -654,3 +654,53 @@
   --adm-divider: 228 233 227;
   --adm-preview: 233 238 234;
 }
+
+/* MarketPASS Image Intelligence (Command Center and Image Studio) in dark
+ * appearance. Scoped to those two surfaces: the rest of Administration and the
+ * platform console have no dark theme yet. The studio re-points the adm-*
+ * channels; the console draws fixed reference hex values, so those classes are
+ * re-mapped inside the command-center scope only. */
+.dark [data-mp-admin] {
+  --adm-workspace: 11 21 33;
+  --adm-surface: 17 30 46;
+  --adm-ink: 230 237 245;
+  --adm-muted: 165 182 200;
+  --adm-border: 60 80 104;
+  --adm-divider: 44 61 82;
+  --adm-selected: 22 40 72;
+  --adm-primary: 120 168 255;
+  --adm-primary-hover: 150 188 255;
+  --adm-success: 104 214 160;
+  --adm-success-bg: 15 47 34;
+  --adm-warning: 242 192 98;
+  --adm-warning-bg: 58 44 10;
+  --adm-danger: 255 138 148;
+  --adm-danger-bg: 58 20 24;
+  color-scheme: dark;
+}
+.dark [data-mp-console] { color-scheme: dark; }
+.dark [data-mp-console] .bg-white { background-color: #112033; }
+.dark [data-mp-console] .bg-\[\#F4F6F9\] { background-color: #0A1622; }
+.dark [data-mp-console] .bg-\[\#EDF1F6\] { background-color: #16283C; }
+.dark [data-mp-console] .bg-\[\#EDF4FF\] { background-color: #12274A; }
+.dark [data-mp-console] .bg-\[\#E8F5EF\] { background-color: #0F2F22; }
+.dark [data-mp-console] .bg-\[\#FFF5DE\] { background-color: #3A2C0A; }
+.dark [data-mp-console] .bg-\[\#FFF0F1\] { background-color: #3A1418; }
+.dark [data-mp-console] .bg-\[\#B8C5D3\] { background-color: #3C5068; }
+.dark [data-mp-console] .text-\[\#132A42\] { color: #E6EDF5; }
+.dark [data-mp-console] .text-\[\#52677C\] { color: #A5B6C8; }
+.dark [data-mp-console] .text-\[\#075BE8\] { color: #8AB6FF; }
+.dark [data-mp-console] .text-\[\#11734E\] { color: #68D6A0; }
+.dark [data-mp-console] .text-\[\#885608\] { color: #F2C062; }
+.dark [data-mp-console] .text-\[\#B42332\] { color: #FF8A94; }
+.dark [data-mp-console] .border-\[\#D7E1ED\],
+.dark [data-mp-console] .divide-\[\#D7E1ED\] > * + * { border-color: #2C3D52; }
+.dark [data-mp-console] .border-\[\#B9DFCB\] { border-color: #1F5A3F; }
+.dark [data-mp-console] .border-\[\#F2C4C9\] { border-color: #6A2830; }
+.dark [data-mp-console] .border-\[\#B42332\] { border-color: #FF8A94; }
+.dark [data-mp-console] .bg-\[\#075BE8\] { background-color: #2F74F0; }
+.dark [data-mp-console] .bg-\[\#132A42\]\/40,
+.dark [data-mp-console] .bg-\[\#132A42\]\/30 { background-color: rgb(0 0 0 / 0.55); }
+.dark [data-mp-console] input,
+.dark [data-mp-console] select,
+.dark [data-mp-console] textarea { color: #E6EDF5; }
