@@ -9,7 +9,7 @@ import {join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 
 const ROOT=join(dirname(fileURLToPath(import.meta.url)),"..");
-const DIR="supabase/functions/marketpass-media-storage";
+const DIR="services/marketpass-media-storage";
 const plants=[
  {name:"gateway races the deadline without aborting the port",file:"private-media-gateway.mjs",from:"const stop=()=>local.abort(Error(\"media deadline\"));",to:"const stop=()=>{};",suites:["test-private-media-gateway.mjs","test-runtime-delivery-adapter.mjs","test-private-storage-chain.mjs"]},
  {name:"gateway does not hand ports a signal",file:"private-media-gateway.mjs",from:"call(Object.freeze({signal:local.signal,",to:"call(Object.freeze({",suites:["test-private-media-gateway.mjs","test-runtime-delivery-adapter.mjs"]},

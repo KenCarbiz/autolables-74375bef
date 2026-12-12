@@ -28,8 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node supabase/functions/marketpass-media-storage/test-admin-artwork-preview.mjs
-      - run: node supabase/functions/marketpass-media-storage/test-dealer-admin-authority.mjs
+      - run: node services/marketpass-media-storage/test-admin-artwork-preview.mjs
+      - run: node services/marketpass-media-storage/test-dealer-admin-authority.mjs
       - run: bun install --frozen-lockfile
       - run: bunx tsc -p tsconfig.app.json --noEmit
       - run: bun run test src/pages/admin/views/customer/VinArtworkManagerPreview.test.tsx src/pages/admin/views/customer/PrivateVinArtworkPreview.test.tsx src/pages/admin/views/documents/MarketpassImageStudioView.test.tsx src/lib/marketpass/adminTransport.test.ts src/lib/marketpass/imageStudio.test.ts
