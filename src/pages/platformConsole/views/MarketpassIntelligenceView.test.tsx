@@ -31,7 +31,7 @@ describe("MarketPASS planning preview",()=>{
 
 import { waitFor, within } from "@testing-library/react";
 import { ConsoleFixtureProvider } from "@/lib/platformConsole/dataSource";
-import { createCommandCenterFixtureTransport } from "../fixtures/marketpassCommandCenter";
+import { commandCenterSeed, createCommandCenterFixtureTransport } from "../fixtures/marketpassCommandCenter";
 import type { AdminTransport } from "@/lib/marketpass/adminTransport";
 import type { CommandSection } from "./marketpass/useCommandCenter";
 
@@ -156,6 +156,39 @@ describe("Image Intelligence Command Center", () => {
     const devices = screen.getByRole("region", { name: "Cinematic device profiles" });
     expect(within(devices).getByText("3440 × 1440")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Retail inventory device profiles" })).getAllByText("1920 × 1280")).toHaveLength(2);
+  });
+
+  it("binding preparation respects the composition allowlist, clears dependent selections and never writes", async () => {
+    const seed = commandCenterSeed();
+    const mp = seed.compositions.compositions.find((c) => c.code === "MP-01")!;
+    mp.deviceProfiles = ["mp-ref02-desktop"];
+    const template = seed.artwork[3];
+    seed.artwork.push({ ...template, assetId: "35555555-5555-4555-8555-555555555555", family: "cinematic",
+      sha256: "e".repeat(64), approval: { ...template.approval, state: "approved", decisionRevision: "2" } });
+    const posts: string[] = [];
+    const inner = createCommandCenterFixtureTransport(seed);
+    center("compositions", async (path, init) => { if (init.method === "POST") posts.push(path); return inner(path, init); });
+    const composition = await screen.findByLabelText("Composition", { selector: "select" });
+    const device = screen.getByLabelText("Native device", { selector: "select" });
+    const rendition = screen.getByLabelText("Approved rendition", { selector: "select" });
+    expect(device).toBeDisabled();
+    expect(rendition).toBeDisabled();
+    fireEvent.change(composition, { target: { value: "MP-01" } });
+    expect(within(device).getAllByRole("option")).toHaveLength(2);
+    expect(within(device).getByRole("option", { name: /mp-ref02-desktop —/ })).toBeTruthy();
+    expect(within(device).queryByRole("option", { name: /mp-ref02-mobile/ })).toBeNull();
+    fireEvent.change(device, { target: { value: "mp-ref02-desktop" } });
+    expect(within(rendition).getAllByRole("option")).toHaveLength(2);
+    const option = within(rendition).getByRole("option", { name: /35555555-5555-4555-8555-555555555555/ }) as HTMLOptionElement;
+    fireEvent.change(rendition, { target: { value: option.value } });
+    expect(screen.getByText("e".repeat(64))).toBeTruthy();
+    fireEvent.change(composition, { target: { value: "RI-01" } });
+    expect(device).toHaveValue("");
+    expect(rendition).toHaveValue("");
+    expect(rendition).toBeDisabled();
+    expect(screen.queryByText("e".repeat(64))).toBeNull();
+    expect(screen.getByText("Read-only preparation")).toBeTruthy();
+    expect(posts).toEqual([]);
   });
 
   it("compositions: disabling posts the code, expected revision, flag and reason", async () => {
