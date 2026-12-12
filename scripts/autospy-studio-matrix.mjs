@@ -10,6 +10,8 @@ import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const origin = process.argv[2] ?? "http://127.0.0.1:5199";
+const offline = process.env.AUTOSPY_FIXTURE_OFFLINE === "1";
+if (offline && !["127.0.0.1", "localhost"].includes(new URL(origin).hostname)) throw new Error("Offline fixture capture must use loopback");
 const outDir = process.argv[3];
 if (outDir) mkdirSync(outDir, { recursive: true });
 
@@ -26,6 +28,10 @@ let failed = 0;
 for (const v of views) {
   const mobile = v.viewport === "mobile";
   const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: outDir ? 2 : 1, timezoneId: "America/New_York" });
+  if (offline) await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return url.origin === new URL(origin).origin || ["data:", "blob:"].includes(url.protocol) ? route.continue() : route.abort();
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(origin + v.path, { waitUntil: "networkidle" });
@@ -36,6 +42,10 @@ for (const v of views) {
   }
   await page.waitForTimeout(400);
   const text = await page.locator("body").innerText();
+  await page.evaluate(() => document.fonts.ready);
+  const layout = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - window.innerWidth, brokenImages: Array.from(document.images).filter(img => img.complete && img.naturalWidth === 0).map(img => img.alt || "image") }));
+  if (mobile && layout.overflow > 2) errors.push(`Mobile document overflows by ${layout.overflow}px`);
+  if (layout.brokenImages.length) errors.push(`Broken images: ${layout.brokenImages.join(", ")}`);
   const ok = text.toLowerCase().includes(v.expect.toLowerCase()) && errors.length === 0;
   if (!ok) failed++;
   console.log(`${ok ? "PASS" : "FAIL"} ${v.id} ${v.name}${ok ? "" : ` (missing "${v.expect}"${errors.length ? `; errors: ${errors.join(" | ")}` : ""})`}`);

@@ -43,6 +43,7 @@ describe("StudioMarketMap", () => {
     const key = "Rival A, 10 miles";
     await waitFor(() => expect(fake.markerClicks.get(key)).toBeDefined());
     expect(decodeURIComponent(fake.icons.get(key)!.url)).toContain(">1</text>");
+    expect(screen.getByText("15-mile radius")).toBeTruthy();
     mounted.rerender(<StudioMarketMap {...props} onToggle={current} />);
     act(() => fake.markerClicks.get(key)!());
     expect(current).toHaveBeenCalledWith("a");
@@ -56,5 +57,13 @@ describe("StudioMarketMap", () => {
     await screen.findByRole("img", { name: "Schematic map: Regional dealers" });
     fireEvent.click(screen.getByRole("button", { name: "Remove Rival A" }));
     expect(toggle).toHaveBeenCalledWith("a");
+  });
+
+  it("labels non-sample fallback as approximate instead of claiming sample data", async () => {
+    fake.load.mockRejectedValueOnce(new Error("unavailable"));
+    render(<StudioMarketMap {...props} sample={false} />);
+    await screen.findByRole("img", { name: "Schematic map: Regional dealers" });
+    expect(screen.getByText(/Approximate relative positions/)).toBeTruthy();
+    expect(screen.queryByText(/Positions and distances are sample values/)).toBeNull();
   });
 });

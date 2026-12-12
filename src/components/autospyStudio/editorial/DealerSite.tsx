@@ -244,15 +244,15 @@ function MapPage({ s }: { s: StudioSnapshot }) {
   const radius = Math.ceil(Math.max(5, ...competitors.map((c) => c.distanceMiles)) / 5) * 5;
   return (
     <div className="flex flex-col gap-6">
-      <H1>Market map</H1>
+      <div><Eyebrow>Watched rooftops</Eyebrow><H1>Market map</H1><p className={cn("mt-2 text-sm", ED.muted)}>{s.competitors.length} same-brand competitors · {radius}-mile display radius{ s.sample ? " · Sample locations and distances" : ""}</p></div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <StudioMarketMap variant="editorial" label={`Watched ${s.dealer.oem} dealers around ${s.dealer.name}`} center={s.dealer} radiusMiles={radius} points={competitors.map((c, index) => ({ ...c, number: index + 1, selected: true, muted: c.feed !== "observed" }))} />
+        <StudioMarketMap variant="editorial" sample={s.sample} label={`Watched ${s.dealer.oem} dealers around ${s.dealer.name}`} center={s.dealer} radiusMiles={radius} points={competitors.map((c, index) => ({ ...c, number: index + 1, selected: true, muted: c.feed !== "observed" }))} />
         <ol className={cn("divide-y rounded-2xl border bg-white", ED.rule, "divide-[#EFEAE1]")}>
           {competitors.map((c, index) => (
             <li key={c.id} className="flex items-center justify-between gap-3 px-5 py-3">
               <span className="flex items-center gap-2 text-[15px] font-semibold">
                 <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#16392b] text-xs text-white">{index + 1}</span>
-                {c.name}
+                <span>{c.name}<span className={cn("block text-xs font-normal", ED.muted)}>{c.feed === "observed" ? "Observed" : c.feed === "stale" ? "Source delayed" : "No feed"}</span></span>
               </span>
               <span className={cn("text-[14px]", ED.num, ED.muted)}>{miles(c.distanceMiles)}</span>
             </li>

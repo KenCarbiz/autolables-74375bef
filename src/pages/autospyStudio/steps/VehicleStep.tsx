@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CarFront, ChevronRight } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,8 +76,11 @@ export function VehicleStep({ demo }: { demo: Demo }) {
       )}
 
       {view === "evidence" && focus && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-          <Panel id="evidence-h" title={focus.label} description={`${rankSentence(focus)}. ${focus.matchedRivals} of ${focus.watchedRivals} watched rivals matched. ${gapSentence(focus)}.`}
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(180px,.75fr)_minmax(0,1.5fr)_minmax(0,1.15fr)]">
+          <Panel id="active-vins-h" title={`Active vehicles (${demo.vins.length})`}>
+            <ul className="divide-y divide-adm-divider">{demo.vins.map(vin => { const c = byVin.get(vin); if (!c) return null; return <li key={vin}><button type="button" aria-pressed={focus.vin === vin} onClick={() => { const n = new URLSearchParams(sp); n.set("vin", vin); n.delete("rival"); setSp(n, { replace: true }); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-3 text-left", focus.vin === vin ? "bg-adm-selected text-adm-primary" : "hover:bg-adm-workspace")}><CarFront className="size-6 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{c.label}</span><span className="block text-xs text-adm-muted">{c.matchedRivals > 0 ? "Comparable listing observed" : "No qualified match"} · {vinTail(vin)}</span></span><ChevronRight className="size-4 shrink-0" aria-hidden="true" /></button></li>; })}</ul>
+          </Panel>
+          <Panel id="evidence-h" title={`Inspect match quality for ${focus.label}`} description={`${rankSentence(focus)}. ${focus.matchedRivals} of ${focus.watchedRivals} watched rivals matched. ${gapSentence(focus)}.`}
             action={
               <label className="flex items-center gap-2 text-[13px]">
                 <span className="text-adm-muted">VIN</span>
@@ -85,6 +89,7 @@ export function VehicleStep({ demo }: { demo: Demo }) {
                 </select>
               </label>
             }>
+            <div className={cn("mb-3 rounded-lg p-3 text-sm", focus.matchedRivals > 0 ? "bg-adm-success-bg text-adm-success" : "bg-adm-workspace text-adm-muted")}><p className="font-semibold">{focus.matchedRivals > 0 ? "Comparable build observed" : "No qualified match"}</p><p>Advertised offer terms still require verification.</p></div>
             <ComparisonList cmp={focus} variant="admin" onOpen={(r) => setParam("rival", r.rooftopId)} openId={openRow?.rooftopId} />
             <p className="mt-3 text-[12px] text-adm-muted">Advertised prices, fees not verified on every side. Sample data.</p>
           </Panel>

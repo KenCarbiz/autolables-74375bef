@@ -11,7 +11,7 @@ import { useStudioSource } from "../studioSource";
 import { useStudioStore, type Demo } from "../studioStore";
 import { Panel, Pill, StepFooter } from "./ui";
 
-const RADII = [15, 30, 45];
+const RADII = [15, 30, 45, 50];
 const VIEWS = [{ key: "radius", label: "Radius" }, { key: "list", label: "List" }, { key: "map", label: "Map" }] as const;
 
 export const feedPill = (c: StudioCompetitor) =>
@@ -49,7 +49,11 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-3"><div className="rounded-lg border border-adm-border bg-adm-surface px-4 py-2"><p className="text-xs text-adm-muted">Brand</p><p className="font-semibold">{dealer.oem}</p></div><label className="flex flex-col gap-1 rounded-lg border border-adm-border bg-adm-surface px-3 py-1.5 text-xs text-adm-muted">Radius<select value={demo.radiusMiles} onChange={e => update(demo.id, { radiusMiles: Number(e.target.value) })} className="min-h-7 bg-transparent text-sm font-semibold text-adm-ink">{Array.from(new Set([...RADII, demo.radiusMiles])).sort((a,b) => a-b).map(r => <option key={r} value={r}>{r}-mile radius</option>)}</select></label></div>
+        <p className="text-sm font-semibold tabular-nums">{count} selected of {MAX_COMPETITORS} maximum</p>
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <Panel
           id="competitors-h"
           title={`Same-brand competitors: ${dealer.oem} only`}
@@ -62,16 +66,8 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
             </div>
           }
         >
-          {view === "radius" && (
-            <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Radius">
-              <span className="text-[14px] font-semibold">Within</span>
-              {RADII.map((r) => (
-                <button key={r} onClick={() => update(demo.id, { radiusMiles: r })} aria-pressed={demo.radiusMiles === r} className={cn("h-9 rounded-full border px-3 text-[14px] tabular-nums", demo.radiusMiles === r ? "border-[#1253DD] bg-adm-selected font-semibold text-adm-primary" : "border-adm-border")}>{r} mi</button>
-              ))}
-              <span className="text-[13px] text-adm-muted">{inRadius.length} {dealer.oem} dealers in range</span>
-            </div>
-          )}
-            <ul className="divide-y divide-adm-divider rounded-xl border border-adm-border">
+          <p className="mb-3 text-xs text-adm-muted">{inRadius.length} {dealer.oem} dealers within {demo.radiusMiles} miles. Changing radius does not remove watched dealers.</p>
+            <div className="overflow-hidden rounded-xl border border-adm-border"><div aria-hidden="true" className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-3 bg-adm-workspace px-4 py-3 text-xs font-semibold uppercase tracking-wide text-adm-muted"><span>Watch</span><span>Dealer / distance</span><span>Coverage</span></div><ul className="divide-y divide-adm-divider">
               {shown.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-3">
                   <Checkbox className="h-5 w-5" checked={selected.has(c.id)} onCheckedChange={() => toggle(c.id)} aria-label={`Watch ${c.name}`} disabled={!selected.has(c.id) && count >= MAX_COMPETITORS} />
@@ -83,10 +79,10 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
                   {feedPill(c)}
                 </li>
               ))}
-            </ul>
+            </ul></div>
         </Panel>
         <Panel id="watch-h" title="Market map" description="Pin numbers match the competitor list.">
-          <div className={cn("mx-auto mb-5", view === "map" ? "max-w-[520px]" : "max-w-[420px]")}><StudioMarketMap
+          <div className="mb-5 w-full"><StudioMarketMap
               label={`${demo.radiusMiles} mi · ${dealer.name}`}
               center={dealer}
               radiusMiles={demo.radiusMiles}
