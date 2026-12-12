@@ -37,7 +37,7 @@ export function photoFor(snapshot: StudioSnapshot, vin: string, treatment: "inve
 export function DealerVehiclePhoto({ photo, label, className }: { photo: NonNullable<ReturnType<typeof photoFor>>; label: string; className?: string }) {
   return (
     <figure className={cn("flex min-w-0 flex-col justify-center bg-transparent", className)}>
-      <img src={photo.url} alt={photo.illustrative ? `Illustrative ${label}` : label} className="block max-h-[480px] w-full object-contain" />
+      <img src={photo.url} alt={photo.illustrative ? `Illustrative ${label}` : label} className="block max-h-80 w-full object-contain" />
       {photo.illustrative && <figcaption className="px-3 py-1.5 text-right text-xs text-[#4E493F]">Illustrative vehicle image</figcaption>}
     </figure>
   );
@@ -113,7 +113,7 @@ export function DealerOverviewHero({ snapshot: s, linkBase, compact = false }: {
           <p className="text-sm text-[#55564f]">Observed {when(top.headline.change.at)}. Advertised prices; fees and incentives not verified.</p>
         </> : <Link to={`${linkBase}/inventory`} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#123F2A] px-5 font-semibold text-white hover:bg-[#23533b]">View inventory <ArrowRight className="size-5" aria-hidden="true" /></Link>}
       </div>
-      {top && photo && !compact && <DealerVehiclePhoto label={top.comparison.label} photo={photo} className="self-center p-3 sm:p-6" />}
+      {top && photo && !compact && <DealerVehiclePhoto label={top.comparison.label} photo={photo} className="self-center p-3 sm:p-6 [&_img]:max-h-[480px]" />}
     </section>
   );
 }
