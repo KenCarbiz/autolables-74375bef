@@ -17,6 +17,7 @@ import { buildMorningReport, localDateIn, type DealerRunStatus } from "./lib/rep
 import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
 import { isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
+import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
 import type { PriceChange } from "./lib/contracts.ts";
 import type { BuildIdentity } from "./lib/match.ts";
@@ -41,10 +42,17 @@ function liveTransport(admin: ReturnType<typeof adminClient>): AutospyTransport 
   };
 }
 
+// AUTOSPY_PROVIDER picks the competitor source: "fixture" (staging: scripted
+// fixture dealers, no network, no spend) or "marketcheck" (paid calls, only
+// after Ken confirms data rights, credentials and a call budget). Anything
+// else, including unset, collects nothing.
+const PROVIDER = (Deno.env.get("AUTOSPY_PROVIDER") || "").trim().toLowerCase();
+
 export async function runCollect(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
   if (!on("AUTOSPY_COLLECTION_ENABLED") || !on("AUTOSPY_RELEASE_ENABLED")) return json(200, { skipped: "collection_disabled" });
-  if (!MC_KEY) return json(200, { skipped: "provider_not_configured" });
+  if (PROVIDER !== "fixture" && PROVIDER !== "marketcheck") return json(200, { skipped: "provider_not_selected" });
+  if (PROVIDER === "marketcheck" && !MC_KEY) return json(200, { skipped: "provider_not_configured" });
   const admin = adminClient();
   const { data: global } = await admin.from("autospy_release_controls").select("enabled").eq("scope", "global").maybeSingle();
   if (global?.enabled !== true) return json(200, { skipped: "release_off" });
@@ -78,7 +86,14 @@ export async function runCollect(req: Request): Promise<Response> {
   }
 
   const runs = await collectWatchlist([...byDealer.values()], {
-    transport: liveTransport(admin),
+    transport: PROVIDER === "fixture"
+      ? fixtureTransport(async (providerDealerId) => {
+        const dealerId = [...byDealer.values()].find((m) => m.providerDealerId === providerDealerId)?.rooftopId ?? "";
+        const { count } = await admin.from("autospy_collection_runs").select("run_key", { count: "exact", head: true }).eq("dealer_id", dealerId).eq("provider", FIXTURE_PROVIDER);
+        return count ?? 0;
+      })
+      : liveTransport(admin),
+    provider: PROVIDER === "fixture" ? FIXTURE_PROVIDER : "marketcheck",
     admit: async () => true,
     previous: async (dealerId) => {
       const { data } = await admin.from("autospy_observations").select("id, provider, dealer_id, listing_instance_id, vin, observed_at, fetched_at, price")
@@ -98,7 +113,7 @@ export async function runCollect(req: Request): Promise<Response> {
   const allEvents: PriceChange[] = [];
   for (const [dealerId, run] of Object.entries(runs)) {
     await admin.from("autospy_collection_runs").upsert({
-      dealer_id: dealerId, provider: "marketcheck", run_key: `${dealerId}:${runDate}`, completed_at: new Date().toISOString(),
+      dealer_id: dealerId, provider: PROVIDER === "fixture" ? FIXTURE_PROVIDER : "marketcheck", run_key: PROVIDER === "fixture" ? `${dealerId}:${runDate}:${now.toISOString()}` : `${dealerId}:${runDate}`, completed_at: new Date().toISOString(),
       status: run.status, reason: run.reason, row_count: run.rows.length, skipped: null, pages: null,
     }, { onConflict: "run_key" });
     if (run.rows.length) {

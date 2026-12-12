@@ -22,6 +22,8 @@ export interface CollectDeps {
   /** Last stored observation per listing instance for one dealer. */
   previous: (rooftopId: string) => Promise<Map<string, Observation>>;
   now: Date;
+  /** Label stored on observations; "fixture" for the staging stand-in. */
+  provider?: string;
 }
 
 export interface DealerRun {
@@ -46,7 +48,7 @@ export async function collectWatchlist(members: WatchMember[], deps: CollectDeps
         out[m.rooftopId] = empty("failed", "budget_refused");
         continue;
       }
-      const res = await fetchDealerNewInventory(deps.transport, { rooftopId: m.rooftopId, providerDealerId: m.providerDealerId }, deps.now);
+      const res = await fetchDealerNewInventory(deps.transport, { rooftopId: m.rooftopId, providerDealerId: m.providerDealerId }, deps.now, deps.provider);
       if (res.kind !== "ok") {
         out[m.rooftopId] = empty("failed", res.kind === "rate_limited" ? "rate_limited" : `provider_status_${res.status ?? "transport"}`);
         continue;
