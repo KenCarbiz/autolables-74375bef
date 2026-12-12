@@ -386,6 +386,13 @@
       "when": 1797115259516,
       "tag": "0054_autospy_territory",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797115321651,
+      "tag": "0055_autospy_access_appearance",
+      "breakpoints": true
     }
   ]
 }
