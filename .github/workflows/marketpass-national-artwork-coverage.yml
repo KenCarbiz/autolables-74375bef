@@ -1,0 +1,40 @@
+name: MarketPASS national artwork coverage certification
+on:
+  push:
+    branches:
+      - marketpass/national-artwork-coverage-candidate
+permissions:
+  contents: read
+concurrency:
+  group: marketpass-national-artwork-coverage
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/test-marketpass-media-contracts.sh
+      - name: Check pinned metadata without claiming physical coverage
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {buildNationalArtworkCoverage} from './supabase/functions/marketpass-media-storage/national-artwork-coverage.mjs';
+          const names=['marketpass','customer-room','showroom-backgrounds'];
+          const manifests=Object.fromEntries(names.map(n=>[n,JSON.parse(readFileSync('scripts/marketpass-media/audit-manifests/'+n+'.json','utf8'))]));
+          const report=buildNationalArtworkCoverage({manifests,asOf:'2026-12-10T19:00:00.000Z'});
+          assert.equal(report.state,'planned');
+          assert.equal(report.inventory.expected,716);
+          assert.equal(report.inventory.verifiedInInspectedPacks,null);
+          assert.equal(report.liveEligibleCoverage,null);
+          assert.equal(report.regional,null);
+          assert.equal(report.vehicles,null);
+          assert.equal(report.publicationAuthorized,false);
+          console.log('716 pinned records; physical and live coverage correctly unknown');
+          JS
