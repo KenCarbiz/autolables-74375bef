@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useConsoleFixture } from "@/lib/platformConsole/dataSource";
-import { adminCommand, adminRead, AdminCommandError, createSameOriginAdminTransport, studioRouteEnabled, type AdminTransport } from "@/lib/marketpass/adminTransport";
+import { adminCommand, adminRead, AdminCommandError, createSameOriginAdminTransport, studioRouteEnabled, compositionBindingWriteEnabled, type AdminTransport } from "@/lib/marketpass/adminTransport";
 import { parseArtwork, parseArtworkDetail, parseCompositions, parseDiagnostics, parseRooftops, parseState, type ArtworkDetail, type CommandCenterData } from "@/lib/marketpass/commandCenter";
+
+import { hasMatchingCompositionBindingReceipt } from "@/lib/marketpass/compositionBinding";
 
 export const COMMAND_CENTER_VIEW = "marketpass-command-center";
 export type CommandSection = "platform" | "rooftops" | "artwork" | "compositions" | "diagnostics" | "planning";
@@ -54,10 +56,16 @@ export function useCommandCenter(): CommandCenter {
 
   const run = useCallback(async (command: string, payload: Record<string, unknown>) => {
     if (!transport) throw new AdminCommandError("unavailable", "The command center is not connected in this build.");
+    if (command === "composition-binding" && (fixture || !compositionBindingWriteEnabled())) {
+      throw new AdminCommandError("forbidden", "Artwork binding is read-only in this build.");
+    }
     const result = (await adminCommand(transport, BASE + command, payload)) as { revision?: unknown } | null;
     await reload();
+    if (command === "composition-binding" && !hasMatchingCompositionBindingReceipt(result, payload)) {
+      throw new AdminCommandError("unavailable", "No matching binding receipt was confirmed. Check the latest binding audit before retrying.");
+    }
     return { revision: result && typeof result.revision === "string" ? result.revision : null };
-  }, [transport, reload]);
+  }, [transport, reload, fixture]);
 
   const readArtwork = useCallback(async (kind: string, id: string) => {
     if (!transport) throw new AdminCommandError("unavailable", "The command center is not connected in this build.");
