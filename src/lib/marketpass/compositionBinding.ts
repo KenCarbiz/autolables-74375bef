@@ -55,7 +55,13 @@ export function hasMatchingCompositionBindingReceipt(receipt: unknown, request: 
   const selection = request.selection;
   if (!receipt || typeof receipt !== "object" || !selection || typeof selection !== "object") return false;
   const r = receipt as Record<string, unknown>, s = selection as Record<string, unknown>;
-  return r.bound === true && typeof request.code === "string" && r.composition === request.code
+  return r.receiptVersion === "1" && r.bound === true
+    && typeof request.tenantId === "string" && UUID.test(request.tenantId) && r.tenantId === request.tenantId
+    && typeof request.renditionId === "string" && UUID.test(request.renditionId) && r.renditionId === request.renditionId
+    && typeof s.sha256 === "string" && SHA.test(s.sha256) && r.sha256 === s.sha256
+    && typeof s.compositionRevision === "string" && REV.test(s.compositionRevision) && r.compositionRevision === s.compositionRevision
+    && typeof s.policyRevision === "string" && !!s.policyRevision.trim() && s.policyRevision.length <= 128 && r.policyRevision === s.policyRevision
+    && typeof request.code === "string" && r.composition === request.code
     && typeof request.deviceProfile === "string" && r.deviceProfile === request.deviceProfile
     && typeof r.cameraProfile === "string" && r.cameraProfile.length > 0
     && typeof s.cameraFingerprint === "string" && SHA.test(s.cameraFingerprint) && r.cameraFingerprint === s.cameraFingerprint

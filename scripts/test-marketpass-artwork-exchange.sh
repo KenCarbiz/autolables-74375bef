@@ -95,6 +95,8 @@ ALX_DB="$DB" node services/marketpass-media-storage/test-server-authority-integr
 # persistence, applied on top of the runtime authority world.
 ADMIN=$(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211105000" && $0 < "20261211110000"')
 [ "$(echo "$ADMIN" | grep -c .)" -ge 4 ] || { echo "ERROR administration migrations missing" >&2; exit 1; }
+[ -f "$M/20261212213000_marketpass_binding_receipt.sql" ] || { echo "ERROR binding receipt migration missing" >&2; exit 1; }
+ADMIN="$ADMIN 20261212213000_marketpass_binding_receipt.sql"
 for f in $ADMIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 BEFORE=$("${P[@]}" -At -c "$FP")
 for round in 1 2; do for f in $ADMIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR replaying $f"; cat "$LOG"; exit 1; }; done; done

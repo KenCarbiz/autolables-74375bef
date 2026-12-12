@@ -161,6 +161,13 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'',%L)',w.tenant,w.rendition,selection||'{"approvalRevision":"999"}'),'40001','stale artwork approval'),
   'stale artwork approval revision is rejected');
  s:=pg_temp.bind(w.tenant,w.rendition,'MP-02','mp-ref02-desktop','bind desktop master');
+ PERFORM pg_temp.ok(s @> jsonb_build_object('receiptVersion','1','bound',true,'tenantId',w.tenant,'renditionId',w.rendition,
+   'sha256',selection->>'sha256','composition','MP-02','deviceProfile','mp-ref02-desktop',
+   'cameraFingerprint',selection->>'cameraFingerprint','cameraRevision',selection->>'cameraRevision',
+   'compositionRevision',selection->>'compositionRevision','approvalRevision',selection->>'approvalRevision','policyRevision',selection->>'policyRevision')
+   AND EXISTS (SELECT 1 FROM public.mp_composition_bindings b WHERE b.tenant_id=w.tenant AND b.rendition_id=w.rendition
+    AND b.object_sha=s->>'sha256' AND b.composition_revision::text=s->>'compositionRevision'
+    AND b.approval_policy_revision=s->>'policyRevision'),'binding receipt identifies the actual immutable row and all selected revisions');
  PERFORM pg_temp.ok((s->>'bound')::boolean AND s->>'cameraProfile'='mp-locked-straight'
   AND (SELECT count(*) FROM public.mp_composition_admin_audit WHERE subject_kind='binding' AND subject=w.rendition::text)=1,'a binding records the composition, device and camera, and is audited');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT pg_temp.bind(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'23505')

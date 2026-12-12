@@ -36,11 +36,22 @@ describe("MarketPASS exact composition binding selection", () => {
   });
   it("does not announce success on a generic or mismatched server response", () => {
     const request = { ...buildCompositionBinding(choice, device, camera, asset, now), reason: "review" };
-    const receipt = { bound: true, composition: choice.code, deviceProfile: device.id, cameraProfile: camera.id,
-      cameraRevision: "6", cameraFingerprint: camera.calibrationFingerprint, approvalRevision: "9" };
+    const receipt = { receiptVersion: "1", bound: true, tenantId: asset.tenantId, renditionId: asset.assetId, sha256: asset.sha256,
+      composition: choice.code, deviceProfile: device.id, cameraProfile: camera.id,
+      cameraRevision: "6", cameraFingerprint: camera.calibrationFingerprint, approvalRevision: "9",
+      compositionRevision: "8", policyRevision: "rights-v1" };
     expect(hasMatchingCompositionBindingReceipt(receipt, request)).toBe(true);
     expect(hasMatchingCompositionBindingReceipt({ ok: true }, request)).toBe(false);
-    expect(hasMatchingCompositionBindingReceipt({ ...receipt, approvalRevision: "10" }, request)).toBe(false);
-    expect(hasMatchingCompositionBindingReceipt({ ...receipt, deviceProfile: "unexpected" }, request)).toBe(false);
+    for (const [field, wrong] of Object.entries({
+      receiptVersion: "0", bound: false, tenantId: asset.assetId, renditionId: asset.tenantId,
+      sha256: "c".repeat(64), composition: "RI-03", deviceProfile: "unexpected", cameraProfile: "",
+      cameraRevision: "7", cameraFingerprint: "d".repeat(64), approvalRevision: "10",
+      compositionRevision: "9", policyRevision: "other-policy",
+    })) {
+      expect(hasMatchingCompositionBindingReceipt({ ...receipt, [field]: wrong }, request)).toBe(false);
+      const missing: Record<string, unknown> = { ...receipt };
+      delete missing[field];
+      expect(hasMatchingCompositionBindingReceipt(missing, request)).toBe(false);
+    }
   });
 });
