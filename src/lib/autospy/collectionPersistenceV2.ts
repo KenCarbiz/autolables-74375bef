@@ -1,4 +1,5 @@
 import { executeCollectionV2, type RuntimeCollectionDeps } from "./runtimeCollectionV2.ts";
+import { collectWatchlistV2, type V2CollectDeps } from "./collectV2.ts";
 import { planObservationPersistence, type PersistenceLicense } from "./persistenceV2.ts";
 import type { DealerRun, WatchMember } from "./collect.ts";
 
@@ -37,11 +38,26 @@ export function createV2PersistenceWriter(rpc: PersistenceRpc) {
 // No provider authorization is inferred from a license. All existing release,
 // provider certification, current sponsor and budget gates remain required.
 export async function collectAndPersistV2(members: readonly WatchMember[], deps: PersistedCollectionDeps): Promise<Record<string, CollectionSummary>> {
-  const license = deps.license;
-  const licenseVerified = !!license.contractRef.trim() && license.sharedStorageAllowed === true &&
-    Number.isFinite(deps.now.getTime()) && Date.parse(license.validUntil) > deps.now.getTime() &&
+  const runs = await executeCollectionV2(members, { ...deps, licenseVerified: validLicense(deps.license, deps.now) });
+  return persistRuns(runs, deps);
+}
+
+function validLicense(license: PersistenceLicense, now: Date): boolean {
+  return !!license.contractRef.trim() && license.sharedStorageAllowed === true &&
+    Number.isFinite(now.getTime()) && Date.parse(license.validUntil) > now.getTime() &&
     Number.isSafeInteger(license.retentionSeconds) && license.retentionSeconds > 0;
-  const runs = await executeCollectionV2(members, { ...deps, licenseVerified });
+}
+
+// The scoped runtime uses a database RPC that derives sponsors atomically.
+// It does not trust a sponsor list computed from a stale browser snapshot.
+export type ScopedPersistenceDeps = Omit<V2CollectDeps, "licenseVerified"> & Pick<PersistedCollectionDeps, "license" | "persist">;
+export async function collectAndPersistScopedV2(members: readonly WatchMember[], deps: ScopedPersistenceDeps) {
+  const runs = await collectWatchlistV2(members, { ...deps, licenseVerified: validLicense(deps.license, deps.now) });
+  return persistRuns(runs, deps);
+}
+
+async function persistRuns(runs: Record<string, DealerRun>, deps: Pick<PersistedCollectionDeps, "license" | "now" | "persist">): Promise<Record<string, CollectionSummary>> {
+  const license = deps.license;
   const out: Record<string, CollectionSummary> = Object.create(null);
   for (const [dealerId, run] of Object.entries(runs)) {
     if (!["fresh", "baseline_pending", "no_new_observation"].includes(run.status) || run.reason !== null || !run.rows.length) {
