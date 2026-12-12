@@ -61,8 +61,8 @@ export function lincolnReferenceMatchData(base: FactoryStickerRenderData): Facto
     },
     keyFeatures: {},
     colors: { exterior: { name: "Red Carpet Met CC", code: null }, interior: { name: "MD LT Spc Gry Lincoln Sft T", code: null } },
-    assembly: { plant: null, city: "Louisville, Kentucky", country: "U.S.A." },
-    transportMethod: null,
+    assembly: { plant: null, city: "Hangzhou", country: null },
+    transportMethod: "Convoy",
     factoryCodes: { dealer: null, emissions: null },
     epa: {
       city: 21, highway: 29, combined: 24, annualFuelCost: 2050, ghgScore: 5, smogScore: 5, rangeMiles: null,
@@ -71,8 +71,8 @@ export function lincolnReferenceMatchData(base: FactoryStickerRenderData): Facto
     },
     safety: { overall: 5, frontalDriver: 5, frontalPassenger: 4, sideFront: 5, sideRear: 5, rollover: 4 },
     nhtsaNotRated: false,
-    dealerRole: null,
-    dealer: { name: null, address: null, city: null, state: null, zip: null, phone: null },
+    dealerRole: "original_delivery",
+    dealer: { name: "J.C. Lewis Lincoln, LLC", address: "9505 Abercorn Street", city: "Savannah", state: "GA", zip: "31406", phone: null },
     warranty: {
       basic: "4-year or 50,000-mile warranty.", powertrain: "6-year or 70,000-mile powertrain warranty.",
       corrosion: null, roadside: "4-year or 50,000-mile pickup and delivery service.", emissions: null,
