@@ -2403,6 +2403,37 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_v2_run_observations: {
+        Row: {
+          observation_id: string
+          run_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          observation_id: string
+          run_key: string
+        }
+        Update: {
+          observation_id?: string
+          run_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_run_observations_observation_id_fkey"
+            columns: ["observation_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_observations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_v2_run_observations_run_key_fkey"
+            columns: ["run_key"]
+            isOneToOne: false
+            referencedRelation: "autospy_collection_runs"
+            referencedColumns: ["run_key"]
+          },
+        ]
+      }
       autospy_v2_shared_allocation: {
         Row: {
           month_start: string
@@ -21956,6 +21987,17 @@ export type Database = {
           tenant_id: string
           watchlist_id: string
         }[]
+      }
+      autospy_v2_current_pricing_evidence: {
+        Args: {
+          p_contract: string
+          p_dealer: string
+          p_oem: string
+          p_rooftop: string
+          p_tenant: string
+          p_watchlist: string
+        }
+        Returns: Json
       }
       autospy_v2_financial_snapshot: {
         Args: { p_month: string }
