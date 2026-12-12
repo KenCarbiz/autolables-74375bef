@@ -8,9 +8,22 @@ BEGIN;
 CREATE TEMP TABLE cw(tenant uuid,store uuid,stay uuid);
 CREATE FUNCTION pg_temp.res(p_channel text,p_device text) RETURNS jsonb LANGUAGE sql STABLE AS
  $$ SELECT public.mp_composition_resolve(cw.tenant,cw.store,cw.stay,p_channel,p_device) FROM cw $$;
+-- Synthetic selections only; production writes must use the caller's read-back.
+CREATE FUNCTION pg_temp.binding_selection(p_rendition uuid,p_code text) RETURNS jsonb LANGUAGE sql STABLE AS $$
+ SELECT jsonb_build_object('sha256',r.object_sha,'approvalRevision',st.decision_revision::text,
+  'policyRevision',st.policy_revision,'compositionRevision',c.revision::text,'cameraRevision',k.revision::text,
+  'cameraFingerprint',coalesce(public.mp_composition_camera_fingerprint(k.id),repeat('a',64)))
+ FROM public.mp_media_renditions r CROSS JOIN public.mp_approved_compositions c
+ JOIN public.mp_composition_camera_profiles k ON k.id=c.camera_profile
+ CROSS JOIN LATERAL public.mp_artwork_approval_state(r.tenant_id,'rendition',r.id,r.object_sha) st
+ WHERE r.id=p_rendition AND c.code=p_code
+$$;
+CREATE FUNCTION pg_temp.bind(p_tenant uuid,p_rendition uuid,p_code text,p_device text,p_reason text) RETURNS jsonb LANGUAGE sql AS $$
+ SELECT public.mp_admin_bind_composition(p_tenant,p_rendition,p_code,p_device,p_reason,pg_temp.binding_selection(p_rendition,p_code))
+$$;
 DO $$
 DECLARE w record; admin text:='66000000-0000-4000-8000-000000000001'; mgr uuid:=gen_random_uuid(); r jsonb; s jsonb; g bigint; rv bigint;
- doc jsonb; bg uuid; v bigint; rev bigint; n_approved bigint; v_part text;
+ doc jsonb; bg uuid; v bigint; rev bigint; n_approved bigint; v_part text; selection jsonb; fp text;
 BEGIN
  SELECT * INTO w FROM alx_test.world();
  INSERT INTO cw VALUES(w.tenant,w.store,w.stay);
@@ -21,7 +34,7 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_compositions()','42501')
   AND pg_temp.raises('SELECT public.mp_admin_set_composition_enabled(''MP-01'',1,false,''t'')','42501')
   AND pg_temp.raises('SELECT public.mp_admin_set_camera_geometry(''ri-sport-turned'',1,NULL,''t'')','42501')
-  AND pg_temp.raises(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501'),
+  AND pg_temp.raises(format('SELECT pg_temp.bind(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501'),
   'a dealer administrator cannot read or change compositions, camera geometry or bindings');
 
  PERFORM pg_temp.act(admin);
@@ -62,9 +75,10 @@ BEGIN
  PERFORM pg_temp.ok(s->>'calibration'='pending-spec' AND (SELECT steering_deg IS NULL FROM public.mp_composition_camera_profiles WHERE id='ri-sport-turned'),'NULL returns a profile to pending-spec');
 
  -- Bindings.
- PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''RI-01'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
-  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
-  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-layered-desktop'',''t'')',w.tenant,w.rendition),'22023','device profile'),
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''legacy'')',w.tenant,w.rendition),'22023','exact revision'),'legacy unpinned binding is refused');
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT pg_temp.bind(%L,%L,''RI-01'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
+  AND pg_temp.raises_like(format('SELECT pg_temp.bind(%L,%L,''MP-02'',''inventory-oem-classic-3x2'',''t'')',w.tenant,w.rendition),'22023','cross-family')
+  AND pg_temp.raises_like(format('SELECT pg_temp.bind(%L,%L,''MP-02'',''mp-layered-desktop'',''t'')',w.tenant,w.rendition),'22023','device profile'),
   'a cinematic rendition cannot be bound to a retail composition, a retail device profile or the excluded legacy layered profile');
  -- Test-only: the shared fixture's rendition object is 1600x900, which is no
  -- native profile. The immutable-catalog trigger is lifted for this one rewrite
@@ -72,8 +86,8 @@ BEGIN
  ALTER TABLE public.mp_media_objects DISABLE TRIGGER mp_immutable_catalog_rows;
  UPDATE public.mp_media_objects o SET width=1920,height=1080 FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition AND o.id=r2.object_id;
  ALTER TABLE public.mp_media_objects ENABLE TRIGGER mp_immutable_catalog_rows;
- PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-ultrawide'',''t'')',w.tenant,w.rendition),'22023','native')
-  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-mobile'',''t'')',w.tenant,w.rendition),'22023','native'),
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT pg_temp.bind(%L,%L,''MP-02'',''mp-ref02-ultrawide'',''t'')',w.tenant,w.rendition),'22023','native')
+  AND pg_temp.raises_like(format('SELECT pg_temp.bind(%L,%L,''MP-02'',''mp-ref02-mobile'',''t'')',w.tenant,w.rendition),'22023','native'),
   'NATIVE: a 1920x1080 master cannot be bound to the ultrawide or phone profile');
  -- Each lineage digest in turn is made historical inside a block that is then rolled back.
  FOR v_part IN SELECT unnest(ARRAY['object','master','background','master-source']) LOOP
@@ -82,7 +96,7 @@ BEGIN
    SELECT CASE v_part WHEN 'object' THEN r2.object_sha WHEN 'master' THEN r2.master_sha WHEN 'background' THEN r2.background_sha ELSE m.source_sha END,'test'
    FROM public.mp_media_renditions r2 JOIN public.mp_vehicle_masters m ON m.id=r2.master_id WHERE r2.id=w.rendition
    ON CONFLICT DO NOTHING;
-   PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501','historical'),
+   PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT pg_temp.bind(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'42501','historical'),
     'a rendition whose '||v_part||' digest is a historical archive digest cannot become a new production master');
    RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
   EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
@@ -130,15 +144,46 @@ BEGIN
  PERFORM pg_temp.act(NULL);
  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','no bound master for this device profile: fallback');
  PERFORM pg_temp.act(admin);
- s:=public.mp_admin_bind_composition(w.tenant,w.rendition,'MP-02','mp-ref02-desktop','bind desktop master');
+ selection:=pg_temp.binding_selection(w.rendition,'MP-02');
+ fp:=selection->>'cameraFingerprint';
+ PERFORM pg_temp.ok(fp~'^[a-f0-9]{64}$','registered camera has a domain-separated SHA-256 fingerprint');
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'',%L)',w.tenant,w.rendition,selection||'{"cameraRevision":"999"}'),'40001','stale')
+  AND pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'',%L)',w.tenant,w.rendition,selection||jsonb_build_object('sha256',repeat('a',64))),'40001','stale'),
+  'stale camera revision and mismatched object SHA-256 are rejected');
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'',%L)',w.tenant,w.rendition,selection),'42501','fingerprint'),
+  'a master without exact camera fingerprint is refused');
+ -- This fixture has synthetic geometry and no real artwork. Only in this rolled-back
+ -- test, simulate the immutable master that a certified ingestion would need.
+ ALTER TABLE public.mp_vehicle_masters DISABLE TRIGGER mp_immutable_catalog_rows;
+ UPDATE public.mp_vehicle_masters m SET camera_revision=fp FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition AND m.id=r2.master_id;
+ ALTER TABLE public.mp_vehicle_masters ENABLE TRIGGER mp_immutable_catalog_rows;
+ PERFORM pg_temp.ok(pg_temp.raises_like(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-02'',''mp-ref02-desktop'',''t'',%L)',w.tenant,w.rendition,selection||'{"approvalRevision":"999"}'),'40001','stale artwork approval'),
+  'stale artwork approval revision is rejected');
+ s:=pg_temp.bind(w.tenant,w.rendition,'MP-02','mp-ref02-desktop','bind desktop master');
  PERFORM pg_temp.ok((s->>'bound')::boolean AND s->>'cameraProfile'='mp-locked-straight'
   AND (SELECT count(*) FROM public.mp_composition_admin_audit WHERE subject_kind='binding' AND subject=w.rendition::text)=1,'a binding records the composition, device and camera, and is audited');
- PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_bind_composition(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'23505')
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT pg_temp.bind(%L,%L,''MP-01'',''mp-ref02-desktop'',''t'')',w.tenant,w.rendition),'23505')
   AND pg_temp.raises('UPDATE public.mp_composition_bindings SET composition_code=''MP-01''','42501')
   AND pg_temp.raises('DELETE FROM public.mp_composition_bindings','42501'),'a binding is immutable');
  PERFORM pg_temp.act(NULL);
  r:=pg_temp.res('marketpass','mp-ref02-desktop');
  PERFORM pg_temp.ok(r->>'status'='available' AND r->>'renditionId'=w.rendition::text AND r->>'composition'='MP-02','the exact composition, device profile and camera resolve to the bound master');
+ PERFORM pg_temp.ok((SELECT b.camera_revision=2 AND b.camera_fingerprint=fp AND b.approval_revision=1 AND b.composition_revision=1
+  FROM public.mp_composition_bindings b WHERE b.rendition_id=w.rendition),'binding records immutable camera, approval and composition revision pins');
+ BEGIN
+  PERFORM pg_temp.act(admin);
+  PERFORM public.mp_admin_set_camera_geometry('mp-locked-straight',2,'{"vehicleYawDeg":31,"cameraHeightM":1.25,"lensMm":70,"steeringDeg":0,"specRef":"synthetic test spec r2"}','test new revision');
+  PERFORM pg_temp.act(NULL);
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','camera revision change invalidates existing binding');
+  RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+ EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+ END;
+ BEGIN
+  UPDATE public.mp_media_platform_policy SET emergency_shutdown=true WHERE singleton;
+  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='delivery-closed','emergency shutdown refuses even when delivery flag is true');
+  RAISE EXCEPTION 'probe rollback' USING ERRCODE='MPRB1';
+ EXCEPTION WHEN SQLSTATE 'MPRB1' THEN NULL;
+ END;
  UPDATE public.mp_media_platform_control SET delivery=false WHERE singleton;
  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='delivery-closed','with customer delivery closed nothing resolves to artwork');
  UPDATE public.mp_media_platform_control SET delivery=true WHERE singleton;
@@ -157,6 +202,9 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='composition-disabled','a composition the Super Admin disables stops resolving at once');
  PERFORM pg_temp.act(admin);
  PERFORM public.mp_admin_set_composition_enabled('MP-02',2,true,'resume');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.res('marketpass','mp-ref02-desktop')->>'reason'='master-unavailable','re-enabling a composition does not revive its stale binding');
+ PERFORM pg_temp.act(admin);
  SELECT r2.background_id INTO bg FROM public.mp_media_renditions r2 WHERE r2.id=w.rendition;
  SELECT coalesce(max(d.decision_revision),0) INTO v FROM public.mp_media_review_decisions d WHERE d.tenant_id=w.tenant AND d.background_id=bg;
  PERFORM public.mp_admin_artwork_revoke(w.tenant,'background',bg,v,repeat('b',64),'policy','licence withdrawn');

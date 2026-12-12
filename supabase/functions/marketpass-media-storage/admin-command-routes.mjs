@@ -80,9 +80,12 @@ const ROUTES=[
    ["vehicleYawDeg","cameraHeightM","lensMm","steeringDeg"].every(k=>Number.isFinite(b.geometry[k]))&&text(b.geometry.specRef,256))
    ?{p_profile:b.profile,p_expected:b.expectedRevision,p_geometry:b.geometry,p_reason:b.reason}:null],
  ["POST",new RegExp(`^${P}command-center/composition-binding$`),"mp_admin_bind_composition",b=>
-  exact(b,["tenantId","renditionId","code","deviceProfile","reason"])&&uuid(b.tenantId)&&uuid(b.renditionId)&&typeof b.code==="string"&&/^(MP|RI)-0[1-4]$/.test(b.code)&&
-  typeof b.deviceProfile==="string"&&/^[a-z][a-z0-9-]{2,64}$/.test(b.deviceProfile)&&text(b.reason,256)
-   ?{p_tenant:b.tenantId,p_rendition:b.renditionId,p_code:b.code,p_device:b.deviceProfile,p_reason:b.reason}:null],
+  exact(b,["tenantId","renditionId","code","deviceProfile","reason","selection"])&&uuid(b.tenantId)&&uuid(b.renditionId)&&typeof b.code==="string"&&/^(MP|RI)-0[1-4]$/.test(b.code)&&
+  typeof b.deviceProfile==="string"&&/^[a-z][a-z0-9-]{2,64}$/.test(b.deviceProfile)&&text(b.reason,256)&&
+  exact(b.selection,["approvalRevision","cameraFingerprint","cameraRevision","compositionRevision","policyRevision","sha256"])&&
+  ["approvalRevision","cameraRevision","compositionRevision"].every(k=>rev(b.selection[k])&&b.selection[k]!=="0")&&
+  sha(b.selection.cameraFingerprint)&&sha(b.selection.sha256)&&text(b.selection.policyRevision,128)
+   ?{p_tenant:b.tenantId,p_rendition:b.renditionId,p_code:b.code,p_device:b.deviceProfile,p_reason:b.reason,p_selection:b.selection}:null],
  ["POST",new RegExp(`^${P}image-studio/${U}/document$`),"mp_dealer_image_studio_save",(b,m)=>
   exact(b,["expectedRevision","document","reason"])&&rev(b.expectedRevision)&&obj(b.document)&&text(b.reason,256)
    ?{p_store:m[1],p_expected:b.expectedRevision,p_document:b.document,p_reason:b.reason}:null],
