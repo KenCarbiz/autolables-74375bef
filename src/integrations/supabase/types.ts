@@ -1624,12 +1624,14 @@ export type Database = {
           fetched_at: string
           id: string
           listing_instance_id: string
+          msrp_cents: number | null
           observed_at: string | null
           price: NonNullable<Json>
           processed_at: string
           provider: string
           source_url: string | null
           stock: string | null
+          v2_contract_ref: string | null
           vin: string
         }
         ComputedFields: never
@@ -1641,12 +1643,14 @@ export type Database = {
           fetched_at: string
           id: string
           listing_instance_id: string
+          msrp_cents?: number | null
           observed_at?: string | null
           price: NonNullable<Json>
           processed_at?: string
           provider: string
           source_url?: string | null
           stock?: string | null
+          v2_contract_ref?: string | null
           vin: string
         }
         Update: {
@@ -1657,12 +1661,14 @@ export type Database = {
           fetched_at?: string
           id?: string
           listing_instance_id?: string
+          msrp_cents?: number | null
           observed_at?: string | null
           price?: NonNullable<Json>
           processed_at?: string
           provider?: string
           source_url?: string | null
           stock?: string | null
+          v2_contract_ref?: string | null
           vin?: string
         }
         Relationships: [
@@ -21902,6 +21908,17 @@ export type Database = {
           p_vin: string
         }
         Returns: boolean
+      }
+      autospy_v2_persist_run: {
+        Args: {
+          p_contract: string
+          p_dealer: string
+          p_events: Json
+          p_observations: Json
+          p_run_key: string
+          p_status: string
+        }
+        Returns: Json
       }
       autospy_v2_reserve: {
         Args: {
