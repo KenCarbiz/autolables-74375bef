@@ -7,7 +7,7 @@
 // putting it in the shared upload.
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { resolveCaller, type CallerContext } from "./context.ts";
+import { openableRooftops, resolveCaller, type CallerContext } from "./context.ts";
 import { NO_CAPABILITIES } from "./lib/contracts.ts";
 import { OPS } from "./ops.ts";
 import { billingEvent } from "./billingEvent.ts";
@@ -83,6 +83,12 @@ Deno.serve(async (req) => {
       console.error(`[autospy] ${op} failed`, (e as Error).message);
       return json(500, { error: "internal_error" });
     }
+  }
+
+  // Which rooftops the member may open, so a multi-store tenant can pick one.
+  if (op === "rooftops") {
+    const list = await openableRooftops(admin, bearer, body.tenantId).catch(() => null);
+    return list === null ? NOT_FOUND() : json(200, { rooftops: list });
   }
 
   let ctx: CallerContext | null = null;

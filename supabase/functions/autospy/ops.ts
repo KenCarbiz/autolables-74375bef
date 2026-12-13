@@ -3,7 +3,8 @@
 // filters every read by that tenant, rooftop and a purchased OEM.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
-import type { CallerContext } from "./context.ts";
+import { loadTenantRooftops, type CallerContext } from "./context.ts";
+import { rooftopAddressLine } from "./lib/rooftops.ts";
 import { canonicalOem, filterDirectory, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
 import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
@@ -64,18 +65,10 @@ async function selectedDealerIds(admin: SupabaseClient, ctx: CallerContext, oem:
 }
 
 async function homeStore(admin: SupabaseClient, ctx: CallerContext): Promise<{ point: { lat: number; lng: number } | null; name: string | null; address: string | null }> {
-  const { data } = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle();
-  const stores = Array.isArray(data?.stores) ? (data!.stores as Record<string, unknown>[]) : [];
-  const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === ctx.rooftopId) ?? (stores.length === 1 ? stores[0] : undefined);
-  if (!s) return { point: null, name: null, address: null };
-  const lat = Number(s.latitude ?? s.lat);
-  const lng = Number(s.longitude ?? s.lng);
-  const line = [s.address, s.city, [s.state, s.zip].filter(Boolean).join(" ")].map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean).join(", ");
-  return {
-    point: Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0) ? { lat, lng } : null,
-    name: typeof s.name === "string" && s.name.trim() ? s.name.trim() : null,
-    address: line || null,
-  };
+  const rooftops = (await loadTenantRooftops(admin, ctx.tenantId)) ?? [];
+  const r = rooftops.find((x) => x.id === ctx.rooftopId) ?? (rooftops.length === 1 && rooftops[0].source === "profile" ? rooftops[0] : undefined);
+  if (!r) return { point: null, name: null, address: null };
+  return { point: r.point, name: r.name, address: rooftopAddressLine(r) };
 }
 
 const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
@@ -560,20 +553,17 @@ const adminSummary: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canManageCompetitors && !ctx.caps.canManageSubscription) return forbidden();
   const oem = scopeOem(ctx, body);
   if (!oem) return notFound();
-  const [{ data: tenant }, { data: profile }, { data: ents }, wl, home] = await Promise.all([
+  const [{ data: tenant }, tenantRoofs, { data: ents }, wl, home] = await Promise.all([
     admin.from("tenants").select("name").eq("id", ctx.tenantId).maybeSingle(),
-    admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle(),
+    loadTenantRooftops(admin, ctx.tenantId),
     admin.from("autospy_entitlements").select("rooftop_id, oem, plan, status, paid_through, source, updated_at").eq("tenant_id", ctx.tenantId),
     loadWatchlist(admin, ctx, oem),
     homeStore(admin, ctx),
   ]);
-  const stores = Array.isArray(profile?.stores) ? (profile!.stores as Record<string, unknown>[]) : [];
-  const storeName = (id: string) => {
-    const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === id);
-    return s && typeof s.name === "string" ? s.name : null;
-  };
+  const roofs = (tenantRoofs ?? []).filter((r) => r.source !== "tenant");
+  const storeName = (id: string) => roofs.find((r) => r.id === id)?.name ?? null;
   const cross = ctx.caps.canManageSubscription;
-  const rooftopIds = cross ? Array.from(new Set([ctx.rooftopId, ...stores.map((r, i) => String(r.id || r.slug || `store-${i}`))])) : [ctx.rooftopId];
+  const rooftopIds = cross ? Array.from(new Set([ctx.rooftopId, ...roofs.map((r) => r.id)])) : [ctx.rooftopId];
   const rooftops = rooftopIds.map((id) => ({
     rooftopId: id,
     name: storeName(id) ?? (id === ctx.rooftopId ? home.name : null),

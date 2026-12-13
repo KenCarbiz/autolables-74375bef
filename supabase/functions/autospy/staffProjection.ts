@@ -9,7 +9,7 @@
 // AutoFilm docs/integrations (autospy-staff/1).
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
-import { releaseEnvEnabled, storeIdsFromProfile } from "./context.ts";
+import { loadTenantRooftops, releaseEnvEnabled } from "./context.ts";
 import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import type { MorningReport, PricePosition } from "./lib/contracts.ts";
 import { projectVehicle, type ProjectionVehicle } from "./lib/projection.ts";
@@ -44,14 +44,14 @@ async function staffGate(req: Request, admin: SupabaseClient, now: Date): Promis
   const storeId = typeof body.store_id === "string" ? body.store_id.trim() : "";
   if (!UUID.test(tenantId) || !storeId || storeId.length > 200) return { ok: false, res: json(400, { error: "tenant_id and store_id required" }) };
 
-  const [profile, controls, ents] = await Promise.all([
-    admin.from("onboarding_profiles").select("stores").eq("tenant_id", tenantId).maybeSingle(),
+  const [rooftops, controls, ents] = await Promise.all([
+    loadTenantRooftops(admin, tenantId),
     admin.from("autospy_release_controls").select("scope, enabled").in("scope", ["global", `tenant:${tenantId}`]),
     admin.from("autospy_entitlements").select("tenant_id, rooftop_id, oem, plan, status, paid_through, cancel_at_period_end, source").eq("tenant_id", tenantId).eq("rooftop_id", storeId),
   ]);
-  if (profile.error || controls.error || ents.error) return { ok: false, res: json(503, { error: "unavailable" }) };
-  const storeIds = storeIdsFromProfile(tenantId, profile.data?.stores);
-  if (!profile.data || !storeIds.includes(storeId)) return { ok: false, res: json(404, { error: "store_not_found" }) };
+  if (rooftops === null || controls.error || ents.error) return { ok: false, res: json(503, { error: "unavailable" }) };
+  const storeIds = rooftops.map((r) => r.id);
+  if (!storeIds.includes(storeId)) return { ok: false, res: json(404, { error: "store_not_found" }) };
 
   const rows = (controls.data ?? []) as { scope: string; enabled: boolean }[];
   const releaseEnabled = releaseEnvEnabled() && rows.some((c) => c.scope === "global" && c.enabled) && !rows.some((c) => c.scope !== "global" && c.enabled === false);
