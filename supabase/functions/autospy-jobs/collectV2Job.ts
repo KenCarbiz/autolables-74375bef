@@ -39,7 +39,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
         // Scoped sponsor reservation has already succeeded. Require the
         // existing provider policy AND a real account coordinator reservation.
         const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(params).toString();
-        const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4,
+        const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, autospyCompetitor: true,
           purpose: "autospy_v2_competitor_inventory", estimatedCostUsd: config.inventoryPageMicrousd / 1000000 });
         if (!gate.admitted || gate.eventId == null || !gate.accountRequestId) {
           if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "v2 account reservation unavailable");

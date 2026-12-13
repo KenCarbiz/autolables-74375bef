@@ -30,7 +30,7 @@ function liveTransport(admin: ReturnType<typeof adminClient>): AutospyTransport 
   return {
     async get(path, params) {
       const url = `${MC_BASE}${path}?${new URLSearchParams(params).toString()}`;
-      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory" });
+      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true });
       if (!gate.admitted) return { status: 0, body: { refused: gate.reason } };
       const res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000) });
       const text = await res.text();

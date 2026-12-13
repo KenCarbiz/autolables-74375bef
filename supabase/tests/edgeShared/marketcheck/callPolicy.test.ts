@@ -4,19 +4,59 @@ import { admitProviderCall } from "../../../functions/_shared/providerBudget";
 
 const NOW = Date.parse("2026-11-12T20:00:00Z");
 const VIN = "1HGCM82633A004352";
-const cfg = (over: Partial<CallPolicyConfig> = {}): CallPolicyConfig => ({ mode: "primary_only", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false, ...over });
+const cfg = (over: Partial<CallPolicyConfig> = {}): CallPolicyConfig => ({ mode: "primary_only", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false, autospyMonthlyLimit: 0, ...over });
 const facts = (over: Partial<ScopeFacts> = {}): ScopeFacts => ({ listing: { archived: false, storeId: null }, storeIsPrimary: null, lastBillableAtMs: null, monthBillable: 10, ...over });
 const input = (over: Record<string, unknown> = {}) => ({ config: cfg(), essential: false, tenantId: "t1", vin: VIN, product: "inventory_search", nowMs: NOW, ...over });
 
 describe("readCallPolicy", () => {
   it("defaults to off with a 3000 monthly limit and a 7-day VIN window", () => {
-    expect(readCallPolicy(() => undefined)).toEqual({ mode: "off", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false });
+    expect(readCallPolicy(() => undefined)).toEqual({ mode: "off", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false, autospyMonthlyLimit: 0 });
   });
   it("reads the modes and rejects junk", () => {
     expect(readCallPolicy((k) => ({ MARKETCHECK_MODE: " PRIMARY_ONLY " } as Record<string, string>)[k]).mode).toBe("primary_only");
     expect(readCallPolicy((k) => ({ MARKETCHECK_MODE: "on" } as Record<string, string>)[k]).mode).toBe("off");
     const env: Record<string, string> = { MARKETCHECK_MONTHLY_LIMIT: "-4", MARKETCHECK_VIN_TTL_HOURS: "24", MARKETCHECK_SCHEDULED_REFRESH: "true" };
     expect(readCallPolicy((k) => env[k])).toMatchObject({ monthlyLimit: 3000, vinTtlHours: 24, scheduledRefresh: true });
+  });
+});
+
+describe("AutoSpy competitor allowance", () => {
+  const spy = (over: Record<string, unknown> = {}) => input({ tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true, ...over });
+  it("reads its own monthly limit, zero by default, never above the account ceiling", () => {
+    expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "600" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(600);
+    expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "9000" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(3000);
+    expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "x" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(0);
+  });
+  it("is refused until the owner sets an allowance, and by the kill switch", () => {
+    expect(decideCallPolicy(spy(), facts({ autospyMonthBillable: 0 }))).toEqual({ admitted: false, reason: "autospy_not_budgeted" });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "off", autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 0 }))).toMatchObject({ reason: "kill_switch" });
+  });
+  it("is admitted without a tenant VIN inside both limits, in primary_only and unrestricted", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 599 }))).toEqual({ admitted: true });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 599 }))).toEqual({ admitted: true });
+  });
+  it("cuts off at its own limit and at the account ceiling, unrestricted included", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 600 }))).toMatchObject({ reason: "autospy_monthly_limit" });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 600 }))).toMatchObject({ reason: "autospy_monthly_limit" });
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 10, monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+  });
+  it("refuses when its usage count cannot be read", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), null)).toMatchObject({ reason: "policy_unavailable" });
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts())).toMatchObject({ reason: "policy_unavailable" });
+  });
+  it("counts the AutoSpy caller separately and only honours the flag for that caller", async () => {
+    const counts: string[][] = [];
+    const db = { from: () => {
+      const filters: string[] = [];
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "in", "gte"]) q[m] = (...a: unknown[]) => { filters.push(m + ":" + a.map(String).join("=")); return q; };
+      (q as { then: unknown }).then = (res: (v: unknown) => void) => { counts.push([...filters]); res({ count: filters.some((f) => f === "eq:caller=autospy-collect") ? 600 : 10, error: null }); };
+      return q;
+    } };
+    const config = cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 });
+    expect(await checkCallPolicy(db, { caller: "autospy-collect", essential: true, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toMatchObject({ reason: "autospy_monthly_limit" });
+    expect(counts.some((f) => f.includes("eq:caller=autospy-collect"))).toBe(true);
+    expect(await checkCallPolicy(db, { caller: "enrich-sweep", essential: false, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toEqual({ admitted: true });
   });
 });
 

@@ -38,6 +38,8 @@ export interface AdmitArgs {
   purpose?: string | null;
   toolName?: string | null;
   invocationId?: string | null;
+  /** AutoSpy competitor inventory: counted and capped on its own line. */
+  autospyCompetitor?: boolean;
 }
 
 export const GATE_UNAVAILABLE: AdmitResult = { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "gate_unavailable" };
@@ -56,7 +58,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
     return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "unpriced_product" };
   }
   if (provider === "marketcheck") {
-    const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product });
+    const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product, autospyCompetitor: a.autospyCompetitor === true });
     if (!policy.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "call_policy", policyReason: policy.reason };
     if (a.vin) a = { ...a, vin: normalizeVin(a.vin) };
   }
