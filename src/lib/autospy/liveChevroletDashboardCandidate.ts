@@ -16,7 +16,7 @@ const allowed=(c:LiveCaller|null):c is LiveCaller=>!!c&&uuid.test(c.userId)&&uui
 const same=(a:LiveCaller,b:LiveCaller)=>a.userId===b.userId&&a.tenantId===b.tenantId&&a.rooftopId===b.rooftopId&&a.oem===b.oem;
 const obj=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
 const noCache={"Cache-Control":"private, no-store, max-age=0","Pragma":"no-cache","Vary":"Authorization"};
-const response=(status:number,body:unknown)=>({status,headers:noCache,body});
+const response=<T>(status:number,body:T)=>({status,headers:noCache,body});
 const absent=()=>response(404,{error:"not_found"});
 const unavailable=()=>response(503,{error:"live_evidence_unavailable"});
 function config(get:LiveDeps["getEnv"]){
