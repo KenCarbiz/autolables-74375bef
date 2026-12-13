@@ -4,6 +4,8 @@ import {useState} from "react";
 import type {FrontEquivalence} from "@/lib/autospyDealer/frontEquivalence";
 import {DealerVinFixture,type DemoVehicle} from "./DealerVinFixture";
 import {DealerCommandShell,type DealerSection} from "./DealerCommandShell";
+import {DealerInventoryFixture,inventoryRows,type InventoryFilter as Filter,type InventorySort,type InventoryLayout} from "./DealerInventoryFixture";
+import {DealerPricingFixture} from "./DealerPricingFixture";
 const vehicles:readonly DemoVehicle[]=[
  {stock:"SN7412",name:"2026 Silverado 1500 LT",year:2026,model:"Silverado 1500",trim:"LT",color:"Silver",price:49995,low:48900},
  {stock:"SN7389",name:"2026 Traverse LT",year:2026,model:"Traverse",trim:"LT",price:45265,low:44490},
@@ -13,7 +15,6 @@ const vehicles:readonly DemoVehicle[]=[
  {stock:"DEMO06",name:"2026 Tahoe LT",year:2026,model:"Tahoe",trim:"LT",price:59900,low:60900},
 ];
 const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
-type Filter="all"|"review"|"best"|"tie";
 const filters:Record<Filter,string>={all:"All sample vehicles",review:"Vehicles to review",best:"Best priced vehicles",tie:"Tied vehicles"};
 export function MorningDealerFixture({artwork=[],frontEquivalence=[]}:{artwork?:readonly ArtworkAsset[];frontEquivalence?:readonly FrontEquivalence[]}={}){
  const rooftop="scranton-chevrolet-demo";
@@ -21,10 +22,13 @@ export function MorningDealerFixture({artwork=[],frontEquivalence=[]}:{artwork?:
  const [active,setActive]=useState<DealerSection>("morning");
  const [filter,setFilter]=useState<Filter>("all");
  const [selected,setSelected]=useState<string|null>(null);
- const rows=vehicles.filter(v=>filter==="all"||(filter==="review"&&v.price>v.low)||(filter==="best"&&v.price<v.low)||(filter==="tie"&&v.price===v.low));
+ const [search,setSearch]=useState("");
+ const [sort,setSort]=useState<InventorySort>("default");
+ const [layout,setLayout]=useState<InventoryLayout>("grid");
+ const rows=inventoryRows(vehicles,filter,search,sort);
  const selectedIndex=rows.findIndex(v=>v.stock===selected);
- const open=(f:Filter)=>{setFilter(f);setSelected(null);setActive("inventory")};
- const navigate=(s:DealerSection)=>{setActive(s);setSelected(null);if(s==="inventory")setFilter("all")};
+ const open=(f:Filter)=>{setFilter(f);setSearch("");setSort("default");setSelected(null);setActive("inventory")};
+ const navigate=(s:DealerSection)=>{setActive(s);setSelected(null);if(s==="inventory"){setFilter("all");setSearch("");setSort("default");}};
  const cards=[{label:"New vehicles",value:vehicles.length,filter:"all",icon:"inventory"},{label:"Vehicles to review",value:vehicles.filter(v=>v.price>v.low).length,filter:"review",icon:"pricing"},{label:"Best priced",value:vehicles.filter(v=>v.price<v.low).length,filter:"best",icon:"rank"},{label:"Tied vehicles",value:vehicles.filter(v=>v.price===v.low).length,filter:"tie",icon:"competitors"}] as const;
  return <DealerCommandShell dealerName="Scranton Chevrolet of Norwich" oem="Chevrolet" active={active} onNavigate={navigate} rooftop={rooftop} artwork={artwork} sample>
  {active==="morning"?<>
@@ -40,6 +44,6 @@ export function MorningDealerFixture({artwork=[],frontEquivalence=[]}:{artwork?:
  </div>
  <div className="mt-6 grid gap-4 xl:grid-cols-2">
  {(["review","best"] as const).map(f=><section key={f} className="rounded-xl border border-[#DCE1E6] p-4"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-serif text-xl font-bold">{filters[f]}</h2><button className="rounded border px-3 py-1 text-sm" onClick={()=>open(f)}>View all</button></div>{vehicles.filter(v=>f==="review"?v.price>v.low:v.price<v.low).map(v=><div key={v.stock} className="flex flex-wrap items-center justify-between gap-2 border-t py-3"><div><p className="font-medium">{v.name}</p><p className="text-xs text-slate-500">{v.stock} · {money(v.price)}</p></div><span className={f==="review"?"text-red-700":"text-green-800"}>{money(Math.abs(v.price-v.low))} {f==="review"?"above":"below"}</span><button onClick={()=>{open(f);setSelected(v.stock)}} className="rounded border px-3 py-1">{f==="review"?"Review":"Feature"}</button></div>)}</section>)}
- </div></>:active==="inventory"?(selectedIndex>=0?<DealerVinFixture vehicle={rows[selectedIndex]} rooftop={rooftop} oem="Chevrolet" artwork={artwork} frontEquivalence={frontEquivalence} onBack={()=>setSelected(null)} onPrevious={selectedIndex>0?()=>setSelected(rows[selectedIndex-1].stock):undefined} onNext={selectedIndex<rows.length-1?()=>setSelected(rows[selectedIndex+1].stock):undefined} index={selectedIndex} total={rows.length}/>:<><h1 className="font-serif text-3xl font-bold">Inventory Intelligence</h1><label className="my-4 block">Filter <select value={filter} onChange={e=>{setFilter(e.target.value as Filter);setSelected(null)}}>{Object.entries(filters).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><p>{rows.length} sample vehicles</p>{rows.map(v=><button key={v.stock} aria-label={`View ${v.name} details`} onClick={()=>setSelected(v.stock)} className="my-2 block w-full rounded border p-3 text-left">{v.name} · {money(v.price)}</button>)}</>):<section><h1 className="font-serif text-3xl font-bold">Workspace under development</h1><p>This section is not connected to live data or actions.</p><button onClick={()=>navigate("morning")} className="mt-4 rounded border px-4 py-2">Back to Morning AutoSpy</button></section>}
+ </div></>:active==="inventory"?(selectedIndex>=0?<DealerVinFixture vehicle={rows[selectedIndex]} rooftop={rooftop} oem="Chevrolet" artwork={artwork} frontEquivalence={frontEquivalence} onBack={()=>setSelected(null)} onPrevious={selectedIndex>0?()=>setSelected(rows[selectedIndex-1].stock):undefined} onNext={selectedIndex<rows.length-1?()=>setSelected(rows[selectedIndex+1].stock):undefined} index={selectedIndex} total={rows.length}/>:<DealerInventoryFixture vehicles={vehicles} rows={rows} oem="Chevrolet" rooftop={rooftop} artwork={artwork} filter={filter} onFilter={f=>{setFilter(f);setSelected(null)}} search={search} onSearch={setSearch} sort={sort} onSort={setSort} layout={layout} onLayout={setLayout} onOpen={setSelected}/>):active==="pricing"?<DealerPricingFixture vehicles={vehicles} oem="Chevrolet" rooftop={rooftop} artwork={artwork}/>:<section><h1 className="font-serif text-3xl font-bold">Workspace under development</h1><p>This section is not connected to live data or actions.</p><button onClick={()=>navigate("morning")} className="mt-4 rounded border px-4 py-2">Back to Morning AutoSpy</button></section>}
  </DealerCommandShell>;
 }
