@@ -1,12 +1,7 @@
-// POST /autospy/staff-projection: the scoped, staff-only read AutoFilm shows
-// beside its own inventory. Server to server with the same shared secret as
-// autofilm-feed. AutoFilm resolves its caller's rooftop from its own bearer and
-// sends only the tenant and store it already maps to; this side re-decides
-// access exactly as a dealer request would (release switches plus a paid
-// entitlement for that store) and answers entitled:false with nothing else
-// when it is not granted, so an unpaid store learns nothing. No customer,
-// recipient or other-tenant data is in the payload. Contract:
-// AutoFilm docs/integrations (autospy-staff/1).
+// POST /autospy/staff-projection: staff-only read AutoFilm shows beside its
+// inventory (secret shared with autofilm-feed). Access is re-decided as for a
+// dealer; not granted answers entitled:false only. No customer, recipient or
+// other-tenant data. Contract: AutoFilm docs/integrations (autospy-staff/1).
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import { loadTenantRooftops, releaseEnvEnabled } from "./context.ts";
@@ -65,10 +60,8 @@ async function staffGate(req: Request, admin: SupabaseClient, now: Date): Promis
   return { ok: true, tenantId, storeId, body, decision };
 }
 
-// POST /autospy/staff-review: an AutoFilm employee asks a manager to review a
-// new vehicle's price. AutoFilm resolved the employee from its own bearer; this
-// side re-checks access and that the VIN is this store's own new vehicle. The
-// price never changes here. One open request per vehicle: a repeat returns it.
+// POST /autospy/staff-review: a manager review request for this store's own new
+// vehicle. The price never changes here. One open request per vehicle.
 export async function staffReview(req: Request, admin: SupabaseClient, now = new Date()): Promise<Response> {
   const g = await staffGate(req, admin, now);
   if (!g.ok) return g.res;
