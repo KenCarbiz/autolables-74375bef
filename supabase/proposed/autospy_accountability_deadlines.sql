@@ -109,7 +109,7 @@ BEGIN
  SELECT event_at INTO last_at FROM public.autospy_pricing_event_candidate
  WHERE tenant_id=p_tenant AND store_id=p_store AND assignment_id=p_assignment AND revision=a.revision;
  IF NOT FOUND OR p_as_of<last_at THEN RETURN NULL; END IF;
- IF a.status IN ('rejected','cancelled') THEN
+ IF a.status IN ('rejected','cancelled','verified') THEN
   RETURN jsonb_build_object('assignment_id',a.id,'state','closed','stage',NULL);
  END IF;
  SELECT v.* INTO p FROM public.autospy_assignment_deadline_pin_candidate pin
