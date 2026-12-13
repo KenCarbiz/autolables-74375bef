@@ -1,3 +1,4 @@
+import {cameraProfile} from "@/lib/autospyDealer/cameraProfiles";
 import {resolveDealerArtwork,type ArtworkAsset} from "@/lib/autospyDealer/artwork";
 import {useState} from "react";
 import {DealerCommandShell,type DealerSection} from "./DealerCommandShell";
@@ -14,7 +15,7 @@ type Filter="all"|"review"|"best"|"tie";
 const filters:Record<Filter,string>={all:"All sample vehicles",review:"Vehicles to review",best:"Best priced vehicles",tie:"Tied vehicles"};
 export function MorningDealerFixture({artwork=[]}:{artwork?:readonly ArtworkAsset[]}={}){
  const rooftop="scranton-chevrolet-demo";
- const hero=resolveDealerArtwork({oem:"Chevrolet",rooftop,kind:"hero",vehicle:{oem:"Chevrolet",year:2026,model:"Silverado 1500",trim:"LT",color:"Silver",angle:"front-three-quarter"}},artwork);
+ const hero=resolveDealerArtwork({oem:"Chevrolet",rooftop,kind:"hero",cameraProfileId:cameraProfile("morning").id,vehicle:{oem:"Chevrolet",year:2026,model:"Silverado 1500",trim:"LT",color:"Silver",angle:cameraProfile("morning").angle}},artwork);
  const [active,setActive]=useState<DealerSection>("morning");
  const [filter,setFilter]=useState<Filter>("all");
  const [selected,setSelected]=useState<string|null>(null);
