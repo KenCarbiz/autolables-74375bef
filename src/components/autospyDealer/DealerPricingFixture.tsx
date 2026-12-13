@@ -5,10 +5,10 @@ import {adjustSamplePrice,parseSamplePrice,samplePricePosition} from "@/lib/auto
 import {money} from "./DealerInventoryFixture";
 import type {AssignmentDraft} from "@/lib/autospyDealer/sampleAssignments";
 import type {DemoVehicle} from "./DealerVinFixture";
-type Props={vehicles:readonly DemoVehicle[];oem:string;rooftop:string;artwork:readonly ArtworkAsset[];onAssign:(draft:AssignmentDraft)=>void};
+type Props={vehicles:readonly DemoVehicle[];oem:string;rooftop:string;artwork:readonly ArtworkAsset[];onAssign:(draft:AssignmentDraft)=>void;initialStock?:string};
 const display=(n:number)=>Number.isInteger(n)?money(n):new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
-export function DealerPricingFixture({vehicles,oem,rooftop,artwork,onAssign}:Props){
- const [stock,setStock]=useState(vehicles[0]?.stock??"");
+export function DealerPricingFixture({vehicles,oem,rooftop,artwork,onAssign,initialStock}:Props){
+ const [stock,setStock]=useState(()=>vehicles.some(v=>v.stock===initialStock)?initialStock!:vehicles[0]?.stock??"");
  const v=vehicles.find(x=>x.stock===stock);
  return <section className="space-y-5"><header><p className="text-xs font-semibold uppercase tracking-widest text-slate-600">Dealer Command Center / Pricing</p><h1 className="mt-2 font-serif text-3xl font-bold md:text-4xl">Pricing Desk</h1><p className="mt-1 text-sm text-slate-600">Local sample worksheet · no prices are published or saved to a dealership system.</p></header><label className="flex max-w-xl flex-col gap-1 text-sm">Select sample vehicle<select value={stock} onChange={e=>setStock(e.target.value)} className="rounded-md border border-slate-300 bg-white px-3 py-2">{vehicles.map(v=><option key={v.stock} value={v.stock}>{v.name} · {v.stock}</option>)}</select></label>{v?<Worksheet key={v.stock} vehicle={v} oem={oem} rooftop={rooftop} artwork={artwork} onAssign={onAssign}/>:<p>No sample vehicles available.</p>}</section>;
 }

@@ -4,9 +4,9 @@ import {resolveDealerArtwork,type ArtworkAsset} from "@/lib/autospyDealer/artwor
 import {resolveDealerTheme} from "@/lib/autospyDealer/theme";
 import type {DemoVehicle} from "./DealerVinFixture";
 import {money} from "./DealerInventoryFixture";
-type Props={vehicles:readonly DemoVehicle[];dealerName:string;oem:string;rooftop:string;artwork:readonly ArtworkAsset[]};
-export function DealerPresentationFixture({vehicles,dealerName,oem,rooftop,artwork}:Props){
- const [stock,setStock]=useState(vehicles[0]?.stock??"");
+type Props={vehicles:readonly DemoVehicle[];dealerName:string;oem:string;rooftop:string;artwork:readonly ArtworkAsset[];initialStock?:string};
+export function DealerPresentationFixture({vehicles,dealerName,oem,rooftop,artwork,initialStock}:Props){
+ const [stock,setStock]=useState(()=>vehicles.some(v=>v.stock===initialStock)?initialStock!:vehicles[0]?.stock??"");
  const v=vehicles.find(x=>x.stock===stock);
  const theme=resolveDealerTheme(oem);
  const profile=cameraProfile("inventory");
