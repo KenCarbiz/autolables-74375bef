@@ -1,0 +1,7 @@
+import {describe,it,expect} from "vitest";
+import {createSampleAssignment,transitionSampleAssignment,changeSampleAssignee,type AssignmentDraft} from "./sampleAssignments";
+const d:AssignmentDraft={stock:"S1",vehicleName:"Example",currentPrice:49995,proposedPrice:48900,notes:"review"};
+describe("local sample assignment lifecycle",()=>{
+ it("rejects invalid prices, unchanged prices and duplicate open work",()=>{expect(createSampleAssignment([],{...d,proposedPrice:-1})).toEqual([]);expect(createSampleAssignment([],{...d,proposedPrice:d.currentPrice})).toEqual([]);const a=createSampleAssignment([],d);expect(createSampleAssignment(a,{...d,proposedPrice:48000})).toEqual(a);});
+ it("requires assignment before review, forbids skipping states and preserves terminal records",()=>{const a=createSampleAssignment([],d);const id=a[0].id;expect(transitionSampleAssignment(a,id,"in-review")).toEqual(a);expect(transitionSampleAssignment(a,id,"completed-local")).toEqual(a);const assigned=changeSampleAssignee(a,id,"Sample sales manager");const review=transitionSampleAssignment(assigned,id,"in-review");expect(review[0].status).toBe("in-review");expect(changeSampleAssignee(review,id,"Unassigned")).toEqual(review);const done=transitionSampleAssignment(review,id,"completed-local");expect(done[0].status).toBe("completed-local");expect(transitionSampleAssignment(done,id,"pending")).toEqual(done);expect(changeSampleAssignee(done,id,"Sample inventory manager")).toEqual(done);expect(createSampleAssignment(done,d)).toHaveLength(2);});
+});
