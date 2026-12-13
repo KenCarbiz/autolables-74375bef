@@ -5,6 +5,7 @@ on:
       - marketpass/final-integrated-acceptance-candidate
       - claude/project-thread-267s89
       - chatgpt/marketpass-facade-admin-20261211
+      - codex/marketpass-integrated-development-20261213
 permissions:
   contents: read
 concurrency:

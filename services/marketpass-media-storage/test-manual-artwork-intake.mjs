@@ -25,6 +25,19 @@ function png({width=1920,color=2,packed=compressed,extra=[]}={}){
  return Buffer.concat([signature,chunk("IHDR",ih),...extra,chunk("IDAT",packed),chunk("IEND",Buffer.alloc(0))]);
 }
 const fixture=png();
+function highBitChunk(type){
+ const b=Buffer.from(fixture);
+ for(let off=8;off<b.length;){
+  const n=b.readUInt32BE(off),end=off+8+n;
+  if(b.toString("latin1",off+4,off+8)===type){
+   for(let i=off+4;i<off+8;i++)b[i]|=0x80;
+   b.writeUInt32BE(crc32(b.subarray(off+4,end)),end);
+   return b;
+  }
+  off=end+4;
+ }
+ throw Error("fixture chunk missing");
+}
 function request(raw=fixture,{url=ENDPOINT,headers={},method="POST",signal}={}){
  return new Request(url,{method,body:method==="POST"?raw:undefined,signal,headers:{
   authorization:TOKEN,origin:ORIGIN,"sec-fetch-site":"same-origin","content-type":"image/png",...headers,
@@ -69,6 +82,17 @@ test("the real bounded decoder fully decodes canonical native RGB PNG, rejects t
  const broken=Buffer.from(fixture);broken[42]^=255;
  for(const bad of [broken,fixture.subarray(0,-1),Buffer.concat([fixture,Buffer.from([0])]),png({width:1536}),png({color:6}),
    png({extra:[chunk("tRNS",Buffer.alloc(6))]}),png({packed:Buffer.concat([compressed,compressed])})])assert.throws(()=>decodeManualRetailPng(bad));
+});
+
+test("high-bit chunk type aliases with valid CRCs never pass decoding or reach storage/catalog writes",async()=>{
+ for(const type of ["IHDR","IDAT","IEND"]){
+  const bad=highBitChunk(type);
+  assert.throws(()=>decodeManualRetailPng(bad),/invalid manual PNG/);
+  const h=harness({raw:bad});
+  assert.equal((await h.run(request(bad))).status,422);
+  assert.deepEqual([h.counts.put,h.counts.read,h.counts.record],[0,0,0]);
+  assert.equal(h.uploads.size,0);assert.equal(h.candidates.size,0);
+ }
 });
 
 test("actual same-origin HTTP input creates only one private, hash-verified pending result and replays idempotently",async()=>{

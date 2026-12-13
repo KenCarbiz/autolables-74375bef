@@ -34,7 +34,11 @@ export function decodeManualRetailPng(input){
   if(++chunkCount>256||b.length-off<12)fail();
   const n=b.readUInt32BE(off),end=off+8+n;
   if(end+4>b.length||crc32(b.subarray(off+4,end))!==b.readUInt32BE(end))fail();
-  const type=b.toString("ascii",off+4,off+8),part=b.subarray(off+8,end);
+  const typeBytes=b.subarray(off+4,off+8);
+  // Buffer's ASCII decoder masks high bits. Validate the actual bytes first;
+  // this canonical format only admits the uppercase IHDR/IDAT/IEND names.
+  if(!typeBytes.every(byte=>byte>=65&&byte<=90))fail();
+  const type=typeBytes.toString("ascii"),part=b.subarray(off+8,end);
   if(type==="IHDR"){
    if(header||off!==8||n!==13||part.readUInt32BE(0)!==WIDTH||part.readUInt32BE(4)!==HEIGHT
     ||part[8]!==8||part[9]!==2||part[10]!==0||part[11]!==0||part[12]!==0)fail();

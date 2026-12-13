@@ -10,6 +10,7 @@ on:
       - claude/project-thread-267s89
       - chatgpt/marketpass-facade-admin-20261211
       - chatgpt/marketpass-admin-binding-20261212
+      - codex/marketpass-integrated-development-20261213
 permissions:
   contents: read
 concurrency:
@@ -30,6 +31,21 @@ jobs:
       - name: Run all isolated media contracts
         shell: bash
         run: bash scripts/test-marketpass-media-contracts.sh
+  feed-typecheck:
+    name: AutoFilm feed Deno entrypoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DENO_NO_PACKAGE_JSON: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Typecheck the actual vehicle feed entrypoint
+        run: deno check --no-config --no-lock --node-modules-dir=none supabase/functions/autofilm-feed/index.ts
   codec:
     name: Python codec and sizing
     runs-on: ubuntu-latest
