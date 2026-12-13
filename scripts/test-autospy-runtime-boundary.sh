@@ -25,16 +25,19 @@ for i in 1 2; do $P -f supabase/proposed/autospy_runtime_permission_boundary.sql
 $P -f supabase/tests/autospy/runtime_permission_boundary.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; s/^NOTICE:  //p; /ERROR/p'
 export AUTOSPY_RUNTIME_BOUNDARY=installed
 D="deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER,AUTOSPY_RUNTIME_BOUNDARY"
-# combined_live_chevrolet_fixture.ts and pending_baseline_fixture.ts seed
-# grants by direct insert, which the installed grant lifecycle no longer
-# honours, so they only run in the base chain. The bridge and lease are
-# exercised here by the INFINITI fixture through lifecycle-provisioned grants.
+# Every fixture below executes the entry points as their definer roles. The
+# Chevrolet fixture provisions, revokes, regrants and lets expire its employee
+# grant through the owner's lifecycle commands, and proves a direct grant write
+# and a foreign-store grant are refused; it and the baseline fixture also run
+# unchanged in the base chain (autospy-live-chevrolet-dashboard-candidate.yml).
 $P -f supabase/tests/autospy_morning/fixture_setup.sql >/dev/null
 $D supabase/tests/autospy_morning/adapter_fixture.ts | tail -1
 $P -f supabase/tests/autospy_inbox/fixture_setup.sql >/dev/null
 $D supabase/tests/autospy_inbox/adapter_fixture.ts | tail -1
 $D supabase/tests/autospy/oem_runtime_infiniti_fixture.ts | tail -1
 $D supabase/tests/autospy/existing_dealer_readiness_fixture.ts | tail -1
+$D supabase/tests/autospy/combined_live_chevrolet_fixture.ts | tail -1
+$D supabase/tests/autospy/pending_baseline_fixture.ts | tail -1
 echo "PASS fixtures under the AutoSpy runtime permission boundary"
 $P -f supabase/proposed/autospy_runtime_permission_boundary.rollback.sql 2>&1 | grep -v NOTICE || true
 $P -f supabase/proposed/autospy_runtime_permission_boundary.rollback.sql 2>&1 | grep -v NOTICE || true
