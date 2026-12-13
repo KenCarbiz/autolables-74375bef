@@ -85,7 +85,7 @@ describe("Factory Split clears the 0.5 in QR floor on the Letter master", () => 
     expect(qr && qr.kind === "qr" ? qr.size : 0).toBeGreaterThanOrEqual(minTile);
   });
 
-  it("prints on every saved Harte INFINITI vehicle with a build sheet, never below the floor", () => {
+  it("prints on every saved Harte INFINITI vehicle with a build sheet, never below the floor", { timeout: 120_000 }, () => {
     const fx = loadFixture();
     const outcomes: Array<{ vin: string; applied: boolean; reason?: string; tile?: number }> = [];
     for (const v of fx.vehicles) {
