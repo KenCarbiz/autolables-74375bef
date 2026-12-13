@@ -65,9 +65,4 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_watchlist_select_competitors(uuid,text,text,uuid,integer,text[],jsonb,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.autospy_watchlist_select_competitors(uuid,text,text,uuid,integer,text[],jsonb,uuid) TO service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_watchlist_select_competitors(uuid,text,text,uuid,integer,text[],jsonb,uuid) FROM sandbox_exec';
- END IF;
-END $$;
 NOTIFY pgrst, 'reload schema';
