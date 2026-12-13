@@ -153,6 +153,22 @@ check(await refused("UPDATE public.autospy_v2_oem_runtime_certification_candidat
   await refused("DELETE FROM public.autospy_v2_oem_runtime_certification_candidate WHERE id=" + q(certId) + ";"),
   tag + " certification history is append-only");
 check((await request(infinitiEnv, ["INFINITI"])).status !== 200, tag + " revoked INFINITI request is not served");
+// Certificate replacement: a packet read under certificate A must never be
+// leased under certificate B, even for the same contract and decoder.
+const certB = await certify("INFINITI", decoder);
+check(certB !== certId && await lease(packet) === "", tag + " packet read under revoked certificate A is refused under replacement certificate B");
+const packetB = JSON.parse(await bridge());
+check(packetB.state === "ready" && packetB.watchlistVersion === packet.watchlistVersion && packetB.watchlistFingerprint !== packet.watchlistFingerprint,
+  tag + " bridge fingerprint binds the certification record, not only the watchlist and license");
+check(JSON.parse(await lease(packetB)).validUntil !== undefined, tag + " packet read under certificate B is leased under certificate B");
+await sql("UPDATE public.autospy_v2_oem_runtime_certification_candidate SET revoked_at=now(),revoked_by=" + q(gm) + ",revoke_reason='scratch replacement' WHERE id=" + q(certB) + ";");
+const certC = await certify("INFINITI", "infiniti-fixture-decoder-2");
+check(certC !== certB && await lease(packetB) === "" && await lease(packet) === "" && await bridge() === "",
+  tag + " a certificate for a different decoder leases no packet read under the original decoder");
+for (const vin of vins) await sql("SELECT public.autospy_v2_cache_put(" + [q(vin), q("infiniti-fixture-decoder-2"), q("fixture-build-v2"), q("qx60-autograph-awd"), arr(["PKG-AUTOGRAPH"])].join(",") + ");");
+const packetC = JSON.parse(await bridge("INFINITI", "infiniti-fixture-decoder-2"));
+check(packetC.state === "ready" && packetC.watchlistFingerprint !== packetB.watchlistFingerprint && JSON.parse(await lease(packetC)).validUntil !== undefined,
+  tag + " the new decoder's own packet is leased only under its own certificate");
 check(await sql("SELECT NOT has_function_privilege('service_role','public.autospy_v2_oem_runtime_candidate(text,text,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_v2_oem_runtime_candidate(text,text,text)','EXECUTE') AND NOT has_table_privilege('authenticated','public.autospy_v2_oem_runtime_certification_candidate','SELECT') AND NOT has_table_privilege('service_role','public.autospy_v2_oem_runtime_certification_candidate','INSERT');") === "t",
   tag + " no application grant on certification records or runtime basis");
 console.log("PASS OEM runtime boundary: INFINITI admitted only under its own synthetic certification; Chevrolet unchanged");

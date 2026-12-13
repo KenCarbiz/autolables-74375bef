@@ -34,6 +34,7 @@ Pilot worker: `AUTOSPY_V2_PILOT_OEM` (default `CHEVROLET`). Shared: `AUTOSPY_REL
 - Append-only: the only permitted update is a single revocation. Expiry cannot be extended in place; maximum life is 180 days.
 - Requires the SHA-256 of a reviewed evidence manifest, at least three expected-match VINs and at least one expected-mismatch VIN. The hash binds the row to a manifest; it does not prove the manifest is accurate.
 - The bridge response and the lease are bounded by the certification expiry. Revocation stops reads, leases and nightly scope on the next statement.
+- For a certified OEM the bridge fingerprint includes the certification record and its decoder, and the lease recomputes it from the current record. A packet read under certificate A is refused after A is revoked, including when certificate B is installed for the same contract or a different decoder. Chevrolet's fingerprint is unchanged.
 - A non-Chevrolet nightly plan fingerprint includes the certification, so a plan approved under one certification does not carry over to another.
 
 **Do not insert a certification row from synthetic fixtures.** A real INFINITI row requires licensed archived decoder responses checked against independent build or window-sticker evidence for distinct VINs, including meaningful equipment differences that must fail. Those samples do not exist in this repository.

@@ -35,8 +35,12 @@ BEGIN
   'provider',d.provider,'providerDealerId',d.provider_dealer_id,'franchises',d.franchises) ORDER BY m.dealer_id),'[]'::jsonb)
  INTO selected FROM public.autospy_watchlist_members m JOIN public.autospy_directory d ON d.id=m.dealer_id
  WHERE m.watchlist_id=w AND m.state IN ('active','pending','paused');
- IF jsonb_array_length(selected)>10 OR md5(jsonb_build_object(
-  'watchlistId',w,'members',selected,'license',to_jsonb(lic))::text)<>p_watchlist_fingerprint
+ -- Same canonical form as the bridge, including the CURRENT certification
+ -- record and its decoder: a packet read under a revoked or replaced
+ -- certificate can never obtain a lease.
+ IF jsonb_array_length(selected)>10 OR md5((jsonb_build_object(
+  'watchlistId',w,'members',selected,'license',to_jsonb(lic))
+  ||CASE WHEN p_oem='CHEVROLET' THEN '{}'::jsonb ELSE jsonb_build_object('oemRuntime',oem_basis) END)::text)<>p_watchlist_fingerprint
  THEN RETURN NULL; END IF;
 
  -- Bind the expiry to the exact current employee grant, physical rooftop,

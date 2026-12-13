@@ -117,8 +117,11 @@ BEGIN
   -- Bind the read to this watchlist incarnation, current provider rooftop
   -- identity and franchises, and the complete licensed terms. Changing any
   -- scoped authority after the read must invalidate the previous packet.
-  'watchlistVersion',w_version,'watchlistFingerprint',md5(jsonb_build_object(
-   'watchlistId',w,'members',selected,'license',to_jsonb(lic))::text),
+  'watchlistVersion',w_version,'watchlistFingerprint',md5((jsonb_build_object(
+   'watchlistId',w,'members',selected,'license',to_jsonb(lic))
+   -- A certified OEM's packet is bound to the exact certification record and
+   -- decoder it was read under; a replacement certificate invalidates it.
+   ||CASE WHEN p_oem='CHEVROLET' THEN '{}'::jsonb ELSE jsonb_build_object('oemRuntime',oem_basis) END)::text),
   'licenseExpiresAt',least(lic.valid_until,(oem_basis->>'until')::timestamptz),'unclassifiedOwnInventory',unclassified,
   'own',own_rows,'selectedDealers',dealers,'competitors',rivals);
 END $$;

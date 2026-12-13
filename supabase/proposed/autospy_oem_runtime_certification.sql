@@ -66,7 +66,8 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS
  SELECT CASE
   WHEN p_oem IS NULL OR coalesce(trim(p_contract),'')='' OR (p_decoder IS NOT NULL AND trim(p_decoder)='') THEN NULL
   WHEN p_oem='CHEVROLET' THEN jsonb_build_object('oem','CHEVROLET','basis','original_chevrolet_path','until','infinity')
-  ELSE (SELECT jsonb_build_object('oem',c.oem,'basis','certified','certificationId',c.id,'until',c.expires_at)
+  ELSE (SELECT jsonb_build_object('oem',c.oem,'basis','certified','certificationId',c.id,
+    'decoder',c.decoder_revision,'until',c.expires_at)
    FROM public.autospy_v2_oem_runtime_certification_candidate c
    WHERE c.oem=p_oem AND c.contract_ref=p_contract AND (p_decoder IS NULL OR c.decoder_revision=p_decoder)
     AND c.revoked_at IS NULL AND c.certified_at<=statement_timestamp() AND c.expires_at>statement_timestamp())
