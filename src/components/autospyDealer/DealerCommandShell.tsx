@@ -17,7 +17,7 @@ export function DealerCommandShell({dealerName,oem,active,onNavigate,children,sa
  return <div className="min-h-screen" style={{background:dealerWorkspace.paper,color:dealerWorkspace.ink}}>
  <a href="#dealer-workspace" className="sr-only focus:not-sr-only">Skip to workspace</a>
  <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-white" style={{background:theme.nav}}>
- <div className="shrink-0"><div className="text-2xl font-bold tracking-tight"><span aria-hidden="true" className="mr-1 text-red-500">//</span>AutoSpy</div><div className="text-xs" style={{color:theme.accent}}>Dealer Command Center</div></div>
+ <div className="shrink-0"><div className="flex items-center gap-2 text-2xl font-extrabold italic tracking-tight"><img src="/autospy/dealer/brand/autospy-mark.svg" alt="" className="h-8 w-10 shrink-0"/>AutoSpy</div><div className="text-xs" style={{color:"#FFFFFF"}}>Dealer Command Center</div></div>
  <div className="border-l border-white/30 pl-5 font-semibold uppercase" style={{color:theme.accent}}>{logo&&<img src={logo.url} alt="" className="mb-1 h-8 max-w-24 object-contain"/>}{oem}</div>
  <div className="min-w-0 break-words font-medium">{dealerName}</div>
  {sample && <span className="ml-auto rounded border border-white/40 px-2 py-1 text-xs">Illustrative demo</span>}
