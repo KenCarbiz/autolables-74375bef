@@ -15,6 +15,9 @@ if (Deno.env.get("TEST_DB") !== "autospy_test" || Deno.env.get("PGHOST") !== "lo
 }
 const q = (s: unknown) => "'" + String(s).replaceAll("'", "''") + "'";
 const j = (v: unknown) => q(JSON.stringify(v)) + "::jsonb";
+// Rerun after autospy_runtime_permission_boundary.sql: entry points are then
+// executable by service_role only, and everything else stays withheld.
+const boundary = (() => { try { return Deno.env.get("AUTOSPY_RUNTIME_BOUNDARY") === "installed"; } catch { return false; } })();
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw Error("FAILED: " + message);
   console.log("ok  " + message);
@@ -161,7 +164,9 @@ await sql("UPDATE public.vehicle_listings SET price=61000 WHERE id=" + q(listing
 check(area(await run1(), "listing_links").status === "verified", tag + " restored records verify again");
 
 check(await sql("SELECT bool_or(has_function_privilege(r.rolname,'public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text)','EXECUTE')) " +
-  "FROM pg_roles r WHERE r.rolname IN ('anon','authenticated','service_role');") !== "t", tag + " no client or service role can execute the read");
+  "FROM pg_roles r WHERE r.rolname IN ('anon','authenticated'" + (boundary ? "" : ",'service_role'") + ");") !== "t" &&
+  (!boundary || await sql("SELECT has_function_privilege('service_role','public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text)','EXECUTE');") === "t"),
+  tag + (boundary ? " only service_role can execute the read" : " no client or service role can execute the read"));
 
 await sql("SELECT set_config('request.jwt.claims'," + q(JSON.stringify({ sub: owner })) + ",true);" +
   "SELECT public.autospy_management_grant_revoke_candidate(" + [q(tenant), q(store), q(gm) + "::uuid", q("read_management"), "1",

@@ -8,6 +8,39 @@ concurrency:
   group: autospy-live-chevrolet-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  runtime-permission-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Preflight, install twice, fixtures under runtime roles, rollback twice
+        run: bash scripts/test-autospy-runtime-boundary.sh
   authenticated-dashboard-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

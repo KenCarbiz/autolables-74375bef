@@ -1,0 +1,122 @@
+# AutoSpy runtime install, stop and recovery package
+
+Status (13 December 2026): implemented and tested in scratch PostgreSQL 16
+only. Nothing here has been applied to any hosted database. Every step below
+that touches a hosted project needs explicit production scope clearance under
+the PR #143 release record, one operation at a time.
+
+## What it installs
+
+`supabase/proposed/autospy_runtime_permission_boundary.sql` gives the proposed
+AutoSpy entry points the narrowest working permissions:
+
+- `autospy_runtime` (NOLOGIN, NOINHERIT, no members) owns the ten
+  SECURITY DEFINER read entry points: live inventory bridge, dashboard lease,
+  morning report list / list lease / read / lease, inbox list / lease / seen,
+  existing-dealer readiness read. Only `service_role` may EXECUTE them; the edge
+  function passes the user id it authenticated from the bearer. The role holds
+  SELECT on the tables those functions read and INSERT on
+  `autospy_morning_seen_commands_v2_candidate`, nothing else.
+- `autospy_grant_admin` (NOLOGIN, NOINHERIT, no members) owns grant provision
+  and revoke. Only `authenticated` may EXECUTE them; they read the acting
+  administrator from `auth.uid()`, so a service-role caller cannot act as an
+  administrator. UPDATE on tenant_members, release_controls, dealer_stores and
+  entitlements exists only because the functions take row locks; the functions
+  never update those tables.
+- No new privilege for `anon` or `authenticated` on any table, no table
+  privilege for `service_role` on candidate, authority or capacity tables, no
+  DELETE or TRUNCATE anywhere.
+
+## Dependency order
+
+Run each file once, in this order. Every file is idempotent.
+
+1. Applied migrations through `20261213031500_autospy_competitor_radius.sql`
+   (already on AL production per the Dec 12 ledger; never rerun).
+2. `20261213160000_autospy_watchlist_competitor_selection.sql` (NOT applied).
+3. Proposals: `autospy_accountability_authority.sql`,
+   `autospy_oem_runtime_certification.sql`, `autospy_live_inventory_bridge.sql`,
+   `autospy_live_dashboard_lease.sql`, `autospy_v2_baseline_advance.sql`,
+   `autospy_own_price_receipt_admission.sql`,
+   `autospy_management_grant_lifecycle.sql`, `autospy_v2_nightly_control.sql`,
+   `autospy_morning_reports_v2.sql`, `autospy_morning_inbox_v2.sql`,
+   `autospy_existing_dealer_readiness_read.sql`.
+   The scratch chain also loads `supabase/tests/autospy_accountability/*` and
+   `supabase/tests/autospy/existing_dealer_feed_stub.sql`; those are test
+   stand-ins and are never installed on a hosted project (the real feed tables
+   come from drizzle 0004 and 0006).
+4. `autospy_runtime_preflight.sql` (read only). Proceed only when the
+   top-level `"ok"` is `true`.
+5. `autospy_runtime_permission_boundary.sql`. It checks its own preconditions
+   and postconditions and raises on any deviation.
+6. `supabase/tests/autospy/runtime_permission_boundary.sql` is the readback.
+
+Reinstalling any proposal after step 5 with CREATE OR REPLACE resets that
+function to SECURITY INVOKER. Rerun step 5 after any proposal reinstall, then
+step 6.
+
+## Preflight checks
+
+`autospy_runtime_preflight.sql` changes nothing and prints one JSON report:
+PostgreSQL version, installer can create roles, every required function and
+table exists, both runtime roles are absent, no boundary policies exist, every
+`*_candidate` entry point is still owner-only, `sandbox_exec` cannot write any
+autospy table, plus two informational values: the global release switch and the
+live OEM certification rows. It never invents a missing value; a missing object
+is listed by name.
+
+## Disabled deployment configuration
+
+Installing the boundary does not turn anything on. These stay unset or off
+until each has its own clearance:
+
+- Global `autospy_release_controls` row off.
+- `AUTOSPY_EXISTING_DEALER_READINESS_ENABLED` unset (the readiness endpoint
+  answers 404), `AUTOSPY_READINESS_CANDIDATE_COMMIT` and
+  `AUTOSPY_READINESS_MAX_SOURCE_AGE_SECONDS` unset.
+- `AUTOSPY_OEM_INFINITI_RUNTIME_ENABLED`, `AUTOSPY_LIVE_INFINITI_READ_ENABLED`,
+  `AUTOSPY_V2_INFINITI_CONTRACT_REF`, `AUTOSPY_LIVE_INFINITI_DECODER_REVISION`
+  unset; no INFINITI certification row (real VIN samples and build sheets are
+  still required).
+- `AUTOSPY_V2_PILOT_OEM` unchanged; no schedule, no paid provider call, no
+  email, SMS or push.
+
+## Stop
+
+In order of reach, each reversible:
+
+1. Set the global release control off: every entry point returns NULL, which
+   the adapters map to 404.
+2. Unset the edge feature flags above.
+3. Revoke EXECUTE on the entry points from `service_role` and `authenticated`
+   (the first statement block of the rollback file).
+
+## Rollback
+
+`autospy_runtime_permission_boundary.rollback.sql` revokes entry EXECUTE,
+returns every function to the installer as SECURITY INVOKER, drops the
+`autospy_boundary_*` policies, asserts both roles own nothing, drops them and
+checks the postcondition. It is safe to run twice. After rollback the preflight
+passes again, which the test script checks.
+
+## Retention
+
+No retention job is scheduled. Rows that grow: seen commands (one per inbox
+acknowledgement), dashboard and report leases (expire by time, not deleted),
+grant and membership-generation history and the audit log (append-only on
+purpose). A retention proposal needs its own review; it must keep grant history
+and audit rows.
+
+## Tests
+
+`scripts/test-autospy-runtime-boundary.sh` (CI job
+`runtime-permission-boundary`, PostgreSQL 16 and 17): base SQL suite, proposals,
+preflight, boundary installed twice, shape readback, morning, inbox, INFINITI
+and readiness fixtures executing as the runtime roles, rollback twice, roles
+gone, preflight passes again. Proven able to fail: removing the
+`autospy_v2_license` SELECT grant fails the run, and the preflight fails while
+the boundary is installed.
+
+Known gap: `combined_live_chevrolet_fixture.ts` and `pending_baseline_fixture.ts`
+seed grants by direct insert, which the installed grant lifecycle no longer
+honours, so they run only in the base chain.

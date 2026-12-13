@@ -20,6 +20,9 @@ const recipientMember = "f8100000-0000-4000-8000-000000000023";
 const contract = "inbox-v2-synthetic-contract", decoder = "inbox-v2-synthetic-decoder";
 const scope = { tenantId: tenant, rooftopId: store, oem: "CHEVROLET" };
 const q = (value: unknown) => "'" + String(value).replaceAll("'", "''") + "'";
+// Rerun after autospy_runtime_permission_boundary.sql: entry points are then
+// executable by service_role only, and everything else stays withheld.
+const boundary = (() => { try { return Deno.env.get("AUTOSPY_RUNTIME_BOUNDARY") === "installed"; } catch { return false; } })();
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw Error("FAILED: " + message);
   console.log("ok  " + message);
@@ -193,7 +196,7 @@ const beforeOff = calls.length;
 delete env.AUTOSPY_V2_MORNING_NOTIFICATIONS_ENABLED;
 check((await request(listRequest)).status === 404 && calls.length === beforeOff,
   "missing independent inbox switch denies before database access");
-check(await sql("SELECT NOT has_function_privilege('service_role'," +
+check(await sql("SELECT " + (boundary ? "" : "NOT ") + "has_function_privilege('service_role'," +
   q("public.autospy_morning_inbox_list_candidate(uuid,uuid,uuid,text,text,text)") + ",'EXECUTE') AND " +
   "NOT has_function_privilege('authenticated'," +
   q("public.autospy_morning_inbox_seen_candidate(uuid,uuid,uuid,text,text,text,uuid,text,uuid)") + ",'EXECUTE');") === "t",
