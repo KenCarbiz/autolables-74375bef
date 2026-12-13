@@ -45,3 +45,9 @@ test "$($P -Atc "SELECT count(*) FROM pg_roles WHERE rolname IN ('autospy_runtim
 test "$($P -Atc "SELECT has_function_privilege('service_role','public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text)','EXECUTE')")" = f
 $P -At -f supabase/proposed/autospy_runtime_preflight.sql | python3 -c 'import json,sys; d=json.load(sys.stdin); bad=[k for k,v in d["checks"].items() if not v["ok"]]; print("preflight after rollback ok" if d["ok"] else bad); sys.exit(0 if d["ok"] else 1)'
 echo "PASS rollback twice returns every entry point to owner-only"
+# Reinstall after rollback: the boundary must install cleanly again and the
+# shape readback must pass, so a stop-and-recover cycle is repeatable.
+$P -f supabase/proposed/autospy_runtime_permission_boundary.sql >/tmp/autospy-boundary-reinstall.log 2>&1 || { grep -v NOTICE /tmp/autospy-boundary-reinstall.log >&2; exit 1; }
+$P -f supabase/tests/autospy/runtime_permission_boundary.sql 2>&1 | grep -E "ERROR|FAILED" && exit 1
+test "$($P -Atc "SELECT has_function_privilege('service_role','public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text)','EXECUTE')")" = t
+echo "PASS boundary reinstalls after rollback"
