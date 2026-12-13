@@ -106,6 +106,10 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
         </div>
       </div>}
 
+      <section aria-label="Current competitive price position" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-adm-border bg-adm-surface p-4">
+        <div><h3 className="text-[18px] font-bold">Current inventory price position</h3><p className="text-[15px] text-adm-muted">Compare your current new-vehicle prices against your selected same-OEM dealerships, even when no competitor prices changed.</p></div>
+        {caps.canViewComparisons && <Link to="/inventory?condition=new&view=autospy" className="inline-flex min-h-[44px] items-center rounded-lg bg-adm-primary px-4 font-semibold text-white hover:bg-adm-primary-hover">View current price position</Link>}
+      </section>
       {r.coverage !== "complete" && (
         <Banner tone="warning">
           {r.coverage === "baseline_pending"
