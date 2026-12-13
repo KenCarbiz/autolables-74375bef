@@ -4,17 +4,17 @@ import {money,type InventoryFilter} from "./DealerInventoryFixture";
 import type {DemoVehicle} from "./DealerVinFixture";
 import type {DealerSection} from "./DealerCommandShell";
 import type {ReactNode} from "react";
-import type {summarizeLeadership} from "@/lib/autospyDealer/marketLeadership";
-type Props={vehicles:readonly DemoVehicle[];oem:string;rooftop:string;hero:ArtworkAsset|null;artwork:readonly ArtworkAsset[];selectedCompetitorCount:number;watchedStockCount:number;leadership:ReturnType<typeof summarizeLeadership>;leadershipOpen:boolean;onLeadership:()=>void;leadershipPanel:ReactNode;onFilter:(f:InventoryFilter)=>void;onVehicle:(f:InventoryFilter,stock:string)=>void;onNavigate:(s:DealerSection)=>void};
+import {positionLabel,type summarizeLeadership,type evaluateLeadershipPolicies} from "@/lib/autospyDealer/marketLeadership";
+type Props={vehicles:readonly DemoVehicle[];oem:string;rooftop:string;hero:ArtworkAsset|null;artwork:readonly ArtworkAsset[];selectedCompetitorCount:number;watchedStockCount:number;leadership:ReturnType<typeof summarizeLeadership>;strategySummary:ReturnType<typeof evaluateLeadershipPolicies>;leadershipOpen:boolean;onLeadership:()=>void;leadershipPanel:ReactNode;onFilter:(f:InventoryFilter)=>void;onVehicle:(f:InventoryFilter,stock:string)=>void;onNavigate:(s:DealerSection)=>void};
 const glyph=(name:string,cls="h-6 w-6")=><span aria-hidden="true" className={`${cls} inline-block shrink-0`} style={{backgroundColor:"currentColor",maskImage:`url(/autospy/dealer/icons/${name}.svg)`,maskRepeat:"no-repeat",maskSize:"contain",maskPosition:"center"}}/>;
 const panel="min-w-0 rounded-xl border border-[#DCE1E6] bg-white";
-export function MorningOverview({vehicles,oem,rooftop,hero,artwork,selectedCompetitorCount,watchedStockCount,leadership,leadershipOpen,onLeadership,leadershipPanel,onFilter,onVehicle,onNavigate}:Props){
+export function MorningOverview({vehicles,oem,rooftop,hero,artwork,selectedCompetitorCount,watchedStockCount,leadership,strategySummary,leadershipOpen,onLeadership,leadershipPanel,onFilter,onVehicle,onNavigate}:Props){
  const above=vehicles.filter(v=>v.price>v.low),below=vehicles.filter(v=>v.price<v.low),ties=vehicles.filter(v=>v.price===v.low);
  const metrics=[
  {label:"New vehicles",value:String(vehicles.length),icon:"inventory",tone:"text-[#925400]",action:()=>onFilter("all")},
  {label:"Competitor price changes",value:"—",icon:"history",tone:"text-red-700"},
  {label:"Vehicles to review",value:String(above.length),icon:"pricing",tone:"text-[#925400]",action:()=>onFilter("review")},
- {label:"Leadership vs. Goal",value:leadership.wins+" / "+(leadership.required??"—"),icon:"rank",tone:leadership.status==="met"?"text-green-800":"text-[#925400]",action:onLeadership},
+ {label:"Leadership vs. Goal",value:leadership.required===null?strategySummary.met+" / "+strategySummary.total:leadership.wins+" / "+leadership.required,icon:"rank",tone:leadership.status==="met"?"text-green-800":"text-[#925400]",action:onLeadership},
  {label:"Selected sample dealers",value:String(selectedCompetitorCount),icon:"competitors",tone:"text-[#925400]",action:()=>onNavigate("competitive")},
  {label:"Market coverage",value:"—",icon:"reports",tone:"text-[#925400]"}
  ];
@@ -25,7 +25,7 @@ export function MorningOverview({vehicles,oem,rooftop,hero,artwork,selectedCompe
  {hero&&<img src={hero.url} alt="Illustrative silver Chevrolet Silverado 1500 LT" className="relative z-0 mt-3 max-h-44 w-full object-contain md:mt-0 md:w-[42%]"/>}
  </section>
  <div aria-label="Morning metrics" className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{metrics.map(c=>{
- const inside=<><div className="flex items-center gap-2"><span className={c.tone}>{glyph(c.icon)}</span><strong className="text-3xl font-extrabold leading-none tabular-nums">{c.value}</strong></div><span className="mt-1 block text-xs font-medium leading-tight sm:text-sm">{c.label}</span>{!c.action&&<p className="mt-1 text-xs text-slate-600">Not connected</p>}{c.label==="Leadership vs. Goal"&&<p className="mt-1 text-[10px] text-slate-600">Sample wins / target · {leadership.assessed}/{leadership.total} assessed</p>}<span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-[#C6A252]"/></>;
+ const inside=<><div className="flex items-center gap-2"><span className={c.tone}>{glyph(c.icon)}</span><strong className="text-3xl font-extrabold leading-none tabular-nums">{c.value}</strong></div><span className="mt-1 block text-xs font-medium leading-tight sm:text-sm">{c.label}</span>{!c.action&&<p className="mt-1 text-xs text-slate-600">Not connected</p>}{c.label==="Leadership vs. Goal"&&<p className="mt-1 text-[10px] text-slate-600">{leadership.required===null?"Objectives met":positionLabel(leadership.rankLimit)+" units / target"} · {strategySummary.met}/{strategySummary.total} goals met · {leadership.assessed}/{leadership.total} assessed</p>}<span aria-hidden="true" className="mt-2 block h-0.5 w-8 rounded-full bg-[#C6A252]"/></>;
  const cls=`${panel} p-3 text-left ${c.label==="Vehicles to review"?"bg-[#FFF9ED]":c.label==="Leadership vs. Goal"?"bg-[#FFF9ED]":""}`;
  return c.action?<button key={c.label} type="button" aria-label={c.value+" "+c.label} onClick={c.action} aria-expanded={c.label==="Leadership vs. Goal"?leadershipOpen:undefined} className={cls+" hover:border-[#C6A252] focus-visible:outline focus-visible:outline-2"}>{inside}</button>:<div key={c.label} className={cls}>{inside}</div>;
  })}</div>
