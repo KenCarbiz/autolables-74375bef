@@ -7,6 +7,7 @@ export type LiveCaller=AutospyScope&{userId:string;caps:StaffCapabilities};
 export type LiveDeps={
  getEnv:(key:string)=>string|undefined;
  resolve:()=>Promise<LiveCaller|null>;
+ reauthorize:(caller:LiveCaller)=>Promise<boolean>;
  read:(args:{p_user:string;p_tenant:string;p_store:string;p_oem:string;p_contract:string;p_decoder:string})=>Promise<{data:unknown;error:unknown}>;
  now:()=>Date;
 };
@@ -40,6 +41,9 @@ export async function readLiveChevroletDashboard(deps:LiveDeps){
   // SQL must independently enforce explicit rooftop read_management grant.
   const current=await deps.resolve(),again=config(deps.getEnv);
   if(!allowed(current)||!same(current,caller)||!again||again.contract!==cfg.contract||again.decoder!==cfg.decoder)return absent();
+  if(await deps.reauthorize(current)!==true)return absent();
+  const finalConfig=config(deps.getEnv);
+  if(!finalConfig||finalConfig.contract!==cfg.contract||finalConfig.decoder!==cfg.decoder)return absent();
   const now=deps.now(),at=now.getTime();
   const projected=projectLiveChevroletEvidence(packet,caller,now);
   // Never display an offer after its admitted expiry. Bound the entire
