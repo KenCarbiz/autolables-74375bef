@@ -8,6 +8,7 @@ import {
 } from "@/lib/marketpass/commandCenter";
 import { Btn, Drawer, Toggle, confirmed, known, noticeFromError, type Notice, type ReasonRequest } from "./controls";
 import type { CommandCenter } from "./useCommandCenter";
+import { ManualArtworkIntake } from "./ManualArtworkIntake";
 
 export interface SectionProps { cc: CommandCenter; data: CommandCenterData; ask: (r: ReasonRequest) => void; setNotice: (n: Notice) => void }
 
@@ -274,6 +275,7 @@ export function ArtworkSection(props: SectionProps) {
   );
   return (
     <Panel id="mp-artwork" title="Artwork governance" helper="Approval binds the exact digest, the review policy revision, the reviewer and the time. Revoked artwork stays revoked.">
+      <ManualArtworkIntake fixture={props.cc.fixture} />
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {sel("Library", kind, setKind, [["all", "All artwork"], ...LIBRARY_KINDS.map(([k, l]) => [k, l] as [string, string])])}
         {sel("Approval", state, setState, [["all", "Any state"], ...(Object.keys(STATE_LABEL) as ApprovalState[]).map((k) => [k, STATE_LABEL[k]] as [string, string])])}

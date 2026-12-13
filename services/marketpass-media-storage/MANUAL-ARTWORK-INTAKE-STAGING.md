@@ -1,0 +1,17 @@
+# Private manual artwork intake – first candidate
+
+No deployment, hosted schema or role changes, ticket creation, approval, binding, generated artwork or customer delivery. No shared Edge source was added. The separate Node worker is intentionally unmounted. Admin production builds stay off; the form is hidden without both `VITE_MARKETPASS_IMAGE_STUDIO_ROUTE=on` and `VITE_MARKETPASS_MANUAL_ARTWORK_INTAKE=on` and cannot run in fixture/demo mode.
+
+## First safe file envelope
+
+One native 1920 × 1280, fully opaque, non-interlaced, metadata-free 8-bit RGB PNG, no more than 2 MiB encoded, for either authorized Retail facade profile. These are candidate bounds, not a live upload limit. No JPEG/WebP, recompression, rescaling, URLs, alpha, animation, old-archive input, or venue/vehicle guessing. The worker verifies structure, CRCs, exact bounded decompression, filter reconstruction and the ticket’s digest before using existing create-only private storage with byte-for-byte readback. Do not route it into the shared Edge bundle; use a separately reviewed, time/memory/concurrency-bounded private worker configured only for the confirmed staging site.
+
+## Operational adapters still required
+
+- Implement `readCurrentGrant` with the confirmed staging provider/project and current authorized Super Admin session, and only a durable pre-issued ticket sealing the exact hash, reference lineage, family/facade/profile, source/catalog/rights/ticket revisions, tenant, reviewer authority and expiration. Enforce private-bucket scope, source provenance and historic digest/lineage refusal from authoritative records; a form field or bearer token alone is not evidence. Keep registration and issuance read-only/off until the actual hosted route and access are reviewed.
+- Implement `registerPending` in an atomic staging transaction with current session/ticket and all revision/grant/provenance checks; once per ticket with same exact scope/digest and single append-only audit. Return an exact tenant/ticket/profile/digest/revisions receipt with pending-review, approved=false, deliveryEligible=false and replay identity. No render jobs, automatic approval, provider calls, public URLs or customer publication. Repeat identical requests without another pending record. On private-write success with missing/unknown DB receipt, retain the unserved private object and reconcile the audit first; never blindly claim success, reissue tickets or delete data.
+- Check the actual staging Lovable app is bound to the staging database; match exact admin and backend deployment versions and confirm provider/approval/binding/delivery switches are off. Use an existing rights-cleared synthetic 1920 × 1280 fixture at the authorized worker, test exact file bytes/hash against private storage, same-ticket retry, invalid input with no writes, stale permission, largest accepted input and actual time/memory limits. Then verify pending record and audit; stop there. Approval → exact binding and reload are separate later rehearsal using the matching version-1 binding receipt setup. No deployment, migration or publish approval is implied here.
+
+## Test
+
+`bash scripts/test-marketpass-media-contracts.sh` runs the Node handler as a real Fetch Request through its private storage adapter using an in-memory HTTP/storage transport and mock authoritative registration. Focused web tests exercise the form’s file/receipt transport contract. Neither demonstrates staging identity, actual storage ACL, durable database behavior, or publish readiness.
