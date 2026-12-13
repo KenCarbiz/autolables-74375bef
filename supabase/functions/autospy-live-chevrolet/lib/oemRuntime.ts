@@ -59,6 +59,20 @@ export function oemRuntimeConfig(oem: unknown, feature: OemFeature, get: (key: s
     const contract = get(spec.contractKey)?.trim(), decoder = get(spec.decoderKey)?.trim();
     return contract && decoder && contract.length <= 500 && decoder.length <= 500 ? { oem: known, contract, decoder } : null;
 }
+export function pilotOemRuntime(get: (key: string) => string | undefined): {
+    oem: RuntimeOem;
+    contract: string;
+    decoder: string;
+} | null {
+    const oem = runtimeOem(get("AUTOSPY_V2_PILOT_OEM")?.trim() || "CHEVROLET");
+    if (!oem || !on(get("AUTOSPY_RELEASE_ENABLED")))
+        return null;
+    const spec = OEM_RUNTIME[oem];
+    if (spec.enableKey && !on(get(spec.enableKey)))
+        return null;
+    const contract = get(spec.contractKey)?.trim(), decoder = get(spec.decoderKey)?.trim();
+    return contract && decoder ? { oem, contract, decoder } : null;
+}
 export function oemFeatureEnabled(caps: StaffCapabilities, oem: RuntimeOem, feature: OemFeature, get: (key: string) => string | undefined): boolean {
     return caps.available && caps.canViewReports && caps.canViewComparisons && caps.oems.includes(oem) &&
         oemRuntimeConfig(oem, feature, get) !== null;

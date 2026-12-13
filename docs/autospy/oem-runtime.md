@@ -24,7 +24,7 @@ A browser may name the OEM as part of the scope it asks for, the same way it nam
 | Licensed contract | `AUTOSPY_V2_CERTIFIED_CONTRACT_REF` | `AUTOSPY_V2_INFINITI_CONTRACT_REF` |
 | Decoder revision | `AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION` | `AUTOSPY_LIVE_INFINITI_DECODER_REVISION` |
 
-Shared: `AUTOSPY_RELEASE_ENABLED`, `AUTOSPY_V2_MORNING_REPORTS_ENABLED`, `AUTOSPY_V2_MORNING_NOTIFICATIONS_ENABLED`.
+Pilot worker: `AUTOSPY_V2_PILOT_OEM` (default `CHEVROLET`). Shared: `AUTOSPY_RELEASE_ENABLED`, `AUTOSPY_V2_MORNING_REPORTS_ENABLED`, `AUTOSPY_V2_MORNING_NOTIFICATIONS_ENABLED`.
 
 ## Certification record
 
@@ -49,5 +49,6 @@ Shared: `AUTOSPY_RELEASE_ENABLED`, `AUTOSPY_V2_MORNING_REPORTS_ENABLED`, `AUTOSP
 
 ## Known limits
 
-- Morning publication worker and nightly dispatcher configuration still pin one contract per deployment; running Chevrolet and INFINITI plans side by side needs the per-OEM worker configuration in the runtime-permission package.
+- The collector and its morning publication remain a single-watchlist pilot (`AUTOSPY_V2_PILOT_WATCHLIST_ID`). `AUTOSPY_V2_PILOT_OEM` (default `CHEVROLET`) selects which OEM's contract and decoder the publication step uses; SQL still requires the stored policy and certification to match. One deployment therefore runs one pilot watchlist at a time: the Chevrolet demo and Harte cannot both be the nightly pilot until the worker is made multi-watchlist.
+- One provider license row exists per provider, so INFINITI's contract reference must be the current licensed contract.
 - Function and file names still say `liveChevrolet…`; they were kept to avoid churn in mirrored edge copies and other lanes' CI lists.

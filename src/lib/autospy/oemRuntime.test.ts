@@ -107,3 +107,27 @@ describe("morning report and inbox OEM scope", async () => {
     expect(rpc).toEqual(["autospy_morning_report_list_candidate:CHEVROLET:chevy-contract:chevy-decoder"]);
   });
 });
+
+describe("pilot publication OEM", async () => {
+  const { publishMorningReportAfterCollection } = await import("./morningReportPublicationV2");
+  const watchlistId = "d0000000-0000-4000-8000-000000000004";
+  const base = { ...chevrolet, ...infiniti, AUTOSPY_V2_MORNING_PUBLICATION_ENABLED: "true", AUTOSPY_V2_PILOT_WATCHLIST_ID: watchlistId };
+  const publish = async (values: Record<string, string>, contractRef: string) => {
+    const calls: string[] = [];
+    await publishMorningReportAfterCollection({ watchlistId, contractRef }, { getEnv: env(values), now: () => new Date(),
+      rpc: async (_name, args) => { calls.push(`${String(args.p_contract)}:${String(args.p_decoder)}`); return { data: null, error: null }; } });
+    return calls;
+  };
+  it("publishes with Chevrolet's decoder unless the pilot OEM is configured", async () => {
+    expect(await publish(base, "chevy-contract")).toEqual(["chevy-contract:chevy-decoder"]);
+    expect(await publish(base, "infiniti-contract")).toEqual([]);
+  });
+  it("publishes an INFINITI pilot only with INFINITI's own keys", async () => {
+    const pilot = { ...base, AUTOSPY_V2_PILOT_OEM: "INFINITI" };
+    expect(await publish(pilot, "infiniti-contract")).toEqual(["infiniti-contract:infiniti-decoder"]);
+    expect(await publish(pilot, "chevy-contract")).toEqual([]);
+    const off: Record<string, string> = { ...pilot }; delete off.AUTOSPY_OEM_INFINITI_RUNTIME_ENABLED;
+    expect(await publish(off, "infiniti-contract")).toEqual([]);
+    expect(await publish({ ...base, AUTOSPY_V2_PILOT_OEM: "NISSAN" }, "chevy-contract")).toEqual([]);
+  });
+});

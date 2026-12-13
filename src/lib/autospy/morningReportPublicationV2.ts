@@ -1,5 +1,6 @@
 // Internal collector boundary. It cannot fetch provider data, choose recipients
 // or create prices. SQL reconstructs publication from current persisted evidence.
+import { pilotOemRuntime } from "./oemRuntime.ts";
 export type MorningPublicationScope = { watchlistId: string; contractRef: string };
 export type MorningPublicationOutcome =
   | { state: "not_configured" | "unavailable" }
@@ -16,8 +17,7 @@ export const MORNING_PUBLICATION_TIMEOUT_MS = 8_000;
 function configuration(scope: MorningPublicationScope, get: MorningPublicationDependencies["getEnv"]) {
   if (!on(get("AUTOSPY_RELEASE_ENABLED")) || !on(get("AUTOSPY_V2_MORNING_PUBLICATION_ENABLED"))) return null;
   const watchlist = get("AUTOSPY_V2_PILOT_WATCHLIST_ID")?.trim();
-  const contract = get("AUTOSPY_V2_CERTIFIED_CONTRACT_REF")?.trim();
-  const decoder = get("AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION")?.trim();
+  const runtime = pilotOemRuntime(get), contract = runtime?.contract, decoder = runtime?.decoder;
   if (!UUID.test(scope.watchlistId) || !watchlist || !UUID.test(watchlist) ||
       watchlist.toLowerCase() !== scope.watchlistId.toLowerCase() || !contract ||
       contract !== scope.contractRef || !decoder) return null;

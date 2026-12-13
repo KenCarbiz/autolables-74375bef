@@ -59,6 +59,20 @@ export function oemRuntimeConfig(
   return contract && decoder && contract.length <= 500 && decoder.length <= 500 ? { oem: known, contract, decoder } : null;
 }
 
+// The single-watchlist pilot worker names its OEM in server configuration
+// (AUTOSPY_V2_PILOT_OEM, default Chevrolet). It then reads only that OEM's
+// contract and decoder; SQL still requires the policy and certification to match.
+export function pilotOemRuntime(
+  get: (key: string) => string | undefined,
+): { oem: RuntimeOem; contract: string; decoder: string } | null {
+  const oem = runtimeOem(get("AUTOSPY_V2_PILOT_OEM")?.trim() || "CHEVROLET");
+  if (!oem || !on(get("AUTOSPY_RELEASE_ENABLED"))) return null;
+  const spec = OEM_RUNTIME[oem];
+  if (spec.enableKey && !on(get(spec.enableKey))) return null;
+  const contract = get(spec.contractKey)?.trim(), decoder = get(spec.decoderKey)?.trim();
+  return contract && decoder ? { oem, contract, decoder } : null;
+}
+
 // Navigation only. Each endpoint independently rechecks scope, grants, the
 // paid period, license and certification on every read.
 export function oemFeatureEnabled(
