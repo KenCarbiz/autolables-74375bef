@@ -50,3 +50,16 @@ describe("live Chevrolet evidence bridge (synthetic input)",()=>{
   expect(r.report.rows[0].headline.comparableVinCount).toBe(3);
  });
 });
+
+describe("INFINITI evidence: certified on trim and prices, not decoder option codes",()=>{
+ it("never yields an exact build from INFINITI factory evidence",()=>{
+  const inf={...scope,oem:"INFINITI"};
+  const raw=JSON.parse(JSON.stringify(packet(5)).replace(/CHEVROLET/g,"INFINITI").replace(/Chevrolet Silverado 1500/g,"INFINITI QX60"));
+  const chevy=projectLiveChevroletEvidence(packet(5),scope,now);
+  const r=projectLiveChevroletEvidence(raw,inf,now);
+  expect(chevy.report.totals.ranked).toBe(3);
+  expect(r.report.totals.ranked).toBe(0);
+  expect(r.report.rows.every(row=>row.headline.comparableVinCount===0)).toBe(true);
+ });
+});
+

@@ -41,6 +41,17 @@ describe("OEM evidence manifest", () => {
     const r = buildManifest(intake([sample(VINS[0], ["A"], { stickerSource: "oem_informational_copy" }), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), read);
     expect(r.manifest.samples.map((x: { stickerSource: string }) => x.stickerSource)).toEqual(["oem_informational_copy", "oem_original", "oem_original"]);
   });
+  it("certifies a narrower scope: package differences are reported, not gating, and mismatches must show in scope", () => {
+    const scope = ["trim", "msrp", "destination"];
+    const rows = [sample(VINS[0], ["A"], { decoderPackages: ["Z"] }), sample(VINS[1], ["A"]), sample(VINS[2], ["A"]),
+      sample(VINS[3], ["B"], { stickerMsrpCents: 6000000, decoderMsrpCents: 6000000 })];
+    const r = buildManifest({ ...intake(rows), scope }, read);
+    expect(r.manifest.certifiedFields).toEqual(["destination", "msrp", "trim"]);
+    expect(r.manifest.samples[0]).toMatchObject({ differences: ["packages"], outcome: "match" });
+    expect(r.manifest.expectedMismatches.every((m: { stickerVin: string; decoderVin: string }) => [m.stickerVin, m.decoderVin].includes(VINS[3]))).toBe(true);
+    expect(() => buildManifest({ ...intake([sample(VINS[0], ["A"]), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), scope }, read)).toThrow(/at least one expected mismatch/);
+    expect(() => buildManifest({ ...intake(rows), scope: ["packages"] }, read)).toThrow(/scope must/);
+  });
   it("refuses a decoder that disagrees with its own sticker on trim, packages, MSRP or destination", () => {
     for (const [over, field] of [[{ decoderTrim: "SPORT" }, "trim"], [{ decoderPackages: ["A", "B"] }, "packages"],
       [{ decoderMsrpCents: 6670400 }, "msrp"], [{ decoderDestinationCents: 129500 }, "destination"]] as const) {

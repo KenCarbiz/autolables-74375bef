@@ -14,7 +14,8 @@
 //       "decoderFile": "decoder/....json", "decoderTrim": "AUTOGRAPH",
 //       "decoderPackages": ["..."], "decoderMsrpCents": 6670500,
 //       "decoderDestinationCents": 139500 } ] }
-// Trim, packages, total MSRP and destination are each compared exactly.
+// Trim, packages, total MSRP and destination are each compared exactly; an
+// optional "scope" list limits which of them gate certification.
 //
 // It never invents evidence: every file must exist and is hashed byte for byte,
 // a sticker must be declared OEM-issued, VINs must carry a valid check
@@ -45,6 +46,7 @@ export function vinCheckDigitValid(vin) {
 
 // oem_informational_copy: an INFINITI-issued "Unofficial Copy" of the label,
 // accepted by the owner on 2026-12-13; recorded as such, never as an original.
+const FIELDS = ["trim", "packages", "msrp", "destination"];
 export const STICKER_SOURCES = ["oem_original", "oem_informational_copy"];
 const canonPackages = (list) => [...new Set((list ?? []).map((p) => String(p).trim().toUpperCase()).filter(Boolean))].sort();
 const sameSet = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -59,6 +61,10 @@ export function buildManifest(intake, readFile) {
   const oem = String(intake?.oem ?? "").trim().toUpperCase();
   if (oem !== "INFINITI") problems.push("oem must be INFINITI");
   for (const k of ["decoderRevision", "contractRef", "reviewer"]) if (!String(intake?.[k] ?? "").trim()) problems.push(`${k} required`);
+  // Certified fields. INFINITI (owner decision 2026-12-13): trim, msrp and
+  // destination; package differences are still reported but do not gate.
+  const scope = Array.isArray(intake?.scope) ? [...new Set(intake.scope)] : FIELDS;
+  if (!scope.length || !scope.every((f) => FIELDS.includes(f)) || !scope.includes("trim") || !scope.includes("msrp")) problems.push(`scope must list fields from ${FIELDS.join(", ")} and include trim and msrp`);
   const samples = Array.isArray(intake?.samples) ? intake.samples : [];
   const seen = new Set();
   const rows = [];
@@ -89,13 +95,15 @@ export function buildManifest(intake, readFile) {
       decoderSha256: decoder ? sha256(decoder) : null,
       sticker: { trim: trim("stickerTrim"), packages: stickerPackages, msrpCents: cents("stickerMsrpCents"), destinationCents: cents("stickerDestinationCents") },
       decoder: { trim: trim("decoderTrim"), packages: decoderPackages, msrpCents: cents("decoderMsrpCents"), destinationCents: cents("decoderDestinationCents") },
-      differences, outcome: differences.length === 0 ? "match" : "mismatch" });
+      differences, outcome: differences.some((d) => scope.includes(d)) ? "mismatch" : "match" });
   }
   const unexpected = rows.filter((r) => r.outcome !== "match");
-  for (const r of unexpected) problems.push(`VIN ${r.vin}: decoder differs from its own sticker on ${r.differences.join(", ")}; certification needs the decoder fixed or the sample reviewed`);
+  for (const r of unexpected) problems.push(`VIN ${r.vin}: decoder differs from its own sticker on ${r.differences.filter((d) => scope.includes(d)).join(", ")}; certification needs the decoder fixed or the sample reviewed`);
   const mismatches = [];
   for (let a = 0; a < rows.length; a++) for (let b = a + 1; b < rows.length; b++) {
-    if (rows[a].model === rows[b].model && !sameSet(rows[a].sticker.packages, rows[b].sticker.packages)) {
+    const x = rows[a].sticker, y = rows[b].sticker;
+    const differ = { trim: x.trim !== y.trim, packages: !sameSet(x.packages, y.packages), msrp: x.msrpCents !== y.msrpCents, destination: x.destinationCents !== y.destinationCents };
+    if (rows[a].model === rows[b].model && !sameSet(x.packages, y.packages) && scope.some((f) => differ[f])) {
       mismatches.push({ decoderVin: rows[a].vin, stickerVin: rows[b].vin, outcome: "mismatch" });
     }
   }
@@ -103,7 +111,7 @@ export function buildManifest(intake, readFile) {
   if (matchVins < 3) problems.push(`at least three expected-match VINs required, have ${matchVins}`);
   if (mismatches.length < 1) problems.push("at least one expected mismatch required: two same-model samples with different factory equipment");
   if (problems.length) throw new Error(problems.join("\n"));
-  const manifest = { schema: "autospy-oem-evidence/1", oem, contractRef: intake.contractRef.trim(), decoderRevision: intake.decoderRevision.trim(),
+  const manifest = { schema: "autospy-oem-evidence/1", oem, certifiedFields: [...scope].sort(), contractRef: intake.contractRef.trim(), decoderRevision: intake.decoderRevision.trim(),
     reviewer: intake.reviewer.trim(), samples: rows, expectedMismatches: mismatches,
     expectedMatchVins: matchVins, expectedMismatchVins: new Set(mismatches.flatMap((m) => [m.decoderVin, m.stickerVin])).size };
   const text = stable(manifest);

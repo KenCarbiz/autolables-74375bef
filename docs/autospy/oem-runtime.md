@@ -39,6 +39,8 @@ Pilot worker: `AUTOSPY_V2_PILOT_OEM` (default `CHEVROLET`). Shared: `AUTOSPY_REL
 
 **Do not insert a certification row from synthetic fixtures.** A real INFINITI row requires licensed archived decoder responses checked against independent build or window-sticker evidence for distinct VINs, including meaningful equipment differences that must fail. Those samples do not exist in this repository.
 
+**INFINITI evidence (Dec 13 2026).** Ten INFINITI-issued informational sticker copies (watermarked "Unofficial Copy", accepted by the owner as evidence and labelled `oem_informational_copy`) were compared with same-day NeoVIN decodes; the comparison is pinned in `src/lib/autospy/infinitiDecoderEvidence.test.ts`. The owner chose a scoped certification: trim, total MSRP and destination (10 of 10 exact). NeoVIN option codes were wrong on 4 of 10, so `OEM_RUNTIME.INFINITI.decoderOptionCodes` is false and the evidence bridge never builds an INFINITI exact-build match from them; MSRP-adjusted context still applies. Build the manifest with `scope: ["trim","msrp","destination"]`; the PDFs and raw decoder responses stay in private evidence storage, not in this repository.
+
 ## Install order (proposed SQL, scratch only today)
 
 `autospy_accountability_authority.sql` → `autospy_oem_runtime_certification.sql` → `autospy_live_inventory_bridge.sql` → `autospy_live_dashboard_lease.sql` → (baseline advance, own-price receipt admission, grant lifecycle) → `autospy_v2_nightly_control.sql` → `autospy_morning_reports_v2.sql` → `autospy_morning_inbox_v2.sql`.

@@ -85,7 +85,7 @@ async function ownListings(admin: SupabaseClient, ctx: CallerContext): Promise<O
   return ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r));
 }
 
-// ── Discovery ────────────────────────────────────────────────────────────
+// Discovery
 
 const directorySearch: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canManageCompetitors) return forbidden();
@@ -156,7 +156,7 @@ const dealerDetail: OpHandler = async ({ ctx, body, admin }) => {
   return ok({ dealer: { ...toDealer(data), provider: data.provider, refreshedAt: data.refreshed_at } });
 };
 
-// ── Watchlist ────────────────────────────────────────────────────────────
+// Watchlist
 
 const watchlistGet: OpHandler = async ({ ctx, body, admin }) => {
   const oem = scopeOem(ctx, body);
@@ -258,7 +258,7 @@ const memberSetState: OpHandler = async ({ ctx, body, admin }) => {
   return ok({ dealerId, state: next });
 };
 
-// ── Settings and recipients ──────────────────────────────────────────────
+// Settings and recipients
 
 const settingsSave: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canManageCompetitors && !ctx.caps.canManageRecipients) return forbidden();
@@ -295,7 +295,7 @@ const recipientSearch: OpHandler = async ({ ctx, body, admin }) => {
   return ok({ recipients: rows });
 };
 
-// ── Positions ────────────────────────────────────────────────────────────
+// Positions
 
 const positions: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canViewComparisons) return forbidden();
@@ -352,7 +352,7 @@ const positionDetail: OpHandler = async ({ ctx, body, admin }) => {
   });
 };
 
-// ── Changes ──────────────────────────────────────────────────────────────
+// Changes
 
 const changesList: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canViewReports) return forbidden();
@@ -462,7 +462,7 @@ const reviewRequest: OpHandler = async ({ ctx, body, admin }) => {
   return ok({ request: data, note: "price_unchanged_review_only" });
 };
 
-// ── Reports, overview, competitor profile ────────────────────────────────
+// Reports, overview, competitor profile
 
 const reportsList: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canViewReports) return forbidden();
@@ -540,7 +540,7 @@ const dealerProfile: OpHandler = async ({ ctx, body, admin }) => {
   return ok({ member, inventory: [...latest.values()], events: events ?? [], runs: runs ?? [] });
 };
 
-// ── Administration (AD01-AD08) ───────────────────────────────────────────
+// Administration (AD01-AD08)
 // One read for the admin pages. Status words come from stored rows, never from
 // configuration alone: a configured provider is "configured", a successful
 // stored run or send is "tested" with its timestamp, and nothing here can say

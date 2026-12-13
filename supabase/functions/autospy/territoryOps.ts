@@ -77,7 +77,7 @@ async function staffAudit(admin: SupabaseClient, ctx: CallerContext, action: str
 
 type Status = "preview" | "review_requested" | "hold" | "active" | "expired" | "conflict" | "unavailable";
 
-// ── Dealer: territory (Premium, owner/GM) ───────────────────────────────
+// Dealer: territory (Premium, owner/GM)
 
 const territoryGet: Handler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canManageTerritory) return forbidden();
@@ -141,7 +141,7 @@ const territoryRequestReview: Handler = async ({ ctx, body, admin }) => {
   return ok({ allocationId: data.id, status: "review_requested", duplicate: false });
 };
 
-// ── Dealer: subscription (subscription admins) ──────────────────────────
+// Dealer: subscription (subscription admins)
 
 const subscriptionGet: Handler = async ({ ctx, admin }) => {
   if (!ctx.caps.canManageSubscription) return forbidden();
@@ -178,7 +178,7 @@ export const TERRITORY_OPS: Record<string, Handler> = {
   subscription_get: subscriptionGet,
 };
 
-// ── Dealer: plan offer (before purchase) ────────────────────────────────
+// Dealer: plan offer (before purchase)
 
 async function liveOffer(admin: SupabaseClient, ctx: CallerContext) {
   if (!ctx.role || !SUBSCRIPTION_ROLES.has(ctx.role.trim().toLowerCase())) return null;
@@ -277,7 +277,7 @@ export const OFFER_OPS: Record<string, Handler> = {
   access_screen: accessScreen,
 };
 
-// ── Platform operator console ───────────────────────────────────────────
+// Platform operator console
 
 export async function isPlatformOperator(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
