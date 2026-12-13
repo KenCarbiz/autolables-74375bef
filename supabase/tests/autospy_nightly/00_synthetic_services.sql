@@ -19,7 +19,8 @@ CREATE TABLE cron.job(jobid bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,jobn
 CREATE FUNCTION cron.schedule(job_name text,schedule text,command text) RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE result bigint;
 BEGIN
- INSERT INTO cron.job(jobname,schedule,command) VALUES(job_name,schedule,command)
+ -- Positional references keep function arguments distinct from target columns.
+ INSERT INTO cron.job(jobname,schedule,command) VALUES($1,$2,$3)
  ON CONFLICT(jobname) DO UPDATE SET schedule=excluded.schedule,command=excluded.command,active=true RETURNING jobid INTO result;
  RETURN result;
 END $$;
@@ -40,7 +41,7 @@ DECLARE result bigint;
 BEGIN
  IF current_database()<>'autospy_test' THEN RAISE EXCEPTION 'synthetic_http_database_guard'; END IF;
  INSERT INTO net.synthetic_requests(url,body,authorization_hash,timeout_ms)
- VALUES(url,body,md5(headers->>'Authorization'),timeout_milliseconds) RETURNING id INTO result;
+ VALUES($1,$2,md5($4->>'Authorization'),$5) RETURNING id INTO result;
  RETURN result;
 END $$;
 SELECT set_config('cron.timezone','UTC',false);

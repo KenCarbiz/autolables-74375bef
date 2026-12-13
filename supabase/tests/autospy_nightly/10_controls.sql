@@ -14,7 +14,7 @@ SELECT pg_temp.nightly_ok(NOT has_table_privilege('service_role','public.autospy
  'service role cannot read owner receipt ledger');
 SELECT pg_temp.nightly_setup();
 DO $$
-DECLARE p uuid; w uuid; d uuid; old_d uuid; st jsonb; before_count bigint; fp text; i integer; gate text;
+DECLARE p uuid; w uuid; d uuid; old_d uuid; repeated_d uuid; began boolean; st jsonb; before_count bigint; fp text; i integer; gate text;
  a uuid:='73000000-0000-4000-8000-000000000001';
 BEGIN
  p:=pg_temp.nightly_plan(1);
@@ -47,12 +47,19 @@ BEGIN
   AND authorization_hash=md5('Bearer SYNTHETIC_ROTATED_BEARER_NOT_A_REAL_KEY') FROM net.synthetic_requests LIMIT 1),
   'exact endpoint/body and current Vault secret are used at dispatch time');
  before_count:=(SELECT count(*) FROM net.synthetic_requests);
- PERFORM pg_temp.nightly_ok(public.autospy_v2_nightly_dispatch_candidate(p)=d AND (SELECT count(*) FROM net.synthetic_requests)=before_count,
+ -- Complete the volatile call before reading its effects. A SQL initplan may
+ -- otherwise read the request count before evaluating the dispatch expression.
+ repeated_d:=public.autospy_v2_nightly_dispatch_candidate(p);
+ PERFORM pg_temp.nightly_ok(repeated_d=d AND (SELECT count(*) FROM net.synthetic_requests)=before_count,
   'same UTC day never queues a blind retry');
- PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_begin_dispatch_candidate(d,gen_random_uuid(),'SYNTHETIC_NIGHTLY_CONTRACT')
-  AND NOT public.autospy_v2_begin_dispatch_candidate(d,w,'wrong-contract'),'begin binds watchlist and contract');
- PERFORM pg_temp.nightly_ok(public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'one queued receipt may start');
- PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'begin replay is rejected');
+ began:=public.autospy_v2_begin_dispatch_candidate(d,gen_random_uuid(),'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(NOT began AND (SELECT state='queued' FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d),'wrong-watchlist begin preserves the queued receipt');
+ began:=public.autospy_v2_begin_dispatch_candidate(d,w,'wrong-contract');
+ PERFORM pg_temp.nightly_ok(NOT began AND (SELECT state='queued' FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d),'wrong-contract begin preserves the queued receipt');
+ began:=public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(began AND (SELECT state='started' FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d),'one queued receipt may start');
+ began:=public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(NOT began,'begin replay is rejected');
  PERFORM pg_temp.nightly_ok(public.autospy_v2_dispatch_current_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'started current receipt authorizes a page check');
  fp:=public.autospy_v2_nightly_scope_candidate(w,'SYNTHETIC_NIGHTLY_CONTRACT')->>'fingerprint';
  UPDATE public.autospy_watchlist_members SET state='active',baseline_at=clock_timestamp(),changed_at=clock_timestamp() WHERE watchlist_id=w;
@@ -83,24 +90,30 @@ BEGIN
 
  p:=pg_temp.nightly_plan(2); SELECT watchlist_id INTO w FROM public.autospy_v2_nightly_plan_candidate WHERE id=p;
  PERFORM pg_temp.nightly_enable(p); old_d:=public.autospy_v2_nightly_dispatch_candidate(p); PERFORM pg_temp.nightly_stop(p);
- PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_begin_dispatch_candidate(old_d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'stopped queued plan cannot begin');
+ began:=public.autospy_v2_begin_dispatch_candidate(old_d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(NOT began,'stopped queued plan cannot begin');
  PERFORM pg_temp.nightly_enable(p);
- PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_begin_dispatch_candidate(old_d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'reenable cannot resurrect an earlier queued generation');
- PERFORM pg_temp.nightly_ok(public.autospy_v2_nightly_dispatch_candidate(p)=old_d,'reenable cannot retry the consumed UTC day');
+ began:=public.autospy_v2_begin_dispatch_candidate(old_d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(NOT began,'reenable cannot resurrect an earlier queued generation');
+ before_count:=(SELECT count(*) FROM net.synthetic_requests);
+ repeated_d:=public.autospy_v2_nightly_dispatch_candidate(p);
+ PERFORM pg_temp.nightly_ok(repeated_d=old_d AND (SELECT count(*) FROM net.synthetic_requests)=before_count,'reenable cannot retry the consumed UTC day');
  PERFORM pg_temp.nightly_stop(p);
 
  p:=pg_temp.nightly_plan(3); SELECT watchlist_id INTO w FROM public.autospy_v2_nightly_plan_candidate WHERE id=p;
  PERFORM pg_temp.nightly_enable(p); d:=public.autospy_v2_nightly_dispatch_candidate(p);
  UPDATE public.autospy_v2_nightly_dispatch_candidate SET queued_at=clock_timestamp()-interval '3 minutes',queue_deadline=clock_timestamp()-interval '1 minute' WHERE id=d;
- PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'expired queue deadline cannot begin');
+ began:=public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(NOT began,'expired queue deadline cannot begin');
  UPDATE public.autospy_v2_nightly_dispatch_candidate SET queue_deadline=clock_timestamp()+interval '1 minute',run_day=(clock_timestamp() AT TIME ZONE 'UTC')::date-1 WHERE id=d;
- PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'prior UTC-day queue cannot begin');
+ began:=public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+ PERFORM pg_temp.nightly_ok(NOT began,'prior UTC-day queue cannot begin');
  PERFORM pg_temp.nightly_stop(p);
 
  FOR i IN 1..13 LOOP
   IF i=11 THEN
    w:=pg_temp.nightly_watchlist(10+i);
-   p:=public.autospy_v2_nightly_plan_candidate(w,'SYNTHETIC_NIGHTLY_CONTRACT',8,15,clock_timestamp()+interval '1 second',a,'SYNTHETIC short-lived plan');
+   p:=public.autospy_v2_nightly_plan_candidate(w,'SYNTHETIC_NIGHTLY_CONTRACT',8,15,clock_timestamp()+interval '5 seconds',a,'SYNTHETIC short-lived plan');
   ELSE p:=pg_temp.nightly_plan(10+i); END IF;
   SELECT watchlist_id INTO w FROM public.autospy_v2_nightly_plan_candidate WHERE id=p;
   PERFORM pg_temp.nightly_enable(p); before_count:=(SELECT count(*) FROM net.synthetic_requests);
@@ -116,7 +129,11 @@ BEGIN
    WHEN 8 THEN UPDATE public.autospy_watchlist_members SET state='paused' WHERE watchlist_id=w AND dealer_id='nightly-synthetic-1'; gate:='paused selection';
    WHEN 9 THEN UPDATE public.autospy_directory SET provider_dealer_id='NIGHTLY_SYNTHETIC_CHANGED' WHERE id='nightly-synthetic-1'; gate:='provider mapping';
    WHEN 10 THEN UPDATE public.autospy_watchlists SET radius_miles=radius_miles+1 WHERE id=w; gate:='watchlist settings';
-   WHEN 11 THEN PERFORM pg_sleep(1.1); gate:='plan expiry';
+   WHEN 11 THEN
+    -- Wait relative to the actual immutable deadline, not the DO statement's
+    -- fixed statement_timestamp() or an assumed duration of earlier calls.
+    PERFORM pg_sleep((SELECT greatest(0,extract(epoch FROM(valid_until-clock_timestamp())))::double precision+0.05
+     FROM public.autospy_v2_nightly_plan_candidate WHERE id=p)); gate:='plan expiry';
    WHEN 12 THEN UPDATE vault.decrypted_secrets SET decrypted_secret='https://synthetic-invalid.example' WHERE name='supabase_url'; gate:='pinned gateway';
    WHEN 13 THEN DELETE FROM vault.decrypted_secrets WHERE name='service_role_key'; gate:='missing secret';
   END CASE;
@@ -132,7 +149,8 @@ BEGIN
   UPDATE public.autospy_directory SET provider_dealer_id='NIGHTLY_SYNTHETIC_P1' WHERE id='nightly-synthetic-1';
   UPDATE vault.decrypted_secrets SET decrypted_secret='https://onnbmmdbrsgytfozfozn.supabase.co' WHERE name='supabase_url';
   IF i=13 THEN INSERT INTO vault.decrypted_secrets(name,decrypted_secret) VALUES('service_role_key','SYNTHETIC_BEARER_NOT_A_REAL_SERVICE_KEY'); END IF;
-  PERFORM pg_temp.nightly_ok(public.autospy_v2_nightly_dispatch_candidate(p)=d
+  repeated_d:=public.autospy_v2_nightly_dispatch_candidate(p);
+  PERFORM pg_temp.nightly_ok(repeated_d=d
    AND (SELECT count(*) FROM net.synthetic_requests)=before_count,'blocked day is not silently retried after repair');
   PERFORM pg_temp.nightly_stop(p);
  END LOOP;

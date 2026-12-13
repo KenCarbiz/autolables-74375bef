@@ -239,15 +239,18 @@ BEGIN
  IF NOT FOUND OR v_store.status IS DISTINCT FROM 'active' THEN RAISE EXCEPTION 'AutoSpy grant requires an active physical store'; END IF;
  SELECT * INTO v_entitlement FROM public.autospy_entitlements
   WHERE tenant_id=p_tenant AND rooftop_id=p_store::text AND oem=p_oem FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'AutoSpy grant requires current paid access, release and expiry'; END IF;
+ SELECT * INTO v_previous FROM public.autospy_accountability_grants
+  WHERE tenant_id=p_tenant AND store_id=p_store AND user_id=v_member.user_id AND action=p_action FOR UPDATE;
+ v_exists:=FOUND;
+ -- A separate owner transaction can hold the grant row without taking this
+ -- command's advisory lock. Check time only after that final wait completes.
  v_stamp:=clock_timestamp();
- IF NOT FOUND OR v_entitlement.paid_through IS NULL OR v_entitlement.paid_through<=v_stamp
+ IF v_entitlement.paid_through IS NULL OR v_entitlement.paid_through<=v_stamp
   OR NOT (v_entitlement.status='active' OR (v_entitlement.status='canceled' AND v_entitlement.cancel_at_period_end))
   OR NOT EXISTS(SELECT 1 FROM public.autospy_release_controls WHERE scope='global' AND enabled)
   OR EXISTS(SELECT 1 FROM public.autospy_release_controls WHERE scope='tenant:'||p_tenant::text AND NOT enabled)
   OR p_expires<=v_stamp THEN RAISE EXCEPTION 'AutoSpy grant requires current paid access, release and expiry'; END IF;
- SELECT * INTO v_previous FROM public.autospy_accountability_grants
-  WHERE tenant_id=p_tenant AND store_id=p_store AND user_id=v_member.user_id AND action=p_action FOR UPDATE;
- v_exists:=FOUND;
  IF COALESCE(v_previous.lifecycle_revision,0)<>p_expected_revision THEN
   RAISE EXCEPTION 'AutoSpy grant revision is stale';
  END IF;

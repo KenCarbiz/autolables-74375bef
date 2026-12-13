@@ -66,6 +66,9 @@ BEGIN
   IS NOT DISTINCT FROM p_expected,p_label);
 END $$;
 
+-- Keep each mutation and dependent read in separate SQL statements. In
+-- particular, the authorization predicate intentionally uses statement time;
+-- enclosing issuance and its read/expiry assertions in one DO would freeze it.
 BEGIN;
 INSERT INTO public.tenants SELECT tenant FROM lc_context UNION ALL SELECT other_tenant FROM lc_context;
 INSERT INTO public.dealer_stores SELECT store,tenant,'active' FROM lc_context
@@ -377,6 +380,28 @@ SELECT pg_temp.lc_assert(NOT public.autospy_accountability_authorized_candidate(
  'post-commit concurrent demotion and restore permanently invalidate the granted snapshot');
 SELECT pg_temp.lc_assert((SELECT count(*)=3 FROM public.autospy_management_grant_history WHERE tenant_id='c7100000-0000-4000-8000-000000000001'),
  'failed concurrent attempts produce no phantom grant events');
+
+-- A row lock taken by another owner operation need not take the command's
+-- advisory lock. Issuance must recheck expiry after waiting for that row too.
+SELECT dblink_exec('lc_one','BEGIN');
+SELECT * FROM dblink('lc_one',$q$SELECT user_id FROM public.autospy_accountability_grants
+ WHERE tenant_id='c7100000-0000-4000-8000-000000000001' FOR UPDATE$q$) AS r(user_id uuid);
+SELECT dblink_send_query('lc_two',format($q$SELECT public.autospy_management_grant_provision_candidate(
+ 'c7100000-0000-4000-8000-000000000001','c7100000-0000-4000-8000-000000000011','CHEVROLET',
+ 'c7100000-0000-4000-8000-000000000022','read_management',%L::timestamptz,3,
+ 'c7100000-0000-4000-8000-000000000046','Grant expires while final row lock waits')$q$,
+ clock_timestamp()+interval '1 second'));
+SELECT pg_temp.lc_wait_for_lock('autospy_lifecycle_two','provision waits for an independently held grant row');
+SELECT pg_sleep(1.05);
+SELECT dblink_exec('lc_one','COMMIT');
+SELECT * FROM dblink_get_result('lc_two',false) AS r(receipt jsonb);
+SELECT pg_temp.lc_assert(position('current paid access, release and expiry' IN dblink_error_message('lc_two'))>0,
+ 'grant expiry is rechecked after the final row-lock wait');
+SELECT * FROM dblink_get_result('lc_two',false) AS r(receipt jsonb);
+SELECT pg_temp.lc_assert((SELECT lifecycle_revision=3 FROM public.autospy_accountability_grants
+ WHERE tenant_id='c7100000-0000-4000-8000-000000000001')
+ AND (SELECT count(*)=3 FROM public.autospy_management_grant_history WHERE tenant_id='c7100000-0000-4000-8000-000000000001'),
+ 'expired waiting command changes neither projection nor immutable history');
 SELECT dblink_disconnect('lc_one');
 SELECT dblink_disconnect('lc_two');
 INSERT INTO public.autospy_release_controls(scope,enabled,reason) VALUES

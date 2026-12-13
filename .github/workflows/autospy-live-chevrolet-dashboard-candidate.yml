@@ -79,18 +79,28 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
       - name: Certify pending onboarding, subsequent fresh evidence and scoped rollback
+        id: baseline-contract
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/pending_baseline_fixture.ts
+      # These three suites share the certified foundation but are independent.
+      # Keep each failure fatal while collecting the other suites' evidence.
       - name: Apply and replay proposed own-price receipt admission in scratch only
+        id: price-proposal
+        if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
         run: |
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_own_price_receipt_admission.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_own_price_receipt_admission.sql
       - name: Certify source receipts, observation time, supersession and refusal
+        if: ${{ !cancelled() && steps.price-proposal.outcome == 'success' }}
         run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy/own_price_receipt_admission.sql
       - name: Apply and replay proposed employee-grant lifecycle in scratch only
+        id: grant-proposal
+        if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
         run: |
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_management_grant_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_management_grant_lifecycle.sql
       - name: Certify permanent grant invalidation, history and concurrent commands
+        if: ${{ !cancelled() && steps.grant-proposal.outcome == 'success' }}
         run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/management_grant_lifecycle.sql
       - name: Certify nightly controls with synthetic cron, HTTP queue and Vault
+        if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
         run: bash scripts/test-autospy-nightly-candidate.sh

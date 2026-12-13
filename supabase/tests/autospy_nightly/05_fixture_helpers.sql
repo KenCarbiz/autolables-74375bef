@@ -35,7 +35,10 @@ BEGIN
  RETURN w;
 END $$;
 CREATE FUNCTION pg_temp.nightly_plan(n integer) RETURNS uuid LANGUAGE plpgsql AS $$
-BEGIN RETURN public.autospy_v2_nightly_plan_candidate(pg_temp.nightly_watchlist(n),'SYNTHETIC_NIGHTLY_CONTRACT',8,15,
+DECLARE fixture_watchlist uuid;
+BEGIN
+ fixture_watchlist:=pg_temp.nightly_watchlist(n);
+ RETURN public.autospy_v2_nightly_plan_candidate(fixture_watchlist,'SYNTHETIC_NIGHTLY_CONTRACT',8,15,
  clock_timestamp()+interval '1 day','73000000-0000-4000-8000-000000000001','SYNTHETIC scratch plan'); END $$;
 CREATE FUNCTION pg_temp.nightly_enable(p uuid) RETURNS jsonb LANGUAGE sql AS $$
  SELECT public.autospy_v2_nightly_enable_candidate(p,'73000000-0000-4000-8000-000000000001',

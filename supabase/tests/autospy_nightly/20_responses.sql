@@ -2,14 +2,17 @@
 BEGIN;
 SELECT pg_temp.nightly_setup();
 DO $$
-DECLARE p uuid; w uuid; d uuid; request bigint; payload jsonb; summaries jsonb; content text;
+DECLARE p uuid; w uuid; d uuid; repeated_d uuid; began boolean; request bigint; payload jsonb; summaries jsonb; response_content text;
  selected_ids text[]; expected text; before_count bigint; i integer; response_status integer; response_timeout boolean; response_error text;
 BEGIN
  FOR i IN 1..21 LOOP
   p:=pg_temp.nightly_plan(200+i); SELECT watchlist_id,dealer_ids INTO w,selected_ids FROM public.autospy_v2_nightly_plan_candidate WHERE id=p;
   PERFORM pg_temp.nightly_enable(p); d:=public.autospy_v2_nightly_dispatch_candidate(p);
   SELECT request_id INTO request FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d;
-  IF i NOT IN (7,13) THEN PERFORM pg_temp.nightly_ok(public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),'synthetic response case begins once'); END IF;
+  IF i NOT IN (7,13) THEN
+   began:=public.autospy_v2_begin_dispatch_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT');
+   PERFORM pg_temp.nightly_ok(began,'synthetic response case begins once');
+  END IF;
   SELECT jsonb_object_agg(x,jsonb_build_object('status','fresh','reason',NULL,'persisted',true,'rows',1,'events',0))
    INTO summaries FROM unnest(selected_ids) x;
   payload:=jsonb_build_object('watchlistId',w,'dispatchId',d,'schemaVersion','autospy/2-collection',
@@ -39,12 +42,12 @@ BEGIN
    WHEN 20 THEN payload:='{"skipped":"license_unavailable"}'; expected:='blocked';
    WHEN 21 THEN response_status:=409; expected:='rejected';
   END CASE;
-  content:=CASE WHEN i=10 THEN '{malformed JSON' WHEN i=16 THEN repeat('x',65537) ELSE payload::text END;
+  response_content:=CASE WHEN i=10 THEN '{malformed JSON' WHEN i=16 THEN repeat('x',65537) ELSE payload::text END;
   IF i=12 THEN
    UPDATE public.autospy_v2_nightly_dispatch_candidate SET queued_at=clock_timestamp()-interval '10 minutes',
     queue_deadline=clock_timestamp()-interval '9 minutes',response_deadline=clock_timestamp()-interval '1 minute' WHERE id=d;
   ELSE
-   INSERT INTO net._http_response(id,status_code,content,timed_out,error_msg) VALUES(request,response_status,content,response_timeout,response_error);
+   INSERT INTO net._http_response(id,status_code,content,timed_out,error_msg) VALUES(request,response_status,response_content,response_timeout,response_error);
   END IF;
   PERFORM public.autospy_v2_nightly_reconcile_candidate(p);
   PERFORM pg_temp.nightly_ok((SELECT state=expected FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d),
@@ -52,7 +55,8 @@ BEGIN
   PERFORM pg_temp.nightly_ok((SELECT to_jsonb(x)::text NOT LIKE '%SYNTHETIC_RESPONSE_SECRET_NOT_FOR_AUDIT%' FROM public.autospy_v2_nightly_dispatch_candidate x WHERE id=d),
    'raw response and transport details never enter durable receipt');
   before_count:=(SELECT count(*) FROM net.synthetic_requests);
-  PERFORM pg_temp.nightly_ok(public.autospy_v2_nightly_dispatch_candidate(p)=d AND (SELECT count(*) FROM net.synthetic_requests)=before_count,
+  repeated_d:=public.autospy_v2_nightly_dispatch_candidate(p);
+  PERFORM pg_temp.nightly_ok(repeated_d=d AND (SELECT count(*) FROM net.synthetic_requests)=before_count,
    'terminal or unknown outcome does not trigger a same-day request');
   IF i=12 THEN
    PERFORM pg_temp.nightly_ok(NOT public.autospy_v2_dispatch_current_candidate(d,w,'SYNTHETIC_NIGHTLY_CONTRACT'),

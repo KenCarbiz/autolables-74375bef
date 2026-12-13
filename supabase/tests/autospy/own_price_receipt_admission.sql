@@ -78,6 +78,9 @@ DO $$
 DECLARE first_id uuid; second_id uuid; receipt_id uuid; first_expiry timestamptz; first_observed timestamptz;
  previous_event uuid; patch jsonb; expected text; decision jsonb; revision bigint; high_sequence bigint;
 BEGIN
+ -- Complete every admission mutation before a separate assertion reads its
+ -- result. SQL does not order AND operands; a scalar read in the same SQL
+ -- expression can run as an InitPlan before the volatile admission call.
  -- The table default is off, independently of any application rollout flag.
  INSERT INTO public.autospy_own_price_source_policy_candidate(tenant_id,store_id,source_origin,extractor_revision,origin_auth_revision,max_age_seconds,valid_until,certification_ref,actor_id,reason)
  VALUES('a0000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000091','https://synthetic-dealer.example',
@@ -100,25 +103,30 @@ BEGIN
  PERFORM pg_temp.refuses($q$SELECT pg_temp.receipt('{"currency":"CAD"}')$q$,'foreign currency is not relabeled as USD');
  PERFORM pg_temp.refuses($q$SELECT pg_temp.receipt('{"observed_at":null}')$q$,'missing observation time cannot pass a nullable SQL check');
  PERFORM pg_temp.refuses('SELECT pg_temp.receipt(jsonb_build_object(''event_at'',statement_timestamp()+interval ''1 second'',''observed_at'',statement_timestamp()+interval ''1 second''))','future source time is refused');
- PERFORM pg_temp.require(pg_temp.admit(gen_random_uuid())->>'reason'='trusted_receipt_missing','arbitrary legacy/export receipt UUID is not trusted capture evidence');
+ decision:=pg_temp.admit(gen_random_uuid());
+ PERFORM pg_temp.require(decision->>'reason'='trusted_receipt_missing','arbitrary legacy/export receipt UUID is not trusted capture evidence');
 
  first_id:=pg_temp.receipt(); decision:=pg_temp.admit(first_id);
  PERFORM pg_temp.require((decision->>'admitted')::boolean,'certified exact-scope cash receipt produces an admission');
  SELECT observed_at,expires_at INTO first_observed,first_expiry FROM public.autospy_own_price_admission_candidate
  WHERE listing_id='20000000-0000-4000-8000-000000000091';
  PERFORM pg_temp.require(first_expiry=first_observed+interval '900 seconds','expiry starts at actual observation time, not admission/import time');
- PERFORM pg_temp.admit(first_id);
- PERFORM pg_temp.require((SELECT observed_at=first_observed AND expires_at=first_expiry FROM public.autospy_own_price_admission_candidate
+ decision:=pg_temp.admit(first_id);
+ PERFORM pg_temp.require((decision->>'admitted')::boolean AND (SELECT observed_at=first_observed AND expires_at=first_expiry FROM public.autospy_own_price_admission_candidate
   WHERE listing_id='20000000-0000-4000-8000-000000000091'),'replaying a receipt cannot refresh observation time or expiry');
  SELECT source_event_id INTO previous_event FROM public.autospy_own_price_receipt_candidate WHERE id=first_id;
  PERFORM pg_temp.refuses(format('SELECT pg_temp.receipt(%L::jsonb)',jsonb_build_object('source_event_id',previous_event)),'same source event cannot create a second freshness receipt');
  PERFORM pg_temp.require(EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),'failed duplicate insert does not partially clear the valid admission');
  second_id:=pg_temp.receipt();
  PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),'new receipt atomically supersedes the old admission');
- PERFORM pg_temp.require((pg_temp.admit(second_id)->>'admitted')::boolean AND
+ PERFORM pg_temp.require((SELECT observed_at=first_observed+interval '1 second' AND advertised_cents=5000000
+  FROM public.autospy_own_price_receipt_candidate WHERE id=second_id),'unchanged price fixture carries a genuinely newer source observation');
+ decision:=pg_temp.admit(second_id);
+ PERFORM pg_temp.require((decision->>'admitted')::boolean AND
   (SELECT observed_at>first_observed AND expires_at>first_expiry AND advertised_cents=5000000 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),
   'unchanged advertised amount refreshes only with a genuinely newer observed receipt');
- PERFORM pg_temp.require(pg_temp.admit(first_id)->>'reason'='receipt_superseded','a superseded success cannot be readmitted');
+ decision:=pg_temp.admit(first_id);
+ PERFORM pg_temp.require(decision->>'reason'='receipt_superseded','a superseded success cannot be readmitted');
  PERFORM pg_temp.require((SELECT source_receipt='autospy-own-price-receipt/'||second_id::text FROM public.autospy_own_price_admission_candidate
   WHERE listing_id='20000000-0000-4000-8000-000000000091'),'rejecting an old receipt leaves the newer admission intact');
  -- Identity sequences are allocated before the advisory lock. Simulate two
@@ -127,7 +135,10 @@ BEGIN
  SELECT max(sequence)+1000 INTO high_sequence FROM public.autospy_own_price_receipt_candidate;
  first_id:=pg_temp.receipt(jsonb_build_object('sequence',high_sequence));
  second_id:=pg_temp.receipt(jsonb_build_object('sequence',high_sequence-1));
- PERFORM pg_temp.require((pg_temp.admit(second_id)->>'admitted')::boolean AND pg_temp.admit(first_id)->>'reason'='receipt_superseded',
+ decision:=pg_temp.admit(second_id);
+ PERFORM pg_temp.require((decision->>'admitted')::boolean,'newest source event is admitted despite its lower allocated sequence');
+ decision:=pg_temp.admit(first_id);
+ PERFORM pg_temp.require(decision->>'reason'='receipt_superseded',
   'source event order wins when concurrent sequence allocation order is inverted');
  PERFORM pg_temp.require((SELECT source_receipt='autospy-own-price-receipt/'||second_id::text FROM public.autospy_own_price_admission_candidate
   WHERE listing_id='20000000-0000-4000-8000-000000000091'),'inverted older sequence cannot restore a stale receipt');
@@ -153,7 +164,8 @@ BEGIN
   ('{"membership_required":null}'::jsonb,'cash_basis_unverified')
  ) AS failures(patch,reason) LOOP
   receipt_id:=pg_temp.receipt(patch);
-  PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'=expected,'unverified receipt withheld: '||patch::text);
+  decision:=pg_temp.admit(receipt_id);
+  PERFORM pg_temp.require(decision->>'reason'=expected,'unverified receipt withheld: '||patch::text);
   PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),'unverified source cannot fall back to earlier admitted cash');
  END LOOP;
 
@@ -167,27 +179,39 @@ BEGIN
  PERFORM pg_temp.require((SELECT source_receipt='autospy-own-price-receipt/'||second_id::text FROM public.autospy_own_price_admission_candidate
   WHERE listing_id='20000000-0000-4000-8000-000000000091'),'receipt failure and admission invalidation roll back atomically');
  receipt_id:=pg_temp.receipt('{"outcome":"failed","advertised_cents":null,"observed_at":null,"source_expires_at":null,"price_basis":"unknown"}');
- PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091')
-  AND pg_temp.admit(receipt_id)->>'reason'='source_not_observed','a source failure removes the last success before any further admission call');
- PERFORM pg_temp.require(pg_temp.admit(second_id)->>'reason'='receipt_superseded','failed source never revives a preceding success');
+ PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),
+  'a source failure removes the last success before any further admission call');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='source_not_observed','failed source receipt cannot produce an admission');
+ decision:=pg_temp.admit(second_id);
+ PERFORM pg_temp.require(decision->>'reason'='receipt_superseded','failed source never revives a preceding success');
+ PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),
+  'failed source and superseded success attempts leave the admission cleared');
 
  receipt_id:=pg_temp.receipt(jsonb_build_object('listing_id','20000000-0000-4000-8000-000000000092','vin','1GCZZZZ00TF990092','observed_vin','1GCZZZZ00TF990092',
   'event_at',statement_timestamp()-interval '20 minutes','observed_at',statement_timestamp()-interval '20 minutes','source_expires_at',statement_timestamp()+interval '1 hour'));
- PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'='observation_expired','old observed evidence cannot inherit the current insertion time');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='observation_expired','old observed evidence cannot inherit the current insertion time');
  receipt_id:=pg_temp.receipt();
  UPDATE public.vehicle_listings SET price=49999 WHERE id='20000000-0000-4000-8000-000000000091';
- PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'='listing_price_mismatch','changed listing price cannot inherit the receipt timestamp');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='listing_price_mismatch','changed listing price cannot inherit the receipt timestamp');
  UPDATE public.vehicle_listings SET price=50000,owning_store_id='10000000-0000-4000-8000-000000000092' WHERE id='20000000-0000-4000-8000-000000000091';
- PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'='listing_scope_unavailable','listing transfer after capture cannot inherit the prior rooftop receipt');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='listing_scope_unavailable','listing transfer after capture cannot inherit the prior rooftop receipt');
  UPDATE public.vehicle_listings SET owning_store_id='10000000-0000-4000-8000-000000000091',status='sold' WHERE id='20000000-0000-4000-8000-000000000091';
- PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'='listing_scope_unavailable','sold listing cannot receive a current price admission');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='listing_scope_unavailable','sold listing cannot receive a current price admission');
  UPDATE public.vehicle_listings SET status='active' WHERE id='20000000-0000-4000-8000-000000000091';
  PERFORM pg_temp.admit(receipt_id);
  PERFORM pg_temp.policy(false);
- PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE store_id='10000000-0000-4000-8000-000000000091')
-  AND pg_temp.admit(receipt_id)->>'reason'='source_policy_unavailable','policy revocation clears current admissions atomically');
+ PERFORM pg_temp.require(NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE store_id='10000000-0000-4000-8000-000000000091'),
+  'policy revocation clears current admissions atomically before another admission call');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='source_policy_unavailable','revoked source policy cannot produce an admission');
  PERFORM pg_temp.policy(p_enabled=>true,p_valid_seconds=>120);
- PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'='source_policy_unavailable','reenabling a source requires a receipt bound to the new policy version');
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='source_policy_unavailable','reenabling a source requires a receipt bound to the new policy version');
  receipt_id:=pg_temp.receipt(); PERFORM pg_temp.admit(receipt_id);
  PERFORM pg_temp.require((SELECT a.expires_at=p.valid_until FROM public.autospy_own_price_admission_candidate a
   JOIN public.autospy_own_price_receipt_candidate r ON a.source_receipt='autospy-own-price-receipt/'||r.id::text
@@ -198,11 +222,12 @@ BEGIN
   JOIN public.autospy_own_price_receipt_candidate r ON a.source_receipt='autospy-own-price-receipt/'||r.id::text WHERE r.id=receipt_id),
   'admission cannot outlive its source receipt expiry');
  receipt_id:=pg_temp.receipt(jsonb_build_object('source_expires_at',statement_timestamp()-interval '1 second'));
- PERFORM pg_temp.require(pg_temp.admit(receipt_id)->>'reason'='observation_expired' AND
+ decision:=pg_temp.admit(receipt_id);
+ PERFORM pg_temp.require(decision->>'reason'='observation_expired' AND
   NOT EXISTS(SELECT 1 FROM public.autospy_own_price_admission_candidate WHERE listing_id='20000000-0000-4000-8000-000000000091'),
   'an expired latest receipt clears the prior admission and cannot be refreshed');
- PERFORM pg_temp.require((SELECT count(*)>=4 AND bool_and(actor_id IS NOT NULL AND length(reason)>=10 AND database_actor=current_user)
-  FROM public.autospy_own_price_admission_history_candidate WHERE decision='admitted'),'admissions retain asserted operator, authenticated database principal, reason, policy version and receipt identity history');
+ PERFORM pg_temp.require((SELECT count(*)>=4 AND bool_and(h.actor_id IS NOT NULL AND length(h.reason)>=10 AND h.database_actor=current_user)
+  FROM public.autospy_own_price_admission_history_candidate h WHERE h.decision='admitted'),'admissions retain asserted operator, authenticated database principal, reason, policy version and receipt identity history');
  PERFORM pg_temp.require(NOT has_function_privilege('authenticated','public.autospy_admit_own_price_receipt_candidate(uuid,uuid,text)','EXECUTE')
   AND NOT has_function_privilege('service_role','public.autospy_admit_own_price_receipt_candidate(uuid,uuid,text)','EXECUTE')
   AND NOT has_function_privilege('anon','public.autospy_admit_own_price_receipt_candidate(uuid,uuid,text)','EXECUTE'),'no browser or service publication grant exists');
