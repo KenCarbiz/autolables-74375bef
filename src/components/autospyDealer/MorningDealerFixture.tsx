@@ -64,7 +64,7 @@ export function MorningDealerFixture({artwork=[],frontEquivalence=[]}:{artwork?:
   const history=sampleHistoricalSellThrough(vehicle,historyPreferences);
   const admitted=v.id==="SN7412"&&v.rank!==undefined;
   return {...v,name:vehicle.name,currentCents:Math.round(vehicle.price*100),ladder:admitted?SILVERADO_SAMPLE_LADDER:undefined,guardrails:admitted?SILVERADO_SAMPLE_GUARDRAILS:undefined,history:history.state==="available"?{count:history.count,medianDays:history.median,p75Days:history.p75,exactEquipment:true,complete:true}:undefined,openAssignment:assignments.some(a=>a.stock===v.id&&isOpenAssignment(a)),deferred:deferredStocks.includes(v.id)};
- }),goals:leadershipTargets,undercutCents:Math.round((parseSamplePrice(pricePreferences.margin)??1)*100),minimumMoveAgeDays:60,recoveryPolicy:{...DEFAULT_SAMPLE_RECOVERY_POLICY,enabled:recoveryEnabled}});
+ }),goals:leadershipTargets,undercutCents:Math.round((parseSamplePrice(pricePreferences.margin)??0)*100),minimumMoveAgeDays:60,recoveryPolicy:{...DEFAULT_SAMPLE_RECOVERY_POLICY,enabled:recoveryEnabled}});
  const [monitoring,setMonitoring]=useState(defaultMonitoring);
  const [reportPlan,setReportPlan]=useState(defaultReportPlan);
  const [reports,setReports]=useState<SampleReport[]>([]);

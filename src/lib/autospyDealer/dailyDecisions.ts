@@ -24,8 +24,10 @@ const fast=(v:DailyStock)=>Boolean(v.history&&v.history.complete&&v.history.exac
 const slow=(v:DailyStock)=>Boolean(v.history&&v.history.complete&&v.history.exactEquipment&&Number.isSafeInteger(v.history.count)&&v.history.count>=5&&Number.isFinite(v.history.p75Days)&&v.history.p75Days>=0&&validAge(v.daysInInventory)&&v.daysInInventory>v.history.p75Days);
 export function planSampleDailyDecisions(input:{stocks:readonly DailyStock[];goals:readonly LeadershipPolicy[];undercutCents:number;minimumMoveAgeDays:number;recoveryPolicy:RecoveryPolicy}):DailyDecision[]{
  const {stocks,goals,undercutCents,minimumMoveAgeDays,recoveryPolicy}=input;
- if(!validMoney(undercutCents)||!validAge(minimumMoveAgeDays))throw Error("invalid_daily_decision_policy");
+ if(!validAge(minimumMoveAgeDays))throw Error("invalid_daily_decision_policy");
+ const validUndercut=validMoney(undercutCents);
  if(stocks.some(v=>!validMoney(v.currentCents)))throw Error("invalid_daily_price");
+ if(new Set(stocks.map(v=>v.id)).size!==stocks.length||stocks.some(v=>!v.id.trim()))throw Error("invalid_daily_stock_identity");
  // Unknown/mismatched ranks cannot be converted into winning inventory.
  const inventory:LeadershipVehicle[]=stocks.map(v=>admitted(v)?v:{...v,evidence:"unknown",rank:undefined});
  const before=evaluateLeadershipPolicies(inventory,goals);
@@ -53,6 +55,7 @@ export function planSampleDailyDecisions(input:{stocks:readonly DailyStock[];goa
    return hold(v,relevant.length?"No demonstrated objective shortfall requiring this price change.":"No active market-position objective for this stock.");
   }
   if(v.daysInInventory<minimumMoveAgeDays)return hold(v,"Fresh stock; review aged inventory before sacrificing price.");
+  if(!validUndercut)return review(v,"Set a valid positive minimum undercut before proposing a move.");
   if(!v.ladder||!v.guardrails||!v.rank)return review(v,"Pricing guardrails unavailable.");
   if(stocks.some(x=>x.openAssignment))return review(v,"Resolve existing open pricing review before another strategy-driven markdown.");
   const possible=[...new Set(v.ladder.map(n=>n-undercutCents))].filter(n=>validMoney(n)&&n<v.currentCents&&sampleGuardrailAllows(v.currentCents,n,v.guardrails!)).sort((a,b)=>b-a);
