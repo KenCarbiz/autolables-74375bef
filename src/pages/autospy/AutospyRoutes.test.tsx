@@ -83,6 +83,14 @@ describe("AutoSpy routes", () => {
     expect(await screen.findByText("2 of 3 competitors updated")).toBeTruthy();
   });
 
+  it("does not infer competitive pricing from unchanged competitor prices", async () => {
+    mount("/autospy/reports", FIXTURE_CAPS, { variant: "no-price-changes" });
+    expect(await screen.findByText("No new price changes at your selected competitors.")).toBeTruthy();
+    expect(screen.getByText(/No new price changes does not establish competitive pricing/)).toBeTruthy();
+    expect(screen.queryByText(/All clear/)).toBeNull();
+    expect(screen.getByRole("link", { name: "View current price position" }).getAttribute("href")).toBe("/inventory?condition=new&view=autospy");
+  });
+
   it("hides territory and subscription pages from roles and plans without them", () => {
     mount("/autospy/territory", FIXTURE_CAPS);
     expect(screen.getByText("404")).toBeTruthy();
