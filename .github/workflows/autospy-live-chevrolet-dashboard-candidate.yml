@@ -1,7 +1,7 @@
 name: AutoSpy live Chevrolet dashboard candidate
 on:
   push:
-    branches: [autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/strategic-dealer-consolidated]
+    branches: [autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/chevrolet-notification-inbox-20261213, autospy/strategic-dealer-consolidated]
 permissions:
   contents: read
 concurrency:
@@ -20,6 +20,7 @@ jobs:
       - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
       - run: bun run test src/lib/autospy/liveChevroletDashboardCandidate.test.ts src/lib/autospy/liveChevroletDashboardRequest.test.ts src/components/autospy/LiveChevroletDashboardCandidate.test.tsx src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx src/lib/autospy/collectionInvocationV2.test.ts src/lib/autospy/scopedCollectionV2.test.ts src/lib/factorySticker/edgeLibSync.test.ts src/lib/autospy/edgeMirror.test.ts
       - run: bun run test src/lib/autospy/morningReportPublicationV2.test.ts src/lib/autospy/morningReportsV2.test.ts src/components/autospy/MorningReportsV2.test.tsx supabase/tests/edgeShared/functionAuth.test.ts
+      - run: bun run test src/lib/autospy/morningNotificationsV2.test.ts src/lib/autospy/morningNotificationsV2Release.test.ts src/components/autospy/MorningNotificationsV2.test.tsx src/pages/autospy/AutospyMorningNotificationsV2.test.tsx src/pages/autospy/AutospyMorningReportsV2.test.tsx
       - run: bun run build
   live-entrypoint:
     runs-on: ubuntu-24.04
@@ -33,6 +34,32 @@ jobs:
       - run: deno check --no-lock supabase/functions/autospy-live-chevrolet/index.ts
       - run: deno check --no-lock supabase/functions/autospy-jobs/index.ts
       - run: deno check --no-lock supabase/functions/autospy-morning-reports/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-morning-notifications/index.ts
+  inbox-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/autospy-inbox-browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/autospy-inbox-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify actual inbox and direct report components in Chromium
+        env:
+          NODE_PATH: ${{ runner.temp }}/autospy-inbox-browser/node_modules
+        run: node scripts/autospy-inbox-browser.mjs "$RUNNER_TEMP/autospy-inbox-captures"
+      - name: Retain synthetic inbox browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autospy-inbox-captures-${{ github.sha }}
+          path: ${{ runner.temp }}/autospy-inbox-captures
+          if-no-files-found: warn
+          retention-days: 7
   collector-to-authenticated-report:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -125,3 +152,22 @@ jobs:
       - name: Certify actual SQL publication through TypeScript read and lease adapters
         if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy_morning/adapter_fixture.ts
+      - name: Apply and replay proposed V2 in-app inbox in scratch only
+        id: inbox-proposal
+        if: ${{ !cancelled() && steps.morning-proposal.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_inbox_v2.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_inbox_v2.sql
+      - name: Seed isolated due notification with prior explicit delivery control
+        id: inbox-scene
+        if: ${{ !cancelled() && steps.inbox-proposal.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_inbox/fixture_setup.sql
+      - name: Certify recipient binding, due windows, seen history and delivery stops
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_inbox/morning_inbox.sql
+      - name: Certify concurrent acknowledgements and delivery revisions
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_inbox/concurrency.sql
+      - name: Certify actual SQL inbox and acknowledgement through TypeScript adapters
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy_inbox/adapter_fixture.ts

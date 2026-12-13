@@ -11,10 +11,12 @@ import {
 export type MorningReportsV2Props = {
   userId: string;
   scope: AutospyScope;
+  // Undefined opens the list; null represents an invalid direct-link selection.
+  initialReportId?: string | null;
   loadList: (signal: AbortSignal) => Promise<unknown>;
   loadReport: (reportId: string, signal: AbortSignal) => Promise<unknown>;
 };
-type View = { kind: "list" } | { kind: "report"; reportId: string };
+type View = { kind: "list" } | { kind: "report"; reportId: string } | { kind: "invalid" };
 type CurrentResponse =
   | { kind: "list"; value: MorningReportsListV2 }
   | { kind: "report"; value: MorningReportReadV2 };
@@ -23,6 +25,7 @@ type ReportMetadata = MorningReportsListV2["reports"][number];
 const REQUEST_TIMEOUT_MS = 15_000;
 const RENEW_BEFORE_EXPIRY_MS = 2_000;
 const MIN_RENEWAL_DELAY_MS = 1_000;
+const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const positionLabels = {
   above_lowest: "Above lowest",
   at_lowest: "Tied at lowest",
@@ -57,16 +60,20 @@ function responseDeadline(response: CurrentResponse) {
     Date.parse(response.value.validUntil), Date.parse(response.value.metadata.expiresAt), Date.parse(response.value.data.validUntil),
   );
 }
+function initialView(reportId: string | null | undefined): View {
+  if (reportId === undefined) return { kind: "list" };
+  return typeof reportId === "string" && UUID.test(reportId) ? { kind: "report", reportId: reportId.toLowerCase() } : { kind: "invalid" };
+}
 
 // Mount only within authenticated, capability-gated navigation. Each user/store
 // gets a new instance. Responses stay in component memory and are never placed
 // in the fixture source, query cache, browser storage, or a report download.
 export function MorningReportsV2(props: MorningReportsV2Props) {
-  return <ScopedMorningReports key={JSON.stringify([props.userId, props.scope.tenantId, props.scope.rooftopId, props.scope.oem])} {...props} />;
+  return <ScopedMorningReports key={JSON.stringify([props.userId, props.scope.tenantId, props.scope.rooftopId, props.scope.oem, props.initialReportId === undefined, props.initialReportId ?? null])} {...props} />;
 }
 
-function ScopedMorningReports({ userId, scope, loadList, loadReport }: MorningReportsV2Props) {
-  const [view, setView] = useState<View>({ kind: "list" });
+function ScopedMorningReports({ userId, scope, initialReportId, loadList, loadReport }: MorningReportsV2Props) {
+  const [view, setView] = useState<View>(() => initialView(initialReportId));
   const [response, setResponse] = useState<CurrentResponse | null>(null);
   const [state, setState] = useState<ReadState>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -105,7 +112,7 @@ function ScopedMorningReports({ userId, scope, loadList, loadReport }: MorningRe
     setState("loading");
     setBusy(false);
     setCanRead(visibleAndOnline());
-    if (!userId || !scope.tenantId || !scope.rooftopId || scope.oem !== "CHEVROLET") {
+    if (view.kind === "invalid" || !userId || !scope.tenantId || !scope.rooftopId || scope.oem !== "CHEVROLET") {
       setState("unavailable");
       return;
     }
@@ -182,7 +189,7 @@ function ScopedMorningReports({ userId, scope, loadList, loadReport }: MorningRe
       window.removeEventListener("offline", environmentChanged);
       window.removeEventListener("online", environmentChanged);
     };
-  }, [userId, scope.tenantId, scope.rooftopId, scope.oem, loadList, loadReport, reportId, attempt]);
+  }, [userId, scope.tenantId, scope.rooftopId, scope.oem, loadList, loadReport, view.kind, reportId, attempt]);
 
   const now = Date.now();
   const current = response && response.kind === view.kind && state === "ready" &&
@@ -190,7 +197,7 @@ function ScopedMorningReports({ userId, scope, loadList, loadReport }: MorningRe
   const list = current?.kind === "list" ? current.value : null;
   const report = current?.kind === "report" ? current.value : null;
   const refresh = () => {
-    if (busy || !visibleAndOnline()) return;
+    if (view.kind === "invalid" || busy || !visibleAndOnline()) return;
     setResponse(null);
     setState("loading");
     setAttempt(value => value + 1);
@@ -206,7 +213,8 @@ function ScopedMorningReports({ userId, scope, loadList, loadReport }: MorningRe
     if (busy || !list || !visibleAndOnline() || metadata.status !== "ready" || Date.parse(metadata.expiresAt) <= Date.now()) return;
     changeView({ kind: "report", reportId: metadata.reportId });
   };
-  const notice = state === "paused" ? "Report access is paused while this page is hidden or offline. Refresh when you return." :
+  const notice = view.kind === "invalid" ? "This report link is invalid. Return to the morning report list to choose an available report." :
+    state === "paused" ? "Report access is paused while this page is hidden or offline. Refresh when you return." :
     state === "loading" ? view.kind === "list" ? "Loading authorized morning reports…" : "Checking report access and current evidence…" :
     state === "expired" || state === "ready" ? busy ? "Report access expired. Rechecking access and current evidence…" : "Report access expired. Refresh to recheck access and current evidence." :
     view.kind === "list" ? "Morning reports are unavailable for this store. Refresh to recheck access." :
@@ -218,12 +226,12 @@ function ScopedMorningReports({ userId, scope, loadList, loadReport }: MorningRe
         <h2 className="text-2xl font-bold">Morning reports</h2>
         <p className="text-sm text-adm-muted">Published inventory comparisons with current access and evidence checks.</p>
       </div>
-      <button type="button" onClick={refresh} disabled={busy || state === "loading" || !canRead} className="min-h-[44px] rounded-lg border border-adm-border px-4 font-semibold">{view.kind === "list" ? "Refresh report list" : "Refresh report"}</button>
+      <button type="button" onClick={refresh} disabled={view.kind === "invalid" || busy || state === "loading" || !canRead} className="min-h-[44px] rounded-lg border border-adm-border px-4 font-semibold">{view.kind === "list" ? "Refresh report list" : "Refresh report"}</button>
     </header>
-    {view.kind === "report" && <button type="button" onClick={() => changeView({ kind: "list" })} className="min-h-[44px] rounded-lg border border-adm-border px-3 text-sm font-semibold">Back to morning reports</button>}
+    {view.kind !== "list" && <button type="button" onClick={() => changeView({ kind: "list" })} className="min-h-[44px] rounded-lg border border-adm-border px-3 text-sm font-semibold">Back to morning reports</button>}
     {!current && <p role="status" className="rounded-lg border border-adm-border p-3 text-sm">{notice}</p>}
     {list && <>
-      <p className="text-xs text-adm-muted">List checked <time dateTime={list.asOf}>{dateTime(list.asOf)} UTC</time>. Notifications are on hold; ready reports can be opened here immediately.</p>
+      <p className="text-xs text-adm-muted">List checked <time dateTime={list.asOf}>{dateTime(list.asOf)} UTC</time>. Ready reports can be opened here immediately.</p>
       <div className="space-y-3" aria-label="Published morning reports">
         {list.reports.map(metadata => {
           const status = metadata.status === "ready" && Date.parse(metadata.expiresAt) <= now ? "expired" : metadata.status;

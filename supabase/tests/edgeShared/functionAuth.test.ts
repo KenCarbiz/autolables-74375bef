@@ -531,6 +531,10 @@ describe("edge function gateway configuration", () => {
     expect(verifyJwtByFunction()["autospy-morning-reports"]).toBe(true);
   });
 
+  it("requires the gateway JWT check for authenticated morning inbox reads and acknowledgements", () => {
+    expect(verifyJwtByFunction()["autospy-morning-notifications"]).toBe(true);
+  });
+
   it("changes no other function's gate", () => {
     // Pinned in full. A future edit that flips any of these fails here rather
     // than in production, and `oem-*` / `packet-backfill` are deliberately
@@ -567,6 +571,7 @@ describe("edge function gateway configuration", () => {
       "autospy": false,
       // Morning reports require a user JWT plus current scoped read authority.
       "autospy-morning-reports": true,
+      "autospy-morning-notifications": true,
       // The private prospect site carries no JWT; admin routes re-check
       // has_role admin inside the function, and /site checks the link.
       "autospy-studio": false,

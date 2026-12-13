@@ -45,8 +45,10 @@ export const AUTOSPY_LOCAL_DIR = "autospy/lib/";
 // The scheduled jobs function carries an identical copy.
 export const AUTOSPY_LIVE_DIR = "autospy-live-chevrolet/lib/";
 export const AUTOSPY_MORNING_DIR = "autospy-morning-reports/lib/";
-export const AUTOSPY_LOCAL_DIRS = [AUTOSPY_LOCAL_DIR, "autospy-jobs/lib/", AUTOSPY_LIVE_DIR, AUTOSPY_MORNING_DIR];
-const AUTOSPY_READ_CONTEXTS = ["autospy-live-chevrolet/context.ts", "autospy-morning-reports/context.ts"];
+export const AUTOSPY_NOTIFICATIONS_DIR = "autospy-morning-notifications/lib/";
+const AUTOSPY_AUTHENTICATED_DIRS = [AUTOSPY_LIVE_DIR, AUTOSPY_MORNING_DIR, AUTOSPY_NOTIFICATIONS_DIR];
+export const AUTOSPY_LOCAL_DIRS = [AUTOSPY_LOCAL_DIR, "autospy-jobs/lib/", ...AUTOSPY_AUTHENTICATED_DIRS];
+const AUTOSPY_READ_CONTEXTS = ["autospy-live-chevrolet/context.ts", "autospy-morning-reports/context.ts", "autospy-morning-notifications/context.ts"];
 const autospyContext = () => readFileSync(join(FUNCTIONS_DIR, "autospy/context.ts"), "utf8");
 // The intelligence layer (MarketPass and the shadow scorers) imports the market
 // engine, the truth layer and one warranty helper as siblings; all three land
@@ -254,7 +256,7 @@ function autospyReach(dir, lib) {
   const queue = existsSync(fnDir)
     ? readdirSync(fnDir).filter((n) => n.endsWith(".ts")).flatMap((n) => libImports(readFileSync(join(fnDir, n), "utf8")))
     : [];
-  if (dir === AUTOSPY_LIVE_DIR || dir === AUTOSPY_MORNING_DIR) queue.push(...libImports(autospyContext()));
+  if (AUTOSPY_AUTHENTICATED_DIRS.includes(dir)) queue.push(...libImports(autospyContext()));
   const reached = new Set();
   while (queue.length) {
     const rel = queue.pop();
@@ -276,7 +278,7 @@ export function collectAutospyLocal() {
       // Only the dependency closure reached by each default-off Chevrolet
       // reader is eligible for that function. No optimizer or write
       // module is pulled in simply because it exists in src.
-      for (const dir of [AUTOSPY_LIVE_DIR, AUTOSPY_MORNING_DIR]) {
+      for (const dir of AUTOSPY_AUTHENTICATED_DIRS) {
         if (reach.get(dir).has(rel)) {
           const dest = dir + rel;
           out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));

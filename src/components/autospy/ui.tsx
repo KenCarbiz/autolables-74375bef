@@ -13,6 +13,7 @@ export const AUTOSPY_TABS = (caps: StaffCapabilities) =>
     { key: "overview", label: "Overview", to: "/autospy", show: true },
     { key: "chevrolet-pricing", label: "Current Chevrolet pricing", to: "/autospy/chevrolet/current-pricing", show: caps.liveChevroletReadEnabled === true && caps.canViewReports && caps.canViewComparisons && caps.oems.includes("CHEVROLET") },
     { key: "chevrolet-morning", label: "Chevrolet morning reports", to: "/autospy/chevrolet/morning-reports", show: caps.morningReportsV2Enabled === true && caps.canViewReports && caps.canViewComparisons && caps.oems.includes("CHEVROLET") },
+    { key: "chevrolet-notifications", label: "Morning inbox", to: "/autospy/chevrolet/notifications", show: caps.morningNotificationsV2Enabled === true && caps.canViewReports && caps.canViewComparisons && caps.oems.includes("CHEVROLET") },
     { key: "competitors", label: "Competitors", to: "/autospy/competitors", show: caps.canManageCompetitors || caps.canViewReports },
     { key: "changes", label: "Price changes", to: "/autospy/changes", show: caps.canViewReports },
     { key: "reports", label: "Reports", to: "/autospy/reports", show: caps.canViewReports },

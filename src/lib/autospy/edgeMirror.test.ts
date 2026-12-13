@@ -54,4 +54,20 @@ describe("V2 selective collection package", () => {
     expect(have.has("autospy/lib/morningReportsV2.ts")).toBe(false);
     expect(have.has("autospy-jobs/lib/morningReportsV2.ts")).toBe(false);
   });
+  it("isolates the in-app inbox and acknowledgement closure from publication and external delivery", () => {
+    const have = readAutospyLocal();
+    const prefix = "autospy-morning-notifications/lib/";
+    const paths = [...have.keys()].filter(path => path.startsWith(prefix));
+    expect(paths).toContain(prefix + "morningNotificationsV2.ts");
+    expect(have.has("autospy-morning-notifications/context.ts")).toBe(true);
+    for (const path of paths) {
+      expect(path).not.toMatch(/collect|Publication|Persistence|Optimizer|Strategy|morningReportsV2\.ts|\/report\.ts|\/delivery\.ts/);
+      for (const match of have.get(path)!.matchAll(/from\s+["']\.\/([^"']+\.ts)["']/g)) {
+        expect(have.has(prefix + match[1]), path + " -> " + match[1]).toBe(true);
+      }
+    }
+    expect(have.has("autospy/lib/morningNotificationsV2.ts")).toBe(false);
+    expect(have.has("autospy-jobs/lib/morningNotificationsV2.ts")).toBe(false);
+    expect(have.has("autospy-morning-reports/lib/morningNotificationsV2.ts")).toBe(false);
+  });
 });

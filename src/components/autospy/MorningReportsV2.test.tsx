@@ -75,6 +75,60 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("authenticated morning report UI", () => {
+  it("opens a validated direct selection through the authenticated detail reader without loading another report", async () => {
+    const calls = loaders();
+    render(<MorningReportsV2 scope={scope} userId={userId} initialReportId={reportId} {...calls} />); await flush();
+    expect(calls.loadReport).toHaveBeenCalledWith(reportId, expect.any(AbortSignal));
+    expect(calls.loadList).not.toHaveBeenCalled();
+    expect(screen.getByText("$49,995.00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to morning reports" })).toBeInTheDocument();
+  });
+
+  it.each([null, "", "list", "not-a-report", `${reportId}/another-report`])("rejects invalid direct selection %s without silently falling back to a list", async initialReportId => {
+    const calls = loaders();
+    render(<MorningReportsV2 scope={scope} userId={userId} initialReportId={initialReportId} {...calls} />); await flush();
+    expect(screen.getByText(/This report link is invalid/)).toBeInTheDocument();
+    expect(calls.loadList).not.toHaveBeenCalled();
+    expect(calls.loadReport).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Refresh report" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Back to morning reports" })); await flush();
+    expect(calls.loadList).toHaveBeenCalledTimes(1);
+    expect(calls.loadReport).not.toHaveBeenCalled();
+  });
+
+  it("clears and aborts the previous detail when a direct selection changes, including an invalid selection", async () => {
+    const calls = loaders(), oldRead = deferred(); let oldSignal: AbortSignal | undefined;
+    calls.loadReport.mockImplementationOnce((_id, signal) => { oldSignal = signal; return oldRead.promise; }).mockImplementationOnce(async () => readFixture(scope, otherReportId));
+    const view = render(<MorningReportsV2 scope={scope} userId={userId} initialReportId={reportId} {...calls} />); await flush();
+    view.rerender(<MorningReportsV2 scope={scope} userId={userId} initialReportId={otherReportId} {...calls} />); await flush();
+    expect(oldSignal?.aborted).toBe(true);
+    expect(calls.loadReport).toHaveBeenLastCalledWith(otherReportId, expect.any(AbortSignal));
+    oldRead.resolve(readFixture()); await flush();
+    expect(screen.getByText("$49,995.00")).toBeInTheDocument();
+    view.rerender(<MorningReportsV2 scope={scope} userId={userId} initialReportId={null} {...calls} />); await flush();
+    expect(screen.queryByText("$49,995.00")).not.toBeInTheDocument();
+    expect(screen.getByText(/This report link is invalid/)).toBeInTheDocument();
+    expect(calls.loadList).not.toHaveBeenCalled();
+    expect(calls.loadReport).toHaveBeenCalledTimes(2);
+    view.rerender(<MorningReportsV2 scope={scope} userId={userId} {...calls} />); await flush();
+    expect(calls.loadList).toHaveBeenCalledTimes(1);
+    view.rerender(<MorningReportsV2 scope={scope} userId={userId} initialReportId="list" {...calls} />); await flush();
+    expect(screen.getByText(/This report link is invalid/)).toBeInTheDocument();
+    expect(screen.queryByText("Report for 2026-12-13")).not.toBeInTheDocument();
+    expect(calls.loadList).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed for an unauthorized direct report without opening a different report", async () => {
+    const calls = loaders(); calls.loadReport.mockRejectedValue(Error("private report denial"));
+    render(<MorningReportsV2 scope={scope} userId={userId} initialReportId={reportId} {...calls} />); await flush();
+    expect(screen.getByText(/This report is unavailable/)).toBeInTheDocument();
+    expect(calls.loadList).not.toHaveBeenCalled();
+    expect(screen.queryByText("$49,995.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("private report denial")).not.toBeInTheDocument();
+    await advance(60_000);
+    expect(calls.loadReport).toHaveBeenCalledTimes(1);
+  });
+
   it("lists historical availability and original publication times without materializing prices", async () => {
     const calls = loaders();
     calls.loadList.mockResolvedValue(listFixture([
@@ -88,7 +142,7 @@ describe("authenticated morning report UI", () => {
     expect(view.container.querySelector(`time[datetime="${publishedAt}"]`)).toBeInTheDocument();
     expect(view.container.querySelector(`time[datetime="${reportAsOf}"]`)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Open report/ })).toHaveLength(1);
-    expect(screen.getByText(/Notifications are on hold/)).toBeInTheDocument();
+    expect(screen.getByText(/Ready reports can be opened here immediately/)).toBeInTheDocument();
     expect(screen.queryByText("$49,995.00")).not.toBeInTheDocument();
     expect(calls.loadReport).not.toHaveBeenCalled();
   });

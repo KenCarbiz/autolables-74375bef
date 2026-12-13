@@ -46,6 +46,8 @@ export interface StaffCapabilities {
   liveChevroletReadEnabled?: boolean;
   /** Optional independent rollout; the report endpoint also requires current explicit authority. */
   morningReportsV2Enabled?: boolean;
+  /** Optional in-app inbox rollout; current recipient and delivery authority are checked on every operation. */
+  morningNotificationsV2Enabled?: boolean;
 }
 
 export const NO_CAPABILITIES: StaffCapabilities = Object.freeze({
