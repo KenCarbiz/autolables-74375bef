@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.autospy_own_price_admission_candidate(
  observed_at timestamptz NOT NULL CHECK(isfinite(observed_at)),
  expires_at timestamptz NOT NULL CHECK(isfinite(expires_at) AND expires_at>observed_at),
  source_receipt text NOT NULL CHECK(length(trim(source_receipt)) BETWEEN 1 AND 300),
+ price_basis text NOT NULL CHECK(price_basis IN ('advertised_cash','conditional','unknown')),
  PRIMARY KEY(tenant_id,store_id,listing_id)
 );
 ALTER TABLE public.autospy_own_price_admission_candidate ENABLE ROW LEVEL SECURITY;
@@ -54,6 +55,7 @@ BEGIN
   'listingId',o.id,'vin',coalesce(upper(trim(o.vin)),''),'stockNumber',to_jsonb(o)->>'stock_number',
   'ymm',o.ymm,'trim',to_jsonb(o)->>'trim','rawBuild',o.mc_raw::jsonb->'build',
   'advertisedCents',o.cents,
+  'priceBasis',CASE WHEN a.advertised_cents=o.cents AND a.observed_at<=stamp AND a.observed_at>=stamp-interval '24 hours' AND a.expires_at>stamp THEN a.price_basis ELSE 'unknown' END,
   'priceObservedAt',CASE WHEN a.advertised_cents=o.cents AND a.observed_at<=stamp
    AND a.observed_at>=stamp-interval '24 hours' AND a.expires_at>stamp THEN a.observed_at END,
   'priceExpiresAt',CASE WHEN a.advertised_cents=o.cents AND a.observed_at<=stamp
