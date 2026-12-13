@@ -95,12 +95,12 @@ describe("CompetitorFinder", () => {
     expect(call.mock.calls.length).toBe(before);
     fireEvent.change(screen.getByLabelText("ZIP code"), { target: { value: "06103" } });
     fireEvent.change(screen.getByLabelText("Radius (miles)"), { target: { value: "custom" } });
-    fireEvent.change(screen.getByLabelText(/Custom radius/), { target: { value: "250" } });
+    fireEvent.change(screen.getByLabelText(/Custom radius/), { target: { value: "501" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(screen.getByText(/Enter whole miles from 1 to 200/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Custom radius/), { target: { value: "75" } });
+    expect(screen.getByText(/Enter whole miles from 1 to 500/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Custom radius/), { target: { value: "500" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(calls.at(-1)).toBe(JSON.stringify({ origin: "zip", zip: "06103", radiusMiles: 75, sort: "distance" }));
+    expect(calls.at(-1)).toBe(JSON.stringify({ origin: "zip", zip: "06103", radiusMiles: 500, sort: "distance" }));
     expect(screen.getByText("2 selected")).toBeTruthy();
   });
 });

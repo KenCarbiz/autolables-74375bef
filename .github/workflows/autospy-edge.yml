@@ -5,6 +5,8 @@ on:
       - 'supabase/migrations/*_autospy_v2_*.sql'
       - 'supabase/tests/autospy/**'
       - 'supabase/functions/autospy-jobs/**'
+      - 'supabase/functions/autospy/**'
+      - 'supabase/functions/autospy-live-chevrolet/**'
       - 'supabase/functions/_shared/**'
       - 'src/lib/autospy/**'
       - 'scripts/sync-edge-sticker-lib.mjs'
@@ -24,3 +26,7 @@ jobs:
       # Only typecheck; never execute a live handler or grant provider access.
       - name: Check actual collection jobs entry point
         run: deno check --no-lock supabase/functions/autospy-jobs/index.ts
+      - name: Check actual authenticated staff entry point
+        run: deno check --no-lock supabase/functions/autospy/index.ts
+      - name: Check independently disabled Chevrolet read entry point
+        run: deno check --no-lock supabase/functions/autospy-live-chevrolet/index.ts

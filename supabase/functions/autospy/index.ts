@@ -13,6 +13,9 @@ import { OPS } from "./ops.ts";
 import { billingEvent } from "./billingEvent.ts";
 import { staffProjection, staffReview } from "./staffProjection.ts";
 import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
+import { liveChevroletReadEnabled, liveReadOems } from "./lib/liveChevroletRelease.ts";
+import { morningReportsV2Enabled, morningReportsV2Oems } from "./lib/morningReportsV2Release.ts";
+import { morningNotificationsV2Enabled, morningNotificationsV2Oems } from "./lib/morningNotificationsV2Release.ts";
 
 const NOT_FOUND = () => json(404, { error: "not_found" });
 
@@ -55,6 +58,7 @@ Deno.serve(async (req) => {
   } catch {
     return json(400, { error: "invalid_json" });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json(400, { error: "invalid_json" });
   const op = typeof body.op === "string" ? body.op : "";
   const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const admin = adminClient();
@@ -90,7 +94,20 @@ Deno.serve(async (req) => {
   }
 
   if (op === "capabilities") {
-    const caps = ctx?.caps ?? NO_CAPABILITIES;
+    const baseCaps = ctx?.caps ?? NO_CAPABILITIES;
+    const liveCaps = liveChevroletReadEnabled(baseCaps, (key) => Deno.env.get(key))
+      ? { ...baseCaps, liveChevroletReadEnabled: true } : baseCaps;
+    const reportCaps = morningReportsV2Enabled(baseCaps, (key) => Deno.env.get(key))
+      ? { ...liveCaps, morningReportsV2Enabled: true } : liveCaps;
+    const inboxCaps = morningNotificationsV2Enabled(baseCaps, (key) => Deno.env.get(key))
+      ? { ...reportCaps, morningNotificationsV2Enabled: true } : reportCaps;
+    const env = (key: string) => Deno.env.get(key);
+    const liveOems = liveReadOems(baseCaps, env), reportOems = morningReportsV2Oems(baseCaps, env),
+      inboxOems = morningNotificationsV2Oems(baseCaps, env);
+    const caps = { ...inboxCaps,
+      ...(liveOems.length ? { liveReadOems: liveOems } : {}),
+      ...(reportOems.length ? { morningReportsV2Oems: reportOems } : {}),
+      ...(inboxOems.length ? { morningNotificationsV2Oems: inboxOems } : {}) };
     // The Maps browser key is public by design (it rides in the script URL and is
     // locked to our referrers in Google Cloud); serving it at runtime keeps it out
     // of the repository, and only a caller with live access receives it.

@@ -1,0 +1,42 @@
+name: AutoSpy accountability authority candidate
+on:
+  push:
+    branches: [autospy/accountability-authority]
+permissions:
+  contents: read
+jobs:
+  authority-scratch:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prove proposed authority only in disposable database
+        run: |
+          createdb autospy_authority_scratch
+          psql -v ON_ERROR_STOP=1 -d autospy_authority_scratch -f supabase/tests/autospy/foundation_stub.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_authority_scratch -f supabase/tests/autospy_accountability/foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_authority_scratch -f supabase/migrations/20261209180000_autospy_access.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_authority_scratch -f supabase/proposed/autospy_accountability_authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_authority_scratch -f supabase/proposed/autospy_accountability_authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_authority_scratch -f supabase/tests/autospy_accountability/authority.sql

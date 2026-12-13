@@ -29,7 +29,7 @@ const ladderColumns = "grid grid-cols-[minmax(0,1.65fr)_minmax(0,.8fr)_minmax(0,
 function Rows({ cmp }: { cmp: VinComparison }) {
   return (
     <div className={cn("overflow-hidden rounded-2xl border bg-[#fffdf9]", ED.rule)}>
-      <div className={cn(ladderColumns, "bg-[#ede8de] px-5 py-3 text-[15px] font-semibold uppercase tracking-[0.08em]", ED.forest)}>
+      <div className={cn(ladderColumns, "bg-[#123F2A] px-5 py-3 text-[15px] font-semibold uppercase tracking-[0.08em] text-white")}>
         <span>Dealer / distance</span><span>Price / gap</span><span>Last price change</span>
       </div>
       <ol className="divide-y divide-[#e4dfd4]">
@@ -91,7 +91,7 @@ export const VinPng = forwardRef<HTMLDivElement, { s: StudioSnapshot; cmp: VinCo
           <p className={cn("text-[17px] font-semibold uppercase tracking-[0.12em]", ED.forest)}>Price ladder · VIN {vinTail(cmp.vin)}</p>
           <h1 className={cn(ED.serif, "mt-2 text-[42px] font-semibold leading-[1.04]")}>{cmp.label}</h1>
           <p className={cn(ED.serif, ED.num, "mt-3 text-[32px] font-semibold", ED.forest)}>{cmp.rank != null ? `#${cmp.rank} of ${cmp.denominator}` : "Unranked"} <span className={cn("text-[23px] font-normal", ED.muted)}>at {money(cmp.subjectCents)}</span></p>
-          {cmp.headlineChange && <p className={cn("mt-2 text-[19px]", ED.num)}>{cmp.headlineChange.rivalName} · {money(cmp.headlineChange.belowSubjectCents)} below your price</p>}
+          {cmp.headlineChange && <p className={cn("mt-2 text-[19px]", ED.num)}>{cmp.headlineChange.rivalName} · {cmp.headlineChange.belowSubjectCents === 0 ? "At your advertised price" : `${money(Math.abs(cmp.headlineChange.belowSubjectCents))} ${cmp.headlineChange.belowSubjectCents > 0 ? "below" : "above"} your price`}</p>}
         </div>
         {photo && <DealerVehiclePhoto label={cmp.label} photo={photo} className="overflow-hidden rounded-xl" />}
       </div>
@@ -113,7 +113,7 @@ export const MorningPng = forwardRef<HTMLDivElement, { s: StudioSnapshot }>(({ s
       </div>
       <section className={cn("mt-5 overflow-hidden rounded-2xl border-l-[6px] border-[#2f5d46] bg-[#e9eee7]", photo && "grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]")}>
         <div className="p-7">
-          <h1 className={cn(ED.serif, "text-[42px] font-semibold leading-[1.06]")}>{lead ? `${lead.rivalName} cut ${money(lead.change.fromCents - lead.change.toCents)}` : "No price drops observed"}</h1>
+          <h1 className={cn(ED.serif, "text-[42px] font-semibold leading-[1.06]")}>{lead ? `${lead.rivalName} cut ${money(lead.change.fromCents - lead.change.toCents)}` : s.morning.coverageNote.startsWith("Partial") ? "No drops seen; coverage is partial" : "No price drops observed"}</h1>
           {lead && <p className={cn("mt-3 text-[20px]", ED.num)}>{lead.label} · {money(lead.change.fromCents)} → {money(lead.change.toCents)}</p>}
         </div>
         {photo && <DealerVehiclePhoto label={lead.label} photo={photo} />}

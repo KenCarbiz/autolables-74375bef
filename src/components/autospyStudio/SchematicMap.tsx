@@ -18,7 +18,7 @@ const MI_PER_DEG_LAT = 69;
  * basemap tiles and no provider call. Used for fixture data, where the
  * positions themselves are samples.
  */
-export function SchematicMap({ center, points, radiusMiles, onToggle, variant = "admin", label, className }: {
+export function SchematicMap({ center, points, radiusMiles, onToggle, variant = "admin", label, className, sample = true }: {
   center: { name: string; lat: number; lng: number };
   points: MapPoint[];
   radiusMiles: number;
@@ -26,11 +26,12 @@ export function SchematicMap({ center, points, radiusMiles, onToggle, variant = 
   variant?: "admin" | "editorial";
   label: string;
   className?: string;
+  sample?: boolean;
 }) {
   const ed = variant === "editorial";
   const size = 560;
   const pad = 36;
-  const span = Math.max(radiusMiles, ...points.map((p) => dist(center, p))) * 1.08;
+  const span = Math.max(1, radiusMiles, ...points.map((p) => dist(center, p))) * 1.08;
   const scale = (size / 2 - pad) / span;
   const xy = (p: { lat: number; lng: number }) => {
     const dx = (p.lng - center.lng) * MI_PER_DEG_LAT * Math.cos((center.lat * Math.PI) / 180);
@@ -71,10 +72,12 @@ export function SchematicMap({ center, points, radiusMiles, onToggle, variant = 
         <g>
           <circle cx={size / 2} cy={size / 2} r={10} fill={ed ? "#23262B" : "#0B1F3A"} stroke="white" strokeWidth={2} />
           <circle cx={size / 2} cy={size / 2} r={3} fill="white" />
-          <text x={size / 2 + 14} y={size / 2 + 5} fontSize="14" fontWeight={700} fill={ed ? "#23262B" : "#0B1F3A"}>{center.name}</text>
+          <rect x={size / 2 - 86} y={size / 2 - 53} width={172} height={32} rx={6} fill="#fff" stroke={accent} />
+          <text x={size / 2} y={size / 2 - 33} textAnchor="middle" fontSize="12" fontWeight={700} fill={ed ? "#23262B" : "#0B1F3A"}>Target rooftop</text>
+          <title>{center.name}</title>
         </g>
       </svg>
-      <figcaption className={cn("text-[12px]", ed ? "text-[#6B6A66]" : "text-adm-muted")}>Schematic. Positions and distances are sample values, not a basemap.</figcaption>
+      <figcaption className={cn("text-[12px]", ed ? "text-[#6B6A66]" : "text-adm-muted")}>Schematic. {sample ? "Positions and distances are sample values, not a basemap." : "Approximate relative positions, not a geographic basemap."} Target: {center.name}.</figcaption>
     </figure>
   );
 }

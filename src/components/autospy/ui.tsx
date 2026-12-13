@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { formatCents } from "@/lib/autospy/money";
 import type { EvidenceState, MatchTier, PricePosition, ReportCoverage, StaffCapabilities } from "@/lib/autospy/contracts";
 import { SpyIcon, SpyWordmark, type AutospyIconName } from "./NativeAsset";
+import { oemRouteAllowed } from "@/lib/autospy/oemRuntime";
 
 // Shared AutoSpy pieces. Staff-only: nothing here is ever rendered on a public
 // or customer page, and every number shows its basis and scope beside it.
@@ -11,6 +12,12 @@ import { SpyIcon, SpyWordmark, type AutospyIconName } from "./NativeAsset";
 export const AUTOSPY_TABS = (caps: StaffCapabilities) =>
   [
     { key: "overview", label: "Overview", to: "/autospy", show: true },
+    { key: "chevrolet-pricing", label: "Current Chevrolet pricing", to: "/autospy/chevrolet/current-pricing", show: caps.liveChevroletReadEnabled === true && caps.canViewReports && caps.canViewComparisons && caps.oems.includes("CHEVROLET") },
+    { key: "chevrolet-morning", label: "Chevrolet morning reports", to: "/autospy/chevrolet/morning-reports", show: caps.morningReportsV2Enabled === true && caps.canViewReports && caps.canViewComparisons && caps.oems.includes("CHEVROLET") },
+    { key: "chevrolet-notifications", label: "Morning inbox", to: "/autospy/chevrolet/notifications", show: caps.morningNotificationsV2Enabled === true && caps.canViewReports && caps.canViewComparisons && caps.oems.includes("CHEVROLET") },
+    { key: "infiniti-pricing", label: "Current INFINITI pricing", to: "/autospy/infiniti/current-pricing", show: oemRouteAllowed(caps, "INFINITI", "live") },
+    { key: "infiniti-morning", label: "INFINITI morning reports", to: "/autospy/infiniti/morning-reports", show: oemRouteAllowed(caps, "INFINITI", "reports") },
+    { key: "infiniti-notifications", label: "INFINITI morning inbox", to: "/autospy/infiniti/notifications", show: oemRouteAllowed(caps, "INFINITI", "notifications") },
     { key: "competitors", label: "Competitors", to: "/autospy/competitors", show: caps.canManageCompetitors || caps.canViewReports },
     { key: "changes", label: "Price changes", to: "/autospy/changes", show: caps.canViewReports },
     { key: "reports", label: "Reports", to: "/autospy/reports", show: caps.canViewReports },
