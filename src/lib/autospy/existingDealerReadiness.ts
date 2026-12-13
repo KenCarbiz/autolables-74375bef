@@ -8,8 +8,9 @@ export interface ReadinessCheck { area: ReadinessArea; status: ReadinessStatus; 
 
 interface Authority {
   scope: AutospyScope; authenticatedUserId: string;
-  member: { id: string; userId: string; tenantId: string; role: string; acceptedAt: string; generation: number };
-  grant: { scope: AutospyScope; userId: string; memberId: string; memberGeneration: number; action: string; enabled: boolean; grantedAt: string; expiresAt: string };
+  /** A lifecycle generation: the database's opaque UUID, or a positive revision number. */
+  member: { id: string; userId: string; tenantId: string; role: string; acceptedAt: string; generation: number | string };
+  grant: { scope: AutospyScope; userId: string; memberId: string; memberGeneration: number | string; action: string; enabled: boolean; grantedAt: string; expiresAt: string };
 }
 interface Feed {
   store: { tenantId: string; rooftopId: string; groupId: string; active: boolean; feedEnabled: boolean; importPaused: boolean; listingSyncEnabled: boolean };
@@ -65,6 +66,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA = /^[0-9a-f]{64}$/;
 const VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
 const roles = new Set(["owner", "admin", "general_manager", "gsm", "manager", "sales_manager"]);
+const generation = (v: unknown) => typeof v === "string" ? UUID.test(v) : Number.isSafeInteger(v) && (v as number) >= 1;
 const present = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= 1000;
 const money = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0 && (v as number) <= 1_000_000_000;
 const same = (a: AutospyScope | null | undefined, b: AutospyScope) => !!a && a.tenantId === b.tenantId && a.rooftopId === b.rooftopId && a.oem === b.oem;
@@ -113,7 +115,7 @@ export function assessExistingDealerReadiness(input: ExistingDealerReadinessInpu
   if (!m || !g) { add(authority, "authority_read_malformed"); return finish(); }
   if (!same(auth.scope, scope) || !same(g.scope, scope) || !UUID.test(auth.authenticatedUserId) || !UUID.test(m.id) ||
     m.userId !== auth.authenticatedUserId || g.userId !== auth.authenticatedUserId || m.tenantId !== scope.tenantId || g.memberId !== m.id ||
-    !Number.isSafeInteger(m.generation) || m.generation < 1 || g.memberGeneration !== m.generation || !roles.has(m.role) ||
+    !generation(m.generation) || g.memberGeneration !== m.generation || !roles.has(m.role) ||
     !(time(m.acceptedAt) <= time(g.grantedAt)) || !g.enabled || g.action !== "read_management" || !current(g.grantedAt, g.expiresAt, at)) {
     add(authority, "current_physical_store_authority_required"); return finish();
   }

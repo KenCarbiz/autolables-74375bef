@@ -61,9 +61,46 @@ The test fixture's eight-hour freshness policy is synthetic test input, not an a
 
 Chevrolet certification cannot satisfy an INFINITI assessment. The latest current-pricing/report/inbox/lease/nightly code remains Chevrolet-specific; this module does not expand those endpoints or clear that separate implementation requirement.
 
+## Authenticated server read (13 December 2026)
+
+`src/lib/autospy/existingDealerReadinessAdapter.ts` and `supabase/proposed/autospy_existing_dealer_readiness_read.sql` implement the server seam. Nothing here is installed, granted, routed or deployed.
+
+- `autospy_existing_dealer_readiness_read_candidate(p_user, p_tenant, p_store, p_oem)` is one stable, owner-only statement. It returns nothing unless the user holds the current lifecycle-bound `read_management` grant for that exact store and OEM. It reads the snapshot the store currently stands on, that snapshot's own run binding and mapping row, store inventory with its staged row number and exact listing link, the OEM certification record, license, entitlement and watchlist. It writes nothing and calls no provider.
+- `readExistingDealerReadiness` accepts only `{ tenantId, rooftopId, oem }`. Identity comes from the bearer. The candidate commit and the freshness policy come from deployment configuration and are never defaulted. Scopes are rebuilt from each record's own tenant and store columns.
+- Dealer identity is compared with the importer's own canonical form (trim, collapse whitespace, upper-case name, address, city, postal, region). The observed side is the partition identity recorded in the snapshot's run report. The digest is a comparison aid.
+
+Configuration, all unset by default:
+
+| Key | Meaning |
+| --- | --- |
+| `AUTOSPY_EXISTING_DEALER_READINESS_ENABLED` | Must be exactly `true`. |
+| `AUTOSPY_READINESS_CANDIDATE_COMMIT` | 40-character commit the hosted acceptance must name. |
+| `AUTOSPY_READINESS_MAX_SOURCE_AGE_SECONDS` | Reviewed freshness policy, 1 to 86400. No default. |
+| `AUTOSPY_READINESS_OPERATOR_REPORTED_CADENCE_HOURS` | Optional. Displayed as operator-reported only. |
+
+What no record supplies today is returned as `not_checked` and listed in the response's `unsourced` array. It is never reported as passed or as an invented failure:
+
+| Unsourced | Why |
+| --- | --- |
+| `retained_source_artifact` | The Files.com pipeline stores a content hash, not the immutable bytes. The price-evidence check therefore stays blocked. |
+| `price_receipts` | A feed price and its file or import time are not an advertised-cash observation. The own-price receipt proposal records website captures, which the contract cannot yet tie to a feed snapshot. |
+| `factory_evidence` | The factory cache holds no retained source digest or completeness record. |
+| `license_rate_certification` | No record certifies the provider rate, so the license check is unknown. |
+| `hosted_acceptance` | No hosted acceptance record exists. |
+| `oem_factory_certification` | Chevrolet only: it has no certification record model. |
+
+Known dependencies found while building this:
+
+- A `read_management` grant can only be provisioned once the store already has a current entitlement and the global release control is on. A store cannot read its own readiness before that. A pre-entitlement operator read would need its own reviewed authority and is not implemented.
+- The membership generation is a UUID in the database. The assessment now accepts a UUID or a positive revision number.
+- Watchlist `mappingVerified` is taken from the directory's `coverage = 'available'`, the only mapping record there is.
+- No endpoint is wired. The adapter needs an isolated edge function and the runtime permission boundary before any caller can reach it.
+
+Verification: `npx vitest run src/lib/autospy/existingDealerReadinessAdapter.test.ts`, and in the scratch database chain `supabase/tests/autospy/existing_dealer_readiness_fixture.ts` after `existing_dealer_feed_stub.sql`. The stub mirrors the real column definitions in `drizzle/migrations` (which is present in this checkout) and a unit test keeps it in step. All fixture identities are synthetic.
+
 ## Remaining integration work
 
-Implement the authenticated preflight/read adapter, the existing-dealer UI, real source certification, the INFINITI live path, narrowly scoped runtime permissions, and hosted acceptance separately. Inspect the actual hosted schema: the older Files.com rollout document references a `drizzle/migrations` directory absent from this checkout. Do not apply historical instructions or scratch fixture SQL as a production migration plan.
+Implement the existing-dealer UI and its isolated endpoint, real source certification, the INFINITI live path, narrowly scoped runtime permissions, and hosted acceptance separately. The hosted schema has still not been inspected: the read was built against the `drizzle/migrations` definitions in this checkout, and hosted drift would have to be checked read-only before installation. Do not apply historical instructions or scratch fixture SQL as a production migration plan.
 
 No real Harte UUID, DealerId, path, schedule, entitlement, active grant, source artifact or acceptance has been established by this increment. Unit tests use explicit fixture identities and synthetic evidence.
 

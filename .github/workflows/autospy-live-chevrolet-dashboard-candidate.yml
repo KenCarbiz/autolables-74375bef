@@ -177,3 +177,13 @@ jobs:
       - name: Certify OEM runtime boundary (INFINITI needs its own certification; Chevrolet unchanged)
         if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/oem_runtime_infiniti_fixture.ts
+      - name: Install scratch feed stand-in and the existing-dealer readiness read twice
+        id: readiness-install
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy/existing_dealer_feed_stub.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_existing_dealer_readiness_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_existing_dealer_readiness_read.sql
+      - name: Certify existing-dealer readiness read (exact store, real records, nothing invented)
+        if: ${{ !cancelled() && steps.readiness-install.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/existing_dealer_readiness_fixture.ts
