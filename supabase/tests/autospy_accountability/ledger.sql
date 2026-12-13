@@ -77,7 +77,7 @@ BEGIN
  PERFORM pg_temp.must((SELECT snapshot=original_receipt FROM public.autospy_pricing_event_candidate WHERE assignment_id=a AND revision=1),'historical submitted snapshot preserved');
  PERFORM pg_temp.must_fail(format('UPDATE public.autospy_pricing_event_candidate SET result_status=%L WHERE assignment_id=%L','verified',a),'42501','audit edits prohibited');
  PERFORM pg_temp.must_fail(format('DELETE FROM public.autospy_pricing_event_candidate WHERE assignment_id=%L',a),'42501','audit deletes prohibited');
- PERFORM pg_temp.must_fail('TRUNCATE public.autospy_pricing_event_candidate','42501','audit truncate prohibited');
+ PERFORM pg_temp.must_fail('TRUNCATE public.autospy_pricing_event_candidate CASCADE','42501','audit cascading truncate prohibited');
  r:=public.autospy_pricing_submit_candidate(gm,t,s,'CHEVROLET',a2,gen_random_uuid(),l3,4999500,NULL,4900000,NULL);
  PERFORM pg_temp.must_fail(format('SELECT public.autospy_pricing_transition_candidate(%L,%L,%L,%L,%L,%L,1,%L,NULL,NULL,NULL,NULL)',gm,t,s,'CHEVROLET',a2,gen_random_uuid(),'reject'),'22023','rejection requires reason');
  r:=public.autospy_pricing_transition_candidate(gm,t,s,'CHEVROLET',a2,gen_random_uuid(),1,'reject',NULL,NULL,'retain price',NULL);
