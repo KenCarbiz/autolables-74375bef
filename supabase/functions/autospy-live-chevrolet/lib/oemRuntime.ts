@@ -13,6 +13,7 @@ interface OemRuntimeSpec {
     liveKey: string;
     contractKey: string;
     decoderKey: string;
+    decoderOptionCodes: boolean;
 }
 export const OEM_RUNTIME: Readonly<Record<RuntimeOem, Readonly<OemRuntimeSpec>>> = Object.freeze({
     CHEVROLET: Object.freeze({
@@ -22,6 +23,7 @@ export const OEM_RUNTIME: Readonly<Record<RuntimeOem, Readonly<OemRuntimeSpec>>>
         liveKey: "AUTOSPY_LIVE_CHEVROLET_READ_ENABLED",
         contractKey: "AUTOSPY_V2_CERTIFIED_CONTRACT_REF",
         decoderKey: "AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION",
+        decoderOptionCodes: true,
     }),
     INFINITI: Object.freeze({
         label: "INFINITI",
@@ -30,6 +32,7 @@ export const OEM_RUNTIME: Readonly<Record<RuntimeOem, Readonly<OemRuntimeSpec>>>
         liveKey: "AUTOSPY_LIVE_INFINITI_READ_ENABLED",
         contractKey: "AUTOSPY_V2_INFINITI_CONTRACT_REF",
         decoderKey: "AUTOSPY_LIVE_INFINITI_DECODER_REVISION",
+        decoderOptionCodes: false,
     }),
 });
 export function runtimeOem(value: unknown): RuntimeOem | null {
