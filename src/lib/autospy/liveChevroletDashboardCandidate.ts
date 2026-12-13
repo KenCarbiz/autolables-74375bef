@@ -7,7 +7,8 @@ export type LiveCaller=AutospyScope&{userId:string;caps:StaffCapabilities};
 export type LiveDeps={
  getEnv:(key:string)=>string|undefined;
  resolve:()=>Promise<LiveCaller|null>;
- reauthorize:(caller:LiveCaller)=>Promise<boolean>;
+ // Trusted server must recheck the explicit grant, entitlement, current watchlist and its version.
+ reauthorize:(caller:LiveCaller,watchlistVersion:number)=>Promise<{validUntil:string}|null>;
  read:(args:{p_user:string;p_tenant:string;p_store:string;p_oem:string;p_contract:string;p_decoder:string})=>Promise<{data:unknown;error:unknown}>;
  now:()=>Date;
 };
@@ -41,14 +42,18 @@ export async function readLiveChevroletDashboard(deps:LiveDeps){
   // SQL must independently enforce explicit rooftop read_management grant.
   const current=await deps.resolve(),again=config(deps.getEnv);
   if(!allowed(current)||!same(current,caller)||!again||again.contract!==cfg.contract||again.decoder!==cfg.decoder)return absent();
-  if(await deps.reauthorize(current)!==true)return absent();
+  if(typeof packet.watchlistVersion!=="number"||!Number.isSafeInteger(packet.watchlistVersion)||packet.watchlistVersion<1)return unavailable();
+  const lease=await deps.reauthorize(current,packet.watchlistVersion);
+  if(!lease)return absent();
   const finalConfig=config(deps.getEnv);
   if(!finalConfig||finalConfig.contract!==cfg.contract||finalConfig.decoder!==cfg.decoder)return absent();
   const now=deps.now(),at=now.getTime();
+  const authorityEnd=Date.parse(lease.validUntil);
+  if(!Number.isFinite(authorityEnd)||authorityEnd<=at)return absent();
   const projected=projectLiveChevroletEvidence(packet,caller,now);
   // Never display an offer after its admitted expiry. Bound the entire
   // response conservatively, including evidence used in calculated ranks.
-  const ends=[at+15000,Date.parse(String(packet.licenseExpiresAt))];
+  const ends=[at+15000,authorityEnd,Date.parse(String(packet.licenseExpiresAt))];
   for(const x of Array.isArray(packet.own)?packet.own:[]){
    const r=obj(x);
    for(const k of ["priceExpiresAt","factoryExpiresAt"])if(r[k]!=null){const t=Date.parse(String(r[k]));if(t>at)ends.push(t);}
