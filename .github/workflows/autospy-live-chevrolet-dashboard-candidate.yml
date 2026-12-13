@@ -1,7 +1,7 @@
 name: AutoSpy live Chevrolet dashboard candidate
 on:
   push:
-    branches: [claude/project-thread-t3w74y, autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/chevrolet-notification-inbox-20261213, autospy/strategic-dealer-consolidated]
+    branches: [claude/autospy-main-reconciliation-20261213, claude/project-thread-t3w74y, autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/chevrolet-notification-inbox-20261213, autospy/strategic-dealer-consolidated]
 permissions:
   contents: read
 concurrency:
