@@ -33,7 +33,7 @@ export interface CallPolicyConfig {
 export type PolicyRefusal =
   | "kill_switch" | "no_tenant" | "not_tenant_inventory" | "archived" | "not_primary_store"
   | "vin_repeat_window" | "monthly_limit" | "policy_unavailable"
-  | "autospy_not_budgeted" | "autospy_monthly_limit";
+  | "autospy_not_budgeted";
 
 export const REPEAT_GRACE_MS = 10 * 60 * 1000;
 export const DEFAULT_MONTHLY_LIMIT = 3000;
@@ -74,7 +74,6 @@ export interface ScopeFacts {
   storeIsPrimary: boolean | null;
   lastBillableAtMs: number | null;
   monthBillable: number;
-  autospyMonthBillable?: number;
 }
 
 export interface PolicyInput {
@@ -93,11 +92,10 @@ export type PolicyDecision = { admitted: true } | { admitted: false; reason: Pol
 export function decideCallPolicy(input: PolicyInput, facts: ScopeFacts | null): PolicyDecision {
   const { config } = input;
   if (config.mode === "off") return { admitted: false, reason: "kill_switch" };
-  // AutoSpy competitor calls are capped in every enabled mode.
+  // AutoSpy: account ceiling here, own allowance at reservation.
   if (input.autospyCompetitor) {
-    if (!facts || typeof facts.autospyMonthBillable !== "number") return { admitted: false, reason: "policy_unavailable" };
     if (config.autospyMonthlyLimit <= 0) return { admitted: false, reason: "autospy_not_budgeted" };
-    if (facts.autospyMonthBillable >= config.autospyMonthlyLimit) return { admitted: false, reason: "autospy_monthly_limit" };
+    if (!facts) return { admitted: false, reason: "policy_unavailable" };
     if (facts.monthBillable >= config.monthlyLimit) return { admitted: false, reason: "monthly_limit" };
     return { admitted: true };
   }
@@ -136,16 +134,7 @@ export async function loadScopeFacts(db: QueryClient, input: Omit<PolicyInput, "
       .eq("provider", "marketcheck").in("outcome", BILLABLE_OUTCOMES as string[]).gte("at", monthStartIso(input.nowMs));
     if (month.error || typeof month.count !== "number") return null;
     const facts: ScopeFacts = { listing: null, storeIsPrimary: null, lastBillableAtMs: null, monthBillable: month.count };
-    if (input.autospyCompetitor) {
-      const spy = await db.from("provider_call_events")
-        .select("id", { count: "exact", head: true })
-        .eq("provider", "marketcheck").eq("caller", AUTOSPY_COMPETITOR_CALLER)
-        .in("outcome", BILLABLE_OUTCOMES as string[]).gte("at", monthStartIso(input.nowMs));
-      if (spy.error || typeof spy.count !== "number") return null;
-      facts.autospyMonthBillable = spy.count;
-      return facts;
-    }
-    if (!input.vin || !input.tenantId) return facts;
+    if (input.autospyCompetitor || !input.vin || !input.tenantId) return facts;
 
     const listing = await db.from("vehicle_listings")
       .select("archived_at, owning_store_id")

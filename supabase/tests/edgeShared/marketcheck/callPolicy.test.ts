@@ -28,34 +28,29 @@ describe("AutoSpy competitor allowance", () => {
     expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "x" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(0);
   });
   it("is refused until the owner sets an allowance, and by the kill switch", () => {
-    expect(decideCallPolicy(spy(), facts({ autospyMonthBillable: 0 }))).toEqual({ admitted: false, reason: "autospy_not_budgeted" });
-    expect(decideCallPolicy(spy({ config: cfg({ mode: "off", autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 0 }))).toMatchObject({ reason: "kill_switch" });
+    expect(decideCallPolicy(spy(), facts())).toEqual({ admitted: false, reason: "autospy_not_budgeted" });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "off", autospyMonthlyLimit: 600 }) }), facts())).toMatchObject({ reason: "kill_switch" });
   });
-  it("is admitted without a tenant VIN inside both limits, in primary_only and unrestricted", () => {
-    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 599 }))).toEqual({ admitted: true });
-    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 599 }))).toEqual({ admitted: true });
+  it("is admitted without a tenant VIN under the account ceiling, in primary_only and unrestricted", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 2999 }))).toEqual({ admitted: true });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 2999 }))).toEqual({ admitted: true });
   });
-  it("cuts off at its own limit and at the account ceiling, unrestricted included", () => {
-    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 600 }))).toMatchObject({ reason: "autospy_monthly_limit" });
-    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 600 }))).toMatchObject({ reason: "autospy_monthly_limit" });
-    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ autospyMonthBillable: 10, monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+  it("stops at the account ceiling, unrestricted included; its own allowance is taken at reservation", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
   });
-  it("refuses when its usage count cannot be read", () => {
+  it("refuses when the account count cannot be read", () => {
     expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), null)).toMatchObject({ reason: "policy_unavailable" });
-    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts())).toMatchObject({ reason: "policy_unavailable" });
   });
-  it("counts the AutoSpy caller separately and only honours the flag for that caller", async () => {
-    const counts: string[][] = [];
+  it("reads the account count and only honours the flag for the AutoSpy caller", async () => {
     const db = { from: () => {
-      const filters: string[] = [];
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "in", "gte"]) q[m] = (...a: unknown[]) => { filters.push(m + ":" + a.map(String).join("=")); return q; };
-      (q as { then: unknown }).then = (res: (v: unknown) => void) => { counts.push([...filters]); res({ count: filters.some((f) => f === "eq:caller=autospy-collect") ? 600 : 10, error: null }); };
+      for (const m of ["select", "eq", "in", "gte"]) q[m] = () => q;
+      (q as { then: unknown }).then = (res: (v: unknown) => void) => res({ count: 3000, error: null });
       return q;
     } };
     const config = cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 });
-    expect(await checkCallPolicy(db, { caller: "autospy-collect", essential: true, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toMatchObject({ reason: "autospy_monthly_limit" });
-    expect(counts.some((f) => f.includes("eq:caller=autospy-collect"))).toBe(true);
+    expect(await checkCallPolicy(db, { caller: "autospy-collect", essential: true, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toMatchObject({ reason: "monthly_limit" });
     expect(await checkCallPolicy(db, { caller: "enrich-sweep", essential: false, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toEqual({ admitted: true });
   });
 });

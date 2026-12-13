@@ -1,15 +1,26 @@
--- Complimentary pilot and emergency stop, for platform operators only.
+-- Complimentary access, competitor-call reservation and emergency stop, for
+-- platform operators only. Service role only. Idempotent: safe to re-run.
 --
--- A pilot is an operator_pilot entitlement with a finite end at most seven
--- days out. It never touches billing: no billing event, no billing_ref, and a
--- live billing entitlement is never replaced. A live pilot is not extended in
--- place; it must be ended first, so a new seven-day window is always an
--- explicit, audited operator decision. Access ends by itself at paid_through.
+-- Complimentary access is an operator_pilot entitlement: no billing event, no
+-- billing_ref, no payment method, never converted to paid, and a live billing
+-- entitlement is never replaced. It is not a seven-day account: the operator
+-- sets an explicit review date up to 365 days out, may renew it, and may
+-- revoke it at once. The finite seven-day collection pilot is a separate
+-- control (autospy_v2_nightly_control) and is not changed here.
+--
+-- autospy_competitor_reserve is the only way an AutoSpy competitor call
+-- reserves MarketCheck quota. It holds the account row lock that
+-- provider_reserve also takes, so the AutoSpy monthly allowance is counted and
+-- consumed atomically with the account reservation: two sessions racing for
+-- the last AutoSpy slot cannot both win. It reserves at the lowest priority,
+-- so the account's protected reserve and priority floors keep inventory
+-- capacity, and only for a store with live AutoSpy access and an active
+-- watchlist.
 --
 -- The stop can only take access away: it turns the global switch off or a
 -- tenant off, or clears a tenant stop. Turning the global switch on stays an
 -- owner operation outside this function. Every change is written to the
--- append-only autospy_audit. Service role only. Idempotent: safe to re-run.
+-- append-only autospy_audit.
 
 CREATE OR REPLACE FUNCTION public.autospy_operator_pilot_start(
   p_actor uuid, p_tenant uuid, p_rooftop text, p_oem text, p_days integer, p_reason text
@@ -24,7 +35,7 @@ BEGIN
   IF p_actor IS NULL OR p_tenant IS NULL OR p_rooftop IS NULL OR v_oem !~ '^[A-Z][A-Z0-9 -]{1,39}$' THEN
     RAISE EXCEPTION 'pilot_scope_required';
   END IF;
-  IF p_days IS NULL OR p_days < 1 OR p_days > 7 THEN RAISE EXCEPTION 'pilot_days_invalid'; END IF;
+  IF p_days IS NULL OR p_days < 1 OR p_days > 365 THEN RAISE EXCEPTION 'pilot_days_invalid'; END IF;
   IF length(v_reason) NOT BETWEEN 3 AND 500 THEN RAISE EXCEPTION 'reason_required'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.dealer_stores s
                   WHERE s.id::text = p_rooftop AND s.tenant_id = p_tenant AND s.status = 'active') THEN
@@ -37,9 +48,6 @@ BEGIN
      AND coalesce(v_existing.paid_through > now(), true) THEN
     RAISE EXCEPTION 'billing_entitlement_exists';
   END IF;
-  IF FOUND AND v_existing.source = 'operator_pilot' AND v_existing.status = 'active' AND v_existing.paid_through > now() THEN
-    RAISE EXCEPTION 'pilot_already_active';
-  END IF;
   v_until := now() + make_interval(days => p_days);
   IF FOUND THEN
     UPDATE public.autospy_entitlements
@@ -51,10 +59,10 @@ BEGIN
     VALUES (p_tenant, p_rooftop, v_oem, 'autospy', 'active', v_until, false, 'operator_pilot');
   END IF;
   INSERT INTO public.autospy_audit (tenant_id, rooftop_id, actor_id, actor_kind, action, subject, before, after)
-  VALUES (p_tenant, p_rooftop, p_actor, 'operator', 'pilot_started', v_oem,
+  VALUES (p_tenant, p_rooftop, p_actor, 'operator', CASE WHEN v_existing.source = 'operator_pilot' AND v_existing.status = 'active' THEN 'complimentary_renewed' ELSE 'complimentary_started' END, v_oem,
           CASE WHEN v_existing.id IS NULL THEN NULL ELSE jsonb_build_object('status', v_existing.status, 'source', v_existing.source, 'paid_through', v_existing.paid_through) END,
-          jsonb_build_object('status', 'active', 'source', 'operator_pilot', 'paid_through', v_until, 'days', p_days, 'reason', v_reason));
-  RETURN jsonb_build_object('oem', v_oem, 'endsAt', v_until);
+          jsonb_build_object('status', 'active', 'source', 'operator_pilot', 'billing', false, 'review_at', v_until, 'days', p_days, 'reason', v_reason));
+  RETURN jsonb_build_object('oem', v_oem, 'reviewAt', v_until);
 END;
 $$;
 
@@ -75,10 +83,41 @@ BEGIN
   IF v_existing.status = 'revoked' THEN RETURN 'already_ended'; END IF;
   UPDATE public.autospy_entitlements SET status = 'revoked', version = version + 1, updated_at = now() WHERE id = v_existing.id;
   INSERT INTO public.autospy_audit (tenant_id, rooftop_id, actor_id, actor_kind, action, subject, before, after)
-  VALUES (p_tenant, p_rooftop, p_actor, 'operator', 'pilot_ended', v_oem,
+  VALUES (p_tenant, p_rooftop, p_actor, 'operator', 'complimentary_revoked', v_oem,
           jsonb_build_object('status', v_existing.status, 'paid_through', v_existing.paid_through),
           jsonb_build_object('status', 'revoked', 'reason', v_reason));
   RETURN 'ended';
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.autospy_competitor_reserve(
+  p_limit integer, p_store_id uuid, p_product_key text, p_reason text, p_dedupe_key text,
+  p_estimated_cost_usd numeric, p_provider_event_id bigint, p_context jsonb
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_tenant uuid;
+  v_used bigint;
+BEGIN
+  IF p_limit IS NULL OR p_limit < 1 THEN RETURN jsonb_build_object('reserved', false, 'reason', 'autospy_not_budgeted'); END IF;
+  SELECT s.tenant_id INTO v_tenant FROM public.dealer_stores s
+   WHERE s.id = p_store_id AND s.status = 'active'
+     AND EXISTS (SELECT 1 FROM public.autospy_entitlements e JOIN public.autospy_watchlists w
+                   ON w.tenant_id = e.tenant_id AND w.rooftop_id = e.rooftop_id AND w.oem = e.oem
+                  WHERE e.tenant_id = s.tenant_id AND e.rooftop_id = s.id::text AND e.status = 'active'
+                    AND e.paid_through > now() AND w.status = 'active');
+  IF v_tenant IS NULL THEN RETURN jsonb_build_object('reserved', false, 'reason', 'autospy_store_not_entitled'); END IF;
+  PERFORM 1 FROM public.provider_accounts WHERE account_ref = 'marketcheck_primary' FOR UPDATE;
+  IF NOT FOUND THEN RETURN jsonb_build_object('reserved', false, 'reason', 'unknown_account'); END IF;
+  SELECT coalesce(sum(r.quota_units), 0) INTO v_used
+    FROM public.provider_requests r, public.provider_period('marketcheck_primary') p
+   WHERE r.account_ref = 'marketcheck_primary' AND r.caller = 'autospy-collect' AND r.reserved_at >= p.period_start
+     AND (r.status IN ('consumed', 'billing_uncertain') OR (r.status = 'reserved' AND (r.expires_at IS NULL OR r.expires_at > now())));
+  IF v_used >= p_limit THEN
+    RETURN jsonb_build_object('reserved', false, 'reason', 'autospy_monthly_limit', 'used', v_used, 'limit', p_limit);
+  END IF;
+  RETURN public.provider_reserve('marketcheck_primary', p_product_key, 'autospy-collect', coalesce(p_reason, 'autospy_competitor'), 4,
+    v_tenant, p_store_id, NULL, p_dedupe_key, p_estimated_cost_usd, false, p_provider_event_id, 300, coalesce(p_context, '{}'::jsonb));
 END;
 $$;
 
@@ -112,8 +151,10 @@ $$;
 REVOKE ALL ON FUNCTION public.autospy_operator_pilot_start(uuid, uuid, text, text, integer, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.autospy_operator_pilot_end(uuid, uuid, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.autospy_operator_release_stop(uuid, text, boolean, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.autospy_competitor_reserve(integer, uuid, text, text, text, numeric, bigint, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.autospy_operator_pilot_start(uuid, uuid, text, text, integer, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.autospy_operator_pilot_end(uuid, uuid, text, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.autospy_operator_release_stop(uuid, text, boolean, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.autospy_competitor_reserve(integer, uuid, text, text, text, numeric, bigint, jsonb) TO service_role;
 
 NOTIFY pgrst, 'reload schema';

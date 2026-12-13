@@ -454,10 +454,10 @@ const opCompetitorCapacitySave: OperatorHandler = async ({ userId, body, admin }
   return ok({ version: data });
 };
 
-// Pilot and emergency stop: the SQL functions hold the rules and the audit.
+// Complimentary access and emergency stop; SQL holds the rules and audit.
 const PILOT_ERRORS: Record<string, number> = {
   pilot_scope_required: 400, pilot_days_invalid: 400, reason_required: 400, pilot_store_not_active: 400,
-  billing_entitlement_exists: 409, pilot_already_active: 409, pilot_not_found: 404,
+  billing_entitlement_exists: 409, pilot_not_found: 404,
   stop_scope_invalid: 400, global_release_is_owner_only: 403,
 };
 const pilotRpc = async (admin: SupabaseClient, fn: string, args: Record<string, unknown>) => {
@@ -476,7 +476,7 @@ const pilotArgs = (userId: string, body: Record<string, unknown>) => {
 const opPilotStart: OperatorHandler = async ({ userId, body, admin }) => {
   const args = pilotArgs(userId, body), days = Number(body.days);
   if (typeof args === "string") return bad(args);
-  if (!Number.isInteger(days) || days < 1 || days > 7) return bad("pilot_days_invalid");
+  if (!Number.isInteger(days) || days < 1 || days > 365) return bad("pilot_days_invalid");
   return pilotRpc(admin, "autospy_operator_pilot_start", { ...args, p_days: days });
 };
 
