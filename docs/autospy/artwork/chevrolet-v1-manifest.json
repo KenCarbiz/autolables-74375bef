@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "oem": "Chevrolet",
+  "status": "candidate",
+  "assets": [
+    {
+      "kind": "logo",
+      "status": "missing"
+    },
+    {
+      "kind": "building",
+      "variant": "dusk",
+      "status": "missing"
+    },
+    {
+      "kind": "building",
+      "variant": "day",
+      "status": "missing"
+    },
+    {
+      "kind": "hero",
+      "model": "Silverado 1500",
+      "status": "pending-review"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Silverado 1500",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Silverado HD",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Colorado",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Equinox",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Trax",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Trailblazer",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Traverse",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Blazer",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Tahoe",
+      "status": "missing"
+    },
+    {
+      "kind": "vehicle",
+      "model": "Suburban",
+      "status": "missing"
+    }
+  ],
+  "approvalRequired": true
+}
