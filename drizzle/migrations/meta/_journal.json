@@ -484,6 +484,13 @@
       "when": 1797191289379,
       "tag": "0068_autospy_watchlist_competitor_selection",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797200445929,
+      "tag": "0069_marketpass_branding_rooftop",
+      "breakpoints": true
     }
   ]
 }

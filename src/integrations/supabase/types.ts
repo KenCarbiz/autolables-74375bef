@@ -10673,6 +10673,7 @@ export type Database = {
         Row: {
           id: string
           revision: number
+          store_id: string | null
           tenant_id: string | null
           updated_at: string
           updated_by: string | null
@@ -10682,6 +10683,7 @@ export type Database = {
         Insert: {
           id?: string
           revision?: number
+          store_id?: string | null
           tenant_id?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -10690,12 +10692,20 @@ export type Database = {
         Update: {
           id?: string
           revision?: number
+          store_id?: string | null
           tenant_id?: string | null
           updated_at?: string
           updated_by?: string | null
           variant_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "marketpass_branding_settings_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "marketpass_branding_settings_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -22571,6 +22581,10 @@ export type Database = {
         }[]
       }
       get_marketpass_branding: { Args: { _tenant_id: string }; Returns: Json }
+      get_marketpass_branding_scopes: {
+        Args: { _tenant_id: string }
+        Returns: Json
+      }
       get_or_create_install_token: {
         Args: { _store_id: string; _vin: string; _ymm?: string }
         Returns: string
@@ -25463,6 +25477,15 @@ export type Database = {
       save_marketpass_branding: {
         Args: {
           _expected_revision: number
+          _tenant_id: string
+          _variant_id: string
+        }
+        Returns: Json
+      }
+      save_marketpass_rooftop_branding: {
+        Args: {
+          _expected_revision: number
+          _store_id: string
           _tenant_id: string
           _variant_id: string
         }
