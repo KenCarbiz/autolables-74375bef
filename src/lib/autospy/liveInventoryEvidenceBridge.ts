@@ -43,7 +43,7 @@ export function projectLiveChevroletEvidence(raw:unknown,scope:AutospyScope,now:
  const selectedDealers:InventoryPositionInput["selectedDealers"][number][]=[],dealerNames:Record<string,string>=Object.create(null);
  for(const v of list(p.selectedDealers,10)){
   const d=obj(v),id=required(d.rooftopId);
-  if(d.oem!==scope.oem||id===scope.rooftopId||Object.hasOwn(dealerNames,id)||!(d.status==="fresh"||d.status==="failed"||d.status==="pending"||d.status==="stale"))return fail();
+  if(d.oem!==scope.oem||id===scope.rooftopId||Object.prototype.hasOwnProperty.call(dealerNames,id)||!(d.status==="fresh"||d.status==="failed"||d.status==="pending"||d.status==="stale"))return fail();
   dealerNames[id]=required(d.name);selectedDealers.push({rooftopId:id,oem:scope.oem,status:d.status});
  }
  const subjects:InventoryPositionInput["subjects"][number][]=list(p.own,2000).map(v=>{
