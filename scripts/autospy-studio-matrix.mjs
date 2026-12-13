@@ -24,6 +24,7 @@ const SIL = "3GCUDDED4TG102187";
 const views = new Function("D", "G", "SIL", `return ${body.slice(body.indexOf("["), body.lastIndexOf("]") + 1)};`)(D, G, SIL);
 
 views.push({id:"dealer-01",name:"Chevrolet Morning",path:"/autospy-dealer-fixture",expect:"Your Daily Inventory"},{id:"dealer-02",name:"Chevrolet Morning mobile",path:"/autospy-dealer-fixture",viewport:"mobile",expect:"Your Daily Inventory"},{id:"dealer-03",name:"Chevrolet filtered inventory",path:"/autospy-dealer-fixture",clicks:["4 Vehicles to review"],expect:"4 sample vehicles"});
+views.push({id:"dealer-04",name:"VIN Intelligence detail",path:"/autospy-dealer-fixture",clicks:["4 Vehicles to review","View 2026 Silverado 1500 LT details"],expect:"No approved head-on artwork"},{id:"dealer-05",name:"VIN Intelligence mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["4 Vehicles to review","View 2026 Silverado 1500 LT details"],expect:"No approved head-on artwork"});
 const browser = await chromium.launch();
 let failed = 0;
 for (const v of views) {
