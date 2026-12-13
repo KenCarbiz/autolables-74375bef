@@ -91,6 +91,7 @@ const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
 const PlatformConsole = lazy(() => import("./pages/platformConsole/PlatformConsole"));
 const AutospyStudio = lazy(() => import("./pages/autospyStudio/AutospyStudio"));
 const ProspectSite = lazy(() => import("./pages/autospyStudio/ProspectSite"));
+const DealerCommandFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyDealer/DealerCommandFixture")) : null;
 const StudioDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyStudio/StudioDesignFixture")) : null;
 const PlatformTenantDetail = lazy(() => import("./pages/PlatformTenantDetail"));
 const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
@@ -496,6 +497,7 @@ const App = () => (
                       )}
                       {import.meta.env.DEV && (
                         <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
+                      {DealerCommandFixture && <Route path="/autospy-dealer-fixture" element={<DealerCommandFixture />} />}
                       )}
 
                     <Route path="*" element={<NotFound />} />

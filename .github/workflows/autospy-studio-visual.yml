@@ -3,6 +3,11 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "src/components/autospyDealer/**"
+      - "src/pages/autospyDealer/**"
+      - "src/lib/autospyDealer/**"
+      - "public/autospy/dealer/**"
+      - "src/App.tsx"
       - "src/components/autospyStudio/**"
       - "src/components/autospy/**"
       - "src/pages/autospyStudio/**"

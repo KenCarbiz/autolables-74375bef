@@ -23,6 +23,7 @@ const SIL = "3GCUDDED4TG102187";
 // The matrix is plain data; evaluate its array literal with the three constants it uses.
 const views = new Function("D", "G", "SIL", `return ${body.slice(body.indexOf("["), body.lastIndexOf("]") + 1)};`)(D, G, SIL);
 
+views.push({id:"dealer-01",name:"Chevrolet Morning",path:"/autospy-dealer-fixture",expect:"Your Daily Inventory"},{id:"dealer-02",name:"Chevrolet Morning mobile",path:"/autospy-dealer-fixture",viewport:"mobile",expect:"Your Daily Inventory"},{id:"dealer-03",name:"Chevrolet filtered inventory",path:"/autospy-dealer-fixture",clicks:["4 Vehicles to review"],expect:"4 sample vehicles"});
 const browser = await chromium.launch();
 let failed = 0;
 for (const v of views) {
