@@ -19,7 +19,7 @@ export function summarizeSalesObjective(o:SalesObjective,asOf=SALES_OBJECTIVE_AS
  const period=asOf<o.startDate?"upcoming":asOf>o.endDate?"ended":"active";
  const remaining=o.reportedUnits===null?null:Math.max(0,o.target-o.reportedUnits);
  const percent=o.reportedUnits===null?null:Math.min(100,o.reportedUnits/o.target*100);
- return {period,remaining,percent,daysRemaining:period==="active"?(inventoryDaysAsOf(asOf,o.endDate)??0)+1:null,reportedComplete:remaining===0,reportIsOlder:o.reportedAsOf!==null&&o.reportedAsOf<asOf};
+ return {period,remaining,percent,daysRemaining:period==="active"?(inventoryDaysAsOf(asOf,o.endDate)??0)+1:null,reportedComplete:remaining===0,reportIsOlder:o.reportedAsOf!==null&&o.reportedAsOf<asOf} as const;
 }
 export const objectiveScopeLabel=(s:SalesObjectiveScope)=>s.kind==="all"?"All new inventory":s.kind==="model"?s.model:s.model+" "+s.trim;
 export function saveSalesObjective(rows:readonly SalesObjective[],o:SalesObjective,asOf=SALES_OBJECTIVE_AS_OF):SalesObjective[]{
