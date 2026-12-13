@@ -29,6 +29,9 @@ export interface StaffCapabilities {
     liveChevroletReadEnabled?: boolean;
     morningReportsV2Enabled?: boolean;
     morningNotificationsV2Enabled?: boolean;
+    liveReadOems?: string[];
+    morningReportsV2Oems?: string[];
+    morningNotificationsV2Oems?: string[];
 }
 export const NO_CAPABILITIES: StaffCapabilities = Object.freeze({
     schemaVersion: AUTOSPY_SCHEMA,

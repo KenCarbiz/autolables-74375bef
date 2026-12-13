@@ -100,7 +100,8 @@ DECLARE w public.autospy_watchlists%ROWTYPE; l public.autospy_v2_license%ROWTYPE
  members jsonb; ids text[]; n integer; requested integer; at_time timestamptz:=clock_timestamp();
 BEGIN
  SELECT * INTO w FROM public.autospy_watchlists WHERE id=p_watchlist;
- IF NOT FOUND OR w.status<>'active' OR w.oem<>'CHEVROLET' OR NOT w.same_brand_only THEN
+ IF NOT FOUND OR w.status<>'active' OR NOT w.same_brand_only
+ OR public.autospy_v2_oem_runtime_candidate(w.oem,p_contract,NULL) IS NULL THEN
   RETURN jsonb_build_object('ok',false,'reason','watchlist_unavailable'); END IF;
  SELECT * INTO s FROM public.dealer_stores WHERE id::text=w.rooftop_id AND tenant_id=w.tenant_id AND status='active';
  IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'reason','physical_store_unavailable'); END IF;
@@ -108,7 +109,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM public.autospy_release_controls WHERE scope='tenant:'||w.tenant_id::text AND NOT enabled)
  THEN RETURN jsonb_build_object('ok',false,'reason','release_disabled'); END IF;
  IF NOT EXISTS(SELECT 1 FROM public.autospy_entitlements WHERE tenant_id=w.tenant_id AND rooftop_id=w.rooftop_id
-  AND oem='CHEVROLET' AND status='active' AND paid_through>at_time)
+  AND oem=w.oem AND status='active' AND paid_through>at_time)
  THEN RETURN jsonb_build_object('ok',false,'reason','entitlement_unavailable'); END IF;
  SELECT * INTO l FROM public.autospy_v2_license WHERE provider='marketcheck' AND contract_ref=p_contract
   AND shared_cache_allowed AND valid_until>at_time AND retention_seconds>0;
@@ -131,10 +132,13 @@ BEGIN
  OR (coalesce(p_require_headroom,true) AND b.limit_microusd-b.reserved_microusd<100000)
  THEN RETURN jsonb_build_object('ok',false,'reason','budget_unavailable'); END IF;
  RETURN jsonb_build_object('ok',true,'tenantId',w.tenant_id,'storeId',s.id,'selected',n,'dealerIds',ids,
-  'fingerprint',md5(jsonb_build_object('watchlistId',w.id,'createdAt',w.created_at,'tenant',w.tenant_id,
+  'fingerprint',md5((jsonb_build_object('watchlistId',w.id,'createdAt',w.created_at,'tenant',w.tenant_id,
    'store',s.id,'oem',w.oem,'version',w.version,'originKind',w.origin_kind,'originZip',w.origin_zip,
    'radius',w.radius_miles,'sameBrand',w.same_brand_only,'hideOwnGroup',w.hide_own_group,'settings',w.settings,
-   'members',members,'license',to_jsonb(l))::text));
+   'members',members,'license',to_jsonb(l))
+   -- A non-Chevrolet plan is bound to the exact certification it was approved under.
+   ||CASE WHEN w.oem='CHEVROLET' THEN '{}'::jsonb ELSE jsonb_build_object('oemRuntime',
+    public.autospy_v2_oem_runtime_candidate(w.oem,p_contract,NULL)) END)::text));
  -- Pending and active are deliberately equivalent. Baseline timestamps and
  -- member generations do not alter an approved selection's fingerprint.
 END $$;

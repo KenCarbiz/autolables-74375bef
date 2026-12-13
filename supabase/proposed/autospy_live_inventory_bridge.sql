@@ -25,9 +25,12 @@ CREATE OR REPLACE FUNCTION public.autospy_live_inventory_bridge_candidate(
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=pg_catalog SET TimeZone='UTC' AS $$
 DECLARE stamp timestamptz:=statement_timestamp(); w uuid; w_version bigint; lic public.autospy_v2_license%ROWTYPE;
  own_rows jsonb; selected jsonb; rivals jsonb:='[]'::jsonb; dealers jsonb:='[]'::jsonb;
- item record; packet jsonb; offers jsonb; unclassified integer;
+ item record; packet jsonb; offers jsonb; unclassified integer; oem_basis jsonb;
 BEGIN
- IF p_oem<>'CHEVROLET' OR p_oem IS NULL OR coalesce(trim(p_contract),'')='' OR coalesce(trim(p_decoder),'')=''
+ -- Each OEM needs its own runtime basis for this exact contract and decoder
+ -- (autospy_oem_runtime_certification.sql). Chevrolet keeps its original path.
+ oem_basis:=public.autospy_v2_oem_runtime_candidate(p_oem,p_contract,p_decoder);
+ IF oem_basis IS NULL OR coalesce(trim(p_contract),'')='' OR coalesce(trim(p_decoder),'')=''
  OR NOT public.autospy_accountability_authorized_candidate(p_user,p_tenant,p_store,p_oem,'read_management')
  THEN RETURN NULL; END IF;
  SELECT * INTO lic FROM public.autospy_v2_license
@@ -114,9 +117,12 @@ BEGIN
   -- Bind the read to this watchlist incarnation, current provider rooftop
   -- identity and franchises, and the complete licensed terms. Changing any
   -- scoped authority after the read must invalidate the previous packet.
-  'watchlistVersion',w_version,'watchlistFingerprint',md5(jsonb_build_object(
-   'watchlistId',w,'members',selected,'license',to_jsonb(lic))::text),
-  'licenseExpiresAt',lic.valid_until,'unclassifiedOwnInventory',unclassified,
+  'watchlistVersion',w_version,'watchlistFingerprint',md5((jsonb_build_object(
+   'watchlistId',w,'members',selected,'license',to_jsonb(lic))
+   -- A certified OEM's packet is bound to the exact certification record and
+   -- decoder it was read under; a replacement certificate invalidates it.
+   ||CASE WHEN p_oem='CHEVROLET' THEN '{}'::jsonb ELSE jsonb_build_object('oemRuntime',oem_basis) END)::text),
+  'licenseExpiresAt',least(lic.valid_until,(oem_basis->>'until')::timestamptz),'unclassifiedOwnInventory',unclassified,
   'own',own_rows,'selectedDealers',dealers,'competitors',rivals);
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)

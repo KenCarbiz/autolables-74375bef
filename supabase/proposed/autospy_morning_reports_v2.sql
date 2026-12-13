@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.autospy_morning_policies_v2_candidate (
  revision bigint NOT NULL CHECK(revision>0),
  tenant_id uuid NOT NULL,
  store_id uuid NOT NULL,
- oem text NOT NULL CHECK(oem='CHEVROLET'),
+ oem text NOT NULL CHECK(oem IN ('CHEVROLET','INFINITI')),
  enabled boolean NOT NULL DEFAULT false,
  contract_ref text NOT NULL CHECK(length(trim(contract_ref)) BETWEEN 1 AND 300),
  decoder_revision text NOT NULL CHECK(length(trim(decoder_revision)) BETWEEN 1 AND 300),
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS public.autospy_morning_reports_v2_candidate (
  report_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  tenant_id uuid NOT NULL,
  store_id uuid NOT NULL,
- oem text NOT NULL CHECK(oem='CHEVROLET'),
+ oem text NOT NULL CHECK(oem IN ('CHEVROLET','INFINITI')),
  watchlist_id uuid NOT NULL,
  policy_revision bigint NOT NULL CHECK(policy_revision>0),
  publisher_user_id uuid NOT NULL,
@@ -126,7 +126,8 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended('autospy-morning-command:'||p_command::text,0));
  PERFORM pg_advisory_xact_lock(hashtextextended('autospy-morning-watchlist:'||p_watchlist::text,0));
  SELECT * INTO w FROM public.autospy_watchlists WHERE id=p_watchlist FOR SHARE;
- IF NOT FOUND OR w.oem<>'CHEVROLET' OR NOT EXISTS(SELECT 1 FROM public.dealer_stores s
+ IF NOT FOUND OR public.autospy_v2_oem_runtime_candidate(w.oem,trim(p_contract),trim(p_decoder)) IS NULL
+ OR NOT EXISTS(SELECT 1 FROM public.dealer_stores s
   WHERE s.id::text=w.rooftop_id AND s.tenant_id=w.tenant_id AND s.status='active')
  THEN RAISE EXCEPTION 'morning physical watchlist unavailable'; END IF;
  a:=public.autospy_management_actor_candidate(w.tenant_id);

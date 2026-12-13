@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { AutospyScope } from "@/lib/autospy/contracts";
+import { oemLabel, runtimeOem } from "@/lib/autospy/oemRuntime";
 import type { LiveDashboardData } from "@/lib/autospy/liveChevroletDashboardCandidate";
 import {
   decodeMorningReportReadV2,
@@ -112,7 +113,7 @@ function ScopedMorningReports({ userId, scope, initialReportId, loadList, loadRe
     setState("loading");
     setBusy(false);
     setCanRead(visibleAndOnline());
-    if (view.kind === "invalid" || !userId || !scope.tenantId || !scope.rooftopId || scope.oem !== "CHEVROLET") {
+    if (view.kind === "invalid" || !userId || !scope.tenantId || !scope.rooftopId || runtimeOem(scope.oem) === null) {
       setState("unavailable");
       return;
     }
@@ -220,9 +221,10 @@ function ScopedMorningReports({ userId, scope, initialReportId, loadList, loadRe
     view.kind === "list" ? "Morning reports are unavailable for this store. Refresh to recheck access." :
     "This report is unavailable. Access or source evidence may have changed. Return to the list to see its current status.";
 
-  return <section aria-label="Chevrolet morning reports" className="min-w-0 space-y-4 rounded-xl border border-adm-border bg-adm-surface p-4">
+  const brand = oemLabel(scope.oem);
+  return <section aria-label={`${brand} morning reports`} className="min-w-0 space-y-4 rounded-xl border border-adm-border bg-adm-surface p-4">
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs font-bold uppercase tracking-widest text-adm-muted">Chevrolet · Authorized reports</p>
+      <div><p className="text-xs font-bold uppercase tracking-widest text-adm-muted">{brand} · Authorized reports</p>
         <h2 className="text-2xl font-bold">Morning reports</h2>
         <p className="text-sm text-adm-muted">Published inventory comparisons with current access and evidence checks.</p>
       </div>
@@ -267,24 +269,25 @@ function InventoryReport({ data, timezone, search, setSearch, filter, setFilter 
 }) {
   const query = search.trim().toLowerCase();
   const rows = data.rows.filter(row => (filter === "all" || row.position === filter) && [row.stockNumber, row.vin, row.model, row.trim].join(" ").toLowerCase().includes(query));
+  const brand = oemLabel(data.scope.oem);
   const cards = [
-    ["Chevrolet inventory", data.totals.inventory], ["Above lowest", data.totals.aboveLowest], ["Tied at lowest", data.totals.atLowest],
+    [`${brand} inventory`, data.totals.inventory], ["Above lowest", data.totals.aboveLowest], ["Tied at lowest", data.totals.atLowest],
     ["Below lowest", data.totals.belowLowest], ["Needs evidence", data.totals.insufficientEvidence], ["Fresh dealers", `${data.coverage.freshDealers} / ${data.coverage.selectedDealers}`],
   ] as const;
   return <>
     <dl className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{cards.map(([label, value]) => <div key={label} className="rounded-lg border border-adm-border p-3"><dt className="text-xs text-adm-muted">{label}</dt><dd className="text-xl font-bold tabular-nums">{value}</dd></div>)}</dl>
-    <p className="text-sm">{data.totals.ranked} of {data.totals.inventory} Chevrolet vehicles ranked{data.totals.rankedPercent == null ? "" : ` (${data.totals.rankedPercent}%)`}. {data.totals.fullSelectedCoverageRanked} have full selected-dealer coverage.</p>
-    <p role="status" className="text-sm">{data.coverage.state === "complete" ? "All selected dealers returned current collections." : data.coverage.state === "setup_incomplete" ? "The selected Chevrolet dealer group is incomplete. Displayed ranks cover the observed subset only." : "Selected competitor coverage is partial. Displayed ranks cover the observed subset only."}
-      {data.unclassifiedOwnInventory > 0 && <> {data.unclassifiedOwnInventory} additional new inventory {data.unclassifiedOwnInventory === 1 ? "record has" : "records have"} unclassified OEM identity and {data.unclassifiedOwnInventory === 1 ? "is" : "are"} not counted as confirmed Chevrolet.</>}
+    <p className="text-sm">{data.totals.ranked} of {data.totals.inventory} {brand} vehicles ranked{data.totals.rankedPercent == null ? "" : ` (${data.totals.rankedPercent}%)`}. {data.totals.fullSelectedCoverageRanked} have full selected-dealer coverage.</p>
+    <p role="status" className="text-sm">{data.coverage.state === "complete" ? "All selected dealers returned current collections." : data.coverage.state === "setup_incomplete" ? `The selected ${brand} dealer group is incomplete. Displayed ranks cover the observed subset only.` : "Selected competitor coverage is partial. Displayed ranks cover the observed subset only."}
+      {data.unclassifiedOwnInventory > 0 && <> {data.unclassifiedOwnInventory} additional new inventory {data.unclassifiedOwnInventory === 1 ? "record has" : "records have"} unclassified OEM identity and {data.unclassifiedOwnInventory === 1 ? "is" : "are"} not counted as confirmed {brand}.</>}
     </p>
     <p className="text-xs text-adm-muted">Advertised headline comparisons may include unverified offer terms. This report does not authorize a price change.</p>
     <div className="flex flex-wrap gap-3">
       <label className="flex min-w-0 flex-col gap-1 text-sm">Find vehicle<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Stock, VIN, model or trim" className="min-w-0 rounded border border-adm-border bg-adm-surface p-2" /></label>
       <label className="flex flex-col gap-1 text-sm">Position filter<select value={filter} onChange={event => setFilter(event.target.value)} className="rounded border border-adm-border bg-adm-surface p-2"><option value="all">All inventory</option>{Object.entries(positionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     </div>
-    <p aria-live="polite" className="text-xs">{rows.length} of {data.totals.inventory} Chevrolet vehicles shown</p>
+    <p aria-live="polite" className="text-xs">{rows.length} of {data.totals.inventory} {brand} vehicles shown</p>
     {rows.map(row => <VehicleEvidence key={row.listingInstanceId} row={row} dealerNames={data.dealerNames} timezone={timezone} />)}
-    {!rows.length && <p className="text-sm">{data.rows.length ? "No vehicles match this filter." : "No confirmed Chevrolet vehicles are present in this report."}</p>}
+    {!rows.length && <p className="text-sm">{data.rows.length ? "No vehicles match this filter." : `No confirmed ${brand} vehicles are present in this report.`}</p>}
   </>;
 }
 

@@ -4,6 +4,7 @@
 // source file and run `bun run sync:edge-sticker`.
 import type { StaffCapabilities } from "./contracts.ts";
 import { readLiveChevroletDashboard, type LiveCaller } from "./liveChevroletDashboardCandidate.ts";
+import { oemRuntimeConfig, runtimeOem } from "./oemRuntime.ts";
 type RequestedScope = {
     tenantId: string;
     rooftopId: string;
@@ -29,19 +30,24 @@ const denied = () => ({ status: 404, body: { error: "not_found" }, headers: {
     } });
 export async function liveChevroletDashboardRequest(body: Record<string, unknown>, bearer: string, deps: DashboardRequestDependencies) {
     if (!bearer || body.op !== "live_chevrolet_dashboard" ||
-        Object.keys(body).some((key) => !["op", "tenantId", "rooftopId"].includes(key)) ||
+        Object.keys(body).some((key) => !["op", "tenantId", "rooftopId", "oem"].includes(key)) ||
+        ("oem" in body && runtimeOem(body.oem) === null) ||
         typeof body.tenantId !== "string" || !UUID.test(body.tenantId) ||
         typeof body.rooftopId !== "string" || !UUID.test(body.rooftopId))
         return denied();
     const requested = { tenantId: body.tenantId, rooftopId: body.rooftopId };
+    const oem = runtimeOem(body.oem ?? "CHEVROLET");
+    if (!oem)
+        return denied();
     return readLiveChevroletDashboard({
         getEnv: deps.getEnv,
+        oem,
         now: deps.now,
         resolve: async () => {
             const identity = await deps.authenticate(bearer, requested);
             if (!identity || identity.tenantId !== requested.tenantId || identity.rooftopId !== requested.rooftopId)
                 return null;
-            return { ...identity, oem: "CHEVROLET" } satisfies LiveCaller;
+            return { ...identity, oem } satisfies LiveCaller;
         },
         read: (args) => deps.rpc("autospy_live_inventory_bridge_candidate", args),
         reauthorize: async (caller, version, fingerprint) => {
@@ -50,7 +56,7 @@ export async function liveChevroletDashboardRequest(body: Record<string, unknown
                 p_tenant: caller.tenantId,
                 p_store: caller.rooftopId,
                 p_oem: caller.oem,
-                p_contract: deps.getEnv("AUTOSPY_V2_CERTIFIED_CONTRACT_REF")?.trim(),
+                p_contract: oemRuntimeConfig(caller.oem, "live", deps.getEnv)?.contract,
                 p_watchlist_version: version,
                 p_watchlist_fingerprint: fingerprint,
             });

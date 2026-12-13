@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.autospy_morning_delivery_controls_v2_candidate
  revision bigint NOT NULL CHECK(revision>0),
  tenant_id uuid NOT NULL,
  store_id uuid NOT NULL,
- oem text NOT NULL CHECK(oem='CHEVROLET'),
+ oem text NOT NULL CHECK(oem IN ('CHEVROLET','INFINITI')),
  enabled boolean NOT NULL DEFAULT false,
  policy_revision bigint NOT NULL CHECK(policy_revision>0),
  window_seconds integer NOT NULL CHECK(window_seconds BETWEEN 1 AND 86400),
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS public.autospy_morning_seen_commands_v2_candidate (
  command_id uuid PRIMARY KEY,
  tenant_id uuid NOT NULL,
  store_id uuid NOT NULL,
- oem text NOT NULL CHECK(oem='CHEVROLET'),
+ oem text NOT NULL CHECK(oem IN ('CHEVROLET','INFINITI')),
  watchlist_id uuid NOT NULL,
  delivery_revision bigint NOT NULL CHECK(delivery_revision>0),
  delivery_command_id uuid NOT NULL,
@@ -93,7 +93,7 @@ BEGIN
  -- acknowledgement/publication commands, and publication follows its control.
  PERFORM pg_advisory_xact_lock(hashtextextended('autospy-morning-watchlist:'||p_watchlist::text,0));
  SELECT * INTO w FROM public.autospy_watchlists WHERE id=p_watchlist FOR SHARE;
- IF NOT FOUND OR w.oem<>'CHEVROLET' OR NOT EXISTS(SELECT 1 FROM public.dealer_stores s
+ IF NOT FOUND OR w.oem NOT IN ('CHEVROLET','INFINITI') OR NOT EXISTS(SELECT 1 FROM public.dealer_stores s
   WHERE s.id::text=w.rooftop_id AND s.tenant_id=w.tenant_id AND s.status='active')
  THEN RAISE EXCEPTION 'morning delivery physical watchlist unavailable'; END IF;
  a:=public.autospy_management_actor_candidate(w.tenant_id);
@@ -157,7 +157,8 @@ DECLARE delivery public.autospy_morning_delivery_controls_v2_candidate%ROWTYPE;
  scope jsonb; rows jsonb:='[]'::jsonb; catalog text; stamp timestamptz:=clock_timestamp();
  deadline timestamptz; publisher_until timestamptz; next_due timestamptz;
 BEGIN
- IF p_user IS NULL OR p_tenant IS NULL OR p_store IS NULL OR p_oem IS DISTINCT FROM 'CHEVROLET'
+ IF p_user IS NULL OR p_tenant IS NULL OR p_store IS NULL
+ OR public.autospy_v2_oem_runtime_candidate(p_oem,p_contract,p_decoder) IS NULL
  OR coalesce(length(trim(p_contract)),0) NOT BETWEEN 1 AND 300
  OR coalesce(length(trim(p_decoder)),0) NOT BETWEEN 1 AND 300 THEN RETURN NULL; END IF;
  deadline:=public.autospy_morning_authority_until_candidate(p_user,p_tenant,p_store,p_oem);
@@ -265,7 +266,8 @@ DECLARE report public.autospy_morning_reports_v2_candidate%ROWTYPE;
  replay public.autospy_morning_seen_commands_v2_candidate%ROWTYPE;
  request jsonb; catalog jsonb; item jsonb; first_seen timestamptz; stamp timestamptz; replayed boolean;
 BEGIN
- IF p_user IS NULL OR p_tenant IS NULL OR p_store IS NULL OR p_oem IS DISTINCT FROM 'CHEVROLET'
+ IF p_user IS NULL OR p_tenant IS NULL OR p_store IS NULL
+ OR public.autospy_v2_oem_runtime_candidate(p_oem,p_contract,p_decoder) IS NULL
  OR coalesce(length(trim(p_contract)),0) NOT BETWEEN 1 AND 300
  OR coalesce(length(trim(p_decoder)),0) NOT BETWEEN 1 AND 300 OR p_report IS NULL OR p_command IS NULL
  OR p_item_version IS NULL OR p_item_version !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;

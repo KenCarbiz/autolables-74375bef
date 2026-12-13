@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AutospyScope } from "@/lib/autospy/contracts";
+import { oemLabel } from "@/lib/autospy/oemRuntime";
 import {
   decodeMorningNotificationsV2,
   decodeMorningNotificationSeenV2,
@@ -208,9 +209,10 @@ function ScopedMorningNotifications({ userId, scope, loadList, markSeen }: Morni
     state === "expired" || state === "ready" ? busy ? "Notification access expired. Waiting for the current request to finish…" : "Notification access expired. Refresh to recheck access." :
     "Morning notifications are unavailable for this store. Refresh to recheck access.";
 
-  return <section aria-label="Chevrolet morning notifications" className="min-w-0 space-y-4 rounded-xl border border-adm-border bg-adm-surface p-4">
+  const brand = oemLabel(scope.oem);
+  return <section aria-label={`${brand} morning notifications`} className="min-w-0 space-y-4 rounded-xl border border-adm-border bg-adm-surface p-4">
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-widest text-adm-muted">Chevrolet · Authorized notifications</p>
+      <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-widest text-adm-muted">{brand} · Authorized notifications</p>
         <h2 className="text-2xl font-bold">Morning notifications</h2>
         <p className="text-sm text-adm-muted">Due morning reports available for your current store.</p>
       </div>

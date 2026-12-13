@@ -4,12 +4,14 @@
 // source file and run `bun run sync:edge-sticker`.
 import { projectLiveChevroletEvidence } from "./liveInventoryEvidenceBridge.ts";
 import type { AutospyScope, StaffCapabilities } from "./contracts.ts";
+import { oemRuntimeConfig, runtimeOem } from "./oemRuntime.ts";
 export type LiveCaller = AutospyScope & {
     userId: string;
     caps: StaffCapabilities;
 };
 export type LiveDeps = {
     getEnv: (key: string) => string | undefined;
+    oem?: string;
     resolve: () => Promise<LiveCaller | null>;
     reauthorize: (caller: LiveCaller, watchlistVersion: number, watchlistFingerprint: string) => Promise<{
         validUntil: string;
@@ -29,28 +31,22 @@ export type LiveDeps = {
 };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const on = (v: string | undefined) => v?.trim().toLowerCase() === "true";
-const allowed = (c: LiveCaller | null): c is LiveCaller => !!c && uuid.test(c.userId) && uuid.test(c.tenantId) && uuid.test(c.rooftopId) && c.oem === "CHEVROLET" && c.caps.available === true && c.caps.canViewReports === true && c.caps.canViewComparisons === true && c.caps.oems.includes(c.oem);
+const allowed = (c: LiveCaller | null): c is LiveCaller => !!c && uuid.test(c.userId) && uuid.test(c.tenantId) && uuid.test(c.rooftopId) && runtimeOem(c.oem) !== null && c.caps.available === true && c.caps.canViewReports === true && c.caps.canViewComparisons === true && c.caps.oems.includes(c.oem);
 const same = (a: LiveCaller, b: LiveCaller) => a.userId === b.userId && a.tenantId === b.tenantId && a.rooftopId === b.rooftopId && a.oem === b.oem;
 const obj = (x: unknown): Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x) ? x as Record<string, unknown> : {};
 const noCache = { "Cache-Control": "private, no-store, max-age=0", "Pragma": "no-cache", "Vary": "Authorization" };
 const response = <T>(status: number, body: T) => ({ status, headers: noCache, body });
 const absent = () => response(404, { error: "not_found" });
 const unavailable = () => response(503, { error: "live_evidence_unavailable" });
-function config(get: LiveDeps["getEnv"]) {
-    if (!on(get("AUTOSPY_RELEASE_ENABLED")) || !on(get("AUTOSPY_LIVE_CHEVROLET_READ_ENABLED")))
-        return null;
-    const contract = get("AUTOSPY_V2_CERTIFIED_CONTRACT_REF")?.trim(), decoder = get("AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION")?.trim();
-    if (!contract || !decoder)
-        return null;
-    return { contract, decoder };
-}
+const config = (get: LiveDeps["getEnv"], oem: string) => oemRuntimeConfig(oem, "live", get);
 export async function readLiveChevroletDashboard(deps: LiveDeps) {
     try {
-        const cfg = config(deps.getEnv);
+        const requestedOem = deps.oem ?? "CHEVROLET";
+        const cfg = config(deps.getEnv, requestedOem);
         if (!cfg)
             return absent();
         const caller = await deps.resolve();
-        if (!allowed(caller))
+        if (!allowed(caller) || caller.oem !== requestedOem)
             return absent();
         const result = await deps.read({ p_user: caller.userId, p_tenant: caller.tenantId, p_store: caller.rooftopId, p_oem: caller.oem, p_contract: cfg.contract, p_decoder: cfg.decoder });
         if (result.error)
@@ -60,7 +56,7 @@ export async function readLiveChevroletDashboard(deps: LiveDeps) {
         const packet = obj(result.data);
         if (packet.state !== "ready")
             return unavailable();
-        const current = await deps.resolve(), again = config(deps.getEnv);
+        const current = await deps.resolve(), again = config(deps.getEnv, caller.oem);
         if (!allowed(current) || !same(current, caller) || !again || again.contract !== cfg.contract || again.decoder !== cfg.decoder)
             return absent();
         if (typeof packet.watchlistVersion !== "number" || !Number.isSafeInteger(packet.watchlistVersion) || packet.watchlistVersion < 1)
@@ -70,7 +66,7 @@ export async function readLiveChevroletDashboard(deps: LiveDeps) {
         const lease = await deps.reauthorize(current, packet.watchlistVersion, packet.watchlistFingerprint);
         if (!lease)
             return absent();
-        const finalConfig = config(deps.getEnv);
+        const finalConfig = config(deps.getEnv, caller.oem);
         if (!finalConfig || finalConfig.contract !== cfg.contract || finalConfig.decoder !== cfg.decoder)
             return absent();
         const now = deps.now(), at = now.getTime();

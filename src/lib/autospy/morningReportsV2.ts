@@ -1,6 +1,7 @@
 import type { AutospyScope, StaffCapabilities } from "./contracts.ts";
 import type { LiveDashboardData } from "./liveChevroletDashboardCandidate.ts";
 import { projectLiveChevroletEvidence } from "./liveInventoryEvidenceBridge.ts";
+import { oemRuntimeConfig, runtimeOem, type RuntimeOem } from "./oemRuntime.ts";
 
 // Full-inventory report reads. Publication is a separate internal operation;
 // no browser request can supply evidence, authority or publication settings.
@@ -70,17 +71,15 @@ const object = (value: unknown): Record<string, unknown> | null =>
 const stamp = (value: unknown) => typeof value === "string" ? Date.parse(value) : NaN;
 const positiveInteger = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const uuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
-const on = (value: string | undefined) => value?.trim().toLowerCase() === "true";
-function config(get: MorningReportsV2Dependencies["getEnv"]) {
-  if (!on(get("AUTOSPY_RELEASE_ENABLED")) || !on(get("AUTOSPY_V2_MORNING_REPORTS_ENABLED"))) return null;
-  const contract = get("AUTOSPY_V2_CERTIFIED_CONTRACT_REF")?.trim();
-  const decoder = get("AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION")?.trim();
-  return contract && decoder && contract.length <= 500 && decoder.length <= 500 ? { contract, decoder } : null;
+// Each OEM reads only its own contract and decoder revision; SQL
+// independently requires that OEM's current certification.
+function config(get: MorningReportsV2Dependencies["getEnv"], oem: RuntimeOem) {
+  return oemRuntimeConfig(oem, "reports", get);
 }
-function allowed(identity: Identity | null, scope: RequestedScope): identity is Identity {
+function allowed(identity: Identity | null, scope: RequestedScope, oem: RuntimeOem): identity is Identity {
   return !!identity && uuid(identity.userId) && identity.tenantId === scope.tenantId && identity.rooftopId === scope.rooftopId &&
     identity.caps?.available === true && identity.caps.canViewReports === true && identity.caps.canViewComparisons === true &&
-    Array.isArray(identity.caps.oems) && identity.caps.oems.includes("CHEVROLET");
+    Array.isArray(identity.caps.oems) && identity.caps.oems.includes(oem);
 }
 function sameScope(value: unknown, scope: AutospyScope) {
   const s = object(value);
@@ -147,28 +146,32 @@ function packetExpiry(packet: Record<string, unknown>, at: number, reportEnd: nu
 
 export async function morningReportsV2Request(body: unknown, bearer: string, deps: MorningReportsV2Dependencies): Promise<MorningReportsV2Result> {
   try {
-    const request = object(body), cfg = config(deps.getEnv);
-    if (!request || !bearer.trim() || !cfg || !uuid(request.tenantId) || !uuid(request.rooftopId)) return denied();
+    const request = object(body);
+    // An omitted OEM is the original Chevrolet request.
+    const oem = runtimeOem(request?.oem ?? "CHEVROLET");
+    const cfg = oem ? config(deps.getEnv, oem) : null;
+    if (!request || !oem || !bearer.trim() || !cfg || !uuid(request.tenantId) || !uuid(request.rooftopId)) return denied();
     const reading = request.op === "morning_report_read";
-    const keys = reading ? ["op", "tenantId", "rooftopId", "reportId"] : ["op", "tenantId", "rooftopId"];
+    const keys = [...(reading ? ["op", "tenantId", "rooftopId", "reportId"] : ["op", "tenantId", "rooftopId"]),
+      ...("oem" in request ? ["oem"] : [])];
     if ((!reading && request.op !== "morning_reports_list") || Object.keys(request).length !== keys.length ||
         Object.keys(request).some(key => !keys.includes(key)) || (reading && !uuid(request.reportId))) return denied();
     const requested = { tenantId: request.tenantId, rooftopId: request.rooftopId };
-    const scope = { ...requested, oem: "CHEVROLET" };
+    const scope = { ...requested, oem };
     const unchanged = () => {
-      const current = config(deps.getEnv);
+      const current = config(deps.getEnv, oem);
       return !!current && current.contract === cfg.contract && current.decoder === cfg.decoder;
     };
     const first = await deps.authenticate(bearer, requested);
-    if (!allowed(first, requested) || !unchanged()) return denied();
+    if (!allowed(first, requested, oem) || !unchanged()) return denied();
     const args = { p_user: first.userId, p_tenant: requested.tenantId, p_store: requested.rooftopId,
-      p_oem: "CHEVROLET", p_contract: cfg.contract, p_decoder: cfg.decoder };
+      p_oem: oem, p_contract: cfg.contract, p_decoder: cfg.decoder };
     const result = await deps.rpc(reading ? "autospy_morning_report_read_candidate" : "autospy_morning_report_list_candidate",
       reading ? { ...args, p_report: request.reportId } : args);
     // Do not expose even a report timestamp after revocation or a scope/user
     // switch during the first database call.
     const current = await deps.authenticate(bearer, requested);
-    if (!allowed(current, requested) || current.userId !== first.userId || !unchanged()) return denied();
+    if (!allowed(current, requested, oem) || current.userId !== first.userId || !unchanged()) return denied();
     if (result.error) return unavailable();
     if (result.data === null) return denied();
     const value = object(result.data), beforeLease = deps.now().getTime();

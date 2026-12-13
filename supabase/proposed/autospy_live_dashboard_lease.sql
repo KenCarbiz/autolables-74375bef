@@ -11,9 +11,10 @@ CREATE OR REPLACE FUNCTION public.autospy_live_dashboard_lease_candidate(
  p_watchlist_version bigint,p_watchlist_fingerprint text
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=pg_catalog SET TimeZone='UTC' AS $$
 DECLARE stamp timestamptz:=statement_timestamp(); w uuid; selected jsonb;
- lease_end timestamptz; lic public.autospy_v2_license%ROWTYPE;
+ lease_end timestamptz; lic public.autospy_v2_license%ROWTYPE; oem_basis jsonb;
 BEGIN
- IF p_oem IS DISTINCT FROM 'CHEVROLET'
+ oem_basis:=public.autospy_v2_oem_runtime_candidate(p_oem,p_contract,NULL);
+ IF oem_basis IS NULL
  OR coalesce(trim(p_contract),'')=''
  OR p_watchlist_version IS NULL OR p_watchlist_version<1
  OR p_watchlist_fingerprint IS NULL OR p_watchlist_fingerprint !~ '^[0-9a-f]{32}$'
@@ -34,14 +35,18 @@ BEGIN
   'provider',d.provider,'providerDealerId',d.provider_dealer_id,'franchises',d.franchises) ORDER BY m.dealer_id),'[]'::jsonb)
  INTO selected FROM public.autospy_watchlist_members m JOIN public.autospy_directory d ON d.id=m.dealer_id
  WHERE m.watchlist_id=w AND m.state IN ('active','pending','paused');
- IF jsonb_array_length(selected)>10 OR md5(jsonb_build_object(
-  'watchlistId',w,'members',selected,'license',to_jsonb(lic))::text)<>p_watchlist_fingerprint
+ -- Same canonical form as the bridge, including the CURRENT certification
+ -- record and its decoder: a packet read under a revoked or replaced
+ -- certificate can never obtain a lease.
+ IF jsonb_array_length(selected)>10 OR md5((jsonb_build_object(
+  'watchlistId',w,'members',selected,'license',to_jsonb(lic))
+  ||CASE WHEN p_oem='CHEVROLET' THEN '{}'::jsonb ELSE jsonb_build_object('oemRuntime',oem_basis) END)::text)<>p_watchlist_fingerprint
  THEN RETURN NULL; END IF;
 
  -- Bind the expiry to the exact current employee grant, physical rooftop,
  -- paid OEM period and licensed contract. A role or license alone grants no
  -- authority. All reads in this STABLE call share the statement snapshot.
- SELECT least(stamp+interval '15 seconds',g.expires_at,e.paid_through,lic.valid_until)
+ SELECT least(stamp+interval '15 seconds',g.expires_at,e.paid_through,lic.valid_until,(oem_basis->>'until')::timestamptz)
  INTO lease_end
  FROM public.autospy_accountability_grants g
  JOIN public.tenant_members m ON m.id=g.member_id AND m.tenant_id=g.tenant_id
