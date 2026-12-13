@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   fixture-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       AUTOSPY_FIXTURE_OFFLINE: "1"
