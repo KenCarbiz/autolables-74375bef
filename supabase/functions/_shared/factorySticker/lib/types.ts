@@ -22,6 +22,8 @@ export interface StickerVehicle {
     drivetrain?: string;
     fuelType?: string;
     carbMediumDutyEvidence?: string;
+    titleYear?: string;
+    midYearChange?: boolean;
 }
 export type EquipmentCategory = "EXTERIOR" | "INTERIOR" | "COMFORT_CONVENIENCE" | "FUNCTIONAL" | "POWERTRAIN" | "SAFETY_SECURITY" | "TECHNOLOGY" | "OTHER";
 export type PriceStatus = "PRICED" | "INCLUDED" | "NO_CHARGE" | "UNAVAILABLE";
@@ -122,6 +124,8 @@ export interface StickerFactory {
     dealerCode?: string;
     emissionsCode?: string;
     locationCode?: string;
+    modelLine?: string;
+    optionCodes?: string;
     partsContent?: PartsContentEntry[];
 }
 export interface StickerWarranty {
