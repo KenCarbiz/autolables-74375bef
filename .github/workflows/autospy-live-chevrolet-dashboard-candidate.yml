@@ -1,7 +1,7 @@
 name: AutoSpy live Chevrolet dashboard candidate
 on:
   push:
-    branches: [autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/strategic-dealer-consolidated]
+    branches: [autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/strategic-dealer-consolidated]
 permissions:
   contents: read
 concurrency:
@@ -19,6 +19,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
       - run: bun run test src/lib/autospy/liveChevroletDashboardCandidate.test.ts src/lib/autospy/liveChevroletDashboardRequest.test.ts src/components/autospy/LiveChevroletDashboardCandidate.test.tsx src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx src/lib/autospy/collectionInvocationV2.test.ts src/lib/autospy/scopedCollectionV2.test.ts src/lib/factorySticker/edgeLibSync.test.ts src/lib/autospy/edgeMirror.test.ts
+      - run: bun run test src/lib/autospy/morningReportPublicationV2.test.ts src/lib/autospy/morningReportsV2.test.ts src/components/autospy/MorningReportsV2.test.tsx
       - run: bun run build
   live-entrypoint:
     runs-on: ubuntu-24.04
@@ -31,6 +32,7 @@ jobs:
       - run: deno check --no-lock supabase/functions/autospy/index.ts
       - run: deno check --no-lock supabase/functions/autospy-live-chevrolet/index.ts
       - run: deno check --no-lock supabase/functions/autospy-jobs/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-morning-reports/index.ts
   collector-to-authenticated-report:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -104,3 +106,22 @@ jobs:
       - name: Certify nightly controls with synthetic cron, HTTP queue and Vault
         if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
         run: bash scripts/test-autospy-nightly-candidate.sh
+      - name: Apply and replay proposed V2 morning reports in scratch only
+        id: morning-proposal
+        if: ${{ !cancelled() && steps.price-proposal.outcome == 'success' && steps.grant-proposal.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_reports_v2.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_reports_v2.sql
+      - name: Seed isolated real morning publication fixture
+        id: morning-scene
+        if: ${{ !cancelled() && steps.morning-proposal.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_morning/fixture_setup.sql
+      - name: Certify publication history, authority, retention and held intents
+        if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_morning/morning_contract.sql
+      - name: Certify actual concurrent publication and policy commands
+        if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_morning/concurrency.sql
+      - name: Certify actual SQL publication through TypeScript read and lease adapters
+        if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy_morning/adapter_fixture.ts

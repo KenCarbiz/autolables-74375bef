@@ -44,8 +44,9 @@ export const AUTOSPY_SOURCE_DIR = join(root, "src/lib/autospy");
 export const AUTOSPY_LOCAL_DIR = "autospy/lib/";
 // The scheduled jobs function carries an identical copy.
 export const AUTOSPY_LIVE_DIR = "autospy-live-chevrolet/lib/";
-export const AUTOSPY_LOCAL_DIRS = [AUTOSPY_LOCAL_DIR, "autospy-jobs/lib/", AUTOSPY_LIVE_DIR];
-const AUTOSPY_LIVE_CONTEXT = "autospy-live-chevrolet/context.ts";
+export const AUTOSPY_MORNING_DIR = "autospy-morning-reports/lib/";
+export const AUTOSPY_LOCAL_DIRS = [AUTOSPY_LOCAL_DIR, "autospy-jobs/lib/", AUTOSPY_LIVE_DIR, AUTOSPY_MORNING_DIR];
+const AUTOSPY_READ_CONTEXTS = ["autospy-live-chevrolet/context.ts", "autospy-morning-reports/context.ts"];
 const autospyContext = () => readFileSync(join(FUNCTIONS_DIR, "autospy/context.ts"), "utf8");
 // The intelligence layer (MarketPass and the shadow scorers) imports the market
 // engine, the truth layer and one warranty helper as siblings; all three land
@@ -253,7 +254,7 @@ function autospyReach(dir, lib) {
   const queue = existsSync(fnDir)
     ? readdirSync(fnDir).filter((n) => n.endsWith(".ts")).flatMap((n) => libImports(readFileSync(join(fnDir, n), "utf8")))
     : [];
-  if (dir === AUTOSPY_LIVE_DIR) queue.push(...libImports(autospyContext()));
+  if (dir === AUTOSPY_LIVE_DIR || dir === AUTOSPY_MORNING_DIR) queue.push(...libImports(autospyContext()));
   const reached = new Set();
   while (queue.length) {
     const rel = queue.pop();
@@ -269,19 +270,21 @@ export function collectAutospyLocal() {
   const lib = collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false);
   const reach = new Map(AUTOSPY_LOCAL_DIRS.map((dir) => [dir, autospyReach(dir, lib)]));
   for (const [rel, body] of lib) {
-    // V2 candidates have no deployed edge entry point yet. Do not ship unused
-    // modules; runtime integration must explicitly promote the required closure.
+    // V2 routes remain default off. Runtime integration must explicitly select
+    // each function's required closure instead of shipping unused candidates.
     if (/V2\.ts$/.test(rel)) {
-      // Only the dependency closure reached by the disabled live Chevrolet
-      // read route is eligible for the staff function. No optimizer or write
+      // Only the dependency closure reached by each default-off Chevrolet
+      // reader is eligible for that function. No optimizer or write
       // module is pulled in simply because it exists in src.
-      if (reach.get(AUTOSPY_LIVE_DIR).has(rel)) {
-        const dest = AUTOSPY_LIVE_DIR + rel;
-        out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+      for (const dir of [AUTOSPY_LIVE_DIR, AUTOSPY_MORNING_DIR]) {
+        if (reach.get(dir).has(rel)) {
+          const dest = dir + rel;
+          out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+        }
       }
       // Explicit dependency closure for the guarded collection route only.
       // Keep these local to jobs; no new shared bytes or staff API modules.
-      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionInvocationV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
+      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionInvocationV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","morningReportPublicationV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
         const dest = "autospy-jobs/lib/" + rel;
         out.set(dest, HEADER.replace("{src}", "src/lib/autospy/" + rel) + body);
       }
@@ -293,8 +296,10 @@ export function collectAutospyLocal() {
       out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
     }
   }
-  out.set(AUTOSPY_LIVE_CONTEXT, stripComments(AUTOSPY_LIVE_CONTEXT,
-    HEADER.replace("{src}", "supabase/functions/autospy/context.ts") + autospyContext()));
+  for (const context of AUTOSPY_READ_CONTEXTS) {
+    out.set(context, stripComments(context,
+      HEADER.replace("{src}", "supabase/functions/autospy/context.ts") + autospyContext()));
+  }
   return out;
 }
 
@@ -305,8 +310,10 @@ export function readAutospyLocal() {
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir)) out.set(local + name, readFileSync(join(dir, name), "utf8"));
   }
-  const contextPath = join(FUNCTIONS_DIR, AUTOSPY_LIVE_CONTEXT);
-  if (existsSync(contextPath)) out.set(AUTOSPY_LIVE_CONTEXT, readFileSync(contextPath, "utf8"));
+  for (const context of AUTOSPY_READ_CONTEXTS) {
+    const contextPath = join(FUNCTIONS_DIR, context);
+    if (existsSync(contextPath)) out.set(context, readFileSync(contextPath, "utf8"));
+  }
   return out;
 }
 

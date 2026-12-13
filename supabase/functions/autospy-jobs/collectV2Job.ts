@@ -7,6 +7,7 @@ import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget
 import { inventoryRateAuthorized, readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
 import { MC_DEALER_INVENTORY_PATH, type AutospyTransport } from "./lib/provider.ts";
 import { authorizeCollectionDispatchV2, readCollectionInvocationV2 } from "./lib/collectionInvocationV2.ts";
+import { publishMorningReportAfterCollection } from "./lib/morningReportPublicationV2.ts";
 
 export async function runCollectV2(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
@@ -77,8 +78,14 @@ export async function runCollectV2(req: Request): Promise<Response> {
       rpc: async (name, args) => await admin.rpc(name, args),
       license, now, clock: () => new Date(), newId: () => crypto.randomUUID(), transport,
     });
+    // Publication reads the durable current evidence, even when this invocation
+    // claimed no new work. It never repeats paid collection on an uncertain result.
+    const morningReport = await publishMorningReportAfterCollection(config, {
+      getEnv: (key) => Deno.env.get(key), now: () => new Date(),
+      rpc: async (name, args, signal) => await admin.rpc(name, args).abortSignal(signal),
+    });
     return json(200, { schemaVersion: "autospy/2-collection", watchlistId: invocation.watchlistId,
-      dispatchId: invocation.dispatchId, ...result });
+      dispatchId: invocation.dispatchId, ...result, morningReport });
   } catch {
     // Do not return raw provider payloads, database details or credentials.
     return json(503, { error: "v2_collection_unavailable" });

@@ -14,6 +14,7 @@ import { billingEvent } from "./billingEvent.ts";
 import { staffProjection, staffReview } from "./staffProjection.ts";
 import { isPlatformOperator, OFFER_OPS, OPERATOR_OPS, TERRITORY_OPS } from "./territoryOps.ts";
 import { liveChevroletReadEnabled } from "./lib/liveChevroletRelease.ts";
+import { morningReportsV2Enabled } from "./lib/morningReportsV2Release.ts";
 
 const NOT_FOUND = () => json(404, { error: "not_found" });
 
@@ -93,8 +94,10 @@ Deno.serve(async (req) => {
 
   if (op === "capabilities") {
     const baseCaps = ctx?.caps ?? NO_CAPABILITIES;
-    const caps = liveChevroletReadEnabled(baseCaps, (key) => Deno.env.get(key))
+    const liveCaps = liveChevroletReadEnabled(baseCaps, (key) => Deno.env.get(key))
       ? { ...baseCaps, liveChevroletReadEnabled: true } : baseCaps;
+    const caps = morningReportsV2Enabled(baseCaps, (key) => Deno.env.get(key))
+      ? { ...liveCaps, morningReportsV2Enabled: true } : liveCaps;
     // The Maps browser key is public by design (it rides in the script URL and is
     // locked to our referrers in Google Cloud); serving it at runtime keeps it out
     // of the repository, and only a caller with live access receives it.

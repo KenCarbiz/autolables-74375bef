@@ -44,6 +44,8 @@ export interface StaffCapabilities {
   canManageTerritory: boolean;
   /** Optional rollout capability; omitted until the independent live read is configured. */
   liveChevroletReadEnabled?: boolean;
+  /** Optional independent rollout; the report endpoint also requires current explicit authority. */
+  morningReportsV2Enabled?: boolean;
 }
 
 export const NO_CAPABILITIES: StaffCapabilities = Object.freeze({

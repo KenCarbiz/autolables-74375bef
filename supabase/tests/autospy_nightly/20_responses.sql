@@ -5,7 +5,7 @@ DO $$
 DECLARE p uuid; w uuid; d uuid; repeated_d uuid; began boolean; request bigint; payload jsonb; summaries jsonb; response_content text;
  selected_ids text[]; expected text; before_count bigint; i integer; response_status integer; response_timeout boolean; response_error text;
 BEGIN
- FOR i IN 1..21 LOOP
+ FOR i IN 1..24 LOOP
   p:=pg_temp.nightly_plan(200+i); SELECT watchlist_id,dealer_ids INTO w,selected_ids FROM public.autospy_v2_nightly_plan_candidate WHERE id=p;
   PERFORM pg_temp.nightly_enable(p); d:=public.autospy_v2_nightly_dispatch_candidate(p);
   SELECT request_id INTO request FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d;
@@ -41,6 +41,11 @@ BEGIN
    WHEN 19 THEN payload:='{"skipped":"provider_not_configured"}'; expected:='blocked';
    WHEN 20 THEN payload:='{"skipped":"license_unavailable"}'; expected:='blocked';
    WHEN 21 THEN response_status:=409; expected:='rejected';
+   WHEN 22 THEN payload:=payload||jsonb_build_object('morningReport',jsonb_build_object('state','published',
+    'reportId',gen_random_uuid(),'publishedAt',clock_timestamp(),'expiresAt',clock_timestamp()+interval '1 hour','notificationsHeld',1));
+   WHEN 23 THEN payload:=payload||'{"morningReport":{"state":"unavailable"}}'::jsonb;
+   WHEN 24 THEN payload:=jsonb_set(jsonb_set(payload,'{claimed}','0'),'{summaries}','{}')||
+    '{"morningReport":{"state":"replayed","notificationsHeld":1}}'::jsonb; expected:='no_claims';
   END CASE;
   response_content:=CASE WHEN i=10 THEN '{malformed JSON' WHEN i=16 THEN repeat('x',65537) ELSE payload::text END;
   IF i=12 THEN
@@ -54,6 +59,11 @@ BEGIN
    'HTTP/contract case '||i||' records '||expected||', not cron queue success');
   PERFORM pg_temp.nightly_ok((SELECT to_jsonb(x)::text NOT LIKE '%SYNTHETIC_RESPONSE_SECRET_NOT_FOR_AUDIT%' FROM public.autospy_v2_nightly_dispatch_candidate x WHERE id=d),
    'raw response and transport details never enter durable receipt');
+  IF i>=22 THEN
+   PERFORM pg_temp.nightly_ok((SELECT NOT(outcome ? 'morningReport') AND NOT(outcome ? 'notificationsHeld')
+    FROM public.autospy_v2_nightly_dispatch_candidate WHERE id=d),
+    'publication status remains separate from collection outcome and never implies notification delivery');
+  END IF;
   before_count:=(SELECT count(*) FROM net.synthetic_requests);
   repeated_d:=public.autospy_v2_nightly_dispatch_candidate(p);
   PERFORM pg_temp.nightly_ok(repeated_d=d AND (SELECT count(*) FROM net.synthetic_requests)=before_count,

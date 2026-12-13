@@ -11,6 +11,7 @@ import AutospySubscription from "./AutospySubscription";
 import AutospyPlans from "./AutospyPlans";
 import AutospyAdmin from "./AutospyAdmin";
 import AutospyLiveChevrolet from "./AutospyLiveChevrolet";
+import AutospyMorningReportsV2 from "./AutospyMorningReportsV2";
 
 // Every /autospy route sits behind the server's answer. Without live paid
 // access, or without the permission a page needs, the ordinary not-found page
@@ -21,6 +22,7 @@ export default function AutospyRoutes() {
     <Routes>
       <Route index element={<AutospyGate>{(c) => <AutospyOverview caps={c} />}</AutospyGate>} />
       <Route path="chevrolet/current-pricing" element={<AutospyGate allow={(c) => c.liveChevroletReadEnabled === true && c.canViewReports && c.canViewComparisons && c.oems.includes("CHEVROLET")}>{() => <AutospyLiveChevrolet />}</AutospyGate>} />
+      <Route path="chevrolet/morning-reports" element={<AutospyGate allow={(c) => c.morningReportsV2Enabled === true && c.canViewReports && c.canViewComparisons && c.oems.includes("CHEVROLET")}>{() => <AutospyMorningReportsV2 />}</AutospyGate>} />
       <Route path="setup" element={<AutospyGate allow={(c) => c.canManageCompetitors}>{(c) => <AutospySetup caps={c} />}</AutospyGate>} />
       <Route path="competitors" element={<AutospyGate allow={(c) => c.canManageCompetitors || c.canViewReports}>{(c) => <CompetitorsList caps={c} />}</AutospyGate>} />
       <Route path="competitors/manage" element={<AutospyGate allow={(c) => c.canManageCompetitors}>{(c) => <ManageCompetitors caps={c} />}</AutospyGate>} />

@@ -27,6 +27,7 @@ export interface StaffCapabilities {
     canManageSubscription: boolean;
     canManageTerritory: boolean;
     liveChevroletReadEnabled?: boolean;
+    morningReportsV2Enabled?: boolean;
 }
 export const NO_CAPABILITIES: StaffCapabilities = Object.freeze({
     schemaVersion: AUTOSPY_SCHEMA,

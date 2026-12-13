@@ -15,7 +15,7 @@ describe("V2 selective collection package", () => {
   it("ships only the collection dependency closure in jobs and resolves its imports", () => {
     const have = readAutospyLocal();
     const paths = [...have.keys()].filter(k => k.startsWith("autospy-jobs/") && /V2\.ts$/.test(k)).sort();
-    expect(paths).toEqual(["autospy-jobs/lib/batchInventoryV2.ts","autospy-jobs/lib/collectV2.ts","autospy-jobs/lib/collectionInvocationV2.ts","autospy-jobs/lib/collectionPersistenceV2.ts","autospy-jobs/lib/intelligenceV2.ts","autospy-jobs/lib/persistenceV2.ts","autospy-jobs/lib/runtimeCollectionV2.ts","autospy-jobs/lib/scopedCollectionV2.ts","autospy-jobs/lib/sponsorScopeV2.ts"]);
+    expect(paths).toEqual(["autospy-jobs/lib/batchInventoryV2.ts","autospy-jobs/lib/collectV2.ts","autospy-jobs/lib/collectionInvocationV2.ts","autospy-jobs/lib/collectionPersistenceV2.ts","autospy-jobs/lib/intelligenceV2.ts","autospy-jobs/lib/morningReportPublicationV2.ts","autospy-jobs/lib/persistenceV2.ts","autospy-jobs/lib/runtimeCollectionV2.ts","autospy-jobs/lib/scopedCollectionV2.ts","autospy-jobs/lib/sponsorScopeV2.ts"]);
     for (const path of paths) {
       for (const m of have.get(path)!.matchAll(/from\s+["']\.\/([^"']+\.ts)["']/g)) {
         expect(have.has("autospy-jobs/lib/" + m[1]), path + " -> " + m[1]).toBe(true);
@@ -38,5 +38,20 @@ describe("V2 selective collection package", () => {
       }
     }
     expect(have.has("autospy/lib/inventoryPositionReportV2.ts")).toBe(false);
+  });
+  it("isolates morning report reads from publication, legacy reports and provider work", () => {
+    const have = readAutospyLocal();
+    const prefix = "autospy-morning-reports/lib/";
+    const paths = [...have.keys()].filter(path => path.startsWith(prefix));
+    expect(paths).toContain(prefix + "morningReportsV2.ts");
+    expect(have.has("autospy-morning-reports/context.ts")).toBe(true);
+    for (const path of paths) {
+      expect(path).not.toMatch(/collect|Publication|Persistence|Optimizer|Strategy|\/report\.ts|\/delivery\.ts/);
+      for (const match of have.get(path)!.matchAll(/from\s+["']\.\/([^"']+\.ts)["']/g)) {
+        expect(have.has(prefix + match[1]), path + " -> " + match[1]).toBe(true);
+      }
+    }
+    expect(have.has("autospy/lib/morningReportsV2.ts")).toBe(false);
+    expect(have.has("autospy-jobs/lib/morningReportsV2.ts")).toBe(false);
   });
 });
