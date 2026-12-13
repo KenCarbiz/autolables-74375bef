@@ -65,6 +65,24 @@ autospy table, plus two informational values: the global release switch and the
 live OEM certification rows. It never invents a missing value; a missing object
 is listed by name.
 
+## Operating pilot target (owner choice, 13 December 2026)
+
+Harte INFINITI, 150 Weston St, Hartford CT (owner picked it over George Harte
+INFINITI, Wallingford). Read-only production observations on 13 December:
+
+- Tenant `3f0f97f5-4151-4e32-88ef-e2d6fc5a3142` (Harte Auto Group), store
+  `45cdc1e0-7e88-4b44-9d07-27369d74ab21`, feed binding `480d6eba` for
+  `prod/inventory/vauto/inbound/MP15398_inventory.csv`, identity review
+  verdict "match" on name, street, city, state and ZIP.
+- A new file every ~4 hours on the hour (12 applied snapshots in 44 hours),
+  applied about 10 minutes later. Listing sync is on.
+- 113 vehicles present (44 new), 49 in retirement review (24 new). AutoSpy
+  reads new vehicles only; retirement-review rows are never ready.
+- No AutoSpy entitlement, global release control off.
+
+Every readiness call for the pilot names that tenant, store and `INFINITI`
+exactly; a dealer name never selects the store.
+
 ## Disabled deployment configuration
 
 Installing the boundary does not turn anything on. These stay unset or off
