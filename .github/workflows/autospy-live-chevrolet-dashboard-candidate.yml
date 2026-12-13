@@ -1,7 +1,7 @@
 name: AutoSpy live Chevrolet dashboard candidate
 on:
   push:
-    branches: [autospy/live-chevrolet-dashboard, autospy/strategic-dealer-consolidated]
+    branches: [autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/strategic-dealer-consolidated]
 permissions:
   contents: read
 concurrency:
@@ -18,7 +18,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
-      - run: bun run test src/lib/autospy/liveChevroletDashboardCandidate.test.ts src/lib/autospy/liveChevroletDashboardRequest.test.ts src/components/autospy/LiveChevroletDashboardCandidate.test.tsx src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx src/lib/factorySticker/edgeLibSync.test.ts src/lib/autospy/edgeMirror.test.ts
+      - run: bun run test src/lib/autospy/liveChevroletDashboardCandidate.test.ts src/lib/autospy/liveChevroletDashboardRequest.test.ts src/components/autospy/LiveChevroletDashboardCandidate.test.tsx src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx src/lib/autospy/collectionInvocationV2.test.ts src/lib/autospy/scopedCollectionV2.test.ts src/lib/factorySticker/edgeLibSync.test.ts src/lib/autospy/edgeMirror.test.ts
       - run: bun run build
   live-entrypoint:
     runs-on: ubuntu-24.04
@@ -30,6 +30,7 @@ jobs:
           deno-version: v2.x
       - run: deno check --no-lock supabase/functions/autospy/index.ts
       - run: deno check --no-lock supabase/functions/autospy-live-chevrolet/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-jobs/index.ts
   collector-to-authenticated-report:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -79,3 +80,17 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
       - name: Certify pending onboarding, subsequent fresh evidence and scoped rollback
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/pending_baseline_fixture.ts
+      - name: Apply and replay proposed own-price receipt admission in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_own_price_receipt_admission.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_own_price_receipt_admission.sql
+      - name: Certify source receipts, observation time, supersession and refusal
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy/own_price_receipt_admission.sql
+      - name: Apply and replay proposed employee-grant lifecycle in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_management_grant_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_management_grant_lifecycle.sql
+      - name: Certify permanent grant invalidation, history and concurrent commands
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/management_grant_lifecycle.sql
+      - name: Certify nightly controls with synthetic cron, HTTP queue and Vault
+        run: bash scripts/test-autospy-nightly-candidate.sh

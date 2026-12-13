@@ -25,7 +25,21 @@ The dedicated workflow checks the full application types/build, dashboard behavi
 
 These checks establish development behavior. They do not establish live vendor accuracy, hosted authorization or successful deployment. Record the final commit and workflow URLs in the handoff after CI completes.
 
+### Verified dashboard milestone
+
+[PR #160](https://github.com/KenCarbiz/autolables-74375bef/pull/160) integrated commit `733787fe6d748ae9c3ab325809db640a35da27f8` into the consolidated development branch. The [candidate workflow](https://github.com/KenCarbiz/autolables-74375bef/actions/runs/49096977976) passed application types/build, 97 focused regressions, actual Deno entry points and the PostgreSQL 16/17 collector/lease/baseline fixtures. The [consolidated application workflow](https://github.com/KenCarbiz/autolables-74375bef/actions/runs/49097389744) passed 11,835 tests, with 34 skipped, and its build and PostgreSQL snapshot jobs. The [consolidated browser run](https://github.com/KenCarbiz/autolables-74375bef/actions/runs/49097389685) passed all 57 fixture views. Ten additional actual-component browser scenarios passed locally with explicitly synthetic evidence, including mobile, invalid/empty data, renewal, revocation and hung-response expiry.
+
+Those results belong to the named commit. The following control proposals require their own current-head certification before development integration.
+
 The proposed baseline follow-on adds database-generated scope revisions and a claim snapshot. A complete first collection atomically activates only its unchanged initiating pending member; its saved run remains a baseline and cannot be ranked as current evidence. A subsequent complete collection can become fresh. Disposable integration coverage includes failed/partial collections, exhausted budget, pauses, removed and reinserted membership, restored watchlist state, provider-rooftop changes, expired entitlement, wrong initiating watchlist, transaction rollback and old claims without snapshots. The fixture explicitly archives a scratch daily slot to exercise a subsequent run; it does not provide a production clock override or retry reset.
+
+## Final control proposals
+
+The employee-grant follow-on adds database-generated membership generations, immutable change history and explicit provisioning/revocation commands. Original unbound grants are denied until explicitly reprovisioned. Restoring a role, acceptance value or removed membership cannot revive the old grant. Competing commands use revision checks, and a historical command replay acknowledges its recorded outcome without reapplying access.
+
+The own-price follow-on admits an exact physical listing only from a retained, certified-source receipt. Source policies default off; each revision and source outcome invalidates prior admissions in its scope. Replays cannot create a newer observation time. The authenticated database principal is recorded separately from an owner-asserted operator ID. This boundary does not authenticate the existing crawler's origin or certify its cash extraction; that integration still needs real source evidence.
+
+The nightly follow-on is inert until an explicit owner operation enables an accepted pilot plan. The service handler binds scheduled requests to the configured watchlist and a stored dispatch; it checks that dispatch before work and before each paid page. The proposal records one daily dispatch and interprets the HTTP response into a durable outcome. Cron queueing alone is never collection success, and missing outcomes do not trigger a paid retry. Real cron, pg_net, Vault, gateway, source/budget and overnight acceptance remain separate from the scratch fake-service tests.
 
 ## Hosted acceptance still required
 
@@ -33,12 +47,12 @@ The proposed baseline follow-on adds database-generated scope revisions and a cl
 | --- | --- |
 | Hosted project access | Read-only inspection of the actual AutoLabels Supabase project and its deployed versions. |
 | Exact pilot scope | Verified tenant ID, active physical Chevrolet store ID, approved manager and five to ten selected local Chevrolet rooftops. |
-| Own advertised prices | Trusted, scoped admission with a real source receipt and observation time; listing `updated_at` is insufficient. |
-| Factory identity | Certified decoder revision and exact VIN/build/options evidence with valid provenance and retention. |
-| Employee grant lifecycle | Membership/role changes permanently invalidate previous grants; reconcile rehire/reinstatement behavior before provisioning. |
+| Own advertised prices | Connect authenticated capture and certified cash/identity/time verification to the private receipt boundary. Inspect real source artifacts; listing `updated_at` is insufficient. |
+| Factory identity | Build and certify the archived-source decoder/admission path against real Chevrolet examples. See [factory evidence acceptance](chevrolet-factory-evidence-acceptance.md). |
+| Employee grant lifecycle | Review and apply the generation/history controls, verify the actual roster and physical stores, and explicitly provision current grants. |
 | Licensed collection | Current MarketCheck contract, allowed shared storage/retention, certified endpoint rate and enforced rooftop budget. |
 | First collection | Pending competitors establish a baseline; subsequent complete observations become current evidence. No revival of paused/reconfigured members. |
 | Nightly operation | Reviewed schedule and service authentication for the V2 pilot endpoint, legacy collector exclusion, retry/idempotency proof and observed successful runs. |
 | Live acceptance | Independently verify advertised prices, equipment matches, source freshness, dealer/VIN rankings and failure behavior against real selected dealerships. |
 
-The bridge, lease and baseline follow-on remain proposed SQL with restricted execution. No hosted schema changes, application grants, scheduling, paid provider calls, price writes or production activation are included in this increment. Morning report delivery and strategic repricing require their own admitted evidence and operational acceptance.
+The bridge, lease, baseline and final controls remain proposed SQL with restricted execution. No hosted schema changes, application grants, real scheduling, paid provider calls, listing-price changes or production activation are included in these development increments. Morning report delivery and strategic repricing require their own admitted evidence and operational acceptance.

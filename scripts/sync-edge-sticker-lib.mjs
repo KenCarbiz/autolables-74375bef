@@ -281,7 +281,7 @@ export function collectAutospyLocal() {
       }
       // Explicit dependency closure for the guarded collection route only.
       // Keep these local to jobs; no new shared bytes or staff API modules.
-      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
+      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionInvocationV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
         const dest = "autospy-jobs/lib/" + rel;
         out.set(dest, HEADER.replace("{src}", "src/lib/autospy/" + rel) + body);
       }
