@@ -470,6 +470,20 @@
       "when": 1797117188738,
       "tag": "0066_autospy_competitor_radius",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797189212886,
+      "tag": "0067_autospy_competitor_radius",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797191289379,
+      "tag": "0068_autospy_watchlist_competitor_selection",
+      "breakpoints": true
     }
   ]
 }
