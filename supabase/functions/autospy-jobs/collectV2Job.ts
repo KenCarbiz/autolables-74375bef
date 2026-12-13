@@ -3,7 +3,7 @@
 import { json } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
-import { readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
+import { inventoryRateAuthorized, readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
 import { MC_DEALER_INVENTORY_PATH, type AutospyTransport } from "./lib/provider.ts";
 
 export async function runCollectV2(req: Request): Promise<Response> {
@@ -23,7 +23,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
     const license = { contractRef: l.contract_ref, sharedStorageAllowed: l.shared_cache_allowed, validUntil: l.valid_until, retentionSeconds: l.retention_seconds };
     const transport: AutospyTransport = {
       async get(path, params) {
-        if (path !== MC_DEALER_INVENTORY_PATH || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10)) {
+        if (path !== MC_DEALER_INVENTORY_PATH || !inventoryRateAuthorized(config, new Date()) || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10)) {
           return { status: 403, body: null };
         }
         // Scoped sponsor reservation has already succeeded. Require the
@@ -33,6 +33,10 @@ export async function runCollectV2(req: Request): Promise<Response> {
           purpose: "autospy_v2_competitor_inventory", estimatedCostUsd: config.inventoryPageMicrousd / 1000000 });
         if (!gate.admitted || gate.eventId == null || !gate.accountRequestId) {
           if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "v2 account reservation unavailable");
+          return { status: 403, body: null };
+        }
+        if (!inventoryRateAuthorized(config, new Date())) {
+          await recordProviderCall(admin, gate.eventId, null, null, "v2 certified rate expired before transport");
           return { status: 403, body: null };
         }
         try {
@@ -52,7 +56,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
     };
     const result = await runScopedCollectionV2(config, {
       rpc: async (name, args) => await admin.rpc(name, args),
-      license, now, newId: () => crypto.randomUUID(), transport,
+      license, now, clock: () => new Date(), newId: () => crypto.randomUUID(), transport,
     });
     return json(200, { schemaVersion: "autospy/2-collection", ...result });
   } catch {

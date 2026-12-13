@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/**'
+      - 'src/lib/autospy/**'
+      - 'supabase/functions/autospy-jobs/**'
       - 'supabase/tests/autospy/**'
       - 'scripts/test-autospy-sql.sh'
       - '.github/workflows/autospy-sql.yml'

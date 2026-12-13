@@ -52,9 +52,13 @@ export async function collectBatchedInventory(
       for (const raw of body.listings) {
         const listing = obj(raw);
         if (!listing) { issues.push("invalid_listing"); continue; }
-        const direct = id(listing.mc_rooftop_id), nested = id(obj(listing.dealer)?.mc_rooftop_id);
-        const owner = direct ?? nested;
-        if (!owner || (direct && nested && direct !== nested) || !batch.includes(owner)) {
+        // Only rooftop IDs are authoritative; a group ID or shared domain is
+        // never a substitute. Every explicitly supplied rooftop ID must agree.
+        const identities = [listing, obj(listing.dealer), obj(listing.mc_dealership)]
+          .filter((source): source is Obj => source !== null && Object.prototype.hasOwnProperty.call(source, "mc_rooftop_id"))
+          .map(source => id(source.mc_rooftop_id));
+        const owner = identities[0];
+        if (!owner || identities.some(value => value !== owner) || !batch.includes(owner)) {
           issues.push("unverified_rooftop"); continue;
         }
         const row = parseInventoryRow(listing, byProvider.get(owner)!, now.toISOString());
