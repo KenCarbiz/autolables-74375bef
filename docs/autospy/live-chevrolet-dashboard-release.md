@@ -1,5 +1,9 @@
 # Chevrolet authenticated pricing release record
 
+## Rollout clarification — 13 December 2026
+
+Ken selected the existing Harte INFINITI dealership as the first operating pilot. Chevrolet remains the first prospect demo. This document records the implemented Chevrolet-specific candidate and its technical requirements; it does not establish an INFINITI runtime. See [the corrected rollout and remaining work](demo-and-harte-rollout.md). Harte requires an explicitly certified INFINITI path and reuse of its existing AutoLabels inventory feed before operating activation.
+
 ## Development increment
 
 The existing collector and full-inventory projection now connect to a dedicated authenticated read function and an application page. `autospy-live-chevrolet` is a separate function so the existing per-function upload limit remains enforced. Its generated engine and authentication copies are checked against authoritative sources. There is no provider transport or price-write operation in the read package.

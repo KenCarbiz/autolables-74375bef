@@ -53,7 +53,7 @@ const NAV: { key: DealerPage; label: string; to: string }[] = [
   { key: "states", label: "How to read this", to: "states" },
 ];
 
-export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }: { snapshot: StudioSnapshot; page: DealerPage; linkBase: string; vin?: string; rooftopId?: string; banner?: ReactNode }) {
+export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner, onboardingHref }: { snapshot: StudioSnapshot; page: DealerPage; linkBase: string; vin?: string; rooftopId?: string; banner?: ReactNode; onboardingHref?: string }) {
   const cmp = snapshot.comparisons.find((c) => c.vin === vin);
   const vehicle = snapshot.vehicles.find((v) => v.vin === vin);
   const row = cmp?.rows.find((r) => r.rooftopId === rooftopId);
@@ -83,6 +83,10 @@ export function DealerSite({ snapshot, page, linkBase, vin, rooftopId, banner }:
         {page === "map" && <MapPage s={snapshot} />}
         {page === "morning" && <Morning s={snapshot} linkBase={linkBase} />}
         {page === "states" && <States />}
+        {onboardingHref && <section aria-label="Start dealership setup" className="mt-8 flex flex-col gap-4 rounded-xl border border-[#c8c9b9] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-xl font-semibold">Bring AutoSpy to your dealership</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#4E493F]">Start setup with your work contact details. Your dealership and account will be verified before inventory and monitoring are activated.</p></div>
+          <Link to={onboardingHref} className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-md bg-[#123F2A] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-[#23533b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#123F2A]">Set up AutoSpy for this dealership</Link>
+        </section>}
         <Footer s={snapshot} />
       </main>
     </div>
