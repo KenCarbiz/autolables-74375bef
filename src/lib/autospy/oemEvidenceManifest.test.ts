@@ -30,12 +30,16 @@ describe("OEM evidence manifest", () => {
     expect(again.sha256).toBe(r.sha256);
   });
   it("refuses generated stickers, missing files, bad or duplicate VINs and too few samples", () => {
-    expect(() => buildManifest(intake([sample(VINS[0], ["A"], { stickerSource: "autolabels" }), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), read)).toThrow(/original OEM window sticker/);
+    expect(() => buildManifest(intake([sample(VINS[0], ["A"], { stickerSource: "autolabels" }), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), read)).toThrow(/stickerSource must be/);
     expect(() => buildManifest(intake([sample(VINS[0], ["A"], { stickerFile: "s/none.pdf" }), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), read)).toThrow(/sticker file missing/);
     expect(() => buildManifest(intake([sample("5N1AL1F90VC000001", ["A"]), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), read)).toThrow(/check digit/);
     expect(() => buildManifest(intake([sample(VINS[0], ["A"]), sample(VINS[0], ["A"]), sample(VINS[2], ["B"])]), read)).toThrow(/duplicate VIN/);
     expect(() => buildManifest(intake([sample(VINS[0], ["A"]), sample(VINS[1], ["A"])]), read)).toThrow(/three expected-match/);
     expect(() => buildManifest(intake([sample(VINS[0], ["A"]), sample(VINS[1], ["A"]), sample(VINS[2], ["A"])]), read)).toThrow(/at least one expected mismatch/);
+  });
+  it("records an INFINITI informational copy as such, never as an original", () => {
+    const r = buildManifest(intake([sample(VINS[0], ["A"], { stickerSource: "oem_informational_copy" }), sample(VINS[1], ["A"]), sample(VINS[2], ["B"])]), read);
+    expect(r.manifest.samples.map((x: { stickerSource: string }) => x.stickerSource)).toEqual(["oem_informational_copy", "oem_original", "oem_original"]);
   });
   it("refuses a decoder that disagrees with its own sticker on trim, packages, MSRP or destination", () => {
     for (const [over, field] of [[{ decoderTrim: "SPORT" }, "trim"], [{ decoderPackages: ["A", "B"] }, "packages"],
