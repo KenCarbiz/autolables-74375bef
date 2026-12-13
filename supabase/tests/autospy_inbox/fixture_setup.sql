@@ -34,7 +34,7 @@ INSERT INTO public.autospy_v2_license(provider,contract_ref,shared_cache_allowed
 INSERT INTO public.autospy_watchlists(id,tenant_id,rooftop_id,oem,status) VALUES
  ('f8100000-0000-4000-8000-000000000041','f8100000-0000-4000-8000-000000000001','f8100000-0000-4000-8000-000000000011','CHEVROLET','active');
 INSERT INTO public.autospy_directory(id,provider,provider_dealer_id,name,franchises)
- SELECT 'inbox-v2-dealer-'||i,'marketcheck','morning_v2_provider_'||i,'Synthetic Chevrolet '||i,ARRAY['CHEVROLET']
+ SELECT 'inbox-v2-dealer-'||i,'marketcheck','inbox_v2_provider_'||i,'Synthetic Chevrolet '||i,ARRAY['CHEVROLET']
  FROM generate_series(1,5) i;
 INSERT INTO public.autospy_watchlist_members(watchlist_id,dealer_id,state)
  SELECT 'f8100000-0000-4000-8000-000000000041','inbox-v2-dealer-'||i,CASE WHEN i=1 THEN 'active' ELSE 'pending' END
