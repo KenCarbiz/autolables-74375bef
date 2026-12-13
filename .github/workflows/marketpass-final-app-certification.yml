@@ -6,6 +6,8 @@ on:
       - claude/project-thread-267s89
       - chatgpt/marketpass-facade-admin-20261211
       - codex/marketpass-integrated-development-20261213
+      - codex/marketpass-private-intake-runtime-20261213
+      - claude/project-thread-l1oolb
 permissions:
   contents: read
 concurrency:

@@ -119,4 +119,5 @@ for t in 97_manual_background 98_manual_background_reopen; do
   [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
   echo "ok  $t.sql: $N assertions"
 done
+ALX_DB="$DB" node services/marketpass-media-storage/test-manual-artwork-intake-integration.mjs
 echo "marketpass artwork exchange passed on $(psql_admin -At -c 'show server_version')"

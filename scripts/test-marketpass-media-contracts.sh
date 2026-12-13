@@ -9,6 +9,7 @@ tests=(
  test-admin-artwork-preview.mjs
  test-admin-command-routes.mjs
  test-manual-artwork-intake.mjs
+ test-manual-intake-runtime.mjs
  test-appearance-identity.mjs
  test-artwork-exchange-runtime.mjs
  test-artwork-reference-exchange.mjs

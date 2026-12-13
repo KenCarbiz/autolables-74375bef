@@ -11,6 +11,8 @@ on:
       - chatgpt/marketpass-facade-admin-20261211
       - chatgpt/marketpass-admin-binding-20261212
       - codex/marketpass-integrated-development-20261213
+      - codex/marketpass-private-intake-runtime-20261213
+      - claude/project-thread-l1oolb
 permissions:
   contents: read
 concurrency:
