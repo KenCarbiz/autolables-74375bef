@@ -8,6 +8,48 @@ concurrency:
   group: autospy-live-chevrolet-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  runtime-permission-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Preflight, install twice, fixtures under runtime roles, rollback twice
+        run: bash scripts/test-autospy-runtime-boundary.sh
+      - name: Demo Studio backend contracts (campaigns, setup claims) install twice and certify
+        run: |
+          P="psql -X -q -v ON_ERROR_STOP=1 -d autospy_test"
+          $P -f supabase/proposed/autospy_studio_onboarding.sql
+          for f in autospy_studio_campaigns autospy_studio_setup_claims; do $P -f supabase/proposed/$f.sql; $P -f supabase/proposed/$f.sql; done
+          $P -f supabase/tests/autospy/studio_campaigns.sql 2>&1 | tee /tmp/campaigns.log
+          grep -q "ok studio campaigns" /tmp/campaigns.log
+          $P -f supabase/tests/autospy/studio_setup_claims.sql 2>&1 | tee /tmp/claims.log
+          grep -q "ok studio setup claims" /tmp/claims.log
   authenticated-dashboard-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -177,3 +219,13 @@ jobs:
       - name: Certify OEM runtime boundary (INFINITI needs its own certification; Chevrolet unchanged)
         if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/oem_runtime_infiniti_fixture.ts
+      - name: Install scratch feed stand-in and the existing-dealer readiness read twice
+        id: readiness-install
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy/existing_dealer_feed_stub.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_existing_dealer_readiness_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_existing_dealer_readiness_read.sql
+      - name: Certify existing-dealer readiness read (exact store, real records, nothing invented)
+        if: ${{ !cancelled() && steps.readiness-install.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/existing_dealer_readiness_fixture.ts

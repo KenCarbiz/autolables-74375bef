@@ -256,6 +256,27 @@ BEGIN
  RETURN jsonb_build_object('validUntil',(result->>'validUntil')::timestamptz);
 END $$;
 
+-- SHARE MODE locks need UPDATE, DELETE or TRUNCATE on the table. Taking them
+-- here, as the table owner, lets a read-only runtime role hold the same
+-- snapshot locks without being granted any write privilege. Fixed tables
+-- only; the locks last until the caller's transaction ends.
+CREATE OR REPLACE FUNCTION public.autospy_morning_inbox_seen_lock_candidate(p_stage integer)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ IF p_stage=1 THEN
+  LOCK TABLE public.tenant_members IN SHARE MODE;
+  LOCK TABLE public.autospy_release_controls IN SHARE MODE;
+ ELSIF p_stage=2 THEN
+  LOCK TABLE public.autospy_accountability_grants,public.dealer_stores,public.autospy_entitlements,
+   public.autospy_watchlists,public.autospy_watchlist_members,public.autospy_directory,
+   public.autospy_v2_license,public.vehicle_listings,public.autospy_own_price_admission_candidate,
+   public.autospy_v2_factory_cache,public.autospy_v2_daily_claim,public.autospy_collection_runs,
+   public.autospy_v2_run_observations,public.autospy_observations IN SHARE MODE;
+ ELSE RAISE EXCEPTION 'invalid lock stage';
+ END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.autospy_morning_inbox_seen_lock_candidate(integer) FROM PUBLIC,anon,authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.autospy_morning_inbox_seen_candidate(
  p_user uuid,p_tenant uuid,p_store uuid,p_oem text,p_contract text,p_decoder text,
  p_report uuid,p_item_version text,p_command uuid
@@ -274,19 +295,14 @@ BEGIN
  -- Match the lifecycle command lock order. These short owner-only commands
  -- hold authority and source tables until commit, so a receipt describes one
  -- current source/authority snapshot, including insertion/deletion phantoms.
- LOCK TABLE public.tenant_members IN SHARE MODE;
- LOCK TABLE public.autospy_release_controls IN SHARE MODE;
+ PERFORM public.autospy_morning_inbox_seen_lock_candidate(1);
  PERFORM pg_advisory_xact_lock(hashtextextended('autospy-morning-inbox-command:'||p_command::text,0));
  SELECT * INTO report FROM public.autospy_morning_reports_v2_candidate
   WHERE report_id=p_report AND tenant_id=p_tenant AND store_id=p_store AND oem=p_oem;
  IF NOT FOUND THEN RETURN NULL; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('autospy-morning-watchlist:'||report.watchlist_id::text,0));
  PERFORM pg_advisory_xact_lock(hashtextextended('autospy-morning-inbox-item:'||p_user::text||':'||p_report::text,0));
- LOCK TABLE public.autospy_accountability_grants,public.dealer_stores,public.autospy_entitlements,
-  public.autospy_watchlists,public.autospy_watchlist_members,public.autospy_directory,
-  public.autospy_v2_license,public.vehicle_listings,public.autospy_own_price_admission_candidate,
-  public.autospy_v2_factory_cache,public.autospy_v2_daily_claim,public.autospy_collection_runs,
-  public.autospy_v2_run_observations,public.autospy_observations IN SHARE MODE;
+ PERFORM public.autospy_morning_inbox_seen_lock_candidate(2);
  request:=jsonb_build_object('userId',p_user,'tenantId',p_tenant,'rooftopId',p_store,'oem',p_oem,
   'contract',p_contract,'decoder',p_decoder,'reportId',p_report,'itemVersion',p_item_version);
  SELECT * INTO replay FROM public.autospy_morning_seen_commands_v2_candidate WHERE command_id=p_command;

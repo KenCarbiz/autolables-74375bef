@@ -62,7 +62,7 @@ describe("existing dealer readiness preparation", () => {
     ["sibling grant", i => { value(i.authority).grant.scope.rooftopId = id(99); }],
     ["foreign account", i => { value(i.authority).member.tenantId = id(99); }],
     ["revoked grant", i => { value(i.authority).grant.enabled = false; }],
-    ["membership regrant", i => { value(i.authority).member.generation++; }],
+    ["membership regrant", i => { value(i.authority).member.generation = 8; }],
     ["wrong authenticated employee", i => { value(i.authority).authenticatedUserId = id(99); }],
     ["future acceptance", i => { value(i.authority).member.acceptedAt = "2026-12-13T13:00:00Z"; }],
     ["grant predates accepted membership", i => { value(i.authority).member.acceptedAt = "2026-12-13T10:00:00Z"; }],

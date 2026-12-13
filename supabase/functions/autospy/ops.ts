@@ -170,7 +170,8 @@ const watchlistGet: OpHandler = async ({ ctx, body, admin }) => {
   if (!oem) return notFound();
   const wl = await loadWatchlist(admin, ctx, oem);
   if (!wl) return ok({ watchlist: null, members: [], settings: DEFAULT_SETTINGS });
-  return ok({ watchlist: { ...wl, settings: undefined }, members: await loadMembers(admin, wl.id), settings: { ...DEFAULT_SETTINGS, ...wl.settings } });
+  const { data: capacity } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: ctx.tenantId, p_rooftop: ctx.rooftopId, p_oem: oem });
+  return ok({ watchlist: { ...wl, settings: undefined }, members: await loadMembers(admin, wl.id), settings: { ...DEFAULT_SETTINGS, ...wl.settings }, capacity: capacity ?? null });
 };
 
 const watchlistSave: OpHandler = async ({ ctx, body, admin }) => {
@@ -200,29 +201,31 @@ const watchlistSave: OpHandler = async ({ ctx, body, admin }) => {
   }
   const expected = typeof body.expectedVersion === "number" ? body.expectedVersion : null;
   if (wl && expected != null && wl.version !== expected) return json(409, { error: "version_conflict", version: wl.version });
-  const patch = {
+  const settings = {
     origin_kind: body.origin === "zip" ? "zip" : "dealership", origin_zip: body.origin === "zip" && isValidZip(body.zip) ? body.zip : null,
-    radius_miles: radius, same_brand_only: body.sameBrandOnly !== false, hide_own_group: body.hideOwnGroup !== false, updated_by: ctx.userId, updated_at: new Date().toISOString(),
+    radius_miles: radius, same_brand_only: body.sameBrandOnly !== false, hide_own_group: body.hideOwnGroup !== false,
   };
   if (!wl) {
-    const { data, error } = await admin.from("autospy_watchlists").insert({ tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, oem, ...patch, settings: DEFAULT_SETTINGS }).select("*").single();
+    const { data, error } = await admin.from("autospy_watchlists").insert({ tenant_id: ctx.tenantId, rooftop_id: ctx.rooftopId, oem, ...settings, updated_by: ctx.userId, settings: DEFAULT_SETTINGS }).select("*").single();
     if (error) return json(500, { error: "save_failed" });
     wl = data as WatchlistRow;
-  } else {
-    const { error } = await admin.from("autospy_watchlists").update({ ...patch, version: wl.version + 1 }).eq("id", wl.id);
-    if (error) return json(500, { error: "save_failed" });
   }
-  const current = await loadMembers(admin, wl.id);
-  const currentIds = new Set(current.map((m) => String(m.dealer_id)));
-  const add = ids.filter((id) => !currentIds.has(id));
-  const remove = [...currentIds].filter((id) => !ids.includes(id));
-  if (add.length) {
-    await admin.from("autospy_watchlist_members").upsert(add.map((dealer_id) => ({ watchlist_id: wl!.id, dealer_id, state: "pending", added_by: ctx.userId, changed_at: new Date().toISOString() })));
+  // Selection, settings and version change in one transaction that also
+  // enforces the rooftop's competitor allowance; nothing is silently trimmed.
+  const { data: saved, error } = await admin.rpc("autospy_watchlist_select_competitors", {
+    p_tenant: ctx.tenantId, p_rooftop: ctx.rooftopId, p_oem: oem, p_watchlist: wl.id, p_expected_version: wl.version,
+    p_dealer_ids: ids, p_settings: settings, p_actor: ctx.userId,
+  });
+  if (error) {
+    const code = String(error.message ?? "");
+    if (code === "version_conflict") return json(409, { error: "version_conflict" });
+    if (code === "competitor_capacity_exceeded" || code === "competitor_capacity_unavailable") {
+      const { data: capacity } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: ctx.tenantId, p_rooftop: ctx.rooftopId, p_oem: oem });
+      return json(409, { error: code, capacity: capacity ?? null });
+    }
+    return json(500, { error: "save_failed" });
   }
-  if (remove.length) {
-    await admin.from("autospy_watchlist_members").update({ state: "removed", changed_at: new Date().toISOString() }).eq("watchlist_id", wl.id).in("dealer_id", remove);
-  }
-  await audit(admin, ctx, "watchlist_saved", oem, { dealers: [...currentIds] }, { dealers: ids, radius });
+  if (!saved) return json(500, { error: "save_failed" });
   return watchlistGet({ ctx, body: { oem }, admin });
 };
 
@@ -234,6 +237,9 @@ const watchlistActivate: OpHandler = async ({ ctx, body, admin }) => {
   if (!wl) return bad("no_watchlist");
   const members = await loadMembers(admin, wl.id);
   if (members.length === 0) return bad("no_dealers_selected");
+  const { data: capacity } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: ctx.tenantId, p_rooftop: ctx.rooftopId, p_oem: oem });
+  if (!capacity) return json(409, { error: "competitor_capacity_unavailable", capacity: null });
+  if ((capacity as { overLimit?: unknown }).overLimit !== false) return json(409, { error: "competitor_capacity_exceeded", capacity });
   // Starting monitoring is not a purchase and records no payment; access was
   // already decided from the verified entitlement before this ran.
   await admin.from("autospy_watchlists").update({ status: "active", activated_at: new Date().toISOString(), activated_by: ctx.userId, version: wl.version + 1 }).eq("id", wl.id);

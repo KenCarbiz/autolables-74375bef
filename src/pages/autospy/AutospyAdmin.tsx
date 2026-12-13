@@ -408,7 +408,7 @@ const ROLE_NAME: Record<string, string> = {
   salesperson: "Salesperson", inventory_manager: "Inventory manager", biller: "Billing",
 };
 const ACTION_LABEL: Record<string, string> = {
-  watchlist_saved: "Changed the competitor watchlist", settings_saved: "Saved briefing settings", search_defaults_saved: "Saved search defaults",
+  watchlist_saved: "Changed the competitor watchlist", watchlist_selection_saved: "Changed the competitor watchlist", settings_saved: "Saved briefing settings", search_defaults_saved: "Saved search defaults",
   billing_event_applied: "Synced rooftop subscription status", activation_requested: "Requested activation", review_requested: "Requested a pricing review",
 };
 

@@ -425,6 +425,37 @@ const opAppearanceSave: OperatorHandler = async ({ userId, body, admin }) => {
   return json(r === "version_conflict" ? 409 : 400, { error: r });
 };
 
+// Competitor capacity. The operator is the authenticated platform admin; the
+// actor is never taken from the body. Each write names the version it read.
+const TIER_CODE = /^[a-z][a-z0-9_]{1,47}$/;
+const opCompetitorCapacityGet: OperatorHandler = async ({ body, admin }) => {
+  const tenantId = str(body.tenantId), rooftopId = str(body.rooftopId, 200), oem = canonicalOem(str(body.oem) ?? "");
+  if (!tenantId || !UUID.test(tenantId) || !rooftopId || !oem) return bad("scope_required");
+  // The tier and rooftop tables are owner-only; the audited capacity function
+  // is the one service read. Its rooftopVersion is the version a save names.
+  const { data, error } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: tenantId, p_rooftop: rooftopId, p_oem: oem });
+  if (error) return json(503, { error: "capacity_unavailable" });
+  return ok({ capacity: data ?? null });
+};
+const opCompetitorCapacitySave: OperatorHandler = async ({ userId, body, admin }) => {
+  const tenantId = str(body.tenantId), rooftopId = str(body.rooftopId, 200), tier = str(body.tier, 48), reason = str(body.reason, 1000);
+  const override = body.overrideAllowance === null || body.overrideAllowance === undefined ? null : Number(body.overrideAllowance);
+  const expected = Number(body.expectedVersion);
+  if (!tenantId || !UUID.test(tenantId) || !rooftopId || !tier || !TIER_CODE.test(tier)) return bad("scope_required");
+  if (!reason) return bad("reason_required");
+  if (override !== null && (!Number.isInteger(override) || override < 1 || override > 1000)) return bad("override_invalid");
+  if (!Number.isInteger(expected) || expected < 0) return bad("expected_version_required");
+  const { data, error } = await admin.rpc("autospy_set_rooftop_competitor_capacity", {
+    p_tenant: tenantId, p_rooftop: rooftopId, p_tier: tier, p_override: override, p_expected_version: expected, p_actor: userId, p_reason: reason,
+  });
+  if (error) {
+    const code = String(error.message ?? "");
+    const known = ["competitor_capacity_version_conflict", "rooftop_entitlement_missing", "competitor_tier_unavailable", "invalid_rooftop_capacity"];
+    return json(code === "competitor_capacity_version_conflict" ? 409 : known.includes(code) ? 400 : 500, { error: known.includes(code) ? code : "save_failed" });
+  }
+  return ok({ version: data });
+};
+
 export const OPERATOR_OPS: Record<string, OperatorHandler> = {
   operator_appearance_get: opAppearanceGet,
   operator_appearance_save: opAppearanceSave,
@@ -437,4 +468,6 @@ export const OPERATOR_OPS: Record<string, OperatorHandler> = {
   operator_offers_list: opOffersList,
   operator_offer_save: opOfferSave,
   operator_request_status: opRequestStatus,
+  operator_competitor_capacity_get: opCompetitorCapacityGet,
+  operator_competitor_capacity_save: opCompetitorCapacitySave,
 };

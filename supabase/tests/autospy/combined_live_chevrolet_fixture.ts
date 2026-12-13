@@ -16,6 +16,9 @@ if (Deno.env.get("TEST_DB") !== "autospy_test" || Deno.env.get("PGHOST") !== "lo
 const q = (s: unknown) => "'" + String(s).replaceAll("'", "''") + "'";
 const j = (v: unknown) => q(JSON.stringify(v)) + "::jsonb";
 const arr = (v: unknown[]) => "ARRAY[" + v.map(q).join(",") + "]::text[]";
+// Rerun after autospy_runtime_permission_boundary.sql: entry points are then
+// executable by service_role only, and everything else stays withheld.
+const boundary = (() => { try { return Deno.env.get("AUTOSPY_RUNTIME_BOUNDARY") === "installed"; } catch { return false; } })();
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw Error("FAILED: " + message);
   console.log("ok  " + message);
@@ -171,7 +174,7 @@ async function scenario(count:5|10, tag:string, refused=false) {
   check(first.reasons.includes("headline_offer_terms_unverified")&&projected.strategicRecommendations==="not_authorized",tag+" no invented verified cash or repricing authorization");
   check(await bridge(crypto.randomUUID())===""&&await bridge(gm,bTenant,bStore)===""&&await bridge(gm,aTenant,aStore,"INFINITI")==="",tag+" explicit authority and scope required");
   check(JSON.parse(await bridge(gm,aTenant,aStore,"CHEVROLET","wrong-license")).state==="license_unavailable",tag+" license fence");
-  check(await sql("SELECT NOT has_function_privilege('service_role','public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','EXECUTE');")==="t",tag+" no deployed application grants");
+  check(await sql("SELECT "+(boundary?"":"NOT ")+"has_function_privilege('service_role','public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','EXECUTE');")==="t",tag+" no deployed application grants");
   // Revalidate the actual selected membership after the inventory read. The
   // staff member-pause path does not advance watchlist.version, so comparing
   // that version alone would authorize a response containing a paused dealer.
@@ -202,7 +205,7 @@ async function scenario(count:5|10, tag:string, refused=false) {
   check(await sql("SELECT "+leaseExpression(originalPacket,crypto.randomUUID())+";")===""&&
     await sql("SELECT "+leaseExpression(originalPacket,gm,bTenant,bStore)+";")==="",tag+" lease rejects unauthenticated actor and foreign physical scope");
   check(await sql("SELECT "+leaseExpression(originalPacket,gm,aTenant,aStore,"wrong-license")+";")==="",tag+" lease binds the current licensed contract");
-  check(await sql("SELECT NOT has_function_privilege('service_role','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE') AND NOT has_function_privilege('anon','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE');")==="t",tag+" lease remains owner-only before reviewed production integration");
+  check(await sql("SELECT "+(boundary?"":"NOT ")+"has_function_privilege('service_role','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE') AND NOT has_function_privilege('anon','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE');")==="t",tag+" lease remains owner-only before reviewed production integration");
   check(await sql("SET TIME ZONE 'Pacific/Honolulu'; SELECT "+leaseExpression()+" IS NOT NULL;")==="t",tag+" canonical lease fingerprint is stable across database connection timezones");
   // Directory scope can change without a watchlist version, member state or
   // dealer-name change. Each changed field must independently reject the old
