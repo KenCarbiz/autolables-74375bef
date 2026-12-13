@@ -110,4 +110,13 @@ for t in 80_command_center 85_artwork_governance 87_governance_exchange 90_deale
   [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
   echo "ok  $t.sql: $N assertions"
 done
+# The manual background transaction is a disposable experiment, not a migration.
+"${P[@]}" -f "$T/96_manual_background_candidate.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying manual background fixture"; cat "$LOG"; exit 1; }
+for t in 97_manual_background 98_manual_background_reopen; do
+  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
+  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
+  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+  [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
+  echo "ok  $t.sql: $N assertions"
+done
 echo "marketpass artwork exchange passed on $(psql_admin -At -c 'show server_version')"
