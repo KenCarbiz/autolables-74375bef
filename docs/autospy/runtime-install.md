@@ -33,7 +33,12 @@ Run each file once, in this order. Every file is idempotent.
 
 1. Applied migrations through `20261213031500_autospy_competitor_radius.sql`
    (already on AL production per the Dec 12 ledger; never rerun).
-2. `20261213160000_autospy_watchlist_competitor_selection.sql` (NOT applied).
+2. `20261213160000_autospy_watchlist_competitor_selection.sql`: APPLIED on AL
+   production 13 December 2026 (Lovable drizzle 0068, sha256 97b59712..., the
+   #172 version without the `sandbox_exec` block). Never rerun. The owner-run
+   `supabase/manual/20261213160000_autospy_watchlist_selection_sandbox_revoke.sql`
+   was not needed: the hosted readback already showed `sandbox_exec` without
+   EXECUTE. Keep it for any project where the readback says otherwise.
 3. Proposals: `autospy_accountability_authority.sql`,
    `autospy_oem_runtime_certification.sql`, `autospy_live_inventory_bridge.sql`,
    `autospy_live_dashboard_lease.sql`, `autospy_v2_baseline_advance.sql`,
@@ -54,6 +59,22 @@ Run each file once, in this order. Every file is idempotent.
 Reinstalling any proposal after step 5 with CREATE OR REPLACE resets that
 function to SECURITY INVOKER. Rerun step 5 after any proposal reinstall, then
 step 6.
+
+## Effective privilege readback (hosted, read only)
+
+`supabase/manual/autospy_function_privilege_readback.sql` lists every
+`public.autospy*` function with effective EXECUTE for PUBLIC, anon,
+authenticated, service_role and sandbox_exec, inheritance included. Run it
+before enabling any endpoint and after every install step. Any true value
+outside a trigger function is a stop.
+
+Result on AL production, 13 December 2026 ~21:05Z (after drizzle 0068): 24
+SECURITY DEFINER functions, all owned by postgres, EXECUTE for service_role
+only (PUBLIC, anon, authenticated and sandbox_exec false). Three trigger
+functions (`autospy_audit_append_only`, `autospy_reports_immutable`,
+`autospy_territory_zips_frozen`) keep the default PUBLIC EXECUTE, which cannot
+call them outside their triggers. None of the proposals or the runtime roles
+are installed there yet.
 
 ## Preflight checks
 
@@ -135,6 +156,9 @@ gone, preflight passes again. Proven able to fail: removing the
 `autospy_v2_license` SELECT grant fails the run, and the preflight fails while
 the boundary is installed.
 
-Known gap: `combined_live_chevrolet_fixture.ts` and `pending_baseline_fixture.ts`
-seed grants by direct insert, which the installed grant lifecycle no longer
-honours, so they run only in the base chain.
+`combined_live_chevrolet_fixture.ts` and `pending_baseline_fixture.ts` now
+also run under the installed boundary (issue #173). With the lifecycle
+installed, the Chevrolet fixture provisions, revokes, regrants (five-second
+expiry) and lets expire its employee grant through the owner's authenticated
+commands, and proves a foreign-store grant and a direct grant-row write are
+refused; the base chain keeps the direct grant path.
