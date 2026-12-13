@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import type { CallerContext } from "./context.ts";
-import { canonicalOem, filterDirectory, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
+import { canonicalOem, filterDirectory, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
 import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
 import { broaderDifference, type BuildIdentity } from "./lib/match.ts";
@@ -115,14 +115,39 @@ const directorySearch: OpHandler = async ({ ctx, body, admin }) => {
     if (!origin) return ok({ state: "home_address_missing", originInfo, results: [] });
   }
 
-  // Bounding box first so the read stays small; the exact distance filter is the pure module's.
-  const dLat = radius / 69;
-  const dLng = radius / (69 * Math.max(0.2, Math.cos((origin.lat * Math.PI) / 180)));
-  const { data, error } = await admin.from("autospy_directory").select("*")
-    .gte("lat", origin.lat - dLat).lte("lat", origin.lat + dLat).gte("lng", origin.lng - dLng).lte("lng", origin.lng + dLng).limit(500);
-  if (error) return ok({ state: "directory_unavailable", results: [] });
+  // Conservative spherical search envelope, including Alaska/dateline and polar
+  // origins. Filter on unrounded great-circle distance after bounded keyset reads.
+  if (!isValidPoint(origin)) return ok({ state: "geocode_unavailable", originInfo, results: [] });
+  const rad = Math.PI / 180;
+  const angular = radius / 3958.7613;
+  const dLat = angular / rad;
+  const minLat = Math.max(-90, origin.lat - dLat - 0.000001);
+  const maxLat = Math.min(90, origin.lat + dLat + 0.000001);
+  const dLng = minLat <= -90 || maxLat >= 90 ? 180 :
+    Math.asin(Math.min(1, Math.sin(angular) / Math.cos(origin.lat * rad))) / rad + 0.000001;
+  const lo = origin.lng - dLng, hi = origin.lng + dLng;
+  const candidates: DirectoryDealer[] = [];
+  let after: string | null = null;
+  const pageSize = 500, maxCandidates = 20_000;
+  while (true) {
+    let query = admin.from("autospy_directory").select("*").gte("lat", minLat).lte("lat", maxLat).order("id", { ascending: true }).limit(pageSize);
+    if (dLng < 180) {
+      if (lo < -180) query = query.or(`lng.gte.${lo + 360},lng.lte.${hi}`);
+      else if (hi > 180) query = query.or(`lng.gte.${lo},lng.lte.${hi - 360}`);
+      else query = query.gte("lng", lo).lte("lng", hi);
+    }
+    if (after !== null) query = query.gt("id", after);
+    const { data, error } = await query;
+    if (error || !data) return ok({ state: "directory_unavailable", results: [] });
+    if (candidates.length + data.length > maxCandidates) return ok({ state: "search_too_broad", origin, originInfo, radiusMiles: radius, results: [] });
+    candidates.push(...data.map(toDealer));
+    if (data.length < pageSize) break;
+    const last = data[data.length - 1]?.id;
+    if (typeof last !== "string" || last === after) return ok({ state: "directory_unavailable", results: [] });
+    after = last;
+  }
   const { data: homeDir } = await admin.from("autospy_directory").select("group_id").eq("id", ctx.rooftopId).maybeSingle();
-  const results = filterDirectory((data ?? []).map(toDealer), {
+  const results = filterDirectory(candidates, {
     origin, radiusMiles: radius, oem, homeRooftopId: ctx.rooftopId, homeGroupId: (homeDir?.group_id as string) ?? null,
     hideOwnGroup: true, sameBrandOnly: true, sort: body.sort === "name" ? "name" : "distance",
   });
@@ -152,7 +177,8 @@ const watchlistSave: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canManageCompetitors) return forbidden();
   const oem = scopeOem(ctx, body);
   if (!oem) return notFound();
-  const radius = validRadius(body.radiusMiles) ?? 50;
+  const radius = body.radiusMiles === undefined ? 50 : validRadius(body.radiusMiles);
+  if (radius == null) return bad("radius_invalid");
   const ids = Array.isArray(body.dealerIds) ? Array.from(new Set(body.dealerIds.filter((x): x is string => typeof x === "string"))) : [];
   if (ids.includes(ctx.rooftopId)) return bad("cannot_watch_own_rooftop");
   if (ids.length > 25) return bad("too_many_dealers", { max: 25 });
@@ -183,7 +209,8 @@ const watchlistSave: OpHandler = async ({ ctx, body, admin }) => {
     if (error) return json(500, { error: "save_failed" });
     wl = data as WatchlistRow;
   } else {
-    await admin.from("autospy_watchlists").update({ ...patch, version: wl.version + 1 }).eq("id", wl.id);
+    const { error } = await admin.from("autospy_watchlists").update({ ...patch, version: wl.version + 1 }).eq("id", wl.id);
+    if (error) return json(500, { error: "save_failed" });
   }
   const current = await loadMembers(admin, wl.id);
   const currentIds = new Set(current.map((m) => String(m.dealer_id)));

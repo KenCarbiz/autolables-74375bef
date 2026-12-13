@@ -1,0 +1,4 @@
+import {render,screen,fireEvent} from "@testing-library/react";
+import {describe,it,expect,vi} from "vitest";
+import {DealerCommandShell} from "./DealerCommandShell";
+describe("DealerCommandShell",()=>{it("shows fixture identity and navigates without pretending to authenticate",()=>{const navigate=vi.fn();render(<DealerCommandShell dealerName="Scranton Chevrolet of Norwich" oem="Chevrolet" active="morning" onNavigate={navigate} sample><h1>Morning report</h1></DealerCommandShell>);expect(screen.getByText("Illustrative demo")).toBeTruthy();expect(screen.getByRole("button",{name:"Morning AutoSpy"}).getAttribute("aria-current")).toBe("page");fireEvent.click(screen.getByRole("button",{name:"Pricing Desk"}));expect(navigate).toHaveBeenCalledWith("pricing");expect(screen.getByRole("heading",{name:"Morning report"})).toBeTruthy();});});

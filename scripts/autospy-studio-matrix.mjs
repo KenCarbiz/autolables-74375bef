@@ -10,6 +10,8 @@ import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const origin = process.argv[2] ?? "http://127.0.0.1:5199";
+const offline = process.env.AUTOSPY_FIXTURE_OFFLINE === "1";
+if (offline && !["127.0.0.1", "localhost"].includes(new URL(origin).hostname)) throw new Error("Offline fixture capture must use loopback");
 const outDir = process.argv[3];
 if (outDir) mkdirSync(outDir, { recursive: true });
 
@@ -21,11 +23,21 @@ const SIL = "3GCUDDED4TG102187";
 // The matrix is plain data; evaluate its array literal with the three constants it uses.
 const views = new Function("D", "G", "SIL", `return ${body.slice(body.indexOf("["), body.lastIndexOf("]") + 1)};`)(D, G, SIL);
 
+views.push({id:"dealer-01",name:"Chevrolet Morning",path:"/autospy-dealer-fixture",expect:"Your Daily Inventory"},{id:"dealer-02",name:"Chevrolet Morning mobile",path:"/autospy-dealer-fixture",viewport:"mobile",expect:"Your Daily Inventory"},{id:"dealer-03",name:"Chevrolet filtered inventory",path:"/autospy-dealer-fixture",clicks:["4 Vehicles to review"],expect:"4 sample vehicles"});
+views.push({id:"dealer-04",name:"VIN Intelligence detail",path:"/autospy-dealer-fixture",clicks:["4 Vehicles to review","View 2026 Silverado 1500 LT details"],expect:"No approved head-on artwork"},{id:"dealer-05",name:"VIN Intelligence mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["4 Vehicles to review","View 2026 Silverado 1500 LT details"],expect:"No approved head-on artwork"});
+views.push({id:"dealer-06",name:"Inventory grid",path:"/autospy-dealer-fixture",clicks:["Inventory Intelligence"],expect:"6 sample vehicles"},{id:"dealer-07",name:"Inventory list mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Inventory Intelligence","list view"],expect:"6 sample vehicles"},{id:"dealer-08",name:"Pricing Desk worksheet",path:"/autospy-dealer-fixture",clicks:["Pricing Desk","Match comparison"],expect:"Same as the sample comparison"},{id:"dealer-09",name:"Pricing Desk mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Pricing Desk","Beat by $250"],expect:"$250 below"});
+views.push({id:"dealer-10",name:"Manager assignment queue",path:"/autospy-dealer-fixture",clicks:["Pricing Desk","Match comparison","Create local assignment"],expect:"1 local assignments"},{id:"dealer-11",name:"Manager assignment mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Manager Assignments"],expect:"No matching assignments"},{id:"dealer-12",name:"Customer presentation sample",path:"/autospy-dealer-fixture",clicks:["Customer Presentations"],expect:"Sample only — not for customer use"},{id:"dealer-13",name:"Customer presentation mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Customer Presentations"],expect:"Customer issuance unavailable"});
+views.push({id:"dealer-14",name:"Competitive Intelligence",path:"/autospy-dealer-fixture",clicks:["Competitive Intelligence","Sample competitor 01"],expect:"1 of 10 sample competitors selected"},{id:"dealer-15",name:"Competitive watched mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Competitive Intelligence","Watch 2026 Silverado 1500 LT","Watched vehicles only"],expect:"1 sample comparison rows"},{id:"dealer-16",name:"Report archive",path:"/autospy-dealer-fixture",clicks:["Reports & Settings","Capture sample report"],expect:"1 sample reports"},{id:"dealer-17",name:"Report settings mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Reports & Settings"],expect:"Delivery disabled"});
+views.push({id:"dealer-18",name:"Inventory equipment drilldown",path:"/autospy-dealer-fixture",clicks:["Inventory Intelligence","Equipment for 2026 Traverse LT"],expect:"Equipment Match"},{id:"dealer-19",name:"Inventory history drilldown mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Inventory Intelligence","Price history for 2026 Traverse LT"],expect:"No verified price history"},{id:"dealer-20",name:"VIN selected vehicle pricing",path:"/autospy-dealer-fixture",clicks:["Inventory Intelligence","View 2026 Traverse LT details","Adjust price"],expect:"$45,265"});
 const browser = await chromium.launch();
 let failed = 0;
 for (const v of views) {
   const mobile = v.viewport === "mobile";
   const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: outDir ? 2 : 1, timezoneId: "America/New_York" });
+  if (offline) await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return url.origin === new URL(origin).origin || ["data:", "blob:"].includes(url.protocol) ? route.continue() : route.abort();
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(origin + v.path, { waitUntil: "networkidle" });
@@ -36,6 +48,10 @@ for (const v of views) {
   }
   await page.waitForTimeout(400);
   const text = await page.locator("body").innerText();
+  await page.evaluate(() => document.fonts.ready);
+  const layout = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - window.innerWidth, brokenImages: Array.from(document.images).filter(img => img.complete && img.naturalWidth === 0).map(img => img.alt || "image") }));
+  if (mobile && layout.overflow > 2) errors.push(`Mobile document overflows by ${layout.overflow}px`);
+  if (layout.brokenImages.length) errors.push(`Broken images: ${layout.brokenImages.join(", ")}`);
   const ok = text.toLowerCase().includes(v.expect.toLowerCase()) && errors.length === 0;
   if (!ok) failed++;
   console.log(`${ok ? "PASS" : "FAIL"} ${v.id} ${v.name}${ok ? "" : ` (missing "${v.expect}"${errors.length ? `; errors: ${errors.join(" | ")}` : ""})`}`);

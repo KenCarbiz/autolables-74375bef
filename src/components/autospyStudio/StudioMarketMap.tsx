@@ -4,21 +4,24 @@ import { SchematicMap, type MapPoint } from "./SchematicMap";
 
 type StudioMapPoint = MapPoint & { distanceMiles: number };
 
-export function StudioMarketMap({ center, points, radiusMiles, label, variant = "admin", onToggle }: {
+export function StudioMarketMap({ center, points, radiusMiles, label, variant = "admin", onToggle, sample = true }: {
   center: { lat: number; lng: number; name: string };
   points: StudioMapPoint[];
   radiusMiles: number;
   label: string;
   variant?: "admin" | "editorial";
   onToggle?: (id: string) => void;
+  sample?: boolean;
 }) {
   const located = points.filter(isValidPoint);
-  const fallback = <SchematicMap center={center} points={located} radiusMiles={radiusMiles} label={`Schematic map: ${label}`} variant={variant} onToggle={onToggle} />;
+  const fallback = <SchematicMap center={center} points={located} radiusMiles={radiusMiles} label={`Schematic map: ${label}`} variant={variant} onToggle={onToggle} sample={sample} />;
   if (!isValidPoint(center)) return <p className="text-sm">Map unavailable. The target rooftop has no usable coordinates.</p>;
 
   return (
     <CompetitorMap
       origin={center}
+      originName={center.name}
+      showRadius
       radiusMiles={radiusMiles}
       label={label}
       fallback={fallback}
