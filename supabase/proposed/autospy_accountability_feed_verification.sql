@@ -11,7 +11,7 @@ ALTER TABLE public.autospy_pricing_assignment_candidate ADD CONSTRAINT autospy_v
  (status='verified' AND verified_at IS NOT NULL AND verification_observation_id IS NOT NULL
   AND implementation_reported_at IS NOT NULL AND verified_at>=implementation_reported_at
   AND approved_by IS NOT NULL AND approved_at IS NOT NULL AND assignee_id IS NOT NULL
-  AND implementation_reported_by=assignee_id AND implementation_ref IS NOT NULL)
+  AND implementation_reported_by IS NOT NULL AND implementation_reported_by=assignee_id AND implementation_ref IS NOT NULL)
  OR (status<>'verified' AND verified_at IS NULL AND verification_observation_id IS NULL));
 ALTER TABLE public.autospy_pricing_event_candidate ALTER COLUMN actor_id DROP NOT NULL;
 ALTER TABLE public.autospy_pricing_event_candidate DROP CONSTRAINT IF EXISTS autospy_pricing_event_candidate_event_type_check;
@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS public.autospy_own_feed_source_candidate (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS autospy_own_feed_one_enabled_candidate
  ON public.autospy_own_feed_source_candidate(tenant_id,store_id) WHERE enabled;
+-- An independently verified provider scope cannot authorize two rooftops.
+CREATE UNIQUE INDEX IF NOT EXISTS autospy_own_feed_unique_enabled_scope_candidate
+ ON public.autospy_own_feed_source_candidate(provider,scope_ref) WHERE enabled;
 CREATE TABLE IF NOT EXISTS public.autospy_own_feed_listing_pin_candidate (
  tenant_id uuid NOT NULL,
  store_id uuid NOT NULL,
