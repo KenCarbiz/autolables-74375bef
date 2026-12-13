@@ -42,6 +42,8 @@ export interface StaffCapabilities {
   canRequestReview: boolean;
   canManageSubscription: boolean;
   canManageTerritory: boolean;
+  /** Optional rollout capability; omitted until the independent live read is configured. */
+  liveChevroletReadEnabled?: boolean;
 }
 
 export const NO_CAPABILITIES: StaffCapabilities = Object.freeze({

@@ -22,7 +22,7 @@ REVOKE ALL ON public.autospy_own_price_admission_candidate FROM PUBLIC,anon,auth
 -- evidence of when the dealership's advertised price was actually observed.
 CREATE OR REPLACE FUNCTION public.autospy_live_inventory_bridge_candidate(
  p_user uuid,p_tenant uuid,p_store uuid,p_oem text,p_contract text,p_decoder text
-) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=pg_catalog SET TimeZone='UTC' AS $$
 DECLARE stamp timestamptz:=statement_timestamp(); w uuid; w_version bigint; lic public.autospy_v2_license%ROWTYPE;
  own_rows jsonb; selected jsonb; rivals jsonb:='[]'::jsonb; dealers jsonb:='[]'::jsonb;
  item record; packet jsonb; offers jsonb; unclassified integer;
@@ -78,7 +78,8 @@ BEGIN
    AND lower(trim(coalesce(v.status,''))) NOT IN ('sold','archived','removed','deleted','retired','delivered','') LIMIT 2001) cap)>2000
  THEN RETURN jsonb_build_object('state','inventory_capacity_exceeded'); END IF;
 
- SELECT coalesce(jsonb_agg(jsonb_build_object('id',m.dealer_id,'state',m.state,'name',d.name) ORDER BY m.dealer_id),'[]'::jsonb)
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',m.dealer_id,'state',m.state,'name',d.name,
+  'provider',d.provider,'providerDealerId',d.provider_dealer_id,'franchises',d.franchises) ORDER BY m.dealer_id),'[]'::jsonb)
  INTO selected FROM public.autospy_watchlist_members m JOIN public.autospy_directory d ON d.id=m.dealer_id
  WHERE m.watchlist_id=w AND m.state IN ('active','pending','paused');
  IF jsonb_array_length(selected)>10 THEN RETURN jsonb_build_object('state','competitor_capacity_exceeded'); END IF;
@@ -110,7 +111,12 @@ BEGIN
  END LOOP;
  RETURN jsonb_build_object('state','ready','schema','autospy-live-evidence-candidate/1','asOf',stamp,
   'scope',jsonb_build_object('tenantId',p_tenant,'rooftopId',p_store,'oem',p_oem),
-  'watchlistVersion',w_version,'licenseExpiresAt',lic.valid_until,'unclassifiedOwnInventory',unclassified,
+  -- Bind the read to this watchlist incarnation, current provider rooftop
+  -- identity and franchises, and the complete licensed terms. Changing any
+  -- scoped authority after the read must invalidate the previous packet.
+  'watchlistVersion',w_version,'watchlistFingerprint',md5(jsonb_build_object(
+   'watchlistId',w,'members',selected,'license',to_jsonb(lic))::text),
+  'licenseExpiresAt',lic.valid_until,'unclassifiedOwnInventory',unclassified,
   'own',own_rows,'selectedDealers',dealers,'competitors',rivals);
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)

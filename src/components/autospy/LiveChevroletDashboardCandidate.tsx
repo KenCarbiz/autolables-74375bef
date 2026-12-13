@@ -1,11 +1,14 @@
 import {useEffect,useState} from "react";
 import type {AutospyScope} from "@/lib/autospy/contracts";
 import type {LiveDashboardData} from "@/lib/autospy/liveChevroletDashboardCandidate";
+import {decodeLiveChevroletDashboard,isLiveChevroletDashboardCurrent} from "@/lib/autospy/liveChevroletDashboardContract";
 
-type Props={scope:AutospyScope;userId:string;load:()=>Promise<unknown>};
+type Props={scope:AutospyScope;userId:string;load:(signal:AbortSignal)=>Promise<unknown>};
+const RENEW_BEFORE_EXPIRY_MS=2_000;
+const MIN_RENEWAL_DELAY_MS=1_000;
+const REQUEST_TIMEOUT_MS=15_000;
 const money=(v:number|null|undefined)=>v==null?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(v/100);
 const labels={above_lowest:"Above lowest",at_lowest:"Tied at lowest",below_lowest:"Below lowest",insufficient_evidence:"Needs evidence"} as const;
-const isCurrent=(data:LiveDashboardData,scope:AutospyScope,at:number)=>data.schema==="autospy-live-dashboard-candidate/1"&&data.scope?.tenantId===scope.tenantId&&data.scope?.rooftopId===scope.rooftopId&&data.scope?.oem===scope.oem&&scope.oem==="CHEVROLET"&&Date.parse(data.asOf)<=at&&Date.parse(data.validUntil)>at&&Date.parse(data.validUntil)-Date.parse(data.asOf)<=15000&&Array.isArray(data.rows)&&!!data.totals&&!!data.coverage&&!!data.dealerNames&&data.strategicRecommendations==="not_authorized";
 
 // Candidate only; mount under authenticated, rooftop-authorized navigation.
 // A new user/store key creates a fresh instance and discards the old response.
@@ -15,29 +18,65 @@ export function LiveChevroletDashboardCandidate(props:Props){
 }
 function ScopedDashboard({scope,userId,load}:Props){
  const [data,setData]=useState<LiveDashboardData|null>(null),[state,setState]=useState<"loading"|"ready"|"unavailable"|"expired">("loading"),[attempt,setAttempt]=useState(0);
+ const [busy,setBusy]=useState(false);
  const [search,setSearch]=useState(""),[filter,setFilter]=useState("all"),[expanded,setExpanded]=useState<string|null>(null);
  useEffect(()=>{
-  let alive=true;let timer:ReturnType<typeof setTimeout>|undefined;
-  setData(null);setExpanded(null);setState("loading");
+  let alive=true,pending=false;
+  let expiryTimer:ReturnType<typeof setTimeout>|undefined,renewalTimer:ReturnType<typeof setTimeout>|undefined,requestTimer:ReturnType<typeof setTimeout>|undefined;
+  let controller:AbortController|undefined;
+  const visibleAndOnline=()=>document.visibilityState==="visible"&&navigator.onLine!==false;
+  const clearReportTimers=()=>{if(expiryTimer)clearTimeout(expiryTimer);if(renewalTimer)clearTimeout(renewalTimer);};
+  const clearTimers=()=>{clearReportTimers();if(requestTimer)clearTimeout(requestTimer);};
+  const pause=()=>{
+   if(visibleAndOnline())return;
+   alive=false;clearTimers();controller?.abort();setData(null);setState("expired");setBusy(false);
+  };
+  setData(null);setState("loading");setBusy(false);
   if(!userId||scope.oem!=="CHEVROLET"){setState("unavailable");return;}
-  const hide=()=>{if(document.visibilityState!=="visible"){if(timer)clearTimeout(timer);setData(null);setExpanded(null);setState("expired");alive=false;}};
-  document.addEventListener("visibilitychange",hide);
-  Promise.resolve().then(load).then(raw=>{
-   if(!alive)return;
-   const d=raw as LiveDashboardData;
-   const at=Date.now();
-   if(!d||!isCurrent(d,scope,at)){setState("unavailable");return;}
-   setData(d);setState("ready");
-   timer=setTimeout(()=>{if(alive){setData(null);setExpanded(null);setState("expired");}},Math.max(0,Date.parse(d.validUntil)-at));
-  }).catch(()=>{if(alive){setData(null);setState("unavailable");}});
-  return()=>{alive=false;if(timer)clearTimeout(timer);document.removeEventListener("visibilitychange",hide);};
+  const read=async()=>{
+   if(!alive||pending)return;
+   pause();if(!alive)return;
+   pending=true;setBusy(true);
+   const requestController=new AbortController();controller=requestController;
+   requestTimer=setTimeout(()=>{
+    if(!alive||controller!==requestController)return;
+    alive=false;clearTimers();requestController.abort();setData(null);setState("unavailable");setBusy(false);
+   },REQUEST_TIMEOUT_MS);
+   try{
+    const raw=await load(requestController.signal);
+    if(!alive||requestController.signal.aborted)return;
+    pause();if(!alive)return;
+    const at=Date.now(),d=decodeLiveChevroletDashboard(raw,scope,at);
+    if(!d){clearReportTimers();setData(null);setState("unavailable");return;}
+    clearReportTimers();setData(d);setState("ready");
+    const remaining=Date.parse(d.validUntil)-at;
+    // A renewal keeps the current report only through its own deadline. A
+    // slow or hanging read cannot extend the old authorization lease.
+    expiryTimer=setTimeout(()=>{if(alive){setData(null);setState("expired");}},remaining);
+    // Very short leases expire without creating a hot polling loop. A fresh
+    // read is required to continue once those leases have expired.
+    if(remaining>MIN_RENEWAL_DELAY_MS){
+     renewalTimer=setTimeout(()=>{void read();},Math.max(MIN_RENEWAL_DELAY_MS,remaining-RENEW_BEFORE_EXPIRY_MS));
+    }
+   }catch{
+    if(alive&&!requestController.signal.aborted){clearReportTimers();setData(null);setState("unavailable");}
+   }finally{
+    if(requestTimer)clearTimeout(requestTimer);
+    pending=false;
+    if(alive)setBusy(false);
+   }
+  };
+  document.addEventListener("visibilitychange",pause);
+  window.addEventListener("offline",pause);
+  void read();
+  return()=>{alive=false;clearTimers();controller?.abort();document.removeEventListener("visibilitychange",pause);window.removeEventListener("offline",pause);};
  },[userId,scope.tenantId,scope.rooftopId,scope.oem,load,attempt]);
- const current=data&&state==="ready"&&isCurrent(data,scope,Date.now())?data:null;
- const refresh=()=>{setData(null);setExpanded(null);setState("loading");setAttempt(n=>n+1);};
+ const current=data&&state==="ready"&&isLiveChevroletDashboardCurrent(data,scope,Date.now())?data:null;
+ const refresh=()=>{if(busy)return;setData(null);setState("loading");setAttempt(n=>n+1);};
  const rows=current?.rows.filter(r=>(filter==="all"||r.position===filter)&&[r.stockNumber,r.vin,r.model,r.trim].join(" ").toLowerCase().includes(search.trim().toLowerCase()))??[];
  return <section aria-label="Live Chevrolet competitive pricing" className="min-w-0 space-y-4 rounded-xl border border-adm-border bg-adm-surface p-4">
-  <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-adm-muted">Chevrolet · Current inventory</p><h2 className="text-2xl font-bold">Daily Competitive Pricing</h2><p className="text-sm text-adm-muted">Your advertised prices against your selected same-OEM dealerships.</p></div><button type="button" onClick={refresh} disabled={state==="loading"} className="min-h-[44px] rounded-lg border border-adm-border px-4 font-semibold">Refresh authorized report</button></header>
-  {!current?<p role="status" className="rounded-lg border border-adm-border p-3 text-sm">{state==="loading"?"Loading authorized inventory evidence…":state==="expired"||state==="ready"?"Report expired. Refresh to recheck access and evidence.":"Current Chevrolet pricing evidence is unavailable. No sample data or previous report is substituted."}</p>:<>
+  <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-adm-muted">Chevrolet · Current inventory</p><h2 className="text-2xl font-bold">Daily Competitive Pricing</h2><p className="text-sm text-adm-muted">Your advertised prices against your selected same-OEM dealerships.</p></div><button type="button" onClick={refresh} disabled={state==="loading"||busy} className="min-h-[44px] rounded-lg border border-adm-border px-4 font-semibold">Refresh authorized report</button></header>
+  {!current?<p role="status" className="rounded-lg border border-adm-border p-3 text-sm">{state==="loading"?"Loading authorized inventory evidence…":state==="expired"||state==="ready"?busy?"Report expired. Checking current access and prices…":"Report expired. Refresh to recheck access and evidence.":"Current Chevrolet pricing evidence is unavailable. No sample data or previous report is substituted."}</p>:<>
    <p className="text-xs text-adm-muted">Calculated {new Date(current.asOf).toLocaleString()} · advertised headline pricing only; cash terms may be unverified. Rank is not a recommendation to change price.</p>
    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{[["Chevrolet inventory",current.totals.inventory,"all"],["Above lowest",current.totals.aboveLowest,"above_lowest"],["Tied at lowest",current.totals.atLowest,"at_lowest"],["Below lowest",current.totals.belowLowest,"below_lowest"],["Needs evidence",current.totals.insufficientEvidence,"insufficient_evidence"],["Fresh dealers",current.coverage.freshDealers+" / "+current.coverage.selectedDealers,"coverage"]].map(([label,value,key])=><button type="button" key={key} disabled={key==="coverage"} aria-pressed={filter===key} onClick={()=>setFilter(String(key))} className="rounded-lg border border-adm-border p-3 text-left"><strong className="block text-xl tabular-nums">{value}</strong><span className="text-xs">{label}</span></button>)}</div>
    <p role="status" className="text-sm">{current.coverage.state==="complete"?"All selected dealers returned current collections.":current.coverage.state==="setup_incomplete"?"Select five to ten local Chevrolet dealers. Any displayed rank is an observed subset.":"Selected competitor coverage is partial. Displayed ranks cover the observed subset only."} {current.unclassifiedOwnInventory>0&&<strong>{current.unclassifiedOwnInventory} additional new inventory records have unclassified OEM identity and are not counted as confirmed Chevrolet.</strong>}</p>

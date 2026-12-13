@@ -83,7 +83,7 @@ export function buildInventoryPositionReport(input:InventoryPositionInput){
   })).sort((a,b)=>a.advertisedCents-b.advertisedCents||a.vin.localeCompare(b.vin));
   const comparable=offers.length>0&&validSubject&&ownPrice!==null;
   const own=comparable?ownPrice!:null;
-  const lowest=offers[0]??null;
+  const lowest=offers.length>0?offers[0]:null;
   const mins=new Map<string,number>();
   for(const o of offers)mins.set(o.rooftopId,Math.min(mins.get(o.rooftopId)??Infinity,o.advertisedCents));
   const best=[...mins.values()];

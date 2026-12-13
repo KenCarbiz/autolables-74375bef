@@ -51,7 +51,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/ledger_foundation.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_accountability_authority.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

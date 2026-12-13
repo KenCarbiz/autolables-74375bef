@@ -4,6 +4,8 @@ import { runScopedCollectionV2, type ScopedConfig } from "../../../src/lib/autos
 import { parseInventoryRow } from "../../../src/lib/autospy/provider.ts";
 import { buildVehiclePricing } from "../../../src/lib/autospy/vehiclePricingV2.ts";
 import { projectLiveChevroletEvidence } from "../../../src/lib/autospy/liveInventoryEvidenceBridge.ts";
+import { liveChevroletDashboardRequest } from "../../../src/lib/autospy/liveChevroletDashboardRequest.ts";
+import { NO_CAPABILITIES } from "../../../src/lib/autospy/contracts.ts";
 import type { CompetitorEvidence } from "../../../src/lib/autospy/position.ts";
 import type { PersistenceRpc } from "../../../src/lib/autospy/collectionPersistenceV2.ts";
 
@@ -166,6 +168,95 @@ async function scenario(count:5|10, tag:string, refused=false) {
   check(await bridge(crypto.randomUUID())===""&&await bridge(gm,bTenant,bStore)===""&&await bridge(gm,aTenant,aStore,"INFINITI")==="",tag+" explicit authority and scope required");
   check(JSON.parse(await bridge(gm,aTenant,aStore,"CHEVROLET","wrong-license")).state==="license_unavailable",tag+" license fence");
   check(await sql("SELECT NOT has_function_privilege('service_role','public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','EXECUTE');")==="t",tag+" no deployed application grants");
+  // Revalidate the actual selected membership after the inventory read. The
+  // staff member-pause path does not advance watchlist.version, so comparing
+  // that version alone would authorize a response containing a paused dealer.
+  const originalPacket=JSON.parse(await bridge());
+  check(/^[0-9a-f]{32}$/.test(originalPacket.watchlistFingerprint),tag+" bridge binds canonical watchlist and licensed terms");
+  const leaseExpression=(packet=originalPacket,user=gm,tenant=aTenant,store=aStore,ref=contract)=>
+    "public.autospy_live_dashboard_lease_candidate("+[q(user)+"::uuid",q(tenant)+"::uuid",q(store)+"::uuid",q("CHEVROLET"),q(ref),String(packet.watchlistVersion)+"::bigint",q(packet.watchlistFingerprint)].join(",")+")";
+  const lease=(packet=originalPacket)=>sql("SELECT "+leaseExpression(packet)+";");
+  // Exercise the same request binding used by the edge entry point against
+  // actual scratch SQL. Authentication here is an explicit fixture identity;
+  // no production bearer token or hosted auth service is involved.
+  const dashboardEnv:Record<string,string>={AUTOSPY_RELEASE_ENABLED:"true",AUTOSPY_LIVE_CHEVROLET_READ_ENABLED:"true",
+    AUTOSPY_V2_CERTIFIED_CONTRACT_REF:contract,AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION:"chevrolet-fixture-decoder"};
+  const response=await liveChevroletDashboardRequest({op:"live_chevrolet_dashboard",tenantId:aTenant,rooftopId:aStore},"scratch-gm",{
+    now:()=>new Date(),getEnv:key=>dashboardEnv[key],
+    authenticate:async(token,requested)=>token==="scratch-gm"&&requested.tenantId===aTenant&&requested.rooftopId===aStore?
+      {userId:gm,tenantId:aTenant,rooftopId:aStore,caps:{...NO_CAPABILITIES,available:true,canViewReports:true,canViewComparisons:true,oems:["CHEVROLET"]}}:null,
+    rpc:async(name,args)=>{
+      check(args.p_user===gm&&args.p_tenant===aTenant&&args.p_store===aStore&&args.p_oem==="CHEVROLET"&&args.p_contract===contract,tag+" request binds authenticated physical scope");
+      const value=name==="autospy_live_inventory_bridge_candidate"?await bridge():name==="autospy_live_dashboard_lease_candidate"?
+        await lease({watchlistVersion:args.p_watchlist_version,watchlistFingerprint:args.p_watchlist_fingerprint}):null;
+      return {data:value?JSON.parse(value):null,error:null};
+    },
+  });
+  check(response.status===200&&"schema" in response.body&&response.body.totals.inventory===4&&response.body.totals.ranked===3,tag+" collector feeds the authenticated dashboard response through actual SQL and lease");
+  check(response.headers["Cache-Control"].includes("no-store")&&!("licenseExpiresAt" in response.body)&&!("watchlistFingerprint" in response.body),tag+" browser response omits private admission metadata and forbids caching");
+  check(await sql("SELECT ("+leaseExpression()+"->>'validUntil')::timestamptz=statement_timestamp()+interval '15 seconds';")==="t",tag+" authorized lease is bounded to fifteen seconds");
+  check(await sql("SELECT "+leaseExpression(originalPacket,crypto.randomUUID())+";")===""&&
+    await sql("SELECT "+leaseExpression(originalPacket,gm,bTenant,bStore)+";")==="",tag+" lease rejects unauthenticated actor and foreign physical scope");
+  check(await sql("SELECT "+leaseExpression(originalPacket,gm,aTenant,aStore,"wrong-license")+";")==="",tag+" lease binds the current licensed contract");
+  check(await sql("SELECT NOT has_function_privilege('service_role','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE') AND NOT has_function_privilege('anon','public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','EXECUTE');")==="t",tag+" lease remains owner-only before reviewed production integration");
+  check(await sql("SET TIME ZONE 'Pacific/Honolulu'; SELECT "+leaseExpression()+" IS NOT NULL;")==="t",tag+" canonical lease fingerprint is stable across database connection timezones");
+  // Directory scope can change without a watchlist version, member state or
+  // dealer-name change. Each changed field must independently reject the old
+  // packet; rolling the transaction back must restore the valid original.
+  const unchangedSelection="(SELECT jsonb_build_object('version',w.version,'state',m.state,'name',d.name) "+
+    "FROM public.autospy_watchlists w JOIN public.autospy_watchlist_members m ON m.watchlist_id=w.id "+
+    "JOIN public.autospy_directory d ON d.id=m.dealer_id WHERE w.id="+q(aWatch)+" AND m.dealer_id="+q(dealers[0])+")";
+  const selectionBefore=JSON.parse(await sql("SELECT "+unchangedSelection+";"));
+  for(const [field,assignment] of [
+    ["provider","provider='fixture-other-provider'"],
+    ["provider rooftop","provider_dealer_id="+q(tag+"-replaced-provider-rooftop")],
+    ["franchises","franchises=ARRAY['FORD']::text[]"],
+  ]){
+    check(await sql("BEGIN; UPDATE public.autospy_directory SET "+assignment+" WHERE id="+q(dealers[0])+"; "+
+      "SELECT "+leaseExpression()+" IS NULL AND "+unchangedSelection+"="+j(selectionBefore)+"; "+
+      "ROLLBACK; SELECT "+leaseExpression()+" IS NOT NULL;")==="t\nt",
+      tag+" changed "+field+" invalidates the prior packet with unchanged membership/version/name; rollback restores its lease");
+  }
+  // An operator can replace a watchlist with the same revision and members.
+  // The old packet must not gain a lease from that new watchlist incarnation.
+  const replacementWatch=crypto.randomUUID();
+  check(await sql("BEGIN; UPDATE public.autospy_watchlists SET rooftop_id=rooftop_id||'-replaced',status='paused' WHERE id="+q(aWatch)+";"+
+    "INSERT INTO public.autospy_watchlists(id,tenant_id,rooftop_id,oem,status,version) VALUES ("+
+    [q(replacementWatch),q(aTenant),q(aStore),q("CHEVROLET"),q("active"),String(originalPacket.watchlistVersion)].join(",")+");"+
+    "INSERT INTO public.autospy_watchlist_members(watchlist_id,dealer_id,state) SELECT "+q(replacementWatch)+"::uuid,dealer_id,state FROM public.autospy_watchlist_members WHERE watchlist_id="+q(aWatch)+";"+
+    "SELECT "+leaseExpression()+" IS NULL; ROLLBACK;")==="t",tag+" replacement watchlist cannot reuse the prior ID's packet with identical version and members");
+  // Retention changes are authoritative even when contract_ref is unchanged.
+  // The five-minute-old observed inventory is no longer admitted at 60 seconds.
+  await sql("UPDATE public.autospy_v2_license SET retention_seconds=60 WHERE provider='marketcheck';");
+  const restrictedPacket=JSON.parse(await bridge());
+  check(restrictedPacket.watchlistVersion===originalPacket.watchlistVersion&&restrictedPacket.watchlistFingerprint!==originalPacket.watchlistFingerprint&&await lease()==="",tag+" changed retention under the same contract invalidates the prior evidence packet");
+  check(await lease(restrictedPacket)!==""&&projectLiveChevroletEvidence(restrictedPacket,{tenantId:aTenant,rooftopId:aStore,oem:"CHEVROLET"},new Date()).report.totals.ranked===0,tag+" refreshed packet excludes inventory outside the current licensed retention");
+  await sql("UPDATE public.autospy_v2_license SET retention_seconds=86400 WHERE provider='marketcheck';");
+  await sql("UPDATE public.autospy_watchlist_members SET state='paused' WHERE watchlist_id="+q(aWatch)+" AND dealer_id="+q(dealers[0])+";");
+  const pausedPacket=JSON.parse(await bridge());
+  check(pausedPacket.watchlistVersion===originalPacket.watchlistVersion&&pausedPacket.watchlistFingerprint!==originalPacket.watchlistFingerprint&&await lease()==="",tag+" member pause revokes the old response without a version increment");
+  check(await lease(pausedPacket)!=="",tag+" newly read partial report retains valid scoped access");
+  await sql("UPDATE public.autospy_watchlist_members SET state='active' WHERE watchlist_id="+q(aWatch)+" AND dealer_id="+q(dealers[0])+";");
+  await sql("UPDATE public.autospy_watchlists SET version=version+1 WHERE id="+q(aWatch)+";");
+  check(await lease()==="",tag+" watchlist revision invalidates the old response");
+  await sql("UPDATE public.autospy_watchlists SET version=version-1 WHERE id="+q(aWatch)+";");
+  const grantWhere="tenant_id="+q(aTenant)+" AND store_id="+q(aStore)+" AND user_id="+q(gm)+" AND action='read_management'";
+  await sql("UPDATE public.autospy_accountability_grants SET enabled=false WHERE "+grantWhere+";");
+  check(await lease()==="",tag+" explicit grant revocation stops the response");
+  await sql("UPDATE public.autospy_accountability_grants SET enabled=true,expires_at=now()+interval '5 seconds' WHERE "+grantWhere+";");
+  check(await sql("SELECT ("+leaseExpression()+"->>'validUntil')::timestamptz=expires_at FROM public.autospy_accountability_grants WHERE "+grantWhere+";")==="t",tag+" response cannot outlive the explicit grant");
+  await sql("UPDATE public.autospy_accountability_grants SET expires_at="+q(until)+" WHERE "+grantWhere+";");
+  const entitlementWhere="tenant_id="+q(aTenant)+" AND rooftop_id="+q(aStore)+" AND oem='CHEVROLET'";
+  await sql("UPDATE public.autospy_entitlements SET paid_through=now()+interval '5 seconds' WHERE "+entitlementWhere+";");
+  check(await sql("SELECT ("+leaseExpression()+"->>'validUntil')::timestamptz=paid_through FROM public.autospy_entitlements WHERE "+entitlementWhere+";")==="t",tag+" response cannot outlive the paid Chevrolet period");
+  await sql("UPDATE public.autospy_entitlements SET paid_through=now()-interval '1 second' WHERE "+entitlementWhere+";");
+  check(await lease()==="",tag+" expired paid period stops the response");
+  await sql("UPDATE public.autospy_entitlements SET paid_through="+q(until)+" WHERE "+entitlementWhere+";");
+  await sql("UPDATE public.autospy_v2_license SET valid_until=now()+interval '5 seconds' WHERE provider='marketcheck';");
+  check(await lease()==="",tag+" changed provider expiry invalidates the previous licensed snapshot");
+  const shortLicensePacket=JSON.parse(await bridge());
+  check(await sql("SELECT ("+leaseExpression(shortLicensePacket)+"->>'validUntil')::timestamptz=valid_until FROM public.autospy_v2_license WHERE provider='marketcheck';")==="t",tag+" refreshed response cannot outlive the provider license");
+  await sql("UPDATE public.autospy_v2_license SET valid_until="+q(until)+" WHERE provider='marketcheck';");
   await sql("UPDATE public.vehicle_listings SET price=price+100 WHERE id="+q(ownIds[0])+";");
   check((await read()).report.rows.find(r=>r.vin===ownVins[0])?.headline.dealerRank===null,tag+" changed own listing price cannot inherit old observation timestamp");
   await sql("UPDATE public.vehicle_listings SET price=price-100 WHERE id="+q(ownIds[0])+";");

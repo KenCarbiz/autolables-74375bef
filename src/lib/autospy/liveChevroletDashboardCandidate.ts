@@ -7,8 +7,9 @@ export type LiveCaller=AutospyScope&{userId:string;caps:StaffCapabilities};
 export type LiveDeps={
  getEnv:(key:string)=>string|undefined;
  resolve:()=>Promise<LiveCaller|null>;
- // Trusted server must recheck the explicit grant, entitlement, current watchlist and its version.
- reauthorize:(caller:LiveCaller,watchlistVersion:number)=>Promise<{validUntil:string}|null>;
+ // Recheck the explicit grant, paid period, current watchlist version and
+ // exact membership snapshot. Pausing a member need not advance the version.
+ reauthorize:(caller:LiveCaller,watchlistVersion:number,watchlistFingerprint:string)=>Promise<{validUntil:string}|null>;
  read:(args:{p_user:string;p_tenant:string;p_store:string;p_oem:string;p_contract:string;p_decoder:string})=>Promise<{data:unknown;error:unknown}>;
  now:()=>Date;
 };
@@ -43,7 +44,8 @@ export async function readLiveChevroletDashboard(deps:LiveDeps){
   const current=await deps.resolve(),again=config(deps.getEnv);
   if(!allowed(current)||!same(current,caller)||!again||again.contract!==cfg.contract||again.decoder!==cfg.decoder)return absent();
   if(typeof packet.watchlistVersion!=="number"||!Number.isSafeInteger(packet.watchlistVersion)||packet.watchlistVersion<1)return unavailable();
-  const lease=await deps.reauthorize(current,packet.watchlistVersion);
+  if(typeof packet.watchlistFingerprint!=="string"||! /^[0-9a-f]{32}$/.test(packet.watchlistFingerprint))return unavailable();
+  const lease=await deps.reauthorize(current,packet.watchlistVersion,packet.watchlistFingerprint);
   if(!lease)return absent();
   const finalConfig=config(deps.getEnv);
   if(!finalConfig||finalConfig.contract!==cfg.contract||finalConfig.decoder!==cfg.decoder)return absent();
@@ -57,12 +59,12 @@ export async function readLiveChevroletDashboard(deps:LiveDeps){
   for(const x of Array.isArray(packet.own)?packet.own:[]){
    const r=obj(x);
    for(const k of ["priceExpiresAt","factoryExpiresAt"])if(r[k]!=null){const t=Date.parse(String(r[k]));if(t>at)ends.push(t);}
-   const t=Date.parse(String(r.priceObservedAt));if(t+86400000>at)ends.push(t+86400000);
+   const t=Date.parse(String(r.priceObservedAt));if(t+86400000>=at)ends.push(t+86400000);
   }
   for(const x of Array.isArray(packet.competitors)?packet.competitors:[]){
    const r=obj(x);
    for(const k of ["expiresAt","factoryExpiresAt"])if(r[k]!=null){const t=Date.parse(String(r[k]));if(t>at)ends.push(t);}
-   const t=Date.parse(String(obj(r.evidence).observedAt));if(t+86400000>at)ends.push(t+86400000);
+   const t=Date.parse(String(obj(r.evidence).observedAt));if(t+86400000>=at)ends.push(t+86400000);
   }
   const expiry=Math.min(...ends);
   if(!Number.isFinite(expiry)||expiry<=at)return unavailable();
@@ -76,7 +78,11 @@ export async function readLiveChevroletDashboard(deps:LiveDeps){
   const body={schema:"autospy-live-dashboard-candidate/1" as const,scope:r.scope,asOf:r.asOf,validUntil:new Date(expiry).toISOString(),
    totals:r.totals,coverage:r.coverage,unclassifiedOwnInventory:projected.unclassifiedOwnInventory,dealerNames:projected.dealerNames,
    strategicRecommendations:"not_authorized" as const,rows};
-  if(JSON.stringify(body).length>2_000_000)return unavailable();
+  if(new TextEncoder().encode(JSON.stringify(body)).byteLength>2_000_000)return unavailable();
+  // Projection and serialization may consume the remaining lease. Never send
+  // prices after authority or evidence expiry, even if the client would hide it.
+  const finishedAt=deps.now().getTime();
+  if(!Number.isFinite(finishedAt)||finishedAt<at||finishedAt>=expiry)return unavailable();
   return response(200,body);
  }catch{return unavailable();}
 }

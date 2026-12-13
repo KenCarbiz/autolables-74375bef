@@ -27,7 +27,7 @@ views.push({id:"dealer-01",name:"Chevrolet Morning",path:"/autospy-dealer-fixtur
 views.push({id:"dealer-04",name:"VIN Intelligence detail",path:"/autospy-dealer-fixture",clicks:["4 Vehicles to review","View 2026 Silverado 1500 LT details"],expect:"No approved head-on artwork"},{id:"dealer-05",name:"VIN Intelligence mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["4 Vehicles to review","View 2026 Silverado 1500 LT details"],expect:"No approved head-on artwork"});
 views.push({id:"dealer-06",name:"Inventory grid",path:"/autospy-dealer-fixture",clicks:["Inventory Intelligence"],expect:"6 sample vehicles"},{id:"dealer-07",name:"Inventory list mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Inventory Intelligence","list view"],expect:"6 sample vehicles"},{id:"dealer-08",name:"Pricing Desk worksheet",path:"/autospy-dealer-fixture",clicks:["Pricing Desk","Market position","Match comparison"],expect:"Same as the sample comparison"},{id:"dealer-09",name:"Pricing Desk mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Pricing Desk","Market position","Beat by $250"],expect:"$250 below"});
 views.push({id:"dealer-10",name:"Manager assignment queue",path:"/autospy-dealer-fixture",clicks:["Pricing Desk","Market position","Match comparison","Create local assignment"],expect:"1 local assignments"},{id:"dealer-11",name:"Manager assignment mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Manager Assignments"],expect:"No matching assignments"},{id:"dealer-12",name:"Customer presentation sample",path:"/autospy-dealer-fixture",clicks:["Customer Presentations"],expect:"Sample only — not for customer use"},{id:"dealer-13",name:"Customer presentation mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Customer Presentations"],expect:"Customer issuance unavailable"});
-views.push({id:"dealer-14",name:"Competitive Intelligence",path:"/autospy-dealer-fixture",clicks:["Competitive Intelligence","Sample competitor 01"],expect:"1 of 10 sample competitors selected"},{id:"dealer-15",name:"Competitive watched mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Competitive Intelligence","Watch 2026 Silverado 1500 LT","Watched vehicles only"],expect:"1 sample comparison rows"},{id:"dealer-16",name:"Report archive",path:"/autospy-dealer-fixture",clicks:["Reports & Settings","Capture sample report"],expect:"1 sample reports"},{id:"dealer-17",name:"Report settings mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Reports & Settings"],expect:"Delivery disabled"});
+views.push({id:"dealer-14",name:"Competitive Intelligence",path:"/autospy-dealer-fixture",clicks:[{name:"Competitive Intelligence",sampleCompetitors:[1,2,3,4,5]},{name:"Sample competitor 06",sampleCompetitors:[1,2,3,4,5,6]}],expect:"6 of 10 sample competitors selected"},{id:"dealer-15",name:"Competitive watched mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Competitive Intelligence","Watch 2026 Silverado 1500 LT","Watched vehicles only"],expect:"1 sample comparison rows"},{id:"dealer-16",name:"Report archive",path:"/autospy-dealer-fixture",clicks:["Reports & Settings","Capture sample report"],expect:"1 sample reports"},{id:"dealer-17",name:"Report settings mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Reports & Settings"],expect:"Delivery disabled"});
 views.push({id:"dealer-18",name:"Inventory equipment drilldown",path:"/autospy-dealer-fixture",clicks:["Inventory Intelligence","Equipment for 2026 Traverse LT"],expect:"Equipment Match"},{id:"dealer-19",name:"Inventory history drilldown mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Inventory Intelligence","Price history for 2026 Traverse LT"],expect:"No verified price history"},{id:"dealer-20",name:"VIN selected vehicle pricing",path:"/autospy-dealer-fixture",clicks:["Inventory Intelligence","View 2026 Traverse LT details","Adjust price"],expect:"$45,265"});
 views.push({id:"dealer-21",name:"One tap rank improvement",path:"/autospy-dealer-fixture",clicks:["Pricing Desk","Move up one position"],expect:"#2 of 6"},{id:"dealer-22",name:"One tap first position mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Pricing Desk","Market position","Move to #1"],expect:"#1 of 6"});
 views.push({id:"dealer-23",name:"Compact pricing preferences mobile",path:"/autospy-dealer-fixture",viewport:"mobile",clicks:["Pricing Desk","Pricing control settings"],expect:"Pinned shortcut"},{id:"dealer-24",name:"Compact pricing actions",path:"/autospy-dealer-fixture",clicks:["Pricing Desk","Market position"],expect:"Custom beat amount"});
@@ -45,10 +45,26 @@ for (const v of views) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(origin + v.path, { waitUntil: "networkidle" });
-  for (const name of v.clicks ?? []) {
+  for (const action of v.clicks ?? []) {
+    const step = typeof action === "string" ? { name: action } : action;
+    const { name } = step;
     const target = page.getByRole("button", { name, exact: true }).or(page.getByRole("tab", { name, exact: true })).or(page.getByRole("checkbox", { name, exact: true })).first();
     await target.click();
     await page.waitForTimeout(name === "Generate preview" ? 1800 : 500);
+    // Verify the initial five Chevrolet slots and the sixth selection against
+    // the actual checkboxes, not just a replacement count in the rendered copy.
+    if (step.sampleCompetitors) {
+      const group = page.getByRole("group", { name: "Sample competitor selections", exact: true });
+      const count = await group.getByRole("checkbox", { checked: true }).count();
+      if (count !== step.sampleCompetitors.length) errors.push(`After ${name}: ${count} checked competitors, expected ${step.sampleCompetitors.length}`);
+      for (let i = 1; i <= 10; i++) {
+        const label = `Sample competitor ${String(i).padStart(2, "0")}`;
+        const checked = await group.getByRole("checkbox", { name: label, exact: true }).isChecked();
+        if (checked !== step.sampleCompetitors.includes(i)) errors.push(`After ${name}: incorrect selection for ${label}`);
+      }
+      const summary = `${step.sampleCompetitors.length} of 10 sample competitors selected`;
+      if (!(await page.locator("body").innerText()).includes(summary)) errors.push(`After ${name}: missing selection summary "${summary}"`);
+    }
   }
   await page.waitForTimeout(400);
   const text = await page.locator("body").innerText();
