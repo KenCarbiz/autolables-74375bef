@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { RADIUS_PRESETS, MAX_RADIUS_MILES, validRadius } from "@/lib/autospy/directory";
 import { useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,7 +13,7 @@ import { useStudioSource } from "../studioSource";
 import { useStudioStore, type Demo } from "../studioStore";
 import { Panel, Pill, StepFooter } from "./ui";
 
-const RADII = [15, 30, 45, 50];
+const RADII = RADIUS_PRESETS;
 const VIEWS = [{ key: "radius", label: "Radius" }, { key: "list", label: "List" }, { key: "map", label: "Map" }] as const;
 
 export const feedPill = (c: StudioCompetitor) =>
@@ -21,6 +23,8 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
   const src = useStudioSource();
   const { update, base } = useStudioStore();
   const [sp, setSp] = useSearchParams();
+  const [customRadius,setCustomRadius]=useState(String(demo.radiusMiles));
+  const customValue=validRadius(customRadius);
   const view = (sp.get("view") ?? "radius") as (typeof VIEWS)[number]["key"];
   const dealer = demo.dealer!;
   const all = [...src.competitors(dealer)].sort((a, b) => a.distanceMiles - b.distanceMiles);
@@ -50,7 +54,7 @@ export function CompetitorStep({ demo }: { demo: Demo }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3"><div className="rounded-lg border border-adm-border bg-adm-surface px-4 py-2"><p className="text-xs text-adm-muted">Brand</p><p className="font-semibold">{dealer.oem}</p></div><label className="flex flex-col gap-1 rounded-lg border border-adm-border bg-adm-surface px-3 py-1.5 text-xs text-adm-muted">Radius<select value={demo.radiusMiles} onChange={e => update(demo.id, { radiusMiles: Number(e.target.value) })} className="min-h-7 bg-transparent text-sm font-semibold text-adm-ink">{Array.from(new Set([...RADII, demo.radiusMiles])).sort((a,b) => a-b).map(r => <option key={r} value={r}>{r}-mile radius</option>)}</select></label></div>
+        <div className="flex flex-wrap items-end gap-3"><div className="rounded-lg border border-adm-border bg-adm-surface px-4 py-2"><p className="text-xs text-adm-muted">Brand</p><p className="font-semibold">{dealer.oem}</p></div><label className="flex flex-col gap-1 rounded-lg border border-adm-border bg-adm-surface px-3 py-1.5 text-xs text-adm-muted">Radius<select value={demo.radiusMiles} onChange={e => { const n=validRadius(e.target.value); if(n!==null){update(demo.id,{radiusMiles:n});setCustomRadius(String(n));} }} className="min-h-7 bg-transparent text-sm font-semibold text-adm-ink">{Array.from(new Set([...RADII, ...(validRadius(demo.radiusMiles)!==null?[demo.radiusMiles]:[])])).sort((a,b) => a-b).map(r => <option key={r} value={r}>{r}-mile radius</option>)}</select></label><label className="flex flex-col gap-1 text-xs text-adm-muted">Custom miles<input type="number" min={1} max={MAX_RADIUS_MILES} step={1} value={customRadius} onChange={e=>setCustomRadius(e.target.value)} aria-invalid={customValue===null} className="w-28 rounded border border-adm-divider bg-adm-surface px-2 py-1 text-sm"/></label><Button type="button" variant="outline" disabled={customValue===null} onClick={()=>{if(customValue!==null)update(demo.id,{radiusMiles:customValue})}}>Apply radius</Button></div>
         <p className="text-sm font-semibold tabular-nums">{count} selected of {MAX_COMPETITORS} maximum</p>
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

@@ -1,15 +1,17 @@
+import {validRadius} from "../autospy/directory";
 // Offline dealership prototype only. These identifiers are explicitly synthetic;
 // never pass them to a provider, a scheduler, or a production persistence API.
 export const SAMPLE_COMPETITORS=Array.from({length:10},(_,i)=>({id:"sample-competitor-"+(i+1),name:"Sample competitor "+String(i+1).padStart(2,"0")}));
 export const REPORT_ROLES=["Sample general manager","Sample sales manager","Sample inventory manager"] as const;
 export type ReportRole=typeof REPORT_ROLES[number];
-export type SampleRadius=15|30|50;
+export type SampleRadius=number;
 export type SampleMonitoring={radius:SampleRadius;competitors:string[];watchedStocks:string[]};
 export type SampleReportPlan={hour:string;roles:ReportRole[];weekdaysOnly:boolean};
 export const defaultMonitoring=():SampleMonitoring=>({radius:30,competitors:[],watchedStocks:[]});
 export const defaultReportPlan=():SampleReportPlan=>({hour:"07:00",roles:[],weekdaysOnly:false});
 export function setSampleRadius(s:SampleMonitoring,radius:number):SampleMonitoring{
- return radius===15||radius===30||radius===50?{...s,radius}:s;
+ const validated=validRadius(radius);
+ return validated===null?s:{...s,radius:validated};
 }
 export function toggleSampleCompetitor(s:SampleMonitoring,id:string):SampleMonitoring{
  if(!SAMPLE_COMPETITORS.some(c=>c.id===id))return s;

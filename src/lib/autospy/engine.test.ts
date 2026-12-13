@@ -316,8 +316,18 @@ describe("discovery (acceptance 7)", () => {
     expect(validRadius(50)).toBe(50);
     expect(validRadius(0)).toBeNull();
     expect(validRadius(200)).toBe(200);
-    expect(validRadius(201)).toBeNull();
-    expect(validRadius(500)).toBeNull();
+    expect(validRadius(201)).toBe(201);
+    expect(validRadius(500)).toBe(500);
+    expect(validRadius("500")).toBe(500);
+    expect(validRadius(501)).toBeNull();
+    expect(validRadius(500.1)).toBeNull();
+    expect(validRadius("5e2")).toBeNull();
+    expect(validRadius(Infinity)).toBeNull();
+  });
+  it("discovers distant same-OEM rural dealers without exceeding the requested radius", () => {
+    const rows = [d("near", 41.9), d("rural", 47.9), d("outside", 49.2), d("wrong", 47.9, { franchises: ["NISSAN"] })];
+    expect(filterDirectory(rows, { ...f, radiusMiles: 200 }).map(x => x.id)).toEqual(["near"]);
+    expect(filterDirectory(rows, { ...f, radiusMiles: 500 }).map(x => x.id)).toEqual(["near", "rural"]);
   });
 });
 
