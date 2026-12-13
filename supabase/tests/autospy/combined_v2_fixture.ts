@@ -70,6 +70,10 @@ async function scenario(count:5|10, tag:string, refused=false) {
       "INSERT INTO public.autospy_watchlists(id,tenant_id,rooftop_id,oem,status) VALUES ("+[q(watch),q(tenant),q(store),q("INFINITI"),q("active")].join(",")+");"+
       "INSERT INTO public.autospy_v2_budget(tenant_id,rooftop_id,month_start,limit_microusd,enabled) VALUES ("+[q(tenant),q(store),"date_trunc('month',now() AT TIME ZONE 'UTC')::date",String(limit),"true"].join(",")+");");
   }
+  if(count===10) {
+    const version=await sql("SELECT public.autospy_set_rooftop_competitor_capacity("+[q(aTenant)+"::uuid",q(aStore),q("expansion"),"NULL","0",q(aTenant)+"::uuid",q("Synthetic ten competitor entitlement")].join(",")+");",true);
+    check(version==="1",tag+" explicit expansion entitlement");
+  }
   await sql("INSERT INTO public.autospy_watchlist_members(watchlist_id,dealer_id,state) VALUES "+[...dealers.map(d=>"("+[q(aWatch),q(d),q("active")].join(",")+")"),"("+[q(bWatch),q(dealers[0]),q("active")].join(",")+")"].join(",")+";");
   const listings=dealers.map((d,i)=>({mc_dealership:{mc_rooftop_id:providerIds[i],mc_dealership_group_id:tag+"-shared-group"},...(i%2?{mc_rooftop_id:providerIds[i]}:{}),
     vin:"5N1AL0MM0FC"+String(i+1).padStart(6,"0"),id:d+"-listing",inventory_type:"new",price:50000+i*100,msrp:55000,
