@@ -3,6 +3,7 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import type { AutospyScope, StaffCapabilities } from "./contracts.ts";
+import { oemRuntimeConfig, runtimeOem, type RuntimeOem } from "./oemRuntime.ts";
 export interface MorningNotificationItemV2 {
     reportId: string;
     itemVersion: string;
@@ -94,25 +95,19 @@ function timezone(value: unknown): value is string {
         return false;
     }
 }
-const on = (value: string | undefined) => value?.trim().toLowerCase() === "true";
-function config(get: MorningNotificationsV2Dependencies["getEnv"]) {
-    if (!on(get("AUTOSPY_RELEASE_ENABLED")) || !on(get("AUTOSPY_V2_MORNING_REPORTS_ENABLED")) ||
-        !on(get("AUTOSPY_V2_MORNING_NOTIFICATIONS_ENABLED")))
-        return null;
-    const contract = get("AUTOSPY_V2_CERTIFIED_CONTRACT_REF")?.trim();
-    const decoder = get("AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION")?.trim();
-    return contract && decoder && contract.length <= 500 && decoder.length <= 500 ? { contract, decoder } : null;
+function config(get: MorningNotificationsV2Dependencies["getEnv"], oem: RuntimeOem) {
+    return oemRuntimeConfig(oem, "notifications", get);
 }
-function allowed(identity: Identity | null, scope: RequestedScope): identity is Identity {
+function allowed(identity: Identity | null, scope: RequestedScope, oem: RuntimeOem): identity is Identity {
     return !!identity && uuid(identity.userId) && identity.tenantId === scope.tenantId && identity.rooftopId === scope.rooftopId &&
         typeof identity.role === "string" && REPORT_ROLES.has(identity.role.trim().toLowerCase()) &&
         identity.caps?.available === true && identity.caps.canViewReports === true && identity.caps.canViewComparisons === true &&
-        Array.isArray(identity.caps.oems) && identity.caps.oems.includes("CHEVROLET");
+        Array.isArray(identity.caps.oems) && identity.caps.oems.includes(oem);
 }
 function sameScope(value: unknown, scope: AutospyScope): boolean {
     const s = object(value);
     return !!s && keysAre(s, ["tenantId", "rooftopId", "oem"]) &&
-        s.tenantId === scope.tenantId && s.rooftopId === scope.rooftopId && s.oem === "CHEVROLET";
+        s.tenantId === scope.tenantId && s.rooftopId === scope.rooftopId && runtimeOem(scope.oem) !== null && s.oem === scope.oem;
 }
 function item(value: unknown, at: number): MorningNotificationItemV2 | null {
     const row = object(value);
@@ -134,31 +129,33 @@ function leaseEnd(value: unknown): number {
 }
 export async function morningNotificationsV2Request(body: unknown, bearer: string, deps: MorningNotificationsV2Dependencies): Promise<MorningNotificationsV2Result> {
     try {
-        const request = object(body), cfg = config(deps.getEnv);
-        if (!request || typeof bearer !== "string" || !bearer.trim() || !cfg || !uuid(request.tenantId) || !uuid(request.rooftopId))
+        const request = object(body);
+        const oem = runtimeOem(request?.oem ?? "CHEVROLET");
+        const cfg = oem ? config(deps.getEnv, oem) : null;
+        if (!request || !oem || typeof bearer !== "string" || !bearer.trim() || !cfg || !uuid(request.tenantId) || !uuid(request.rooftopId))
             return denied();
         const marking = request.op === "morning_notification_seen";
-        const keys = marking ? ["op", "tenantId", "rooftopId", "reportId", "itemVersion", "commandId"] : ["op", "tenantId", "rooftopId"];
+        const keys = [...(marking ? ["op", "tenantId", "rooftopId", "reportId", "itemVersion", "commandId"] : ["op", "tenantId", "rooftopId"]), ...("oem" in request ? ["oem"] : [])];
         if ((!marking && request.op !== "morning_notifications_list") || !keysAre(request, keys) ||
             (marking && (!uuid(request.reportId) || !digest(request.itemVersion) || !uuid(request.commandId))))
             return denied();
         const requested = { tenantId: request.tenantId, rooftopId: request.rooftopId };
-        const scope = { ...requested, oem: "CHEVROLET" };
+        const scope = { ...requested, oem };
         const reportId = marking ? request.reportId as string : null;
         const itemVersion = marking ? request.itemVersion as string : null;
         const commandId = marking ? request.commandId as string : null;
         const unchanged = () => {
-            const current = config(deps.getEnv);
+            const current = config(deps.getEnv, oem);
             return !!current && current.contract === cfg.contract && current.decoder === cfg.decoder;
         };
         const first = await deps.authenticate(bearer, { ...requested });
-        if (!allowed(first, requested) || !unchanged())
+        if (!allowed(first, requested, oem) || !unchanged())
             return denied();
         const userId = first.userId;
-        const args = () => ({ p_user: userId, p_tenant: requested.tenantId, p_store: requested.rooftopId, p_oem: "CHEVROLET", p_contract: cfg.contract, p_decoder: cfg.decoder });
+        const args = () => ({ p_user: userId, p_tenant: requested.tenantId, p_store: requested.rooftopId, p_oem: oem, p_contract: cfg.contract, p_decoder: cfg.decoder });
         const result = await deps.rpc(marking ? "autospy_morning_inbox_seen_candidate" : "autospy_morning_inbox_list_candidate", marking ? { ...args(), p_report: reportId, p_item_version: itemVersion, p_command: commandId } : args());
         const current = await deps.authenticate(bearer, { ...requested });
-        if (!allowed(current, requested) || current.userId !== userId || !unchanged())
+        if (!allowed(current, requested, oem) || current.userId !== userId || !unchanged())
             return denied();
         if (result.error)
             return unavailable();

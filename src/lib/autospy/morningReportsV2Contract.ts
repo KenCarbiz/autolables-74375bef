@@ -1,4 +1,5 @@
 import type { AutospyScope } from "./contracts";
+import { runtimeOem } from "./oemRuntime";
 import { decodeLiveChevroletDashboard } from "./liveChevroletDashboardContract";
 import type { MorningReportMetadataV2, MorningReportReadV2, MorningReportsListV2, MorningReportStatusV2 } from "./morningReportsV2";
 export type { MorningReportMetadataV2, MorningReportReadV2, MorningReportsListV2 } from "./morningReportsV2";
@@ -18,7 +19,7 @@ function timezone(value: unknown): value is string {
 function current(value: Record<string, unknown>, scope: AutospyScope, at: number): boolean {
   const s = object(value.scope), start = stamp(value.asOf), end = stamp(value.validUntil);
   return !!s && keysAre(s, ["tenantId", "rooftopId", "oem"]) && UUID.test(scope.tenantId) && UUID.test(scope.rooftopId) &&
-    scope.oem === "CHEVROLET" && s.tenantId === scope.tenantId && s.rooftopId === scope.rooftopId && s.oem === scope.oem &&
+    runtimeOem(scope.oem) !== null && s.tenantId === scope.tenantId && s.rooftopId === scope.rooftopId && s.oem === scope.oem &&
     [at, start, end].every(Number.isFinite) && start <= at && end > at && end > start && end - start <= 15_000;
 }
 function metadata(value: unknown, at: number): MorningReportMetadataV2 | null {

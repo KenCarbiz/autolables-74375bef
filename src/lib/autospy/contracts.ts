@@ -48,6 +48,12 @@ export interface StaffCapabilities {
   morningReportsV2Enabled?: boolean;
   /** Optional in-app inbox rollout; current recipient and delivery authority are checked on every operation. */
   morningNotificationsV2Enabled?: boolean;
+  /** OEMs whose independent live read is configured (navigation only). */
+  liveReadOems?: string[];
+  /** OEMs whose morning reports are configured (navigation only). */
+  morningReportsV2Oems?: string[];
+  /** OEMs whose in-app morning inbox is configured (navigation only). */
+  morningNotificationsV2Oems?: string[];
 }
 
 export const NO_CAPABILITIES: StaffCapabilities = Object.freeze({

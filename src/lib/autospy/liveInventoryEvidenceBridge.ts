@@ -2,6 +2,7 @@ import {buildInventoryPositionReport,type InventoryPositionInput} from "./invent
 import type {AutospyScope,ObservationPrice} from "./contracts.ts";
 import type {BuildEvidence} from "./intelligenceV2.ts";
 import type {BuildIdentity} from "./match.ts";
+import {runtimeOem} from "./oemRuntime.ts";
 
 // Trusted server-side adapter. Never accept this packet from a browser.
 // The caller must first authenticate and run the scoped SQL reader. This
@@ -36,7 +37,7 @@ function competitorPrice(v:unknown):ObservationPrice{
 export function projectLiveChevroletEvidence(raw:unknown,scope:AutospyScope,now:Date){
  const p=obj(raw),s=obj(p.scope),stamp=time(p.asOf),at=now.getTime(),licenseEnd=time(p.licenseExpiresAt);
  if(p.state!=="ready"||p.schema!=="autospy-live-evidence-candidate/1"||
- s.tenantId!==scope.tenantId||s.rooftopId!==scope.rooftopId||s.oem!==scope.oem||scope.oem!=="CHEVROLET"||
+ s.tenantId!==scope.tenantId||s.rooftopId!==scope.rooftopId||s.oem!==scope.oem||runtimeOem(scope.oem)===null||
  !Number.isFinite(at)||!Number.isFinite(stamp)||stamp>at||at-stamp>300000||!(licenseEnd>at))return fail();
  const unclassified=nonnegative(p.unclassifiedOwnInventory);
  if(unclassified===null||nonnegative(p.watchlistVersion)===null)return fail();

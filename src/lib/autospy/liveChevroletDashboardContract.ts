@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AutospyScope } from "./contracts";
 import type { LiveDashboardData } from "./liveChevroletDashboardCandidate";
+import { RUNTIME_OEMS, runtimeOem } from "./oemRuntime";
 
 const id = z.string().min(1).max(300);
 const text = z.string().max(500);
@@ -32,7 +33,7 @@ const vinRank = z.object({
 // does not calculate or repair a price, rank or coverage claim.
 const responseSchema: z.ZodType<LiveDashboardData> = z.object({
   schema: z.literal("autospy-live-dashboard-candidate/1"),
-  scope: z.object({ tenantId: id, rooftopId: id, oem: z.literal("CHEVROLET") }),
+  scope: z.object({ tenantId: id, rooftopId: id, oem: z.enum(RUNTIME_OEMS) }),
   asOf: timestamp,
   validUntil: timestamp,
   strategicRecommendations: z.literal("not_authorized"),
@@ -89,7 +90,7 @@ const responseSchema: z.ZodType<LiveDashboardData> = z.object({
 
 export function isLiveChevroletDashboardCurrent(data: LiveDashboardData, scope: AutospyScope, at: number): boolean {
   const start = Date.parse(data.asOf), end = Date.parse(data.validUntil);
-  return Number.isFinite(at) && scope.oem === "CHEVROLET" && data.scope.tenantId === scope.tenantId &&
+  return Number.isFinite(at) && runtimeOem(scope.oem) !== null && data.scope.tenantId === scope.tenantId &&
     data.scope.rooftopId === scope.rooftopId && data.scope.oem === scope.oem && start <= at && end > at &&
     end > start && end - start <= 15_000;
 }

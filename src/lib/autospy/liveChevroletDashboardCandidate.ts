@@ -1,11 +1,14 @@
 import {projectLiveChevroletEvidence} from "./liveInventoryEvidenceBridge.ts";
 import type {AutospyScope,StaffCapabilities} from "./contracts.ts";
+import {oemRuntimeConfig,runtimeOem} from "./oemRuntime.ts";
 
 // Proposed authenticated server adapter. NOT a deployed edge operation.
 // Never accept raw observation packets or a user identity from browser input.
 export type LiveCaller=AutospyScope&{userId:string;caps:StaffCapabilities};
 export type LiveDeps={
  getEnv:(key:string)=>string|undefined;
+ // Scope selected by the request; omitted means the original Chevrolet read.
+ oem?:string;
  resolve:()=>Promise<LiveCaller|null>;
  // Recheck the explicit grant, paid period, current watchlist version and
  // exact membership snapshot. Pausing a member need not advance the version.
@@ -15,25 +18,23 @@ export type LiveDeps={
 };
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const on=(v:string|undefined)=>v?.trim().toLowerCase()==="true";
-const allowed=(c:LiveCaller|null):c is LiveCaller=>!!c&&uuid.test(c.userId)&&uuid.test(c.tenantId)&&uuid.test(c.rooftopId)&&c.oem==="CHEVROLET"&&c.caps.available===true&&c.caps.canViewReports===true&&c.caps.canViewComparisons===true&&c.caps.oems.includes(c.oem);
+const allowed=(c:LiveCaller|null):c is LiveCaller=>!!c&&uuid.test(c.userId)&&uuid.test(c.tenantId)&&uuid.test(c.rooftopId)&&runtimeOem(c.oem)!==null&&c.caps.available===true&&c.caps.canViewReports===true&&c.caps.canViewComparisons===true&&c.caps.oems.includes(c.oem);
 const same=(a:LiveCaller,b:LiveCaller)=>a.userId===b.userId&&a.tenantId===b.tenantId&&a.rooftopId===b.rooftopId&&a.oem===b.oem;
 const obj=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
 const noCache={"Cache-Control":"private, no-store, max-age=0","Pragma":"no-cache","Vary":"Authorization"};
 const response=<T>(status:number,body:T)=>({status,headers:noCache,body});
 const absent=()=>response(404,{error:"not_found"});
 const unavailable=()=>response(503,{error:"live_evidence_unavailable"});
-function config(get:LiveDeps["getEnv"]){
- if(!on(get("AUTOSPY_RELEASE_ENABLED"))||!on(get("AUTOSPY_LIVE_CHEVROLET_READ_ENABLED")))return null;
- const contract=get("AUTOSPY_V2_CERTIFIED_CONTRACT_REF")?.trim(),decoder=get("AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION")?.trim();
- if(!contract||!decoder)return null;
- return {contract,decoder};
-}
+// Each OEM reads only its own release keys, contract and decoder revision.
+// SQL independently requires that OEM's current certification.
+const config=(get:LiveDeps["getEnv"],oem:string)=>oemRuntimeConfig(oem,"live",get);
 export async function readLiveChevroletDashboard(deps:LiveDeps){
  try{
-  const cfg=config(deps.getEnv);
+  const requestedOem=deps.oem??"CHEVROLET";
+  const cfg=config(deps.getEnv,requestedOem);
   if(!cfg)return absent();
   const caller=await deps.resolve();
-  if(!allowed(caller))return absent();
+  if(!allowed(caller)||caller.oem!==requestedOem)return absent();
   const result=await deps.read({p_user:caller.userId,p_tenant:caller.tenantId,p_store:caller.rooftopId,p_oem:caller.oem,p_contract:cfg.contract,p_decoder:cfg.decoder});
   if(result.error)return unavailable();
   if(result.data===null)return absent();
@@ -41,13 +42,13 @@ export async function readLiveChevroletDashboard(deps:LiveDeps){
   if(packet.state!=="ready")return unavailable();
   // Recheck authenticated context and runtime gates after the database read.
   // SQL must independently enforce explicit rooftop read_management grant.
-  const current=await deps.resolve(),again=config(deps.getEnv);
+  const current=await deps.resolve(),again=config(deps.getEnv,caller.oem);
   if(!allowed(current)||!same(current,caller)||!again||again.contract!==cfg.contract||again.decoder!==cfg.decoder)return absent();
   if(typeof packet.watchlistVersion!=="number"||!Number.isSafeInteger(packet.watchlistVersion)||packet.watchlistVersion<1)return unavailable();
   if(typeof packet.watchlistFingerprint!=="string"||! /^[0-9a-f]{32}$/.test(packet.watchlistFingerprint))return unavailable();
   const lease=await deps.reauthorize(current,packet.watchlistVersion,packet.watchlistFingerprint);
   if(!lease)return absent();
-  const finalConfig=config(deps.getEnv);
+  const finalConfig=config(deps.getEnv,caller.oem);
   if(!finalConfig||finalConfig.contract!==cfg.contract||finalConfig.decoder!==cfg.decoder)return absent();
   const now=deps.now(),at=now.getTime();
   const authorityEnd=Date.parse(lease.validUntil);

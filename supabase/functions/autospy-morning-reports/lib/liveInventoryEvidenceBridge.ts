@@ -6,6 +6,7 @@ import { buildInventoryPositionReport, type InventoryPositionInput } from "./inv
 import type { AutospyScope, ObservationPrice } from "./contracts.ts";
 import type { BuildEvidence } from "./intelligenceV2.ts";
 import type { BuildIdentity } from "./match.ts";
+import { runtimeOem } from "./oemRuntime.ts";
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Obj : {};
 const str = (v: unknown): string | null => typeof v === "string" && v.trim() ? v.trim() : null;
@@ -40,7 +41,7 @@ function competitorPrice(v: unknown): ObservationPrice {
 export function projectLiveChevroletEvidence(raw: unknown, scope: AutospyScope, now: Date) {
     const p = obj(raw), s = obj(p.scope), stamp = time(p.asOf), at = now.getTime(), licenseEnd = time(p.licenseExpiresAt);
     if (p.state !== "ready" || p.schema !== "autospy-live-evidence-candidate/1" ||
-        s.tenantId !== scope.tenantId || s.rooftopId !== scope.rooftopId || s.oem !== scope.oem || scope.oem !== "CHEVROLET" ||
+        s.tenantId !== scope.tenantId || s.rooftopId !== scope.rooftopId || s.oem !== scope.oem || runtimeOem(scope.oem) === null ||
         !Number.isFinite(at) || !Number.isFinite(stamp) || stamp > at || at - stamp > 300000 || !(licenseEnd > at))
         return fail();
     const unclassified = nonnegative(p.unclassifiedOwnInventory);

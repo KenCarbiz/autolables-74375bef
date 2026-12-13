@@ -1,7 +1,7 @@
 name: AutoSpy live Chevrolet dashboard candidate
 on:
   push:
-    branches: [autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/chevrolet-notification-inbox-20261213, autospy/strategic-dealer-consolidated]
+    branches: [claude/project-thread-t3w74y, autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/chevrolet-notification-inbox-20261213, autospy/strategic-dealer-consolidated]
 permissions:
   contents: read
 concurrency:
@@ -18,6 +18,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
+      - run: bun run test src/lib/autospy/oemRuntime.test.ts
       - run: bun run test src/lib/autospy/liveChevroletDashboardCandidate.test.ts src/lib/autospy/liveChevroletDashboardRequest.test.ts src/components/autospy/LiveChevroletDashboardCandidate.test.tsx src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx src/lib/autospy/collectionInvocationV2.test.ts src/lib/autospy/scopedCollectionV2.test.ts src/lib/factorySticker/edgeLibSync.test.ts src/lib/autospy/edgeMirror.test.ts
       - run: bun run test src/lib/autospy/morningReportPublicationV2.test.ts src/lib/autospy/morningReportsV2.test.ts src/components/autospy/MorningReportsV2.test.tsx supabase/tests/edgeShared/functionAuth.test.ts
       - run: bun run test src/lib/autospy/morningNotificationsV2.test.ts src/lib/autospy/morningNotificationsV2Release.test.ts src/components/autospy/MorningNotificationsV2.test.tsx src/pages/autospy/AutospyMorningNotificationsV2.test.tsx src/pages/autospy/AutospyMorningReportsV2.test.tsx
@@ -94,6 +95,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/foundation.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/ledger_foundation.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_accountability_authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_oem_runtime_certification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_oem_runtime_certification.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
@@ -171,3 +174,6 @@ jobs:
       - name: Certify actual SQL inbox and acknowledgement through TypeScript adapters
         if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy_inbox/adapter_fixture.ts
+      - name: Certify OEM runtime boundary (INFINITI needs its own certification; Chevrolet unchanged)
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/oem_runtime_infiniti_fixture.ts

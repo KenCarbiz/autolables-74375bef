@@ -1,4 +1,5 @@
 import type { AutospyScope } from "./contracts";
+import { runtimeOem } from "./oemRuntime";
 import type { MorningNotificationItemV2, MorningNotificationsV2, MorningNotificationSeenV2 } from "./morningNotificationsV2";
 export type { MorningNotificationItemV2, MorningNotificationsV2, MorningNotificationSeenV2 } from "./morningNotificationsV2";
 
@@ -26,7 +27,7 @@ function timezone(value: unknown): value is string {
 function current(value: Record<string, unknown>, scope: AutospyScope, at: number): boolean {
   const s = object(value.scope), start = stamp(value.asOf), end = stamp(value.validUntil);
   return !!s && keysAre(s, ["tenantId", "rooftopId", "oem"]) && uuid(scope.tenantId) && uuid(scope.rooftopId) &&
-    scope.oem === "CHEVROLET" && s.tenantId === scope.tenantId && s.rooftopId === scope.rooftopId && s.oem === scope.oem &&
+    runtimeOem(scope.oem) !== null && s.tenantId === scope.tenantId && s.rooftopId === scope.rooftopId && s.oem === scope.oem &&
     [at, start, end].every(Number.isFinite) && start <= at && end > at && end > start && end - start <= 15_000;
 }
 function item(value: unknown, asOf: number): MorningNotificationItemV2 | null {
@@ -63,7 +64,7 @@ export function decodeMorningNotificationsV2(raw: unknown, scope: AutospyScope, 
     if (value.unseenCount !== items.filter(row => row.seenAt === null).length ||
         new TextEncoder().encode(JSON.stringify(value)).byteLength > 256_000) return null;
     return { schema: "autospy-morning-notifications/2",
-      scope: { tenantId: scope.tenantId, rooftopId: scope.rooftopId, oem: "CHEVROLET" },
+      scope: { tenantId: scope.tenantId, rooftopId: scope.rooftopId, oem: scope.oem },
       asOf: value.asOf as string, validUntil: value.validUntil as string, items, unseenCount: value.unseenCount };
   } catch {
     return null;
@@ -82,7 +83,7 @@ export function decodeMorningNotificationSeenV2(
         typeof value.seenAt !== "string" || !Number.isFinite(stamp(value.seenAt)) || stamp(value.seenAt) > stamp(value.asOf) ||
         typeof value.replayed !== "boolean" || new TextEncoder().encode(JSON.stringify(value)).byteLength > 256_000) return null;
     return { schema: "autospy-morning-notification-seen/2",
-      scope: { tenantId: scope.tenantId, rooftopId: scope.rooftopId, oem: "CHEVROLET" },
+      scope: { tenantId: scope.tenantId, rooftopId: scope.rooftopId, oem: scope.oem },
       asOf: value.asOf as string, validUntil: value.validUntil as string, reportId: expectedReportId,
       seenAt: value.seenAt, commandId: expectedCommandId, replayed: value.replayed };
   } catch {

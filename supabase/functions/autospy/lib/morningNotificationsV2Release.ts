@@ -3,8 +3,10 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import type { StaffCapabilities } from "./contracts.ts";
-import { morningReportsV2Enabled } from "./morningReportsV2Release.ts";
+import { oemFeatureEnabled, oemFeatureOems } from "./oemRuntime.ts";
 export function morningNotificationsV2Enabled(caps: StaffCapabilities, get: (key: string) => string | undefined): boolean {
-    return morningReportsV2Enabled(caps, get) &&
-        get("AUTOSPY_V2_MORNING_NOTIFICATIONS_ENABLED")?.trim().toLowerCase() === "true";
+    return oemFeatureEnabled(caps, "CHEVROLET", "notifications", get);
+}
+export function morningNotificationsV2Oems(caps: StaffCapabilities, get: (key: string) => string | undefined): string[] {
+    return oemFeatureOems(caps, "notifications", get);
 }

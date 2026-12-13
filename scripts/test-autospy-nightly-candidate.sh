@@ -11,6 +11,7 @@ if [[ "$autospy_nightly_database" != autospy_test ]]; then
 fi
 psql -X -v ON_ERROR_STOP=1 -d "$autospy_nightly_database" \
   -f supabase/tests/autospy_nightly/00_synthetic_services.sql \
+  -f supabase/proposed/autospy_oem_runtime_certification.sql \
   -f supabase/proposed/autospy_v2_nightly_control.sql \
   -f supabase/proposed/autospy_v2_nightly_control.sql \
   -f supabase/tests/autospy_nightly/05_fixture_helpers.sql \
