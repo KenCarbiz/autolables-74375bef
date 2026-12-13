@@ -1,6 +1,6 @@
 import { resolveDealerArtwork, type ArtworkAsset } from "@/lib/autospyDealer/artwork";
 import type { ReactNode } from "react";
-import { resolveDealerTheme, dealerWorkspace } from "@/lib/autospyDealer/theme";
+import { resolveDealerTheme, resolveDealerChrome, dealerWorkspace } from "@/lib/autospyDealer/theme";
 export const dealerSections = [
  ["morning","Morning AutoSpy","morning"],["inventory","Inventory Intelligence","inventory"],
  ["pricing","Pricing Desk","pricing"],["competitive","Competitive Intelligence","competitors"],
@@ -12,21 +12,20 @@ export function DealerCommandShell({dealerName,oem,active,onNavigate,children,sa
  dealerName:string;oem:string;active:DealerSection;onNavigate:(section:DealerSection)=>void;children:ReactNode;sample:boolean;rooftop?:string;artwork?:readonly ArtworkAsset[];
 }) {
  const theme=resolveDealerTheme(oem);
+ const chrome=resolveDealerChrome(oem);
  const logo=resolveDealerArtwork({oem,rooftop,kind:"logo"},artwork);
  const building=resolveDealerArtwork({oem,rooftop,kind:"building"},artwork);
- return <div className="min-h-screen" style={{background:dealerWorkspace.paper,color:dealerWorkspace.ink}}>
+ return <div data-autospy-design="chevrolet-v1" className="min-h-screen" style={{background:dealerWorkspace.surface,color:dealerWorkspace.ink}}>
  <a href="#dealer-workspace" className="sr-only focus:not-sr-only">Skip to workspace</a>
- <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-white print:hidden" style={{background:theme.nav}}>
- <div className="shrink-0"><div className="flex items-center gap-2 text-2xl font-extrabold italic tracking-tight"><img src="/autospy/dealer/brand/autospy-mark.svg" alt="" className="h-8 w-10 shrink-0"/>AutoSpy</div><div className="text-xs" style={{color:"#FFFFFF"}}>Dealer Command Center</div></div>
- <div className="border-l border-white/30 pl-5 font-semibold uppercase" style={{color:theme.accent}}>{logo&&<img src={logo.url} alt="" className="mb-1 h-8 max-w-24 object-contain"/>}{oem}</div>
- <div className="min-w-0 break-words font-medium">{dealerName}</div>
- {sample && <span className="ml-auto rounded border border-white/40 px-2 py-1 text-xs">Illustrative demo</span>}
+ <header className="grid items-center text-white md:grid-cols-[240px_minmax(0,1fr)] print:hidden" style={{background:chrome.header}}>
+ <div className="flex items-center gap-2 border-b border-white/15 px-4 py-3 md:min-h-[72px] md:border-b-0 md:border-r"><img src="/autospy/dealer/brand/autospy-mark.svg" alt="" className="h-9 w-11 shrink-0"/><div className="min-w-0"><div className="text-2xl font-extrabold italic leading-tight tracking-tight">AutoSpy</div><div className="text-xs text-white">Dealer Command Center</div></div></div>
+ <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-6"><div className="flex shrink-0 items-center gap-2 font-bold uppercase tracking-wide text-white">{logo&&<img src={logo.url} alt="" className="h-8 max-w-24 object-contain"/>}{oem}</div><div className="min-w-0 break-words border-l border-white/25 pl-4 font-semibold">{dealerName}</div>{sample&&<span className="rounded border border-white/40 px-2 py-1 text-xs md:ml-auto">Illustrative demo</span>}</div>
  </header>
- <div className="md:flex">
- <nav aria-label="Dealer workspace" className="flex gap-1 overflow-x-auto p-3 md:min-h-[calc(100vh-80px)] md:w-60 md:shrink-0 md:flex-col print:hidden" style={{background:theme.nav}}>
- {dealerSections.map(([key,label,icon])=><button key={key} type="button" aria-current={active===key?"page":undefined} onClick={()=>onNavigate(key)} className="flex shrink-0 items-center gap-3 rounded-md px-3 py-3 text-left text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" style={{background:active===key?theme.accent:"transparent",color:active===key?theme.accentInk:"#FFFFFF"}}><span aria-hidden="true" className="h-5 w-5 shrink-0" style={{backgroundColor:"currentColor",maskImage:`url(/autospy/dealer/icons/${icon}.svg)`,maskSize:"contain",maskRepeat:"no-repeat"}}/>{label}</button>)}
- {building&&<div className="mt-auto hidden pt-6 md:block"><img src={building.url} alt="Illustrative dealership artwork" className="w-full rounded-md object-cover"/></div>}
+ <div className="md:flex" style={{background:chrome.sidebar}}>
+ <nav aria-label="Dealer workspace" className="relative flex gap-1 overflow-x-auto p-2 text-white md:min-h-[calc(100vh-72px)] md:w-60 md:shrink-0 md:flex-col md:gap-0 md:p-3 print:hidden">
+ {dealerSections.map(([key,label,icon])=><button key={key} type="button" aria-current={active===key?"page":undefined} onClick={()=>onNavigate(key)} className="relative z-10 flex shrink-0 items-center gap-3 rounded-lg border-b border-white/10 px-3 py-3 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:min-h-12" style={{background:active===key?chrome.selected:"transparent",color:active===key?theme.accentInk:"#FFFFFF"}}><span aria-hidden="true" className="h-5 w-5 shrink-0" style={{backgroundColor:"currentColor",maskImage:`url(/autospy/dealer/icons/${icon}.svg)`,maskSize:"contain",maskRepeat:"no-repeat",maskPosition:"center"}}/>{label}</button>)}
+ {building?<div className="relative mt-auto hidden overflow-hidden rounded-md pt-6 md:block"><img src={building.url} alt="Illustrative dealership artwork" className="w-full object-cover"/><div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-16" style={{background:`linear-gradient(to bottom,${theme.nav},transparent)`}}/></div>:<div aria-hidden="true" className="pointer-events-none relative mt-auto hidden h-28 overflow-hidden md:block"><div className="absolute -left-8 bottom-5 h-1 w-[135%] -rotate-[18deg]" style={{background:theme.accent,opacity:.85}}/><div className="absolute -left-8 bottom-3 h-6 w-[135%] -rotate-[18deg] bg-black/15"/></div>}
  </nav>
- <main id="dealer-workspace" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-7 print:p-0">{children}</main>
+ <main id="dealer-workspace" tabIndex={-1} className="min-w-0 flex-1 rounded-t-xl bg-[#FCFCFA] p-3 md:rounded-tl-2xl md:rounded-tr-none md:p-5 print:rounded-none print:bg-white print:p-0">{children}</main>
  </div></div>;
 }
