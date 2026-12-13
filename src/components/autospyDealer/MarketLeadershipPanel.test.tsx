@@ -1,0 +1,8 @@
+import {render,screen,fireEvent} from "@testing-library/react";
+import {describe,it,expect} from "vitest";
+import {MorningDealerFixture} from "./MorningDealerFixture";
+const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+describe("market leadership prototype",()=>{
+ it("opens compact KPI details and keeps sample goals across workspaces",()=>{render(<MorningDealerFixture/>);expect(screen.queryByRole("heading",{name:"Market Leadership Strategy"})).toBeNull();click("0 / 2 Leadership vs. Goal");expect(screen.getByRole("heading",{name:"Market Leadership Strategy"})).toBeTruthy();click("Configure goals");fireEvent.change(screen.getByLabelText("Target percentage"),{target:{value:"50"}});fireEvent.change(screen.getByLabelText("Minimum winning units"),{target:{value:"4"}});click("Save sample goal");expect(screen.getByRole("button",{name:"0 / 4 Leadership vs. Goal"})).toBeTruthy();click("Reports & Settings");expect(screen.getByRole("heading",{name:"Market Leadership Strategy"})).toBeTruthy();click("Morning AutoSpy");expect(screen.getByRole("button",{name:"0 / 4 Leadership vs. Goal"})).toBeTruthy();click("By trim");click("Review leadership for Silverado 1500 LT");expect(screen.getByText("1 sample vehicles")).toBeTruthy();expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("Silverado 1500");});
+ it("does not count the Tahoe illustrative comparison as a win or invent package evidence",()=>{render(<MorningDealerFixture/>);click("0 / 2 Leadership vs. Goal");expect(screen.getByText("0 / 6")).toBeTruthy();expect(screen.getByText("5",{selector:"strong"})).toBeTruthy();click("By package");expect(screen.getByText(/No verified package classifications/)).toBeTruthy();});
+});
