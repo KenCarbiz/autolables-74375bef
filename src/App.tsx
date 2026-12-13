@@ -497,8 +497,8 @@ const App = () => (
                       )}
                       {import.meta.env.DEV && (
                         <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
-                      {DealerCommandFixture && <Route path="/autospy-dealer-fixture" element={<DealerCommandFixture />} />}
                       )}
+                      {DealerCommandFixture && <Route path="/autospy-dealer-fixture" element={<DealerCommandFixture />} />}
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>
