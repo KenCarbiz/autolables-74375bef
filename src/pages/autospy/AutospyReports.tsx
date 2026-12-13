@@ -93,8 +93,8 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
     <div className="flex flex-col gap-5">
       {!hideTitle && <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-[32px] font-bold leading-[40px] tracking-[-0.01em] sm:text-[40px] sm:leading-[48px]">Your morning market briefing</h2>
-          <p className="mt-1 text-[18px] text-adm-muted">Changes since the previous fresh observation</p>
+          <h2 className="text-[32px] font-bold leading-[40px] tracking-[-0.01em] sm:text-[40px] sm:leading-[48px]">Competitor price movement</h2>
+          <p className="mt-1 text-[18px] text-adm-muted">Changes since the previous fresh observation — supporting intelligence, not your current inventory price position</p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <span className="inline-flex min-h-[52px] items-center gap-3 rounded-xl border border-adm-border bg-adm-surface px-5 text-[18px] font-bold">
@@ -111,8 +111,8 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
           {r.coverage === "baseline_pending"
             ? "The first observation is still being taken. Changes start with the next fresh observation."
             : behind.length
-              ? `${behind.map(nameOf).join(", ")} ${behind.length === 1 ? "has" : "have"} older data. This report is incomplete. No all-clear was issued.`
-              : "No competitor returned new data. This report is incomplete. No all-clear was issued."}
+              ? `${behind.map(nameOf).join(", ")} ${behind.length === 1 ? "has" : "have"} older data. Competitor change coverage is incomplete; current inventory price position must be assessed separately.`
+              : "No competitor returned new data. Competitor change coverage is incomplete; current inventory price position must be assessed separately."}
         </Banner>
       )}
 
@@ -125,8 +125,9 @@ export function ReportView({ caps, reportId, version, hideTitle = false }: { cap
       {r.events.length === 0 ? (
         <SpyCard className="flex flex-col items-center gap-3 py-10 text-center">
           <SpyArtwork name={r.allClear ? "no-changes" : "coverage-incomplete"} />
-          <p className="text-[18px] font-bold">{r.allClear ? "All clear: no new price changes at your selected competitors." : "No changes found in the data that arrived."}</p>
-          {!r.allClear && <p className="max-w-[560px] text-[15px] text-adm-muted">Not every selected competitor returned fresh data, so this is not an all-clear.</p>}
+          <p className="text-[18px] font-bold">{r.allClear ? "No new price changes at your selected competitors." : "No changes found in the data that arrived."}</p>
+          <p className="max-w-[560px] text-[15px] text-adm-muted">No new price changes does not establish competitive pricing. Review every current inventory price against comparable vehicles at your selected same-OEM dealerships.</p>
+          {!r.allClear && <p className="max-w-[560px] text-[15px] text-adm-muted">Not every selected competitor returned fresh data; the change report is incomplete.</p>}
         </SpyCard>
       ) : (
         <>
@@ -244,7 +245,7 @@ export default function AutospyReports({ caps }: { caps: StaffCapabilities }) {
     <SpyPage>
       {current ? (
         <>
-          <SpyHeader caps={caps} eyebrow="Reports" title="Your morning market briefing" description="Changes since the previous fresh observation" actions={<ReportBadges reportId={current} version={version} />} />
+          <SpyHeader caps={caps} eyebrow="Reports" title="Competitor price movement" description="Changes since the previous fresh observation — supporting intelligence, not your current inventory price position" actions={<ReportBadges reportId={current} version={version} />} />
           <ReportView caps={caps} reportId={current} version={version} hideTitle />
         </>
       ) : list.isPending ? (
