@@ -53,20 +53,25 @@ export function planInventoryPriceScenarios(input:InventoryPositionInput,policie
   if(!row.subjectPriceCurrent||!cash(own)||row.reasons.length>0||row.headline.offers.length===0||row.verifiedFactory?.basis!=="verified_comparable_total"||row.verifiedFactory.state!=="ready"||row.verifiedFactory.eligibleCompetitorVinCount!==row.headline.offers.length)return stop("review","Current exact-build verified cash evidence is insufficient");
   const offers=row.headline.offers.map(o=>{
    const matches=input.competitors.filter(c=>c.evidence.evidenceId===o.evidenceId&&c.evidence.vin===o.vin&&c.evidence.rooftopId===o.rooftopId);
-   return matches.length===1&&cash(matches[0].evidence.price)&&matches[0].evidence.price.advertisedCents===o.advertisedCents?{rooftopId:o.rooftopId,total:matches[0].evidence.price.comparableTotalCents}:null;
+   return matches.length===1&&cash(matches[0].evidence.price)&&matches[0].evidence.price.advertisedCents===o.advertisedCents?{rooftopId:o.rooftopId,headline:o.advertisedCents,total:matches[0].evidence.price.comparableTotalCents}:null;
   });
   if(offers.some(o=>o===null))return stop("review","Verified cash terms are inconsistent");
   const qualified=offers.filter((o):o is NonNullable<typeof o>=>o!==null);
-  const dealerMin=new Map<string,number>();
-  for(const o of qualified)dealerMin.set(o.rooftopId,Math.min(dealerMin.get(o.rooftopId)??Infinity,o.total));
-  const ladder=(p.rankBasis==="vin"?qualified.map(o=>o.total):[...dealerMin.values()]).sort((a,b)=>a-b);
+  const ladderFor=(basis:"headline"|"total")=>{
+   const dealerMin=new Map<string,number>();
+   for(const o of qualified)dealerMin.set(o.rooftopId,Math.min(dealerMin.get(o.rooftopId)??Infinity,o[basis]));
+   return (p.rankBasis==="vin"?qualified.map(o=>o[basis]):[...dealerMin.values()]).sort((a,b)=>a-b);
+  };
+  // The owner's primary objective is the current advertised rank; cash-total
+  // position is a separate projection and an extra safeguard on recovery.
+  const ladder=ladderFor("headline"),cashLadder=ladderFor("total");
   const current=own.advertisedCents,fee=own.mandatoryChargesOutsideHeadlineCents;
   const floor=Math.max(p.minimumAdvertisedCents,p.verifiedCostCents!+p.minimumGrossCents);
   if(floor>p.maximumAdvertisedCents||current<floor||current>p.maximumAdvertisedCents)return stop("review","Current advertised price is outside gross or price limits");
   if(p.targetRank>ladder.length)return stop("review","Target rank is not supported by this comparable set");
-  const before=rank(current+fee,ladder);
+  const before=rank(current,ladder),cashBefore=rank(current+fee,cashLadder);
   const meets=(r:ReturnType<typeof rank>)=>(p.ties==="allow"?r.position:r.worstTiedPosition)<=p.targetRank;
-  const threshold=ladder[p.targetRank-1]-(p.ties==="allow"?0:p.minimumAdvantageCents)-fee;
+  const threshold=ladder[p.targetRank-1]-(p.ties==="allow"?0:p.minimumAdvantageCents);
   let proposed=current,reason="Current position meets the independent rooftop objective";
   if(!meets(before)||current>threshold){
    const change=Math.ceil((current-threshold)/p.incrementCents)*p.incrementCents;
@@ -74,20 +79,21 @@ export function planInventoryPriceScenarios(input:InventoryPositionInput,policie
    proposed=current-change;
    if(proposed<floor||current-proposed>p.maximumReductionCents)return stop("protected","Target cannot be met within approved floor or reduction limit");
    reason="Smallest permitted increment meeting the target and price advantage";
-  }else if(p.recoveryEnabled&&text(p.ownRecoveryEvidenceRef)&&p.maximumIncreaseCents>0&&before.tiedCompetitorCount===0){
-   const next=ladder.find(n=>n>current+fee);
-   if(next!==undefined){
-    const limit=Math.min(threshold,p.maximumAdvertisedCents,current+p.maximumIncreaseCents,next-p.minimumAdvantageCents-fee);
+  }else if(p.recoveryEnabled&&text(p.ownRecoveryEvidenceRef)&&p.maximumIncreaseCents>0&&before.tiedCompetitorCount===0&&cashBefore.tiedCompetitorCount===0){
+   const next=ladder.find(n=>n>current),nextCash=cashLadder.find(n=>n>current+fee);
+   if(next!==undefined&&nextCash!==undefined){
+    const limit=Math.min(threshold,p.maximumAdvertisedCents,current+p.maximumIncreaseCents,next-p.minimumAdvantageCents,nextCash-p.minimumAdvantageCents-fee);
     proposed=current+Math.max(0,Math.floor((limit-current)/p.incrementCents))*p.incrementCents;
     if(proposed>current)reason="Potential revenue recovery without worsening the current competitive rank";
    }
   }
-  const after=rank(proposed+fee,ladder);
+  const after=rank(proposed,ladder),cashAfter=rank(proposed+fee,cashLadder);
   if(!whole(proposed,1)||proposed<floor||proposed>p.maximumAdvertisedCents||!meets(after)||
-   (proposed>current&&(after.position!==before.position||after.tiedCompetitorCount>0)))return stop("review","Projected rank or guardrail validation failed");
+   (proposed>current&&(after.position!==before.position||after.tiedCompetitorCount>0||cashAfter.position!==cashBefore.position||cashAfter.tiedCompetitorCount>0)))return stop("review","Projected rank or guardrail validation failed");
   if(proposed===current)return stop("hold",reason);
   return {...base,state:proposed<current?"lower" as const:"raise" as const,reason,scenario:{
-   basis:"verified_comparable_total" as const,rankBasis:p.rankBasis,rankBefore:before,rankAfter:after,
+   basis:"advertised_headline" as const,rankBasis:p.rankBasis,rankBefore:before,rankAfter:after,
+   verifiedCashRankBefore:cashBefore,verifiedCashRankAfter:cashAfter,
    proposedAdvertisedCents:proposed,projectedComparableTotalCents:proposed+fee,assumedUnchangedOutsideFeesCents:fee,
    adjustmentCents:proposed-current,minimumAdvertisedCents:floor,modeledVehicleGrossCents:proposed-p.verifiedCostCents!,
    evidenceIds:row.headline.offers.map(o=>o.evidenceId),approvalRequired:true as const
