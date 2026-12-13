@@ -25,6 +25,27 @@ describe("candidate batched inventory",()=>{
       expect(result.issues).toContain("unverified_rooftop");
     }
   });
+  it("attributes modern-only rooftop identities even for two stores in the same group", async()=>{
+    const {mc_rooftop_id: _a, ...ra}=a, {mc_rooftop_id: _b, ...rb}=b;
+    const result=await run([{...rb,mc_dealership:{mc_rooftop_id:"b",mc_dealership_group_id:"group"}},
+      {...ra,mc_dealership:{mc_rooftop_id:"a",mc_dealership_group_id:"group"}}]);
+    expect(result.complete).toBe(true);
+    expect(result.rows.map(x=>x.observation.competitorRooftopId)).toEqual(["local-b","local-a"]);
+    expect((await run([{...a,dealer:{mc_rooftop_id:"a"},mc_dealership:{mc_rooftop_id:"a"}}])).complete).toBe(true);
+  });
+  it("refuses conflicting, malformed or unselected modern rooftop identities, even within one group",async()=>{
+    const {mc_rooftop_id: _, ...row}=a;
+    for(const candidate of [
+      {...a,mc_dealership:{mc_rooftop_id:"b",mc_dealership_group_id:"group"}},
+      {...row,dealer:{mc_rooftop_id:"a"},mc_dealership:{mc_rooftop_id:"b",mc_dealership_group_id:"group"}},
+      {...row,mc_dealership:{mc_rooftop_id:"foreign",mc_dealership_group_id:"group"}},
+      {...a,mc_dealership:{mc_rooftop_id:null}},
+      {...row,mc_dealership:{mc_dealership_group_id:"group"}},
+    ]){
+      const result=await run([candidate]);
+      expect(result.complete).toBe(false); expect(result.rows).toHaveLength(0); expect(result.issues).toContain("unverified_rooftop");
+    }
+  });
   it("never marks duplicate or truncated pages complete",async()=>{
     expect((await run([a,a])).complete).toBe(false);
     expect((await run([a],3)).complete).toBe(false);

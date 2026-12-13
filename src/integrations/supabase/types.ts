@@ -1624,12 +1624,14 @@ export type Database = {
           fetched_at: string
           id: string
           listing_instance_id: string
+          msrp_cents: number | null
           observed_at: string | null
           price: NonNullable<Json>
           processed_at: string
           provider: string
           source_url: string | null
           stock: string | null
+          v2_contract_ref: string | null
           vin: string
         }
         ComputedFields: never
@@ -1641,12 +1643,14 @@ export type Database = {
           fetched_at: string
           id: string
           listing_instance_id: string
+          msrp_cents?: number | null
           observed_at?: string | null
           price: NonNullable<Json>
           processed_at?: string
           provider: string
           source_url?: string | null
           stock?: string | null
+          v2_contract_ref?: string | null
           vin: string
         }
         Update: {
@@ -1657,12 +1661,14 @@ export type Database = {
           fetched_at?: string
           id?: string
           listing_instance_id?: string
+          msrp_cents?: number | null
           observed_at?: string | null
           price?: NonNullable<Json>
           processed_at?: string
           provider?: string
           source_url?: string | null
           stock?: string | null
+          v2_contract_ref?: string | null
           vin?: string
         }
         Relationships: [
@@ -1932,10 +1938,14 @@ export type Database = {
           assigned_to: string | null
           created_at: string
           event_id: string | null
+          external_requester_id: string | null
           id: string
           listing_id: string
           note: string | null
-          requested_by: string
+          requested_by: string | null
+          requested_via: string
+          requester_name: string | null
+          requester_role: string | null
           rooftop_id: string
           status: string
           tenant_id: string
@@ -1946,10 +1956,14 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string
           event_id?: string | null
+          external_requester_id?: string | null
           id?: string
           listing_id: string
           note?: string | null
-          requested_by: string
+          requested_by?: string | null
+          requested_via?: string
+          requester_name?: string | null
+          requester_role?: string | null
           rooftop_id: string
           status?: string
           tenant_id: string
@@ -1959,10 +1973,14 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string
           event_id?: string | null
+          external_requester_id?: string | null
           id?: string
           listing_id?: string
           note?: string | null
-          requested_by?: string
+          requested_by?: string | null
+          requested_via?: string
+          requester_name?: string | null
+          requester_role?: string | null
           rooftop_id?: string
           status?: string
           tenant_id?: string
@@ -2253,6 +2271,279 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "autospy_territories"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_v2_budget: {
+        Row: {
+          enabled: boolean
+          limit_microusd: number
+          month_start: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          limit_microusd: number
+          month_start: string
+          reserved_microusd?: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          enabled?: boolean
+          limit_microusd?: number
+          month_start?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_budget_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_v2_budget_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_v2_daily_claim: {
+        Row: {
+          claim_id: string
+          contract_ref: string
+          created_at: string
+          dealer_id: string
+          run_day: string
+          watchlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id: string
+          contract_ref: string
+          created_at?: string
+          dealer_id: string
+          run_day: string
+          watchlist_id: string
+        }
+        Update: {
+          claim_id?: string
+          contract_ref?: string
+          created_at?: string
+          dealer_id?: string
+          run_day?: string
+          watchlist_id?: string
+        }
+        Relationships: []
+      }
+      autospy_v2_factory_cache: {
+        Row: {
+          build_code: string
+          contract_ref: string
+          decoder_revision: string
+          expires_at: string
+          option_codes: string[]
+          provider: string
+          verified_at: string
+          version: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          build_code: string
+          contract_ref: string
+          decoder_revision: string
+          expires_at: string
+          option_codes: string[]
+          provider: string
+          verified_at: string
+          version: string
+          vin: string
+        }
+        Update: {
+          build_code?: string
+          contract_ref?: string
+          decoder_revision?: string
+          expires_at?: string
+          option_codes?: string[]
+          provider?: string
+          verified_at?: string
+          version?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_factory_cache_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_license"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
+      autospy_v2_license: {
+        Row: {
+          contract_ref: string
+          provider: string
+          retention_seconds: number
+          shared_cache_allowed: boolean
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_ref: string
+          provider: string
+          retention_seconds: number
+          shared_cache_allowed?: boolean
+          valid_until: string
+        }
+        Update: {
+          contract_ref?: string
+          provider?: string
+          retention_seconds?: number
+          shared_cache_allowed?: boolean
+          valid_until?: string
+        }
+        Relationships: []
+      }
+      autospy_v2_run_observations: {
+        Row: {
+          observation_id: string
+          run_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          observation_id: string
+          run_key: string
+        }
+        Update: {
+          observation_id?: string
+          run_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_run_observations_observation_id_fkey"
+            columns: ["observation_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_observations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_v2_run_observations_run_key_fkey"
+            columns: ["run_key"]
+            isOneToOne: false
+            referencedRelation: "autospy_collection_runs"
+            referencedColumns: ["run_key"]
+          },
+        ]
+      }
+      autospy_v2_shared_allocation: {
+        Row: {
+          month_start: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          month_start: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          month_start?: string
+          request_id?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_shared_allocation_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_shared_request"
+            referencedColumns: ["request_id"]
+          },
+          {
+            foreignKeyName: "autospy_v2_shared_allocation_tenant_id_rooftop_id_month_st_fkey"
+            columns: ["tenant_id", "rooftop_id", "month_start"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_budget"
+            referencedColumns: ["tenant_id", "rooftop_id", "month_start"]
+          },
+        ]
+      }
+      autospy_v2_shared_request: {
+        Row: {
+          created_at: string
+          operation: string
+          request_id: string
+          total_microusd: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          operation: string
+          request_id: string
+          total_microusd: number
+        }
+        Update: {
+          created_at?: string
+          operation?: string
+          request_id?: string
+          total_microusd?: number
+        }
+        Relationships: []
+      }
+      autospy_v2_usage: {
+        Row: {
+          created_at: string
+          month_start: string
+          operation: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          month_start: string
+          operation: string
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          month_start?: string
+          operation?: string
+          request_id?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_v2_usage_tenant_id_rooftop_id_month_start_fkey"
+            columns: ["tenant_id", "rooftop_id", "month_start"]
+            isOneToOne: false
+            referencedRelation: "autospy_v2_budget"
+            referencedColumns: ["tenant_id", "rooftop_id", "month_start"]
           },
         ]
       }
@@ -21598,14 +21889,6 @@ export type Database = {
       }
       autofilm_mpi_public: { Args: { p_slug: string }; Returns: Json }
       autofilm_ownership_apply: { Args: { p_event: Json }; Returns: Json }
-      autolabels_ownership_scheduler_secret: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
-      autolabels_ownership_tick: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
       autospy_access_allocate: {
         Args: { p_scope: string; p_user: string; p_visit: string }
         Returns: string
@@ -21662,6 +21945,131 @@ export type Database = {
       autospy_territory_sweep: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      autospy_v2_cache_get: {
+        Args: { p_revision: string; p_vin: string }
+        Returns: {
+          build_code: string
+          contract_ref: string
+          decoder_revision: string
+          expires_at: string
+          option_codes: string[]
+          provider: string
+          verified_at: string
+          version: string
+          vin: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "autospy_v2_factory_cache"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      autospy_v2_cache_purge: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      autospy_v2_cache_put: {
+        Args: {
+          p_build: string
+          p_options: string[]
+          p_revision: string
+          p_version: string
+          p_vin: string
+        }
+        Returns: boolean
+      }
+      autospy_v2_claim_collection: {
+        Args: {
+          p_claim: string
+          p_contract: string
+          p_run_day: string
+          p_watchlist: string
+        }
+        Returns: Json
+      }
+      autospy_v2_collection_scope: {
+        Args: { p_contract: string }
+        Returns: {
+          dealer_id: string
+          member_state: string
+          provider_dealer_id: string
+          rooftop_id: string
+          tenant_id: string
+          watchlist_id: string
+        }[]
+      }
+      autospy_v2_current_pricing_evidence: {
+        Args: {
+          p_contract: string
+          p_dealer: string
+          p_oem: string
+          p_rooftop: string
+          p_tenant: string
+          p_watchlist: string
+        }
+        Returns: Json
+      }
+      autospy_v2_financial_snapshot: {
+        Args: { p_month: string }
+        Returns: Json
+      }
+      autospy_v2_persist_run: {
+        Args: {
+          p_contract: string
+          p_dealer: string
+          p_events: Json
+          p_observations: Json
+          p_run_key: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      autospy_v2_persist_scoped_run: {
+        Args: {
+          p_contract: string
+          p_dealer: string
+          p_events: Json
+          p_observations: Json
+          p_run_key: string
+          p_status: string
+          p_watchlist: string
+        }
+        Returns: Json
+      }
+      autospy_v2_previous_observations: {
+        Args: { p_contract: string; p_dealer: string; p_watchlist: string }
+        Returns: Json
+      }
+      autospy_v2_reserve: {
+        Args: {
+          p_cost: number
+          p_operation: string
+          p_request: string
+          p_rooftop: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      autospy_v2_reserve_inventory_page: {
+        Args: {
+          p_contract: string
+          p_provider_ids: string[]
+          p_request: string
+          p_total: number
+          p_watchlist: string
+        }
+        Returns: boolean
+      }
+      autospy_v2_reserve_shared: {
+        Args: {
+          p_operation: string
+          p_request: string
+          p_sponsors: Json
+          p_total: number
+        }
+        Returns: boolean
       }
       autospy_zip_blocked: {
         Args: { p_oem: string; p_tenant: string; p_zip: string }

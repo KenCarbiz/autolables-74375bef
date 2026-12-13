@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useAutospyQuery } from "@/hooks/useAutospyCapabilities";
+import { AutospyError, useAutospyMutation, useAutospyQuery } from "@/hooks/useAutospyCapabilities";
 import type { StaffCapabilities } from "@/lib/autospy/contracts";
 import { SpyIcon } from "@/components/autospy/NativeAsset";
 import { Banner, SpyCard, SpyHeader, SpyPage, fmtDateTime, fmtDateYear } from "@/components/autospy/ui";
@@ -11,7 +11,7 @@ import { Banner, SpyCard, SpyHeader, SpyPage, fmtDateTime, fmtDateYear } from "@
 interface Entitlement { oem: string; plan: string; status: string; paidThrough: string | null; cancelAtPeriodEnd: boolean; source: string; updatedAt: string }
 interface SubscriptionResponse { rooftopId: string; entitlements: Entitlement[]; history: { action: string; actorKind: string; at: string }[] }
 
-const PLAN: Record<string, string> = { autospy: "AutoSpy", autospy_premium: "AutoSpy Premium" };
+const PLAN: Record<string, string> = { autospy: "AutoSpy", autospy_premium: "AutoSpy Exclusive" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   active: { label: "Active", cls: "bg-[#E7F6EC] text-[#166534]" },
   pending_payment: { label: "Payment pending", cls: "bg-[#FEF3DC] text-[#7A3E00]" },
@@ -31,13 +31,31 @@ const ACTION: Record<string, string> = {
 };
 const ACTOR: Record<string, string> = { staff: "Store staff", operator: "AutoLabels", billing: "Billing", system: "System" };
 
+function ManageBilling() {
+  const portal = useAutospyMutation<{ portalUrl: string }>("billing_portal");
+  const open = () => portal.mutate({}, { onSuccess: (d) => { if (d?.portalUrl) window.location.assign(d.portalUrl); } });
+  const err = portal.error instanceof AutospyError ? portal.error.code : null;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <button type="button" onClick={open} disabled={portal.isPending}
+        className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-adm-primary px-5 text-[16px] font-semibold text-adm-primary hover:bg-adm-selected disabled:opacity-60">
+        <SpyIcon name="settings" size={20} />{portal.isPending ? "Opening billing..." : "Manage billing"}
+      </button>
+      {err === "no_billing_account" && <p className="text-[15px] text-adm-muted">This store has no card billing account. Contact AutoLabels to change the plan.</p>}
+      {portal.isError && err !== "no_billing_account" && <p className="text-[15px] text-[#8A1F11]">Billing could not be opened. Try again.</p>}
+    </div>
+  );
+}
+
 export default function AutospySubscription({ caps }: { caps: StaffCapabilities }) {
   const q = useAutospyQuery<SubscriptionResponse>("subscription_get");
   const ents = q.data?.entitlements ?? [];
+  const returned = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("checkout") === "returned";
   return (
     <SpyPage>
       <SpyHeader caps={caps} eyebrow="Subscription" title="AutoSpy subscription" description="Verified plan and billing state for this store. Changes are made through billing, never on this page." />
       {q.isError && <Banner tone="warning">Subscription details could not be loaded.</Banner>}
+      {returned && <Banner icon="clock">Checkout finished. Access starts once billing confirms the payment, usually within a minute.</Banner>}
       <SpyCard title="Plans for this store">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[16px]">
@@ -59,6 +77,7 @@ export default function AutospySubscription({ caps }: { caps: StaffCapabilities 
           </table>
         </div>
         <p className="mt-4 flex items-center gap-2 text-[15px] text-adm-muted"><SpyIcon name="info" size={20} />Access ends at the paid-through time unless billing reports a renewal. Prices and invoices live in your billing account.</p>
+        <div className="mt-4"><ManageBilling /></div>
       </SpyCard>
       {caps.canManageTerritory && (
         <Banner icon="shield" action={<Link to="/autospy/territory" className="inline-flex min-h-[44px] items-center rounded-lg border border-adm-primary px-4 text-[15px] font-semibold text-adm-primary hover:bg-adm-selected">Review territory</Link>}>

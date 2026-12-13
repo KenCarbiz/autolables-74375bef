@@ -2,6 +2,8 @@ name: AutoSpy edge certification
 on:
   pull_request:
     paths:
+      - 'supabase/migrations/*_autospy_v2_*.sql'
+      - 'supabase/tests/autospy/**'
       - 'supabase/functions/autospy-jobs/**'
       - 'supabase/functions/_shared/**'
       - 'src/lib/autospy/**'
