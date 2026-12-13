@@ -9,7 +9,7 @@
 // choice is a request, and amounts are operator-entered text shown verbatim.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
-import type { CallerContext } from "./context.ts";
+import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { canonicalOem } from "./lib/directory.ts";
 
 interface Args { ctx: CallerContext; body: Record<string, unknown>; admin: SupabaseClient }
@@ -64,11 +64,9 @@ const stripeUrl = (u: unknown): string | null => {
 };
 
 async function rooftopZip(admin: SupabaseClient, ctx: CallerContext): Promise<string | null> {
-  const { data } = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle();
-  const stores = Array.isArray(data?.stores) ? (data!.stores as Record<string, unknown>[]) : [];
-  const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === ctx.rooftopId) ?? (stores.length === 1 ? stores[0] : null);
-  const zip = String(s?.zip ?? s?.postal_code ?? "").trim().slice(0, 5);
-  return ZIP.test(zip) ? zip : null;
+  const rooftops = (await loadTenantRooftops(admin, ctx.tenantId)) ?? [];
+  const r = rooftops.find((x) => x.id === ctx.rooftopId) ?? (rooftops.length === 1 && rooftops[0].source === "profile" ? rooftops[0] : null);
+  return r?.zip && ZIP.test(r.zip) ? r.zip : null;
 }
 
 async function staffAudit(admin: SupabaseClient, ctx: CallerContext, action: string, subject: string | null, after: unknown) {
