@@ -76,9 +76,9 @@ describe("AutoSpy routes", () => {
     expect(screen.getByText("\u2212$1,000")).toBeTruthy();
   });
 
-  it("states an incomplete report instead of an all-clear", async () => {
+  it("distinguishes competitor change coverage from current inventory pricing", async () => {
     mount("/autospy/reports", FIXTURE_CAPS);
-    expect(await screen.findByText(/has older data\. This report is incomplete\./)).toBeTruthy();
+    expect(await screen.findByText(/has older data\. Competitor change coverage is incomplete; current inventory price position must be assessed separately\./)).toBeTruthy();
     expect(screen.queryByText(/All clear/)).toBeNull();
     expect(await screen.findByText("2 of 3 competitors updated")).toBeTruthy();
   });
