@@ -41,6 +41,15 @@ jobs:
           deno-version: v2.x
       - name: Preflight, install twice, fixtures under runtime roles, rollback twice
         run: bash scripts/test-autospy-runtime-boundary.sh
+      - name: Demo Studio backend contracts (campaigns, setup claims) install twice and certify
+        run: |
+          P="psql -X -q -v ON_ERROR_STOP=1 -d autospy_test"
+          $P -f supabase/proposed/autospy_studio_onboarding.sql
+          for f in autospy_studio_campaigns autospy_studio_setup_claims; do $P -f supabase/proposed/$f.sql; $P -f supabase/proposed/$f.sql; done
+          $P -f supabase/tests/autospy/studio_campaigns.sql 2>&1 | tee /tmp/campaigns.log
+          grep -q "ok studio campaigns" /tmp/campaigns.log
+          $P -f supabase/tests/autospy/studio_setup_claims.sql 2>&1 | tee /tmp/claims.log
+          grep -q "ok studio setup claims" /tmp/claims.log
   authenticated-dashboard-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
