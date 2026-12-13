@@ -31,9 +31,10 @@ const generatedCssPath = join(generated, "app.css");
 execFileSync(process.execPath, [require.resolve("tailwindcss/lib/cli.js"), "--config", join(repo, "tailwind.config.ts"), "--input", join(repo, "src/index.css"), "--output", generatedCssPath, "--minify"], { cwd: repo, stdio: "pipe" });
 const generatedCss = await readFile(generatedCssPath);
 const server = await createServer({
-  configFile: false, root: base, logLevel: "warn",
+  configFile: false, root: base, cacheDir: join(generated, "vite-cache"), logLevel: "warn",
   plugins: [react(), { name: "isolated-inbox-css", configureServer(vite) { vite.middlewares.use("/__inbox-styles.css", (_request, response) => { response.setHeader("Content-Type", "text/css"); response.setHeader("Cache-Control", "no-store"); response.end(generatedCss); }); } }],
   resolve: { alias: { "@": join(repo, "src"), react: join(repo, "node_modules/react"), "react-dom": join(repo, "node_modules/react-dom") } },
+  optimizeDeps: { noDiscovery: true, include: ["react", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "zod"] },
   server: { host: "127.0.0.1", port: 0, strictPort: true, hmr: false, fs: { allow: [base, repo] } },
 });
 await server.listen();
