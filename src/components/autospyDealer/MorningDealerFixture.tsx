@@ -1,3 +1,4 @@
+import {resolveDealerArtwork,type ArtworkAsset} from "@/lib/autospyDealer/artwork";
 import {useState} from "react";
 import {DealerCommandShell,type DealerSection} from "./DealerCommandShell";
 const vehicles=[
@@ -11,7 +12,9 @@ const vehicles=[
 const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
 type Filter="all"|"review"|"best"|"tie";
 const filters:Record<Filter,string>={all:"All sample vehicles",review:"Vehicles to review",best:"Best priced vehicles",tie:"Tied vehicles"};
-export function MorningDealerFixture(){
+export function MorningDealerFixture({artwork=[]}:{artwork?:readonly ArtworkAsset[]}={}){
+ const rooftop="scranton-chevrolet-demo";
+ const hero=resolveDealerArtwork({oem:"Chevrolet",rooftop,kind:"hero",vehicle:{oem:"Chevrolet",year:2026,model:"Silverado 1500",trim:"LT",color:"Silver",angle:"front-three-quarter"}},artwork);
  const [active,setActive]=useState<DealerSection>("morning");
  const [filter,setFilter]=useState<Filter>("all");
  const [selected,setSelected]=useState<string|null>(null);
@@ -19,13 +22,13 @@ export function MorningDealerFixture(){
  const open=(f:Filter)=>{setFilter(f);setSelected(null);setActive("inventory")};
  const navigate=(s:DealerSection)=>{setActive(s);setSelected(null);if(s==="inventory")setFilter("all")};
  const cards=[{label:"New vehicles",value:vehicles.length,filter:"all",icon:"inventory"},{label:"Vehicles to review",value:vehicles.filter(v=>v.price>v.low).length,filter:"review",icon:"pricing"},{label:"Best priced",value:vehicles.filter(v=>v.price<v.low).length,filter:"best",icon:"rank"},{label:"Tied vehicles",value:vehicles.filter(v=>v.price===v.low).length,filter:"tie",icon:"competitors"}] as const;
- return <DealerCommandShell dealerName="Scranton Chevrolet of Norwich" oem="Chevrolet" active={active} onNavigate={navigate} sample>
+ return <DealerCommandShell dealerName="Scranton Chevrolet of Norwich" oem="Chevrolet" active={active} onNavigate={navigate} rooftop={rooftop} artwork={artwork} sample>
  {active==="morning"?<>
- <section className="mb-6 rounded-xl border border-[#DCE1E6] bg-[#F7F6F2] p-6">
+ <section className="mb-6 rounded-xl border border-[#DCE1E6] bg-[#F7F6F2] p-6 md:flex md:items-center md:justify-between md:gap-6"><div>
  <p className="text-xs font-semibold uppercase tracking-widest text-[#925400]">Chevrolet reference workspace</p>
  <h1 className="mt-2 font-serif text-4xl font-bold md:text-5xl">Morning AutoSpy</h1>
  <p className="mt-2 text-slate-600">Your Daily Inventory &amp; Competitive Market Report</p>
- <p className="mt-4 text-sm text-slate-600">Illustrative inventory · No live market feed connected</p>
+ <p className="mt-4 text-sm text-slate-600">Illustrative inventory · No live market feed connected</p></div>{hero&&<img src={hero.url} alt="Illustrative silver Chevrolet Silverado 1500 LT" className="mt-4 max-h-48 w-full object-contain md:mt-0 md:w-2/5"/>}
  </section>
  <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
  {cards.map(c=><button key={c.filter} onClick={()=>open(c.filter)} className="rounded-xl border border-[#DCE1E6] bg-white p-4 text-left hover:border-[#C6A252] focus-visible:outline focus-visible:outline-2"><img src={`/autospy/dealer/icons/${c.icon}.svg`} alt="" className="mb-2 h-6 w-6"/><strong className="block text-3xl tabular-nums">{c.value}</strong><span className="text-sm">{c.label}</span></button>)}
