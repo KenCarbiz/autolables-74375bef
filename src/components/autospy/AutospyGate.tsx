@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import NotFound from "@/pages/NotFound";
 import { AutospyAccessScreen } from "./AccessScreen";
+import { RooftopPicker } from "./RooftopPicker";
 import { useAutospyAccess } from "@/hooks/useAutospyCapabilities";
 import type { StaffCapabilities } from "@/lib/autospy/contracts";
 
@@ -17,6 +18,7 @@ export function AutospyGate({
 }) {
   const access = useAutospyAccess();
   if (access.state === "loading") return null;
+  if (access.state === "choose") return <RooftopPicker options={access.options} />;
   if (access.state !== "ready") return <AutospyAccessScreen />;
   if (allow && !allow(access.caps)) return <NotFound />;
   return <>{children(access.caps)}</>;

@@ -6,7 +6,7 @@
 // or out-of-order delivery cannot roll a status back.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
-import { storeIdsFromProfile } from "./context.ts";
+import { loadTenantRooftops } from "./context.ts";
 import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
 import { timingSafeEqual } from "./staffProjection.ts";
 
@@ -68,9 +68,9 @@ export async function billingEvent(req: Request, admin: SupabaseClient): Promise
   const e = parseBillingEvent(parsed);
   if (!e) return json(422, { error: "invalid_event" });
   // A typo in the Stripe metadata must not grant a store that does not exist.
-  const profile = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", e.tenantId).maybeSingle();
-  if (profile.error) return json(503, { error: "unavailable" });
-  if (!profile.data || !storeIdsFromProfile(e.tenantId, profile.data.stores).includes(e.rooftopId)) {
+  const rooftops = await loadTenantRooftops(admin, e.tenantId);
+  if (rooftops === null) return json(503, { error: "unavailable" });
+  if (!rooftops.some((r) => r.id === e.rooftopId)) {
     return json(422, { error: "unknown_rooftop" });
   }
   // The brand must be one this rooftop actually sells when it has new stock on
