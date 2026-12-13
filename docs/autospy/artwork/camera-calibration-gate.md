@@ -1,0 +1,2 @@
+# Camera calibration gate
+One universal registry across OEMs. Freeze yaw, pitch, camera height, focal length, distance/framing policy, ground plane, canvas, wheel direction, scene lighting and shadow geometry per purpose after Chevrolet reference calibration. Preserve real dimensions and aspect ratios; do not stretch vehicles. Only verified vehicle appearance and approved OEM scene/branding vary. No per-OEM camera overrides. No mass generation until measured calibration and visual approval. Registry is draft and not wired to runtime; numerical values remain unverified.
