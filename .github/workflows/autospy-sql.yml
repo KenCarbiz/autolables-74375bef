@@ -42,3 +42,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Run AutoSpy scratch database certification
         run: bash scripts/test-autospy-sql.sh
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Combined offline collector, current evidence and VIN projection
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/combined_v2_fixture.ts
