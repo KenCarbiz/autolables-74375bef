@@ -110,8 +110,20 @@ for t in 80_command_center 85_artwork_governance 87_governance_exchange 90_deale
   [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
   echo "ok  $t.sql: $N assertions"
 done
-# The manual background transaction is a disposable experiment, not a migration.
+# Manual artwork intake: the proposed staging migration (supabase/proposed),
+# applied through the disposable wrapper, rolled back, re-applied and replayed.
+PROP=supabase/proposed/20261213210000_marketpass_manual_artwork_intake
 "${P[@]}" -f "$T/96_manual_background_candidate.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying manual background fixture"; cat "$LOG"; exit 1; }
+"${P[@]}" -f "$PROP.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the manual intake migration"; cat "$LOG"; exit 1; }
+[ "$("${P[@]}" -At -c "select to_regclass('public.mp_manual_bg_admission') is null and to_regprocedure('public.mp_manual_bg_admit(uuid,uuid,uuid,text,bigint)') is null")" = t ] || { echo "ERROR rollback left manual intake objects"; exit 1; }
+"${P[@]}" -f "$T/96_manual_background_candidate.sql" >/dev/null 2>"$LOG" || { echo "ERROR re-applying manual background fixture"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+for round in 1 2; do "${P[@]}" -f "$T/96_manual_background_candidate.sql" >/dev/null 2>"$LOG" || { echo "ERROR replaying manual intake migration"; cat "$LOG"; exit 1; }; done
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the manual intake migration changed the schema ($BEFORE -> $AFTER)"; exit 1; }
+grep -qiE '^\s*(begin|commit)\s*;' "$PROP.sql" && { echo "ERROR the Lovable-applied file must not contain BEGIN/COMMIT"; exit 1; }
+grep -qi 'sandbox_exec' "$PROP.sql" && { echo "ERROR the Lovable-applied file must not name the sandbox role"; exit 1; }
+echo "ok  manual intake migration applied, rolled back, re-applied and replayed twice with an unchanged fingerprint"
 for t in 97_manual_background 98_manual_background_reopen; do
   OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
   echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
@@ -120,4 +132,7 @@ for t in 97_manual_background 98_manual_background_reopen; do
   echo "ok  $t.sql: $N assertions"
 done
 ALX_DB="$DB" node services/marketpass-media-storage/test-manual-artwork-intake-integration.mjs
+"${P[@]}" -f "$PROP.rollback.sql" >/dev/null 2>"$LOG" && { echo "ERROR rollback ran over admitted uploads"; exit 1; }
+grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
+echo "ok  rollback refuses once uploads are admitted"
 echo "marketpass artwork exchange passed on $(psql_admin -At -c 'show server_version')"
