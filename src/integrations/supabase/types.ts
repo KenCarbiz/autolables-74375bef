@@ -22071,6 +22071,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      autospy_watchlist_select_competitors: {
+        Args: {
+          p_actor: string
+          p_dealer_ids: string[]
+          p_expected_version: number
+          p_oem: string
+          p_rooftop: string
+          p_settings: Json
+          p_tenant: string
+          p_watchlist: string
+        }
+        Returns: Json
+      }
       autospy_zip_blocked: {
         Args: { p_oem: string; p_tenant: string; p_zip: string }
         Returns: boolean
