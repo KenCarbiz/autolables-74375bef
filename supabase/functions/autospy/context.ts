@@ -42,9 +42,7 @@ interface CallerBasis {
   entitlements: EntitlementRecord[] | null;
 }
 
-// Who is calling, which tenant they belong to, the tenant's rooftops, the
-// release switch and every AutoSpy entitlement row of the tenant: the shared
-// inputs of one rooftop's decision and of the list of rooftops a member may open.
+// Caller, tenant, rooftops, release switch and entitlements: shared decision inputs.
 async function loadCallerBasis(
   admin: SupabaseClient,
   bearer: string,
@@ -112,8 +110,7 @@ export interface OpenableRooftop {
   state: string | null;
 }
 
-// The rooftops this member may open AutoSpy for right now. A rooftop without
-// live access is left out entirely, so an unsubscribed store is never named.
+// Rooftops this member may open now; one without live access is never named.
 export async function openableRooftops(
   admin: SupabaseClient,
   bearer: string,

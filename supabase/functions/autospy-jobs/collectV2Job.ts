@@ -31,6 +31,9 @@ export async function runCollectV2(req: Request): Promise<Response> {
       return json(200, { skipped: "license_unavailable" });
     }
     const license = { contractRef: l.contract_ref, sharedStorageAllowed: l.shared_cache_allowed, validUntil: l.valid_until, retentionSeconds: l.retention_seconds };
+    // The watchlist's own store sponsors the account reservation.
+    const { data: wl } = await admin.from("autospy_watchlists").select("rooftop_id").eq("id", config.watchlistId).maybeSingle();
+    const storeId = typeof wl?.rooftop_id === "string" ? wl.rooftop_id : null;
     const transport: AutospyTransport = {
       async get(path, params) {
         if (path !== MC_DEALER_INVENTORY_PATH || !inventoryRateAuthorized(config, new Date()) || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10) || !await dispatchAllowed("current")) {
@@ -39,7 +42,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
         // Scoped sponsor reservation has already succeeded. Require the
         // existing provider policy AND a real account coordinator reservation.
         const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(params).toString();
-        const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4,
+        const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, autospyCompetitor: true, storeId,
           purpose: "autospy_v2_competitor_inventory", estimatedCostUsd: config.inventoryPageMicrousd / 1000000 });
         if (!gate.admitted || gate.eventId == null || !gate.accountRequestId) {
           if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "v2 account reservation unavailable");
