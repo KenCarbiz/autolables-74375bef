@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CAPACITY_MESSAGES, capacityLine } from "@/lib/autospy/competitorCapacity";
 import { useTenant } from "@/contexts/TenantContext";
 import { CompetitorFinder, picksFromMembers, type Picked, type SearchParams } from "@/components/autospy/CompetitorFinder";
 import { AutospyError } from "@/hooks/useAutospyCapabilities";
@@ -218,8 +219,10 @@ export function CompetitorProfile({ caps }: { caps: StaffCapabilities }) {
 interface WatchlistGet {
   watchlist: { status: string; origin_kind: string; origin_zip: string | null; radius_miles: number; version: number } | null;
   members: MemberRow[];
+  capacity?: unknown;
 }
 const SAVE_MSG: Record<string, string> = {
+  ...CAPACITY_MESSAGES,
   version_conflict: "Someone else changed this watchlist. Reload to see their changes, then edit again.",
   dealer_own_group: "Stores in your own dealer group cannot be competitors.",
   dealer_own_rooftop: "Your own store cannot be one of its competitors.",
@@ -267,6 +270,7 @@ export function ManageCompetitors({ caps }: { caps: StaffCapabilities }) {
       <SpyHeader caps={caps} eyebrow="Competitors" title="Manage your competitors" description="Search your market, click a dealership on the map, and add it to your watchlist." />
       {state.kind === "saved" && <p role="status" className="rounded-xl border border-[#BFE5CB] bg-[#E7F6EC] px-4 py-3 text-[15px] font-semibold text-[#166534]">{state.text}</p>}
       {state.kind === "error" && <Banner tone="warning" action={<button type="button" onClick={doSave} className="min-h-[44px] rounded-lg border border-[#B45309] px-4 text-[15px] font-semibold">Retry</button>}>{state.text}</Banner>}
+      {capacityLine(wl.data?.capacity) && <p className="flex items-center gap-2 text-[15px] text-adm-muted"><SpyIcon name="info" size={20} /> {capacityLine(wl.data?.capacity)}</p>}
       {wl.isError ? <Banner tone="warning">The watchlist could not be loaded.</Banner> : !picked || !search ? <p className="text-[15px] text-adm-muted">Loading watchlist…</p> : (
         <CompetitorFinder
           oems={caps.oems}

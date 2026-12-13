@@ -69,7 +69,12 @@ export async function runCollect(req: Request): Promise<Response> {
     // Collection is re-gated on the paid entitlement at run time: a lapsed
     // dealer's watchlist is skipped, so nothing is collected for an unpaid tenant.
     const d = decideAccess({ now, releaseEnabled: ctl?.enabled !== false, tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, tenantRooftopIds: [wl.rooftop_id], memberRole: "system", entitlements: records });
-    if (d.kind === "granted") live.push({ ...wl, settings: { ...DEFAULT_SETTINGS, ...(wl.settings as Partial<MonitoringSettings>) } });
+    if (d.kind !== "granted") continue;
+    // The competitor allowance is enforced here too: an over-limit rooftop is
+    // skipped whole rather than collected with a silently trimmed list.
+    const { data: capacity, error: capacityError } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: wl.tenant_id, p_rooftop: wl.rooftop_id, p_oem: wl.oem });
+    if (capacityError || !capacity || (capacity as { overLimit?: unknown }).overLimit !== false) continue;
+    live.push({ ...wl, settings: { ...DEFAULT_SETTINGS, ...(wl.settings as Partial<MonitoringSettings>) } });
   }
   if (live.length === 0) return json(200, { watchlists: 0 });
 
