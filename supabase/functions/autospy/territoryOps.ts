@@ -454,55 +454,43 @@ const opCompetitorCapacitySave: OperatorHandler = async ({ userId, body, admin }
   return ok({ version: data });
 };
 
-// Complimentary pilot and emergency stop. The SQL functions hold every rule
-// (seven-day cap, active store of the tenant, no billing row replaced, global
-// release only turned off here) and write the audit; these handlers validate
-// shape and map the named refusals.
+// Pilot and emergency stop: the SQL functions hold the rules and the audit.
 const PILOT_ERRORS: Record<string, number> = {
   pilot_scope_required: 400, pilot_days_invalid: 400, reason_required: 400, pilot_store_not_active: 400,
   billing_entitlement_exists: 409, pilot_already_active: 409, pilot_not_found: 404,
   stop_scope_invalid: 400, global_release_is_owner_only: 403,
 };
-const pilotFailure = (error: { message?: string }) => {
+const pilotRpc = async (admin: SupabaseClient, fn: string, args: Record<string, unknown>) => {
+  const { data, error } = await admin.rpc(fn, args);
+  if (!error) return ok({ result: data });
   const code = String(error.message ?? "");
   return code in PILOT_ERRORS ? json(PILOT_ERRORS[code], { error: code }) : json(500, { error: "save_failed" });
 };
-const OEM_CODE = /^[A-Za-z][A-Za-z0-9 -]{1,39}$/;
+const pilotArgs = (userId: string, body: Record<string, unknown>) => {
+  const t = str(body.tenantId), r = str(body.rooftopId), o = str(body.oem, 40), reason = str(body.reason, 500);
+  if (!t || !UUID.test(t) || !r || !UUID.test(r) || !o || !/^[A-Za-z][A-Za-z0-9 -]{1,39}$/.test(o)) return "pilot_scope_required";
+  if (!reason || reason.length < 3) return "reason_required";
+  return { p_actor: userId, p_tenant: t, p_rooftop: r, p_oem: o, p_reason: reason };
+};
 
 const opPilotStart: OperatorHandler = async ({ userId, body, admin }) => {
-  const tenantId = str(body.tenantId), rooftopId = str(body.rooftopId), oem = str(body.oem, 40), reason = str(body.reason, 500);
-  const days = Number(body.days);
-  if (!tenantId || !UUID.test(tenantId) || !rooftopId || !UUID.test(rooftopId) || !oem || !OEM_CODE.test(oem)) return bad("pilot_scope_required");
+  const args = pilotArgs(userId, body), days = Number(body.days);
+  if (typeof args === "string") return bad(args);
   if (!Number.isInteger(days) || days < 1 || days > 7) return bad("pilot_days_invalid");
-  if (!reason || reason.length < 3) return bad("reason_required");
-  const { data, error } = await admin.rpc("autospy_operator_pilot_start", {
-    p_actor: userId, p_tenant: tenantId, p_rooftop: rooftopId, p_oem: oem, p_days: days, p_reason: reason,
-  });
-  if (error) return pilotFailure(error);
-  return ok({ pilot: data });
+  return pilotRpc(admin, "autospy_operator_pilot_start", { ...args, p_days: days });
 };
 
 const opPilotEnd: OperatorHandler = async ({ userId, body, admin }) => {
-  const tenantId = str(body.tenantId), rooftopId = str(body.rooftopId), oem = str(body.oem, 40), reason = str(body.reason, 500);
-  if (!tenantId || !UUID.test(tenantId) || !rooftopId || !oem || !OEM_CODE.test(oem)) return bad("pilot_scope_required");
-  if (!reason || reason.length < 3) return bad("reason_required");
-  const { data, error } = await admin.rpc("autospy_operator_pilot_end", {
-    p_actor: userId, p_tenant: tenantId, p_rooftop: rooftopId, p_oem: oem, p_reason: reason,
-  });
-  if (error) return pilotFailure(error);
-  return ok({ result: data });
+  const args = pilotArgs(userId, body);
+  return typeof args === "string" ? bad(args) : pilotRpc(admin, "autospy_operator_pilot_end", args);
 };
 
 const opReleaseStop: OperatorHandler = async ({ userId, body, admin }) => {
-  const scope = str(body.scope, 60), reason = str(body.reason, 500);
-  if (!scope || !(scope === "global" || /^tenant:[0-9a-f-]{36}$/.test(scope)) || typeof body.enabled !== "boolean") return bad("stop_scope_invalid");
-  if (scope === "global" && body.enabled) return json(403, { error: "global_release_is_owner_only" });
+  const scope = str(body.scope, 60), reason = str(body.reason, 500), enabled = body.enabled;
+  if (!scope || !(scope === "global" || /^tenant:[0-9a-f-]{36}$/.test(scope)) || typeof enabled !== "boolean") return bad("stop_scope_invalid");
+  if (scope === "global" && enabled) return json(403, { error: "global_release_is_owner_only" });
   if (!reason || reason.length < 3) return bad("reason_required");
-  const { data, error } = await admin.rpc("autospy_operator_release_stop", {
-    p_actor: userId, p_scope: scope, p_enabled: body.enabled, p_reason: reason,
-  });
-  if (error) return pilotFailure(error);
-  return ok({ result: data });
+  return pilotRpc(admin, "autospy_operator_release_stop", { p_actor: userId, p_scope: scope, p_enabled: enabled, p_reason: reason });
 };
 
 export const OPERATOR_OPS: Record<string, OperatorHandler> = {

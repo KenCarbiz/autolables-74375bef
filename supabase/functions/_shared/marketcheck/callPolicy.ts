@@ -13,12 +13,8 @@
 //                                follow-up requests inside REPEAT_GRACE_MS pass.
 //   MARKETCHECK_SCHEDULED_REFRESH  true lets the self-chaining enrich and specs
 //                                sweeps run; anything else stops them.
-//   AUTOSPY_MARKETCHECK_MONTHLY_LIMIT  AutoSpy competitor-inventory calls per
-//                                UTC month (owner decision 2026-12-13: competitor
-//                                pricing is allowed inside the account ceiling,
-//                                tracked separately, with its own cutoff). Unset
-//                                or invalid means zero: no AutoSpy calls. Never
-//                                more than MARKETCHECK_MONTHLY_LIMIT.
+//   AUTOSPY_MARKETCHECK_MONTHLY_LIMIT  AutoSpy competitor calls per UTC month,
+//                                inside the account ceiling; unset means none.
 //
 // primary_only admits a VIN call only for the tenant's own unarchived listing,
 // and only for the group's primary inventory store when the listing belongs to
@@ -42,8 +38,6 @@ export type PolicyRefusal =
 export const REPEAT_GRACE_MS = 10 * 60 * 1000;
 export const DEFAULT_MONTHLY_LIMIT = 3000;
 export const DEFAULT_VIN_TTL_HOURS = 168;
-// Every AutoSpy competitor call records this caller; its monthly count is the
-// separate AutoSpy usage line and the input to the AutoSpy cutoff.
 export const AUTOSPY_COMPETITOR_CALLER = "autospy-collect";
 export const INTAKE_DECODE_PRODUCTS: readonly string[] = ["neovin", "basic_vin_decode"];
 export const BILLABLE_OUTCOMES: readonly string[] = ["admitted", "ok", "no_result", "provider_error", "transport_error"];
@@ -80,7 +74,6 @@ export interface ScopeFacts {
   storeIsPrimary: boolean | null;
   lastBillableAtMs: number | null;
   monthBillable: number;
-  /** AutoSpy competitor calls this month; present only for an AutoSpy call. */
   autospyMonthBillable?: number;
 }
 
@@ -91,7 +84,6 @@ export interface PolicyInput {
   vin: string | null;
   product: string;
   nowMs: number;
-  /** An AutoSpy competitor-inventory call: no tenant VIN, its own monthly cap. */
   autospyCompetitor?: boolean;
 }
 
@@ -101,8 +93,7 @@ export type PolicyDecision = { admitted: true } | { admitted: false; reason: Pol
 export function decideCallPolicy(input: PolicyInput, facts: ScopeFacts | null): PolicyDecision {
   const { config } = input;
   if (config.mode === "off") return { admitted: false, reason: "kill_switch" };
-  // AutoSpy competitor calls are capped in every enabled mode, unrestricted
-  // included: their own monthly allowance first, then the account ceiling.
+  // AutoSpy competitor calls are capped in every enabled mode.
   if (input.autospyCompetitor) {
     if (!facts || typeof facts.autospyMonthBillable !== "number") return { admitted: false, reason: "policy_unavailable" };
     if (config.autospyMonthlyLimit <= 0) return { admitted: false, reason: "autospy_not_budgeted" };
@@ -200,12 +191,7 @@ export async function checkCallPolicy(
   const autospyCompetitor = a.autospyCompetitor === true && a.caller === AUTOSPY_COMPETITOR_CALLER;
   const input: PolicyInput = { config, essential: autospyCompetitor ? false : a.essential, tenantId: a.tenantId, vin: normalizeVin(a.vin), product: a.product, nowMs, autospyCompetitor };
   let decision: PolicyDecision;
-  if (autospyCompetitor && config.mode !== "off") {
-    const facts = typeof db?.from === "function"
-      ? await loadScopeFacts(db as QueryClient, { ...input, vinTtlHours: config.vinTtlHours })
-      : null;
-    decision = decideCallPolicy(input, facts);
-  } else if (config.mode !== "primary_only" || !input.tenantId) {
+  if (!(autospyCompetitor && config.mode !== "off") && (config.mode !== "primary_only" || !input.tenantId)) {
     decision = decideCallPolicy(input, null);
   } else {
     const facts = typeof db?.from === "function"
