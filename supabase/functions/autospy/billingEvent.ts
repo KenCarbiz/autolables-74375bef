@@ -4,7 +4,7 @@
 // set in both projects). autospy_apply_billing_event is idempotent on the
 // event id and ignores events older than the last one applied, so a replayed
 // or out-of-order delivery cannot roll a status back.
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import { storeIdsFromProfile } from "./context.ts";
 import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";

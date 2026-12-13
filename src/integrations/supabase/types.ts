@@ -1938,10 +1938,14 @@ export type Database = {
           assigned_to: string | null
           created_at: string
           event_id: string | null
+          external_requester_id: string | null
           id: string
           listing_id: string
           note: string | null
-          requested_by: string
+          requested_by: string | null
+          requested_via: string
+          requester_name: string | null
+          requester_role: string | null
           rooftop_id: string
           status: string
           tenant_id: string
@@ -1952,10 +1956,14 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string
           event_id?: string | null
+          external_requester_id?: string | null
           id?: string
           listing_id: string
           note?: string | null
-          requested_by: string
+          requested_by?: string | null
+          requested_via?: string
+          requester_name?: string | null
+          requester_role?: string | null
           rooftop_id: string
           status?: string
           tenant_id: string
@@ -1965,10 +1973,14 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string
           event_id?: string | null
+          external_requester_id?: string | null
           id?: string
           listing_id?: string
           note?: string | null
-          requested_by?: string
+          requested_by?: string | null
+          requested_via?: string
+          requester_name?: string | null
+          requester_role?: string | null
           rooftop_id?: string
           status?: string
           tenant_id?: string
