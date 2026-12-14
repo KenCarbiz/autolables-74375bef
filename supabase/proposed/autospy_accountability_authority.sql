@@ -2,7 +2,6 @@
 -- No route, RPC grant, employee provisioning, verification or price write.
 -- An authenticated employee must have an explicit rooftop/action grant.
 -- A tenant role, by itself, never confers pricing-accountability authority.
-BEGIN;
 CREATE TABLE IF NOT EXISTS public.autospy_accountability_grants (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   store_id uuid NOT NULL REFERENCES public.dealer_stores(id),
@@ -55,10 +54,3 @@ CREATE OR REPLACE FUNCTION public.autospy_accountability_authorized_candidate(
  ,false)
 $$;
 REVOKE ALL ON FUNCTION public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON TABLE public.autospy_accountability_grants FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;

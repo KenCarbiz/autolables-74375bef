@@ -2,7 +2,6 @@
 -- Apply after the live bridge/lease and management-grant lifecycle proposals.
 -- No licensed packet, VIN, price, offer, factory payload, legacy report/outbox,
 -- application grant, transport, provider request, schedule or policy is created.
-BEGIN;
 
 -- Every row is both the policy and its immutable command/history receipt.
 -- No FK to mutable watchlists/members: historical metadata survives removal.
@@ -435,15 +434,5 @@ DO $$ DECLARE f regprocedure; role_name text; t text; BEGIN
  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.proname LIKE 'autospy_morning_%' LOOP
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated,service_role',f);
-  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM sandbox_exec',f);
-  END IF;
  END LOOP;
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  FOREACH t IN ARRAY ARRAY['autospy_morning_policies_v2_candidate','autospy_morning_reports_v2_candidate',
-   'autospy_morning_notification_intents_v2_candidate'] LOOP
-   EXECUTE format('REVOKE ALL ON public.%I FROM sandbox_exec',t);
-  END LOOP;
- END IF;
 END $$;
-COMMIT;

@@ -1,7 +1,6 @@
 -- Proposed server-only read bridge, NOT a production migration.
 -- One database statement reads own inventory, selected dealer manifests and
 -- licensed factory evidence. No client grant, provider call or pricing write.
-BEGIN;
 CREATE TABLE IF NOT EXISTS public.autospy_own_price_admission_candidate(
  tenant_id uuid NOT NULL REFERENCES public.tenants(id),
  store_id uuid NOT NULL REFERENCES public.dealer_stores(id),
@@ -136,10 +135,3 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)
  FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON public.autospy_own_price_admission_candidate FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;
