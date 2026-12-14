@@ -9,6 +9,7 @@ on:
       - codex/marketpass-private-intake-runtime-20261213
       - claude/project-thread-l1oolb
       - claude/marketpass-destination-delivery
+      - claude/marketpass-backend-repair-20261214
 permissions:
   contents: read
 jobs:
@@ -34,6 +35,7 @@ jobs:
       - run: python scripts/marketpass-media/test_retail_artwork_retirement.py
       - run: python scripts/marketpass-media/test_intake_oem_exterior_references.py
       - run: python scripts/marketpass-media/test_oem_configuration_evidence.py
+      - run: python scripts/marketpass-media/test_import_oem_evidence.py
       - name: Validate empty initial reviewed OEM registry
         run: |
           python - <<'PY'
