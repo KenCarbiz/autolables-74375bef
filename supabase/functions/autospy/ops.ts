@@ -7,7 +7,7 @@ import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { rooftopAddressLine } from "./lib/rooftops.ts";
 import { canonicalOem, filterDirectory, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
-import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import { broaderDifference, type BuildIdentity } from "./lib/match.ts";
 import type { PricePosition } from "./lib/contracts.ts";
 import { amountCents } from "./lib/money.ts";
@@ -88,7 +88,11 @@ const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
 async function ownListings(admin: SupabaseClient, ctx: CallerContext): Promise<OwnListingRow[]> {
   const { data } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
     .eq("tenant_id", ctx.tenantId).is("archived_at", null).limit(2000);
-  const rows = ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r));
+  const { data: feedRows, error: feedError } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+    .eq("store_id", ctx.rooftopId).not("listing_id", "is", null).limit(5000);
+  if (feedError) throw new Error("feed_presence_unavailable");
+  const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+  const rows = ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r) && !held.has(r.id));
   // Stock numbers live on vehicle_files, not vehicle_listings.
   const vins = [...new Set(rows.map((r) => String(r.vin).toUpperCase()))];
   if (!vins.length) return rows;
