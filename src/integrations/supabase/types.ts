@@ -21929,6 +21929,49 @@ export type Database = {
         }
         Returns: string
       }
+      autospy_competitor_reserve: {
+        Args: {
+          p_context: Json
+          p_dedupe_key: string
+          p_estimated_cost_usd: number
+          p_limit: number
+          p_product_key: string
+          p_provider_event_id: number
+          p_reason: string
+          p_store_id: string
+        }
+        Returns: Json
+      }
+      autospy_operator_pilot_end: {
+        Args: {
+          p_actor: string
+          p_oem: string
+          p_reason: string
+          p_rooftop: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      autospy_operator_pilot_start: {
+        Args: {
+          p_actor: string
+          p_days: number
+          p_oem: string
+          p_reason: string
+          p_rooftop: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      autospy_operator_release_stop: {
+        Args: {
+          p_actor: string
+          p_enabled: boolean
+          p_reason: string
+          p_scope: string
+        }
+        Returns: string
+      }
       autospy_purge_expired: { Args: { p_now?: string }; Returns: Json }
       autospy_territory_accept: {
         Args: {
