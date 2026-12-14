@@ -106,7 +106,7 @@ def load_scope(path=SCOPE):
 
 
 def validate_catalog(catalog, today):
-    keys = {"schema", "oem", "model_year", "model", "source", "trims"}
+    keys = {"schema", "oem", "model_year", "model", "wmi", "source", "trims"}
     if not isinstance(catalog, dict) or set(catalog) != keys or catalog["schema"] != CATALOG_SCHEMA:
         raise ValueError("catalog shape")
     src = catalog["source"]
@@ -116,6 +116,12 @@ def validate_catalog(catalog, today):
         raise ValueError("catalog source authority")
     if _day(src["reviewed_on"]) > today or _day(src["valid_through"]) < today:
         raise ValueError("catalog review stale")
+    # World manufacturer identifiers are copied from the catalog's own source
+    # document, never from a table here, so a VIN from another maker cannot match.
+    wmi = catalog["wmi"]
+    if not isinstance(wmi, list) or not 1 <= len(wmi) <= 16 or len(set(wmi)) != len(wmi) or \
+            not all(isinstance(w, str) and re.fullmatch(r"[A-HJ-NPR-Z0-9]{3}", w) for w in wmi):
+        raise ValueError("catalog wmi")
     trims = catalog["trims"]
     if not isinstance(trims, dict) or not trims:
         raise ValueError("catalog trims")
@@ -240,6 +246,8 @@ def resolve_identity(bundle, current_date, catalogs=(), scope=None):
         return hold("model-catalog-invalid")
     if (catalog["oem"], catalog["model_year"], catalog["model"]) != (identity["oem"], identity["model_year"], identity["model"]):
         return hold("model-catalog-invalid")
+    if vin[:3] not in catalog["wmi"]:
+        return hold("vin-manufacturer-not-in-catalog", vin[:3])
     trim = catalog["trims"].get(identity["trim"])
     if trim is None:
         return hold("trim-not-in-catalog")
