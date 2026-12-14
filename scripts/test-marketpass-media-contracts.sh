@@ -49,4 +49,6 @@ for test in "${tests[@]}"; do
   echo "== $test =="
   node "$dir/$test"
 done
+echo "== clean-start coverage planner (node --test) =="
+node --test scripts/marketpass-media/test-clean-start-coverage-plan.mjs
 echo "${#tests[@]} media test files passed. Mock ports are not production integration."

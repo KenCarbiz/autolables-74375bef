@@ -20,3 +20,16 @@ test("duplicate profile refuses",()=>assert.throws(()=>planCleanStart(contract,{
 test("wrong profile family refuses",()=>assert.throws(()=>planCleanStart(contract,{...native,profiles:native.profiles.map(p=>p.id==="cr-mobile"?{...p,family:"marketpass-signature"}:p)}),/family mismatch/));
 test("unexpected background axis refuses",()=>assert.throws(()=>planCleanStart({...contract,compositions:contract.compositions.map(c=>c.family==="cinematic"?{...c,scene:"daylight"}:c)},native),/unexpected composition axis/));
 test("revision mismatch is explicitly held",()=>assert.ok(planCleanStart(contract,{...native,revision:"deliberately-different"}).holds.includes("native-profile-revision-mismatch")));
+test("profile missing from the composition contract refuses",()=>assert.throws(()=>planCleanStart({...contract,device_profiles:{...contract.device_profiles,by_family:{...contract.device_profiles.by_family,"retail-inventory":contract.device_profiles.by_family["retail-inventory"].filter(id=>id!=="inventory-oem-classic-3x2")}}},native),/profile absent from composition contract/));
+test("Customer Room candidate pins a full commit, blob and the planner's native revision",()=>{
+ const c=JSON.parse(readFileSync(new URL("./customer-room-composition-candidate-v1.json",import.meta.url),"utf8"));
+ assert.match(c.source.commit,/^[0-9a-f]{40}$/);assert.match(c.source.gitBlob,/^[0-9a-f]{40}$/);
+ assert.equal(c.source.repository,"KenCarbiz/marketpass-artwork");assert.equal(c.source.path,"manifests/native-screen-profiles-v1.json");
+ assert.equal(c.generationAuthorized,false);assert.equal(c.productionEligible,false);
+ assert.ok(c.versions.length===2&&c.versions.every(v=>v.approval==="pending"&&v.geometry===null));
+ if(process.env.MARKETPASS_NATIVE_PROFILE_MANIFEST){
+  assert.equal(c.source.revision,native.revision);
+  const ids=new Map(native.profiles.map(p=>[p.id,p]));
+  for(const p of [...c.profiles,...c.optionalProfiles]){const r=ids.get(p.id);assert.ok(r,p.id);assert.equal(r.width,p.width);assert.equal(r.height,p.height);assert.equal(r.family,"customer-room-signature")}
+ }
+});
