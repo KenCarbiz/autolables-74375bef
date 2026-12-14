@@ -58,6 +58,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies for Deno type checking
+        run: bun install --frozen-lockfile
       - name: Executed authentication proof
         run: deno test --no-lock supabase/tests/edgeShared/functionAuth_test.ts
 
