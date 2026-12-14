@@ -241,6 +241,23 @@ describe("Image Intelligence Command Center", () => {
     expect(within(screen.getByRole("form", { name: "Geometry for ri-sport-turned" })).getByLabelText("Lens (millimetres)")).toHaveValue(null);
   });
 
+  it("camera preflight refuses straight-wheel and out-of-range geometry without a write", async () => {
+    const posts: string[] = [];
+    const inner = createCommandCenterFixtureTransport();
+    center("compositions", async (path, init) => { if (init.method === "POST") posts.push(path); return inner(path, init); });
+    const form = await screen.findByRole("form", { name: "Geometry for mp-locked-straight" });
+    for (const [label, value] of [["Vehicle yaw (degrees)", "30"], ["Camera height (metres)", "1.25"], ["Lens (millimetres)", "70"], ["Steering angle (degrees)", "18"], ["Specification reference", "reviewed-spec"]])
+      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    expect(within(form).getByRole("button", { name: "Apply geometry" })).toBeDisabled();
+    expect(within(form).getByText("Straight-wheel geometry requires zero steering.")).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText("Steering angle (degrees)"), { target: { value: "0" } });
+    fireEvent.change(within(form).getByLabelText("Camera height (metres)"), { target: { value: "11" } });
+    expect(within(form).getByRole("button", { name: "Apply geometry" })).toBeDisabled();
+    expect(posts).toEqual([]);
+    expect(screen.getByRole("heading", { name: "Clean-start calibration evidence" })).toBeTruthy();
+    expect(screen.getByText(/These values are not copied into the live form/)).toBeTruthy();
+  });
+
   it("live build without the route switch shows no controls", async () => {
     render(<MemoryRouter><MarketpassIntelligenceView /></MemoryRouter>);
     expect(screen.getByText("Not connected", { selector: "strong" })).toBeTruthy();
