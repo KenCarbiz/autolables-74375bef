@@ -156,7 +156,7 @@ export const moduleByKey = (k: string): KnowledgeModule | undefined =>
 const manualPath = process.argv[2];
 if (manualPath) {
   const result = build(readFileSync(manualPath, "utf8"));
-  const out = "supabase/functions/_shared/knowledge/drivesignal-v3-modules.ts";
+  const out = "supabase/functions/description-orchestrate/knowledge/drivesignal-v3-modules.ts";
   writeFileSync(out, emit(result));
   const gen = result.modules.filter((m) => m.kind === "generation");
   console.log(`${result.modules.length} modules from ${result.total} subsections`);
