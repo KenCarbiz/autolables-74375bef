@@ -14,6 +14,7 @@ on:
       - codex/marketpass-private-intake-runtime-20261213
       - claude/project-thread-l1oolb
       - claude/marketpass-destination-delivery
+      - claude/marketpass-generation-engine
 permissions:
   contents: read
 concurrency:
@@ -122,6 +123,9 @@ jobs:
       - name: Artwork exchange producer (nonce store, grants, authority, signed HTTP exchange)
         shell: bash
         run: bash scripts/test-marketpass-artwork-exchange.sh ${{ matrix.postgres }} | tee /tmp/alx.out && ! grep -q "ERROR\|FAILED" /tmp/alx.out
+      - name: Generation queue (limits, retries, recovery, audit, races) and synthetic lifecycle
+        shell: bash
+        run: bash scripts/test-marketpass-generation-queue.sh ${{ matrix.postgres }} | tee /tmp/alg.out && ! grep -q "ERROR\|FAILED" /tmp/alg.out
   browser-fixtures:
     name: AutoLabels browser fixture acceptance
     runs-on: ubuntu-24.04

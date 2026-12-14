@@ -8,6 +8,7 @@ on:
       - codex/marketpass-private-intake-runtime-20261213
       - claude/project-thread-l1oolb
       - claude/marketpass-destination-delivery
+      - claude/marketpass-generation-engine
 permissions:
   contents: read
 jobs:
