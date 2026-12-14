@@ -133,6 +133,8 @@ for t in 97_manual_background 98_manual_background_reopen; do
   echo "ok  $t.sql: $N assertions"
 done
 ALX_DB="$DB" node services/marketpass-media-storage/test-manual-artwork-intake-integration.mjs
+ALX_DB="$DB" node services/marketpass-media-storage/test-staging-intake-edge-integration.mjs
+if command -v deno >/dev/null; then ALX_DB="$DB" deno run --quiet --allow-all --no-config --node-modules-dir=none services/marketpass-media-storage/test-staging-intake-edge-integration.mjs; else echo "SKIPPED deno run of the staging edge test (deno not installed)"; fi
 "${P[@]}" -f "$PROP.rollback.sql" >/dev/null 2>"$LOG" && { echo "ERROR rollback ran over admitted uploads"; exit 1; }
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
 echo "ok  rollback refuses once uploads are admitted"
