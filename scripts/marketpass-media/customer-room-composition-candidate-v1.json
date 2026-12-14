@@ -6,7 +6,7 @@
   "productionEligible": false,
   "source": {
     "repository": "KenCarbiz/marketpass-artwork",
-    "commit": "df7dbe20fd678c59d5571ef4ecca5ec2957",
+    "commit": "df7dbe20fd678c59d5571ef4ecca5ec3795c0957",
     "path": "manifests/native-screen-profiles-v1.json",
     "gitBlob": "8c8d937cb76a3c9715b3b8b338da91a0c2d6ea6c",
     "revision": "2026-12-11-r2"
