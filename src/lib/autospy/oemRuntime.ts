@@ -18,6 +18,8 @@ interface OemRuntimeSpec {
   liveKey: string;
   contractKey: string;
   decoderKey: string;
+  /** Decoder option codes certified as build identity (exact-build matches). */
+  decoderOptionCodes: boolean;
 }
 
 export const OEM_RUNTIME: Readonly<Record<RuntimeOem, Readonly<OemRuntimeSpec>>> = Object.freeze({
@@ -26,12 +28,16 @@ export const OEM_RUNTIME: Readonly<Record<RuntimeOem, Readonly<OemRuntimeSpec>>>
     liveKey: "AUTOSPY_LIVE_CHEVROLET_READ_ENABLED",
     contractKey: "AUTOSPY_V2_CERTIFIED_CONTRACT_REF",
     decoderKey: "AUTOSPY_LIVE_CERTIFIED_DECODER_REVISION",
+    decoderOptionCodes: true,
   }),
   INFINITI: Object.freeze({
     label: "INFINITI", slug: "infiniti", enableKey: "AUTOSPY_OEM_INFINITI_RUNTIME_ENABLED",
     liveKey: "AUTOSPY_LIVE_INFINITI_READ_ENABLED",
     contractKey: "AUTOSPY_V2_INFINITI_CONTRACT_REF",
     decoderKey: "AUTOSPY_LIVE_INFINITI_DECODER_REVISION",
+    // Owner decision 2026-12-13: INFINITI is certified on trim, MSRP and
+    // destination only; NeoVIN option codes were wrong on 4 of 10 stickers.
+    decoderOptionCodes: false,
   }),
 });
 

@@ -198,12 +198,12 @@ export const ADMIN_CATEGORIES: readonly AdminCategory[] = [
         title: "MarketPASS",
         rows: [
           { key: "marketpass-image-studio", title: "MarketPASS Image Studio", description: "Vehicle imagery, regional scenery, channels and per-VIN artwork for this rooftop.", tab: "marketpass-image-studio", aliases: ["image studio", "vehicle imagery", "artwork", "vin artwork", "seasonal backgrounds", "factory imagery"] },
+          { key: "marketpass-branding", title: "MarketPASS Branding", description: "Choose the MarketPASS design printed on window stickers, per rooftop or dealer group.", tab: "marketpass-branding", aliases: ["marketpass", "sticker branding", "qr design", "rooftop branding"] },
         ],
       },
       {
         title: "Printing",
         rows: [
-          { key: "marketpass-branding", title: "MarketPASS Branding", description: "Choose the MarketPASS design printed on window stickers.", tab: "marketpass-branding", aliases: ["marketpass", "sticker branding", "qr design"] },
           { key: "print-calibration", title: "Printers & paper", description: "Printer profiles, paper sizes and calibration.", tab: "print-calibration", aliases: ["print settings", "printer", "paper", "calibration"] },
           { key: "print-calibration-test", title: "Printer calibration", description: "Print a test sheet and adjust offsets.", href: ADMIN_CHILD_ROUTES.printCalibration, gateTab: "print-calibration", aliases: ["test sheet"] },
         ],

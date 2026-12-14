@@ -7,6 +7,10 @@ on:
       - 'supabase/functions/autospy-jobs/**'
       - 'supabase/tests/autospy/**'
       - 'scripts/test-autospy-sql.sh'
+      - 'scripts/test-autospy-competitor-reserve.sh'
+      - 'drizzle/migrations/0007_marketcheck_pilot_coordinator.sql'
+      - 'supabase/functions/_shared/providerBudget.ts'
+      - 'supabase/functions/_shared/marketcheck/callPolicy.ts'
       - '.github/workflows/autospy-sql.yml'
   workflow_dispatch:
 permissions:
@@ -42,6 +46,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Run AutoSpy scratch database certification
         run: bash scripts/test-autospy-sql.sh
+      - name: AutoSpy competitor reservation is atomic over the account coordinator
+        run: TEST_DB=autospy_reserve_test bash scripts/test-autospy-competitor-reserve.sh
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

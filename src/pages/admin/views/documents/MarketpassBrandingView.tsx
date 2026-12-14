@@ -10,28 +10,32 @@ import {
   SHAPES,
   SHAPE_LABEL,
   TEMPLATE_SUPPORT,
+  INHERITED_FROM_TEXT,
+  LEVEL_LABEL,
   choiceTitle,
-  inheritedChoice,
   initialDraft,
-  retiredChoice,
+  levelView,
+  pickRooftop,
+  retiredInScopes,
   shapeCount,
-  shownChoice,
+  shownAtLevel,
   toggleCompare,
   variantById,
   variantsForShape,
   type BrandingDraft,
+  type BrandingLevel,
   type BrandingShape,
 } from "@/lib/admin/marketpassBranding";
 import type { MarketpassBrandingVariant } from "@/lib/factorySticker/render/marketpassBranding/types";
-import { useMarketpassBranding, type BrandingScope } from "./marketpass/useMarketpassBranding";
+import { useMarketpassBranding } from "./marketpass/useMarketpassBranding";
 import { sampleStickerPreview } from "./marketpass/samplePreview";
 
-// Documents > MarketPASS Branding: choose which of the 25 approved MarketPASS
-// designs prints in the sticker's MarketPASS box. A dealership override sits
-// over the system default; clearing the override inherits it. Saves go
-// through save_marketpass_branding (server role check, revision check, audit).
-
-const SOURCE_TEXT = { dealership: "Chosen for this dealership", system: "Inherited from the system default", legacy: "No design chosen yet" } as const;
+// MarketPASS > MarketPASS Branding: choose which of the 25 approved MarketPASS
+// designs prints in the sticker's MarketPASS box. A vehicle prints its
+// rooftop's choice, else its dealer group's, else the platform default;
+// clearing a level inherits the one above. Saves go through
+// save_marketpass_rooftop_branding / save_marketpass_branding (server role
+// check, revision check, audit).
 
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adm-primary";
 
@@ -97,7 +101,9 @@ function VariantCard({
 
 export default function MarketpassBrandingView() {
   const data = useMarketpassBranding();
-  const [scope, setScope] = useState<BrandingScope>("dealership");
+  const scopes = data.scopes;
+  const [level, setLevel] = useState<BrandingLevel | null>(null);
+  const [rooftopId, setRooftopId] = useState<string | null>(null);
   const [draft, setDraft] = useState<BrandingDraft>(() => initialDraft(null));
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -107,39 +113,44 @@ export default function MarketpassBrandingView() {
 
   // A dealership switch discards the unsaved choice and says so.
   useEffect(() => {
-    if (data.status !== "ready" || !data.state) return;
-    if (lastTenant.current !== data.state.tenantId) {
+    if (data.status !== "ready" || !scopes) return;
+    if (lastTenant.current !== scopes.tenantId) {
       if (lastTenant.current && draft.pending !== undefined) {
         setNotice({ tone: "info", text: "You switched dealership, so the unsaved MarketPASS choice was discarded." });
       }
-      lastTenant.current = data.state.tenantId;
-      setDraft(initialDraft(data.state));
-      setScope("dealership");
+      lastTenant.current = scopes.tenantId;
+      const roof = pickRooftop(scopes.stores, data.currentStoreId);
+      const lvl: BrandingLevel = scopes.rooftopsInstalled && roof ? "rooftop" : "group";
+      const v = levelView(scopes, lvl, roof);
+      setRooftopId(roof);
+      setLevel(lvl);
+      setDraft({ pending: undefined, shape: variantById(shownAtLevel(v, undefined))?.shape ?? "vertical", compare: [] });
+    } else if (rooftopId && !scopes.stores.some((s) => s.storeId === rooftopId)) {
+      setRooftopId(pickRooftop(scopes.stores, data.currentStoreId));
     }
-  }, [data.status, data.state, draft.pending]);
+  }, [data.status, scopes, data.currentStoreId, draft.pending, rooftopId]);
 
-  const state = data.state;
-  const systemView = scope === "system";
-  const savedForScope = systemView ? state?.systemId ?? null : state?.overrideId ?? null;
-  const shown = systemView
-    ? (draft.pending !== undefined ? draft.pending : state?.systemId) ?? LEGACY_OPTION.id
-    : shownChoice(state, draft);
-  const dirty = draft.pending !== undefined && draft.pending !== savedForScope;
-  const canEdit = systemView ? !!state?.canEditSystem : !!state?.canEditDealership;
-  const retired = retiredChoice(state);
+  const activeLevel: BrandingLevel = level ?? "group";
+  const view = scopes ? levelView(scopes, activeLevel, rooftopId) : null;
+  const rooftop = scopes?.stores.find((s) => s.storeId === rooftopId) ?? null;
+  const shown = view ? shownAtLevel(view, draft.pending) : LEGACY_OPTION.id;
+  const dirty = !!view && draft.pending !== undefined && draft.pending !== view.saved;
+  const canEdit = !!view?.canEdit;
+  const retired = retiredInScopes(scopes);
   const list = useMemo(() => variantsForShape(draft.shape), [draft.shape]);
+  const printName = activeLevel === "rooftop" ? rooftop?.name ?? data.tenantName : data.tenantName;
   const previewOut = useMemo(
-    () => (preview === undefined ? null : sampleStickerPreview(preview === LEGACY_OPTION.id ? null : preview, data.tenantName)),
-    [preview, data.tenantName],
+    () => (preview === undefined ? null : sampleStickerPreview(preview === LEGACY_OPTION.id ? null : preview, printName)),
+    [preview, printName],
   );
 
   if (data.status === "loading") {
     return <div role="status" aria-busy="true" aria-label="Loading MarketPASS Branding" className="h-48 rounded-xl border border-adm-divider bg-adm-surface animate-pulse" />;
   }
   if (data.status === "no-tenant") {
-    return <div className="rounded-xl bg-adm-surface border border-adm-divider"><EditorEmpty title="Choose a dealership" description="MarketPASS Branding is set per dealership." /></div>;
+    return <div className="rounded-xl bg-adm-surface border border-adm-divider"><EditorEmpty title="Choose a dealership" description="MarketPASS Branding is set per rooftop and per dealer group." /></div>;
   }
-  if (data.status === "failed" || !state) {
+  if (data.status === "failed" || !scopes || !view) {
     return (
       <div className="rounded-xl bg-adm-surface border border-adm-divider">
         <EditorEmpty tone="danger" title="Could not load MarketPASS Branding" description={data.error ?? "Nothing was changed."} action={<AdminButton variant="secondary" onClick={() => void data.reload()}>Try again</AdminButton>} />
@@ -147,6 +158,20 @@ export default function MarketpassBrandingView() {
     );
   }
 
+  const levels: BrandingLevel[] = [
+    ...(scopes.rooftopsInstalled && scopes.stores.length ? ["rooftop" as const] : []),
+    "group",
+    ...(scopes.canEditSystem ? ["system" as const] : []),
+  ];
+  const switchTo = (next: { level?: BrandingLevel; rooftop?: string }) => {
+    const nl = next.level ?? activeLevel;
+    const nr = next.rooftop ?? rooftopId;
+    setLevel(nl);
+    setRooftopId(nr);
+    const v = levelView(scopes, nl, nr);
+    setDraft((d) => ({ ...d, pending: undefined, shape: variantById(shownAtLevel(v, undefined))?.shape ?? d.shape }));
+    setNotice(null);
+  };
   const choose = (id: string) => { setDraft((d) => ({ ...d, pending: id })); setNotice(null); };
   const onCompare = (id: string) => {
     const r = toggleCompare(draft.compare, id);
@@ -155,12 +180,14 @@ export default function MarketpassBrandingView() {
   };
   const resetToInherited = () => {
     setDraft((d) => ({ ...d, pending: null }));
-    setNotice({ tone: "info", text: systemView ? "Staged: no system design (stickers keep their current panel). Save to apply." : `Staged: inherit ${choiceTitle(inheritedChoice(state))}. Save to apply.` });
+    setNotice({ tone: "info", text: activeLevel === "system"
+      ? "Staged: no platform design (stickers keep their current panel). Save to apply."
+      : `Staged: inherit ${choiceTitle(view.inherited)} from ${INHERITED_FROM_TEXT[view.inheritedFrom]}. Save to apply.` });
   };
   const save = async () => {
     if (!dirty || draft.pending === undefined) return;
     setSaving(true);
-    const r = await data.save(scope, draft.pending);
+    const r = await data.save(activeLevel, rooftopId, draft.pending);
     setSaving(false);
     if (r.ok) {
       setDraft((d) => ({ ...d, pending: undefined }));
@@ -172,36 +199,70 @@ export default function MarketpassBrandingView() {
   };
 
   const compareVariants = draft.compare.map((id) => variantById(id)).filter((v): v is MarketpassBrandingVariant => !!v);
+  const scopeName = activeLevel === "rooftop" ? rooftop?.name ?? "This rooftop" : activeLevel === "group" ? data.tenantName ?? "This dealer group" : "Every dealership";
+  const lockText = activeLevel === "system"
+    ? "Only platform administrators can change the platform default."
+    : "Your role can view MarketPASS Branding but not change it.";
 
   return (
     <div className="space-y-4 pb-24">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <ScopeLabel scope="rooftop" rooftopName={data.tenantName ?? "This dealership"} source={state.source === "dealership" ? "custom" : "inherited"} />
-        {state.canEditSystem && (
-          <div role="group" aria-label="Setting scope" className="inline-flex rounded-md border border-adm-divider overflow-hidden">
-            {(["dealership", "system"] as const).map((s) => (
+        <ScopeLabel scope="rooftop" rooftopName={scopeName} source={view.saved ? "custom" : "inherited"} />
+        {levels.length > 1 && (
+          <div role="group" aria-label="Where this choice applies" className="inline-flex rounded-md border border-adm-divider overflow-hidden">
+            {levels.map((l) => (
               <button
-                key={s}
+                key={l}
                 type="button"
-                aria-pressed={scope === s}
-                disabled={dirty && scope !== s}
-                title={dirty && scope !== s ? "Save or reset the unsaved choice first" : undefined}
-                onClick={() => { setScope(s); setDraft((d) => ({ ...d, pending: undefined })); setNotice(null); }}
-                className={cn("px-3 min-h-[36px] text-[14px] font-semibold", focusRing, scope === s ? "bg-adm-primary text-white" : "bg-adm-surface text-adm-ink")}
+                aria-pressed={activeLevel === l}
+                disabled={dirty && activeLevel !== l}
+                title={dirty && activeLevel !== l ? "Save or reset the unsaved choice first" : undefined}
+                onClick={() => switchTo({ level: l })}
+                className={cn("px-3 min-h-[36px] text-[14px] font-semibold", focusRing, activeLevel === l ? "bg-adm-primary text-white" : "bg-adm-surface text-adm-ink")}
               >
-                {s === "dealership" ? "This dealership" : "System default"}
+                {LEVEL_LABEL[l]}
               </button>
             ))}
           </div>
         )}
       </div>
 
+      {activeLevel === "rooftop" && scopes.stores.length > 1 && (
+        <label className="flex items-center gap-3 flex-wrap text-[14px] text-adm-ink">
+          <span className="font-semibold">Rooftop</span>
+          <select
+            value={rooftopId ?? ""}
+            disabled={dirty}
+            title={dirty ? "Save or reset the unsaved choice first" : undefined}
+            onChange={(e) => switchTo({ rooftop: e.target.value })}
+            className={cn("min-h-[40px] rounded-md border border-adm-divider bg-adm-surface px-3 text-[14px]", focusRing)}
+          >
+            {scopes.stores.map((s) => (
+              <option key={s.storeId} value={s.storeId}>{s.place ? `${s.name} (${s.place})` : s.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <p className="text-[14px] text-adm-ink">
-        In force: <span className="font-semibold">{choiceTitle(state.effectiveId)}</span>
-        <span className="text-adm-muted">. {SOURCE_TEXT[state.source]}.</span>
-        {state.systemId && !systemView && <span className="text-adm-muted"> System default: {choiceTitle(state.systemId)}.</span>}
+        {activeLevel === "rooftop" ? "Prints at this rooftop" : activeLevel === "group" ? "Dealer group choice" : "Platform default"}:{" "}
+        <span className="font-semibold">{choiceTitle(shownAtLevel(view, undefined))}</span>
+        <span className="text-adm-muted">. {view.saved ? (activeLevel === "rooftop" ? "Chosen for this rooftop" : activeLevel === "group" ? "Chosen for every rooftop in the group without its own choice" : "Chosen for every dealership without its own choice") : `Inherited from ${INHERITED_FROM_TEXT[view.inheritedFrom]}`}.</span>
+        {activeLevel !== "system" && (
+          <span className="text-adm-muted"> {activeLevel === "rooftop" && <>Dealer group: {choiceTitle(scopes.groupId)}. </>}Platform default: {choiceTitle(scopes.systemId)}.</span>
+        )}
       </p>
 
+      {activeLevel === "group" && scopes.stores.some((s) => s.overrideId) && (
+        <p className="text-[13px] text-adm-muted">
+          Rooftops with their own choice keep it: {scopes.stores.filter((s) => s.overrideId).map((s) => `${s.name}, ${choiceTitle(s.overrideId)}`).join("; ")}.
+        </p>
+      )}
+      {!scopes.rooftopsInstalled && (
+        <p className="rounded-lg border border-adm-divider bg-adm-surface px-4 py-3 text-[14px] text-adm-muted">
+          Rooftop choices are not installed on the server yet, so a choice here applies to every rooftop in the dealer group.
+        </p>
+      )}
       {retired && (
         <p role="alert" className="rounded-lg bg-adm-danger-bg text-adm-danger px-4 py-3 text-[14px] font-medium">
           The saved design {retired} is no longer in the catalog. Stickers keep their current MarketPASS panel until a new design is saved.
@@ -210,7 +271,7 @@ export default function MarketpassBrandingView() {
       {!canEdit && (
         <p className="rounded-lg border border-adm-divider bg-adm-surface px-4 py-3 text-[14px] text-adm-muted">
           <AdminIcon name="lock" size="compact" className="inline mr-1" />
-          {systemView ? "Only platform administrators can change the system default." : "Your role can view MarketPASS Branding but not change it."}
+          {lockText}
         </p>
       )}
       <div aria-live="polite" role="status">
@@ -282,7 +343,7 @@ export default function MarketpassBrandingView() {
         <div className="flex gap-2 flex-wrap">
           <AdminButton variant="secondary" onClick={() => setPreview(shown ?? LEGACY_OPTION.id)}><AdminIcon name="eye" />Preview on window sticker</AdminButton>
           <AdminButton variant="secondary" disabled={compareVariants.length < 2} onClick={() => setComparing(true)}><AdminIcon name="layers" />Compare{compareVariants.length ? ` (${compareVariants.length})` : ""}</AdminButton>
-          <AdminButton variant="secondary" disabled={!canEdit || saving || (systemView ? state.systemId === null : state.overrideId === null) && draft.pending === undefined} onClick={resetToInherited}><AdminIcon name="refresh" />{systemView ? "Clear system default" : "Reset to default"}</AdminButton>
+          <AdminButton variant="secondary" disabled={!canEdit || saving || (view.saved === null && draft.pending === undefined)} onClick={resetToInherited}><AdminIcon name="refresh" />{activeLevel === "system" ? "Clear platform default" : activeLevel === "rooftop" ? "Use dealer group choice" : "Reset to default"}</AdminButton>
         </div>
         <AdminButton variant="primary" disabled={!canEdit || !dirty || saving} onClick={() => void save()}>{saving ? "Saving" : "Save changes"}</AdminButton>
       </div>

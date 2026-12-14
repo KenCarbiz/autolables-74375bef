@@ -142,14 +142,35 @@ async function scenario(count:5|10, tag:string, refused=false) {
   check(pricing.coverage.selectedDealers===count && pricing.coverage.freshDealers===count && pricing.advertised.rows.length===count && pricing.advertised.lowestCompetitor?.gapCents===600000 && pricing.verifiedFactory.rank===null,tag+" one subject VIN priced against current evidence without invented verified rank");
   // The collector has persisted exact current run membership through the real
   // SQL functions. Now exercise the proposed owner-only full-inventory bridge.
-  const gm=crypto.randomUUID(), member=crypto.randomUUID();
+  const gm=crypto.randomUUID(), member=crypto.randomUUID(), owner=crypto.randomUUID(), ownerMember=crypto.randomUUID();
+  // With the employee-grant lifecycle installed (the runtime boundary chain),
+  // grants exist only through the owner's authenticated provision and revoke
+  // commands; a direct row write is refused by the projection trigger. Without
+  // it (the base chain) the fixture writes the grant row as before.
+  const lifecycle=await sql("SELECT to_regproc('public.autospy_management_grant_provision_candidate') IS NOT NULL;")==="t";
+  const grantWhere="tenant_id="+q(aTenant)+" AND store_id="+q(aStore)+" AND user_id="+q(gm)+" AND action='read_management'";
+  const asOwner="SELECT set_config('request.jwt.claims',"+q(JSON.stringify({sub:owner}))+",true);";
+  const revision=async()=>!lifecycle?0:Number(await sql("SELECT COALESCE((SELECT lifecycle_revision FROM public.autospy_accountability_grants WHERE "+grantWhere+"),0);"));
+  const provision=async(expires:string,store=aStore)=>sql(asOwner+"SELECT public.autospy_management_grant_provision_candidate("+[q(aTenant),q(store),q("CHEVROLET"),q(member)+"::uuid",q("read_management"),
+    expires,String(store===aStore?await revision():0),q(crypto.randomUUID())+"::uuid",q("Synthetic Chevrolet fixture explicit employee grant")].join(",")+");");
+  const grantRead=async(expires:string)=>{
+    if(lifecycle){ await provision(expires); return; }
+    if(await sql("SELECT count(*) FROM public.autospy_accountability_grants WHERE "+grantWhere+";")==="0"){
+      await sql("INSERT INTO public.autospy_accountability_grants(tenant_id,store_id,member_id,user_id,member_accepted_at,member_role,action,enabled,granted_by,expires_at) SELECT "+[q(aTenant),q(aStore),q(member),q(gm),"accepted_at",q("general_manager"),q("read_management"),"true",q(gm),expires].join(",")+" FROM public.tenant_members WHERE id="+q(member)+";");
+    } else await sql("UPDATE public.autospy_accountability_grants SET enabled=true,expires_at="+expires+" WHERE "+grantWhere+";");
+  };
+  const revokeRead=async()=>{
+    if(!lifecycle){ await sql("UPDATE public.autospy_accountability_grants SET enabled=false WHERE "+grantWhere+";"); return; }
+    await sql(asOwner+"SELECT public.autospy_management_grant_revoke_candidate("+[q(aTenant),q(aStore),q(gm)+"::uuid",q("read_management"),String(await revision()),q(crypto.randomUUID())+"::uuid",q("Synthetic Chevrolet fixture revocation")].join(",")+");");
+  };
   const ownVins=["1GCZZZZ00TF900001","1GCZZZZ00TF900002","1GCZZZZ00TF900003","1GCZZZZ00TF900004"];
   const ownPrices=[50200,50000,49000,48000];
   const ownIds=ownVins.map(()=>crypto.randomUUID());
   const observed=new Date(now.getTime()-120000).toISOString();
   await sql("INSERT INTO public.dealer_stores(id,tenant_id,status) VALUES ("+[q(aStore),q(aTenant),q("active")].join(",")+"),("+[q(bStore),q(bTenant),q("active")].join(",")+");"+
-    "INSERT INTO public.tenant_members(id,tenant_id,user_id,role,accepted_at) VALUES ("+[q(member),q(aTenant),q(gm),q("general_manager"),"now()-interval '1 day'"].join(",")+");"+
-    "INSERT INTO public.autospy_accountability_grants(tenant_id,store_id,member_id,user_id,member_accepted_at,member_role,action,enabled,granted_by,expires_at) SELECT "+[q(aTenant),q(aStore),q(member),q(gm),"accepted_at",q("general_manager"),q("read_management"),"true",q(gm),"now()+interval '1 day'"].join(",")+" FROM public.tenant_members WHERE id="+q(member)+";");
+    "INSERT INTO public.tenant_members(id,tenant_id,user_id,role,accepted_at) VALUES ("+[q(member),q(aTenant),q(gm),q("general_manager"),"now()-interval '1 day'"].join(",")+"),("+
+    [q(ownerMember),q(aTenant),q(owner),q("owner"),"now()-interval '1 day'"].join(",")+");");
+  await grantRead("now()+interval '1 day'");
   for(let i=0;i<ownVins.length;i++){
     await sql("INSERT INTO public.vehicle_listings(id,tenant_id,owning_store_id,vin,price,condition,status,ymm,mc_raw) VALUES ("+[q(ownIds[i]),q(aTenant),q(aStore),q(ownVins[i]),String(ownPrices[i]),q("new"),q("active"),q("2026 Chevrolet Silverado 1500"),j({build})].join(",")+");");
     // Fourth VIN deliberately lacks an independently admitted current price.
@@ -247,12 +268,23 @@ async function scenario(count:5|10, tag:string, refused=false) {
   await sql("UPDATE public.autospy_watchlists SET version=version+1 WHERE id="+q(aWatch)+";");
   check(await lease()==="",tag+" watchlist revision invalidates the old response");
   await sql("UPDATE public.autospy_watchlists SET version=version-1 WHERE id="+q(aWatch)+";");
-  const grantWhere="tenant_id="+q(aTenant)+" AND store_id="+q(aStore)+" AND user_id="+q(gm)+" AND action='read_management'";
-  await sql("UPDATE public.autospy_accountability_grants SET enabled=false WHERE "+grantWhere+";");
-  check(await lease()==="",tag+" explicit grant revocation stops the response");
-  await sql("UPDATE public.autospy_accountability_grants SET enabled=true,expires_at=now()+interval '5 seconds' WHERE "+grantWhere+";");
-  check(await sql("SELECT ("+leaseExpression()+"->>'validUntil')::timestamptz=expires_at FROM public.autospy_accountability_grants WHERE "+grantWhere+";")==="t",tag+" response cannot outlive the explicit grant");
-  await sql("UPDATE public.autospy_accountability_grants SET expires_at="+q(until)+" WHERE "+grantWhere+";");
+  await revokeRead();
+  check(await lease()===""&&await bridge()==="",tag+" explicit grant revocation stops the response");
+  await grantRead("clock_timestamp()+interval '5 seconds'");
+  check(await sql("SELECT ("+leaseExpression()+"->>'validUntil')::timestamptz=expires_at FROM public.autospy_accountability_grants WHERE "+grantWhere+";")==="t",tag+" regranted response cannot outlive the explicit grant");
+  if(lifecycle){
+    check(await sql("SELECT count(*) FROM public.autospy_management_grant_history WHERE "+grantWhere+";")==="3"&&await revision()===3,tag+" provision, revoke and regrant are each recorded once in grant history");
+    await new Promise(r=>setTimeout(r,5500));
+    check(await lease()===""&&await bridge()==="",tag+" expired grant stops the response");
+    let foreign="";
+    try{ await provision("now()+interval '1 day'",bStore); }catch(e){ foreign=String(e); }
+    check(foreign.includes("active physical store"),tag+" owner cannot grant access to another tenant's store");
+    check(await sql("SELECT count(*) FROM public.autospy_accountability_grants WHERE store_id="+q(bStore)+";")==="0",tag+" refused foreign grant leaves no row");
+    let direct="";
+    try{ await sql("UPDATE public.autospy_accountability_grants SET expires_at=now()+interval '1 day' WHERE "+grantWhere+";"); }catch(e){ direct=String(e); }
+    check(direct.includes("matching immutable history"),tag+" a direct grant write is refused under the installed lifecycle");
+  }
+  await grantRead(q(until));
   const entitlementWhere="tenant_id="+q(aTenant)+" AND rooftop_id="+q(aStore)+" AND oem='CHEVROLET'";
   await sql("UPDATE public.autospy_entitlements SET paid_through=now()+interval '5 seconds' WHERE "+entitlementWhere+";");
   check(await sql("SELECT ("+leaseExpression()+"->>'validUntil')::timestamptz=paid_through FROM public.autospy_entitlements WHERE "+entitlementWhere+";")==="t",tag+" response cannot outlive the paid Chevrolet period");

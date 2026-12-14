@@ -8,7 +8,7 @@ import { billingProductForUrl, isUnpricedProduct, MC_CALL_PRICE_USD } from "./mc
 import { outcomeForAnswer, parseAdmitRow, settlementForAnswer, type AdmitResult, type ProviderCallOutcome } from "./providerBudgetPolicy.ts";
 import { catalogProductForUrl, requestDedupeKey } from "./marketcheck/catalogKeys.ts";
 import { readQuotaHeaders } from "./marketcheck/responseSemantics.ts";
-import { checkCallPolicy, normalizeVin } from "./marketcheck/callPolicy.ts";
+import { AUTOSPY_COMPETITOR_CALLER, checkCallPolicy, normalizeVin, readCallPolicy } from "./marketcheck/callPolicy.ts";
 
 export const MARKETCHECK_ACCOUNT_REF = "marketcheck_primary";
 
@@ -38,6 +38,8 @@ export interface AdmitArgs {
   purpose?: string | null;
   toolName?: string | null;
   invocationId?: string | null;
+  /** AutoSpy competitor inventory: counted and capped on its own line. */
+  autospyCompetitor?: boolean;
 }
 
 export const GATE_UNAVAILABLE: AdmitResult = { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "gate_unavailable" };
@@ -56,7 +58,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
     return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "unpriced_product" };
   }
   if (provider === "marketcheck") {
-    const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product });
+    const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product, autospyCompetitor: a.autospyCompetitor === true });
     if (!policy.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "call_policy", policyReason: policy.reason };
     if (a.vin) a = { ...a, vin: normalizeVin(a.vin) };
   }
@@ -117,6 +119,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
       console.warn(`marketcheck account coordinator refused ${product} for ${a.caller}: ${account.reason}`);
       return { ...parsed, admitted: false, reason: "account_quota", accountReason: account.reason };
     }
+    if (a.autospyCompetitor && !account.requestId) return { ...parsed, admitted: false, reason: "account_quota", accountReason: "no_reservation" };
     return { ...parsed, accountRequestId: account.requestId };
   } catch (err) {
     console.warn(`provider budget gate threw (${a.caller}): refused: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`);
@@ -162,7 +165,15 @@ export async function recordProviderCall(
 export async function reserveAccountQuota(admin: RpcClient, a: AdmitArgs, eventId: number | null): Promise<{ reserved: boolean; requestId?: string; reason?: string }> {
   try {
     const dedupe = await requestDedupeKey(a.url, a.vin);
-    const { data, error } = await admin.rpc("provider_reserve", {
+    const ctx = { channel: a.channel ?? "rest", initiated_by: a.initiatedBy ?? null, purpose: a.purpose ?? null,
+      tool_name: a.toolName ?? null, invocation_id: a.invocationId ?? null };
+    // AutoSpy: own allowance, atomic, entitled store only; never tolerated missing.
+    const spy = a.autospyCompetitor === true && a.caller === AUTOSPY_COMPETITOR_CALLER;
+    const { data, error } = spy ? await admin.rpc("autospy_competitor_reserve", {
+      p_limit: readCallPolicy().autospyMonthlyLimit, p_store_id: a.storeId ?? null, p_product_key: catalogProductForUrl(a.url),
+      p_reason: a.reason ?? "autospy_competitor", p_dedupe_key: dedupe, p_estimated_cost_usd: a.estimatedCostUsd ?? null,
+      p_provider_event_id: eventId, p_context: ctx,
+    }) : await admin.rpc("provider_reserve", {
       p_account_ref: MARKETCHECK_ACCOUNT_REF,
       p_product_key: catalogProductForUrl(a.url),
       p_caller: a.caller,
@@ -176,14 +187,11 @@ export async function reserveAccountQuota(admin: RpcClient, a: AdmitArgs, eventI
       p_free_refresh: a.freeRefresh === true,
       p_provider_event_id: eventId,
       p_ttl_seconds: 300,
-      p_context: {
-        channel: a.channel ?? "rest", initiated_by: a.initiatedBy ?? null, purpose: a.purpose ?? null,
-        tool_name: a.toolName ?? null, invocation_id: a.invocationId ?? null,
-      },
+      p_context: ctx,
     });
     if (error) {
       const code = String((error as { code?: string }).code ?? "");
-      if (code === "PGRST202" || code === "42883") return { reserved: true, reason: "coordinator_not_installed" };
+      if (!spy && (code === "PGRST202" || code === "42883")) return { reserved: true, reason: "coordinator_not_installed" };
       return { reserved: false, reason: "coordinator_unavailable" };
     }
     const d = (data ?? {}) as { reserved?: unknown; request_id?: unknown; reason?: unknown };

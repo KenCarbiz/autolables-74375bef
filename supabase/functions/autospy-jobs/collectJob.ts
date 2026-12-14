@@ -26,11 +26,11 @@ const MC_BASE = "https://api.marketcheck.com";
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const on = (k: string) => (Deno.env.get(k) || "").trim().toLowerCase() === "true";
 
-function liveTransport(admin: ReturnType<typeof adminClient>): AutospyTransport {
+function liveTransport(admin: ReturnType<typeof adminClient>, storeId: string | null): AutospyTransport {
   return {
     async get(path, params) {
       const url = `${MC_BASE}${path}?${new URLSearchParams(params).toString()}`;
-      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory" });
+      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true, storeId });
       if (!gate.admitted) return { status: 0, body: { refused: gate.reason } };
       const res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000) });
       const text = await res.text();
@@ -97,7 +97,9 @@ export async function runCollect(req: Request): Promise<Response> {
         const { count } = await admin.from("autospy_collection_runs").select("run_key", { count: "exact", head: true }).eq("dealer_id", dealerId).eq("provider", FIXTURE_PROVIDER);
         return count ?? 0;
       })
-      : liveTransport(admin),
+      // Provider quota is reserved against one entitled store; with more than
+      // one live watchlist the shared run has no single sponsor and refuses.
+      : liveTransport(admin, live.length === 1 ? live[0].rooftop_id : null),
     provider: PROVIDER === "fixture" ? FIXTURE_PROVIDER : "marketcheck",
     admit: async () => true,
     previous: async (dealerId) => {
