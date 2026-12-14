@@ -81,7 +81,7 @@ for round in 1 2; do for f in $RUNTIME; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$L
 AFTER=$("${P[@]}" -At -c "$FP")
 [ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the runtime authority migrations twice changed the schema ($BEFORE -> $AFTER)"; exit 1; }
 echo "ok  $(echo $RUNTIME | wc -w) runtime authority migrations applied and replayed twice with an unchanged fingerprint"
-for t in 60_climate_authority 70_server_authority; do
+for t in 60_climate_authority 70_server_authority 75_destination_authority; do
   OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
   echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
   N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
@@ -89,6 +89,7 @@ for t in 60_climate_authority 70_server_authority; do
   echo "ok  $t.sql: $N assertions"
 done
 ALX_DB="$DB" node services/marketpass-media-storage/test-server-authority-integration.mjs
+ALX_DB="$DB" node services/marketpass-media-storage/test-destination-byte-integration.mjs
 
 # Administration follow-on (20261211105000-20261211109999): image families, the
 # Super Admin command center, artwork governance and Dealer Image Studio

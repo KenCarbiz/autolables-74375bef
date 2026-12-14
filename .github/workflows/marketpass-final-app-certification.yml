@@ -8,6 +8,7 @@ on:
       - codex/marketpass-integrated-development-20261213
       - codex/marketpass-private-intake-runtime-20261213
       - claude/project-thread-l1oolb
+      - claude/marketpass-destination-delivery
 permissions:
   contents: read
 concurrency:
