@@ -75,8 +75,8 @@ const signal=()=>({signal:new AbortController().signal});
 let cases=0;const failures=[];
 async function test(name,fn){try{await fn();cases++;console.log("NOTICE:  ok  "+name);}catch(e){failures.push(name);console.log("FAILED: "+name+": "+(e?.message??e));}}
 const ADMIN="66000000-0000-4000-8000-000000000001";
-async function world({climate=true}={}){
- const [tenant,store,stay,instance,version]=await ownerRow("SELECT tenant,store,stay,instance,version FROM alx_test.world()");
+async function world({climate=true,native=false}={}){
+ const [tenant,store,stay,instance,version]=await ownerRow("SELECT tenant,store,stay,instance,version FROM alx_test.world("+(native?"1920,1080":"1600,900")+")");
  if(climate){
   await owner.raw("BEGIN; SELECT set_config('request.jwt.claims','{\"sub\":\""+ADMIN+"\"}',true); SELECT public.mp_set_rooftop_climate("+lit(tenant)+","+lit(store)+
    ",0,40.71,-74.0,'NY','US','America/New_York','northeast','NOAA 1991-2020 normals',1,'integration'); COMMIT;");
@@ -151,14 +151,22 @@ await test("an Inventory grant is not MarketPASS authority, and the MarketPASS h
  const m=await authority.authorize(eligible(w.version,w.inv.objectSha),{...w.scope,versionId:w.version},signal());
  assert.equal(m.kind,"denied");
 });
-await test("MarketPASS runs through the same port with its own grant and native 16:9 profile",async()=>{
+await test("MarketPASS refuses a legacy same-aspect non-native rendition",async()=>{
  const w=await world();
+ const [grantId]=await ownerRow("SELECT public.mp_issue_media_request_grant('ci-a',"+[w.tenant,w.store,w.stay].map(lit).join(",")+",'wide-16x9',"+lit(w.version)+",clock_timestamp()+interval '10 minutes')");
+ const [sha]=await ownerRow("SELECT r.object_sha FROM public.mp_media_renditions r WHERE r.stay_id="+lit(w.stay)+" AND r.channel='marketpass'");
+ const scope={destination:"marketpass",channel:"marketpass",tenant:w.tenant,store:w.store,stay:w.stay,deviceProfile:"mp-ref02-desktop",profile:"wide-16x9",versionId:w.version,grant:{grantId,environment:"ci-a",accessRevision:"1"}};
+ const result=await authority.authorize(eligible(w.version,sha),scope,signal());
+ assert.equal(result.kind,"denied");assert.equal(result.reason,"native-dimensions");assert.equal(result.bytesAuthorized,false);
+});
+await test("MarketPASS runs through the same port with its own grant and native 16:9 profile",async()=>{
+ const w=await world({native:true});
  const [grantId]=await ownerRow("SELECT public.mp_issue_media_request_grant('ci-a',"+[w.tenant,w.store,w.stay].map(lit).join(",")+",'wide-16x9',"+lit(w.version)+",clock_timestamp()+interval '10 minutes')");
  const [sha]=await ownerRow("SELECT r.object_sha FROM public.mp_media_renditions r WHERE r.stay_id="+lit(w.stay)+" AND r.channel='marketpass'");
  const scope={destination:"marketpass",channel:"marketpass",tenant:w.tenant,store:w.store,stay:w.stay,deviceProfile:"mp-ref02-desktop",profile:"wide-16x9",versionId:w.version,
   grant:{grantId,environment:"ci-a",accessRevision:"1"}};
  const r=await authority.authorize(eligible(w.version,sha),scope,signal());
- assert.equal(r.kind,"authorized",r.reason);
+ assert.equal(r.kind,"authorized",r.reason);assert.equal(r.width,1920);assert.equal(r.height,1080);
  const ultra=await authority.authorize(eligible(w.version,sha),{...scope,deviceProfile:"mp-ref02-ultrawide"},signal());
  assert.equal(ultra.reason,"profile-not-native");
 });
