@@ -1,32 +1,38 @@
 // Server worker for the MarketPASS generation queue (20261214100000 with the
 // 20261214110000 lifecycle). Locked in this build: only a provider that declares
-// itself a mock is accepted, so no real or paid provider can be wired in. Every
-// result is written to private storage, verified by digest, and registered with
-// its exact native geometry and lineage before the database records completion.
-// The worker never approves, publishes or delivers: a result is a candidate for
-// independent review.
+// itself a mock is accepted, so no real or paid provider can be wired in.
+// Before completion every result is inspected independently (WebP framing and
+// the encoded canvas size), written to private storage, read back and verified
+// by digest, and registered with its full lineage (configuration, vehicle
+// source document, composition and background plate) as read from the database.
+// The worker never approves, publishes or delivers.
 import {createHash} from "node:crypto";
+import {inspectWebp} from "./webp-inspect.mjs";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const isSignal=v=>v!==null&&typeof v==="object"&&typeof v.aborted==="boolean";
+const digestOf=b=>createHash("sha256").update(b).digest("hex");
 
 export const GENERATION_SQL=Object.freeze({
  CLAIM:"SELECT job_id::text,lease_token::text,dispatch_key,reconcile,attempt,spec,provider,model,reserved_cents FROM public.mp_generation_claim($1::text,$2::integer)",
  DISPATCH:"SELECT public.mp_generation_mark_dispatched($1::uuid,$2::uuid) AS dispatch_key",
- COMPLETE:"SELECT public.mp_generation_complete_private($1::uuid,$2::uuid,$3::text,$4::integer,$5::text,$6::text,$7::bigint,$8::integer,$9::integer,$10::text[]) AS outcome",
+ LINEAGE:"SELECT public.mp_generation_job_lineage($1::uuid,$2::uuid) AS lineage",
+ COMPLETE:"SELECT public.mp_generation_complete_private($1::uuid,$2::uuid,$3::text,$4::integer,$5::text,$6::text,$7::bigint,$8::integer,$9::integer,$10::jsonb) AS outcome",
  FAIL:"SELECT public.mp_generation_fail($1::uuid,$2::uuid,$3::text,$4::boolean) AS outcome"
 });
 export const privateKeyFor=digest=>"mp-private/generation/"+digest+".webp";
+const LINEAGE_KEYS=["backgroundSha","compositionSha","configurationSha","vehicleSourceSha"];
 
-// provider: {kind:"mock", generate({dispatchKey,spec,model},{signal}) -> {bytes,width,height,actualCents,receipt},
+// provider: {kind:"mock", generate({dispatchKey,spec,model},{signal}) -> {bytes,actualCents,receipt},
 //            lookup(dispatchKey,{signal}) -> same shape or null}
-// storage:  {kind:"private", put(key,bytes,{signal}) -> {private:true,sha256,byteCount}}
+// storage:  {kind:"private", put(key,bytes,{signal}) -> {private:true,sha256,byteCount},
+//            get(key,{signal}) -> {private:true,bytes}}
 export function createGenerationWorker({execute,provider,storage,workerId,leaseSeconds=60,statementTimeoutMs=3000}){
  if(typeof execute!=="function")throw new TypeError("execute");
  if(!provider||provider.kind!=="mock"||typeof provider.generate!=="function"||typeof provider.lookup!=="function")
   throw Error("generation provider locked in this build: only a mock provider is accepted");
- if(!storage||storage.kind!=="private"||typeof storage.put!=="function")throw Error("private storage port required");
+ if(!storage||storage.kind!=="private"||typeof storage.put!=="function"||typeof storage.get!=="function")throw Error("private storage port required");
  if(typeof workerId!=="string"||!/^[A-Za-z0-9._-]{1,64}$/.test(workerId)||!Number.isInteger(leaseSeconds)||leaseSeconds<5||leaseSeconds>900)throw new TypeError("worker");
  const run=(sql,params,o)=>{
   if(!isSignal(o?.signal))throw Error("signal required");
@@ -36,24 +42,31 @@ export function createGenerationWorker({execute,provider,storage,workerId,leaseS
  const fail=async(job,message,retryable,o)=>one(await run(GENERATION_SQL.FAIL,[job.job_id,job.lease_token,String(message).slice(0,256),retryable],o))?.outcome??"lease-lost";
 
  async function settle(job,r,o){
-  const w=job.spec?.width,h=job.spec?.height;
   if(!r||!(r.bytes instanceof Uint8Array)||r.bytes.length<1||!Number.isSafeInteger(r.actualCents)||r.actualCents<0||typeof r.receipt!=="string"||!r.receipt||r.receipt.length>256)
    return fail(job,"provider returned an invalid result",true,o);
-  if(r.width!==w||r.height!==h)return fail(job,"provider result is not the native slot geometry",false,o);
-  const digest=createHash("sha256").update(r.bytes).digest("hex");
+  // Never trust reported geometry: read it from the encoded bytes.
+  const img=inspectWebp(r.bytes);
+  if(!img.ok)return fail(job,"result is not a valid WebP: "+img.reason,false,o);
+  if(img.width!==job.spec?.width||img.height!==job.spec?.height)return fail(job,"encoded canvas is not the native slot geometry",false,o);
+  let lineage=one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage;
+  if(typeof lineage==="string")lineage=JSON.parse(lineage);
+  if(!lineage||JSON.stringify(Object.keys(lineage).sort())!==JSON.stringify(LINEAGE_KEYS)||!LINEAGE_KEYS.every(k=>sha(lineage[k])))
+   return fail(job,"job lineage unavailable",true,o);
+  const digest=digestOf(r.bytes);
   const key=privateKeyFor(digest);
-  let stored;
-  try{stored=await storage.put(key,r.bytes,{signal:o.signal});}catch(e){return fail(job,"private storage write failed: "+(e?.message??e),true,o);}
-  if(!stored||stored.private!==true||stored.sha256!==digest||stored.byteCount!==r.bytes.length)return fail(job,"private storage not verified",true,o);
-  if(!sha(job.spec?.configurationSha))return fail(job,"job has no configuration digest",false,o);
-  // A Postgres array literal of hex digests: identical through every driver.
-  const lineage="{"+[job.spec.configurationSha].join(",")+"}";
-  return one(await run(GENERATION_SQL.COMPLETE,[job.job_id,job.lease_token,digest,r.actualCents,r.receipt,key,r.bytes.length,r.width,r.height,lineage],o))?.outcome??"lease-lost";
+  let stored,back;
+  try{stored=await storage.put(key,r.bytes,{signal:o.signal});back=await storage.get(key,{signal:o.signal});}
+  catch(e){return fail(job,"private storage failed: "+(e?.message??e),true,o);}
+  if(!stored||stored.private!==true||stored.sha256!==digest||stored.byteCount!==r.bytes.length)return fail(job,"private storage write not verified",true,o);
+  if(!back||back.private!==true||!(back.bytes instanceof Uint8Array)||back.bytes.length!==r.bytes.length||digestOf(back.bytes)!==digest)
+   return fail(job,"private storage readback not verified",true,o);
+  return one(await run(GENERATION_SQL.COMPLETE,[job.job_id,job.lease_token,digest,r.actualCents,r.receipt,key,r.bytes.length,img.width,img.height,JSON.stringify(lineage)],o))?.outcome??"lease-lost";
  }
 
  async function runOnce(o){
   const job=one(await run(GENERATION_SQL.CLAIM,[workerId,leaseSeconds],o));
   if(!job||!uuid(job.job_id))return Object.freeze({state:"idle"});
+  if(typeof job.spec==="string")job.spec=JSON.parse(job.spec);
   if(job.reconcile===true){
    // A prior worker may have been billed: ask the provider by the same key and
    // never generate again blind.
@@ -71,4 +84,3 @@ export function createGenerationWorker({execute,provider,storage,workerId,leaseS
  }
  return Object.freeze({runOnce});
 }
-export const isDigest=sha;

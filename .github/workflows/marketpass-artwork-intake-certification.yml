@@ -36,6 +36,7 @@ jobs:
       - run: python scripts/marketpass-media/test_intake_oem_exterior_references.py
       - run: python scripts/marketpass-media/test_oem_configuration_evidence.py
       - run: python scripts/marketpass-media/test_import_oem_evidence.py
+      - run: python scripts/marketpass-media/test_historical_exclusion_manifest.py
       - name: Validate empty initial reviewed OEM registry
         run: |
           python - <<'PY'
