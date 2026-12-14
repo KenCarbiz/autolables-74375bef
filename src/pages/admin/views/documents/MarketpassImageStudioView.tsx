@@ -332,6 +332,33 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
         </div>
       </div>
 
+      <SectionCard icon="globe" title="New artwork program" description="Planning only. These are the six target background versions, not saved rooftop selections.">
+        <p role="status" className="rounded-lg border border-adm-divider p-3 text-[14px] text-adm-ink">New artwork generation and customer delivery remain locked until system certification and owner authorization. Previously generated artwork is excluded from the new program.</p>
+        <div className="grid gap-3 sm:grid-cols-3" aria-label="Planned background versions">
+          {[
+            { name: "Inventory", versions: ["Frontal OEM building — daylight", "Angled OEM building — daylight"], status: "Camera calibration pending" },
+            { name: "MarketPASS", versions: ["Angled dealership — cinematic dusk", "Angled dealership — daylight"], status: "Camera calibration pending" },
+            { name: "Customer Room", versions: ["Premium hero — daylight", "Premium hero — cinematic dusk"], status: "Proposed; design approval and calibration pending" },
+          ].map(({ name, versions, status }) => (
+            <div key={name} className="rounded-lg border border-adm-divider p-3">
+              <h4 className="text-[14px] font-semibold text-adm-ink">{name}</h4>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-adm-ink">{versions.map((version) => <li key={version}>{version}</li>)}</ol>
+              <p className="mt-2 text-[13px] text-adm-muted">{status}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg border border-adm-divider p-3">
+          <h4 className="text-[14px] font-semibold text-adm-ink">Separate Customer Room native canvases</h4>
+          <dl className="mt-2 space-y-1 text-[13px]">{NATIVE_SCREEN_PROFILES.filter((profile) => profile.family === "customer-room-signature").map((profile) => (
+            <div key={profile.id} className="flex flex-wrap justify-between gap-x-3">
+              <dt className="text-adm-muted">{profile.device}{profile.id === "cr-showroom" ? " (optional; renderer review required)" : ""}</dt>
+              <dd className="tabular-nums text-adm-ink">{profile.width} × {profile.height}</dd>
+            </div>
+          ))}</dl>
+        </div>
+        <p className="text-[13px] text-adm-muted">No settings are changed by this preview. Existing original photography stays available; the initial new program excludes representative used/CPO imagery. Customer Room cannot borrow MarketPASS profiles.</p>
+      </SectionCard>
+
       <Section icon="car" title="New vehicle factory imagery" description="Use approved factory artwork for new vehicles instead of lot photos." status={newVehicleStatus(p)}>
         <ChoiceCards name="studio-new" legend="New vehicles" options={NEW_OPTIONS} value={draft.newMode}
           lock={(m) => lock(!!l?.newModes.includes(m))} onChange={(m) => edit((d) => ({ ...d, newMode: m }))} />
