@@ -64,7 +64,9 @@ jobs:
       - name: Install locked dependencies for Deno type checking
         run: bun install --frozen-lockfile
       - name: Executed authentication proof
-        run: deno test --no-lock supabase/tests/edgeShared/functionAuth_test.ts
+        # SDK imports inspect process.env; expose only a sanitized test environment.
+        # Do not grant runtime network or filesystem permissions.
+        run: env -i PATH="$PATH" HOME="$HOME" CI=true NODE_ENV=test deno test --no-lock --allow-env supabase/tests/edgeShared/functionAuth_test.ts
 
   # The MarketPASS snapshot migrations against disposable databases only: apply,
   # full replay, behaviour, concurrency. The hosted database is PostgreSQL 17;
