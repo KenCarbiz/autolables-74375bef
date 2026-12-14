@@ -88,7 +88,18 @@ const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
 async function ownListings(admin: SupabaseClient, ctx: CallerContext): Promise<OwnListingRow[]> {
   const { data } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
     .eq("tenant_id", ctx.tenantId).is("archived_at", null).limit(2000);
-  return ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r));
+  const rows = ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r));
+  // Stock numbers live on vehicle_files, not vehicle_listings.
+  const vins = [...new Set(rows.map((r) => String(r.vin).toUpperCase()))];
+  if (!vins.length) return rows;
+  const { data: files } = await admin.from("vehicle_files").select("vin, stock_number, updated_at")
+    .eq("tenant_id", ctx.tenantId).in("vin", vins).not("stock_number", "is", null).order("updated_at", { ascending: false }).limit(4000);
+  const stock = new Map<string, string>();
+  for (const f of files ?? []) {
+    const v = String(f.vin).toUpperCase(), s = String(f.stock_number).trim();
+    if (s && !stock.has(v)) stock.set(v, s);
+  }
+  return rows.map((r) => ({ ...r, stock_number: stock.get(String(r.vin).toUpperCase()) ?? null }));
 }
 
 // Discovery
