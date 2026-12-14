@@ -1,7 +1,8 @@
 // Generation worker against real PostgreSQL. Real: the 20261214100000 queue
 // functions, leases, write-ahead dispatch, retries, recovery, spend and audit,
 // the worker as service_role over the transactional executor, the owner's
-// commands as a signed-in owner. Mocked: the generation provider, in every
+// commands as a signed-in owner, private registration through the lifecycle
+// completion. Mocked: the generation provider and private storage, in every
 // case; nothing calls a network or a paid service. The scratch database is
 // switched to mode 'mock' by its owner and back to 'disabled' at the end.
 // Needs ALX_DB (a scratch database named alx_*) and the libpq environment.
@@ -88,11 +89,20 @@ function mockProvider({failFirst=0,crashAfterGenerate=false,cost=4}={}){
  return {calls,done,provider:{kind:"mock",
   async generate({dispatchKey,spec}){calls.generate.push(dispatchKey);
    if(fails>0){fails--;const e=Error("mock 503");e.retryable=true;throw e;}
-   const r={resultSha:sh("result:"+dispatchKey),actualCents:cost,receipt:"mock:"+dispatchKey};done.set(dispatchKey,r);
+   const r={bytes:new TextEncoder().encode("MOCK-GENERATION|"+dispatchKey),width:spec.width,height:spec.height,actualCents:cost,receipt:"mock:"+dispatchKey};done.set(dispatchKey,r);
    if(crashAfterGenerate)throw Object.assign(Error("worker crashed after provider accepted"),{crash:true});
    return r;},
   async lookup(key){calls.lookup.push(key);return done.get(key)??null;}}};
 }
+// Private storage fake: records each object with its digest, never public.
+function privateStore({failWrites=0,lie=false}={}){
+ const objects=new Map();let fails=failWrites;
+ return {objects,store:{kind:"private",async put(key,bytes){
+  if(fails>0){fails--;throw Error("storage 503");}
+  const digest=sh(bytes);objects.set(key,{sha256:digest,private:true,bytes});
+  return {private:true,sha256:lie?"0".repeat(64):digest,byteCount:bytes.length};}}};
+}
+const shared=privateStore();
 let cases=0;const failures=[];
 async function test(name,fn){try{await fn();cases++;console.log("NOTICE:  ok  "+name);}catch(e){failures.push(name);console.log("FAILED: "+name+": "+(e?.stack??e));}}
 
@@ -109,21 +119,26 @@ async function enqueue(auth,s){n++;await asOwner("SELECT * FROM public.mp_genera
 async function drain(worker,max=20){const out=[];for(let i=0;i<max;i++){const r=await worker.runOnce(sig());if(r.state==="idle")break;out.push(r);}return out;}
 const row=async sql=>(await owner.raw(sql+";")).split("|");
 
-await test("the worker refuses any provider that is not a mock",async()=>{
- assert.throws(()=>createGenerationWorker({execute,provider:{kind:"live",generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
- assert.throws(()=>createGenerationWorker({execute,provider:{generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
+await test("the worker refuses any provider that is not a mock, and any storage that is not private",async()=>{
+ assert.throws(()=>createGenerationWorker({execute,provider:mockProvider().provider,storage:{kind:"public",put(){}},workerId:"w"}),/private storage/);
+ assert.throws(()=>createGenerationWorker({execute,provider:mockProvider().provider,workerId:"w"}),/private storage/);
+ assert.throws(()=>createGenerationWorker({execute,storage:shared.store,provider:{kind:"live",generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
+ assert.throws(()=>createGenerationWorker({execute,storage:shared.store,provider:{generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
 });
 await test("a queued job is leased, dispatched under a write-ahead key, generated once and settled",async()=>{
  const a=await authorize();await enqueue(a,spec("infiniti","marketpass","mp-ref02-desktop",1920,1080));
- const m=mockProvider();const w=createGenerationWorker({execute,provider:m.provider,workerId:"w1"});
+ const m=mockProvider();const w=createGenerationWorker({execute,storage:shared.store,provider:m.provider,workerId:"w1"});
  const [r]=await drain(w);
  assert.equal(r.state,"succeeded");assert.equal(m.calls.generate.length,1);assert.match(r.dispatchKey,/^mpg:/);
  const [state,actual,reserved,key]=await row("SELECT state,actual_cents,reserved_cents,dispatch_key FROM public.mp_generation_jobs WHERE id='"+r.job+"'");
  assert.deepEqual([state,actual,reserved,key],["succeeded","4","0",r.dispatchKey]);
+ const [oState,oKey,oSha,oPrivate,oW,oH]=await row("SELECT state,storage_key,result_sha,private,width,height FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'");
+ assert.equal(oState,"pending-review");assert.equal(oPrivate,"t");assert.deepEqual([oW,oH],["1920","1080"]);
+ assert.equal(oKey,"mp-private/generation/"+oSha+".webp");assert.equal(shared.objects.get(oKey)?.sha256,oSha,"the registered digest is the stored object");
 });
 await test("transient provider failures retry with the same dispatch key after backoff",async()=>{
  const a=await authorize();await enqueue(a,spec("nissan","inventory","inventory-oem-classic-3x2",1920,1280));
- const m=mockProvider({failFirst:1});const w=createGenerationWorker({execute,provider:m.provider,workerId:"w2"});
+ const m=mockProvider({failFirst:1});const w=createGenerationWorker({execute,storage:shared.store,provider:m.provider,workerId:"w2"});
  const [first]=await drain(w);assert.equal(first.state,"queued");
  assert.equal((await w.runOnce(sig())).state,"idle","backoff holds the job");
  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id='"+first.job+"';");
@@ -132,19 +147,19 @@ await test("transient provider failures retry with the same dispatch key after b
 });
 await test("a worker crash after the provider accepted is reconciled by lookup, never generated twice",async()=>{
  const a=await authorize();await enqueue(a,spec("hyundai","marketpass","mp-ref02-tablet",1600,1200));
- const m=mockProvider({crashAfterGenerate:true});const w=createGenerationWorker({execute,provider:m.provider,workerId:"w3",leaseSeconds:5});
+ const m=mockProvider({crashAfterGenerate:true});const w=createGenerationWorker({execute,storage:shared.store,provider:m.provider,workerId:"w3",leaseSeconds:5});
  const [crashed]=await drain(w,1);
  // The crash surfaced as a provider error; simulate the process dying before it
  // could record anything by restoring the dispatched lease and expiring it.
  await owner.raw("UPDATE public.mp_generation_jobs SET state='dispatched',lease_token=gen_random_uuid(),lease_until=clock_timestamp()-interval '1 second',next_attempt_at=clock_timestamp() WHERE id='"+crashed.job+"';");
  const m2={kind:"mock",generate:async()=>{throw Error("must not generate again")},lookup:m.provider.lookup};
- const w2=createGenerationWorker({execute,provider:m2,workerId:"w4"});
+ const w2=createGenerationWorker({execute,storage:shared.store,provider:m2,workerId:"w4"});
  const [rec]=await drain(w2,1);
  assert.equal(rec.reconciled,true);assert.equal(rec.state,"succeeded");assert.equal(m.calls.generate.length,1);assert.equal(m.calls.lookup.length,1);
 });
 await test("a reconcile that finds nothing re-queues with the same key instead of spending again blind",async()=>{
  const a=await authorize();await enqueue(a,spec("volkswagen","inventory","inventory-oem-signature-3x2",1920,1280));
- const m=mockProvider();const w=createGenerationWorker({execute,provider:m.provider,workerId:"w5"});
+ const m=mockProvider();const w=createGenerationWorker({execute,storage:shared.store,provider:m.provider,workerId:"w5"});
  const [job]=await row("SELECT id FROM public.mp_generation_jobs WHERE state='queued' ORDER BY created_at DESC LIMIT 1");
  await owner.raw("UPDATE public.mp_generation_jobs SET state='dispatched',attempt=1,dispatch_key='mpg:'||id::text,lease_token=gen_random_uuid(),lease_until=clock_timestamp()-interval '1 second' WHERE id='"+job+"';");
  const [rec]=await drain(w,1);
@@ -155,7 +170,7 @@ await test("two workers never take the same job",async()=>{
  for(const p of [["mp-ref02-mobile",1280,960],["mp-ref02-desktop-hidpi",2560,1440],["mp-ref02-ultrawide",3440,1440]])await enqueue(a,spec("nissan","marketpass",p[0],p[1],p[2]));
  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND spec->>'oem'<>'nissan';");
  const m=mockProvider();
- const ws=[1,2,3].map(i=>createGenerationWorker({execute,provider:m.provider,workerId:"par-"+i}));
+ const ws=[1,2,3].map(i=>createGenerationWorker({execute,storage:shared.store,provider:m.provider,workerId:"par-"+i}));
  const res=(await Promise.all(ws.map(w=>w.runOnce(sig())))).filter(r=>r.state!=="idle");
  assert.equal(new Set(res.map(r=>r.job)).size,res.length);assert.equal(new Set(m.calls.generate).size,m.calls.generate.length);
 });
@@ -163,8 +178,32 @@ await test("an invalid provider result is never recorded as success",async()=>{
  const a=await authorize("ARRAY['infiniti']");await enqueue(a,spec("infiniti","inventory","inventory-oem-classic-4x3",1920,1440,"code-z"));
  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND spec->>'compositionCode'<>'code-z';");
  const bad={kind:"mock",generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null};
- const [r]=await drain(createGenerationWorker({execute,provider:bad,workerId:"w6"}),1);
+ const [r]=await drain(createGenerationWorker({execute,storage:shared.store,provider:bad,workerId:"w6"}),1);
  assert.equal(r.state,"queued");
+});
+await test("a private storage failure retries and never registers an unstored result",async()=>{
+ const a=await authorize("ARRAY['volkswagen']");await enqueue(a,spec("volkswagen","marketpass","mp-ref02-desktop",1920,1080,"code-b"));
+ await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND spec->>'compositionCode'<>'code-b';");
+ const flaky=privateStore({failWrites:1});
+ const w=createGenerationWorker({execute,storage:flaky.store,provider:mockProvider().provider,workerId:"w8"});
+ const [r]=await drain(w,1);
+ assert.equal(r.state,"queued");assert.equal(flaky.objects.size,0);
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+ const liar=privateStore({lie:true});
+ await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id='"+r.job+"';");
+ const [r2]=await drain(createGenerationWorker({execute,storage:liar.store,provider:mockProvider().provider,workerId:"w9"}),1);
+ assert.equal(r2.state,"queued","a storage receipt with the wrong digest is not trusted");
+});
+await test("a result that is not the native slot geometry fails without registration",async()=>{
+ const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","inventory","inventory-oem-classic-square",1280,1280,"code-b"));
+ await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND NOT (spec->>'deviceProfile'='inventory-oem-classic-square' AND spec->>'compositionCode'='code-b');");
+ const wrong={kind:"mock",generate:async({dispatchKey})=>({bytes:new TextEncoder().encode("X|"+dispatchKey),width:1920,height:1080,actualCents:4,receipt:"r"}),lookup:async()=>null};
+ const [r]=await drain(createGenerationWorker({execute,storage:shared.store,provider:wrong,workerId:"w10"}),1);
+ assert.equal(r.state,"failed");
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+});
+await test("the server role cannot use the bare completion that skips private registration",async()=>{
+ await assert.rejects(execute("SELECT public.mp_generation_complete(gen_random_uuid(),gen_random_uuid(),repeat('a',64),1,'r')",[],{signal:new AbortController().signal,statementTimeoutMs:3000}),/permission denied/);
 });
 await test("the audit chain verifies after every worker path, as the server role",async()=>{
  const rows=await execute("SELECT public.mp_generation_audit_verify() AS ok",[],{signal:new AbortController().signal,statementTimeoutMs:3000});
@@ -174,7 +213,7 @@ await test("the audit chain verifies after every worker path, as the server role
 await test("back to disabled: the same worker can no longer claim",async()=>{
  await owner.raw("UPDATE public.mp_generation_control SET mode='disabled';");
  const m=mockProvider();
- await assert.rejects(createGenerationWorker({execute,provider:m.provider,workerId:"w7"}).runOnce(sig()),/disabled/);
+ await assert.rejects(createGenerationWorker({execute,storage:shared.store,provider:m.provider,workerId:"w7"}).runOnce(sig()),/disabled/);
  assert.equal(m.calls.generate.length,0);
 });
 
