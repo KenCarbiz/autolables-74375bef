@@ -4,6 +4,7 @@ name: MarketPASS generation jobs (disabled) certification
 on:
   push:
     branches:
+      - chatgpt/marketpass-final-consolidated-20261214
       - claude/marketpass-generation-jobs-disabled
 permissions:
   contents: read
