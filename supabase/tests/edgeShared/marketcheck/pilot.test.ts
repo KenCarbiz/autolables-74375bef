@@ -124,8 +124,10 @@ describe("response semantics", () => {
   });
   it("reads quota headers only when present and never guesses a reset zone", () => {
     const now = new Date("2026-10-31T12:00:00Z");
-    expect(readQuotaHeaders({ "X-RateLimit-Limit": "5000", "X-RateLimit-Remaining": "4200", "X-RateLimit-Reset": "1793491200" }, now)).toMatchObject({ limit: 5000, remaining: 4200, resetAt: "2026-11-01T00:00:00.000Z" });
-    expect(readQuotaHeaders({ "X-RateLimit-Reset": "2026-11-01 00:00" }, now).resetAt).toBeNull();
+    expect(readQuotaHeaders({ "X-Quota-Limit": "5000", "X-Quota-Remaining": "4200", "X-Quota-Reset": "1793491200" }, now)).toMatchObject({ limit: 5000, remaining: 4200, resetAt: "2026-11-01T00:00:00.000Z" });
+    expect(readQuotaHeaders({ "X-Quota-Reset": "2026-11-01 00:00" }, now).resetAt).toBeNull();
+    expect(readQuotaHeaders({ "X-RateLimit-Limit": "5", "X-RateLimit-Remaining": "4", "X-RateLimit-Reset": "1793491200", "RateLimit-Reset": "1" }, now))
+      .toMatchObject({ limit: null, remaining: null, used: null, resetAt: null, source: [] });
     expect(readQuotaHeaders({}, now)).toMatchObject({ limit: null, remaining: null, resetAt: null, source: [] });
   });
   it("maps price endpoints to their own catalog products", () => {
@@ -178,9 +180,12 @@ describe("account coordinator in the shared gate", () => {
     expect(settlementForAnswer(429)).toBe("no_charge");
     expect(settlementForAnswer(404)).toBe("consumed");
     const a = admin({});
-    await recordProviderCall(a, 9, null, null, null, new Headers({ "x-ratelimit-remaining": "4100", "x-ratelimit-limit": "5000" }));
+    await recordProviderCall(a, 9, null, null, null, new Headers({ "x-quota-remaining": "4100", "x-quota-limit": "5000" }));
     expect(a.rpc).toHaveBeenCalledWith("provider_settle_event", expect.objectContaining({ p_event_id: 9, p_outcome: "billing_uncertain" }));
     expect(a.rpc).toHaveBeenCalledWith("provider_reconcile_account", expect.objectContaining({ p_limit: 5000, p_remaining: 4100 }));
+    const b = admin({});
+    await recordProviderCall(b, 10, 200, "{}", null, new Headers({ "x-ratelimit-limit": "5", "x-ratelimit-remaining": "4" }));
+    expect(b.rpc).not.toHaveBeenCalledWith("provider_reconcile_account", expect.anything());
   });
 });
 
