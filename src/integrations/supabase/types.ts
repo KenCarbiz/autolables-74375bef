@@ -1189,6 +1189,71 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_accountability_grants: {
+        Row: {
+          action: string
+          enabled: boolean
+          expires_at: string
+          granted_at: string
+          granted_by: string
+          member_accepted_at: string
+          member_id: string
+          member_role: string
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          enabled?: boolean
+          expires_at: string
+          granted_at?: string
+          granted_by: string
+          member_accepted_at: string
+          member_id: string
+          member_role: string
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          enabled?: boolean
+          expires_at?: string
+          granted_at?: string
+          granted_by?: string
+          member_accepted_at?: string
+          member_id?: string
+          member_role?: string
+          store_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_accountability_grants_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_accountability_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_accountability_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autospy_activation_requests: {
         Row: {
           created_at: string
@@ -21989,6 +22054,16 @@ export type Database = {
       autospy_access_allocate: {
         Args: { p_scope: string; p_user: string; p_visit: string }
         Returns: string
+      }
+      autospy_accountability_authorized_candidate: {
+        Args: {
+          p_action: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: boolean
       }
       autospy_appearance_save: {
         Args: {

@@ -505,6 +505,13 @@
       "when": 1797213057316,
       "tag": "0071_autospy_v2_competitor_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797214336415,
+      "tag": "0072_autospy_accountability_authority",
+      "breakpoints": true
     }
   ]
 }
