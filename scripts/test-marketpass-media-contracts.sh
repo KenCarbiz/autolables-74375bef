@@ -20,6 +20,7 @@ tests=(
  test-dealer-preferences.mjs
  test-delivery-selection.mjs
  test-destination-delivery.mjs
+ test-destination-byte-authority.mjs
  test-destination-runtime-authority.mjs
  test-diagnostics-projection.mjs
  test-effective-controls.mjs
