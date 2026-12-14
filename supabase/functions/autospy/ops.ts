@@ -68,7 +68,13 @@ async function homeStore(admin: SupabaseClient, ctx: CallerContext): Promise<{ p
   const rooftops = (await loadTenantRooftops(admin, ctx.tenantId)) ?? [];
   const r = rooftops.find((x) => x.id === ctx.rooftopId) ?? (rooftops.length === 1 && rooftops[0].source === "profile" ? rooftops[0] : undefined);
   if (!r) return { point: null, name: null, address: null };
-  return { point: r.point, name: r.name, address: rooftopAddressLine(r) };
+  let pt = r.point;
+  if (!pt) {
+    const { data } = await admin.from("autospy_directory").select("lat, lng").eq("id", r.id).maybeSingle();
+    const a = Number(data?.lat), b = Number(data?.lng);
+    if (data && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) pt = { lat: a, lng: b };
+  }
+  return { point: pt, name: r.name, address: rooftopAddressLine(r) };
 }
 
 const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
