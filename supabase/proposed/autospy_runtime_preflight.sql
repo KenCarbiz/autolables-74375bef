@@ -18,6 +18,7 @@ WITH fn(sig) AS (VALUES
  ('public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text)'),
  ('public.autospy_v2_competitor_capacity(uuid,text,text)'),
  ('public.autospy_watchlist_select_competitors(uuid,text,text,uuid,integer,text[],jsonb,uuid)'),
+ ('public.autospy_management_auth_uid_candidate()'),
  ('auth.uid()')),
 tab(name) AS (VALUES ('public.tenant_members'),('public.dealer_stores'),('public.vehicle_listings'),('public.store_inventory'),
  ('public.inventory_store_snapshots'),('public.inventory_source_mappings'),('public.inventory_feed_bindings'),('public.inventory_feed_runs'),
