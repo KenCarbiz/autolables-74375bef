@@ -19,6 +19,7 @@ tests=(
  test-dealer-admin-authority.mjs
  test-dealer-preferences.mjs
  test-delivery-selection.mjs
+ test-destination-delivery.mjs
  test-diagnostics-projection.mjs
  test-effective-controls.mjs
  test-inventory-preparation.mjs
