@@ -57,6 +57,7 @@ BEGIN
    public.autospy_deadline_status_candidate(a.tenant_id,a.store_id,a.id,stamp) AS deadline,
    (SELECT e.event_type FROM public.autospy_pricing_event_candidate e
     WHERE e.tenant_id=a.tenant_id AND e.store_id=a.store_id AND e.assignment_id=a.id
+     AND e.revision<=a.revision
      AND e.event_type IN ('feed_match','feed_mismatch') ORDER BY e.revision DESC LIMIT 1) AS last_feed_result,
    (a.status='verified' AND a.verified_at IS NOT NULL AND a.verification_observation_id IS NOT NULL
     AND EXISTS(SELECT 1 FROM public.autospy_pricing_event_candidate e

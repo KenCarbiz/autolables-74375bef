@@ -1,7 +1,7 @@
 name: AutoSpy executive intelligence candidate
 on:
   push:
-    branches: [autospy/executive-intelligence, autospy/executive-intelligence-main-recert]
+    branches: [autospy/executive-intelligence-main-recert]
 permissions:
   contents: read
 jobs:

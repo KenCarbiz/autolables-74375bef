@@ -49,7 +49,7 @@ DECLARE t uuid:='a0000000-0000-4000-8000-000000000001'; t2 uuid:='b0000000-0000-
  s3 uuid:='10000000-0000-4000-8000-000000000003'; s4 uuid:='10000000-0000-4000-8000-000000000004'; foreign_store uuid:='20000000-0000-4000-8000-000000000001';
  gm uuid:='40000000-0000-4000-8000-000000000001'; gm2 uuid:='40000000-0000-4000-8000-000000000002';
  m uuid:=gen_random_uuid(); m2 uuid:=gen_random_uuid(); stamp timestamptz:=statement_timestamp(); a_time timestamptz:=stamp-interval '3 hours';
- r jsonb; q jsonb; from_time timestamptz:=stamp-interval '7 days';
+ r jsonb; q jsonb; out_of_head uuid; from_time timestamptz:=stamp-interval '7 days';
 BEGIN
  INSERT INTO public.tenant_members(id,tenant_id,user_id,role,accepted_at) VALUES
  (m,t,gm,'general_manager',stamp-interval '1 day'),(m2,t,gm2,'general_manager',stamp-interval '1 day');
@@ -67,7 +67,9 @@ BEGIN
  PERFORM pg_temp.exec_fixture(t,s1,gm,'verified','CHEVROLET',a_time,false,false);
  PERFORM pg_temp.exec_fixture(t,s1,gm,'rejected','CHEVROLET',a_time,false,false);
  PERFORM pg_temp.exec_fixture(t,s2,gm,'approved','CHEVROLET',a_time,false,false);
- PERFORM pg_temp.exec_fixture(t,s2,gm,'implementation_reported','CHEVROLET',a_time,false,false);
+ out_of_head:=pg_temp.exec_fixture(t,s2,gm,'implementation_reported','CHEVROLET',a_time,false,false);
+ -- An inconsistent later event must not be projected beyond the current head.
+ INSERT INTO public.autospy_pricing_event_candidate VALUES(t,s2,out_of_head,5,gen_random_uuid(),NULL,'feed_mismatch',a_time+interval '20 minutes','implementation_reported','implementation_reported',jsonb_build_object('feed_observation_id',gen_random_uuid()),'{}');
  PERFORM pg_temp.exec_fixture(t,s1,gm,'submitted','FORD',a_time,false,false);
  PERFORM pg_temp.exec_fixture(t,s1,gm,'submitted','CHEVROLET',from_time-interval '1 day',false,false);
  PERFORM pg_temp.exec_fixture(t,s4,gm,'submitted','CHEVROLET',a_time,false,false);
