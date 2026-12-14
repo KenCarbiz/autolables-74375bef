@@ -31,6 +31,11 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises($q$UPDATE public.mp_generation_control SET mode='live'$q$,'23514'),'there is no live mode: the table refuses it');
  PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM public.mp_generation_jobs) AND NOT EXISTS(SELECT 1 FROM public.mp_generation_events),'nothing was queued or audited while disabled');
 
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_generation_revoke(gen_random_uuid(),1,'disabled test')$q$,'42501','disabled')
+  AND pg_temp.raises($q$SELECT public.mp_generation_cancel(gen_random_uuid(),'disabled test')$q$,'42501','disabled')
+  AND pg_temp.raises($q$SELECT public.mp_generation_fail(gen_random_uuid(),gen_random_uuid(),'disabled test',true)$q$,'42501','disabled'),
+  'disabled mode refuses revoke, cancel and fail as well as dispatch');
+
  -- Scratch certification only: the database owner switches to the mock mode.
  UPDATE public.mp_generation_control SET mode='mock';
  INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,unit_pixels,active) VALUES('mock','mock-1','p1',4,4194304,true);
@@ -144,6 +149,18 @@ BEGIN
  PERFORM pg_temp.ok(k IS NULL AND (SELECT state='cancelled' AND dispatch_key IS NULL FROM public.mp_generation_jobs WHERE id=c.job_id),'a leased job of a revoked authorization is cancelled at dispatch');
  PERFORM pg_temp.ok((SELECT bool_and(state='cancelled' AND reserved_cents=0) FROM public.mp_generation_jobs WHERE authorization_id=a)
   AND (SELECT reserved_cents=0 FROM public.mp_generation_authorizations WHERE id=a),'revocation releases every reservation');
+
+ -- Verify authorization ownership even when both users are generation owners.
+ INSERT INTO public.mp_generation_owners(user_id) VALUES(other);
+ a:=public.mp_generation_authorize(ARRAY['hyundai'],5,10,100,clock_timestamp()+interval '1 day','owner scope test');
+ SELECT * INTO r FROM public.mp_generation_enqueue(a,'key-owner-scope-1',pg_temp.spec('hyundai','inventory','inventory-oem-signature-3x2',1920,1280));
+ PERFORM pg_temp.act(other::text);
+ PERFORM pg_temp.ok(public.mp_generation_revoke(a,1,'foreign owner') IS NULL
+  AND public.mp_generation_cancel(r.job_id,'foreign owner') IS FALSE,
+  'a second authorized owner cannot revoke or cancel another owner work');
+ PERFORM pg_temp.act(own::text);
+ PERFORM pg_temp.ok(public.mp_generation_cancel(r.job_id,'own job') IS TRUE,'the owning administrator can cancel their queued job in mock mode');
+ PERFORM pg_temp.ok(public.mp_generation_revoke(a,1,'own authorization')=2,'the owning administrator can revoke their authorization in mock mode');
 
  -- 12. Immutable, hash-chained audit history.
  SELECT count(*) INTO n FROM public.mp_generation_events;
