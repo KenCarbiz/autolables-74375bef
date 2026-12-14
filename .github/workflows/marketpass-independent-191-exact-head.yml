@@ -1,0 +1,65 @@
+name: Independent MarketPASS PR 191 exact-head review
+on:
+  push:
+    branches:
+      - chatgpt/marketpass-191-review-7edd57b
+permissions:
+  contents: read
+jobs:
+  postgres:
+    name: Exact head PostgreSQL ${{ matrix.pg }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [16, 17]
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '7edd57bfea63834c209a5999c23134f31ae227b7'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact reviewed SHA
+        run: test "$(git rev-parse HEAD)" = '7edd57bfea63834c209a5999c23134f31ae227b7'
+      - name: Artwork exchange
+        shell: bash
+        run: bash scripts/test-marketpass-artwork-exchange.sh ${{ matrix.pg }}
+      - name: Disabled generation jobs
+        if: always()
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = '7edd57bfea63834c209a5999c23134f31ae227b7'
+          bash scripts/test-marketpass-generation-jobs.sh ${{ matrix.pg }}
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '7edd57bfea63834c209a5999c23134f31ae227b7'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact-head media contracts
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = '7edd57bfea63834c209a5999c23134f31ae227b7'
+          bash scripts/test-marketpass-media-contracts.sh
