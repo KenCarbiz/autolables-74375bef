@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ConsoleFrame } from "@/components/platformConsole/ConsoleFrame";
 import { Card, Chip, Panel } from "@/components/platformConsole/ui";
 import { MEDIA_PLAN } from "@/lib/platformConsole/mediaPlan";
+import { CLEAN_START_PREVIEW } from "@/lib/marketpass/cleanStartPreview";
 import type { ReactNode } from "react";
 import { useConsoleFixture } from "@/lib/platformConsole/dataSource";
 import { useCommandCenter, type CommandCenterStatus, type CommandSection } from "./marketpass/useCommandCenter";
@@ -40,6 +41,15 @@ export function MediaPlanningBody() {
     <Stat label="Catalog records audited" value={MEDIA_PLAN.catalog.total} note="Historical metadata audit, not verified stored files" icon={Images}/>
     <Stat label="Live approved coverage" value="Unknown" note="Authorization and inventory data not connected" icon={ShieldCheck}/>
   </section>
+  <Panel id="mp-clean-start-readiness" title="New artwork program readiness" helper="Read-only planning requirements; not live generation, artwork approval, or spending authority.">
+    <section aria-label="New artwork planning coverage" className="mt-3 grid gap-3 sm:grid-cols-2">
+      <Stat label="Master background slots" value={CLEAN_START_PREVIEW.backgroundSlots} note="Initial four OEMs and six target background versions" icon={Images}/>
+      <Stat label="Native profile requirements" value={CLEAN_START_PREVIEW.profileRows} note="Coverage entries, not actual generated files" icon={Monitor}/>
+      {CLEAN_START_PREVIEW.groups.map(group => <Card key={group.name} as="div" className="p-3"><h3 className="font-bold">{group.name}</h3><p>{group.rows} planned native coverage entries</p><ul className="mt-1 list-disc pl-5 text-sm">{group.versions.map(v => <li key={v}>{v}</li>)}</ul><p className="mt-2 text-xs text-[#52677C]">{group.status}</p></Card>)}
+    </section>
+    <p className="mt-3 text-sm">Generation, paid dispatch and customer publication remain locked. Live approved assets, actual queue state and actual spend are not connected. Historical generated artwork is excluded.</p>
+    <p className="mt-1 text-xs text-[#52677C]">Native manifest revision: {CLEAN_START_PREVIEW.sourceRevision}</p>
+  </Panel>
   <Panel id="mp-regional-library" title="National geographic artwork library" helper="Planning taxonomy only. A reviewed physical rooftop location determines its actual climate profile; example cities are not assignment rules.">
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <label className="text-sm font-semibold">Search geography <div className="mt-1 flex min-h-11 items-center gap-2 rounded-md border border-[#D7E1ED] px-3"><Search size={18} aria-hidden/><input value={query} onChange={e=>setQuery(e.target.value)} className="w-full bg-transparent py-2 outline-none focus-visible:ring-2 focus-visible:ring-[#075BE8]" placeholder="Region, city or environment"/></div></label>

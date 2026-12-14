@@ -14,6 +14,17 @@ describe("MarketPASS planning preview",()=>{
   expect(screen.getByText("716")).toBeTruthy();
   expect(screen.queryByRole("button",{name:/generate|publish|approve/i})).toBeNull();
  });
+ it("shows the same held clean-start coverage as the Dealer Image Studio",()=>{
+  render(<MediaPlanningBody/>);
+  const coverage=within(screen.getByRole("region",{name:"New artwork planning coverage"}));
+  expect(coverage.getByText("24")).toBeTruthy();
+  expect(coverage.getByText("88")).toBeTruthy();
+  expect(coverage.getByText("16 planned native coverage entries")).toBeTruthy();
+  expect(coverage.getByText("40 planned native coverage entries")).toBeTruthy();
+  expect(coverage.getByText("32 planned native coverage entries")).toBeTruthy();
+  expect(coverage.queryByRole("button")).toBeNull();
+  expect(screen.getByText(/Generation, paid dispatch and customer publication remain locked/)).toBeTruthy();
+ });
  it("filters by region and search",()=>{
   render(<MediaPlanningBody/>);
   fireEvent.change(screen.getByLabelText("Region"),{target:{value:"south-florida"}});

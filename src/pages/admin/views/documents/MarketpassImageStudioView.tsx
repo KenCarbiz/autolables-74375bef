@@ -16,6 +16,7 @@ import {
   DEFAULT_COMPOSITIONS, DEFAULT_FACADES, type CompositionCatalogEntry, type CompositionPreferences, type FacadeStyle, type FacadePreferences, type NewMode, type Season, type SeasonSelection, type Signage, type StudioDocument, type StudioRead, type UsedMode, type VinOverride,
 } from "@/lib/marketpass/studioDocument";
 import { NATIVE_SCREEN_PROFILES } from "@/lib/marketpass/nativeScreenProfiles";
+import { CLEAN_START_PREVIEW } from "@/lib/marketpass/cleanStartPreview";
 import { PrivateVinArtworkPreview } from "../customer/PrivateVinArtworkPreview";
 import { useImageStudio, useStudioDocument, type DocumentLoad } from "./marketpass/useImageStudio";
 
@@ -335,11 +336,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
       <SectionCard icon="globe" title="New artwork program" description="Planning only. These are the six target background versions, not saved rooftop selections.">
         <p role="status" className="rounded-lg border border-adm-divider p-3 text-[14px] text-adm-ink">New artwork generation and customer delivery remain locked until system certification and owner authorization. Previously generated artwork is excluded from the new program.</p>
         <div className="grid gap-3 sm:grid-cols-3" aria-label="Planned background versions">
-          {[
-            { name: "Inventory", versions: ["Frontal OEM building — daylight", "Angled OEM building — daylight"], status: "Camera calibration pending" },
-            { name: "MarketPASS", versions: ["Angled dealership — cinematic dusk", "Angled dealership — daylight"], status: "Camera calibration pending" },
-            { name: "Customer Room", versions: ["Premium hero — daylight", "Premium hero — cinematic dusk"], status: "Proposed; design approval and calibration pending" },
-          ].map(({ name, versions, status }) => (
+          {CLEAN_START_PREVIEW.groups.map(({ name, versions, status }) => (
             <div key={name} className="rounded-lg border border-adm-divider p-3">
               <h4 className="text-[14px] font-semibold text-adm-ink">{name}</h4>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-adm-ink">{versions.map((version) => <li key={version}>{version}</li>)}</ol>
@@ -349,7 +346,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
         </div>
         <div className="rounded-lg border border-adm-divider p-3">
           <h4 className="text-[14px] font-semibold text-adm-ink">Separate Customer Room native canvases</h4>
-          <dl className="mt-2 space-y-1 text-[13px]">{NATIVE_SCREEN_PROFILES.filter((profile) => profile.family === "customer-room-signature").map((profile) => (
+          <dl className="mt-2 space-y-1 text-[13px]">{CLEAN_START_PREVIEW.roomProfiles.map((profile) => (
             <div key={profile.id} className="flex flex-wrap justify-between gap-x-3">
               <dt className="text-adm-muted">{profile.device}{profile.id === "cr-showroom" ? " (optional; renderer review required)" : ""}</dt>
               <dd className="tabular-nums text-adm-ink">{profile.width} × {profile.height}</dd>
