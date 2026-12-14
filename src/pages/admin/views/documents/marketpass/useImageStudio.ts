@@ -91,5 +91,9 @@ export function useStudioDocument(transport: AdminTransport | null, storeId: str
     if (!result || typeof result.revision !== "string") throw new AdminCommandError("unavailable", "The server answer did not confirm a revision.");
     return result.revision;
   }, [transport, path]);
-  return { load, reload, save };
+  // A previous rooftop's response must never be editable under the new
+  // rooftop's save URL, even for a render before the reload effect runs.
+  const scopedLoad: DocumentLoad = !transport || !storeId ? { status: "off", read: null } :
+    load.status === "ready" && load.read.storeId !== storeId ? { status: "loading", read: null } : load;
+  return { load: scopedLoad, reload, save };
 }
