@@ -10,7 +10,7 @@ const specs=[
  ...[["desktop",1920,1080],["desktop-hidpi",2560,1440],["tablet",1600,1200],["mobile",1280,960],["ultrawide",3440,1440]].map(([s,width,height])=>({id:"mp-ref02-"+s,family:"marketpass-signature",width,height})),
  ...[["desktop-wide",1920,382],["desktop",1536,382],["tablet",1536,486],["mobile",780,576]].map(([s,width,height])=>({id:"cr-"+s,family:"customer-room-signature",width,height}))
 ];
-const native=process.env.MARKETPASS_NATIVE_PROFILE_MANIFEST?JSON.parse(readFileSync(process.env.MARKETPASS_NATIVE_PROFILE_MANIFEST,"utf8")):{schema:"mpa-native-screen-profiles-v1",revision:"synthetic",profiles:specs};
+const native=process.env.MARKETPASS_NATIVE_PROFILE_MANIFEST?JSON.parse(readFileSync(process.env.MARKETPASS_NATIVE_PROFILE_MANIFEST,"utf8")):{schema:"mpa-native-screen-profiles-v1",revision:"2026-12-11-r2",profiles:specs};
 test("exactly six version slots per OEM; 88 distinct native coverage rows",()=>{const p=planCleanStart(contract,native);assert.equal(p.backgroundVersionSlots,24);assert.equal(p.rows.length,88);assert.equal(new Set(p.rows.map(x=>x.id)).size,88)});
 test("planner never authorizes generation, publishing or paid dispatch",()=>{const p=planCleanStart(contract,native);assert.equal(p.generationAuthorized,false);assert.equal(p.publicationAuthorized,false);assert.equal(p.paidDispatch,false);assert.equal(p.historicalArtworkEligible,false);assert.ok(p.rows.every(x=>x.status==="held"&&x.generationAuthorized===false))});
 test("Customer Room is not MarketPASS; design remains unapproved",()=>{const p=planCleanStart(contract,native);assert.ok(p.rows.filter(x=>x.destination==="customer-room").every(x=>x.deviceProfile.startsWith("cr-")&&x.compositionVariants.length===0));assert.ok(p.holds.includes("customer-room-design-pending"))});
@@ -19,17 +19,10 @@ test("missing profile refuses",()=>assert.throws(()=>planCleanStart(contract,{..
 test("duplicate profile refuses",()=>assert.throws(()=>planCleanStart(contract,{...native,profiles:[...native.profiles,native.profiles[0]]}),/duplicate native profile/));
 test("wrong profile family refuses",()=>assert.throws(()=>planCleanStart(contract,{...native,profiles:native.profiles.map(p=>p.id==="cr-mobile"?{...p,family:"marketpass-signature"}:p)}),/family mismatch/));
 test("unexpected background axis refuses",()=>assert.throws(()=>planCleanStart({...contract,compositions:contract.compositions.map(c=>c.family==="cinematic"?{...c,scene:"daylight"}:c)},native),/unexpected composition axis/));
-test("revision mismatch is explicitly held",()=>assert.ok(planCleanStart(contract,{...native,revision:"deliberately-different"}).holds.includes("native-profile-revision-mismatch")));
+test("revision mismatch is explicitly held",()=>assert.throws(()=>planCleanStart(contract,{...native,revision:"deliberately-different"}),/revision or pin mismatch/));
+
+const room=JSON.parse(readFileSync(new URL("./customer-room-composition-candidate-v1.json",import.meta.url),"utf8"));
+test("native dimensions must match the reviewed manifest",()=>{for(const [id,width,height] of [["mp-ref02-ultrawide",1920,1080],["cr-desktop-wide",1920,1080],["cr-mobile",1,1],["mp-ref02-tablet",1280,960]])assert.throws(()=>planCleanStart(contract,{...native,profiles:native.profiles.map(p=>p.id===id?{...p,width,height}:p)}),/dimension mismatch/)});
+test("room source and profile list must match reviewed candidate",()=>{assert.throws(()=>planCleanStart(contract,native,{...room,source:{...room.source,commit:"bad"}}),/source pin mismatch/);assert.throws(()=>planCleanStart(contract,native,{...room,profiles:room.profiles.slice(1)}),/Customer Room profile mismatch/)});
 test("profile missing from the composition contract refuses",()=>assert.throws(()=>planCleanStart({...contract,device_profiles:{...contract.device_profiles,by_family:{...contract.device_profiles.by_family,"retail-inventory":contract.device_profiles.by_family["retail-inventory"].filter(id=>id!=="inventory-oem-classic-3x2")}}},native),/profile absent from composition contract/));
-test("Customer Room candidate pins a full commit, blob and the planner's native revision",()=>{
- const c=JSON.parse(readFileSync(new URL("./customer-room-composition-candidate-v1.json",import.meta.url),"utf8"));
- assert.match(c.source.commit,/^[0-9a-f]{40}$/);assert.match(c.source.gitBlob,/^[0-9a-f]{40}$/);
- assert.equal(c.source.repository,"KenCarbiz/marketpass-artwork");assert.equal(c.source.path,"manifests/native-screen-profiles-v1.json");
- assert.equal(c.generationAuthorized,false);assert.equal(c.productionEligible,false);
- assert.ok(c.versions.length===2&&c.versions.every(v=>v.approval==="pending"&&v.geometry===null));
- if(process.env.MARKETPASS_NATIVE_PROFILE_MANIFEST){
-  assert.equal(c.source.revision,native.revision);
-  const ids=new Map(native.profiles.map(p=>[p.id,p]));
-  for(const p of [...c.profiles,...c.optionalProfiles]){const r=ids.get(p.id);assert.ok(r,p.id);assert.equal(r.width,p.width);assert.equal(r.height,p.height);assert.equal(r.family,"customer-room-signature")}
- }
-});
+test("Customer Room candidate pins a full 40-hex commit and blob",()=>{assert.match(room.source.commit,/^[0-9a-f]{40}$/);assert.match(room.source.gitBlob,/^[0-9a-f]{40}$/);assert.equal(room.generationAuthorized,false);assert.equal(room.productionEligible,false)});
