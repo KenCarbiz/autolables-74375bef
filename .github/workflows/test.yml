@@ -49,6 +49,18 @@ jobs:
       - name: Production build smoke
         run: bun run build
 
+  # Run the real offline Deno authentication proof outside the deployment payload.
+  edge-auth-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Executed authentication proof
+        run: deno test --no-lock supabase/tests/edgeShared/functionAuth_test.ts
+
   # The MarketPASS snapshot migrations against disposable databases only: apply,
   # full replay, behaviour, concurrency. The hosted database is PostgreSQL 17;
   # 16 is what the local harness runs.
