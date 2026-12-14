@@ -48,33 +48,57 @@ const str = (v: unknown): string | null => {
   const s = typeof v === "string" ? v.trim() : "";
   return s || null;
 };
-const money = (v: unknown): number | null => {
-  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
-  return Number.isFinite(n) ? n : null;
+// Price amounts are non-negative USD with at most two decimal places.
+// Return integer cents to avoid floating point reconciliation tolerance.
+const cents = (v: unknown): number | null => {
+  if (typeof v !== "number" && typeof v !== "string") return null;
+  const s = String(v).trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(s)) return null;
+  const [whole, fraction = ""] = s.split(".");
+  const n = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
 };
 
-/** The copy for this VIN, or null when absent, for another VIN, unreviewed or self-inconsistent. */
+const validReviewTime = (s: string): boolean => {
+  // Review metadata must be a timestamp with an explicit timezone.
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(s) &&
+    Number.isFinite(Date.parse(s));
+};
+
+/** The copy for this VIN, or null when absent, malformed, unreviewed or self-inconsistent. */
 export function oemLabelCopyOf(value: unknown, vin: string): OemLabelCopy | null {
   if (!isObj(value)) return null;
   const copyVin = str(value.vin)?.toUpperCase();
   const sha = str(value.source_sha256);
   const reviewedAt = str(value.reviewed_at);
-  if (!copyVin || copyVin !== vin.trim().toUpperCase() || !sha || !/^[0-9a-f]{64}$/.test(sha) || !reviewedAt) return null;
-  const lines = (Array.isArray(value.options) ? value.options : []).flatMap((o): OemLabelCopyLine[] => {
-    if (!isObj(o) || !str(o.name)) return [];
-    return [{
-      name: str(o.name)!,
-      price: money(o.price),
-      contents: (Array.isArray(o.contents) ? o.contents : []).map(str).filter((s): s is string => !!s),
-    }];
-  });
-  const baseMsrp = money(value.base_msrp);
-  const destination = money(value.destination);
-  const total = money(value.total);
-  if (baseMsrp !== null && destination !== null && total !== null) {
-    const sum = baseMsrp + destination + lines.reduce((s, l) => s + (l.price ?? 0), 0);
-    if (Math.abs(sum - total) > 0.005) return null;
+  if (!copyVin || copyVin !== vin.trim().toUpperCase() || !sha || !/^[0-9a-f]{64}$/.test(sha) ||
+      !reviewedAt || !validReviewTime(reviewedAt)) return null;
+  const baseCents = cents(value.base_msrp);
+  const destinationCents = cents(value.destination);
+  const totalCents = cents(value.total);
+  if (baseCents === null || baseCents === 0 || destinationCents === null || totalCents === null ||
+      !Array.isArray(value.options)) return null;
+  const lines: OemLabelCopyLine[] = [];
+  let lineCents = 0;
+  for (const o of value.options) {
+    if (!isObj(o)) return null;
+    const name = str(o.name);
+    if (!name) return null;
+    // Explicit null means the informational copy prints no separate amount.
+    // A missing, nonnumeric, negative or fractional-cent price is not null.
+    const amount = o.price === null ? null : cents(o.price);
+    if (o.price !== null && amount === null) return null;
+    if (o.contents !== undefined && (!Array.isArray(o.contents) || o.contents.some((s) => !str(s)))) return null;
+    lines.push({ name, price: amount === null ? null : amount / 100,
+      contents: (Array.isArray(o.contents) ? o.contents : []).map((s) => str(s)!) });
+    lineCents += amount ?? 0;
+    if (!Number.isSafeInteger(lineCents)) return null;
   }
+  const sum = baseCents + destinationCents + lineCents;
+  if (!Number.isSafeInteger(sum) || sum !== totalCents) return null;
+  const baseMsrp = baseCents / 100;
+  const destination = destinationCents / 100;
+  const total = totalCents / 100;
   const parts = isObj(value.parts_content) ? value.parts_content : null;
   const partsContent: Array<{ label: string; value: string }> = [];
   if (parts && str(parts.us_canadian)) partsContent.push({ label: "U.S./CANADIAN PARTS CONTENT", value: str(parts.us_canadian)! });
