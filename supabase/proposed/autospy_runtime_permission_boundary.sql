@@ -87,7 +87,7 @@ DECLARE e record; h record; g record; seq text;
  ('public.autospy_morning_inbox_seen_lock_candidate(integer)','autospy_runtime'),
  ('public.autospy_management_actor_candidate(uuid)','autospy_grant_admin'),
  ('public.autospy_management_action_role_candidate(text,text)','autospy_grant_admin'),
- ('auth.uid()','autospy_grant_admin')
+ ('public.autospy_management_auth_uid_candidate()','autospy_grant_admin')
  ) v(sig,grantee));
  bt jsonb := (SELECT jsonb_agg(jsonb_build_object('tab',tab,'grantee',grantee,'priv',priv)) FROM (
 SELECT 'public.'||t,'autospy_runtime','SELECT' FROM unnest(ARRAY[
@@ -111,7 +111,6 @@ UNION ALL VALUES ('public.autospy_management_grant_history','autospy_grant_admin
  ) v(tab,grantee,priv));
 BEGIN
  EXECUTE 'GRANT USAGE ON SCHEMA public TO autospy_runtime, autospy_grant_admin';
- EXECUTE 'GRANT USAGE ON SCHEMA auth TO autospy_grant_admin';
  FOR g IN SELECT * FROM jsonb_to_recordset(bt) AS x(tab text, grantee name, priv text) LOOP
   EXECUTE format('GRANT %s ON TABLE %s TO %I', g.priv, g.tab, g.grantee);
   EXECUTE format('DROP POLICY IF EXISTS %I ON %s', 'autospy_boundary_'||g.grantee||'_'||lower(g.priv), g.tab);
@@ -126,14 +125,17 @@ BEGIN
  FOR h IN SELECT * FROM jsonb_to_recordset(bh) AS x(sig text, grantee name) LOOP
   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', h.sig, h.grantee);
  END LOOP;
- -- Ownership transfer needs temporary membership of the new owner role.
+ -- Ownership transfer needs temporary membership of the new owner role, and
+ -- the new owner needs CREATE on the schema for that moment only.
  EXECUTE format('GRANT autospy_runtime, autospy_grant_admin TO %I', current_user);
+ EXECUTE 'GRANT CREATE ON SCHEMA public TO autospy_runtime, autospy_grant_admin';
  FOR e IN SELECT * FROM jsonb_to_recordset(be) AS x(sig text, owner_role name, caller name) LOOP
   EXECUTE format('ALTER FUNCTION %s SECURITY DEFINER', e.sig);
   EXECUTE format('ALTER FUNCTION %s OWNER TO %I', e.sig, e.owner_role);
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', e.sig);
   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', e.sig, e.caller);
  END LOOP;
+ EXECUTE 'REVOKE CREATE ON SCHEMA public FROM autospy_runtime, autospy_grant_admin';
  EXECUTE format('REVOKE autospy_runtime, autospy_grant_admin FROM %I', current_user);
  -- Postcondition: the exact shape, or the whole install rolls back.
  IF EXISTS (SELECT 1 FROM jsonb_to_recordset(be) AS en(sig text, owner_role name, caller name) WHERE
@@ -143,6 +145,7 @@ BEGIN
    OR (en.caller='authenticated' AND (has_function_privilege('service_role', en.sig, 'EXECUTE') OR has_function_privilege('anon', en.sig, 'EXECUTE'))))
  -- PostgreSQL 16 records an ADMIN-only membership for a non-superuser role
  -- creator; that cannot SET ROLE or inherit. Anything more is a violation.
+ OR has_schema_privilege('autospy_runtime','public','CREATE') OR has_schema_privilege('autospy_grant_admin','public','CREATE')
  OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid IN (SELECT oid FROM pg_roles WHERE rolname IN ('autospy_runtime','autospy_grant_admin'))
    AND (m.member<>(SELECT oid FROM pg_roles WHERE rolname=current_user)
     OR coalesce((to_jsonb(m)->>'set_option')::boolean,true) OR coalesce((to_jsonb(m)->>'inherit_option')::boolean,true)))

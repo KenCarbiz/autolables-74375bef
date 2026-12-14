@@ -9,6 +9,11 @@ cd "$(dirname "$0")/.."
 export TEST_DB="${TEST_DB:-autospy_test}"
 case "$TEST_DB" in *prod*|postgres) echo "refusing database name $TEST_DB" >&2; exit 2;; esac
 P="psql -X -v ON_ERROR_STOP=1 -q -d $TEST_DB"
+python3 - <<'PY' || { echo "autospy_management_auth_uid.sql drifted from the lifecycle file" >&2; exit 1; }
+s=open('supabase/proposed/autospy_management_auth_uid.sql').read(); l=open('supabase/proposed/autospy_management_grant_lifecycle.sql').read()
+b=s[s.index('-- The signed-in user'):s.rindex('REVOKE ALL ON FUNCTION public.autospy_management_actor_candidate')]
+raise SystemExit(0 if b in l and 'auth.uid()' not in l[l.index('FUNCTION public.autospy_management_actor_candidate'):] else 1)
+PY
 bash scripts/test-autospy-sql.sh >/tmp/autospy-boundary-base.log 2>&1 || { tail -20 /tmp/autospy-boundary-base.log >&2; exit 1; }
 # Reproduce AL production's sandbox_exec: it logs in, bypasses RLS and gets
 # SELECT and INSERT on every new public table, and already holds both on two
@@ -23,7 +28,7 @@ for f in supabase/tests/autospy_accountability/foundation.sql supabase/tests/aut
   supabase/proposed/autospy_accountability_authority.sql supabase/proposed/autospy_oem_runtime_certification.sql \
   supabase/proposed/autospy_live_inventory_bridge.sql supabase/proposed/autospy_live_dashboard_lease.sql \
   supabase/proposed/autospy_v2_baseline_advance.sql supabase/proposed/autospy_own_price_receipt_admission.sql \
-  supabase/proposed/autospy_management_grant_lifecycle.sql supabase/proposed/autospy_v2_nightly_control.sql \
+  supabase/proposed/autospy_management_grant_lifecycle.sql supabase/proposed/autospy_management_auth_uid.sql supabase/proposed/autospy_v2_nightly_control.sql \
   supabase/proposed/autospy_morning_reports_v2.sql \
   supabase/proposed/autospy_morning_inbox_v2.sql supabase/tests/autospy/existing_dealer_feed_stub.sql \
   supabase/proposed/autospy_existing_dealer_readiness_read.sql; do

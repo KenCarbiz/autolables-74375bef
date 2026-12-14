@@ -43,7 +43,10 @@ Run each file once, in this order. Every file is idempotent.
    `autospy_oem_runtime_certification.sql`, `autospy_live_inventory_bridge.sql`,
    `autospy_live_dashboard_lease.sql`, `autospy_v2_baseline_advance.sql`,
    `autospy_own_price_receipt_admission.sql`,
-   `autospy_management_grant_lifecycle.sql`, `autospy_v2_nightly_control.sql`,
+   `autospy_management_grant_lifecycle.sql`, `autospy_management_auth_uid.sql`
+   (hosted, only supabase_admin can grant USAGE on schema auth, so the grant
+   role reads the caller through this installer-owned wrapper),
+   `autospy_v2_nightly_control.sql` (Lovable refuses it: vault reads; owner-run),
    `autospy_morning_reports_v2.sql`, `autospy_morning_inbox_v2.sql`,
    `autospy_existing_dealer_readiness_read.sql`.
    The scratch chain also loads `supabase/tests/autospy_accountability/*` and
