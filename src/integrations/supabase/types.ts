@@ -1437,6 +1437,37 @@ export type Database = {
           },
         ]
       }
+      autospy_competitor_tiers: {
+        Row: {
+          code: string
+          commercial_allowance: number
+          enabled: boolean
+          reason: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          commercial_allowance: number
+          enabled?: boolean
+          reason: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          code?: string
+          commercial_allowance?: number
+          enabled?: boolean
+          reason?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       autospy_directory: {
         Row: {
           address: string | null
@@ -2000,6 +2031,62 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_rooftop_competitor_capacity: {
+        Row: {
+          override_allowance: number | null
+          reason: string
+          rooftop_id: string
+          tenant_id: string
+          tier_code: string
+          updated_at: string
+          updated_by: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          override_allowance?: number | null
+          reason: string
+          rooftop_id: string
+          tenant_id: string
+          tier_code: string
+          updated_at?: string
+          updated_by: string
+          version?: number
+        }
+        Update: {
+          override_allowance?: number | null
+          reason?: string
+          rooftop_id?: string
+          tenant_id?: string
+          tier_code?: string
+          updated_at?: string
+          updated_by?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_rooftop_competitor_capacity_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_rooftop_competitor_capacity_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_rooftop_competitor_capacity_tier_code_fkey"
+            columns: ["tier_code"]
+            isOneToOne: false
+            referencedRelation: "autospy_competitor_tiers"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -21973,6 +22060,29 @@ export type Database = {
         Returns: string
       }
       autospy_purge_expired: { Args: { p_now?: string }; Returns: Json }
+      autospy_set_competitor_tier: {
+        Args: {
+          p_actor: string
+          p_allowance: number
+          p_code: string
+          p_enabled: boolean
+          p_expected_version: number
+          p_reason: string
+        }
+        Returns: number
+      }
+      autospy_set_rooftop_competitor_capacity: {
+        Args: {
+          p_actor: string
+          p_expected_version: number
+          p_override: number
+          p_reason: string
+          p_rooftop: string
+          p_tenant: string
+          p_tier: string
+        }
+        Returns: number
+      }
       autospy_territory_accept: {
         Args: {
           p_actor: string
@@ -22052,6 +22162,10 @@ export type Database = {
           tenant_id: string
           watchlist_id: string
         }[]
+      }
+      autospy_v2_competitor_capacity: {
+        Args: { p_oem: string; p_rooftop: string; p_tenant: string }
+        Returns: Json
       }
       autospy_v2_current_pricing_evidence: {
         Args: {

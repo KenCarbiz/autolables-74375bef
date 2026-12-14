@@ -498,6 +498,13 @@
       "when": 1797211646332,
       "tag": "0070_autospy_operator_pilot_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797213057316,
+      "tag": "0071_autospy_v2_competitor_entitlements",
+      "breakpoints": true
     }
   ]
 }
