@@ -169,3 +169,24 @@ export function lockReason(read: StudioRead, allowed: boolean): string | null {
 export const restoredOriginal = (): StudioDocument => JSON.parse(JSON.stringify(DEFAULT_DOCUMENT)) as StudioDocument;
 
 export const SEASON_LABEL: Record<Season, string> = { spring: "Spring", summer: "Summer", fall: "Fall", winter: "Winter (snow)" };
+
+// Clean-start UI preflight. Preserve existing settings for review; never silently
+// rewrite historical preferences. New unsafe selections stay held. Server and
+// delivery authority remain independent and must enforce the same restrictions.
+export const CUSTOMER_ROOM_HOLD = "Customer Room artwork is held until its separate native compositions are approved.";
+export const USED_SOURCE_HOLD = "The new artwork program permits actual VIN photography only for used and CPO vehicles.";
+export function cleanStartPreferenceIssue(draft: StudioDocument, saved: StudioDocument): string | undefined {
+  if (draft.channels.includes("customer-room") && !saved.channels.includes("customer-room")) return CUSTOMER_ROOM_HOLD;
+  for (const key of ["usedMode", "cpoMode"] as const) {
+    if (draft[key] !== saved[key] && (draft[key] === "representative" || draft[key] === "intelligent")) return USED_SOURCE_HOLD;
+  }
+  for (const o of draft.vinOverrides) {
+    if (o.channel === "customer-room" && o.choice === "artwork" && !saved.vinOverrides.some(s => s.stayId === o.stayId && s.vin === o.vin && s.channel === o.channel && s.choice === o.choice && s.renditionId === o.renditionId)) return CUSTOMER_ROOM_HOLD;
+  }
+  const mp = draft.compositions?.marketpass ?? "default";
+  if (mp !== "default" && !draft.channels.includes("marketpass") &&
+      (mp !== (saved.compositions?.marketpass ?? "default") || saved.channels.includes("marketpass"))) {
+    return "Choose the MarketPASS channel before selecting a MarketPASS composition. Customer Room is not a substitute.";
+  }
+  return undefined;
+}

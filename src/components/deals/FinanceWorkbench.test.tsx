@@ -50,14 +50,39 @@ describe("FinanceWorkbench", () => {
   it("records the reconciliation in cents with the doc fee as a separate mandatory charge", async () => {
     rpc.mockResolvedValue({ data: { outcome: "above_advertised", blocks_finalization: true }, error: null });
     render(<FinanceWorkbench addendumId="a1" />);
-    await screen.findByLabelText("Agreed vehicle price");
-    fireEvent.click(screen.getByText("Record reconciliation"));
+    const price = await screen.findByLabelText("Agreed vehicle price");
+    expect(price).toHaveValue("32995.10");
+    const record = screen.getByRole("button", { name: "Record reconciliation" });
+    expect(record).toBeEnabled();
+    fireEvent.click(record);
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("fi_record_price_reconciliation", expect.anything()));
     expect(rpc.mock.calls.find((c) => c[0] === "fi_record_price_reconciliation")?.[1]).toEqual({
       p_addendum_id: "a1", p_agreed_cents: 3299510,
       p_mandatory_charges: [{ label: "Doc fee", cents: 49900 }], p_reason: null,
     });
     await screen.findByText(/cannot be finalized on this price/);
+  });
+
+  it("preserves an intentionally cleared price and refuses to record it", async () => {
+    render(<FinanceWorkbench addendumId="a1" />);
+    const price = await screen.findByLabelText("Agreed vehicle price");
+    fireEvent.change(price, { target: { value: "" } });
+    expect(price).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Record reconciliation" }));
+    expect(await screen.findByText("Enter the agreed vehicle price.")).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalledWith("fi_record_price_reconciliation", expect.anything());
+  });
+
+  it("records an explicitly negotiated amount in cents without folding in the documentation fee", async () => {
+    rpc.mockResolvedValue({ data: { outcome: "below_advertised", blocks_finalization: false }, error: null });
+    render(<FinanceWorkbench addendumId="a1" />);
+    const price = await screen.findByLabelText("Agreed vehicle price");
+    fireEvent.change(price, { target: { value: "32000.25" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record reconciliation" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fi_record_price_reconciliation", {
+      p_addendum_id: "a1", p_agreed_cents: 3200025,
+      p_mandatory_charges: [{ label: "Doc fee", cents: 49900 }], p_reason: null,
+    }));
   });
 
   it("labels an illustration and never assumes a rate", async () => {
