@@ -2,10 +2,49 @@
   "schema": "mp-oem-configuration-scope-v1",
   "approved": false,
   "production_eligible": false,
-  "note": "No reviewed INFINITI code catalog has been supplied. Until a catalog built from an authoritative OEM order guide or dealer data feed is reviewed and its canonical SHA-256 pinned here, every vehicle of these models holds with model-catalog-missing. Codes are never written here from memory or third-party listings.",
+  "note": "No reviewed code catalog has been supplied for any model. Until a catalog built from an authoritative OEM order guide or dealer data feed is reviewed and its canonical SHA-256 pinned here, every vehicle of these models holds with model-catalog-missing. Codes and manufacturer identifiers are never written here from memory or third-party listings. The Nissan, Hyundai and Volkswagen entries are the existing reference pilot targets. The 2026 Rogue has a mid-year 2026.5 phase with a different front fascia; its catalog must cover exactly one phase and that phase must be confirmable from the window sticker before it can be pinned.",
   "models": [
-    {"oem": "infiniti", "model_year": 2027, "model": "QX60", "catalog_sha256": null, "status": "awaiting-authoritative-catalog"},
-    {"oem": "infiniti", "model_year": 2027, "model": "QX65", "catalog_sha256": null, "status": "awaiting-authoritative-catalog"},
-    {"oem": "infiniti", "model_year": 2027, "model": "QX80", "catalog_sha256": null, "status": "awaiting-authoritative-catalog"}
+    {
+      "oem": "infiniti",
+      "model_year": 2027,
+      "model": "QX60",
+      "catalog_sha256": null,
+      "status": "awaiting-authoritative-catalog"
+    },
+    {
+      "oem": "infiniti",
+      "model_year": 2027,
+      "model": "QX65",
+      "catalog_sha256": null,
+      "status": "awaiting-authoritative-catalog"
+    },
+    {
+      "oem": "infiniti",
+      "model_year": 2027,
+      "model": "QX80",
+      "catalog_sha256": null,
+      "status": "awaiting-authoritative-catalog"
+    },
+    {
+      "oem": "nissan",
+      "model_year": 2026,
+      "model": "Rogue",
+      "catalog_sha256": null,
+      "status": "awaiting-authoritative-catalog"
+    },
+    {
+      "oem": "hyundai",
+      "model_year": 2026,
+      "model": "Tucson",
+      "catalog_sha256": null,
+      "status": "awaiting-authoritative-catalog"
+    },
+    {
+      "oem": "volkswagen",
+      "model_year": 2026,
+      "model": "Tiguan",
+      "catalog_sha256": null,
+      "status": "awaiting-authoritative-catalog"
+    }
   ]
 }

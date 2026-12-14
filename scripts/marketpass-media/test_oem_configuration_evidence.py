@@ -24,7 +24,7 @@ def catalog(model="QX60"):
             "body_styles": ["SYN-SUV"], "powertrain_codes": ["SYN-E1"], "appearance_package_codes": ["SYN-BASE", "SYN-SPORT"],
             "wheel_codes": ["SYN-W20"], "oem_configuration_codes": ["SYN-C1"],
             "exterior_visible_equipment": ["SYN-ROOFRAIL"], "non_exterior_equipment": ["SYN-HEATSEAT"]}
-    return {"schema": CATALOG_SCHEMA, "oem": "infiniti", "model_year": 2027, "model": model,
+    return {"schema": CATALOG_SCHEMA, "oem": "infiniti", "model_year": 2027, "model": model, "wmi": ["1ZZ"],
             "source": {"kind": "oem-order-guide", "document_sha256": "1" * 64, "reviewer": "synthetic-reviewer",
                        "reviewed_on": "2026-12-01", "valid_through": "2027-12-31"},
             "trims": {"SYN-TRIM": trim}}
@@ -79,7 +79,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_shipped_scope_holds_every_2027_qx60_qx65_qx80_until_a_reviewed_catalog_is_pinned(self):
         scope = load_scope()
-        self.assertEqual(sorted(k[2] for k in scope), ["QX60", "QX65", "QX80"])
+        self.assertEqual(sorted(k[2] for k in scope if k[0] == "infiniti"), ["QX60", "QX65", "QX80"])
         for model in ("QX60", "QX65", "QX80"):
             self.assertIsNone(scope[("infiniti", 2027, model)]["catalog_sha256"])
             self.held(resolve_identity(bundle(model), TODAY, [catalog(model)]), "model-catalog-missing", model)
@@ -195,6 +195,52 @@ class EvidenceTests(unittest.TestCase):
         self.assertNotEqual(a["evidence_sha256"], resolve_identity(b, TODAY, [cat], sc)["evidence_sha256"])
         self.assertEqual(json.loads(json.dumps(a))["catalog_sha256"], canonical_digest(cat))
 
+
+
+class ManufacturerScopeTests(unittest.TestCase):
+    def test_all_four_oems_are_in_scope_and_every_model_holds_without_a_catalog(self):
+        scope = load_scope()
+        self.assertEqual({k[0] for k in scope}, {"infiniti", "nissan", "hyundai", "volkswagen"})
+        for key, entry in scope.items():
+            self.assertIsNone(entry["catalog_sha256"], key)
+            self.assertEqual(entry["status"], "awaiting-authoritative-catalog", key)
+
+    def test_vin_from_a_maker_outside_the_catalog_holds_even_with_matching_codes(self):
+        cat = catalog("QX60")
+        other = dict(cat, wmi=["5ZZ"])
+        r = resolve_identity(bundle("QX60"), TODAY, [other], scope_with(other))
+        self.assertFalse(r["verified"])
+        self.assertEqual((r["reason"], r.get("detail")), ("vin-manufacturer-not-in-catalog", "1ZZ"))
+        self.assertTrue(resolve_identity(bundle("QX60"), TODAY, [cat], scope_with(cat))["verified"])
+
+    def test_catalog_without_valid_manufacturer_identifiers_is_invalid(self):
+        for bad in ([], ["1Z"], ["1ZO"], ["1ZZ", "1ZZ"], None):
+            with self.subTest(wmi=bad):
+                cat = dict(catalog("QX60"), wmi=bad)
+                self.assertEqual(resolve_identity(bundle("QX60"), TODAY, [cat], scope_with(cat))["reason"], "model-catalog-invalid")
+        cat = catalog("QX60")
+        del cat["wmi"]
+        self.assertEqual(resolve_identity(bundle("QX60"), TODAY, [cat], scope_with(cat))["reason"], "model-catalog-invalid")
+
+    def test_other_oem_models_resolve_only_with_their_own_reviewed_catalog(self):
+        for oem, year, model in (("nissan", 2026, "Rogue"), ("hyundai", 2026, "Tucson"), ("volkswagen", 2026, "Tiguan")):
+            with self.subTest(oem=oem):
+                cat = dict(catalog(model), oem=oem, model_year=year)
+                b = bundle(model, vin=vin(year="T"))
+                for c in b["claims"]:
+                    if c["field"] == "oem":
+                        c["value"] = oem
+                    if c["field"] == "model_year":
+                        c["value"] = year
+                for src in b["sources"]:
+                    src["vin"] = b["vin"]
+                r = resolve_identity(b, TODAY, [cat])
+                self.assertEqual((r["reason"], r.get("detail")), ("model-catalog-missing", model))
+                r = resolve_identity(b, TODAY, [cat], scope_with(cat))
+                self.assertTrue(r["verified"], r)
+                self.assertEqual(r["identity"]["oem"], oem)
+                wrong = dict(cat, oem="infiniti")
+                self.assertFalse(resolve_identity(b, TODAY, [wrong], scope_with(cat))["verified"])
 
 if __name__ == "__main__":
     unittest.main()
