@@ -10,14 +10,15 @@
 // Every case uses `env` overrides, so nothing here reaches the network, needs
 // a project, or touches a real credential.
 //
-//   deno test supabase/functions/_shared/functionAuth_test.ts
+//   deno test supabase/tests/edgeShared/functionAuth_test.ts
 //
 // Named `_test.ts` (Deno's convention) rather than `.test.ts` so vitest's
-// `supabase/functions/_shared/**/*.test.ts` glob does not try to run it.
+// `supabase/tests/edgeShared/**/*.test.ts` glob does not try to run it.
+// Keep this test outside the deployed functions tree; CI executes it explicitly.
 
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { createSupabaseContext } from "https://esm.sh/@supabase/server@1.6.0";
-import { buildSecretKeySet, constantTimeEquals, credentialCarrier } from "./functionAuth.ts";
+import { buildSecretKeySet, constantTimeEquals, credentialCarrier } from "../../functions/_shared/functionAuth.ts";
 
 const URL_ = "https://project.supabase.co";
 const SECRET = "sb_secret_gate14d_offline_fixture";
