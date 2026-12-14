@@ -1,0 +1,41 @@
+name: OEM sticker evidence scratch certification
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposed/factory_sticker_oem_evidence_events.sql'
+      - 'supabase/tests/oem_evidence/**'
+      - '.github/workflows/oem-sticker-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scratch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+          POSTGRES_DB: oem_evidence_scratch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run isolated OEM evidence assertions
+        run: psql -X -v ON_ERROR_STOP=1 -d oem_evidence_scratch -f supabase/tests/oem_evidence/10_scratch.sql
