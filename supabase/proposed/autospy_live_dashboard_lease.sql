@@ -5,7 +5,6 @@
 -- in the same canonical form used by autospy_live_inventory_bridge_candidate,
 -- including the watchlist ID, provider rooftop identity and franchises, and
 -- the complete current license terms.
-BEGIN;
 CREATE OR REPLACE FUNCTION public.autospy_live_dashboard_lease_candidate(
  p_user uuid,p_tenant uuid,p_store uuid,p_oem text,p_contract text,
  p_watchlist_version bigint,p_watchlist_fingerprint text
@@ -62,9 +61,3 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)
  FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;

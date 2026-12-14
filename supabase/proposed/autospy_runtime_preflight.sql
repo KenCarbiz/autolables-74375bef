@@ -37,6 +37,9 @@ checks AS (
  UNION ALL SELECT 'sandbox_exec_writable_autospy_tables', to_jsonb(count(*)), count(*)=0 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
    WHERE n.nspname='public' AND c.relkind='r' AND c.relname LIKE 'autospy%' AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec')
    AND has_table_privilege('sandbox_exec',c.oid,'INSERT,UPDATE,DELETE,TRUNCATE')
+ UNION ALL SELECT 'sandbox_exec_readable_autospy_relations', coalesce(jsonb_agg(c.relname ORDER BY c.relname),'[]'), count(*)=0 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S') AND c.relname LIKE 'autospy%' AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec')
+   AND (CASE WHEN c.relkind='S' THEN has_sequence_privilege('sandbox_exec',c.oid,'USAGE,SELECT,UPDATE') ELSE has_table_privilege('sandbox_exec',c.oid,'SELECT') END)
  UNION ALL SELECT 'live_oem_certifications', coalesce((SELECT jsonb_agg(jsonb_build_object('oem',oem,'contract',contract_ref,'decoder',decoder_revision,'expires',expires_at))
    FROM public.autospy_v2_oem_runtime_certification_candidate WHERE revoked_at IS NULL AND expires_at>now()),'[]'), true)
 SELECT jsonb_pretty(jsonb_build_object('schema','autospy-runtime-preflight/1','at',now(),'ok',bool_and(ok),

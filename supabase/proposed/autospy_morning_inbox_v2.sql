@@ -1,7 +1,6 @@
 -- Proposed owner-only, pull-based V2 morning inbox. NOT a production migration.
 -- Apply after autospy_morning_reports_v2.sql. No policy/control rows, application
 -- grants, schedules, provider calls, sends or production activation are added.
-BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.autospy_morning_delivery_controls_v2_candidate (
  watchlist_id uuid NOT NULL,
@@ -364,14 +363,5 @@ DO $$ DECLARE f regprocedure; t text; BEGIN
  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND (p.proname LIKE 'autospy_morning_inbox_%' OR p.proname LIKE 'autospy_morning_delivery_%') LOOP
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated,service_role',f);
-  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM sandbox_exec',f);
-  END IF;
  END LOOP;
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  FOREACH t IN ARRAY ARRAY['autospy_morning_delivery_controls_v2_candidate','autospy_morning_seen_commands_v2_candidate'] LOOP
-   EXECUTE format('REVOKE ALL ON public.%I FROM sandbox_exec',t);
-  END LOOP;
- END IF;
 END $$;
-COMMIT;

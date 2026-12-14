@@ -299,6 +299,20 @@ async function scenario(count:5|10, tag:string, refused=false) {
   await sql("UPDATE public.vehicle_listings SET price=price+100 WHERE id="+q(ownIds[0])+";");
   check((await read()).report.rows.find(r=>r.vin===ownVins[0])?.headline.dealerRank===null,tag+" changed own listing price cannot inherit old observation timestamp");
   await sql("UPDATE public.vehicle_listings SET price=price-100 WHERE id="+q(ownIds[0])+";");
+  if(boundary){
+    // Installed chain loads the Files.com feed tables. A published listing whose
+    // only feed row is retirement review is not live inventory.
+    check(await sql("SELECT to_regclass('public.store_inventory') IS NOT NULL;")==="t",tag+" feed inventory table present under the boundary");
+    const baseInventory=(await read()).report.totals.inventory;
+    const feedRow=crypto.randomUUID();
+    await sql("INSERT INTO public.store_inventory(id,store_id,group_id,vin,condition,feed_price_status,presence,listing_id) VALUES ("+[q(feedRow),q(aStore),q(crypto.randomUUID()),q(ownVins[0]),q("new"),q("known"),q("retirement_review"),q(ownIds[0])].join(",")+");");
+    const held=await read();
+    check(held.report.totals.inventory===baseInventory-1&&!held.report.rows.some(r=>r.vin===ownVins[0]),tag+" retirement-review feed row removes a still-published listing from live inventory");
+    await sql("UPDATE public.store_inventory SET presence='present' WHERE id="+q(feedRow)+";");
+    const back=await read();
+    check(back.report.totals.inventory===baseInventory&&back.report.rows.some(r=>r.vin===ownVins[0]),tag+" listing returns once its feed row is present");
+    await sql("DELETE FROM public.store_inventory WHERE id="+q(feedRow)+";");
+  }
   await sql("UPDATE public.autospy_watchlist_members SET state='paused' WHERE watchlist_id="+q(aWatch)+" AND dealer_id="+q(dealers[0])+";");
   const partial=await read();
   check(partial.report.coverage.state==="partial"&&partial.report.rows.every(r=>r.headline.rankScope==="observed_subset"),tag+" paused dealer prevents complete market rank");

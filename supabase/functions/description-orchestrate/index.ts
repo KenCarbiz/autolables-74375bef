@@ -38,7 +38,7 @@ import { can } from "../_shared/description-permissions.ts";
 import { buyersGuideDisposition } from "../_shared/description-warranty-policy.ts";
 import { createProvider, outputTokenBudget, type GenerationResult } from "../_shared/description-provider.ts";
 import { DRIVESIGNAL_V3_SYSTEM } from "../_shared/prompts/drivesignal-v3-system.ts";
-import { assembleKnowledge, vehicleSignals, KNOWLEDGE_REVISION } from "../_shared/description-knowledge.ts";
+import { assembleKnowledge, vehicleSignals, KNOWLEDGE_REVISION } from "./description-knowledge.ts";
 import { DESCRIPTION_OUTPUT_SCHEMA, auditEvidence, factRoles } from "../_shared/description-evidence.ts";
 import { runGates, vehicleClassOf } from "../_shared/description-gates.ts";
 import { refreshDecision } from "../_shared/description-refresh.ts";

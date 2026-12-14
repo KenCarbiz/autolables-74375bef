@@ -1,7 +1,6 @@
 -- Proposed server-only read bridge, NOT a production migration.
 -- One database statement reads own inventory, selected dealer manifests and
 -- licensed factory evidence. No client grant, provider call or pricing write.
-BEGIN;
 CREATE TABLE IF NOT EXISTS public.autospy_own_price_admission_candidate(
  tenant_id uuid NOT NULL REFERENCES public.tenants(id),
  store_id uuid NOT NULL REFERENCES public.dealer_stores(id),
@@ -25,7 +24,7 @@ CREATE OR REPLACE FUNCTION public.autospy_live_inventory_bridge_candidate(
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=pg_catalog SET TimeZone='UTC' AS $$
 DECLARE stamp timestamptz:=statement_timestamp(); w uuid; w_version bigint; lic public.autospy_v2_license%ROWTYPE;
  own_rows jsonb; selected jsonb; rivals jsonb:='[]'::jsonb; dealers jsonb:='[]'::jsonb;
- item record; packet jsonb; offers jsonb; unclassified integer; oem_basis jsonb;
+ item record; packet jsonb; offers jsonb; unclassified integer; oem_basis jsonb; feed_hold uuid[]:='{}'::uuid[];
 BEGIN
  -- Each OEM needs its own runtime basis for this exact contract and decoder
  -- (autospy_oem_runtime_certification.sql). Chevrolet keeps its original path.
@@ -39,6 +38,13 @@ BEGIN
  SELECT id,version INTO w,w_version FROM public.autospy_watchlists
  WHERE tenant_id=p_tenant AND rooftop_id=p_store::text AND oem=p_oem AND status='active';
  IF NOT FOUND THEN RETURN jsonb_build_object('state','watchlist_unavailable'); END IF;
+ -- A listing whose feed rows for this store are all retirement review, missing,
+ -- retired or transferred is not live inventory even while it stays published.
+ IF to_regclass('public.store_inventory') IS NOT NULL THEN
+  EXECUTE 'SELECT coalesce(array_agg(listing_id),''{}''::uuid[]) FROM (SELECT listing_id FROM public.store_inventory'
+   ||' WHERE store_id=$1 AND listing_id IS NOT NULL GROUP BY listing_id HAVING bool_and(presence<>''present'')) h'
+   INTO feed_hold USING p_store;
+ END IF;
 
  -- Strict physical store only. Do not use a tenant fallback or let a sibling
  -- listing appear. Count unidentified OEM rows separately; never infer Chevy.
@@ -48,6 +54,7 @@ BEGIN
   WHERE v.tenant_id=p_tenant AND coalesce(v.owning_store_id::text,v.store_id::text)=p_store::text
    AND v.archived_at IS NULL AND lower(trim(v.condition))='new'
    AND lower(trim(coalesce(v.status,''))) NOT IN ('sold','archived','removed','deleted','retired','delivered','')
+   AND NOT (v.id=ANY(feed_hold))
   ORDER BY v.id LIMIT 2001
  ), priced AS(
   SELECT o.*,CASE WHEN o.price::numeric BETWEEN 0.01 AND 10000000
@@ -78,7 +85,8 @@ BEGIN
  IF (SELECT count(*) FROM (SELECT 1 FROM public.vehicle_listings v
   WHERE v.tenant_id=p_tenant AND coalesce(v.owning_store_id::text,v.store_id::text)=p_store::text
    AND v.archived_at IS NULL AND lower(trim(v.condition))='new'
-   AND lower(trim(coalesce(v.status,''))) NOT IN ('sold','archived','removed','deleted','retired','delivered','') LIMIT 2001) cap)>2000
+   AND lower(trim(coalesce(v.status,''))) NOT IN ('sold','archived','removed','deleted','retired','delivered','')
+   AND NOT (v.id=ANY(feed_hold)) LIMIT 2001) cap)>2000
  THEN RETURN jsonb_build_object('state','inventory_capacity_exceeded'); END IF;
 
  SELECT coalesce(jsonb_agg(jsonb_build_object('id',m.dealer_id,'state',m.state,'name',d.name,
@@ -127,10 +135,3 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)
  FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON public.autospy_own_price_admission_candidate FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;
