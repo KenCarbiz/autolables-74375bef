@@ -512,6 +512,41 @@
       "when": 1797214336415,
       "tag": "0072_autospy_accountability_authority",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797214401462,
+      "tag": "0073_autospy_oem_runtime_certification",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797214413989,
+      "tag": "0074_autospy_live_inventory_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797214426321,
+      "tag": "0075_autospy_live_dashboard_lease",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797214438182,
+      "tag": "0076_autospy_v2_baseline_advance",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797214452254,
+      "tag": "0077_autospy_own_price_receipt_admission",
+      "breakpoints": true
     }
   ]
 }
