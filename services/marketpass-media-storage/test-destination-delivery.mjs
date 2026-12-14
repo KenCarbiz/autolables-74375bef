@@ -41,10 +41,10 @@ if(realPath&&existsSync(realPath)){
 const R=createDestinationResolver(contract,gate);
 
 // --- destination plan from the composition contract
-check(()=>assert.deepEqual(Object.keys(R.plan).sort(),["customer-room","inventory","marketpass"]));
+check(()=>assert.deepEqual(Object.keys(R.plan).sort(),["inventory","marketpass"]));
 check(()=>assert.deepEqual([...R.plan.inventory.versions].sort(),["angled","straight-on"]));
 check(()=>assert.deepEqual([...R.plan.marketpass.versions].sort(),["cinematic","daylight"]));
-check(()=>assert.deepEqual([...R.plan["customer-room"].versions].sort(),["cinematic","daylight"]));
+check(()=>assert.ok(contract.excluded_profiles?.["cr-*"]||JSON.stringify(contract).includes('"cr-*"')));
 check(()=>assert.throws(()=>createDestinationResolver({...contract,compositions:[...contract.compositions,{...contract.compositions[0],code:"MP-99",scene:"dusk"}]},gate),/destination/));
 check(()=>assert.throws(()=>createDestinationResolver(contract,{ok:false}),/historical/));
 
@@ -68,12 +68,15 @@ function auth(req,over=x=>x){
 }
 const mod=f=>a=>{f(a);return a};
 const ALL=[];for(const d of Object.keys(R.plan))for(const v of R.plan[d].versions)ALL.push(slot(d,v));
-check(()=>assert.equal(ALL.length,6));
+check(()=>assert.equal(ALL.length,4));
+// Customer Room is held whatever the authority says, and never aliases a MarketPASS slot.
+for(const v of [...R.plan.marketpass.versions,"any"])check(()=>{const q={...slot("marketpass",R.plan.marketpass.versions[0]),destination:"customer-room",backgroundVersion:v};const x=R.resolve(q,auth(slot("marketpass",R.plan.marketpass.versions[0])));assert.equal(x.kind,"held");assert.equal(x.reason,"customer-room-compositions-not-pinned");assert.equal(x.sha256,undefined)});
+check(()=>assert.equal(R.resolve({destination:"customer-room"},null).kind,"held"));
 
 // --- synthetic end to end: every destination x background version x code x device profile
 for(const d of Object.keys(R.plan))for(const v of R.plan[d].versions)for(const code of R.plan[d].codes[v])for(const prof of R.plan[d].profiles)check(()=>{
  const q={destination:d,backgroundVersion:v,compositionCode:code,deviceProfile:prof};const x=R.resolve(q,auth(q));
- assert.equal(x.kind,"artwork");assert.equal(x.source,"factory");assert.equal(x.publicationAuthorized,false);assert.equal(x.generationAuthorized,false);assert.equal(x.paidDispatch,false);
+ assert.equal(x.kind,"eligible");assert.equal(x.source,"factory");assert.equal(x.publicationAuthorized,false);assert.equal(x.generationAuthorized,false);assert.equal(x.paidDispatch,false);
 });
 
 // --- empty production catalog: nothing generated is ever served
@@ -85,8 +88,9 @@ for(const q of ALL){
 
 // --- historical artwork never delivered, on any digest, even when approved
 for(const q of ALL)for(const f of [a=>a.head.asset.sha256=HIST[0],a=>a.head.asset.backgroundSha=HIST[1],a=>a.head.asset.sourceSha=HIST[2],a=>a.head.asset.lineage=[h("x"),HIST[3]]])
- check(()=>{const x=R.resolve(q,auth(q,mod(f)));assert.equal(x.reason,"historical-artwork");assert.notEqual(x.kind,"artwork");assert.notEqual(x.sha256,HIST[0])});
+ check(()=>{const x=R.resolve(q,auth(q,mod(f)));assert.equal(x.reason,"historical-artwork");assert.notEqual(x.kind,"eligible");assert.notEqual(x.sha256,HIST[0])});
 // ...and never used as a fallback either
+for(const q of ALL)check(()=>{const x=R.resolve(q,auth(q));assert.equal(x.bytesAuthorized,false);assert.equal(x.requiresRuntimeAuthority,true)});
 check(()=>{const q=ALL[0];const x=R.resolve(q,auth(q,mod(a=>{a.head=null;a.fallbacks.actualPhoto.sha256=HIST[0];a.fallbacks.neutral.sha256=HIST[1]})));assert.equal(x.kind,"missing")});
 
 // --- unapproved assets never delivered
@@ -114,7 +118,7 @@ check(()=>{const q=slot("marketpass","cinematic");assert.equal(R.resolve({...q,c
 check(()=>{const q=slot("marketpass","cinematic");assert.equal(R.resolve({...q,deviceProfile:R.plan.inventory.profiles[0]},auth(q)).reason,"device-profile-not-in-family")});
 check(()=>{const q=slot("marketpass","cinematic");assert.equal(R.resolve({...q,deviceProfile:"wide-16x9"},auth(q)).reason,"device-profile-not-in-family")});
 check(()=>{const q=slot("marketpass","cinematic");const other=R.plan.marketpass.profiles[1];assert.equal(R.resolve(q,auth(q,mod(a=>{a.head.asset.deviceProfile=other}))).reason,"asset-not-for-slot")});
-check(()=>{const q=slot("customer-room","daylight");assert.equal(R.resolve(q,auth(q,mod(a=>{a.head.asset.backgroundVersion="cinematic"}))).reason,"asset-not-for-slot")});
+check(()=>{const q=slot("marketpass","daylight");assert.equal(R.resolve(q,auth(q,mod(a=>{a.head.asset.backgroundVersion="cinematic"}))).reason,"asset-not-for-slot")});
 check(()=>{const q=slot("inventory","angled");assert.equal(R.resolve(q,auth(q,mod(a=>{a.head.asset.pack="signature-v1"}))).reason,"asset-not-for-slot")});
 
 // --- new, used and certified pre-owned policies
@@ -126,27 +130,30 @@ for(const q of ALL){
  check(()=>assert.equal(R.resolve(q,auth(q,mod(a=>{a.policy.factoryAllowed=false}))).reason,"new-exact-match-required"));
  for(const c of ["used","cpo"]){
   check(()=>assert.equal(R.resolve(q,auth(q,mod(used(c,"factory")))).reason,"factory-not-for-preowned"));
-  check(()=>assert.equal(R.resolve(q,auth(q,mod(used(c,"actual-enhanced",{actualStayVerified:true})))).kind,"artwork"));
+  check(()=>assert.equal(R.resolve(q,auth(q,mod(used(c,"actual-enhanced",{actualStayVerified:true})))).kind,"eligible"));
   check(()=>assert.equal(R.resolve(q,auth(q,mod(used(c,"actual-enhanced")))).reason,"actual-not-permitted"));
-  check(()=>assert.equal(R.resolve(q,auth(q,mod(used(c,"representative")))).reason,"representative-not-permitted"));
-  check(()=>assert.equal(R.resolve(q,auth(q,mod(used(c,"representative",{disclosureApproved:true})))).kind,"artwork"));
+  // Representative stays ineligible for the initial program even with every flag set.
+  check(()=>{const x=R.resolve(q,auth(q,mod(used(c,"representative",{disclosureApproved:true,appearanceVerified:true}))));assert.equal(x.reason,"representative-not-authorized");assert.equal(x.source,"authorized-actual-vin-photo")});
  }
  check(()=>assert.equal(R.resolve(q,auth(q,mod(a=>{used("cpo","actual-enhanced",{actualStayVerified:true})(a);a.policy.cpoAllowed=false}))).reason,"cpo-not-permitted"));
- check(()=>assert.equal(R.resolve(q,auth(q,mod(a=>{used("used","actual-enhanced",{actualStayVerified:true})(a);a.policy.cpoAllowed=false}))).kind,"artwork"));
+ check(()=>assert.equal(R.resolve(q,auth(q,mod(a=>{used("used","actual-enhanced",{actualStayVerified:true})(a);a.policy.cpoAllowed=false}))).kind,"eligible"));
 }
 
 // --- head lifecycle: stale, retired, withdrawn, replaced, rolled back
 check(()=>assert.equal(R.resolve(ALL[0],auth(ALL[0],mod(a=>{a.head.revision="6"}))).reason,"head-stale"));
 for(const q of ALL)check(()=>assert.equal(R.resolve(q,auth(q,mod(a=>{a.head.retired=true}))).reason,"head-retired"));
-for(const act of ["original","suppress"])check(()=>{const x=R.resolve(ALL[3],auth(ALL[3],mod(a=>{a.head.action=act})));assert.equal(x.kind,"fallback");assert.equal(x.reason,"head-"+act)});
+for(const q of ALL){
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.action="suppress"})));assert.equal(x.kind,"missing");assert.equal(x.reason,"head-suppress");assert.equal(x.sha256,null)});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.action="original"})));assert.equal(x.kind,"fallback");assert.equal(x.source,"authorized-actual-vin-photo");assert.equal(x.sha256,PHOTO)});
+}
 check(()=>assert.equal(R.resolve(ALL[0],auth(ALL[0],mod(a=>{a.head.action="publish"}))).reason,"head-action"));
 for(const q of ALL)check(()=>{
  const before=R.resolve(q,auth(q));
  const after=R.resolve(q,auth(q,mod(a=>{a.revisions.head="8";a.head.revision="8";a.head.versionId=id(11);a.head.asset.sha256=h("replacement")})));
- assert.equal(after.kind,"artwork");assert.notEqual(after.cacheKey,before.cacheKey);assert.equal(after.sha256,h("replacement"));
+ assert.equal(after.kind,"eligible");assert.notEqual(after.cacheKey,before.cacheKey);assert.equal(after.sha256,h("replacement"));
 });
-check(()=>{const q=ALL[4];const x=R.resolve(q,auth(q,mod(a=>{a.head.action="rollback";a.head.versionId=id(12)})));assert.equal(x.kind,"artwork");assert.equal(x.versionId,id(12))});
-check(()=>{const q=ALL[4];const x=R.resolve(q,auth(q,mod(a=>{a.head.action="rollback";a.head.asset.sha256=HIST[0]})));assert.equal(x.reason,"historical-artwork")});
+check(()=>{const q=ALL[3];const x=R.resolve(q,auth(q,mod(a=>{a.head.action="rollback";a.head.versionId=id(12)})));assert.equal(x.kind,"eligible");assert.equal(x.versionId,id(12))});
+check(()=>{const q=ALL[3];const x=R.resolve(q,auth(q,mod(a=>{a.head.action="rollback";a.head.asset.sha256=HIST[0]})));assert.equal(x.reason,"historical-artwork")});
 
 // --- cache invalidation: every revision, the head version and policy move the key
 for(const q of ALL){
@@ -178,10 +185,13 @@ async function planted(name,from,to,probe){
  const {createDestinationResolver:C}=await import(pathToFileURL(f).href);
  assert.equal(probe(C(contract,gate)),true,"planted defect not caught: "+name);n++;
 }
-await planted("historical","if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))","if(false)",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.sha256=HIST[0]}))).kind==="artwork"});
-await planted("second-person","s.approvedBy===s.intakeBy||","",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.approvedBy=a.head.asset.intakeBy}))).kind==="artwork"});
-await planted("exact-match","s.configurationSha!==a.configurationSha","false",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.configurationSha=h("other")}))).kind==="artwork"});
-await planted("cross-scope","if(s.tenant!==a.tenant||","if(",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.tenant=id(99)}))).kind==="artwork"});
+await planted("historical","if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))","if(false)",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.sha256=HIST[0]}))).kind==="eligible"});
+await planted("second-person","s.approvedBy===s.intakeBy||","",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.approvedBy=a.head.asset.intakeBy}))).kind==="eligible"});
+await planted("exact-match","s.configurationSha!==a.configurationSha","false",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.configurationSha=h("other")}))).kind==="eligible"});
+await planted("cross-scope","if(s.tenant!==a.tenant||","if(",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.tenant=id(99)}))).kind==="eligible"});
+await planted("representative-hold",'if(s.sourceKind==="representative")return fallback("representative-not-authorized");','',X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(used("used","representative",{disclosureApproved:true})))).kind==="eligible"});
+await planted("suppress-missing",'if(h.action==="suppress")return out("missing","head-suppress",{source:null,sha256:null,cacheKey});','if(h.action==="suppress")return fallback("head-suppress");',X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.action="suppress"}))).kind!=="missing"});
+await planted("customer-room-hold",'if(r&&own(HELD,r.destination))return out("held",HELD[r.destination]);','',X=>{const q={...slot("marketpass","cinematic"),destination:"customer-room"};return X.resolve(q,auth(slot("marketpass","cinematic"))).kind!=="held"});
 await planted("cache-revision","...REVISION_KEYS.map(k=>a.revisions[k]),","",X=>{const q=ALL[0];return X.resolve(q,auth(q)).cacheKey===X.resolve(q,auth(q,mod(a=>{a.revisions.season="900"}))).cacheKey});
 
 console.log(`destination delivery: ${n} checks passed${realChecked?" (real pinned manifest verified)":" (real manifest not present; synthetic gate only)"}`);

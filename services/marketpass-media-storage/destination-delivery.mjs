@@ -11,15 +11,20 @@ const token=v=>typeof v==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(v
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 
 // Destination -> composition family and the contract field that distinguishes
-// its two background versions. Customer Room shares the signature pack with
-// MarketPASS but is a separate channel, head and rooftop switch.
+// its two background versions.
 const DESTINATIONS=Object.freeze({
  "inventory":Object.freeze({family:"retail-inventory",pack:"retail-inventory-v1",axis:"building_angle"}),
- "marketpass":Object.freeze({family:"cinematic",pack:"signature-v1",axis:"scene"}),
- "customer-room":Object.freeze({family:"cinematic",pack:"signature-v1",axis:"scene"})
+ "marketpass":Object.freeze({family:"cinematic",pack:"signature-v1",axis:"scene"})
 });
+// Customer Room has its own cr-* canvases that the composition contract
+// excludes from the approved compositions. It must not borrow MarketPASS
+// profiles; it stays held until its scenes, profile mapping and layout reviews
+// are pinned.
+const HELD=Object.freeze({"customer-room":"customer-room-compositions-not-pinned"});
 const REVISION_KEYS=["platform","rooftop","preferences","configuration","policy","season","head"];
 const SOURCE_KINDS=["factory","actual-enhanced","representative"];
+// Representative imagery for used and CPO stays ineligible in the initial
+// program; enabling it needs its own authorization, not a policy flag.
 
 export const DESTINATION_DELIVERY_CONTRACT="mp-destination-delivery-1.0.0-candidate";
 
@@ -41,9 +46,10 @@ export function createDestinationResolver(contract,historical){
  const blocked=(...ds)=>ds.some(d=>d!==null&&d!==undefined&&historical.isHistorical(d));
 
  function resolve(request,authority){
-  const out=(kind,reason,extra={})=>Object.freeze({kind,reason,...extra,contract:DESTINATION_DELIVERY_CONTRACT,publicationAuthorized:false,generationAuthorized:false,paidDispatch:false});
+  const out=(kind,reason,extra={})=>Object.freeze({kind,reason,...extra,contract:DESTINATION_DELIVERY_CONTRACT,bytesAuthorized:false,requiresRuntimeAuthority:true,publicationAuthorized:false,generationAuthorized:false,paidDispatch:false});
   const deny=reason=>out("denied",reason);
   const r=request;
+  if(r&&own(HELD,r.destination))return out("held",HELD[r.destination]);
   if(!r||!own(plan,r.destination))return deny("unknown-destination");
   const p=plan[r.destination];
   if(!p.versions.includes(r.backgroundVersion))return deny("unknown-background-version");
@@ -75,7 +81,10 @@ export function createDestinationResolver(contract,historical){
   const h=a.head;
   if(!h)return fallback("no-head");
   if(!uuid(h.versionId)||!rev(h.revision)||h.revision!==a.revisions.head)return deny("head-stale");
-  if(h.action==="original"||h.action==="suppress")return fallback("head-"+h.action);
+  // Suppress withdraws every image from the slot; original restores the
+  // dealer's own photo through the normal fallback order.
+  if(h.action==="suppress")return out("missing","head-suppress",{source:null,sha256:null,cacheKey});
+  if(h.action==="original")return fallback("head-original");
   if(!["assign","rollback"].includes(h.action))return deny("head-action");
   if(h.retired===true)return fallback("head-retired");
   const s=h.asset;
@@ -97,9 +106,11 @@ export function createDestinationResolver(contract,historical){
    if(a.condition==="cpo"&&pol.cpoAllowed!==true)return fallback("cpo-not-permitted");
    if(s.sourceKind==="factory")return fallback("factory-not-for-preowned");
    if(s.sourceKind==="actual-enhanced"&&(pol.actualAllowed!==true||s.actualStayVerified!==true))return fallback("actual-not-permitted");
-   if(s.sourceKind==="representative"&&(pol.representativeAllowed!==true||s.appearanceVerified!==true||s.disclosureApproved!==true))return fallback("representative-not-permitted");
+   if(s.sourceKind==="representative")return fallback("representative-not-authorized");
   }
-  return out("artwork","approved",{source:s.sourceKind,sha256:s.sha256,versionId:h.versionId,headRevision:h.revision,cacheKey});
+  // Eligibility only: bytes still require the destination's runtime authority
+  // (verified request, billing and evidence reads) at the gateway.
+  return out("eligible","approved",{source:s.sourceKind,sha256:s.sha256,versionId:h.versionId,headRevision:h.revision,cacheKey});
  }
  return Object.freeze({plan,resolve});
 }
