@@ -176,11 +176,21 @@ DROP TRIGGER IF EXISTS autospy_grant_projection_no_truncate ON public.autospy_ac
 CREATE TRIGGER autospy_grant_projection_no_truncate BEFORE TRUNCATE ON public.autospy_accountability_grants
  FOR EACH STATEMENT EXECUTE FUNCTION public.autospy_management_grant_projection_candidate();
 
+-- The signed-in user's id from the request JWT. Hosted, only supabase_admin
+-- can grant USAGE on schema auth, so the grant-admin role reaches auth.uid()
+-- through this installer-owned definer instead. It reads the caller's own
+-- request claims; executing as the installer does not change them.
+CREATE OR REPLACE FUNCTION public.autospy_management_auth_uid_candidate()
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT auth.uid()
+$$;
+REVOKE ALL ON FUNCTION public.autospy_management_auth_uid_candidate() FROM PUBLIC,anon,authenticated,service_role;
+
 -- This private helper is an additional ceiling for DB-owner commands, not an
 -- application permission. The actor is always auth.uid(), never a body field.
 CREATE OR REPLACE FUNCTION public.autospy_management_actor_candidate(p_tenant uuid)
 RETURNS public.tenant_members LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
-DECLARE v_actor public.tenant_members%ROWTYPE; v_user uuid:=auth.uid();
+DECLARE v_actor public.tenant_members%ROWTYPE; v_user uuid:=public.autospy_management_auth_uid_candidate();
 BEGIN
  SELECT * INTO v_actor FROM public.tenant_members WHERE tenant_id=p_tenant AND user_id=v_user;
  IF v_user IS NULL OR NOT FOUND
