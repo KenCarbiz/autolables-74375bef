@@ -73,3 +73,19 @@ export function listingInRooftop(row: OwnListingRow, rooftopId: string, tenantId
 export function isOwnSubject(row: OwnListingRow): boolean {
   return !!row.vin && isAutospyEligibleListing({ condition: row.condition, archived: !!row.archived_at, status: row.status });
 }
+
+// Files.com feed presence for one physical store. A listing stays published
+// while the feed has it in retirement review, so a listing whose every feed
+// row for the store is not present is not live inventory. A listing with no
+// feed row (legacy or hand-entered) is unaffected.
+export const FEED_PRESENCE_COLUMNS = "listing_id, presence";
+export interface FeedPresenceRow { listing_id: string | null; presence: string | null }
+export function feedHeldListingIds(rows: FeedPresenceRow[]): Set<string> {
+  const present = new Set<string>(), seen = new Set<string>();
+  for (const r of rows) {
+    if (!r.listing_id) continue;
+    seen.add(r.listing_id);
+    if (r.presence === "present") present.add(r.listing_id);
+  }
+  return new Set([...seen].filter((id) => !present.has(id)));
+}
