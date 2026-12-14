@@ -2,7 +2,6 @@
 -- provider request or enabled switch. Owner-only controls; app grants are held.
 -- Requires reviewed pg_cron / pg_net / Vault installations for an explicit
 -- future enable. The project endpoint is pinned to supabase/config.toml.
-BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.autospy_v2_nightly_plan_candidate(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -427,12 +426,5 @@ BEGIN
    OR p.proname IN ('autospy_v2_begin_dispatch_candidate','autospy_v2_dispatch_current_candidate'))
  LOOP
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated,service_role',f.signature);
-  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM sandbox_exec',f.signature); END IF;
  END LOOP;
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  REVOKE ALL ON public.autospy_v2_nightly_plan_candidate,public.autospy_v2_nightly_audit_candidate,
-   public.autospy_v2_nightly_dispatch_candidate FROM sandbox_exec;
- END IF;
 END $$;
-COMMIT;

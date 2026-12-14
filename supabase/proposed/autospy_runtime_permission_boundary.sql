@@ -25,7 +25,6 @@
 -- Not granted here, and still held: publication, dispatch, nightly control
 -- and baseline workers; own-price receipt admission; certification writes;
 -- readiness of any store without an entitlement; any schedule.
-BEGIN;
 
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='autospy_runtime') THEN
@@ -47,7 +46,8 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'autospy runtime roles are not in the expected isolated state'; END IF;
 END $$;
 
-CREATE TEMP TABLE autospy_boundary_entry(sig text, owner_role name, caller name) ON COMMIT DROP;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_entry;
+CREATE TEMP TABLE autospy_boundary_entry(sig text, owner_role name, caller name);
 INSERT INTO autospy_boundary_entry VALUES
  ('public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)','autospy_runtime','service_role'),
  ('public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)','autospy_runtime','service_role'),
@@ -64,7 +64,8 @@ INSERT INTO autospy_boundary_entry VALUES
 
 -- Helpers the entry points call. They stay SECURITY INVOKER and run with the
 -- definer's privileges.
-CREATE TEMP TABLE autospy_boundary_helper(sig text, grantee name) ON COMMIT DROP;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_helper;
+CREATE TEMP TABLE autospy_boundary_helper(sig text, grantee name);
 INSERT INTO autospy_boundary_helper VALUES
  ('public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text)','autospy_runtime'),
  ('public.autospy_management_action_role_candidate(text,text)','autospy_runtime'),
@@ -87,7 +88,8 @@ INSERT INTO autospy_boundary_helper VALUES
 -- Exact table privileges. A policy is added for each grant so the access also
 -- works where row-level security is enabled; nobody can assume these roles,
 -- so the policies widen nothing for any client.
-CREATE TEMP TABLE autospy_boundary_table(tab text, grantee name, priv text) ON COMMIT DROP;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_table;
+CREATE TEMP TABLE autospy_boundary_table(tab text, grantee name, priv text);
 INSERT INTO autospy_boundary_table
 SELECT 'public.'||t,'autospy_runtime','SELECT' FROM unnest(ARRAY[
  'autospy_accountability_grants','autospy_collection_runs','autospy_competitor_tiers','autospy_directory','autospy_entitlements',
@@ -134,9 +136,6 @@ BEGIN
   EXECUTE format('ALTER FUNCTION %s OWNER TO %I', e.sig, e.owner_role);
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', e.sig);
   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', e.sig, e.caller);
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM sandbox_exec', e.sig);
-  END IF;
  END LOOP;
  EXECUTE format('REVOKE autospy_runtime, autospy_grant_admin FROM %I', current_user);
 END $$;
@@ -155,4 +154,6 @@ DO $$ BEGIN
     OR coalesce((to_jsonb(m)->>'set_option')::boolean,true) OR coalesce((to_jsonb(m)->>'inherit_option')::boolean,true)))
  THEN RAISE EXCEPTION 'autospy runtime boundary postcondition failed'; END IF;
 END $$;
-COMMIT;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_entry;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_helper;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_table;

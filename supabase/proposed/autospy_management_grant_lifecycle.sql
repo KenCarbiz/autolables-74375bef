@@ -2,7 +2,6 @@
 -- Apply after autospy_accountability_authority.sql. No application grants,
 -- release activation, automatic employee provisioning, or legacy-grant backfill.
 -- Each command is intended to run in its own short database transaction.
-BEGIN;
 
 ALTER TABLE public.tenant_members ADD COLUMN IF NOT EXISTS
   autospy_authority_generation uuid NOT NULL DEFAULT pg_catalog.gen_random_uuid();
@@ -361,11 +360,3 @@ REVOKE ALL ON FUNCTION public.autospy_management_history_immutable_candidate(),
  public.autospy_management_grant_revoke_candidate(uuid,uuid,uuid,text,bigint,uuid,text),
  public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text)
  FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON public.autospy_membership_generation_history,public.autospy_management_grant_history,public.autospy_accountability_grants FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON SEQUENCE public.autospy_membership_generation_history_sequence_seq FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_management_history_immutable_candidate(),public.autospy_membership_generation_candidate(),public.autospy_management_action_role_candidate(text,text),public.autospy_management_grant_projection_candidate(),public.autospy_management_actor_candidate(uuid),public.autospy_management_grant_provision_candidate(uuid,uuid,text,uuid,text,timestamptz,bigint,uuid,text),public.autospy_management_grant_revoke_candidate(uuid,uuid,uuid,text,bigint,uuid,text),public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;
