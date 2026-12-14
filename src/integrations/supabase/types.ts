@@ -1830,6 +1830,346 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_morning_delivery_controls_v2_candidate: {
+        Row: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          created_at: string
+          database_actor: string
+          enabled: boolean
+          expected_revision: number
+          oem: string
+          policy_revision: number
+          reason: string
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          valid_until: string
+          watchlist_id: string
+          window_seconds: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          created_at: string
+          database_actor: string
+          enabled?: boolean
+          expected_revision: number
+          oem: string
+          policy_revision: number
+          reason: string
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          valid_until: string
+          watchlist_id: string
+          window_seconds: number
+        }
+        Update: {
+          actor_id?: string
+          actor_member_id?: string
+          actor_membership_generation?: string
+          command_id?: string
+          created_at?: string
+          database_actor?: string
+          enabled?: boolean
+          expected_revision?: number
+          oem?: string
+          policy_revision?: number
+          reason?: string
+          request?: NonNullable<Json>
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          valid_until?: string
+          watchlist_id?: string
+          window_seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_morning_delivery_cont_watchlist_id_policy_revision_fkey"
+            columns: ["watchlist_id", "policy_revision"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_policies_v2_candidate"
+            referencedColumns: ["watchlist_id", "revision"]
+          },
+        ]
+      }
+      autospy_morning_notification_intents_v2_candidate: {
+        Row: {
+          channel: string
+          condition: string
+          created_at: string
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          report_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          condition: string
+          created_at: string
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          report_id: string
+          state?: string
+        }
+        Update: {
+          channel?: string
+          condition?: string
+          created_at?: string
+          recipient_grant_command_id?: string
+          recipient_grant_revision?: number
+          recipient_member_id?: string
+          recipient_membership_generation?: string
+          recipient_user_id?: string
+          report_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_morning_notification_intents_v2_candidat_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_reports_v2_candidate"
+            referencedColumns: ["report_id"]
+          },
+        ]
+      }
+      autospy_morning_policies_v2_candidate: {
+        Row: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          contract_ref: string
+          created_at: string
+          database_actor: string
+          decoder_revision: string
+          delivery_local_time: string
+          enabled: boolean
+          oem: string
+          publisher_user_id: string
+          reason: string
+          recipient_user_ids: string[]
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          timezone: string
+          valid_until: string
+          watchlist_id: string
+          weekdays: number[]
+          autospy_morning_current_packet_candidate: Json | null
+        }
+        ComputedFields: "autospy_morning_current_packet_candidate"
+        Insert: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          contract_ref: string
+          created_at: string
+          database_actor: string
+          decoder_revision: string
+          delivery_local_time: string
+          enabled?: boolean
+          oem: string
+          publisher_user_id: string
+          reason: string
+          recipient_user_ids: string[]
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          timezone: string
+          valid_until: string
+          watchlist_id: string
+          weekdays: number[]
+        }
+        Update: {
+          actor_id?: string
+          actor_member_id?: string
+          actor_membership_generation?: string
+          command_id?: string
+          contract_ref?: string
+          created_at?: string
+          database_actor?: string
+          decoder_revision?: string
+          delivery_local_time?: string
+          enabled?: boolean
+          oem?: string
+          publisher_user_id?: string
+          reason?: string
+          recipient_user_ids?: string[]
+          request?: NonNullable<Json>
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          timezone?: string
+          valid_until?: string
+          watchlist_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
+      autospy_morning_reports_v2_candidate: {
+        Row: {
+          delivery_local_time: string
+          due_at: string | null
+          expires_at: string
+          local_date: string
+          oem: string
+          policy_revision: number
+          published_at: string
+          publisher_user_id: string
+          report_as_of: string
+          report_id: string
+          source_fingerprint: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          watchlist_fingerprint: string
+          watchlist_id: string
+          watchlist_version: number
+        }
+        ComputedFields: never
+        Insert: {
+          delivery_local_time: string
+          due_at?: string | null
+          expires_at: string
+          local_date: string
+          oem: string
+          policy_revision: number
+          published_at: string
+          publisher_user_id: string
+          report_as_of: string
+          report_id?: string
+          source_fingerprint: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          watchlist_fingerprint: string
+          watchlist_id: string
+          watchlist_version: number
+        }
+        Update: {
+          delivery_local_time?: string
+          due_at?: string | null
+          expires_at?: string
+          local_date?: string
+          oem?: string
+          policy_revision?: number
+          published_at?: string
+          publisher_user_id?: string
+          report_as_of?: string
+          report_id?: string
+          source_fingerprint?: string
+          store_id?: string
+          tenant_id?: string
+          timezone?: string
+          watchlist_fingerprint?: string
+          watchlist_id?: string
+          watchlist_version?: number
+        }
+        Relationships: []
+      }
+      autospy_morning_seen_commands_v2_candidate: {
+        Row: {
+          command_id: string
+          database_actor: string
+          delivery_command_id: string
+          delivery_revision: number
+          item_version: string
+          oem: string
+          policy_revision: number
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          recorded_at: string
+          report_id: string
+          request: NonNullable<Json>
+          seen_at: string
+          store_id: string
+          tenant_id: string
+          watchlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          command_id: string
+          database_actor: string
+          delivery_command_id: string
+          delivery_revision: number
+          item_version: string
+          oem: string
+          policy_revision: number
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          recorded_at: string
+          report_id: string
+          request: NonNullable<Json>
+          seen_at: string
+          store_id: string
+          tenant_id: string
+          watchlist_id: string
+        }
+        Update: {
+          command_id?: string
+          database_actor?: string
+          delivery_command_id?: string
+          delivery_revision?: number
+          item_version?: string
+          oem?: string
+          policy_revision?: number
+          recipient_grant_command_id?: string
+          recipient_grant_revision?: number
+          recipient_member_id?: string
+          recipient_membership_generation?: string
+          recipient_user_id?: string
+          recorded_at?: string
+          report_id?: string
+          request?: NonNullable<Json>
+          seen_at?: string
+          store_id?: string
+          tenant_id?: string
+          watchlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_morning_seen_commands_v2_candidate_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_reports_v2_candidate"
+            referencedColumns: ["report_id"]
+          },
+          {
+            foreignKeyName: "autospy_morning_seen_commands_watchlist_id_delivery_revisi_fkey"
+            columns: ["watchlist_id", "delivery_revision"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_delivery_controls_v2_candidate"
+            referencedColumns: ["watchlist_id", "revision"]
+          },
+        ]
+      }
       autospy_observations: {
         Row: {
           build: NonNullable<Json>
@@ -22633,6 +22973,19 @@ export type Database = {
         }
         Returns: Json
       }
+      autospy_existing_dealer_readiness_read_candidate: {
+        Args: {
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_feed_identity_digest_candidate: {
+        Args: { p_identity: Json }
+        Returns: string
+      }
       autospy_live_dashboard_lease_candidate: {
         Args: {
           p_contract: string
@@ -22705,6 +23058,208 @@ export type Database = {
           p_user: string
         }
         Returns: Json
+      }
+      autospy_morning_authority_until_candidate: {
+        Args: {
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: string
+      }
+      autospy_morning_current_packet_candidate: {
+        Args: {
+          p_policy: Omit<
+            Database["public"]["Tables"]["autospy_morning_policies_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_policies_v2_candidate"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      autospy_morning_delivery_configure_candidate: {
+        Args: {
+          p_command: string
+          p_enabled: boolean
+          p_expected_revision: number
+          p_policy_revision: number
+          p_reason: string
+          p_valid_until: string
+          p_watchlist: string
+          p_window_seconds: number
+        }
+        Returns: Json
+      }
+      autospy_morning_due_candidate: {
+        Args: { p_day: string; p_time: string; p_zone: string }
+        Returns: string
+      }
+      autospy_morning_inbox_item_version_candidate: {
+        Args: {
+          p_delivery: Omit<
+            Database["public"]["Tables"]["autospy_morning_delivery_controls_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_delivery_controls_v2_candidate"]["ComputedFields"]
+          >
+          p_intent: Omit<
+            Database["public"]["Tables"]["autospy_morning_notification_intents_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_notification_intents_v2_candidate"]["ComputedFields"]
+          >
+          p_report: Omit<
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      autospy_morning_inbox_lease_candidate: {
+        Args: {
+          p_catalog_fingerprint: string
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_inbox_list_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_inbox_seen_candidate: {
+        Args: {
+          p_command: string
+          p_contract: string
+          p_decoder: string
+          p_item_version: string
+          p_oem: string
+          p_report: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_inbox_seen_lock_candidate: {
+        Args: { p_stage: number }
+        Returns: undefined
+      }
+      autospy_morning_intent_condition_candidate: {
+        Args: {
+          p_day: string
+          p_due: string
+          p_expires: string
+          p_published: string
+          p_weekdays: number[]
+        }
+        Returns: string
+      }
+      autospy_morning_notification_list_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_packet_expiry_candidate: {
+        Args: { p_packet: Json }
+        Returns: string
+      }
+      autospy_morning_policy_configure_candidate: {
+        Args: {
+          p_command: string
+          p_contract: string
+          p_decoder: string
+          p_delivery_time: string
+          p_enabled: boolean
+          p_expected_revision: number
+          p_publisher: string
+          p_reason: string
+          p_recipients: string[]
+          p_timezone: string
+          p_valid_until: string
+          p_watchlist: string
+          p_weekdays: number[]
+        }
+        Returns: Json
+      }
+      autospy_morning_report_lease_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_report: string
+          p_source_fingerprint: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_list_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_list_lease_candidate: {
+        Args: {
+          p_catalog_fingerprint: string
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_metadata_candidate: {
+        Args: {
+          p_report: Omit<
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["ComputedFields"]
+          >
+          p_status: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_publish_candidate: {
+        Args: { p_contract: string; p_decoder: string; p_watchlist: string }
+        Returns: Json
+      }
+      autospy_morning_report_read_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_report: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_source_fingerprint_candidate: {
+        Args: { p_packet: Json }
+        Returns: string
       }
       autospy_operator_pilot_end: {
         Args: {
