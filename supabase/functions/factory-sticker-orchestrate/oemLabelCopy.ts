@@ -1,15 +1,9 @@
-// A reviewed transcription of a manufacturer-issued informational copy of
-// this VIN's window label (for example INFINITI's "Unofficial Copy / Not
-// actual Monroney Label" PDFs), saved on mc_attributes.oem_label_copy.
-//
-// It is the best evidence for the facts it states about its own VIN, so a
-// valid copy supplies the option lines, origin box and identity codes the
-// decoder lacks or gets wrong. It is never the original Monroney label and
-// the sticker says so. A copy that names another VIN, carries no source hash
-// or review time, or whose lines do not add up to its own total is ignored
-// whole. Its price lines replace the decoder's only when its base price,
-// destination and total equal the decode's; a disagreement is a named hold.
-// Lives in the orchestrator folder, not the shared edge lib, which is at its size ceiling.
+// Reviewed transcription of an OEM informational copy of this VIN's label
+// (e.g. INFINITI "Unofficial Copy"), on mc_attributes.oem_label_copy. Best
+// evidence for its own VIN only; never the Monroney label. Ignored whole when
+// for another VIN, unhashed, unreviewed or not adding up. Its price lines
+// replace the decode's only when base, destination and total agree.
+// Kept out of the shared edge lib, which is at its size ceiling.
 
 export const OEM_LABEL_COPY_NOTE =
   "Options, prices, origin and codes are transcribed from a manufacturer informational copy of this vehicle's label; it is not the original Monroney label.";
@@ -48,8 +42,7 @@ const str = (v: unknown): string | null => {
   const s = typeof v === "string" ? v.trim() : "";
   return s || null;
 };
-// Price amounts are non-negative USD with at most two decimal places.
-// Return integer cents to avoid floating point reconciliation tolerance.
+// Non-negative USD, at most 2 decimals, as integer cents.
 const cents = (v: unknown): number | null => {
   if (typeof v !== "number" && typeof v !== "string") return null;
   const s = String(v).trim();
@@ -84,8 +77,7 @@ export function oemLabelCopyOf(value: unknown, vin: string): OemLabelCopy | null
     if (!isObj(o)) return null;
     const name = str(o.name);
     if (!name) return null;
-    // Explicit null means the informational copy prints no separate amount.
-    // A missing, nonnumeric, negative or fractional-cent price is not null.
+    // Only an explicit null means no printed amount.
     const amount = o.price === null ? null : cents(o.price);
     if (o.price !== null && amount === null) return null;
     if (o.contents !== undefined && (!Array.isArray(o.contents) || o.contents.some((s) => !str(s)))) return null;
