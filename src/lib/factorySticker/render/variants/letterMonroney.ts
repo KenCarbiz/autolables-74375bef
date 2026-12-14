@@ -89,6 +89,8 @@ export interface LetterVariantConfig {
   /** Section that receives groups no other section claims. */
   fallbackSection: string;
   ownershipHeading: string;
+  /** Option and package names print in capitals, as the brand's label does. */
+  upperOptionNames?: boolean;
 }
 
 const MECHANICAL = /mechanical|performance|engine|powertrain|drivetrain|chassis|suspension|functional|towing|capacit/;
@@ -106,6 +108,7 @@ export const INFINITI_QX60_CONFIG: LetterVariantConfig = {
   ],
   fallbackSection: "comfort",
   ownershipHeading: "TOTAL OWNERSHIP EXPERIENCE",
+  upperOptionNames: true,
 };
 
 // Nissan's master inherits INFINITI's slot names positionally: its
@@ -338,7 +341,7 @@ function disclosureHeight(lines: string[]): number {
 
 function titleLines(d: FactoryStickerData, displayMake: string): [string, string] {
   const v = d.vehicle;
-  const first = [v.year > 0 ? String(v.year) : "", displayMake, v.model].filter(Boolean).join(" ");
+  const first = [v.titleYear ?? (v.year > 0 ? String(v.year) : ""), displayMake, v.model].filter(Boolean).join(" ");
   const second = [v.trim ?? "", v.drivetrain ?? ""].filter(Boolean).join(" ").toUpperCase();
   return [first, second];
 }
@@ -382,7 +385,7 @@ function priceAmount(price: number | undefined, status: string): string | null {
 }
 
 /** Returns the bottom of the pricing content; above PRICE_BOTTOM means it fits. */
-function paintPricing(p: Painter | null, d: FactoryStickerData): number {
+function paintPricing(p: Painter | null, d: FactoryStickerData, upper = false): number {
   const eq = d.equipment;
   const pr = d.pricing;
   const rows: PriceRow[] = [
@@ -414,7 +417,8 @@ function paintPricing(p: Painter | null, d: FactoryStickerData): number {
     draw("Options Included by Manufacturer", PRICE_X, top, "bold");
     top += ITEM_LH;
     for (const r of rows) {
-      const wrapped = wrapFigma(r.label.join(" "), "bold", size, labelW);
+      const label = r.label.join(" ");
+      const wrapped = wrapFigma(upper ? label.toUpperCase() : label, "bold", size, labelW);
       const rowTop = top;
       wrapped.forEach((line) => {
         draw(line, PRICE_X, top, "bold");
@@ -719,6 +723,10 @@ function paintOrigin(p: Painter, d: FactoryStickerData): void {
     top += 14;
   }
   const assembly = d.factory.finalAssemblyPoint;
+  if (!usCan && !other.length && !engine && !trans) {
+    paintDelivery(p, d, X, Y);
+    return;
+  }
   if (assembly || engine || trans) {
     line("FOR THIS VEHICLE:", 12.6, 15.5);
     if (assembly) {
@@ -731,6 +739,29 @@ function paintOrigin(p: Painter, d: FactoryStickerData): void {
       if (trans) line(`TRANSMISSION: ${trans.value}`, 12.6, 15.5);
     }
   }
+}
+
+/**
+ * The imported-vehicle form of the box (the QX80 label's DELIVERY panel):
+ * no parts-content facts, only where and how this vehicle was delivered.
+ */
+function paintDelivery(p: Painter, d: FactoryStickerData, X: number, Y: number): void {
+  box(p, X + 4, Y + 4, 216, 21, INK);
+  txt(p, "DELIVERY", X + 112, Y + 6, 16, "bold", { align: "center", color: PAPER });
+  let top = Y + 34;
+  const head = (s: string): void => { txt(p, s, X + 10, top, 12.6, "bold"); top += 15.5; };
+  const body = (s: string): void => {
+    for (const l of wrapFigma(s.toUpperCase(), "body", 12.6, 200)) { txt(p, l, X + 18, top, 12.6, "body"); top += 15.5; }
+  };
+  const v = d.vehicle;
+  if (v.exteriorColor || v.interiorColor) {
+    head("VEHICLE COLORS:");
+    if (v.exteriorColor) body(`EXT: ${v.exteriorColor}`);
+    if (v.interiorColor) body(`INT: ${v.interiorColor}`);
+    top += 8;
+  }
+  if (d.factory.finalAssemblyPoint) { head("FINAL ASSEMBLY POINT:"); body(d.factory.finalAssemblyPoint); top += 8; }
+  if (d.factory.transportMethod) { head("TRANSPORT METHOD:"); body(d.factory.transportMethod); }
 }
 
 function paintOwnership(p: Painter, d: FactoryStickerData, config: LetterVariantConfig): void {
@@ -775,6 +806,13 @@ function paintIdentity(p: Painter, d: FactoryStickerData, barcodePayload: string
   txt(p, "VIN:", X, top, 15, "bold");
   txt(p, d.vehicle.vin, X + 42, top, 15, "bold");
   top += 22;
+  for (const [label, value] of [["MDL", d.factory.modelLine], ["OPT", d.factory.optionCodes]] as const) {
+    if (!value) continue;
+    for (const l of wrapFigma(`${label}: ${value}`, "body", 10.4, 300)) {
+      txt(p, l, X, top, 10.4, "body", { lh: 11 });
+      top += 11;
+    }
+  }
   const v = d.vehicle;
   const color = (label: string, name?: string, code?: string): string | null =>
     name ? `${label}: ${name.toUpperCase()}${code ? ` (${code})` : ""}` : null;
@@ -807,7 +845,7 @@ export function buildLetterVariantLayout(
   const config = LETTER_VARIANT_CONFIGS[variantKey];
   if (!config) return null;
   const d = input.layout.data;
-  const pricingBottom = paintPricing(null, d);
+  const pricingBottom = paintPricing(null, d, config.upperOptionNames);
   if (pricingBottom > PRICE_BOTTOM) return null;
   const passportUrl = d.document.passportUrl.trim();
   const branding = passportUrl ? planLetterBranding(input, d, pricingBottom, passportUrl) : null;
@@ -828,6 +866,9 @@ export function buildLetterVariantLayout(
   const attempts = [false, true].flatMap((runIn) => LETTER_STYLES.map((style) => ({ style, runIn })));
   for (const { style, runIn } of attempts) {
     const blocks = runIn ? flowRunInLines(sections, COL1_W, style.px) : flowLines(sections, COL1_W, style.px);
+    if (d.vehicle.midYearChange && blocks.length) {
+      blocks[0].lines.unshift({ text: "MID-YEAR CHANGE", font: "body", indent: 0, gapBefore: 0, heading: false });
+    }
     if (input.equipmentNote && blocks.length) {
       wrapText(input.equipmentNote, "body", pt(style.px), u(COL1_W - 8)).forEach((text, i) =>
         blocks[blocks.length - 1].lines.push({ text, font: "body", indent: 0, gapBefore: i === 0 ? 12 : 0, heading: false }));
@@ -840,7 +881,7 @@ export function buildLetterVariantLayout(
     paintBanner(p, "PAGE 1 OF 1");
     paintHeader(p, d, config, input.displayMake);
     paintEquipment(p, placed, style);
-    paintPricing(p, d);
+    paintPricing(p, d, config.upperOptionNames);
     if (columnQr) paintPassportQr(p, passportUrl, columnQr);
     paintEpa(p, d, columnQr || originPanel || brandingPlan ? "" : passportUrl);
     paintSafety(p, d);

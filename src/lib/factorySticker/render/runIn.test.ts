@@ -76,7 +76,9 @@ describe("run-in equipment mode", () => {
 
     it("leaves priced options and packages as their own rows", () => {
       const strings = model.drawnStrings;
-      for (const opt of data.options) expect(strings.some((s) => s.includes(opt.name)), opt.name).toBe(true);
+      // The INFINITI master prints option names in capitals (as the INFINITI label does), and a long one may wrap.
+      const joined = strings.join(" ").toUpperCase();
+      for (const opt of data.options) expect(joined.includes(opt.name.toUpperCase()), opt.name).toBe(true);
       expect(strings.join(" ")).not.toMatch(new RegExp(`${data.options[0].name},`));
     });
   });

@@ -20,6 +20,10 @@ export interface StickerVehicle {
   fuelType?: string;
   /** Verified evidence of CARB medium-duty class (see FactoryStickerRenderData.carbMediumDutyEvidence). */
   carbMediumDutyEvidence?: string;
+  /** Title year as a manufacturer label copy prints it ("2027.5"); only from a reviewed copy of this VIN. */
+  titleYear?: string;
+  /** The copy marks this build as a mid-year change. */
+  midYearChange?: boolean;
 }
 
 export type EquipmentCategory =
@@ -164,6 +168,9 @@ export interface StickerFactory {
   dealerCode?: string;
   emissionsCode?: string;
   locationCode?: string;
+  /** Label model line ("84617-346379 XKJ-P") and option-code string, from a reviewed label copy only. */
+  modelLine?: string;
+  optionCodes?: string;
   partsContent?: PartsContentEntry[];
 }
 
