@@ -23033,6 +23033,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      autospy_management_auth_uid_candidate: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       autospy_management_grant_provision_candidate: {
         Args: {
           p_action: string
