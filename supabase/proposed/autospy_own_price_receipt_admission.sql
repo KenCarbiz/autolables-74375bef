@@ -10,7 +10,6 @@
 -- All policy publication, receipt recording and admission remain owner-only.
 -- actor_id is an owner-asserted operator attribution, not an authenticated user
 -- claim. database_actor is the independently recorded current database role.
-BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.autospy_own_price_source_policy_candidate (
  tenant_id uuid NOT NULL REFERENCES public.tenants(id),
@@ -231,19 +230,9 @@ DO $$ DECLARE t text; BEGIN
    EXECUTE format('DROP TRIGGER IF EXISTS autospy_own_price_invalidate ON public.%I',t);
    EXECUTE format('CREATE TRIGGER autospy_own_price_invalidate AFTER INSERT ON public.%I FOR EACH ROW EXECUTE FUNCTION public.autospy_own_price_invalidate_candidate()',t);
   END IF;
-  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE format('REVOKE ALL ON public.%I FROM sandbox_exec',t); END IF;
  END LOOP;
 END $$;
 REVOKE ALL ON FUNCTION public.autospy_own_price_immutable_candidate(),public.autospy_own_price_policy_guard_candidate(),
  public.autospy_own_price_receipt_guard_candidate(),public.autospy_own_price_invalidate_candidate(),
  public.autospy_admit_own_price_receipt_candidate(uuid,uuid,text) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON SEQUENCE public.autospy_own_price_receipt_candidate_sequence_seq,public.autospy_own_price_admission_history_candidate_id_seq FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  REVOKE ALL ON FUNCTION public.autospy_own_price_immutable_candidate(),public.autospy_own_price_policy_guard_candidate(),
-   public.autospy_own_price_receipt_guard_candidate(),public.autospy_own_price_invalidate_candidate(),
-   public.autospy_admit_own_price_receipt_candidate(uuid,uuid,text) FROM sandbox_exec;
-  REVOKE ALL ON SEQUENCE public.autospy_own_price_receipt_candidate_sequence_seq,public.autospy_own_price_admission_history_candidate_id_seq FROM sandbox_exec;
- END IF;
-END $$;
-COMMIT;

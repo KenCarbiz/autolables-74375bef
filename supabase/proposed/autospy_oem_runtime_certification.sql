@@ -11,7 +11,6 @@
 -- and decoder revision, backed by a reviewed evidence manifest of real
 -- matching and deliberately mismatching vehicles. Chevrolet certification can
 -- never admit INFINITI evidence: the row is keyed by OEM.
-BEGIN;
 CREATE TABLE IF NOT EXISTS public.autospy_v2_oem_runtime_certification_candidate(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  oem text NOT NULL CHECK(oem IN ('INFINITI')),
@@ -75,10 +74,3 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS
 $$;
 REVOKE ALL ON FUNCTION public.autospy_v2_oem_runtime_candidate(text,text,text) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public.autospy_v2_oem_runtime_certification_guard_candidate() FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON public.autospy_v2_oem_runtime_certification_candidate FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_v2_oem_runtime_candidate(text,text,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;

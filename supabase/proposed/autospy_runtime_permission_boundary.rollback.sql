@@ -3,8 +3,8 @@
 -- installing owner, executable by nobody but that owner, and removes both
 -- runtime roles with every privilege and policy that names them. Safe to run
 -- twice and safe to run when the boundary was never installed.
-BEGIN;
-CREATE TEMP TABLE autospy_boundary_entry(sig text) ON COMMIT DROP;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_entry;
+CREATE TEMP TABLE autospy_boundary_entry(sig text);
 INSERT INTO autospy_boundary_entry VALUES
  ('public.autospy_live_inventory_bridge_candidate(uuid,uuid,uuid,text,text,text)'),
  ('public.autospy_live_dashboard_lease_candidate(uuid,uuid,uuid,text,text,bigint,text)'),
@@ -54,4 +54,4 @@ DO $$ BEGIN
  OR EXISTS (SELECT 1 FROM pg_policy WHERE polname LIKE 'autospy_boundary_%')
  THEN RAISE EXCEPTION 'autospy runtime boundary rollback postcondition failed'; END IF;
 END $$;
-COMMIT;
+DROP TABLE IF EXISTS pg_temp.autospy_boundary_entry;

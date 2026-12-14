@@ -1189,6 +1189,83 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_accountability_grants: {
+        Row: {
+          action: string
+          enabled: boolean
+          expires_at: string
+          granted_at: string
+          granted_by: string
+          lifecycle_command_id: string | null
+          lifecycle_revision: number
+          member_accepted_at: string
+          member_id: string
+          member_role: string
+          membership_generation: string | null
+          membership_history_position: number
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          enabled?: boolean
+          expires_at: string
+          granted_at?: string
+          granted_by: string
+          lifecycle_command_id?: string | null
+          lifecycle_revision?: number
+          member_accepted_at: string
+          member_id: string
+          member_role: string
+          membership_generation?: string | null
+          membership_history_position?: number
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          enabled?: boolean
+          expires_at?: string
+          granted_at?: string
+          granted_by?: string
+          lifecycle_command_id?: string | null
+          lifecycle_revision?: number
+          member_accepted_at?: string
+          member_id?: string
+          member_role?: string
+          membership_generation?: string | null
+          membership_history_position?: number
+          store_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_accountability_grants_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_accountability_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_accountability_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       autospy_activation_requests: {
         Row: {
           created_at: string
@@ -1646,6 +1723,453 @@ export type Database = {
           },
         ]
       }
+      autospy_management_grant_history: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          database_actor: string
+          occurred_at: string
+          operation: string
+          prior_grant: Json | null
+          reason: string
+          request: NonNullable<Json>
+          result_grant: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          database_actor: string
+          occurred_at?: string
+          operation: string
+          prior_grant?: Json | null
+          reason: string
+          request: NonNullable<Json>
+          result_grant: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_member_id?: string
+          actor_membership_generation?: string
+          command_id?: string
+          database_actor?: string
+          occurred_at?: string
+          operation?: string
+          prior_grant?: Json | null
+          reason?: string
+          request?: NonNullable<Json>
+          result_grant?: NonNullable<Json>
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      autospy_membership_generation_history: {
+        Row: {
+          actor_id: string | null
+          after_membership: Json | null
+          after_tenant_id: string | null
+          after_user_id: string | null
+          before_membership: Json | null
+          before_tenant_id: string | null
+          before_user_id: string | null
+          database_actor: string
+          member_id: string
+          occurred_at: string
+          operation: string
+          reason: string
+          sequence: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          after_membership?: Json | null
+          after_tenant_id?: string | null
+          after_user_id?: string | null
+          before_membership?: Json | null
+          before_tenant_id?: string | null
+          before_user_id?: string | null
+          database_actor: string
+          member_id: string
+          occurred_at?: string
+          operation: string
+          reason: string
+          sequence?: never
+        }
+        Update: {
+          actor_id?: string | null
+          after_membership?: Json | null
+          after_tenant_id?: string | null
+          after_user_id?: string | null
+          before_membership?: Json | null
+          before_tenant_id?: string | null
+          before_user_id?: string | null
+          database_actor?: string
+          member_id?: string
+          occurred_at?: string
+          operation?: string
+          reason?: string
+          sequence?: never
+        }
+        Relationships: []
+      }
+      autospy_morning_delivery_controls_v2_candidate: {
+        Row: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          created_at: string
+          database_actor: string
+          enabled: boolean
+          expected_revision: number
+          oem: string
+          policy_revision: number
+          reason: string
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          valid_until: string
+          watchlist_id: string
+          window_seconds: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          created_at: string
+          database_actor: string
+          enabled?: boolean
+          expected_revision: number
+          oem: string
+          policy_revision: number
+          reason: string
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          valid_until: string
+          watchlist_id: string
+          window_seconds: number
+        }
+        Update: {
+          actor_id?: string
+          actor_member_id?: string
+          actor_membership_generation?: string
+          command_id?: string
+          created_at?: string
+          database_actor?: string
+          enabled?: boolean
+          expected_revision?: number
+          oem?: string
+          policy_revision?: number
+          reason?: string
+          request?: NonNullable<Json>
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          valid_until?: string
+          watchlist_id?: string
+          window_seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_morning_delivery_cont_watchlist_id_policy_revision_fkey"
+            columns: ["watchlist_id", "policy_revision"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_policies_v2_candidate"
+            referencedColumns: ["watchlist_id", "revision"]
+          },
+        ]
+      }
+      autospy_morning_notification_intents_v2_candidate: {
+        Row: {
+          channel: string
+          condition: string
+          created_at: string
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          report_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          condition: string
+          created_at: string
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          report_id: string
+          state?: string
+        }
+        Update: {
+          channel?: string
+          condition?: string
+          created_at?: string
+          recipient_grant_command_id?: string
+          recipient_grant_revision?: number
+          recipient_member_id?: string
+          recipient_membership_generation?: string
+          recipient_user_id?: string
+          report_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_morning_notification_intents_v2_candidat_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_reports_v2_candidate"
+            referencedColumns: ["report_id"]
+          },
+        ]
+      }
+      autospy_morning_policies_v2_candidate: {
+        Row: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          contract_ref: string
+          created_at: string
+          database_actor: string
+          decoder_revision: string
+          delivery_local_time: string
+          enabled: boolean
+          oem: string
+          publisher_user_id: string
+          reason: string
+          recipient_user_ids: string[]
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          timezone: string
+          valid_until: string
+          watchlist_id: string
+          weekdays: number[]
+          autospy_morning_current_packet_candidate: Json | null
+        }
+        ComputedFields: "autospy_morning_current_packet_candidate"
+        Insert: {
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          contract_ref: string
+          created_at: string
+          database_actor: string
+          decoder_revision: string
+          delivery_local_time: string
+          enabled?: boolean
+          oem: string
+          publisher_user_id: string
+          reason: string
+          recipient_user_ids: string[]
+          request: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          timezone: string
+          valid_until: string
+          watchlist_id: string
+          weekdays: number[]
+        }
+        Update: {
+          actor_id?: string
+          actor_member_id?: string
+          actor_membership_generation?: string
+          command_id?: string
+          contract_ref?: string
+          created_at?: string
+          database_actor?: string
+          decoder_revision?: string
+          delivery_local_time?: string
+          enabled?: boolean
+          oem?: string
+          publisher_user_id?: string
+          reason?: string
+          recipient_user_ids?: string[]
+          request?: NonNullable<Json>
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          timezone?: string
+          valid_until?: string
+          watchlist_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
+      autospy_morning_reports_v2_candidate: {
+        Row: {
+          delivery_local_time: string
+          due_at: string | null
+          expires_at: string
+          local_date: string
+          oem: string
+          policy_revision: number
+          published_at: string
+          publisher_user_id: string
+          report_as_of: string
+          report_id: string
+          source_fingerprint: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          watchlist_fingerprint: string
+          watchlist_id: string
+          watchlist_version: number
+        }
+        ComputedFields: never
+        Insert: {
+          delivery_local_time: string
+          due_at?: string | null
+          expires_at: string
+          local_date: string
+          oem: string
+          policy_revision: number
+          published_at: string
+          publisher_user_id: string
+          report_as_of: string
+          report_id?: string
+          source_fingerprint: string
+          store_id: string
+          tenant_id: string
+          timezone: string
+          watchlist_fingerprint: string
+          watchlist_id: string
+          watchlist_version: number
+        }
+        Update: {
+          delivery_local_time?: string
+          due_at?: string | null
+          expires_at?: string
+          local_date?: string
+          oem?: string
+          policy_revision?: number
+          published_at?: string
+          publisher_user_id?: string
+          report_as_of?: string
+          report_id?: string
+          source_fingerprint?: string
+          store_id?: string
+          tenant_id?: string
+          timezone?: string
+          watchlist_fingerprint?: string
+          watchlist_id?: string
+          watchlist_version?: number
+        }
+        Relationships: []
+      }
+      autospy_morning_seen_commands_v2_candidate: {
+        Row: {
+          command_id: string
+          database_actor: string
+          delivery_command_id: string
+          delivery_revision: number
+          item_version: string
+          oem: string
+          policy_revision: number
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          recorded_at: string
+          report_id: string
+          request: NonNullable<Json>
+          seen_at: string
+          store_id: string
+          tenant_id: string
+          watchlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          command_id: string
+          database_actor: string
+          delivery_command_id: string
+          delivery_revision: number
+          item_version: string
+          oem: string
+          policy_revision: number
+          recipient_grant_command_id: string
+          recipient_grant_revision: number
+          recipient_member_id: string
+          recipient_membership_generation: string
+          recipient_user_id: string
+          recorded_at: string
+          report_id: string
+          request: NonNullable<Json>
+          seen_at: string
+          store_id: string
+          tenant_id: string
+          watchlist_id: string
+        }
+        Update: {
+          command_id?: string
+          database_actor?: string
+          delivery_command_id?: string
+          delivery_revision?: number
+          item_version?: string
+          oem?: string
+          policy_revision?: number
+          recipient_grant_command_id?: string
+          recipient_grant_revision?: number
+          recipient_member_id?: string
+          recipient_membership_generation?: string
+          recipient_user_id?: string
+          recorded_at?: string
+          report_id?: string
+          request?: NonNullable<Json>
+          seen_at?: string
+          store_id?: string
+          tenant_id?: string
+          watchlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_morning_seen_commands_v2_candidate_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_reports_v2_candidate"
+            referencedColumns: ["report_id"]
+          },
+          {
+            foreignKeyName: "autospy_morning_seen_commands_watchlist_id_delivery_revisi_fkey"
+            columns: ["watchlist_id", "delivery_revision"]
+            isOneToOne: false
+            referencedRelation: "autospy_morning_delivery_controls_v2_candidate"
+            referencedColumns: ["watchlist_id", "revision"]
+          },
+        ]
+      }
       autospy_observations: {
         Row: {
           build: NonNullable<Json>
@@ -1831,6 +2355,351 @@ export type Database = {
           },
           {
             foreignKeyName: "autospy_outbox_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_own_price_admission_candidate: {
+        Row: {
+          advertised_cents: number
+          expires_at: string
+          listing_id: string
+          observed_at: string
+          price_basis: string
+          source_receipt: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          advertised_cents: number
+          expires_at: string
+          listing_id: string
+          observed_at: string
+          price_basis: string
+          source_receipt: string
+          store_id: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          advertised_cents?: number
+          expires_at?: string
+          listing_id?: string
+          observed_at?: string
+          price_basis?: string
+          source_receipt?: string
+          store_id?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_own_price_admission_candidate_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_own_price_admission_candidate_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_own_price_admission_candidate_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_own_price_admission_history_candidate: {
+        Row: {
+          actor_id: string
+          advertised_cents: number | null
+          database_actor: unknown
+          decision: string
+          expires_at: string | null
+          id: number
+          listing_id: string | null
+          observed_at: string | null
+          policy_version: number
+          reason: string
+          reason_code: string
+          receipt_id: string | null
+          receipt_sha256: string | null
+          recorded_at: string
+          store_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          advertised_cents?: number | null
+          database_actor?: unknown
+          decision: string
+          expires_at?: string | null
+          id?: never
+          listing_id?: string | null
+          observed_at?: string | null
+          policy_version: number
+          reason: string
+          reason_code: string
+          receipt_id?: string | null
+          receipt_sha256?: string | null
+          recorded_at?: string
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          advertised_cents?: number | null
+          database_actor?: unknown
+          decision?: string
+          expires_at?: string | null
+          id?: never
+          listing_id?: string | null
+          observed_at?: string | null
+          policy_version?: number
+          reason?: string
+          reason_code?: string
+          receipt_id?: string | null
+          receipt_sha256?: string | null
+          recorded_at?: string
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_own_price_admission_h_tenant_id_store_id_policy_ve_fkey"
+            columns: ["tenant_id", "store_id", "policy_version"]
+            isOneToOne: false
+            referencedRelation: "autospy_own_price_source_policy_candidate"
+            referencedColumns: ["tenant_id", "store_id", "version"]
+          },
+          {
+            foreignKeyName: "autospy_own_price_admission_history_candidate_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_own_price_receipt_candidate"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_own_price_receipt_candidate: {
+        Row: {
+          actor_id: string
+          advertised_cents: number | null
+          artifact_ref: string
+          artifact_sha256: string
+          cash_proof_sha256: string | null
+          cash_terms_verified: boolean
+          conditional_discount_cents: number | null
+          currency: string | null
+          database_actor: unknown
+          event_at: string
+          extractor_revision: string
+          finance_required: boolean | null
+          id: string
+          identity_proof_sha256: string | null
+          identity_verified: boolean
+          listing_id: string
+          membership_required: boolean | null
+          observation_time_verified: boolean
+          observed_at: string | null
+          observed_vin: string | null
+          origin_auth_revision: string
+          origin_proof_sha256: string | null
+          origin_verified: boolean
+          outcome: string
+          policy_version: number
+          price_basis: string
+          reason: string
+          record_sha256: string
+          recorded_at: string
+          sequence: number
+          source_event_id: string
+          source_expires_at: string | null
+          source_url: string
+          store_id: string
+          tenant_id: string
+          time_proof_sha256: string | null
+          trade_required: boolean | null
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          advertised_cents?: number | null
+          artifact_ref: string
+          artifact_sha256: string
+          cash_proof_sha256?: string | null
+          cash_terms_verified?: boolean
+          conditional_discount_cents?: number | null
+          currency?: string | null
+          database_actor?: unknown
+          event_at: string
+          extractor_revision: string
+          finance_required?: boolean | null
+          id?: string
+          identity_proof_sha256?: string | null
+          identity_verified?: boolean
+          listing_id: string
+          membership_required?: boolean | null
+          observation_time_verified?: boolean
+          observed_at?: string | null
+          observed_vin?: string | null
+          origin_auth_revision: string
+          origin_proof_sha256?: string | null
+          origin_verified?: boolean
+          outcome: string
+          policy_version: number
+          price_basis?: string
+          reason: string
+          record_sha256?: string
+          recorded_at?: string
+          sequence?: never
+          source_event_id: string
+          source_expires_at?: string | null
+          source_url: string
+          store_id: string
+          tenant_id: string
+          time_proof_sha256?: string | null
+          trade_required?: boolean | null
+          vin: string
+        }
+        Update: {
+          actor_id?: string
+          advertised_cents?: number | null
+          artifact_ref?: string
+          artifact_sha256?: string
+          cash_proof_sha256?: string | null
+          cash_terms_verified?: boolean
+          conditional_discount_cents?: number | null
+          currency?: string | null
+          database_actor?: unknown
+          event_at?: string
+          extractor_revision?: string
+          finance_required?: boolean | null
+          id?: string
+          identity_proof_sha256?: string | null
+          identity_verified?: boolean
+          listing_id?: string
+          membership_required?: boolean | null
+          observation_time_verified?: boolean
+          observed_at?: string | null
+          observed_vin?: string | null
+          origin_auth_revision?: string
+          origin_proof_sha256?: string | null
+          origin_verified?: boolean
+          outcome?: string
+          policy_version?: number
+          price_basis?: string
+          reason?: string
+          record_sha256?: string
+          recorded_at?: string
+          sequence?: never
+          source_event_id?: string
+          source_expires_at?: string | null
+          source_url?: string
+          store_id?: string
+          tenant_id?: string
+          time_proof_sha256?: string | null
+          trade_required?: boolean | null
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_own_price_receipt_can_tenant_id_store_id_policy_ve_fkey"
+            columns: ["tenant_id", "store_id", "policy_version"]
+            isOneToOne: false
+            referencedRelation: "autospy_own_price_source_policy_candidate"
+            referencedColumns: ["tenant_id", "store_id", "version"]
+          },
+          {
+            foreignKeyName: "autospy_own_price_receipt_candidate_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      autospy_own_price_source_policy_candidate: {
+        Row: {
+          actor_id: string
+          certification_ref: string
+          database_actor: unknown
+          enabled: boolean
+          extractor_revision: string
+          max_age_seconds: number
+          origin_auth_revision: string
+          reason: string
+          recorded_at: string
+          source_origin: string
+          store_id: string
+          tenant_id: string
+          valid_until: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          certification_ref: string
+          database_actor?: unknown
+          enabled?: boolean
+          extractor_revision: string
+          max_age_seconds: number
+          origin_auth_revision: string
+          reason: string
+          recorded_at?: string
+          source_origin: string
+          store_id: string
+          tenant_id: string
+          valid_until: string
+          version?: number
+        }
+        Update: {
+          actor_id?: string
+          certification_ref?: string
+          database_actor?: unknown
+          enabled?: boolean
+          extractor_revision?: string
+          max_age_seconds?: number
+          origin_auth_revision?: string
+          reason?: string
+          recorded_at?: string
+          source_origin?: string
+          store_id?: string
+          tenant_id?: string
+          valid_until?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_own_price_source_policy_candidate_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_own_price_source_policy_candidate_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autospy_own_price_source_policy_candidate_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -2411,6 +3280,7 @@ export type Database = {
           created_at: string
           dealer_id: string
           run_day: string
+          scope_snapshot: Json | null
           watchlist_id: string
         }
         ComputedFields: never
@@ -2420,6 +3290,7 @@ export type Database = {
           created_at?: string
           dealer_id: string
           run_day: string
+          scope_snapshot?: Json | null
           watchlist_id: string
         }
         Update: {
@@ -2428,6 +3299,7 @@ export type Database = {
           created_at?: string
           dealer_id?: string
           run_day?: string
+          scope_snapshot?: Json | null
           watchlist_id?: string
         }
         Relationships: []
@@ -2499,6 +3371,55 @@ export type Database = {
           retention_seconds?: number
           shared_cache_allowed?: boolean
           valid_until?: string
+        }
+        Relationships: []
+      }
+      autospy_v2_oem_runtime_certification_candidate: {
+        Row: {
+          certified_at: string
+          certified_by: string
+          contract_ref: string
+          decoder_revision: string
+          evidence_manifest_sha256: string
+          expected_match_vins: number
+          expected_mismatch_vins: number
+          expires_at: string
+          id: string
+          oem: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          certified_at: string
+          certified_by: string
+          contract_ref: string
+          decoder_revision: string
+          evidence_manifest_sha256: string
+          expected_match_vins: number
+          expected_mismatch_vins: number
+          expires_at: string
+          id?: string
+          oem: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Update: {
+          certified_at?: string
+          certified_by?: string
+          contract_ref?: string
+          decoder_revision?: string
+          evidence_manifest_sha256?: string
+          expected_match_vins?: number
+          expected_mismatch_vins?: number
+          expires_at?: string
+          id?: string
+          oem?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
         }
         Relationships: []
       }
@@ -2640,6 +3561,7 @@ export type Database = {
           added_by: string | null
           baseline_at: string | null
           changed_at: string
+          collection_scope_revision: string
           dealer_id: string
           state: string
           watchlist_id: string
@@ -2650,6 +3572,7 @@ export type Database = {
           added_by?: string | null
           baseline_at?: string | null
           changed_at?: string
+          collection_scope_revision?: string
           dealer_id: string
           state?: string
           watchlist_id: string
@@ -2659,6 +3582,7 @@ export type Database = {
           added_by?: string | null
           baseline_at?: string | null
           changed_at?: string
+          collection_scope_revision?: string
           dealer_id?: string
           state?: string
           watchlist_id?: string
@@ -2684,6 +3608,7 @@ export type Database = {
         Row: {
           activated_at: string | null
           activated_by: string | null
+          collection_scope_revision: string
           created_at: string
           hide_own_group: boolean
           id: string
@@ -2704,6 +3629,7 @@ export type Database = {
         Insert: {
           activated_at?: string | null
           activated_by?: string | null
+          collection_scope_revision?: string
           created_at?: string
           hide_own_group?: boolean
           id?: string
@@ -2723,6 +3649,7 @@ export type Database = {
         Update: {
           activated_at?: string | null
           activated_by?: string | null
+          collection_scope_revision?: string
           created_at?: string
           hide_own_group?: boolean
           id?: string
@@ -17736,6 +18663,7 @@ export type Database = {
       tenant_members: {
         Row: {
           accepted_at: string | null
+          autospy_authority_generation: string
           id: string
           invited_at: string
           invited_by: string | null
@@ -17747,6 +18675,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accepted_at?: string | null
+          autospy_authority_generation?: string
           id?: string
           invited_at?: string
           invited_by?: string | null
@@ -17757,6 +18686,7 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          autospy_authority_generation?: string
           id?: string
           invited_at?: string
           invited_by?: string | null
@@ -21990,6 +22920,20 @@ export type Database = {
         Args: { p_scope: string; p_user: string; p_visit: string }
         Returns: string
       }
+      autospy_accountability_authorized_candidate: {
+        Args: {
+          p_action: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: boolean
+      }
+      autospy_admit_own_price_receipt_candidate: {
+        Args: { p_actor: string; p_reason: string; p_receipt: string }
+        Returns: Json
+      }
       autospy_appearance_save: {
         Args: {
           p_actor: string
@@ -22028,6 +22972,294 @@ export type Database = {
           p_store_id: string
         }
         Returns: Json
+      }
+      autospy_existing_dealer_readiness_read_candidate: {
+        Args: {
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_feed_identity_digest_candidate: {
+        Args: { p_identity: Json }
+        Returns: string
+      }
+      autospy_live_dashboard_lease_candidate: {
+        Args: {
+          p_contract: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+          p_watchlist_fingerprint: string
+          p_watchlist_version: number
+        }
+        Returns: Json
+      }
+      autospy_live_inventory_bridge_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_management_action_role_candidate: {
+        Args: { p_action: string; p_role: string }
+        Returns: boolean
+      }
+      autospy_management_actor_candidate: {
+        Args: { p_tenant: string }
+        Returns: {
+          accepted_at: string | null
+          autospy_authority_generation: string
+          id: string
+          invited_at: string
+          invited_by: string | null
+          invited_email: string | null
+          role: string
+          tenant_id: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tenant_members"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      autospy_management_grant_provision_candidate: {
+        Args: {
+          p_action: string
+          p_command: string
+          p_expected_revision: number
+          p_expires: string
+          p_member: string
+          p_oem: string
+          p_reason: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      autospy_management_grant_revoke_candidate: {
+        Args: {
+          p_action: string
+          p_command: string
+          p_expected_revision: number
+          p_reason: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_authority_until_candidate: {
+        Args: {
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: string
+      }
+      autospy_morning_current_packet_candidate: {
+        Args: {
+          p_policy: Omit<
+            Database["public"]["Tables"]["autospy_morning_policies_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_policies_v2_candidate"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      autospy_morning_delivery_configure_candidate: {
+        Args: {
+          p_command: string
+          p_enabled: boolean
+          p_expected_revision: number
+          p_policy_revision: number
+          p_reason: string
+          p_valid_until: string
+          p_watchlist: string
+          p_window_seconds: number
+        }
+        Returns: Json
+      }
+      autospy_morning_due_candidate: {
+        Args: { p_day: string; p_time: string; p_zone: string }
+        Returns: string
+      }
+      autospy_morning_inbox_item_version_candidate: {
+        Args: {
+          p_delivery: Omit<
+            Database["public"]["Tables"]["autospy_morning_delivery_controls_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_delivery_controls_v2_candidate"]["ComputedFields"]
+          >
+          p_intent: Omit<
+            Database["public"]["Tables"]["autospy_morning_notification_intents_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_notification_intents_v2_candidate"]["ComputedFields"]
+          >
+          p_report: Omit<
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      autospy_morning_inbox_lease_candidate: {
+        Args: {
+          p_catalog_fingerprint: string
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_inbox_list_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_inbox_seen_candidate: {
+        Args: {
+          p_command: string
+          p_contract: string
+          p_decoder: string
+          p_item_version: string
+          p_oem: string
+          p_report: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_inbox_seen_lock_candidate: {
+        Args: { p_stage: number }
+        Returns: undefined
+      }
+      autospy_morning_intent_condition_candidate: {
+        Args: {
+          p_day: string
+          p_due: string
+          p_expires: string
+          p_published: string
+          p_weekdays: number[]
+        }
+        Returns: string
+      }
+      autospy_morning_notification_list_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_packet_expiry_candidate: {
+        Args: { p_packet: Json }
+        Returns: string
+      }
+      autospy_morning_policy_configure_candidate: {
+        Args: {
+          p_command: string
+          p_contract: string
+          p_decoder: string
+          p_delivery_time: string
+          p_enabled: boolean
+          p_expected_revision: number
+          p_publisher: string
+          p_reason: string
+          p_recipients: string[]
+          p_timezone: string
+          p_valid_until: string
+          p_watchlist: string
+          p_weekdays: number[]
+        }
+        Returns: Json
+      }
+      autospy_morning_report_lease_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_report: string
+          p_source_fingerprint: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_list_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_list_lease_candidate: {
+        Args: {
+          p_catalog_fingerprint: string
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_metadata_candidate: {
+        Args: {
+          p_report: Omit<
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["Row"],
+            Database["public"]["Tables"]["autospy_morning_reports_v2_candidate"]["ComputedFields"]
+          >
+          p_status: string
+        }
+        Returns: Json
+      }
+      autospy_morning_report_publish_candidate: {
+        Args: { p_contract: string; p_decoder: string; p_watchlist: string }
+        Returns: Json
+      }
+      autospy_morning_report_read_candidate: {
+        Args: {
+          p_contract: string
+          p_decoder: string
+          p_oem: string
+          p_report: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_morning_source_fingerprint_candidate: {
+        Args: { p_packet: Json }
+        Returns: string
       }
       autospy_operator_pilot_end: {
         Args: {
@@ -22180,6 +23412,10 @@ export type Database = {
       }
       autospy_v2_financial_snapshot: {
         Args: { p_month: string }
+        Returns: Json
+      }
+      autospy_v2_oem_runtime_candidate: {
+        Args: { p_contract: string; p_decoder: string; p_oem: string }
         Returns: Json
       }
       autospy_v2_persist_run: {
