@@ -1196,9 +1196,13 @@ export type Database = {
           expires_at: string
           granted_at: string
           granted_by: string
+          lifecycle_command_id: string | null
+          lifecycle_revision: number
           member_accepted_at: string
           member_id: string
           member_role: string
+          membership_generation: string | null
+          membership_history_position: number
           store_id: string
           tenant_id: string
           user_id: string
@@ -1210,9 +1214,13 @@ export type Database = {
           expires_at: string
           granted_at?: string
           granted_by: string
+          lifecycle_command_id?: string | null
+          lifecycle_revision?: number
           member_accepted_at: string
           member_id: string
           member_role: string
+          membership_generation?: string | null
+          membership_history_position?: number
           store_id: string
           tenant_id: string
           user_id: string
@@ -1223,9 +1231,13 @@ export type Database = {
           expires_at?: string
           granted_at?: string
           granted_by?: string
+          lifecycle_command_id?: string | null
+          lifecycle_revision?: number
           member_accepted_at?: string
           member_id?: string
           member_role?: string
+          membership_generation?: string | null
+          membership_history_position?: number
           store_id?: string
           tenant_id?: string
           user_id?: string
@@ -1710,6 +1722,113 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      autospy_management_grant_history: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          database_actor: string
+          occurred_at: string
+          operation: string
+          prior_grant: Json | null
+          reason: string
+          request: NonNullable<Json>
+          result_grant: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          actor_member_id: string
+          actor_membership_generation: string
+          command_id: string
+          database_actor: string
+          occurred_at?: string
+          operation: string
+          prior_grant?: Json | null
+          reason: string
+          request: NonNullable<Json>
+          result_grant: NonNullable<Json>
+          revision: number
+          store_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_member_id?: string
+          actor_membership_generation?: string
+          command_id?: string
+          database_actor?: string
+          occurred_at?: string
+          operation?: string
+          prior_grant?: Json | null
+          reason?: string
+          request?: NonNullable<Json>
+          result_grant?: NonNullable<Json>
+          revision?: number
+          store_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      autospy_membership_generation_history: {
+        Row: {
+          actor_id: string | null
+          after_membership: Json | null
+          after_tenant_id: string | null
+          after_user_id: string | null
+          before_membership: Json | null
+          before_tenant_id: string | null
+          before_user_id: string | null
+          database_actor: string
+          member_id: string
+          occurred_at: string
+          operation: string
+          reason: string
+          sequence: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          after_membership?: Json | null
+          after_tenant_id?: string | null
+          after_user_id?: string | null
+          before_membership?: Json | null
+          before_tenant_id?: string | null
+          before_user_id?: string | null
+          database_actor: string
+          member_id: string
+          occurred_at?: string
+          operation: string
+          reason: string
+          sequence?: never
+        }
+        Update: {
+          actor_id?: string | null
+          after_membership?: Json | null
+          after_tenant_id?: string | null
+          after_user_id?: string | null
+          before_membership?: Json | null
+          before_tenant_id?: string | null
+          before_user_id?: string | null
+          database_actor?: string
+          member_id?: string
+          occurred_at?: string
+          operation?: string
+          reason?: string
+          sequence?: never
+        }
+        Relationships: []
       }
       autospy_observations: {
         Row: {
@@ -18204,6 +18323,7 @@ export type Database = {
       tenant_members: {
         Row: {
           accepted_at: string | null
+          autospy_authority_generation: string
           id: string
           invited_at: string
           invited_by: string | null
@@ -18215,6 +18335,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accepted_at?: string | null
+          autospy_authority_generation?: string
           id?: string
           invited_at?: string
           invited_by?: string | null
@@ -18225,6 +18346,7 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          autospy_authority_generation?: string
           id?: string
           invited_at?: string
           invited_by?: string | null
@@ -22528,6 +22650,56 @@ export type Database = {
           p_contract: string
           p_decoder: string
           p_oem: string
+          p_store: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      autospy_management_action_role_candidate: {
+        Args: { p_action: string; p_role: string }
+        Returns: boolean
+      }
+      autospy_management_actor_candidate: {
+        Args: { p_tenant: string }
+        Returns: {
+          accepted_at: string | null
+          autospy_authority_generation: string
+          id: string
+          invited_at: string
+          invited_by: string | null
+          invited_email: string | null
+          role: string
+          tenant_id: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tenant_members"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      autospy_management_grant_provision_candidate: {
+        Args: {
+          p_action: string
+          p_command: string
+          p_expected_revision: number
+          p_expires: string
+          p_member: string
+          p_oem: string
+          p_reason: string
+          p_store: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      autospy_management_grant_revoke_candidate: {
+        Args: {
+          p_action: string
+          p_command: string
+          p_expected_revision: number
+          p_reason: string
           p_store: string
           p_tenant: string
           p_user: string

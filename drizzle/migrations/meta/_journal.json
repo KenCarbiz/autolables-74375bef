@@ -547,6 +547,13 @@
       "when": 1797214452254,
       "tag": "0077_autospy_own_price_receipt_admission",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797214501928,
+      "tag": "0078_autospy_management_grant_lifecycle",
+      "breakpoints": true
     }
   ]
 }
