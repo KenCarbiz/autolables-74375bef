@@ -9,7 +9,7 @@ from pathlib import Path
 
 from oem_configuration_evidence import BUNDLE_SCHEMA, CATALOG_SCHEMA, canonical_digest, load_scope, resolve_identity
 from oem_sticker_decoder import (
-    lines_from_words, load_candidates, parse_hyundai, parse_infiniti, printed_claims, reconcile,
+    lines_from_words, load_candidates, paint_eligibility, parse_hyundai, parse_infiniti, printed_claims, reconcile,
 )
 from retail_master_registry import SURFACE
 
@@ -199,7 +199,7 @@ class CandidateRegistry(unittest.TestCase):
         c = load_candidates()
         inf, hy = c["infiniti"]["model_codes"], c["hyundai"]["model_codes"]
         self.assertEqual(len(inf), 21)
-        self.assertEqual(len([e for e in hy if e["legal_model_year"] == 2027]), 65)
+        self.assertEqual(len([e for e in hy if e["legal_model_year"] == 2027]), 66)  # 65 researched + Venue SEL two-tone
         for e in inf + hy:
             self.assertIn(e["status"], ("researched-candidate", "oem-evidence-received"), e["code"])
             if e["status"] == "oem-evidence-received":
@@ -231,6 +231,52 @@ class CandidateRegistry(unittest.TestCase):
                 path.write_text(json.dumps(bad))
                 with self.assertRaises(ValueError):
                     load_candidates(path)
+
+
+class HyundaiPaint(unittest.TestCase):
+    def setUp(self):
+        self.reg = load_candidates()["hyundai"]
+        self.paint = {p["code"]: p for p in self.reg["paints"]}
+
+    def test_all_48_owner_codes_are_research_only(self):
+        self.assertEqual(len(self.paint), 48)
+        for p in self.paint.values():
+            self.assertIs(p["us_production_authorized"], False)
+            self.assertEqual((p["status"], p["trim_eligibility"]), ("researched-candidate", "unestablished"))
+        self.assertEqual({c for c, p in self.paint.items() if p["market_scope"] == "international-only"},
+                         {"T9M", "Y2G", "Y2T", "XFB", "WFB", "NH5", "W3T"})
+
+    def test_two_tone_combinations_stay_separate_from_body_colors(self):
+        for code, body in (("SA0", "Lunar White"), ("PE0", "Ecotronic Gray"), ("RR0", "Mirage Green")):
+            p = self.paint[code]
+            self.assertEqual(p["paint_kind"], "two-tone-combination")
+            self.assertEqual(p["roof_treatment"], {"body": body, "roof": "Black Roof", "roof_paint_code": None})
+        self.assertEqual(self.paint["SAW"]["paint_kind"], "single-color")
+        venue = [e for e in self.reg["model_codes"] if e["code"] in ("VNBAFD56W5A5", "VNCAFD56W5A5")]
+        self.assertEqual(sorted((e["code"], e.get("roof")) for e in venue), [("VNBAFD56W5A5", None), ("VNCAFD56W5A5", "two-tone")])
+
+    def test_multi_name_codes_have_no_universal_description_and_finishes_stay_distinct(self):
+        for code in ("A2B", "SAW", "CBP", "T2G"):
+            self.assertFalse(self.paint[code]["universal_description"], code)
+        self.assertEqual(self.paint["NET"]["finish"], "matte")
+        self.assertEqual(self.paint["PE2"]["finish"], "unspecified")
+        self.assertEqual(self.paint["A2B"]["finish"], "stated-by-some:pearl")
+        self.assertEqual(self.paint["K2P"]["finish"], "pearl")
+        self.assertEqual(self.paint["KKP"]["finish"], "matte")
+
+    def test_phantom_black_is_scoped_to_three_families(self):
+        self.assertEqual(self.paint["S3B"]["model_family_candidates"], ["Santa Cruz", "Santa Fe", "Santa Fe Hybrid"])
+        self.assertEqual(paint_eligibility({"hyundai": self.reg}, "hyundai", "Santa Fe Hybrid", "Limited", "S3B")["status"],
+                         "research-candidate-for-family")
+        self.assertEqual(paint_eligibility({"hyundai": self.reg}, "hyundai", "Tucson", "Limited", "S3B")["status"],
+                         "not-listed-for-family")
+
+    def test_eligibility_never_admits_generation(self):
+        cases = {("IONIQ 5", "XRT", "W3T"): "international-only", ("IONIQ 5", "XRT", "XB9"): "unverified-code",
+                 ("Kona", "SE", "ZZZ"): "unknown-code", ("Kona", "SE", "A2B"): "research-candidate-for-family"}
+        for (fam, trim, code), status in cases.items():
+            r = paint_eligibility({"hyundai": self.reg}, "hyundai", fam, trim, code)
+            self.assertEqual((r["status"], r["eligible_for_generation"]), (status, False), code)
 
 
 if __name__ == "__main__":

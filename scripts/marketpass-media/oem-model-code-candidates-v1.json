@@ -1,6 +1,6 @@
 {
  "schema": "mp-oem-model-code-candidates-v1",
- "revision": "2026-12-15-r1",
+ "revision": "2026-12-15-r2",
  "certified": false,
  "production_eligible": false,
  "rule": "Research candidates only. Nothing here enters a model code catalog, the configuration scope or a generation identity; only a catalog transcribed from the OEM order guide and pinned after independent review does. Window sticker evidence moves a code to oem-evidence-received, never further, without a reviewer.",
@@ -726,6 +726,24 @@
       "handoff:hyundai-2027-build-intelligence-2026-12-15"
      ],
      "evidence": []
+    },
+    {
+     "code": "VNCAFD56W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Venue",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "FWD",
+     "seating": null,
+     "roof": "two-tone",
+     "status": "researched-candidate",
+     "sources": [
+      "owner-paint-registry-2026-12-15"
+     ],
+     "evidence": [],
+     "note": "Venue SEL with two-tone roof; owner directive 2026-12-15"
     },
     {
      "code": "KN0AF2J6W5A5",
@@ -1784,262 +1802,1167 @@
    "paints": [
     {
      "code": "A2B",
-     "name": "Abyss Black Pearl",
+     "paint_kind": "single-color",
+     "color_family": "Black",
+     "descriptions": [
+      {
+       "description": "Abyss Black",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Onyx Black",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Abyss Black Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "IONIQ 5",
       "Kona",
       "Palisade"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "S3B",
+     "paint_kind": "single-color",
+     "color_family": "Black",
+     "descriptions": [
+      {
+       "description": "Phantom Black",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz",
+      "Santa Fe",
+      "Santa Fe Hybrid"
+     ],
+     "trim_eligibility": "unestablished",
+     "model_family_note": "owner directive 2026-12-15: Phantom Black for the researched 2027 Santa Fe, Santa Fe Hybrid and Santa Cruz"
     },
     {
      "code": "SAW",
-     "name": "Atlas White / Lunar White",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Atlas White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Lunar White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": false,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "IONIQ 5",
       "Kona",
       "Santa Cruz"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "TW3",
-     "name": "Creamy White Pearl",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Creamy White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Creamy White Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Palisade"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "W6H",
-     "name": "Serenity White Pearl",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Serenity White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Serenity White Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "WAM",
-     "name": "Atlas White Matte",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Atlas White Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "IONIQ 5"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "C5G",
-     "name": "Cyber Gray Metallic",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Cyber Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Cyber Gray Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "IONIQ 5",
       "Kona"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "PE2",
-     "name": "Ecotronic Gray",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Ecotronic Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Kona",
       "Palisade",
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "NET",
-     "name": "Ecotronic Gray Matte",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Ecotronic Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "IONIQ 5",
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "NT2",
-     "name": "Hampton Gray Metallic",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Hampton Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Hampton Gray Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Santa Cruz",
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "T2G",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Portofino Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Nocturne Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": false,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "T9M",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Nocturne Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "SY9",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Sage Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Sage Gray Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "Y2G",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Celadon Gray Metallic",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": true,
+     "finish": "metallic",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "Y2T",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Celadon Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RAF",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Raptor Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "R2T",
-     "name": "Shimmering Silver Metallic",
+     "paint_kind": "single-color",
+     "color_family": "Silver",
+     "descriptions": [
+      {
+       "description": "Shimmering Silver",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Shimmering Silver Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Palisade",
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
-     "code": "YBM",
-     "name": "Earthy Brass Matte",
+     "code": "T4A",
+     "paint_kind": "single-color",
+     "color_family": "Silver",
+     "descriptions": [
+      {
+       "description": "Aero Silver",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "QGP",
+     "paint_kind": "single-color",
+     "color_family": "Silver",
+     "descriptions": [
+      {
+       "description": "Quantum Silver Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "CBP",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Pacific Sapphire",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Classy Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Pacific Sapphire Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
      "model_family_candidates": [
-      "Palisade",
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TB2",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Atlantis Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TN6",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Denim Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Denim Blue Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "MC5",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Cosmic Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Cosmic Blue Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "U3P",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Lucid Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RU9",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Blue Stone",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Blue Stone Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "XB9",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Carbon Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "NY9",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Transmission Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "K2P",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Kodiak Blue Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "KKP",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Kodiak Blue Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "XFB",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Performance Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "XGE",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Performance Blue Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "WFB",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Performance Blue Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "R8N",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Robust Emerald",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Robust Emerald Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TCP",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Titan Green",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RRR",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Mirage Green",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "M9U",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Digital Teal",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "NH5",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Ionosphere Green Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "G2H",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Graphene Green Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "R2P",
-     "name": "Ultimate Red",
+     "paint_kind": "single-color",
+     "color_family": "Red",
+     "descriptions": [
+      {
+       "description": "Ultimate Red",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "IONIQ 5",
       "Kona",
       "Santa Fe"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "V2R",
+     "paint_kind": "single-color",
+     "color_family": "Red",
+     "descriptions": [
+      {
+       "description": "Volcanic Red Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "GMP",
-     "name": "Galaxy Maroon Pearl",
+     "paint_kind": "single-color",
+     "color_family": "Red",
+     "descriptions": [
+      {
+       "description": "Galaxy Maroon",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Galaxy Maroon Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Palisade"
-     ]
-    },
-    {
-     "code": "CBP",
-     "name": "Pacific Sapphire Pearl",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Palisade"
-     ]
-    },
-    {
-     "code": "TB2",
-     "name": "Atlantis Blue",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Santa Fe"
-     ]
-    },
-    {
-     "code": "TN6",
-     "name": "Denim Blue Pearl",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Kona"
-     ]
-    },
-    {
-     "code": "MC5",
-     "name": "Cosmic Blue Pearl",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "IONIQ 5"
-     ]
-    },
-    {
-     "code": "U3P",
-     "name": "Lucid Blue",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "IONIQ 5"
-     ]
-    },
-    {
-     "code": "M9U",
-     "name": "Digital Teal",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "IONIQ 5"
-     ]
-    },
-    {
-     "code": "R8N",
-     "name": "Robust Emerald Pearl",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Palisade"
-     ]
-    },
-    {
-     "code": "TCP",
-     "name": "Titan Green",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Palisade"
-     ]
-    },
-    {
-     "code": "RRR",
-     "name": "Mirage Green",
-     "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Kona"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "YYY",
-     "name": "Neoteric Yellow",
+     "paint_kind": "single-color",
+     "color_family": "Yellow",
+     "descriptions": [
+      {
+       "description": "Neoteric Yellow",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Kona"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
      "code": "SOP",
-     "name": "Soultronic Orange Pearl",
+     "paint_kind": "single-color",
+     "color_family": "Orange",
+     "descriptions": [
+      {
+       "description": "Soultronic Orange",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Soultronic Orange Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
       "Kona"
-     ]
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
-     "code": "RU9",
-     "name": "Blue Stone Metallic",
+     "code": "YBM",
+     "paint_kind": "single-color",
+     "color_family": "Bronze",
+     "descriptions": [
+      {
+       "description": "Earthy Brass Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
      "model_family_candidates": [
-      "Santa Cruz"
-     ]
+      "Palisade",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
     },
     {
-     "code": "SY9",
-     "name": "Sage Gray Metallic",
+     "code": "W3T",
+     "paint_kind": "single-color",
+     "color_family": "Bronze",
+     "descriptions": [
+      {
+       "description": "Gravity Gold Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
      "status": "researched-candidate",
-     "source": "third-party paint catalogs (autopaintusa.com) via handoff",
-     "model_family_candidates": [
-      "Santa Cruz"
-     ]
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "SA0",
+     "paint_kind": "two-tone-combination",
+     "color_family": null,
+     "descriptions": [
+      {
+       "description": "Lunar White / Black Roof",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": {
+      "body": "Lunar White",
+      "roof": "Black Roof",
+      "roof_paint_code": null
+     },
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "PE0",
+     "paint_kind": "two-tone-combination",
+     "color_family": null,
+     "descriptions": [
+      {
+       "description": "Ecotronic Gray / Black Roof",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": {
+      "body": "Ecotronic Gray",
+      "roof": "Black Roof",
+      "roof_paint_code": null
+     },
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RR0",
+     "paint_kind": "two-tone-combination",
+     "color_family": null,
+     "descriptions": [
+      {
+       "description": "Mirage Green / Black Roof",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": {
+      "body": "Mirage Green",
+      "roof": "Black Roof",
+      "roof_paint_code": null
+     },
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
     }
    ],
    "conflicts": [
     {
      "id": "hyundai-black-aliases",
-     "detail": "BN, MJB and NKA are grouped under related black names including Phantom Black; the 5NMJECDE8TH818500 sticker prints PHANTOM BLACK with no code",
-     "resolution": "VIN-specific OEM evidence or the order guide decides; aliases are never interchangeable"
+     "detail": "BN, MJB and NKA are grouped under related black names including Phantom Black in third-party catalogs; the owner list gives S3B for Phantom Black on the researched 2027 Santa Fe, Santa Fe Hybrid and Santa Cruz; the 2026 Tucson sticker 5NMJECDE8TH818500 prints PHANTOM BLACK with no code",
+     "resolution": "S3B is the research candidate for those three families only; other models and the 2026 Tucson stay unresolved until OEM evidence"
     },
     {
-     "id": "hyundai-saw-two-names",
-     "detail": "SAW carries two marketing names (Atlas White / Lunar White)",
-     "resolution": "keep both; the order guide decides per model"
+     "id": "hyundai-a2b-descriptions",
+     "detail": "A2B is described as Abyss Black, Onyx Black and Abyss Black Pearl",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-cbp-descriptions",
+     "detail": "CBP is described as Pacific Sapphire, Classy Blue and Pacific Sapphire Pearl",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-t2g-descriptions",
+     "detail": "T2G is described as Portofino Gray and Nocturne Gray",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-saw-descriptions",
+     "detail": "SAW is described as Atlas White and Lunar White",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-finish-from-name",
+     "detail": "finish is read only from words in the description (Matte, Pearl, Metallic); a name without one is unspecified, never assumed gloss",
+     "resolution": "order guide decides"
     }
    ],
    "families_without_codes": [
@@ -2054,8 +2977,26 @@
     "IONIQ 6",
     "IONIQ 6 N",
     "NEXO",
-    "Palisade Calligraphy Black Ink (gasoline)",
-    "Venue SEL two-tone roof"
+    "Palisade Calligraphy Black Ink (gasoline)"
+   ],
+   "paint_sources": [
+    {
+     "id": "owner-paint-registry-2026-12-15",
+     "kind": "owner-supplied research list",
+     "sha256_of_csv_rows": "09dc37d3bf9b4d47d0c97d57bdbf153823013feed8da22e7c8a6b43b5460ed78",
+     "rows": 48
+    },
+    {
+     "id": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+     "kind": "third-party paint catalogs"
+    }
+   ],
+   "paint_rules": [
+    "single-color codes and factory two-tone combination codes are separate kinds; a two-tone code never resolves to its body color code",
+    "a code with several descriptions has no universal marketing name; the OEM document for the model decides",
+    "finish (matte, pearl, metallic, gloss) is part of the paint identity; codes differing only in finish are different artwork identities",
+    "eligibility per trim is unestablished until a reviewed order-guide catalog lists the code for that trim; only that catalog admits a paint into generation",
+    "international-only and unverified codes are research evidence only and never U.S. production authorized"
    ]
   }
  ]

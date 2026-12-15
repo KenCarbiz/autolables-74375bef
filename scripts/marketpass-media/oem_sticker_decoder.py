@@ -209,6 +209,25 @@ def reconcile(decoded, candidates):
     return result
 
 
+def paint_eligibility(candidates, oem, model_family, trim, paint_code):
+    """Research view for reviewers. Never makes a paint eligible for generation:
+    only a reviewed order-guide catalog listing the code for the trim does."""
+    reg = candidates.get(oem) or {}
+    p = next((x for x in reg.get("paints", []) if x["code"] == paint_code), None)
+    if p is None:
+        status = "unknown-code"
+    elif p.get("market_scope") == "international-only":
+        status = "international-only"
+    elif p.get("market_scope") == "unverified":
+        status = "unverified-code"
+    elif model_family in p.get("model_family_candidates", []):
+        status = "research-candidate-for-family"
+    else:
+        status = "not-listed-for-family"
+    return {"oem": oem, "model_family": model_family, "trim": trim, "paint_code": paint_code, "status": status,
+            "trim_eligibility": "unestablished", "eligible_for_generation": False}
+
+
 def printed_claims(decoded, source_id):
     """Bundle claims for oem_configuration_evidence: only what the label prints.
     A Hyundai label prints no paint, trim or model split, so none is claimed. A
