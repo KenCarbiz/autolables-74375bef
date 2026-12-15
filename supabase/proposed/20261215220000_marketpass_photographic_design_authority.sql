@@ -258,7 +258,7 @@ CREATE TRIGGER mp_photo_evidence_no_truncate BEFORE TRUNCATE ON public.mp_photo_
 
 CREATE OR REPLACE FUNCTION public.mp_admin_register_photo_evidence(p_content jsonb) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_photographic_design_revisions%ROWTYPE; rp jsonb; v_sha text; need text[];
+DECLARE v_actor uuid:=public.mp_require_certifier(); t public.mp_photographic_design_revisions%ROWTYPE; rp jsonb; v_sha text; need text[];
 BEGIN
  IF jsonb_typeof(p_content) IS DISTINCT FROM 'object' OR public.mp_jsonb_keys(p_content) IS DISTINCT FROM ARRAY['artifacts','method','outcome','reproduction','reviewer','revision','specSha256','subject','subjectKind'] THEN
   RAISE EXCEPTION 'invalid evidence package' USING ERRCODE='22023'; END IF;
@@ -342,7 +342,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_admin_certify_photo_design(p_kind text,p_subject text,p_revision integer,p_spec_sha256 text,p_decision text,p_evidence_sha256 text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_photographic_design_revisions%ROWTYPE; stale text[];
+DECLARE v_actor uuid:=public.mp_require_certifier(); t public.mp_photographic_design_revisions%ROWTYPE; stale text[];
 BEGIN
  IF p_decision NOT IN ('certified','rejected') THEN RAISE EXCEPTION 'decision must be certified or rejected' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-photo-design:'||p_kind||':'||p_subject,0));

@@ -30,8 +30,9 @@ CREATE TABLE IF NOT EXISTS public.mp_generation_destination_activations (
  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','superseded')),
  decided_by uuid, decided_at timestamptz,
  readiness jsonb,
+ approval_mode text CHECK (approval_mode IN ('single-owner','two-admin')),
  CHECK ((status='pending')=(decided_by IS NULL)),
- CHECK (status<>'approved' OR NOT active OR decided_by<>requested_by),
+ CONSTRAINT mp_dest_activation_independent_or_owner CHECK (status<>'approved' OR NOT active OR decided_by<>requested_by OR approval_mode='single-owner'),
  CONSTRAINT mp_dest_activation_marketpass_never_active CHECK (destination<>'marketpass' OR status<>'approved' OR NOT active)
 );
 -- MarketPASS can never be approved active in this build, not even by the table owner.
@@ -40,6 +41,20 @@ DO $$ BEGIN
   ALTER TABLE public.mp_generation_destination_activations ADD CONSTRAINT mp_dest_activation_marketpass_never_active CHECK (destination<>'marketpass' OR status<>'approved' OR NOT active);
  END IF;
 END $$;
+ALTER TABLE public.mp_generation_destination_activations ADD COLUMN IF NOT EXISTS approval_mode text CHECK (approval_mode IN ('single-owner','two-admin'));
+DO $$ DECLARE c text; BEGIN
+ FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='public.mp_generation_destination_activations'::regclass AND contype='c'
+   AND conname<>'mp_dest_activation_independent_or_owner' AND pg_get_constraintdef(oid) LIKE '%decided_by <> requested_by%' LOOP
+  EXECUTE format('ALTER TABLE public.mp_generation_destination_activations DROP CONSTRAINT %I',c);
+ END LOOP;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.mp_generation_destination_activations'::regclass AND conname='mp_dest_activation_independent_or_owner') THEN
+  ALTER TABLE public.mp_generation_destination_activations ADD CONSTRAINT mp_dest_activation_independent_or_owner
+   CHECK (status<>'approved' OR NOT active OR decided_by<>requested_by OR approval_mode='single-owner');
+ END IF;
+END $$;
+DROP TRIGGER IF EXISTS mp_dest_activation_single_owner ON public.mp_generation_destination_activations;
+CREATE TRIGGER mp_dest_activation_single_owner BEFORE INSERT OR UPDATE ON public.mp_generation_destination_activations
+ FOR EACH ROW EXECUTE FUNCTION public.mp_single_owner_decision_guard();
 -- Earlier scratch shape: one check forbade any self-decision. Deactivation is
 -- the safe direction, so one Super Admin may now stop a destination alone.
 DO $$ DECLARE c text; BEGIN
@@ -66,7 +81,7 @@ BEGIN
   RETURN NEW;
  END IF;
  IF TG_OP<>'UPDATE' OR OLD.status<>'pending' OR NEW.status NOT IN ('approved','rejected','superseded')
-    OR (to_jsonb(NEW)-'status'-'decided_by'-'decided_at'-'readiness') IS DISTINCT FROM (to_jsonb(OLD)-'status'-'decided_by'-'decided_at'-'readiness') THEN
+    OR (to_jsonb(NEW)-'status'-'decided_by'-'decided_at'-'readiness'-'approval_mode') IS DISTINCT FROM (to_jsonb(OLD)-'status'-'decided_by'-'decided_at'-'readiness'-'approval_mode') THEN
   RAISE EXCEPTION 'activation records are immutable once decided' USING ERRCODE='42501';
  END IF;
  RETURN NEW;
@@ -133,21 +148,47 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_admin_decide_destination_activation(p_id bigint,p_decision text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); r public.mp_generation_destination_activations%ROWTYPE; rd jsonb; n integer;
+DECLARE v_actor uuid:=public.mp_admin_require_super(); r public.mp_generation_destination_activations%ROWTYPE; rd jsonb; n integer; m text;
 BEGIN
  IF p_decision NOT IN ('approved','rejected') THEN RAISE EXCEPTION 'decision must be approved or rejected' USING ERRCODE='22023'; END IF;
  SELECT * INTO r FROM public.mp_generation_destination_activations WHERE id=p_id;
  IF FOUND THEN PERFORM pg_advisory_xact_lock(hashtextextended('mp-destination-activation:'||r.destination,0)); END IF;
  SELECT * INTO r FROM public.mp_generation_destination_activations WHERE id=p_id FOR UPDATE;
  IF NOT FOUND OR r.status<>'pending' THEN RAISE EXCEPTION 'no pending activation request' USING ERRCODE='55000'; END IF;
- IF v_actor=r.requested_by THEN RAISE EXCEPTION 'activation must be approved by a different Super Admin' USING ERRCODE='42501'; END IF;
+ IF p_decision='approved' THEN
+  m:=public.mp_business_approval(r.requested_by,v_actor);
+  IF m='single-owner' AND r.active THEN
+   RAISE EXCEPTION 'under the single-owner policy activation is authorized with mp_owner_activate_destination and its confirmation' USING ERRCODE='55000'; END IF;
+ END IF;
  IF p_decision='approved' AND r.active THEN
   IF r.destination='marketpass' THEN RAISE EXCEPTION 'MarketPASS generation cannot be activated in this build' USING ERRCODE='55000'; END IF;
   rd:=public.mp_inventory_generation_readiness();
   IF NOT (rd->>'ready')::boolean THEN RAISE EXCEPTION 'Inventory is not ready: %',rd->>'blockers' USING ERRCODE='55000'; END IF;
  END IF;
- UPDATE public.mp_generation_destination_activations SET status=p_decision,decided_by=v_actor,decided_at=clock_timestamp(),readiness=rd WHERE id=p_id;
+ UPDATE public.mp_generation_destination_activations SET status=p_decision,decided_by=v_actor,decided_at=clock_timestamp(),readiness=rd,approval_mode=m WHERE id=p_id;
  RETURN jsonb_build_object('id',p_id,'destination',r.destination,'active',r.active,'status',p_decision);
+END $$;
+
+-- Single-owner production activation: the platform owner's explicit, typed
+-- authorization, refused unless readiness reports no blocker. MarketPASS and
+-- Customer Room can never be activated.
+CREATE OR REPLACE FUNCTION public.mp_owner_activate_destination(p_destination text,p_reason text,p_confirmation text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=public.mp_admin_require_super(); rd jsonb; v_id bigint;
+BEGIN
+ IF p_destination IS DISTINCT FROM 'inventory' THEN RAISE EXCEPTION 'only Inventory generation can be activated in this build' USING ERRCODE='55000'; END IF;
+ IF public.mp_approval_mode()<>'single-owner' OR v_actor IS DISTINCT FROM public.mp_platform_owner() THEN
+  RAISE EXCEPTION 'owner activation is available only to the platform owner under the single-owner policy' USING ERRCODE='42501'; END IF;
+ IF p_confirmation IS DISTINCT FROM 'ACTIVATE INVENTORY GENERATION' THEN
+  RAISE EXCEPTION 'type ACTIVATE INVENTORY GENERATION to authorize production activation' USING ERRCODE='22023'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('mp-destination-activation:inventory',0));
+ rd:=public.mp_inventory_generation_readiness();
+ IF NOT (rd->>'ready')::boolean THEN RAISE EXCEPTION 'Inventory is not ready: %',rd->>'blockers' USING ERRCODE='55000'; END IF;
+ UPDATE public.mp_generation_destination_activations SET status='superseded',decided_by=v_actor,decided_at=clock_timestamp()
+  WHERE destination='inventory' AND status='pending';
+ INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES ('inventory',true,btrim(p_reason),v_actor) RETURNING id INTO v_id;
+ UPDATE public.mp_generation_destination_activations SET status='approved',decided_by=v_actor,decided_at=clock_timestamp(),readiness=rd,approval_mode='single-owner' WHERE id=v_id;
+ RETURN jsonb_build_object('id',v_id,'destination','inventory','active',true,'status','approved','approvalMode','single-owner');
 END $$;
 
 -- Destination becomes part of admissibility. The previous body is kept under a
@@ -268,7 +309,7 @@ CREATE TRIGGER mp_generation_job_destination_gate BEFORE INSERT ON public.mp_gen
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_generation_destination_active(text)','public.mp_inventory_generation_readiness()',
   'public.mp_admin_request_destination_activation(text,boolean,text)','public.mp_admin_decide_destination_activation(bigint,text)',
-  'public.mp_admin_deactivate_destination(text,text)','public.mp_admin_drain_destination(text)'] LOOP
+  'public.mp_admin_deactivate_destination(text,text)','public.mp_admin_drain_destination(text)','public.mp_owner_activate_destination(text,text,text)'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
@@ -278,6 +319,7 @@ DO $$ DECLARE f text; BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_decide_destination_activation(bigint,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_deactivate_destination(text,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_drain_destination(text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_owner_activate_destination(text,text,text) TO authenticated';
   EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_destination_active(text),public.mp_inventory_generation_readiness() FROM authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
