@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-admin-generation-operations-20261215
       - claude/marketpass-consolidated-completion-1797293570
       - marketpass/final-integrated-acceptance-candidate
       - claude/project-thread-267s89
@@ -15,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: marketpass-consolidated-app
+  group: marketpass-consolidated-app-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   app:
