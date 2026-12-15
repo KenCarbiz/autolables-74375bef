@@ -15,7 +15,24 @@ const groups = [
  { name: "MarketPASS", versions: marketpassVersions.map(v => v === "cinematic" ? "Angled dealership — cinematic dusk" : "Angled dealership — daylight"), status: "Camera calibration pending", rows: oems.length * marketpassVersions.length * initial(contract.device_profiles.by_family.cinematic).length },
  { name: "Customer Room", versions: room.versions.map(v => v.id === "premium-hero-v1" ? "Premium hero — daylight" : "Premium hero — cinematic dusk"), status: "Proposed; design approval and calibration pending", rows: oems.length * room.versions.length * initial(roomProfiles.map(p => p.id)).length },
 ];
+// Enumerate each exact native requirement from the same pinned source as the summary.
+// This does not enumerate vehicle configurations or authorize generation.
+const coverageRows = oems.flatMap(oem => groups.flatMap(group => {
+ const ids = group.name === "Inventory"
+  ? initial(contract.device_profiles.by_family["retail-inventory"]).filter(id => id.startsWith("inventory-oem-" + (oem === "hyundai" ? "signature" : "classic") + "-"))
+  : group.name === "MarketPASS" ? initial(contract.device_profiles.by_family.cinematic)
+  : initial(roomProfiles.map(p => p.id));
+ const versions = group.name === "Inventory" ? inventoryVersions : group.name === "MarketPASS" ? marketpassVersions : room.versions.map(v => v.id);
+ return versions.flatMap((version, i) => ids.map(id => {
+  const profile = native.profiles.find(p => p.id === id);
+  if (!profile) throw new Error("Missing pinned native profile: " + id);
+  return { id: [oem, group.name, version, id].join("/"), oem, destination: group.name, version: group.versions[i],
+   deviceProfile: id, width: profile.width, height: profile.height, hold: group.status,
+   generationAuthorized: false as const, publicationAuthorized: false as const };
+ }));
+}));
 export const CLEAN_START_PREVIEW = {
+ coverageRows,
  groups, roomProfiles, oems, sourceRevision: native.revision,
  backgroundSlots: oems.length * groups.reduce((n,g) => n + g.versions.length,0),
  profileRows: groups.reduce((n,g) => n + g.rows,0),

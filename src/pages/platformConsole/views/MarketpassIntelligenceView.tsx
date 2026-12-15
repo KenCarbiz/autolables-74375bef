@@ -6,11 +6,13 @@ import { ConsoleFrame } from "@/components/platformConsole/ConsoleFrame";
 import { Card, Chip, Panel } from "@/components/platformConsole/ui";
 import { MEDIA_PLAN } from "@/lib/platformConsole/mediaPlan";
 import { CLEAN_START_PREVIEW } from "@/lib/marketpass/cleanStartPreview";
+import { NativeCoverageMatrix } from "./marketpass/NativeCoverageMatrix";
 import type { ReactNode } from "react";
 import { useConsoleFixture } from "@/lib/platformConsole/dataSource";
 import { useCommandCenter, type CommandCenterStatus, type CommandSection } from "./marketpass/useCommandCenter";
 import { CommandNotice, ReasonDialog, type Notice, type ReasonRequest } from "./marketpass/controls";
 import { CompositionsSection } from "./marketpass/CompositionsSection";
+import { GenerationOperations } from "./marketpass/GenerationOperations";
 import { ArtworkSection, DiagnosticsSection, PlatformSection, RooftopsSection } from "./marketpass/CommandCenterSections";
 
 const modules = [
@@ -50,6 +52,7 @@ export function MediaPlanningBody() {
     <p className="mt-3 text-sm">Generation, paid dispatch and customer publication remain locked. Live approved assets, actual queue state and actual spend are not connected. Historical generated artwork is excluded.</p>
     <p className="mt-1 text-xs text-[#52677C]">Native manifest revision: {CLEAN_START_PREVIEW.sourceRevision}</p>
   </Panel>
+  <NativeCoverageMatrix />
   <Panel id="mp-regional-library" title="National geographic artwork library" helper="Planning taxonomy only. A reviewed physical rooftop location determines its actual climate profile; example cities are not assignment rules.">
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <label className="text-sm font-semibold">Search geography <div className="mt-1 flex min-h-11 items-center gap-2 rounded-md border border-[#D7E1ED] px-3"><Search size={18} aria-hidden/><input value={query} onChange={e=>setQuery(e.target.value)} className="w-full bg-transparent py-2 outline-none focus-visible:ring-2 focus-visible:ring-[#075BE8]" placeholder="Region, city or environment"/></div></label>
@@ -75,7 +78,7 @@ export function MediaPlanningBody() {
 const SECTIONS: Array<{ id: CommandSection; label: string }> = [
  { id: "platform", label: "Platform controls" }, { id: "rooftops", label: "Rooftops" }, { id: "artwork", label: "Artwork governance" },
  { id: "compositions", label: "Approved compositions" },
- { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
+ { id: "operations", label: "Generation operations" }, { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
 ];
 
 function CommandCenterBody() {
@@ -101,6 +104,7 @@ function CommandCenterBody() {
    {props && active === "rooftops" && <RooftopsSection {...props} />}
    {props && active === "artwork" && <ArtworkSection {...props} />}
    {props && active === "compositions" && <CompositionsSection {...props} />}
+   {props && active === "operations" && <GenerationOperations data={props.data} />}
    {props && active === "diagnostics" && <DiagnosticsSection {...props} />}
   </div>
   <ReasonDialog request={request} onClose={close} />
