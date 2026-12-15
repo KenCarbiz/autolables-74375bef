@@ -1,0 +1,281 @@
+{
+ "schema": "mp-photographic-composition-spec-v1",
+ "revision": "2026-12-15-r1",
+ "composition_id": "MP-04",
+ "destination": "marketpass",
+ "oem": "infiniti",
+ "camera_profile_id": "mp-locked-straight",
+ "camera_revision": null,
+ "building_profile_id": "marketpass-default:infiniti",
+ "building_revision": null,
+ "vehicle_orientation": "driver-side-front-three-quarter-nose-left",
+ "steering_profile": "straight",
+ "native_screen_profile": "mp-ref02-desktop",
+ "canvas": [
+  1920,
+  1080
+ ],
+ "vehicle_placement": "right",
+ "lighting_profile": "daylight",
+ "seasonal_profile": "neutral-fallback (seasonal variants by rooftop climate rules)",
+ "ground_plane": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+ "anchors_normalized": {
+  "vehicle_bbox_norm": [
+   0.4493,
+   0.5102,
+   0.8707,
+   0.8767
+  ],
+  "vehicle_centre_norm": [
+   0.66,
+   0.6934
+  ],
+  "building_anchor_norm": [
+   0.5044,
+   0.5647
+  ],
+  "building_bbox_norm": [
+   0.3376,
+   0.1546,
+   1.0,
+   0.7712
+  ],
+  "horizon_norm": 0.6538
+ },
+ "safe_areas_normalized": {
+  "left_info": [
+   0.0,
+   0.0,
+   0.34,
+   1.0
+  ],
+  "header": [
+   0.0,
+   0.0,
+   1.0,
+   0.1
+  ],
+  "controls": [
+   0.0,
+   0.9,
+   1.0,
+   1.0
+  ]
+ },
+ "proposed_tolerances": {
+  "vehicle_yaw_deg": 2.0,
+  "horizon_norm": 0.02,
+  "vehicle_width_norm": 0.04,
+  "roofline_deg": 1.5,
+  "status": "proposed, not certified"
+ },
+ "evidence": {
+  "1_original_approved_visual_reference": {
+   "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+   "reference": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+   "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+   "measurement_id": "mp-daylight"
+  },
+  "2_image_space_measurement": {
+   "vehicle_points_px": {
+    "front_driver_contact": [
+     1025,
+     690
+    ],
+    "rear_driver_contact": [
+     1243,
+     668
+    ],
+    "front_passenger_contact": [
+     745,
+     678
+    ],
+    "front_driver_wheel_centre": [
+     1020,
+     620
+    ],
+    "rear_driver_wheel_centre": [
+     1240,
+     600
+    ]
+   },
+   "building_points_px": {
+    "near_roof": [
+     1630,
+     15
+    ],
+    "far_roof": [
+     440,
+     335
+    ],
+    "far_base": [
+     440,
+     495
+    ],
+    "near_base": [
+     1640,
+     600
+    ]
+   },
+   "horizon_y_px": 490,
+   "method": "marked by eye; estimate"
+  },
+  "3_proposed_design_specification": {
+   "vehicle_yaw_deg": 27.0,
+   "camera_height_m": 1.1,
+   "lens_equivalent_mm": 70,
+   "roll_deg": 0,
+   "pitch_deg": 0,
+   "steering_candidate_deg": 0,
+   "status": "owner provisional design specification 2026-12-15",
+   "steering_candidates_deg": []
+  },
+  "4_reproduced_virtual_scene_parameter": {
+   "camera": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "focal_mm": 70.0,
+    "pitch_deg": 0.0,
+    "distance_m": 18.73619,
+    "shift_x": 0.17555,
+    "shift_y": 0.15377
+   },
+   "building_fit": {
+    "kind": "receding",
+    "rms_px": 12.108314506034471,
+    "facade_yaw_deg_to_image_plane": 71.5,
+    "facade_yaw_deg_vehicle_frame": 225.5,
+    "projected_roofline_deg": 15.29,
+    "building_height_m": 5.77,
+    "vanishing_point_px": [
+     -82.7,
+     482.9
+    ],
+    "vanishing_point_sigma_x_px": 76.8
+   },
+   "vehicle_fit_rms_px_on_reference": 4.09,
+   "framing": {
+    "vertical_shift_change": 0.1405,
+    "sky_and_controls_compatible": true,
+    "note": "window moved 0.141H for sky; vehicle stays above the 0.90H controls limit"
+   },
+   "measured_on_proof": {
+    "vehicle_bbox_norm": [
+     0.4493,
+     0.5102,
+     0.8707,
+     0.8767
+    ],
+    "vehicle_centre_norm": [
+     0.66,
+     0.6934
+    ],
+    "building_anchor_norm": [
+     0.5044,
+     0.5647
+    ],
+    "building_bbox_norm": [
+     0.3376,
+     0.1546,
+     1.0,
+     0.7712
+    ],
+    "horizon_norm": 0.6538,
+    "projected_roofline_deg": 15.29,
+    "vanishing_point_px": [
+     48.0,
+     706.1
+    ],
+    "vehicle_width_norm": 0.4214,
+    "vehicle_height_norm": 0.3665,
+    "sky_norm": 0.18,
+    "sky_above_roofline_at_building_centre_norm": 0.3409,
+    "checks": {
+     "vehicle_inside_canvas": true,
+     "sky_at_least_18_percent": false,
+     "vehicle_above_controls_limit": true,
+     "left_info_area_clear": true,
+     "building_retained_in_frame": true
+    },
+    "wheel_centres_px": {
+     "front_driver": [
+      1318.6,
+      863.4
+     ],
+     "front_passenger": [
+      1000.7,
+      856.6
+     ],
+     "rear_driver": [
+      1566.1,
+      842.7
+     ],
+     "rear_passenger": [
+      1279.1,
+      837.6
+     ]
+    },
+    "tyre_contacts_px": {
+     "front_driver": [
+      1318.6,
+      946.8
+     ],
+     "front_passenger": [
+      1000.7,
+      936.4
+     ],
+     "rear_driver": [
+      1566.1,
+      915.1
+     ],
+     "rear_passenger": [
+      1279.1,
+      907.2
+     ]
+    },
+    "steering_deg": {
+     "outer": 0.0,
+     "inner": 0.0
+    }
+   }
+  },
+  "validation_against_originals": {
+   "provisional": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "focal_mm": 70.0,
+    "roll_deg": 0.0
+   },
+   "rms_fraction_on_original_qx65_masters": [
+    0.0645,
+    0.0674,
+    0.0772
+   ],
+   "proposed_band": 0.006,
+   "passes": false,
+   "originals_imply_yaw_deg_at_1_10m": {
+    "min": 39.58,
+    "max": 44.01,
+    "mean": 41.11
+   },
+   "originals_imply_height_m": {
+    "min": 0.523,
+    "max": 0.641,
+    "mean": 0.587
+   }
+  },
+  "5_verified_physical_measurement": null,
+  "6_independently_approved_photographic_composition": null
+ },
+ "evidence_sha256": {
+  "proof_png": "2b98d49cfc57fb030404981ff42b2f70fc1b1686a748a063dd855781aa558b31"
+ },
+ "independent_reviewer": null,
+ "approval_status": "not-approved",
+ "production_eligible": false,
+ "holds": [
+  "G4 photographic reference approval",
+  "G5 calibration",
+  "G6 native visual acceptance"
+ ]
+}

@@ -65,6 +65,9 @@ jobs:
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
         run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene
+      - name: Photographic composition geometry tests
+        working-directory: scripts/marketpass-media/photographic
+        run: python -m unittest test_photographic_geometry
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest

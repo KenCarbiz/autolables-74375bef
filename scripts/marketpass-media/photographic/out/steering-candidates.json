@@ -1,0 +1,64 @@
+{
+ "schema": "mp-sport-steering-comparison-v1",
+ "shown_default": 15,
+ "candidates": [
+  {
+   "id": "RI-02-steer12",
+   "steering_deg": {
+    "outer": 12.0,
+    "inner": 13.65
+   }
+  },
+  {
+   "id": "RI-02-steer15",
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   }
+  },
+  {
+   "id": "RI-02-steer20",
+   "steering_deg": {
+    "outer": 20.0,
+    "inner": 24.85
+   }
+  },
+  {
+   "id": "RI-02-steer22",
+   "steering_deg": {
+    "outer": 22.0,
+    "inner": 27.92
+   }
+  },
+  {
+   "id": "RI-04-steer12",
+   "steering_deg": {
+    "outer": 12.0,
+    "inner": 13.65
+   }
+  },
+  {
+   "id": "RI-04-steer15",
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   }
+  },
+  {
+   "id": "RI-04-steer20",
+   "steering_deg": {
+    "outer": 20.0,
+    "inner": 24.85
+   }
+  },
+  {
+   "id": "RI-04-steer22",
+   "steering_deg": {
+    "outer": 22.0,
+    "inner": 27.92
+   }
+  }
+ ],
+ "geometry": "Ackermann: both front wheels steer about vertical axes through the wheel centres, outer wheel at the candidate angle, inner wheel steeper; rear wheels aligned with the body; body yaw unchanged",
+ "status": "comparison only; no candidate selected or approved"
+}
