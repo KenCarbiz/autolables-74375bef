@@ -25,12 +25,12 @@
       "orientation": "driver-side-front-three-quarter-nose-left",
       "design_targets": {
         "yaw_deg_from_head_on": 38,
-        "camera_height_m": 1.1,
+        "camera_height_m": 0.61,
         "lens_equivalent_mm": 70,
         "roll_deg": 0,
         "wheel_steering_deg": 0
       },
-      "design_targets_status": "proposed-design-specification (Ken, 2026-12-15); not a physical measurement",
+      "design_targets_status": "proposed virtual design pairing (Ken, 2026-12-15 11:37): 38 deg, 0.61 m paired with 70 mm equivalent; height and focal are a design pairing, not measured physical parameters",
       "derived_in_virtual_geometry": [
         "camera_distance_m",
         "pitch_deg"
