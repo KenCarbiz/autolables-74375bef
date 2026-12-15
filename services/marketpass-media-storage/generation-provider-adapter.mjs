@@ -1,8 +1,8 @@
 // Real generation provider adapter, kept disabled. It implements the worker's
 // provider port shape but is double-locked: REAL_DISPATCH_ENABLED is false in
 // this build, and createGenerationWorker accepts only kind "mock". While locked
-// the dispatch path runs only against a certification transport that declares
-// itself fake and never reaches a network. Enabling real dispatch needs a code
+// the dispatch path runs only against a transport wrapped by
+// certificationTransport() here; a transport's own label is never trusted. Enabling real dispatch needs a code
 // change, an independent review and Ken's written authorization.
 //
 // Reconciliation trusts only durable evidence: the original request is
@@ -22,6 +22,14 @@ const REQUIRED = ["oem", "configurationSha", "compositionSha", "backgroundSha", 
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 export const canonical = (v) => JSON.stringify(v, (_, x) => x && typeof x === "object" && !Array.isArray(x) && !(x instanceof Uint8Array)
   ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x);
+
+const CERTIFICATION = new WeakSet();
+export function certificationTransport({send, find}) {
+  if (typeof send !== "function" || typeof find !== "function") throw new TypeError("transport");
+  const t = Object.freeze({kind: "certification-fake", send: (...a) => send(...a), find: (...a) => find(...a)});
+  CERTIFICATION.add(t);
+  return t;
+}
 
 export class ProviderError extends Error {
   constructor(message, retryable) { super(message); this.retryable = retryable; }
@@ -117,7 +125,7 @@ export function createRealProviderAdapter({transport, store, provider, model, mo
   if (typeof provider !== "string" || typeof model !== "string" || typeof modelRevision !== "string") throw new TypeError("provider identity");
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 5) throw new TypeError("maxAttempts");
   const identity = Object.freeze({provider, model, modelRevision});
-  const locked = () => !REAL_DISPATCH_ENABLED && transport.kind !== "certification-fake";
+  const locked = () => !REAL_DISPATCH_ENABLED && !CERTIFICATION.has(transport);
   const stored = async (key) => trustedRecord(await store.get(key), key, identity);
   const accept = async (rec, res) => {
     const out = interpretResponse(rec, res);

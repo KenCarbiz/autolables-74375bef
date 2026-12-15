@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {REAL_DISPATCH_ENABLED, prepareDispatch, trustedRecord, interpretResponse, createRealProviderAdapter, createSqlProviderStore, canonical} from "./generation-provider-adapter.mjs";
+import {REAL_DISPATCH_ENABLED, prepareDispatch, trustedRecord, interpretResponse, createRealProviderAdapter, createSqlProviderStore, canonical, certificationTransport} from "./generation-provider-adapter.mjs";
 import {createGenerationWorker} from "./generation-worker.mjs";
 import {syntheticWebp} from "./webp-inspect.mjs";
 
@@ -24,10 +24,10 @@ const answer = (rec, over = {}) => { const b = rec.body; const bytes = synthetic
     echo: Object.fromEntries(["oem", "configurationSha", "compositionSha", "backgroundSha", "cameraFingerprint", "deviceProfile", "width", "height"].map((k) => [k, b[k]])),
     bytes, sha256: sha(bytes), charge: {id: "ch_1", cents: 30}, ...over}; };
 const fake = (script) => { const kept = new Map(); let sends = 0;
-  return {kind: "certification-fake", get sends() { return sends; }, kept,
-    async send(rec, o) { sends++; const r = await script(rec, sends); if (r?.idempotencyKey) kept.set(rec.idempotencyKey, r); return r; },
-    async find(k) { return kept.get(k) ?? null; }}; };
-const adapter = (transport, store, over = {}) => createRealProviderAdapter({transport, store, ...ID, ...over});
+  const t = certificationTransport({async send(rec, o) { sends++; const r = await script(rec, sends); if (r?.idempotencyKey) kept.set(rec.idempotencyKey, r); return r; },
+    async find(k) { return kept.get(k) ?? null; }});
+  return {transport: t, kept, get sends() { return sends; }, send: t.send, find: t.find, kind: t.kind}; };
+const adapter = (transport, store, over = {}) => createRealProviderAdapter({transport: transport.transport ?? transport, store, ...ID, ...over});
 const recordedFor = async (store) => { const p = prepareDispatch({...JOB, model: ID.model}, ID); await store.record(p); return trustedRecord(await store.get(p.idempotencyKey), p.idempotencyKey, IDENT); };
 let n = 0;
 const t = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error("FAILED " + name); throw e; } };
@@ -37,6 +37,13 @@ await t("a non-certification transport is locked for generate and lookup", async
   let called = false;
   const real = {kind: "https", send: async () => { called = true; }, find: async () => { called = true; }};
   const a = adapter(real, memStore());
+  await assert.rejects(a.generate(JOB), /locked/); await assert.rejects(a.lookup(JOB.dispatchKey), /locked/);
+  assert.equal(called, false);
+});
+await t("a transport that only labels itself certification-fake is still locked", async () => {
+  let called = false;
+  const forged = {kind: "certification-fake", send: async () => { called = true; }, find: async () => { called = true; }};
+  const a = createRealProviderAdapter({transport: forged, store: memStore(), ...ID});
   await assert.rejects(a.generate(JOB), /locked/); await assert.rejects(a.lookup(JOB.dispatchKey), /locked/);
   assert.equal(called, false);
 });
