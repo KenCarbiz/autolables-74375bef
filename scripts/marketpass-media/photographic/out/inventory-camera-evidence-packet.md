@@ -45,7 +45,7 @@ Registration: withheld
 | vehicle_anchor_x | - | estimated | - | 0.517 |
 | vehicle_ground_y | - | estimated | - | 0.7087 |
 | vehicle_length_fraction | - | estimated | - | 0.4271 |
-| ground_plane | - | estimated | - | [0.00084525,-0.0241481,21.0227,-0.0017721,-0.011518,12.2002,-1.98963e-20,-0.00158336,1] |
+| ground_plane | - | estimated | - | [0.000845256,-0.0241482,21.0227,-0.00177212,-0.0115181,12.2002,-4.77069e-20,-0.00158337,1] |
 | horizon_y | - | estimated | - | 0.4934 |
 | shadow | - | estimated | - | {"azimuth_deg":70,"elevation_deg":55,"softness_px":0.5} |
 | reflection | - | estimated | - | {"falloff_px":107.8,"reflectance":0.05} |
@@ -69,7 +69,7 @@ Registration: withheld
 | vehicle_anchor_x | - | estimated | - | 0.517 |
 | vehicle_ground_y | - | estimated | - | 0.7087 |
 | vehicle_length_fraction | - | estimated | - | 0.4271 |
-| ground_plane | - | estimated | - | [0.00084525,-0.0241481,21.0227,-0.0017721,-0.011518,12.2002,-1.98963e-20,-0.00158336,1] |
+| ground_plane | - | estimated | - | [0.000845256,-0.0241482,21.0227,-0.00177212,-0.0115181,12.2002,-4.77069e-20,-0.00158337,1] |
 | horizon_y | - | estimated | - | 0.4934 |
 | shadow | - | estimated | - | {"azimuth_deg":70,"elevation_deg":55,"softness_px":0.5} |
 | reflection | - | estimated | - | {"falloff_px":107.8,"reflectance":0.05} |

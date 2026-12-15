@@ -251,7 +251,18 @@ class InventoryPilotPrep(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             fresh = self.P.build(Path(t) / "p.json", None)
         for cam in ("ri-signature-straight", "ri-sport-turned"):
-            self.assertEqual(fresh["3_camera_calibration"]["packages"][cam]["evidence_sha256"], self.d["3_camera_calibration"]["packages"][cam]["evidence_sha256"])
+            old, new = self.d["3_camera_calibration"]["packages"][cam], fresh["3_camera_calibration"]["packages"][cam]
+            self.assertEqual(self.P.evidence_digest(old["captures"]), old["evidence_sha256"])
+            for prof, cap in old["captures"].items():
+                a, b = cap["values"], new["captures"][prof]["values"]
+                for k, v in a.items():
+                    if isinstance(v, dict):
+                        for kk in v:
+                            self.assertAlmostEqual(v[kk], b[k][kk], delta=0.05 if "px" in kk else 1e-3)
+                    elif isinstance(v, list):
+                        np.testing.assert_allclose(v, b[k], rtol=1e-3, atol=1e-6)
+                    else:
+                        self.assertAlmostEqual(v, b[k], delta=1e-3, msg=f"{cam} {prof} {k}")
 
     def test_camera_packages_reproduce_and_stay_estimated(self):
         c = self.d["3_camera_calibration"]

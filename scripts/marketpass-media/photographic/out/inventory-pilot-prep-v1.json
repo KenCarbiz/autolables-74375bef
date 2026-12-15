@@ -354,11 +354,11 @@
   "packages": {
    "ri-signature-straight": {
     "composition": "RI-01",
-    "evidence_sha256": "2ebde82592924efee1b2d184103165acd04a2879bdeb1f325352c45d7d0b1987",
+    "evidence_sha256": "6055555bed7cf815c8215ab2adfcbc5ab1618d4e685dcf9779603891f04e4484",
     "captures": {
      "inventory-oem-classic-3x2": {
-      "scene_sha256": "2365d3c3040adbc24a6268b2f780ec6345817d37790c2b5c20db477e9f5ae12c",
-      "capture_sha256": "2a42554840e7235bec840b129ea552b2a7acbdf9de3616b95b3eb8592f79f537",
+      "scene_sha256": "efa6be107f19510e12ae44fbdada9199e4fa95b3c55f181122790f1a20a52922",
+      "capture_sha256": "b2cb64e7bb8d9d141d495b128aa875f11e6fedcc2b7eecb59ffc3bcc4b2fd490",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -370,14 +370,14 @@
        "vehicle_ground_y": 0.7087,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.00084525,
-        -0.0241481,
+        0.000845256,
+        -0.0241482,
         21.0227,
-        -0.0017721,
-        -0.011518,
+        -0.00177212,
+        -0.0115181,
         12.2002,
-        -1.98963e-20,
-        -0.00158336,
+        -4.77069e-20,
+        -0.00158337,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -421,17 +421,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000323
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.00032
        },
        "abs_error": {
-        "azimuth_deg": 1.102e-08,
-        "camera_height_m": 6.788e-07,
-        "focal_mm": 4.535e-06,
-        "pitch_deg": 0.0003231
+        "azimuth_deg": 3.185e-08,
+        "camera_height_m": 1.489e-07,
+        "focal_mm": 1.77e-06,
+        "pitch_deg": 0.0003196
        },
-       "rms_px": 0.0004045,
+       "rms_px": 0.0003925,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -443,8 +443,8 @@
       "scene_points": 105
      },
      "inventory-oem-classic-4x3": {
-      "scene_sha256": "d27be672f7f2d1c827c67c4862444fd8b121ae2f611ef22c9eb52049c0bcbd5f",
-      "capture_sha256": "465b6e3662b738129fbbd19f360974b0669087c844e4a8b1fdf5bc6e7ca0d250",
+      "scene_sha256": "710191d2037a68240df2bdfb06338cee2c218c6ab3f4cc3967fe16965d46da72",
+      "capture_sha256": "fe5004ac5f26e66fb3d2ff0eaa09dbdd478d357c14fdcbb6dddcd2fb384248ab",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -456,14 +456,14 @@
        "vehicle_ground_y": 0.6848,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.000751333,
-        -0.021465,
-        20.3814,
-        -0.0015752,
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
         -0.0102383,
         11.6529,
-        -5.76846e-20,
-        -0.00140743,
+        1.938e-20,
+        -0.00140744,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -507,17 +507,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000357
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000135
        },
        "abs_error": {
-        "azimuth_deg": 6.501e-08,
-        "camera_height_m": 5.885e-07,
-        "focal_mm": 5.337e-06,
-        "pitch_deg": 0.0003566
+        "azimuth_deg": 1.882e-07,
+        "camera_height_m": 2.734e-08,
+        "focal_mm": 5.729e-07,
+        "pitch_deg": 0.0001347
        },
-       "rms_px": 0.0004037,
+       "rms_px": 0.000402,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -529,8 +529,8 @@
       "scene_points": 105
      },
      "inventory-oem-signature-3x2": {
-      "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
-      "capture_sha256": "f62a1e7bc8105e4aa58392a92abf049696b531d6701c237542e9e424acab0c28",
+      "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+      "capture_sha256": "c533daefeaf86771f3831c419466749d7834aa37f2cc3c5cb17147b8be456f6d",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -542,14 +542,14 @@
        "vehicle_ground_y": 0.7087,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.00084525,
-        -0.0241481,
+        0.000845256,
+        -0.0241482,
         21.0227,
-        -0.0017721,
-        -0.011518,
+        -0.00177212,
+        -0.0115181,
         12.2002,
-        -1.98963e-20,
-        -0.00158336,
+        -4.77069e-20,
+        -0.00158337,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -593,17 +593,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000323
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.00032
        },
        "abs_error": {
-        "azimuth_deg": 1.102e-08,
-        "camera_height_m": 6.788e-07,
-        "focal_mm": 4.535e-06,
-        "pitch_deg": 0.0003231
+        "azimuth_deg": 3.185e-08,
+        "camera_height_m": 1.489e-07,
+        "focal_mm": 1.77e-06,
+        "pitch_deg": 0.0003196
        },
-       "rms_px": 0.0004045,
+       "rms_px": 0.0003925,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -615,8 +615,8 @@
       "scene_points": 105
      },
      "inventory-oem-signature-4x3": {
-      "scene_sha256": "082dc046714ca6f0f413ba5759bdb997f12d9bc6557f2d42e6025b50be7e96b7",
-      "capture_sha256": "008b5f3510bcb4703d068b88b552b52a7aaef272b89e469ddf94bb30b02f7125",
+      "scene_sha256": "489a9277286e3594a3d4179fa76040752f29bcc48ee6a8bd1c78678cf6050e0d",
+      "capture_sha256": "23190ea5471115450acb4f29f2575b3eb3a2a9914f7cd68338cc3d09a53306e7",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -628,14 +628,14 @@
        "vehicle_ground_y": 0.6848,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.000751333,
-        -0.021465,
-        20.3814,
-        -0.0015752,
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
         -0.0102383,
         11.6529,
-        -5.76846e-20,
-        -0.00140743,
+        1.938e-20,
+        -0.00140744,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -679,17 +679,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000357
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000135
        },
        "abs_error": {
-        "azimuth_deg": 6.501e-08,
-        "camera_height_m": 5.885e-07,
-        "focal_mm": 5.337e-06,
-        "pitch_deg": 0.0003566
+        "azimuth_deg": 1.882e-07,
+        "camera_height_m": 2.734e-08,
+        "focal_mm": 5.729e-07,
+        "pitch_deg": 0.0001347
        },
-       "rms_px": 0.0004037,
+       "rms_px": 0.000402,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -704,18 +704,18 @@
     "all_reproduce": true,
     "status": "complete package; every value estimated until a reviewer other than the measurer re-runs this module, compares the evidence digest and signs",
     "to_verify": [
-     "re-run python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirm evidence_sha256 2ebde82592924efee1b2d184103165acd04a2879bdeb1f325352c45d7d0b1987",
+     "re-run python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirm evidence_sha256 6055555bed7cf815c8215ab2adfcbc5ab1618d4e685dcf9779603891f04e4484",
      "flip each measurement to status verified with evidence_sha256, reviewed_by (not the measurer) and reviewed_on",
      "camera-calibration.mjs registration() then emits mp_generation_record_calibration; the geometry lock accepts only the certified 25.5 / 1.24 / 70 targets"
     ]
    },
    "ri-sport-turned": {
     "composition": "RI-02",
-    "evidence_sha256": "50bf7ed6fc9801cf52cbeb409ae3196a440c1a1fdd277e46b995b55ed57d0644",
+    "evidence_sha256": "e2b890452b59e3209a3afbd66823580111da15809b523a1dc064f9ffd5fed741",
     "captures": {
      "inventory-oem-classic-3x2": {
-      "scene_sha256": "34c4557955498e90af389d2994679b14347184ba8b8128ef3b51fc51f5af2339",
-      "capture_sha256": "0822bca58dec0d534ffe3c3eaacc6b30e3f9c1e54b1678dc310335c1f229b96f",
+      "scene_sha256": "1322cde2846cf97f6530fd4b69b4a707acefc12e595a7766c5474f4e702af349",
+      "capture_sha256": "ee222d3b8be444c5e1b34b47eae2bc790399f8605337372ae502c81073fb4c93",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -727,14 +727,14 @@
        "vehicle_ground_y": 0.7087,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.00084525,
-        -0.0241481,
+        0.000845256,
+        -0.0241482,
         21.0227,
-        -0.0017721,
-        -0.011518,
+        -0.00177212,
+        -0.0115181,
         12.2002,
-        -1.98963e-20,
-        -0.00158336,
+        -4.77069e-20,
+        -0.00158337,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -778,17 +778,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000406
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.000344
        },
        "abs_error": {
-        "azimuth_deg": 1.344e-07,
-        "camera_height_m": 6.631e-07,
-        "focal_mm": 4.688e-06,
-        "pitch_deg": 0.0004064
+        "azimuth_deg": 6.456e-08,
+        "camera_height_m": 1.358e-07,
+        "focal_mm": 2.089e-06,
+        "pitch_deg": 0.0003437
        },
-       "rms_px": 0.0003973,
+       "rms_px": 0.0003946,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -800,8 +800,8 @@
       "scene_points": 105
      },
      "inventory-oem-classic-4x3": {
-      "scene_sha256": "e597081b29886eac0a0ffd71bc377dad3ec29763aae2acf23d53d9ea10e37456",
-      "capture_sha256": "929a4ea853ea9d33f823faaa9d32449a2e854be5662457f7b796bbca2df4d019",
+      "scene_sha256": "af0bedb0b8d238a133d1e22233f79e42ece345c18b8b7f900befface6ea372d5",
+      "capture_sha256": "e094e83ff4737e482b3ac9d1a6ec4af0397dd2f649542776d2c0e242672dda0b",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -813,14 +813,14 @@
        "vehicle_ground_y": 0.6848,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.000751333,
-        -0.021465,
-        20.3814,
-        -0.0015752,
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
         -0.0102383,
         11.6529,
-        -5.76846e-20,
-        -0.00140743,
+        1.938e-20,
+        -0.00140744,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -864,17 +864,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000382
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000216
        },
        "abs_error": {
-        "azimuth_deg": 2.412e-07,
-        "camera_height_m": 5.879e-07,
-        "focal_mm": 5.477e-06,
-        "pitch_deg": 0.0003824
+        "azimuth_deg": 1.246e-07,
+        "camera_height_m": 2.906e-08,
+        "focal_mm": 8.797e-07,
+        "pitch_deg": 0.0002165
        },
-       "rms_px": 0.0003988,
+       "rms_px": 0.0003983,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -886,8 +886,8 @@
       "scene_points": 105
      },
      "inventory-oem-signature-3x2": {
-      "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
-      "capture_sha256": "dbe2b004a76d2f5b3914e5a58cda352f8d9482fad677e6ab974e3e5329a98224",
+      "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+      "capture_sha256": "51bc67238dae77e7209b63fee01e788e8d2d7cdf73eb74e3bbfb467c7cf2c346",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -899,14 +899,14 @@
        "vehicle_ground_y": 0.7087,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.00084525,
-        -0.0241481,
+        0.000845256,
+        -0.0241482,
         21.0227,
-        -0.0017721,
-        -0.011518,
+        -0.00177212,
+        -0.0115181,
         12.2002,
-        -1.98963e-20,
-        -0.00158336,
+        -4.77069e-20,
+        -0.00158337,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -950,17 +950,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000406
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.000344
        },
        "abs_error": {
-        "azimuth_deg": 1.344e-07,
-        "camera_height_m": 6.631e-07,
-        "focal_mm": 4.688e-06,
-        "pitch_deg": 0.0004064
+        "azimuth_deg": 6.456e-08,
+        "camera_height_m": 1.358e-07,
+        "focal_mm": 2.089e-06,
+        "pitch_deg": 0.0003437
        },
-       "rms_px": 0.0003973,
+       "rms_px": 0.0003946,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -972,8 +972,8 @@
       "scene_points": 105
      },
      "inventory-oem-signature-4x3": {
-      "scene_sha256": "d39c8b8af78ada475ffbf8f1542558c0580c2cf36ddc6b770557d0f75199ef0b",
-      "capture_sha256": "e8bce6cc531616886df1063d32a4e64f30fcf7b4de5e1e03fac4794b244ebb05",
+      "scene_sha256": "aca0f6416f1ea9e019f0016c67f223a01295a22a0baf96776d5cf0d158dd7823",
+      "capture_sha256": "63bb20baa559858b62f731d77795c49ea937986f28899f904ccef79985902cbe",
       "values": {
        "camera_height_m": 1.24,
        "camera_yaw_deg": 25.5,
@@ -985,14 +985,14 @@
        "vehicle_ground_y": 0.6848,
        "vehicle_length_fraction": 0.4271,
        "ground_plane": [
-        0.000751333,
-        -0.021465,
-        20.3814,
-        -0.0015752,
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
         -0.0102383,
         11.6529,
-        -5.76846e-20,
-        -0.00140743,
+        1.938e-20,
+        -0.00140744,
         1.0
        ],
        "horizon_y": 0.4934,
@@ -1036,17 +1036,17 @@
        "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
        "recovered": {
         "azimuth_deg": 25.5,
-        "camera_height_m": 1.240001,
-        "focal_mm": 69.999995,
-        "pitch_deg": -0.000382
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000216
        },
        "abs_error": {
-        "azimuth_deg": 2.412e-07,
-        "camera_height_m": 5.879e-07,
-        "focal_mm": 5.477e-06,
-        "pitch_deg": 0.0003824
+        "azimuth_deg": 1.246e-07,
+        "camera_height_m": 2.906e-08,
+        "focal_mm": 8.797e-07,
+        "pitch_deg": 0.0002165
        },
-       "rms_px": 0.0003988,
+       "rms_px": 0.0003983,
        "reproduces": true,
        "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
       },
@@ -1061,7 +1061,7 @@
     "all_reproduce": true,
     "status": "complete package; every value estimated until a reviewer other than the measurer re-runs this module, compares the evidence digest and signs",
     "to_verify": [
-     "re-run python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirm evidence_sha256 50bf7ed6fc9801cf52cbeb409ae3196a440c1a1fdd277e46b995b55ed57d0644",
+     "re-run python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirm evidence_sha256 e2b890452b59e3209a3afbd66823580111da15809b523a1dc064f9ffd5fed741",
      "flip each measurement to status verified with evidence_sha256, reviewed_by (not the measurer) and reviewed_on",
      "camera-calibration.mjs registration() then emits mp_generation_record_calibration; the geometry lock accepts only the certified 25.5 / 1.24 / 70 targets"
     ]
@@ -1074,7 +1074,7 @@
     "value": 1.24,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1084,7 +1084,7 @@
     "value": 25.5,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1094,7 +1094,7 @@
     "value": 0.0,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1104,7 +1104,7 @@
     "value": 70.0,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1114,7 +1114,7 @@
     "value": 64.5,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1124,7 +1124,7 @@
     "value": 0.0,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1134,7 +1134,7 @@
     "value": 0.517,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1144,7 +1144,7 @@
     "value": 0.7087,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1154,7 +1154,7 @@
     "value": 0.4271,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1162,19 +1162,19 @@
     "camera": "ri-signature-straight",
     "field": "ground_plane",
     "value": [
-     0.00084525,
-     -0.0241481,
+     0.000845256,
+     -0.0241482,
      21.0227,
-     -0.0017721,
-     -0.011518,
+     -0.00177212,
+     -0.0115181,
      12.2002,
-     -1.98963e-20,
-     -0.00158336,
+     -4.77069e-20,
+     -0.00158337,
      1.0
     ],
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1184,7 +1184,7 @@
     "value": 0.4934,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1198,7 +1198,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1211,7 +1211,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1247,7 +1247,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "2365d3c3040adbc24a6268b2f780ec6345817d37790c2b5c20db477e9f5ae12c",
+    "scene_sha256": "efa6be107f19510e12ae44fbdada9199e4fa95b3c55f181122790f1a20a52922",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1283,7 +1283,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d27be672f7f2d1c827c67c4862444fd8b121ae2f611ef22c9eb52049c0bcbd5f",
+    "scene_sha256": "710191d2037a68240df2bdfb06338cee2c218c6ab3f4cc3967fe16965d46da72",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1319,7 +1319,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d95c6425b2ed861a57c70fc1280f486222197db9cd5a0ab07adb6afacd577763",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1355,7 +1355,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "082dc046714ca6f0f413ba5759bdb997f12d9bc6557f2d42e6025b50be7e96b7",
+    "scene_sha256": "489a9277286e3594a3d4179fa76040752f29bcc48ee6a8bd1c78678cf6050e0d",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1365,7 +1365,7 @@
     "value": 1.24,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1375,7 +1375,7 @@
     "value": 25.5,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1385,7 +1385,7 @@
     "value": 0.0,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1395,7 +1395,7 @@
     "value": 70.0,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1405,7 +1405,7 @@
     "value": 64.5,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1415,7 +1415,7 @@
     "value": 15.0,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1425,7 +1425,7 @@
     "value": 0.517,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1435,7 +1435,7 @@
     "value": 0.7087,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1445,7 +1445,7 @@
     "value": 0.4271,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1453,19 +1453,19 @@
     "camera": "ri-sport-turned",
     "field": "ground_plane",
     "value": [
-     0.00084525,
-     -0.0241481,
+     0.000845256,
+     -0.0241482,
      21.0227,
-     -0.0017721,
-     -0.011518,
+     -0.00177212,
+     -0.0115181,
      12.2002,
-     -1.98963e-20,
-     -0.00158336,
+     -4.77069e-20,
+     -0.00158337,
      1.0
     ],
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1475,7 +1475,7 @@
     "value": 0.4934,
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1489,7 +1489,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1502,7 +1502,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1538,7 +1538,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "34c4557955498e90af389d2994679b14347184ba8b8128ef3b51fc51f5af2339",
+    "scene_sha256": "1322cde2846cf97f6530fd4b69b4a707acefc12e595a7766c5474f4e702af349",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1574,7 +1574,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "e597081b29886eac0a0ffd71bc377dad3ec29763aae2acf23d53d9ea10e37456",
+    "scene_sha256": "af0bedb0b8d238a133d1e22233f79e42ece345c18b8b7f900befface6ea372d5",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1610,7 +1610,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "dbb202dca54bcf43bb2c0106e25a7193e0f77f244c2d92d776b736855391be09",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    },
@@ -1646,7 +1646,7 @@
     },
     "status": "estimated",
     "method_kind": "virtual-reference-capture",
-    "scene_sha256": "d39c8b8af78ada475ffbf8f1542558c0580c2cf36ddc6b770557d0f75199ef0b",
+    "scene_sha256": "aca0f6416f1ea9e019f0016c67f223a01295a22a0baf96776d5cf0d158dd7823",
     "measured_by": "claude-photographic-engine",
     "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
    }
@@ -2701,7 +2701,7 @@
    "step": "03",
    "item": "Camera calibration evidence verified",
    "who": "reviewer other than the measurer",
-   "state": "packages complete; evidence digests 2ebde8259292 and 50bf7ed6fc98; all captures reproduce independently",
+   "state": "packages complete; evidence digests 6055555bed7c and e2b890452b59; all captures reproduce independently",
    "met": false
   },
   {

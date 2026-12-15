@@ -228,7 +228,11 @@ def capture_for(cam_id, comp_id, profile, size, refs, lighting, capture_dir):
     base = next(c for c in C.COMPOSITIONS if c["id"] == comp_id)
     comp = dict(base, profile=profile, size=size)
     sc = C.scene_for(comp, refs)
-    cam, veh, (W, H) = sc["camera"], sc["vehicle"], size
+    # The published scene fixes the camera on a coarse grid, so the capture is
+    # defined by these values rather than by the last bits of a fit.
+    cam = {k: round(float(v), 4 if k == "distance_m" else 5) for k, v in sc["camera"].items()}
+    sc = dict(sc, camera=cam)
+    veh, (W, H) = sc["vehicle"], size
     steer = comp["steering"]
     pts, wa = capture_points(veh, steer)
     uv = {n: G.project(cam, [p], W, H)[0] for n, p in pts.items()}
@@ -276,6 +280,10 @@ def capture_for(cam_id, comp_id, profile, size, refs, lighting, capture_dir):
             "image_x_axis": [r(v, 6) for v in image_x]}
 
 
+def evidence_digest(caps):
+    return sha({k: {"scene_sha256": v["scene_sha256"], "capture_sha256": v["capture_sha256"], "values": v["values"], "safe_area": v["safe_area"]} for k, v in caps.items()})
+
+
 def camera_packages(refs, capture_dir):
     light = next(x for x in json.loads((HERE / "out" / "authority-proposals-v1.json").read_text())["lighting"] if x["subject"] == "inventory-neutral-daylight")["spec"]
     out = {}
@@ -283,7 +291,7 @@ def camera_packages(refs, capture_dir):
     for cam_id, comp_id in CAMERAS.items():
         caps = {p: capture_for(cam_id, comp_id, p, s, refs, light, capture_dir) for p, s in NATIVE.items()}
         lead = caps["inventory-oem-signature-3x2"]
-        evidence = sha({k: {"scene_sha256": v["scene_sha256"], "capture_sha256": v["capture_sha256"], "values": v["values"], "safe_area": v["safe_area"]} for k, v in caps.items()})
+        evidence = evidence_digest(caps)
         method = f"virtual-reference-capture of {comp_id} at 25.5 deg / 1.24 m / 70 mm ({'Ackermann 15 deg outer' if cam_id == 'ri-sport-turned' else 'straight wheels'}); values set exactly in the published scene and re-derived by an independent solver"
         for field, value in lead["values"].items():
             measurements.append({"camera": cam_id, "field": field, "value": value, "status": "estimated", "method_kind": "virtual-reference-capture",
