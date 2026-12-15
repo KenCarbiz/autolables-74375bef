@@ -95,20 +95,27 @@ def load_scope(path=SCOPE):
         raise ValueError("configuration scope models")
     out = {}
     for m in models:
-        if set(m) != {"oem", "model_year", "model", "catalog_sha256", "status"}:
+        if set(m) != {"oem", "model_year", "model", "production_revision", "catalog_sha256", "status"}:
             raise ValueError("configuration scope entry")
+        if not _token(m["production_revision"]):
+            raise ValueError("configuration scope production revision")
         if m["catalog_sha256"] is not None and not SHA.fullmatch(m["catalog_sha256"]):
             raise ValueError("configuration scope catalog pin")
         if (m["catalog_sha256"] is None) != (m["status"] == "awaiting-authoritative-catalog"):
             raise ValueError("configuration scope status")
-        out[(m["oem"], m["model_year"], m["model"])] = m
+        key = (m["oem"], m["model_year"], m["model"], m["production_revision"])
+        if key in out:
+            raise ValueError("configuration scope duplicate revision")
+        out[key] = m
     return out
 
 
 def validate_catalog(catalog, today):
-    keys = {"schema", "oem", "model_year", "model", "wmi", "source", "trims"}
+    keys = {"schema", "oem", "model_year", "model", "production_revision", "wmi", "source", "trims"}
     if not isinstance(catalog, dict) or set(catalog) != keys or catalog["schema"] != CATALOG_SCHEMA:
         raise ValueError("catalog shape")
+    if not _token(catalog["production_revision"]):
+        raise ValueError("catalog production revision")
     src = catalog["source"]
     if not isinstance(src, dict) or set(src) != {"kind", "document_sha256", "reviewer", "reviewed_on", "valid_through"}:
         raise ValueError("catalog source")
@@ -206,7 +213,7 @@ def resolve_identity(bundle, current_date, catalogs=(), scope=None):
         by_field.setdefault(c["field"], []).append(c)
 
     identity, provenance = {}, {}
-    for field in sorted(EXACT_IDENTITY):
+    for field in sorted(EXACT_IDENTITY - {"production_revision"}):
         cs = by_field.get(field, [])
         values = {json.dumps(c["value"]) for c in cs}
         if len(values) > 1:
@@ -232,25 +239,53 @@ def resolve_identity(bundle, current_date, catalogs=(), scope=None):
     except ValueError:
         return hold("vin-invalid")
 
-    entry = scope.get((identity["oem"], identity["model_year"], identity["model"]))
-    if entry is None:
+    # The window sticker may state the production revision (for example a QX65
+    # "MID-YEAR CHANGE"); otherwise the revision is the one pinned catalog that
+    # lists this trim and factory model code. A model with any revision still
+    # unpinned holds, because that revision could also list the code.
+    stated = by_field.get("production_revision", [])
+    if len({json.dumps(c["value"]) for c in stated}) > 1:
+        return hold("conflicting-evidence", "production_revision")
+    stated = [c for c in stated if sources[c["source"]]["kind"] in AUTHORITATIVE]
+    if by_field.get("production_revision") and not stated:
+        return hold("unsupported-field", "production_revision")
+    if stated and not _token(stated[0]["value"]):
+        return hold("field-unresolved", "production_revision")
+    family = [e for k, e in scope.items() if k[:3] == (identity["oem"], identity["model_year"], identity["model"])]
+    if not family:
         return hold("model-out-of-scope")
-    if entry["catalog_sha256"] is None:
-        return hold("model-catalog-missing", identity["model"])
-    catalog = next((c for c in catalogs if canonical_digest(c) == entry["catalog_sha256"]), None)
-    if catalog is None:
-        return hold("model-catalog-missing", identity["model"])
-    try:
-        validate_catalog(catalog, today)
-    except (ValueError, TypeError, KeyError):
-        return hold("model-catalog-invalid")
-    if (catalog["oem"], catalog["model_year"], catalog["model"]) != (identity["oem"], identity["model_year"], identity["model"]):
-        return hold("model-catalog-invalid")
+    if stated:
+        family = [e for e in family if e["production_revision"] == stated[0]["value"]]
+        if not family:
+            return hold("production-revision-out-of-scope", stated[0]["value"])
+    loaded = []
+    for entry in family:
+        catalog = None if entry["catalog_sha256"] is None else \
+            next((c for c in catalogs if canonical_digest(c) == entry["catalog_sha256"]), None)
+        if catalog is None:
+            return hold("model-catalog-missing", identity["model"] + " " + entry["production_revision"])
+        try:
+            validate_catalog(catalog, today)
+        except (ValueError, TypeError, KeyError):
+            return hold("model-catalog-invalid")
+        if (catalog["oem"], catalog["model_year"], catalog["model"], catalog["production_revision"]) != \
+                (identity["oem"], identity["model_year"], identity["model"], entry["production_revision"]):
+            return hold("model-catalog-invalid")
+        loaded.append((entry, catalog))
+    matches = [(e, c) for e, c in loaded if identity["trim"] in c["trims"] and
+               identity["oem_configuration_code"] in c["trims"][identity["trim"]]["oem_configuration_codes"]]
+    if len(matches) > 1:
+        return hold("production-revision-ambiguous")
+    if not matches:
+        if not any(identity["trim"] in c["trims"] for _, c in loaded):
+            return hold("trim-not-in-catalog")
+        return hold("code-not-in-catalog", "oem_configuration_code")
+    entry, catalog = matches[0]
+    identity["production_revision"] = entry["production_revision"]
+    provenance["production_revision"] = sorted(c["source"] for c in stated) or ["catalog:" + entry["catalog_sha256"]]
     if vin[:3] not in catalog["wmi"]:
         return hold("vin-manufacturer-not-in-catalog", vin[:3])
-    trim = catalog["trims"].get(identity["trim"])
-    if trim is None:
-        return hold("trim-not-in-catalog")
+    trim = catalog["trims"][identity["trim"]]
     for field, plural in CATALOG_FIELDS.items():
         if identity[field] not in trim[plural]:
             return hold("code-not-in-catalog", field)

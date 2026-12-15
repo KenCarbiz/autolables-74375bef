@@ -87,7 +87,8 @@ def build(scope, catalogs, bundles, inventory, cells, today, existing=(), exclud
                             "status": "held", "holds": ["generation-not-authorized", "camera-calibration-pending"]})
     entries.sort(key=lambda e: (e["oem"], e["model"], e["configuration_sha256"], e["cell_id"]))
     missing.sort(key=lambda m: (m["oem"], m["model"], m["configuration_sha256"]))
-    models = [{"oem": r["oem"], "model_year": r["model_year"], "model": r["model"], "status": r["status"], "needs": r["needs"]}
+    models = [{"oem": r["oem"], "model_year": r["model_year"], "model": r["model"],
+               "production_revision": r["production_revision"], "status": r["status"], "needs": r["needs"]}
               for r in requirements(scope, catalogs)]
     body = {"schema": SCHEMA, "as_of": today, "catalog_intake": models, "missing_artwork": missing,
             "holds": sorted(holds, key=lambda h: (h["reason"], str(h["vin"]), h["bundle"])), "entries": entries,

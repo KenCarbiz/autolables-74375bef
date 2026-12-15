@@ -16,7 +16,8 @@ def fixture(oem="hyundai"):
     core, pin, inputs, digests, locked_review = setup(oem)
     identity = {**core, "body_style": "fixture-suv",
                 "powertrain_code": "fixture-engine", "appearance_package_code": "fixture-base",
-                "wheel_code": "fixture-wheel", "oem_configuration_code": "fixture-config"}
+                "wheel_code": "fixture-wheel", "oem_configuration_code": "fixture-config",
+                "production_revision": "fixture-revision"}
     lighting = "a" * 64
     review = {"registry_revision": REVISION, "scene_id": "scene-1",
               "identity": dict(identity), "lighting_reference_sha256": lighting,

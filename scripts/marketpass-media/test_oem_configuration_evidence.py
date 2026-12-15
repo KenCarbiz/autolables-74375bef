@@ -3,12 +3,13 @@ obviously synthetic placeholder (SYN-*); no manufacturer mapping is asserted."""
 import copy
 import json
 import unittest
+from pathlib import Path
 
 from oem_configuration_evidence import (
     BUNDLE_SCHEMA, CATALOG_SCHEMA, canonical_digest, load_scope, resolve_identity,
     registry_request, vin_check_digit, vin_model_year,
 )
-from retail_master_registry import resolve_candidate, SURFACE
+from retail_master_registry import exact_identity, resolve_candidate, SURFACE
 from test_retail_master_registry import fixture as registry_fixture
 
 TODAY = "2026-12-13"
@@ -24,17 +25,27 @@ def catalog(model="QX60"):
             "body_styles": ["SYN-SUV"], "powertrain_codes": ["SYN-E1"], "appearance_package_codes": ["SYN-BASE", "SYN-SPORT"],
             "wheel_codes": ["SYN-W20"], "oem_configuration_codes": ["SYN-C1"],
             "exterior_visible_equipment": ["SYN-ROOFRAIL"], "non_exterior_equipment": ["SYN-HEATSEAT"]}
-    return {"schema": CATALOG_SCHEMA, "oem": "infiniti", "model_year": 2027, "model": model, "wmi": ["1ZZ"],
+    return {"schema": CATALOG_SCHEMA, "oem": "infiniti", "model_year": 2027, "model": model,
+            "production_revision": "2027", "wmi": ["1ZZ"],
             "source": {"kind": "oem-order-guide", "document_sha256": "1" * 64, "reviewer": "synthetic-reviewer",
                        "reviewed_on": "2026-12-01", "valid_through": "2027-12-31"},
             "trims": {"SYN-TRIM": trim}}
 
 
-def scope_with(cat):
+def scope_with(*cats):
     scope = load_scope()
-    key = (cat["oem"], cat["model_year"], cat["model"])
-    scope[key] = {**scope[key], "catalog_sha256": canonical_digest(cat), "status": "reviewed-catalog"}
+    for cat in cats:
+        key = (cat["oem"], cat["model_year"], cat["model"], cat["production_revision"])
+        scope[key] = {**scope[key], "catalog_sha256": canonical_digest(cat), "status": "reviewed-catalog"}
     return scope
+
+
+def midyear(cat, code="SYN-C2"):
+    """The 2027.5 revision of a catalog, with its own factory model code."""
+    out = copy.deepcopy(cat)
+    out["production_revision"] = "2027.5"
+    out["trims"]["SYN-TRIM"]["oem_configuration_codes"] = [code]
+    return out
 
 
 def bundle(model="QX60", **override):
@@ -79,17 +90,19 @@ class EvidenceTests(unittest.TestCase):
 
     def test_shipped_scope_holds_every_2027_qx60_qx65_qx80_until_a_reviewed_catalog_is_pinned(self):
         scope = load_scope()
-        self.assertEqual(sorted(k[2] for k in scope if k[0] == "infiniti"), ["QX60", "QX65", "QX80"])
+        self.assertEqual(sorted(k[2:] for k in scope if k[0] == "infiniti"),
+                         [("QX60", "2027"), ("QX65", "2027"), ("QX80", "2027"), ("QX80", "2027.5")])
         for model in ("QX60", "QX65", "QX80"):
-            self.assertIsNone(scope[("infiniti", 2027, model)]["catalog_sha256"])
-            self.held(resolve_identity(bundle(model), TODAY, [catalog(model)]), "model-catalog-missing", model)
+            self.assertIsNone(scope[("infiniti", 2027, model, "2027")]["catalog_sha256"])
+            self.held(resolve_identity(bundle(model), TODAY, [catalog(model)]), "model-catalog-missing", model + " 2027")
 
     def test_authoritative_evidence_with_reviewed_catalog_resolves_exact_identity_for_each_model(self):
         for model in ("QX60", "QX65", "QX80"):
             with self.subTest(model=model):
-                cat = catalog(model)
-                r = resolve_identity(bundle(model), TODAY, [cat], scope_with(cat))
+                cats = [catalog(model)] + ([midyear(catalog(model))] if model == "QX80" else [])
+                r = resolve_identity(bundle(model), TODAY, cats, scope_with(*cats))
                 self.assertTrue(r["verified"], r)
+                self.assertEqual(r["identity"]["production_revision"], "2027")
                 self.assertEqual(r["identity"]["model"], model)
                 self.assertIsNone(r["identity"]["roof_paint_code"])
                 self.assertEqual(r["visible_equipment"], ["SYN-ROOFRAIL"])
@@ -151,7 +164,7 @@ class EvidenceTests(unittest.TestCase):
         self.held(resolve_identity(set_claim(bundle(), "trim", "SYN-OTHER"), TODAY, [cat], sc), "trim-not-in-catalog")
         tampered = copy.deepcopy(cat)
         tampered["trims"]["SYN-TRIM"]["wheel_codes"].append("SYN-W22")
-        self.held(resolve_identity(bundle(), TODAY, [tampered], sc), "model-catalog-missing", "QX60")
+        self.held(resolve_identity(bundle(), TODAY, [tampered], sc), "model-catalog-missing", "QX60 2027")
         stale = copy.deepcopy(cat)
         stale["source"]["valid_through"] = "2026-12-01"
         self.held(resolve_identity(bundle(), TODAY, [stale], scope_with(stale)), "model-catalog-invalid")
@@ -197,6 +210,65 @@ class EvidenceTests(unittest.TestCase):
 
 
 
+class ProductionRevisionTests(unittest.TestCase):
+    held = EvidenceTests.held
+
+    def test_qx80_holds_while_the_midyear_revision_catalog_is_missing(self):
+        cat = catalog("QX80")
+        self.held(resolve_identity(bundle("QX80"), TODAY, [cat], scope_with(cat)), "model-catalog-missing", "QX80 2027.5")
+
+    def test_the_factory_model_code_selects_the_midyear_revision(self):
+        a, b = catalog("QX80"), midyear(catalog("QX80"))
+        r = resolve_identity(set_claim(bundle("QX80"), "oem_configuration_code", "SYN-C2"), TODAY, [a, b], scope_with(a, b))
+        self.assertTrue(r["verified"], r)
+        self.assertEqual(r["identity"]["production_revision"], "2027.5")
+        self.assertEqual(r["catalog_sha256"], canonical_digest(b))
+        r0 = resolve_identity(bundle("QX80"), TODAY, [a, b], scope_with(a, b))
+        self.assertNotEqual(exact_identity(r["identity"]), exact_identity(r0["identity"]))
+
+    def test_a_shared_model_code_across_revisions_needs_the_sticker_to_state_the_revision(self):
+        a, b = catalog("QX65"), midyear(catalog("QX65"), code="SYN-C1")
+        sc = scope_with(a)
+        sc[("infiniti", 2027, "QX65", "2027.5")] = {**sc[("infiniti", 2027, "QX65", "2027")], "production_revision": "2027.5",
+                                                    "catalog_sha256": canonical_digest(b)}
+        self.held(resolve_identity(bundle("QX65"), TODAY, [a, b], sc), "production-revision-ambiguous")
+        stated = bundle("QX65")
+        stated["claims"].append({"field": "production_revision", "value": "2027.5", "source": "sticker", "locator": "MID-YEAR CHANGE"})
+        r = resolve_identity(stated, TODAY, [a, b], sc)
+        self.assertTrue(r["verified"], r)
+        self.assertEqual((r["identity"]["production_revision"], r["provenance"]["production_revision"]), ("2027.5", ["sticker"]))
+        dealer = bundle("QX65")
+        dealer["claims"].append({"field": "production_revision", "value": "2027.5", "source": "dealer", "locator": "dms"})
+        self.held(resolve_identity(dealer, TODAY, [a, b], sc), "unsupported-field", "production_revision")
+        both = copy.deepcopy(stated)
+        both["claims"].append({"field": "production_revision", "value": "2027", "source": "decode", "locator": "x"})
+        self.held(resolve_identity(both, TODAY, [a, b], sc), "conflicting-evidence", "production_revision")
+
+    def test_a_stated_revision_outside_scope_or_a_mislabelled_catalog_holds(self):
+        cat = catalog("QX60")
+        b = bundle("QX60")
+        b["claims"].append({"field": "production_revision", "value": "2027.5", "source": "sticker", "locator": "x"})
+        self.held(resolve_identity(b, TODAY, [cat], scope_with(cat)), "production-revision-out-of-scope", "2027.5")
+        wrong = dict(cat, production_revision="2027.5")
+        sc = scope_with(cat)
+        sc[("infiniti", 2027, "QX60", "2027")]["catalog_sha256"] = canonical_digest(wrong)
+        self.held(resolve_identity(bundle("QX60"), TODAY, [wrong], sc), "model-catalog-invalid")
+
+    def test_a_code_in_no_revision_holds(self):
+        a, b = catalog("QX80"), midyear(catalog("QX80"))
+        self.held(resolve_identity(set_claim(bundle("QX80"), "oem_configuration_code", "SYN-C9"), TODAY, [a, b], scope_with(a, b)),
+                  "code-not-in-catalog", "oem_configuration_code")
+
+    def test_scope_rejects_duplicate_or_missing_revisions(self):
+        raw = json.loads(Path(__file__).with_name("oem-configuration-scope-v1.json").read_text())
+        self.assertEqual(sorted(m["production_revision"] for m in raw["models"] if m["model"] == "QX80"), ["2027", "2027.5"])
+        for bad in (raw["models"] + [raw["models"][0]], [{k: v for k, v in raw["models"][0].items() if k != "production_revision"}]):
+            path = "/tmp/_scope_bad.json"
+            json.dump(dict(raw, models=bad), open(path, "w"))
+            with self.assertRaises(ValueError):
+                load_scope(path)
+
+
 class ManufacturerScopeTests(unittest.TestCase):
     def test_all_four_oems_are_in_scope_and_every_model_holds_without_a_catalog(self):
         scope = load_scope()
@@ -225,7 +297,7 @@ class ManufacturerScopeTests(unittest.TestCase):
     def test_other_oem_models_resolve_only_with_their_own_reviewed_catalog(self):
         for oem, year, model in (("nissan", 2026, "Rogue"), ("hyundai", 2026, "Tucson"), ("volkswagen", 2026, "Tiguan")):
             with self.subTest(oem=oem):
-                cat = dict(catalog(model), oem=oem, model_year=year)
+                cat = dict(catalog(model), oem=oem, model_year=year, production_revision=str(year))
                 b = bundle(model, vin=vin(year="T"))
                 for c in b["claims"]:
                     if c["field"] == "oem":
@@ -235,7 +307,7 @@ class ManufacturerScopeTests(unittest.TestCase):
                 for src in b["sources"]:
                     src["vin"] = b["vin"]
                 r = resolve_identity(b, TODAY, [cat])
-                self.assertEqual((r["reason"], r.get("detail")), ("model-catalog-missing", model))
+                self.assertEqual((r["reason"], r.get("detail")), ("model-catalog-missing", model + " " + str(year)))
                 r = resolve_identity(b, TODAY, [cat], scope_with(cat))
                 self.assertTrue(r["verified"], r)
                 self.assertEqual(r["identity"]["oem"], oem)

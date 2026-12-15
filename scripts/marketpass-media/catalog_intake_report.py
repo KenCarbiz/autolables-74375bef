@@ -27,14 +27,19 @@ def load_intake(path=INTAKE):
 
 
 def report(intake, scope=None, catalogs=()):
-    req = {(r["oem"], r["model_year"], r["model"]): r for r in requirements(scope, catalogs)}
+    req = {}
+    for r in requirements(scope, catalogs):
+        req.setdefault((r["oem"], r["model_year"], r["model"]), []).append(r)
     out = []
     for m in intake["models"]:
-        r = req.get((intake["oem"], m["model_year"], m["model"]))
-        if r is None:
+        revs = req.get((intake["oem"], m["model_year"], m["model"]))
+        if revs is None:
             raise ValueError("model not in configuration scope: " + m["model"])
-        out.append({"model": m["model"], "model_year": m["model_year"], "scope_status": r["status"],
-                    "missing_evidence": r["needs"], "required_fields": intake["required_per_model"],
+        statuses = sorted({r["status"] for r in revs})
+        out.append({"model": m["model"], "model_year": m["model_year"],
+                    "production_revisions": [r["production_revision"] for r in revs],
+                    "scope_status": statuses[0] if len(statuses) == 1 else "mixed: " + ", ".join(statuses),
+                    "missing_evidence": [n for r in revs for n in r["needs"]], "required_fields": intake["required_per_model"],
                     "public_oem_sources": m["public_oem_sources"], "public_grades": m["public_grades"]["names"],
                     "public_paints": m["public_paints"], "code_hints_unverified": m["code_hints"]["values"],
                     "conflicts": [x for x in (m["public_grades"].get("conflict"), m["code_hints"].get("conflict")) if x]})
