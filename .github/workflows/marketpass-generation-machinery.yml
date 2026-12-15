@@ -79,7 +79,7 @@ jobs:
         run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
-        run: python -m unittest test_photographic_geometry
+        run: python -m unittest test_photographic_geometry test_image_qc
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
