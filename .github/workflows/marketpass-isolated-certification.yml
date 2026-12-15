@@ -6,6 +6,7 @@ on:
       - chatgpt/marketpass-final-consolidated-20261214
       - chatgpt/customer-room-native-exchange-20261215
       - chatgpt/customer-room-native-reference-authority-20261215
+      - chatgpt/marketpass-camera-lineage-20261215
       - chatgpt/marketpass-oem-background-authority-20261215
       - claude/marketpass-consolidated-completion-1797293570
       - marketpass/runtime-control-fence-20261210
