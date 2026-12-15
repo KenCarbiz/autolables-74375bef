@@ -8,8 +8,13 @@ const regions=["northeast","great-lakes","central-plains","southern-plains","sou
 const snowExcluded=new Set(["south-florida","gulf-coast","desert-lowland","coastal-california","interior-california","hawaii"]);
 const profiles=["wide-16x9","compact-4x3","landscape-4x3","landscape-3x2","square-1x1","ultrawide-3440x1440"];
 const families=["signature-v1","retail-inventory-v1","retail-marketing-v1"];
-const slot=(r,region,season,scene)=>Object.freeze({tenant:r.tenant,geometry:r.geometry,family:r.family,profile:r.profile,lighting:r.lighting,region,season,scene});
-const slotKey=s=>JSON.stringify([s.tenant,s.geometry,s.family,s.profile,s.lighting,s.region,s.season,s.scene]);
+// A background is never substituted across OEM architecture or destination:
+// both are part of the slot. Inventory has no seasonal variants (as in the
+// photographic design authority), so its only slots are master slots.
+const oems=["infiniti","hyundai","nissan","volkswagen"];
+const destinations=["inventory","marketpass","customer-room"];
+const slot=(r,region,season,scene)=>Object.freeze({tenant:r.tenant,oem:r.oem,destination:r.destination,geometry:r.geometry,family:r.family,profile:r.profile,lighting:r.lighting,region,season,scene});
+const slotKey=s=>JSON.stringify([s.tenant,s.oem,s.destination,s.geometry,s.family,s.profile,s.lighting,s.region,s.season,s.scene]);
 
 export function planRegionalLibrary({requests,assets,asOf}={}){
  const hold=reason=>({state:"hold",reason,slots:[],requests:[],paidDispatch:false,publicationAuthorized:false});
@@ -20,7 +25,7 @@ export function planRegionalLibrary({requests,assets,asOf}={}){
  // cross-tenant licensing inference, no Cartesian product of national demand.
  const matches=new Map();
  for(const a of assets){
-  if(!a||!uuid(a.tenant)||!uuid(a.id)||!sha(a.sha)||!token(a.geometry)||!families.includes(a.family)||!profiles.includes(a.profile)||!["daylight","dusk"].includes(a.lighting)||!["universal",...regions].includes(a.region)||!["master","spring","summer","fall","winter"].includes(a.season)||!["neutral","snow-free","snow"].includes(a.scene))continue;
+  if(!a||!uuid(a.tenant)||!uuid(a.id)||!sha(a.sha)||!oems.includes(a.oem)||!destinations.includes(a.destination)||a.destination==="inventory"&&a.season!=="master"||!token(a.geometry)||!families.includes(a.family)||!profiles.includes(a.profile)||!["daylight","dusk"].includes(a.lighting)||!["universal",...regions].includes(a.region)||!["master","spring","summer","fall","winter"].includes(a.season)||!["neutral","snow-free","snow"].includes(a.scene))continue;
   if(a.current!==true||a.approved!==true||a.rightsCurrent!==true)continue;
   const k=slotKey(a),list=matches.get(k)??[];list.push(a);matches.set(k,list);
  }
@@ -29,8 +34,8 @@ export function planRegionalLibrary({requests,assets,asOf}={}){
   group.stores.add(store);groups.set(key,group);
  }
  for(const r of requests){
-  if(!r||!uuid(r.tenant)||!uuid(r.store)||!token(r.geometry)||!families.includes(r.family)||!profiles.includes(r.profile)||!["daylight","dusk"].includes(r.lighting)||r.family!=="signature-v1"&&r.lighting!=="daylight"||!["year-round","automatic"].includes(r.seasonMode))return hold("invalid-demand");
-  const key=JSON.stringify([r.tenant,r.store,r.geometry,r.family,r.profile,r.lighting]);
+  if(!r||!uuid(r.tenant)||!uuid(r.store)||!oems.includes(r.oem)||!destinations.includes(r.destination)||!token(r.geometry)||!families.includes(r.family)||!profiles.includes(r.profile)||!["daylight","dusk"].includes(r.lighting)||r.family!=="signature-v1"&&r.lighting!=="daylight"||!["year-round","automatic"].includes(r.seasonMode))return hold("invalid-demand");
+  const key=JSON.stringify([r.tenant,r.store,r.oem,r.destination,r.geometry,r.family,r.profile,r.lighting]);
   if(seen.has(key))return hold("duplicate-demand");seen.add(key);
   if(r.current!==true||r.entitled!==true||r.enabled!==true||r.preparationAllowed!==true){out.push({tenant:r.tenant,store:r.store,state:"not-eligible"});continue;}
   const c=r.geographicAllowed===true?r.climate:null;
@@ -44,13 +49,14 @@ export function planRegionalLibrary({requests,assets,asOf}={}){
   add(slot(r,"universal","master","neutral"),r.store);
   if(known)add(desired,r.store);
   let active=desired;
-  if(known&&r.seasonMode==="automatic"&&r.seasonalAllowed===true){
+  const seasonal=known&&r.seasonMode==="automatic"&&r.seasonalAllowed===true&&r.destination!=="inventory";
+  if(seasonal){
    const m=c.months[verified.localMonth-1];
    active=slot(r,c.region,m.season,m.preferred);
    add(active,r.store);
    if(m.preferred==="snow")add(slot(r,c.region,m.season,"snow-free"),r.store);
   }
-  const options=known&&r.seasonMode==="automatic"&&r.seasonalAllowed===true?[
+  const options=seasonal?[
    active,...(active.scene==="snow"?[slot(r,c.region,active.season,"snow-free")]:[]),desired,slot(r,"universal","master","neutral")
   ]:[desired,slot(r,"universal","master","neutral")];
   let selection=null,state="artwork-gap";
@@ -59,7 +65,7 @@ export function planRegionalLibrary({requests,assets,asOf}={}){
    if(found.length>1){state="ambiguous-artwork";break;}
    if(found.length===1){selection=found[0].id;state=slotKey(candidate)===slotKey(active)?"current-slot-covered":"fallback-covered";break;}
   }
-  out.push({tenant:r.tenant,store:r.store,state,activeSlot:active,selectedAssetId:selection,climateRevision:known?verified.climateRevision:null});
+  out.push({tenant:r.tenant,store:r.store,oem:r.oem,destination:r.destination,state,activeSlot:active,selectedAssetId:selection,climateRevision:known?verified.climateRevision:null});
  }
  const slots=[...groups.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,g])=>{
   const count=(matches.get(key)??[]).length;
