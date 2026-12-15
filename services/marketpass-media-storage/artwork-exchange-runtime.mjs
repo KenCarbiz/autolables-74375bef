@@ -80,6 +80,29 @@ export function createArtworkExchangePorts({rpc,now,deadlineMs=2000}){
    // Native family authority must be supplied by the independently scoped registry.
    if(artworkFamilyForProfile(c.profile)==="customer-room-signature"&&
       (r.raw_family!=="customer-room-signature"||r.expected_family!=="customer-room-signature"))return null;
+   // Native references additionally require a fresh, independent review lookup.
+   // The reference RPC must supply both actual and authoritative expected slot
+   // fields; never infer a CR code or scene from a generic MarketPASS record.
+   if(artworkFamilyForProfile(c.profile)==="customer-room-signature"){
+    const code=r.expected_composition_code,scene=r.expected_scene,sha=r.expected_composition_sha;
+    if(c.channel!=="customer-room"||typeof code!=="string"||!/^CR-[0-9]{2}$/.test(code)||
+       !["daylight","dusk"].includes(scene)||typeof sha!=="string"||!/^[a-f0-9]{64}$/.test(sha)||
+       r.raw_composition_code!==code||r.raw_scene!==scene||r.raw_composition_sha!==sha||
+       r.raw_profile!==c.profile||r.expected_profile!==c.profile)return null;
+    const approval=await rpc("mp_cr_native_review_current",{p_tenant:c.scope.tenantId,p_store:c.scope.storeId,
+     p_code:code,p_profile:c.profile,p_scene:scene,p_sha:sha},o);
+    if(!approval||approval.family!=="customer-room-signature"||approval.compositionSha!==sha||
+       approval.profile!==c.profile||approval.scene!==scene||
+       approval.width!==r.raw_width||approval.height!==r.raw_height||
+       approval.width!==r.expected_width||approval.height!==r.expected_height||
+       approval.publicationAuthorized!==false||approval.bytesAuthorized!==false||
+       typeof approval.reviewId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(approval.reviewId)||
+       typeof approval.reviewEvidenceSha!=="string"||!/^[a-f0-9]{64}$/.test(approval.reviewEvidenceSha))return null;
+    // Bind the reference's policy pin to this precise review, so a changed
+    // review between reads or on the consumer side invalidates the exchange.
+    const reviewPin=approval.reviewId;
+    if(r.raw_policy!==reviewPin||r.expected_policy!==reviewPin)return null;
+   }
    const group=p=>({
     scope:{tenantId:r[p+"tenant_id"],storeId:r[p+"store_id"],instanceId:r[p+"instance_id"],vin:r[p+"vin"]},
     condition:r[p+"condition"],
