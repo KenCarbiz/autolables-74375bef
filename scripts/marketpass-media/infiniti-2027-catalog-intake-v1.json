@@ -1,0 +1,51 @@
+{
+  "schema": "mp-oem-catalog-intake-v1",
+  "revision": "2026-12-15-r1",
+  "oem": "infiniti",
+  "approved": false,
+  "production_eligible": false,
+  "rule": "Nothing here is a catalog entry. Codes enter only through a model code catalog transcribed from the INFINITI order guide or dealer data feed (import_oem_evidence.py catalog), and per-VIN identity only through the window sticker or OEM build record. Public names and code hints below are cross-checks for the transcriber, never a source.",
+  "authoritative_sources": [
+    {"kind": "oem-order-guide", "authority": "establishes model codes, trims, paint and two-tone codes, wheel codes, packages and option codes, and which combinations are orderable", "obtain": "INFINITI retailer order guide for model year 2027, per model, from the INFINITI dealer portal (Harte INFINITI has retailer access); keep the original file for its SHA-256", "status": "not-supplied"},
+    {"kind": "oem-dealer-data-feed", "authority": "same as the order guide when delivered as INFINITI's structured configuration feed", "obtain": "the dealer data feed export covering 2027 QX60, QX65 and QX80", "status": "not-supplied"},
+    {"kind": "oem-window-sticker", "authority": "establishes one VIN's exact configuration; first choice for per-VIN evidence", "obtain": "Monroney label PDF or scan for each new VIN to be generated", "status": "not-supplied"},
+    {"kind": "oem-build-record", "authority": "per-VIN fallback when the sticker is unavailable", "obtain": "INFINITI vehicle build record for the VIN", "status": "not-supplied"}
+  ],
+  "required_per_model": ["model code and model year", "trim/grade names and grade codes", "drivetrain codes", "exterior paint codes", "two-tone (roof) paint codes and the grades they are valid on", "wheel codes with size and design per grade", "appearance-changing packages and options (codes) such as SPORT dark trim, AUTOGRAPH satin chrome, roof rails, illuminated grille or emblem, running boards, splash guards", "exterior-visible versus non-exterior equipment codes", "world manufacturer identifiers (WMI) printed in the document", "valid-through date of the order guide revision"],
+  "models": [
+    {"model": "QX60", "model_year": 2027,
+     "public_oem_sources": ["https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html"],
+     "public_grades": {"names": ["LUXE", "SPORT", "AUTOGRAPH"], "conflict": "third-party listings also show a PURE grade for 2027; the order guide decides"},
+     "public_paints": ["Deep Emerald", "Mineral Black", "Graphite Shadow", "Warm Titanium", "Moonbow Blue", "Radiant White", "Grand Blue", "Harbor Gray"],
+     "public_two_tone": "Black Obsidian roof combinations named for AUTOGRAPH (and Radiant White on SPORT); exact pairings need the order guide",
+     "public_wheels": "available 20-inch machine-finished alloy; per-grade wheels not published on the page",
+     "code_hints": {"source": "swatch image file names on infinitiusa.com", "status": "unverified-hint", "values": {"Deep Emerald": "DAT", "Mineral Black": "GAT", "Graphite Shadow": "KAD", "Warm Titanium": "KCF", "Moonbow Blue": "KCG", "Radiant White": "QBE", "Grand Blue": "RCJ", "Harbor Gray": "KBY"}, "two_tone_tokens": ["GAQ", "XHU", "XJU", "XHQ", "XKD", "XKJ", "YCF"]},
+     "catalog_sha256": null},
+    {"model": "QX65", "model_year": 2027,
+     "public_oem_sources": ["https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit"],
+     "public_grades": {"names": ["LUXE", "SPORT", "AUTOGRAPH"]},
+     "public_paints": ["Sunfire Red"],
+     "public_two_tone": "AUTOGRAPH has a black-painted roof",
+     "public_wheels": "LUXE 20 x 8 in machined alloy; SPORT 20 x 8 in gloss black five-spoke layered turbine; AUTOGRAPH 21 x 8.5 in machined alloy",
+     "public_appearance": "SPORT gloss black grille mesh, window trim, roof rails and emblems; AUTOGRAPH satin chrome window surround; Light Path lighting on SPORT and AUTOGRAPH",
+     "code_hints": {"source": "OEM press image file names in the historical reference archive (marketpass-artwork originals/reference)", "status": "unverified-hint", "values": {"Black Obsidian (LUXE image)": "KH3", "Sunfire Red / Black Obsidian (AUTOGRAPH image)": "YCT", "Moonbow Blue (SPORT image)": "KBY"},
+       "conflict": "KBY is Moonbow Blue in a QX65 press image name but Harbor Gray in a QX60 swatch name; file-name tokens cannot be trusted as codes"},
+     "catalog_sha256": null},
+    {"model": "QX80", "model_year": 2027,
+     "public_oem_sources": [],
+     "public_grades": {"names": ["PURE", "LUXE", "SPORT", "AUTOGRAPH"], "standing": "third-party listings only; no 2027 OEM press kit located (the 2026 kit names the same four grades)"},
+     "public_paints": [],
+     "public_two_tone": "dealer listings mention two-tone paint on AUTOGRAPH; not an OEM source",
+     "public_wheels": "22-inch alloy wheels mentioned by third parties",
+     "code_hints": {"source": "OEM press image file names in the historical reference archive", "status": "unverified-hint", "values": {}, "note": "archive images name PURE, LUXE, SPORT and AUTOGRAPH with Black Obsidian and Dynamic Metal / Black Obsidian two-tone, without codes"},
+     "catalog_sha256": null}
+  ],
+  "ingestion": [
+    "1. Ken (or Harte INFINITI's admin) exports the 2027 order guide or data feed for each model and saves the original file.",
+    "2. Transcribe it into one mp-oem-model-code-catalog-v1 file per model, codes verbatim; record the document SHA-256, reviewer, review and valid-through dates.",
+    "3. Run import_oem_evidence.py catalog <file>: it rejects third-party sources, stale reviews, unresolved values and unknown OEMs, and prints the canonical catalog SHA-256 and the exact pin call.",
+    "4. A second person compares the transcription with the original document and only then pins the SHA-256 in oem-configuration-scope-v1.json and the database (mp_generation_pin_catalog).",
+    "5. For each new VIN to generate, collect the window sticker (or build record) into an evidence bundle and run import_oem_evidence.py bundles; only verified configurations register, every other VIN holds with its reason.",
+    "6. vehicle_generation_manifest.py then reports missing artwork and the held generation manifest; used and CPO VINs keep their photographs."
+  ]
+}
