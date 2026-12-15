@@ -86,6 +86,11 @@ BEGIN
  RETURN v;
 END $$;
 REVOKE ALL ON FUNCTION public.mp_require_certifier() FROM PUBLIC;
+DO $$ DECLARE r text; BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_require_certifier() FROM '||r; END IF;
+ END LOOP;
+END $$;
 
 -- Super Admin proposes the next revision of a camera's design targets.
 CREATE OR REPLACE FUNCTION public.mp_admin_propose_camera_targets(p_profile text,p_expected_revision integer,p_targets jsonb,p_reason text)
@@ -145,7 +150,7 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-camera-design:'||p_profile,0));
  SELECT * INTO t FROM public.mp_camera_design_targets WHERE camera_profile=p_profile AND revision=p_revision FOR UPDATE;
  IF NOT FOUND OR t.status<>'proposed' THEN RAISE EXCEPTION 'no proposed revision to decide' USING ERRCODE='55000'; END IF;
- IF v_actor=t.authored_by THEN RAISE EXCEPTION 'certification must be independent of the author' USING ERRCODE='42501'; END IF;
+ IF v_actor=t.authored_by AND p_decision<>'rejected' THEN RAISE EXCEPTION 'certification must be independent of the author' USING ERRCODE='42501'; END IF;
  v_digest:=public.mp_camera_targets_sha256(t);
  IF p_reviewed_targets_sha256 IS DISTINCT FROM v_digest THEN
   RAISE EXCEPTION 'the reviewed targets digest does not match revision %',p_revision USING ERRCODE='40001'; END IF;

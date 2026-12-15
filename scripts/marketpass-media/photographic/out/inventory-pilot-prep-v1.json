@@ -2702,7 +2702,7 @@
     "transcriber writes the model code catalog JSON (schema of import_oem_evidence.py catalog), every code verbatim",
     "python3 scripts/marketpass-media/import_oem_evidence.py catalog <catalog.json>  -> canonical SHA-256 and the exact mp_generation_pin_catalog arguments; fails closed on any gap",
     "a different reviewer checks every row against the original document and signs",
-    "Ken (owner) calls mp_generation_pin_catalog(...) with the printed arguments after the reviewer signs; scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"
+    "Ken (owner) calls mp_generation_pin_catalog(...) with the printed arguments; the technical reviewer then calls mp_review_generation_evidence('catalog', <sha>) (refused for whoever pinned it; an unreviewed catalog is an activation blocker); scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"
    ]
   },
   "B_window_sticker_intake": {
@@ -2711,7 +2711,7 @@
     "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063",
     "write the evidence bundle (sticker first, build record only if no sticker) under one directory per VIN",
     "python3 scripts/marketpass-media/import_oem_evidence.py bundles <dir> --catalogs <pinned catalogs>  -> mp_generation_register_configuration arguments for verified vehicles, a hold otherwise",
-    "a different reviewer confirms the sticker's paint, wheel and package codes match the catalog rows before registration"
+    "after Ken registers each configuration, the technical reviewer confirms the sticker's codes against the catalog and calls mp_review_generation_evidence('configuration', <sha>); no job is admissible without it"
    ]
   },
   "C_camera_calibration_signoff": {
@@ -2780,7 +2780,7 @@
     "approved by Ken 2026-12-15 16:22: monthly budget 6000 cents (combined $60); vehicle generation authorization mp_generation_authorize(ARRAY['infiniti','hyundai'], 8, 500, 4000, now()+30 days, 'Inventory pilot: 8 vehicle images, max $40'); plate authorization 2000 cents (above)",
     "hosted migrations 180000-240000 applied with owner authorization",
     "live mode: a separately reviewed change to REAL_DISPATCH_ENABLED plus a live control mode (neither exists in this build)",
-    "Inventory activation: Ken calls mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"
+    "Inventory activation: Ken calls mp_owner_activation_challenge('inventory') for a one-time 10-minute code, then mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION <code>') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"
    ]
   }
  },

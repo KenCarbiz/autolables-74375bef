@@ -38,13 +38,16 @@ INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,u
 INSERT INTO public.mp_generation_budget(period_start,cap_cents) VALUES (date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,100000) ON CONFLICT DO NOTHING;
 INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
  VALUES ('72000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-00000000000a',ARRAY['infiniti'],10,100,1000,clock_timestamp()+interval '1 day','reconciliation fixture');
+-- scratch-only: born frozen (no designated owner means two-admin); released as a second admin would
+INSERT INTO public.mp_generation_authorization_approvals(authorization_id,approval_mode,approved_by) VALUES ('72000000-0000-4000-8000-000000000001','two-admin','70000000-0000-4000-8000-00000000000b');
+UPDATE public.mp_generation_authorizations SET status='active' WHERE id='72000000-0000-4000-8000-000000000001';
 INSERT INTO public.mp_generation_slots(manifest_revision,destination,background_version,composition_code,device_profile,width,height,composition_sha,background_sha,status,registered_by,approved_by,evidence_ref,oem)
 SELECT '2026-12-11-r2','inventory','angled','RI-03','inventory-oem-classic-3x2',1920,1280,m.composition_sha,repeat('b3',32),'approved',
  '70000000-0000-4000-8000-00000000000a','70000000-0000-4000-8000-00000000000b','fixture slot','infiniti'
 FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2';
 -- scratch-only: the Inventory destination is active for this fixture (two admins, decided directly)
 INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES ('inventory',true,'scratch fixture','70000000-0000-4000-8000-00000000000a');
-UPDATE public.mp_generation_destination_activations SET status='approved',decided_by='70000000-0000-4000-8000-00000000000b',decided_at=clock_timestamp() WHERE destination='inventory' AND status='pending';
+UPDATE public.mp_generation_destination_activations SET status='approved',decided_by='70000000-0000-4000-8000-00000000000b',decided_at=clock_timestamp(),approval_mode='two-admin' WHERE destination='inventory' AND status='pending';
 INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
  state,lease_token,lease_until,worker_id,dispatch_key)
 VALUES ('72000000-0000-4000-8000-0000000000a1','72000000-0000-4000-8000-000000000001','fixture-job-0001',repeat('d0',32),

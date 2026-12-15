@@ -408,7 +408,7 @@ RETURNS text LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
 CREATE OR REPLACE FUNCTION public.mp_admin_photographic_design_projection(p_version text DEFAULT 'v1') RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
- PERFORM public.mp_admin_require_super();
+ PERFORM public.mp_require_certifier();
  IF p_version IS DISTINCT FROM 'v1' THEN RAISE EXCEPTION 'unsupported projection version' USING ERRCODE='22023'; END IF;
  RETURN jsonb_build_object(
   'schema','mp-admin-photographic-design-projection','version','v1','readOnly',true,'generatedAt',clock_timestamp(),

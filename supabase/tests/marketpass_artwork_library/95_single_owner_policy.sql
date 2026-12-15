@@ -20,6 +20,10 @@ BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES (k::uuid),(x::uuid) ON CONFLICT DO NOTHING;
  INSERT INTO public.mp_generation_reviewers(user_id) VALUES (rv::uuid) ON CONFLICT DO NOTHING;
  PERFORM pg_temp.ok(public.mp_approval_mode()='two-admin','with no designated owner the policy is two-admin');
+ INSERT INTO public.mp_generation_owners(user_id) VALUES (k::uuid) ON CONFLICT DO NOTHING;
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+  VALUES ('95000000-0000-4000-8000-0000000000b0',k::uuid,ARRAY['infiniti'],1,100,100,clock_timestamp()+interval '1 day','before any owner');
+ PERFORM pg_temp.ok((SELECT status='frozen' FROM public.mp_generation_authorizations WHERE id='95000000-0000-4000-8000-0000000000b0'),'with no owner a new budget is born frozen too');
 
  -- designation is out of band only
  PERFORM pg_temp.act(k);
@@ -57,8 +61,16 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''marketpass'',''x'',''ACTIVATE INVENTORY GENERATION'')','55000','only Inventory')
   AND pg_temp.raises('SELECT public.mp_owner_activate_destination(''customer-room'',''x'',''ACTIVATE INVENTORY GENERATION'')','55000','only Inventory'),
   'the owner cannot activate MarketPASS or Customer Room');
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION'')','55000','not ready'),
-  'owner activation is still refused while any release gate is open');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION'')','22023','code'),
+  'the bare phrase is not enough: activation needs a fresh one-time code');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION 0123456789ab'')','22023','unknown, used or expired'),
+  'a made-up code is refused');
+ r:=public.mp_owner_activation_challenge('inventory');
+ PERFORM pg_temp.ok(r->'readiness' ? 'blockers' AND r->>'confirmation' ~ '^ACTIVATE INVENTORY GENERATION [a-f0-9]{12}$','the owner receives a one-time code with the current readiness');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',%L)',r->>'confirmation'),'55000','not ready'),
+  'owner activation with a valid code is still refused while any release gate is open');
+ UPDATE public.mp_owner_activation_challenges SET issued_at=issued_at-interval '11 minutes' WHERE nonce=right(r->>'confirmation',12);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',%L)',r->>'confirmation'),'22023','expired'),'an expired code is refused');
  PERFORM pg_temp.act(x);
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION'')','42501','platform owner'),'no other Super Admin can use owner activation');
  PERFORM pg_temp.act(k);
@@ -83,23 +95,82 @@ BEGIN
   AND (SELECT prosrc LIKE '%mp_require_certifier%' FROM pg_proc WHERE oid='public.mp_admin_register_photo_evidence(jsonb)'::regprocedure),
   'camera evidence review, photo evidence registration and photo certification all use the independent certifier');
 
- -- optional two-admin enterprise policy
- PERFORM pg_temp.act(x);
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_set_approval_policy(''two-admin'',''x'')','42501','platform owner'),'only the owner tightens the policy');
+ -- the author may withdraw his own camera-target proposal; reviewers read what they certify
  PERFORM pg_temp.act(k);
- PERFORM pg_temp.ok(public.mp_owner_set_approval_policy('two-admin','enterprise requirement')->>'status'='effective','the owner switches to two-admin alone');
+ r:=public.mp_admin_propose_camera_targets('ri-sport-turned',rev+1,pg_temp.targets(1.25),'superseding draft');
+ PERFORM pg_temp.ok(public.mp_admin_certify_camera_targets('ri-sport-turned',rev+2,'rejected',r->>'targetsSha256',NULL)->>'status'='rejected','the owner can withdraw his own proposal');
+ PERFORM pg_temp.act(rv);
+ PERFORM pg_temp.ok(jsonb_typeof(public.mp_admin_photographic_design_projection())='object' AND jsonb_typeof(public.mp_admin_camera_evidence())='array',
+  'a technical reviewer reads the design and camera evidence projections');
+
+ -- technical inputs to generation need an independent review
+ PERFORM pg_temp.ok(public.mp_inventory_generation_readiness()->'blockers' ? 'oem-catalog-not-reviewed:infiniti','an unreviewed catalog blocks Inventory');
+ UPDATE public.mp_generation_oem_catalogs SET pinned_by=k::uuid WHERE oem='infiniti' AND model='QX60';
+ PERFORM pg_temp.act(k);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_review_generation_evidence(''catalog'',%L)',repeat('c0',32)),'42501','someone other'),'the owner cannot review the catalog he pinned');
+ PERFORM pg_temp.act(rv);
+ PERFORM pg_temp.ok(public.mp_review_generation_evidence('catalog',repeat('c0',32))='reviewed','the reviewer reviews the pinned catalog');
+ PERFORM pg_temp.ok(NOT (public.mp_inventory_generation_readiness()->'blockers' ? 'oem-catalog-not-reviewed:infiniti'),'the reviewed catalog clears its blocker');
+ PERFORM pg_temp.ok(pg_temp.raises('DELETE FROM public.mp_generation_evidence_reviews','42501',''),'evidence reviews are append-only');
+ PERFORM pg_temp.ok((SELECT bool_or(c->>'catalogSha256'=repeat('c0',32) AND c->>'reviewedBy'=rv) FROM jsonb_array_elements(public.mp_review_generation_evidence_queue()->'catalogs') c),
+  'the reviewer sees the catalogs to review, who pinned them and their review state');
+ -- one digest pinned twice by different people: any of its pinners is excluded
+ INSERT INTO public.mp_generation_oem_catalogs(oem,model_year,model,catalog_sha256,source_kind,evidence_ref,pinned_by) VALUES ('hyundai',2026,'Tucson',repeat('c7',32),'oem-order-guide','guide-a',k::uuid),('nissan',2026,'Rogue2',repeat('c7',32),'oem-order-guide','guide-b',rv::uuid);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_review_generation_evidence(''catalog'',%L)',repeat('c7',32)),'42501','someone other'),'a pinner of any row carrying the digest cannot review it');
+
+ -- supplied plates under single-owner
+ PERFORM pg_temp.act(x);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_record_plate_provenance(%L,''supplied'',NULL,''hyundai'',''inventory-oem-signature-3x2'',''straight-on'',''hyundai-inventory-straight-on-inventory-oem-signature-3x2'',%L,NULL,NULL,%L)',repeat('7a',32),repeat('5e',32),repeat('6e',32)),'42501','only the platform owner'),
+  'under single-owner only the owner records a supplied plate');
+
+ -- generation budgets follow the policy
+ INSERT INTO public.mp_generation_owners(user_id) VALUES (k::uuid),(x::uuid) ON CONFLICT DO NOTHING;
+ PERFORM pg_temp.ok(pg_temp.raises(format('INSERT INTO public.mp_generation_authorizations(owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason) VALUES (%L,ARRAY[''infiniti''],8,500,4000,clock_timestamp()+interval ''30 days'',''not the owner'')',x),'42501','platform owner'),
+  'under single-owner only the platform owner authorizes a generation budget');
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+  VALUES ('95000000-0000-4000-8000-0000000000b1',k::uuid,ARRAY['infiniti','hyundai'],8,500,4000,clock_timestamp()+interval '30 days','Ken: 8 Inventory vehicle images, max $40');
+ PERFORM pg_temp.ok((SELECT a.status='active' AND p.approval_mode='single-owner' AND p.approved_by=k::uuid FROM public.mp_generation_authorizations a JOIN public.mp_generation_authorization_approvals p ON p.authorization_id=a.id
+  WHERE a.id='95000000-0000-4000-8000-0000000000b1'),'the owner''s $40 vehicle budget is active and recorded as a single-owner approval');
+
+ -- optional two-admin enterprise policy: requested by the owner, confirmed by another Super Admin
+ PERFORM pg_temp.act(x);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_set_approval_policy(''two-admin'',''x'')','42501','only the platform owner'),'only the owner requests a policy change');
+ PERFORM pg_temp.act(k);
+ pc:=public.mp_owner_set_approval_policy('two-admin','enterprise requirement');
+ PERFORM pg_temp.ok(pc->>'status'='pending','tightening is a request');
+ PERFORM pg_temp.ok(public.mp_approval_mode()='single-owner','until confirmed the platform stays single-owner, so a sole admin can never lock himself out');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_policy_change(%s,''effective'')',pc->>'id'),'42501','different Super Admin'),'the owner cannot confirm his own change');
+ PERFORM pg_temp.act(x);
+ PERFORM pg_temp.ok(public.mp_admin_decide_policy_change((pc->>'id')::bigint,'effective')='effective','a second Super Admin confirms the tightening');
  PERFORM pg_temp.ok(public.mp_approval_mode()='two-admin','two-admin is in force');
+ PERFORM pg_temp.act(k);
  au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '30 days','two-admin request');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_plate_production(%L,''approved'')',au),'42501','different Super Admin'),'under two-admin the owner cannot approve his own request');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''x'',''ACTIVATE INVENTORY GENERATION'')','42501','single-owner'),'owner activation is unavailable under two-admin');
- pc:=public.mp_owner_set_approval_policy('single-owner','back to single owner');
- PERFORM pg_temp.ok(pc->>'status'='pending' AND public.mp_approval_mode()='two-admin','loosening back to single-owner waits for a second Super Admin');
- PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_policy_change(%s,''effective'')',pc->>'id'),'42501','different Super Admin'),'the owner cannot loosen the policy alone');
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+  VALUES ('95000000-0000-4000-8000-0000000000b2',k::uuid,ARRAY['infiniti'],8,500,4000,clock_timestamp()+interval '30 days','two-admin budget');
+ PERFORM pg_temp.ok((SELECT status='frozen' FROM public.mp_generation_authorizations WHERE id='95000000-0000-4000-8000-0000000000b2'),'under two-admin a new budget is born frozen');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_release_generation_budget(''95000000-0000-4000-8000-0000000000b2'')','42501','different Super Admin'),'the budget owner cannot release it');
  PERFORM pg_temp.act(x);
- PERFORM pg_temp.ok(public.mp_admin_decide_policy_change((pc->>'id')::bigint,'effective')='effective','a second Super Admin confirms the loosening');
+ PERFORM pg_temp.ok(public.mp_admin_release_generation_budget('95000000-0000-4000-8000-0000000000b2')='active','a different Super Admin releases the budget');
+ PERFORM pg_temp.act(k);
+ pc:=public.mp_owner_set_approval_policy('single-owner','back to single owner');
+ PERFORM pg_temp.act(x);
+ PERFORM pg_temp.ok(public.mp_admin_decide_policy_change((pc->>'id')::bigint,'effective')='effective','loosening is confirmed by a second Super Admin');
  PERFORM pg_temp.ok(public.mp_approval_mode()='single-owner','single-owner is back in force');
- PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_approval_policy_changes SET mode=''single-owner''','42501','append-only'),'policy history is append-only');
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_approval_policy_changes SET mode=''single-owner''','42501','append-only')
+  AND pg_temp.raises('INSERT INTO public.mp_approval_policy_changes(mode,reason,requested_by,status,decided_by,decided_at) VALUES (''two-admin'',''forged'',gen_random_uuid(),''effective'',gen_random_uuid(),now())','42501','request'),
+  'policy history is append-only and starts every change as a request');
  PERFORM pg_temp.ok(NOT has_table_privilege('authenticated','public.mp_approval_policy_changes','INSERT') AND NOT has_function_privilege('anon','public.mp_owner_set_approval_policy(text,text)','EXECUTE'),
   'no direct or anonymous access to the policy');
+
+ -- ownership handover needs the current owner's consent
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_platform_designate_owner(%L,''takeover'')',x),'42501','not consented'),'the owner cannot be replaced without his consent');
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_owner_consent_handover(x::uuid);
+ PERFORM pg_temp.act(NULL);
+ PERFORM public.mp_platform_designate_owner(x::uuid,'consented handover');
+ PERFORM pg_temp.ok(public.mp_platform_owner()=x::uuid,'a consented handover designates the new owner');
 END $$;
 ROLLBACK;
