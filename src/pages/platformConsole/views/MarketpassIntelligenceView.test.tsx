@@ -5,6 +5,7 @@ const auth=vi.hoisted(()=>({user:{id:"test"} as {id:string}|null,isAdmin:true,lo
 vi.mock("@/contexts/AuthContext",()=>({useAuth:()=>auth}));
 import MarketpassIntelligenceView,{MediaPlanningBody} from "./MarketpassIntelligenceView";
 import {MEDIA_PLAN} from "@/lib/platformConsole/mediaPlan";
+import { CLEAN_START_PREVIEW } from "@/lib/marketpass/cleanStartPreview";
 describe("MarketPASS planning preview",()=>{
  it("derives regional counts and distinguishes unknown from measured zero",()=>{
   render(<MediaPlanningBody/>);
@@ -24,6 +25,29 @@ describe("MarketPASS planning preview",()=>{
   expect(coverage.getByText("32 planned native coverage entries")).toBeTruthy();
   expect(coverage.queryByRole("button")).toBeNull();
   expect(screen.getByText(/Generation, paid dispatch and customer publication remain locked/)).toBeTruthy();
+ });
+ it("enumerates exact held native requirements and filters by OEM and destination",()=>{
+  const rows=CLEAN_START_PREVIEW.coverageRows;
+  expect(rows).toHaveLength(88);
+  expect(new Set(rows.map(r=>r.id)).size).toBe(88);
+  expect(rows.every(r=>!r.generationAuthorized&&!r.publicationAuthorized)).toBe(true);
+  for (const g of CLEAN_START_PREVIEW.groups) expect(rows.filter(r=>r.destination===g.name)).toHaveLength(g.rows);
+  render(<MediaPlanningBody/>);
+  const table=()=>within(screen.getByRole("table",{name:"OEM native coverage requirements"}));
+  expect(table().getAllByRole("row")).toHaveLength(23);
+  fireEvent.change(screen.getByLabelText("Manufacturer"),{target:{value:"all"}});
+  expect(table().getAllByRole("row")).toHaveLength(89);
+  fireEvent.change(screen.getByLabelText("Artwork destination"),{target:{value:"Customer Room"}});
+  expect(table().getAllByRole("row")).toHaveLength(33);
+  expect(table().getAllByText("780 × 576")).toHaveLength(8);
+  expect(table().queryByText("mp-ref02-mobile")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Manufacturer"),{target:{value:"hyundai"}});
+  fireEvent.change(screen.getByLabelText("Artwork destination"),{target:{value:"Inventory"}});
+  expect(table().getAllByRole("row")).toHaveLength(5);
+  expect(table().getAllByText("inventory-oem-signature-3x2")).toHaveLength(2);
+  expect(table().queryByText("inventory-oem-classic-3x2")).toBeNull();
+  expect(table().getAllByText("Held")).toHaveLength(4);
+  expect(table().queryByRole("button")).toBeNull();
  });
  it("filters by region and search",()=>{
   render(<MediaPlanningBody/>);
@@ -142,6 +166,35 @@ describe("Image Intelligence Command Center", () => {
     expect(within(drawer).getByText(/Revoked artwork stays revoked/)).toBeTruthy();
     expect(within(drawer).queryByRole("button", { name: /Approve/ })).toBeNull();
     expect(within(drawer).getByText("Vehicle illustration — not actual VIN photography.")).toBeTruthy();
+  });
+
+  it("artwork library searches exact server records without inferring storage or geometry", async () => {
+    const seed=commandCenterSeed();
+    seed.artwork[0].detail={...seed.artwork[0].detail,oem:"INFINITI",width:1920,height:1080};
+    center("artwork",createCommandCenterFixtureTransport(seed));
+    const search=await screen.findByLabelText("Search artwork library");
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+    fireEvent.change(search,{target:{value:"infiniti"}});
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    const card=within(screen.getByRole("article"));
+    expect(card.getByText("1920 × 1080")).toBeTruthy();
+    fireEvent.change(search,{target:{value:"b".repeat(64)}});
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(within(screen.getByRole("article")).getAllByText("Unknown").length).toBeGreaterThan(0);
+    fireEvent.change(search,{target:{value:"not-a-real-asset"}});
+    expect(screen.getByText("No artwork matches these filters.")).toBeTruthy();
+  });
+
+  it("artwork replacement choices exclude other tenants even when library and family match", async () => {
+    const seed=commandCenterSeed();
+    seed.artwork.push({...seed.artwork[0],assetId:"55555555-5555-4555-8555-555555555555",sha256:"e".repeat(64)});
+    seed.artwork.push({...seed.artwork[0],tenantId:"99999999-9999-4999-8999-999999999999",assetId:"66666666-6666-4666-8666-666666666666",sha256:"f".repeat(64)});
+    center("artwork",createCommandCenterFixtureTransport(seed));
+    await screen.findByRole("heading",{name:"Artwork governance"});
+    fireEvent.click(within(screen.getAllByRole("article")[0]).getByRole("button",{name:"Lineage and approval"}));
+    const options=within(screen.getByLabelText("Replace with (same library and family)"));
+    expect(options.getByRole("option",{name:/55555555/})).toBeTruthy();
+    expect(options.queryByRole("option",{name:/66666666/})).toBeNull();
   });
 
   it("diagnostics: every status is counted and missing figures read Unknown, never zero", async () => {
