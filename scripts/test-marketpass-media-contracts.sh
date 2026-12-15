@@ -31,6 +31,7 @@ tests=(
  test-media-usage.mjs
  test-national-artwork-coverage.mjs
  test-private-media-gateway.mjs
+ test-customer-room-native-private-gateway.mjs
  test-private-storage-adapter.mjs
  test-private-storage-chain.mjs
  test-private-storage.mjs
