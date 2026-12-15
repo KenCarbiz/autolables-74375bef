@@ -11,6 +11,7 @@ import { useConsoleFixture } from "@/lib/platformConsole/dataSource";
 import { useCommandCenter, type CommandCenterStatus, type CommandSection } from "./marketpass/useCommandCenter";
 import { CommandNotice, ReasonDialog, type Notice, type ReasonRequest } from "./marketpass/controls";
 import { CompositionsSection } from "./marketpass/CompositionsSection";
+import { GenerationOperations } from "./marketpass/GenerationOperations";
 import { ArtworkSection, DiagnosticsSection, PlatformSection, RooftopsSection } from "./marketpass/CommandCenterSections";
 
 const modules = [
@@ -75,7 +76,7 @@ export function MediaPlanningBody() {
 const SECTIONS: Array<{ id: CommandSection; label: string }> = [
  { id: "platform", label: "Platform controls" }, { id: "rooftops", label: "Rooftops" }, { id: "artwork", label: "Artwork governance" },
  { id: "compositions", label: "Approved compositions" },
- { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
+ { id: "operations", label: "Generation operations" }, { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
 ];
 
 function CommandCenterBody() {
@@ -101,6 +102,7 @@ function CommandCenterBody() {
    {props && active === "rooftops" && <RooftopsSection {...props} />}
    {props && active === "artwork" && <ArtworkSection {...props} />}
    {props && active === "compositions" && <CompositionsSection {...props} />}
+   {props && active === "operations" && <GenerationOperations data={props.data} />}
    {props && active === "diagnostics" && <DiagnosticsSection {...props} />}
   </div>
   <ReasonDialog request={request} onClose={close} />
