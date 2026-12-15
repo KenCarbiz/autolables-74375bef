@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-consolidated-completion-1797293570
   pull_request:
     paths:
       - 'scripts/marketpass-media/clean-start-*.mjs'

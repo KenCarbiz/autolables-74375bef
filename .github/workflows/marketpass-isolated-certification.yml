@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-consolidated-completion-1797293570
       - marketpass/runtime-control-fence-20261210
       - claude/project-thread-enl5ki
       - claude/project-thread-ckoyu1

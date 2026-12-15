@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-consolidated-completion-1797293570
       - claude/marketpass-generation-jobs-disabled
       - claude/marketpass-backend-repair-20261214
 permissions:
