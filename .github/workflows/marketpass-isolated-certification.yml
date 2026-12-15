@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/customer-room-gateway-consolidation-20261215
       - chatgpt/customer-room-native-object-lookup-20261215
       - chatgpt/customer-room-reference-consolidation-20261215
       - chatgpt/customer-room-native-custody-authority-20261215
