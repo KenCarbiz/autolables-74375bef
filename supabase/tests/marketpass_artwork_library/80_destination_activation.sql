@@ -20,7 +20,7 @@ CREATE FUNCTION pg_temp.forge(p_dest text,p_status text,a text,b text) RETURNS t
   THEN format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (%L,true,%L,%L)',p_dest,'forged',a)
   ELSE format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by,status,decided_by) VALUES (%L,true,%L,%L,%L,%L)',p_dest,'forged',a,p_status,b) END $f$;
 DO $$
-DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; pid bigint; r jsonb; rc integer;
+DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; pid bigint; r jsonb; rc integer; uj integer;
  dk text:='mpg:72000000-0000-4000-8000-0000000000a1';
 BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;
@@ -54,7 +54,7 @@ BEGIN
  UPDATE public.mp_generation_authorizations x SET reserved_cents=x.reserved_cents+40,used_jobs=x.used_jobs+1 WHERE x.id='72000000-0000-4000-8000-000000000001';
  UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents+40 WHERE period_start=date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date;
  EXECUTE pg_temp.job_sql('inventory','dest-inv-queued-1');
- SELECT reserved_cents INTO rc FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001';
+ SELECT reserved_cents,used_jobs INTO rc,uj FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001';
  PERFORM public.mp_generation_record_provider_request(dk,repeat('5a',32),'r1',(SELECT jsonb_build_object('oem','infiniti','configurationSha',repeat('a1',32),'compositionSha',m.composition_sha,'backgroundSha',repeat('b3',32),
   'cameraFingerprint',public.mp_composition_camera_fingerprint('ri-signature-straight'),'deviceProfile','inventory-oem-classic-3x2','width',1920,'height',1280,
   'provider','test-provider','model','test-model','modelRevision','r1','seed',7,'output',jsonb_build_object('format','webp','lossless',true,'width',1920,'height',1280),'maxChargeCents',40)
@@ -64,6 +64,8 @@ BEGIN
  PERFORM pg_temp.act(b);
  r:=public.mp_admin_decide_destination_activation(id,'approved');
  PERFORM pg_temp.ok(r->>'status'='approved','deactivation needs no readiness');
+ PERFORM pg_temp.ok((SELECT used_jobs FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001')=uj-1,
+  'a drained job that was never dispatched returns its job slot to the authorization');
  PERFORM pg_temp.ok((r->>'queuedJobsCancelled')::int=1 AND (SELECT state='cancelled' AND reserved_cents=0 AND last_error LIKE 'destination deactivated%' FROM public.mp_generation_jobs WHERE idempotency_key='dest-inv-queued-1')
   AND (SELECT reserved_cents FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001')=rc-40,
   'queued Inventory jobs are cancelled at deactivation and their reservations released');
@@ -106,6 +108,12 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (''marketpass'',true,''owner path'',''77000000-0000-4000-8000-00000000000a'');'
   ||'UPDATE public.mp_generation_destination_activations SET status=''approved'',decided_by=''77000000-0000-4000-8000-00000000000b'' WHERE destination=''marketpass'' AND status=''pending''','23514','marketpass_never_active'),
   'not even the table owner can approve MarketPASS active');
+ PERFORM pg_temp.ok(NOT (public.mp_inventory_generation_readiness()->'blockers' ? 'admissibility-destination-gate-missing'),'the destination gate is present in admissibility');
+ ALTER FUNCTION public.mp_generation_spec_admissible(jsonb) RENAME TO mp_generation_spec_admissible_wrapper_test;
+ ALTER FUNCTION public.mp_generation_spec_admissible_core(jsonb) RENAME TO mp_generation_spec_admissible;
+ PERFORM pg_temp.ok(public.mp_inventory_generation_readiness()->'blockers' ? 'admissibility-destination-gate-missing','if a later migration drops the destination gate, Inventory cannot be activated');
+ ALTER FUNCTION public.mp_generation_spec_admissible(jsonb) RENAME TO mp_generation_spec_admissible_core;
+ ALTER FUNCTION public.mp_generation_spec_admissible_wrapper_test(jsonb) RENAME TO mp_generation_spec_admissible;
  PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_generation_drain_destination(text)','EXECUTE')
   AND NOT has_function_privilege('authenticated','public.mp_generation_drain_destination(text)','EXECUTE')
   AND NOT has_function_privilege('service_role','public.mp_generation_drain_destination(text)','EXECUTE')

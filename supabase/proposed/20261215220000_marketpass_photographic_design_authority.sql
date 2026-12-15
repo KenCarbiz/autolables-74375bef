@@ -273,7 +273,9 @@ BEGIN
  IF v_actor=t.authored_by THEN RAISE EXCEPTION 'evidence must be registered by someone other than the author' USING ERRCODE='42501'; END IF;
  rp:=p_content->'reproduction';
  need:=CASE t.kind WHEN 'building' THEN ARRAY['reproducedFacadeYawDeg','reproducedHeightM','reproducedRooflineDeg']
-                   WHEN 'steering' THEN ARRAY['reproducedInnerDeg'] ELSE ARRAY[]::text[] END;
+                   WHEN 'steering' THEN ARRAY['reproducedInnerDeg']
+                  WHEN 'lighting' THEN ARRAY['reproducedSunAzimuthDeg','reproducedSunElevationDeg']
+                  WHEN 'native-profile' THEN ARRAY['reproducedHeight','reproducedWidth'] ELSE ARRAY[]::text[] END;
  IF NOT public.mp_jsonb_all_numbers(rp,need) OR (t.kind='composition' AND NOT public.mp_jsonb_all_strings(rp,ARRAY['reproducedProofSha256'])) THEN
   RAISE EXCEPTION 'evidence lacks the reproduced values for a % revision',t.kind USING ERRCODE='22023'; END IF;
  IF p_content->>'outcome' NOT IN ('reproduced','not-reproduced') THEN RAISE EXCEPTION 'invalid evidence package' USING ERRCODE='22023'; END IF;
@@ -303,6 +305,11 @@ BEGIN
   RAISE EXCEPTION 'the declared building geometry was not reproduced (height 0.1 m, roofline 0.5 deg, facade 1 deg)' USING ERRCODE='55000'; END IF;
  IF t.kind='steering' AND abs((rp->>'reproducedInnerDeg')::numeric-(t.spec->>'innerDeg')::numeric)>0.05 THEN
   RAISE EXCEPTION 'the declared inner wheel angle was not reproduced (0.05 deg)' USING ERRCODE='55000'; END IF;
+ IF t.kind='lighting' AND NOT (abs((rp->>'reproducedSunAzimuthDeg')::numeric-(t.spec->>'sunAzimuthDeg')::numeric)<=0.5
+     AND abs((rp->>'reproducedSunElevationDeg')::numeric-(t.spec->>'sunElevationDeg')::numeric)<=0.5) THEN
+  RAISE EXCEPTION 'the declared sun direction was not reproduced (0.5 deg)' USING ERRCODE='55000'; END IF;
+ IF t.kind='native-profile' AND ((rp->>'reproducedWidth')::numeric<>(t.spec->>'width')::numeric OR (rp->>'reproducedHeight')::numeric<>(t.spec->>'height')::numeric) THEN
+  RAISE EXCEPTION 'the native canvas was not reproduced exactly' USING ERRCODE='55000'; END IF;
  IF t.kind='composition' AND rp->>'reproducedProofSha256' IS DISTINCT FROM t.spec->>'proofSha256' THEN
   RAISE EXCEPTION 'the composition proof was not reproduced byte for byte' USING ERRCODE='55000'; END IF;
 END $$;

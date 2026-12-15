@@ -36,8 +36,15 @@ CREATE OR REPLACE FUNCTION public.mp_generation_charge_settlement_gate() RETURNS
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE c public.mp_generation_provider_charges%ROWTYPE; cap integer;
 BEGIN
- IF NEW.state NOT IN ('succeeded','failed','cancelled') OR OLD.state IN ('succeeded','failed','cancelled') OR coalesce(OLD.dispatch_key,NEW.dispatch_key) IS NULL THEN
-  RETURN NEW; END IF;
+ IF NEW.state NOT IN ('succeeded','failed','cancelled') OR OLD.state IN ('succeeded','failed','cancelled') THEN RETURN NEW; END IF;
+ -- A job that ends without ever being dispatched sent nothing: its job slot
+ -- returns to the authorization (its reservation is released by the caller).
+ IF coalesce(OLD.dispatch_key,NEW.dispatch_key) IS NULL THEN
+  IF NEW.state IN ('failed','cancelled') THEN
+   UPDATE public.mp_generation_authorizations SET used_jobs=greatest(used_jobs-1,0) WHERE id=NEW.authorization_id;
+  END IF;
+  RETURN NEW;
+ END IF;
  SELECT * INTO c FROM public.mp_generation_provider_charges WHERE dispatch_key=coalesce(OLD.dispatch_key,NEW.dispatch_key);
  IF NOT FOUND OR EXISTS(SELECT 1 FROM public.mp_generation_charge_settlements s WHERE s.dispatch_key=c.dispatch_key) THEN RETURN NEW; END IF;
  IF NEW.state='succeeded' THEN

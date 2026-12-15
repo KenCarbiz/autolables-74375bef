@@ -111,6 +111,10 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.mp_generation_price_book WHERE active) THEN b:=b||'no-active-price'::text; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.mp_generation_budget WHERE period_start=date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date AND NOT frozen) THEN
   b:=b||'no-open-budget-this-month'::text; END IF;
+ -- A later migration that re-creates mp_generation_spec_admissible would drop
+ -- the destination gate silently; activation stays impossible until it is back.
+ IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=to_regprocedure('public.mp_generation_spec_admissible(jsonb)') AND prosrc LIKE '%mp_generation_destination_active%') THEN
+  b:=b||'admissibility-destination-gate-missing'::text; END IF;
  IF (SELECT mode FROM public.mp_generation_control WHERE singleton) IS DISTINCT FROM 'live' THEN b:=b||'no-live-mode-in-this-build'::text; END IF;
  RETURN jsonb_build_object('destination','inventory','ready',cardinality(b)=0,'blockers',to_jsonb(b),'checkedAt',clock_timestamp());
 END $$;

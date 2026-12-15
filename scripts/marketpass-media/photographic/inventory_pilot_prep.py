@@ -493,6 +493,9 @@ def procedures(masters):
             "authorize": "Super Admin A: mp_admin_request_plate_production(oems, provider, model, revision, master_specs, max_plates, max_plate_cents, max_total_cents, expires_at, reason); Super Admin B: mp_admin_decide_plate_production(id, 'approved')",
             "proposed_first_authorization": {"oems": ["infiniti", "hyundai"], "master_specs": pilot_specs, "max_plates": 12, "max_plate_cents": 500, "max_total_cents": 2000,
                                              "note": "4 plates with up to 3 attempts each; sits inside the owner's proposed 60 dollar pilot ceiling; pending explicit authorization"},
+            "prepared_call": ("SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','"
+                              + json.dumps(pilot_specs, sort_keys=True, separators=(",", ":")) + "'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')"),
+            "prepared_call_note": "run only after Ken authorizes plate production and selects the provider; a second Super Admin then calls mp_admin_decide_plate_production(id,'approved')",
             "produce": "an operator produces each plate to its master specification under that authorization; this build performs no provider call (REAL_DISPATCH_ENABLED is false and no plate tool sends anything)",
             "record": ["check the plate: exactly the canvas, sRGB PNG, horizon/roofline/facade box within the specification's tolerances, no lettering or vehicle",
                        "mp_admin_record_plate_provenance(sha, 'produced', authorization, oem, profile, version, spec id, spec sha, provider receipt, charged cents, NULL) - counted against the ceilings",
