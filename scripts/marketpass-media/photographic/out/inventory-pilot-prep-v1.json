@@ -2708,7 +2708,7 @@
   "B_window_sticker_intake": {
    "blocker": "configuration-evidence-required (per job)",
    "steps": [
-    "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then the selected Tucson Limited",
+    "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063",
     "write the evidence bundle (sticker first, build record only if no sticker) under one directory per VIN",
     "python3 scripts/marketpass-media/import_oem_evidence.py bundles <dir> --catalogs <pinned catalogs>  -> mp_generation_register_configuration arguments for verified vehicles, a hold otherwise",
     "a different reviewer confirms the sticker's paint, wheel and package codes match the catalog rows before registration"
@@ -2796,7 +2796,7 @@
    "step": "02",
    "item": "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned",
    "who": "Ken proposes; the technical reviewer certifies with the reviewed targets digest and an evidence package",
-   "state": "payloads prepared (authority-proposals-v1.json); certification needs two admins on the hosted project",
+   "state": "payloads prepared (authority-proposals-v1.json); certification needs Ken as proposer and a separate registered technical reviewer on the hosted project",
    "met": false
   },
   {
@@ -2824,7 +2824,7 @@
    "step": "06",
    "item": "Per-VIN window stickers for the two pilot vehicles",
    "who": "Ken",
-   "state": "QX60 LUXE Radiant White 5N1AL1F83VC332112 selected; Tucson Limited VIN and both stickers needed",
+   "state": "QX60 LUXE AWD Radiant White 5N1AL1F83VC332112 informational copy and Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063 OEM sticker received in chat; source acceptance and evidence registration remain pending",
    "met": false
   },
   {
@@ -2878,7 +2878,7 @@
   },
   {
    "step": "14",
-   "item": "Pilot run of at most 12 jobs; every output reviewed independently before any use",
+   "item": "Pilot run of at most 8 vehicle image jobs plus 4 background plates; every output reviewed independently before any use",
    "who": "reviewer other than the authorizing owner",
    "state": "not started",
    "met": false

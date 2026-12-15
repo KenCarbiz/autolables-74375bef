@@ -472,7 +472,7 @@ def procedures(masters):
             "a different reviewer checks every row against the original document and signs",
             "Ken (owner) calls mp_generation_pin_catalog(...) with the printed arguments after the reviewer signs; scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"]},
         "B_window_sticker_intake": {"blocker": "configuration-evidence-required (per job)", "steps": [
-            "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then the selected Tucson Limited",
+            "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063",
             "write the evidence bundle (sticker first, build record only if no sticker) under one directory per VIN",
             "python3 scripts/marketpass-media/import_oem_evidence.py bundles <dir> --catalogs <pinned catalogs>  -> mp_generation_register_configuration arguments for verified vehicles, a hold otherwise",
             "a different reviewer confirms the sticker's paint, wheel and package codes match the catalog rows before registration"]},
@@ -514,11 +514,11 @@ def procedures(masters):
 def activation_checklist(cam_pkgs, arch, catalog, providers):
     steps = [
         ("01", "Owner authorizes the photographic specification", "Ken", "done 2026-12-15 14:21 (25.5 deg, 1.24 m, 70 mm; Signature 0 deg; Sport 15 deg outer with Ackermann inner)", True),
-        ("02", "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned", "Ken proposes; the technical reviewer certifies with the reviewed targets digest and an evidence package", "payloads prepared (authority-proposals-v1.json); certification needs two admins on the hosted project", False),
+        ("02", "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned", "Ken proposes; the technical reviewer certifies with the reviewed targets digest and an evidence package", "payloads prepared (authority-proposals-v1.json); certification needs Ken as proposer and a separate registered technical reviewer on the hosted project", False),
         ("03", "Camera calibration evidence verified", "reviewer other than the measurer", f"packages complete; evidence digests {cam_pkgs['ri-signature-straight']['evidence_sha256'][:12]} and {cam_pkgs['ri-sport-turned']['evidence_sha256'][:12]}; all captures reproduce independently", False),
         ("04", "Lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 certified in the design authority", "Ken proposes; the technical reviewer registers evidence and certifies", "payloads prepared; scratch end-to-end certification passes", False),
         ("05", "OEM catalogs pinned: 2027 QX60 and 2026 Tucson", "Ken supplies order guides; transcriber and a different reviewer", "request prepared (catalog_request)", False),
-        ("06", "Per-VIN window stickers for the two pilot vehicles", "Ken", "QX60 LUXE Radiant White 5N1AL1F83VC332112 selected; Tucson Limited VIN and both stickers needed", False),
+        ("06", "Per-VIN window stickers for the two pilot vehicles", "Ken", "QX60 LUXE AWD Radiant White 5N1AL1F83VC332112 informational copy and Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063 OEM sticker received in chat; source acceptance and evidence registration remain pending", False),
         ("07", "Architecture references: dimensioned GDSI 2.0 elevation; INFINITI Inventory frontal and off-angle references with elevation", "Ken", "Hyundai scale validated against signage; INFINITI pending", False),
         ("08", "Four master plates (INFINITI and Hyundai x straight-on/angled, 3:2) produced to master_specs and approved with storage readback", "plate production authority (Ken as platform owner; $20 approved), independent of vehicle generation; the technical reviewer approves each plate", "specifications and the plate authority complete; no plate produced", False),
         ("09", "Provider selected, adapter certified, price book entry activated", "Ken selects; engineering certifies", f"comparison complete; recommendation {providers['recommendation']['provider']}", False),
@@ -526,7 +526,7 @@ def activation_checklist(cam_pkgs, arch, catalog, providers):
         ("11", "Hosted migrations applied (proposed 180000 to 230000)", "Ken authorizes", "not applied", False),
         ("12", "Live mode enabled (REAL_DISPATCH_ENABLED and control live mode)", "Ken in writing; independent review of the change", "locked in this build", False),
         ("13", "Inventory activation by Ken's explicit owner authorization (typed confirmation; readiness must report no blockers)", "Ken (platform owner)", "enforced in SQL; MarketPASS and Customer Room cannot be activated", False),
-        ("14", "Pilot run of at most 12 jobs; every output reviewed independently before any use", "reviewer other than the authorizing owner", "not started", False),
+        ("14", "Pilot run of at most 8 vehicle image jobs plus 4 background plates; every output reviewed independently before any use", "reviewer other than the authorizing owner", "not started", False),
         ("15", "Deactivation drill: revoke Inventory, confirm queued jobs cancel and in-flight jobs only reconcile", "Ken (single-admin stop)", "proven in scratch tests (80_destination_activation, race 22)", False),
     ]
     return [{"step": s, "item": i, "who": w, "state": st, "met": m} for s, i, w, st, m in steps]
