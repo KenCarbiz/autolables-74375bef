@@ -155,6 +155,20 @@ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 echo "ok  MarketPASS camera lineage: $N assertions"
 
 
+# Independent Customer Room composition approval registry, scratch only.
+CR_PROP=supabase/proposed/20261215150000_customer_room_native_approval_registry.sql
+"${P[@]}" -f "$CR_PROP" >/dev/null 2>"$LOG" || { echo "ERROR applying proposed CR registry"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$CR_PROP" >/dev/null 2>"$LOG" || { echo "ERROR replaying proposed CR registry"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR CR registry replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/102_customer_room_native_approval_registry.sql" 2>&1) || { echo "$OUT"; echo "ERROR CR native registry"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 100 ] || { echo "$OUT"; echo "ERROR missing CR registry assertions"; exit 1; }
+echo "ok  Customer Room native registry: $N assertions"
+
+
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
 # applied through the disposable wrapper, rolled back, re-applied and replayed.
 PROP=supabase/proposed/20261213210000_marketpass_manual_artwork_intake
