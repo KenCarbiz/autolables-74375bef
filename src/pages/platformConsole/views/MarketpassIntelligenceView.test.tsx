@@ -144,6 +144,35 @@ describe("Image Intelligence Command Center", () => {
     expect(within(drawer).getByText("Vehicle illustration — not actual VIN photography.")).toBeTruthy();
   });
 
+  it("artwork library searches exact server records without inferring storage or geometry", async () => {
+    const seed=commandCenterSeed();
+    seed.artwork[0].detail={...seed.artwork[0].detail,oem:"INFINITI",width:1920,height:1080};
+    center("artwork",createCommandCenterFixtureTransport(seed));
+    const search=await screen.findByLabelText("Search artwork library");
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+    fireEvent.change(search,{target:{value:"infiniti"}});
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    const card=within(screen.getByRole("article"));
+    expect(card.getByText("1920 × 1080")).toBeTruthy();
+    fireEvent.change(search,{target:{value:"b".repeat(64)}});
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(within(screen.getByRole("article")).getAllByText("Unknown").length).toBeGreaterThan(0);
+    fireEvent.change(search,{target:{value:"not-a-real-asset"}});
+    expect(screen.getByText("No artwork matches these filters.")).toBeTruthy();
+  });
+
+  it("artwork replacement choices exclude other tenants even when library and family match", async () => {
+    const seed=commandCenterSeed();
+    seed.artwork.push({...seed.artwork[0],assetId:"55555555-5555-4555-8555-555555555555",sha256:"e".repeat(64)});
+    seed.artwork.push({...seed.artwork[0],tenantId:"99999999-9999-4999-8999-999999999999",assetId:"66666666-6666-4666-8666-666666666666",sha256:"f".repeat(64)});
+    center("artwork",createCommandCenterFixtureTransport(seed));
+    await screen.findByRole("heading",{name:"Artwork governance"});
+    fireEvent.click(within(screen.getAllByRole("article")[0]).getByRole("button",{name:"Lineage and approval"}));
+    const options=within(screen.getByLabelText("Replace with (same library and family)"));
+    expect(options.getByRole("option",{name:/55555555/})).toBeTruthy();
+    expect(options.queryByRole("option",{name:/66666666/})).toBeNull();
+  });
+
   it("diagnostics: every status is counted and missing figures read Unknown, never zero", async () => {
     center("diagnostics");
     const statuses = await screen.findByRole("region", { name: "Rooftops by status" });
