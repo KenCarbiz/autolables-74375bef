@@ -12,7 +12,8 @@ EXCEPTION WHEN others THEN
  RETURN SQLSTATE=p_state AND SQLERRM LIKE '%'||p_text||'%'; END $$;
 CREATE FUNCTION pg_temp.spec(p_oem text,p_dest text,p_profile text,p_w int,p_h int,p_code text DEFAULT 'code-a') RETURNS jsonb LANGUAGE sql AS $$
  SELECT jsonb_build_object('oem',p_oem,'destination',p_dest,'backgroundVersion',CASE p_dest WHEN 'inventory' THEN 'angled' ELSE 'cinematic' END,
-  'compositionCode',p_code,'deviceProfile',p_profile,'width',p_w,'height',p_h,'configurationSha',repeat('c',64),'manifestRevision','2026-12-11-r2') $$;
+  'compositionCode',CASE p_dest WHEN 'inventory' THEN CASE p_code WHEN 'code-a' THEN 'RI-03' WHEN 'code-b' THEN 'RI-04' ELSE p_code END
+   ELSE CASE p_code WHEN 'code-a' THEN 'MP-01' WHEN 'code-b' THEN 'MP-02' ELSE p_code END END,'deviceProfile',p_profile,'width',p_w,'height',p_h,'configurationSha',repeat('c',64),'manifestRevision','2026-12-11-r2') $$;
 BEGIN;
 DO $$
 DECLARE own uuid:='70000000-0000-4000-8000-000000000001'; other uuid:='70000000-0000-4000-8000-000000000002';
@@ -80,7 +81,7 @@ BEGIN
  -- 6. Spending limits.
  PERFORM public.mp_generation_enqueue(a,'key-cccc-0003',pg_temp.spec('nissan','inventory','inventory-oem-classic-3x2',1920,1280));
  PERFORM public.mp_generation_enqueue(a,'key-dddd-0004',pg_temp.spec('nissan','inventory','inventory-oem-classic-4x3',1920,1440));
- PERFORM pg_temp.ok(pg_temp.raises(format('SELECT * FROM public.mp_generation_enqueue(%L,%L,%L)',a,'key-eeee-0005',pg_temp.spec('nissan','inventory','inventory-oem-classic-square',1280,1280)),'54000','limit'),'the authorization job count is enforced');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT * FROM public.mp_generation_enqueue(%L,%L,%L)',a,'key-eeee-0005',pg_temp.spec('nissan','inventory','inventory-oem-classic-3x2',1920,1280,'code-b')),'54000','limit'),'the authorization job count is enforced');
  a2:=public.mp_generation_authorize(ARRAY['infiniti'],10,4,100,clock_timestamp()+interval '1 day','per-job cap test');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT * FROM public.mp_generation_enqueue(%L,%L,%L)',a2,'key-ffff-0006',pg_temp.spec('infiniti','marketpass','mp-ref02-hidpi-x',2560,1440)),'22023')
   AND pg_temp.raises(format('SELECT * FROM public.mp_generation_enqueue(%L,%L,%L)',a2,'key-ffff-0007',pg_temp.spec('infiniti','marketpass','mp-ref02-ultrawide',3440,1440,'code-b')),'54000','per-job'),'an estimate above the per-job limit is refused');

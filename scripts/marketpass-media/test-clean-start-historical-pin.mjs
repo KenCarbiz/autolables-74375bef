@@ -31,7 +31,8 @@ test("missing, duplicated or altered historical digest refuses",()=>{
  assert.throws(()=>checkDigests([wrong,...rawDigests.slice(1)]),/historical set drift/);
 });
 const lifecycle=new URL("../../supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",import.meta.url);
-test("new lifecycle uses the same manifest and digest-set pins",{skip:!existsSync(lifecycle)?"backend candidate not integrated":false},()=>{
+test("new lifecycle uses the same manifest and digest-set pins",()=>{
+ assert.ok(existsSync(lifecycle),"combined candidate requires the lifecycle migration");
  const sql=readFileSync(lifecycle,"utf8");assert.ok(sql.includes(expectedManifest));assert.ok(sql.includes(setSha));
  assert.match(sql,/exclusion_record_count\s*=\s*716/);
 });

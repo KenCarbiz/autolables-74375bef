@@ -1,5 +1,8 @@
 name: MarketPASS clean-start planning certification
 on:
+  push:
+    branches:
+      - chatgpt/marketpass-final-consolidated-20261214
   pull_request:
     paths:
       - 'scripts/marketpass-media/clean-start-*.mjs'
