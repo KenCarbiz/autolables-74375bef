@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: marketpass-consolidated-app
+  group: marketpass-consolidated-app-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   app:
