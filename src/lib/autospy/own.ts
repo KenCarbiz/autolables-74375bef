@@ -55,8 +55,11 @@ export function ownBuild(row: OwnListingRow): BuildIdentity {
 
 export function ownPrice(row: OwnListingRow): ObservationPrice {
   const raw = rec(row.mc_raw);
+  // Rank on the headline the dealer advertises, read from the same MarketCheck
+  // syndication as competitor prices; row.price holds MSRP from the feed.
+  const advertised = dollarsToCents(raw.price);
   return normalizeObservationPrice({
-    advertisedCents: dollarsToCents(row.price),
+    advertisedCents: advertised != null && advertised > 0 ? advertised : dollarsToCents(row.price),
     scenario: "cash",
     priceIncludesFees: typeof raw.price_includes_fees === "boolean" ? raw.price_includes_fees : null,
     mandatoryFeesCents: amountCents(row.doc_fee),

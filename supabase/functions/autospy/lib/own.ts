@@ -54,8 +54,9 @@ export function ownBuild(row: OwnListingRow): BuildIdentity {
 }
 export function ownPrice(row: OwnListingRow): ObservationPrice {
     const raw = rec(row.mc_raw);
+    const advertised = dollarsToCents(raw.price);
     return normalizeObservationPrice({
-        advertisedCents: dollarsToCents(row.price),
+        advertisedCents: advertised != null && advertised > 0 ? advertised : dollarsToCents(row.price),
         scenario: "cash",
         priceIncludesFees: typeof raw.price_includes_fees === "boolean" ? raw.price_includes_fees : null,
         mandatoryFeesCents: amountCents(row.doc_fee),
