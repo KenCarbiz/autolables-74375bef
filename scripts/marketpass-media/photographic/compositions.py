@@ -149,7 +149,7 @@ def scene_for(comp, refs):
         # reference framing so its relation to the vehicle is the reference's.
         import mp_architecture as A
         architecture = A.reconstruct(dict(cam), veh, W, H, refs)
-        row = next(r for r in architecture["comparison"] if r["showroom_height_m"] == architecture["selected_height_m"])
+        row = architecture["baseline"]
         building = {k: np.array(v) for k, v in row["points_vehicle_frame"].items()}
         nb, fb = building["near_base"], building["far_base"]
         b = {"kind": "receding", "rms_px": 0.0, "facade_yaw_deg_to_image_plane": row["facade_yaw_to_image_plane_deg"],
@@ -179,7 +179,7 @@ def scene_for(comp, refs):
             p = rot @ v + c
             p[2] = v[2] + cb_pos[2]
             building[k] = p
-    arch_row = None if architecture is None else next(r for r in architecture["comparison"] if r["showroom_height_m"] == architecture["selected_height_m"])
+    arch_row = None if architecture is None else architecture["baseline"]
     q = facade_quads(b["kind"], building, arch_row)
     body3 = [p for n, p in vehicle_points(veh).items() if n.startswith("box_") or n.endswith("_contact")]
     vb = float(G.project(cam, body3, W, H)[:, 1].max())
@@ -576,7 +576,8 @@ def spec_for(comp, sc, meas, refs, proof_sha):
                                                     "status": ("owner proposed virtual design pairing 2026-12-15 (height paired with 70 mm; not a measurement)" if comp["destination"] == "marketpass" else "owner candidate 0.73 m (closest reproduction of the QX60/QX80 originals with the concurrency-tested facade horizon; 0.82 m wins only under an assumed common row 420) for owner approval; independent Customer Room authority; height paired with 70 mm; not a measurement") if not comp.get("free") else "none; independently fitted on its own reference, pending an owner design specification", "steering_candidates_deg": list(STEERING_CANDIDATES) if comp["steering"] else []},
                 "4_reproduced_virtual_scene_parameter": {"camera": {k: round(v, 5) for k, v in cam.items()}, "building_fit": {k: b[k] for k in ("kind", "rms_px", "facade_yaw_deg_to_image_plane", "facade_yaw_deg_vehicle_frame", "projected_roofline_deg", "building_height_m", "vanishing_point_px", "vanishing_point_sigma_x_px")},
                                                          "vehicle_fit_rms_px_on_reference": round(sc["camera_fit"]["rms_px"], 2), "framing": sc["framing"],
-                                                         "architecture_reconstruction": None if not sc.get("architecture") else {k: sc["architecture"][k] for k in ("status", "selected_height_m", "selected_plausible", "selection_rule", "inconsistency")} | {
+                                                         "architecture_reconstruction": None if not sc.get("architecture") else {k: sc["architecture"][k] for k in ("status", "selected_height_m", "selected_plausible", "selection_rule", "inconsistency", "baseline_decision")} | {
+                                                             "baseline": {k: v for k, v in sc["architecture"]["baseline"].items() if k != "points_vehicle_frame"},
                                                              "comparison": [{k: v for k, v in r.items() if k != "points_vehicle_frame"} for r in sc["architecture"]["comparison"]]}, "measured_on_proof": meas},
                 "validation_against_originals": VALIDATION.get(comp["destination"]),
                 "5_verified_physical_measurement": None,

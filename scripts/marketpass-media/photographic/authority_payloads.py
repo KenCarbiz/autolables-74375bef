@@ -48,7 +48,7 @@ def build():
     mp_spec = {"family": "marketpass-rear-right", "oem": "infiniti", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"],
                "projectedRooflineDeg": b["projected_roofline_deg"], "heightM": b["building_height_m"], "referenceSha256": ill["ref-mp-daylight"]}
     buildings.append({"subject": BUILDING_SUBJECT["marketpass"], "spec": mp_spec, "submittable": bool(arch["selected_plausible"]),
-                      "note": "physically constrained reconstruction (mp_architecture.py): showroom height fixed to the selected comparison value, roofline, facade extent and scale reproduced from the illustration; "
+                      "note": "owner-selected baseline (2026-12-15 13:59): 60 m facade, 8 m showroom; roofline, right corner, entrance, signage and scale reproduced from the illustration; "
                               + arch["inconsistency"],
                       "comparison_heights_m": [r["showroom_height_m"] for r in arch["comparison"]], "plausible_heights_m": [r["showroom_height_m"] for r in arch["comparison"] if r["plausible"]]})
     b = bfit("CR-01")
@@ -93,7 +93,10 @@ def build():
         native.append({"subject": sp["native_screen_profile"], "spec": {"destination": sp["destination"], "width": sp["canvas"][0], "height": sp["canvas"][1],
                        "anchors": {"centered": {"vehicleX": 0.5}, "right": {"vehicleX": 0.66}} if sp["destination"] == "marketpass" else {"placement": {"vehicleX": sp["anchors_normalized"]["vehicle_centre_norm"][0]}},
                        "safeAreas": {k: v for k, v in sp["safe_areas_normalized"].items()}}})
-    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False, "lighting": lighting, "native_profiles": native,
+    seasons = [{"subject": f"{dest}-{season}", "spec": {"destination": dest, "season": season,
+                "climateRule": "winter only where the rooftop climate has seasonal snow (mp_climate_season); never FL, HI, PR, GU, VI, AS, MP" if season == "winter" else "calendar season, rooftop date"}}
+               for dest in ("marketpass", "customer-room") for season in ("spring", "summer", "fall", "winter")]
+    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False, "lighting": lighting, "native_profiles": native, "seasons": seasons,
                  "standing": "prepared payloads only; not submitted, not certified, not registered; estimated physical measurements are never registered as verified",
                  "camera_targets": [camera], "buildings": buildings, "steering": steering, "compositions": comps}
 

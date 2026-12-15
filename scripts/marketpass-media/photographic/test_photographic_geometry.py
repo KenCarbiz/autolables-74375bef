@@ -149,6 +149,11 @@ class FinalDirective(unittest.TestCase):
         sel = next(r for r in a["comparison"] if r["showroom_height_m"] == a["selected_height_m"])
         self.assertTrue(2.2 <= sel["entrance_height_m"] <= 3.5)
         self.assertIn("cannot be reproduced", a["inconsistency"])
+        b = a["baseline"]
+        self.assertEqual((b["showroom_height_m"], b["facade_width_m"]), (8.0, 60.0))
+        self.assertTrue(b["plausible"] and b["facade_width_fixed"])
+        self.assertAlmostEqual(b["projected_roofline_deg"], a["targets"]["roofline_deg"], delta=0.05)
+        self.assertGreater(b["far_roof_x_norm"], a["targets"]["far_roof_x"])
         for cid in ("MP-01", "MP-02", "MP-03", "MP-04"):
             b = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["building_fit"]
             self.assertLessEqual(b["building_height_m"], 9.0)
@@ -187,6 +192,12 @@ class FinalDirective(unittest.TestCase):
         cr = json.loads((HERE / "out" / "CR-01.spec.json").read_text())
         self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
         self.assertLess(cr["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]["vehicle_width_norm"], 0.3)
+
+
+class E2E(unittest.TestCase):
+    def test_generated_e2e_sql_matches_payloads(self):
+        import authority_e2e_sql as E
+        self.assertEqual(E.OUT.read_text(), E.build())
 
 
 class Steering(unittest.TestCase):
