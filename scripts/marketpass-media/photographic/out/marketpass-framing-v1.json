@@ -45,6 +45,16 @@
    "align": "center",
    "derivation": "photo box 48.13% of an assumed 1232 px hero column x 278 px; same feathered mask"
   },
+  "overview-mobile-390": {
+   "css": "overview.css @media (max-width: 1099px/899px) .mpo-lead 1fr + 96px rail",
+   "stage": [
+    246.0,
+    167.9
+   ],
+   "fit": "contain",
+   "align": "top",
+   "derivation": "390 px phone: wrap padding 2x20 -> 350; lead 1fr + 96 px rail + 8 gap -> stage 246 wide; aspect 545/372. The independent mp-ref02-mobile 1280x960 composition has no renderer yet, so phones show the 16:9 desktop master scaled"
+  },
   "ref02-full-bleed (proposed)": {
    "css": "native-screen-profiles r2 mp-ref02-desktop (no implemented renderer yet)",
    "stage": [
@@ -166,6 +176,29 @@
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "overview-mobile-390": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     246.0,
+     138.4
+    ],
+    "vehicle_box_px": [
+     69.1,
+     69.1,
+     176.9,
+     115.0
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2735,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
     "conflicts": []
    },
    "ref02-full-bleed (proposed)": {
@@ -300,6 +333,31 @@
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": []
    },
+   "overview-mobile-390": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     246.0,
+     138.4
+    ],
+    "vehicle_box_px": [
+     108.5,
+     67.0,
+     216.2,
+     113.0
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2735,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.105,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": [
+     "nav_right"
+    ]
+   },
    "ref02-full-bleed (proposed)": {
     "displayed_canvas_px": [
      0.0,
@@ -428,6 +486,29 @@
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "overview-mobile-390": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     246.0,
+     138.4
+    ],
+    "vehicle_box_px": [
+     69.1,
+     69.1,
+     176.9,
+     115.0
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2735,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
     "conflicts": []
    },
    "ref02-full-bleed (proposed)": {
@@ -561,6 +642,31 @@
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": []
+   },
+   "overview-mobile-390": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     246.0,
+     138.4
+    ],
+    "vehicle_box_px": [
+     108.5,
+     67.0,
+     216.2,
+     113.0
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2735,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.105,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": [
+     "nav_right"
+    ]
    },
    "ref02-full-bleed (proposed)": {
     "displayed_canvas_px": [
