@@ -52,4 +52,23 @@ await test(async()=>{const f=fixture();f.raw.url="https://example.invalid/image.
 await test(async()=>{const f=fixture();f.raw.placement.channel="customer-room";await reject(f);});
 await test(async()=>{const f=fixture();f.raw.rendition.versionId=id(99);await reject(f);});
 await test(async()=>{const f=fixture();f.consumerPorts.exchange=async()=>{throw Error("transport down");};await reject(f);});
+
+const nativeProfiles={"cr-desktop-wide":[1920,382],"cr-desktop":[1536,382],"cr-tablet":[1536,486],"cr-mobile":[780,576],"cr-showroom":[3440,1440]};
+function nativeFixture(profile){
+ const f=fixture("customer-room"),[width,height]=nativeProfiles[profile];
+ f.target.profile=f.authority.profile=profile;
+ for(const p of [f.raw,f.expected]){
+  p.placement.family="customer-room-signature";
+  Object.assign(p.rendition,{profile,width,height});
+ }
+ return f;
+}
+for(const profile of Object.keys(nativeProfiles)){
+ await test(async()=>{const f=nativeFixture(profile),r=await f.consumer(f.target);assert.equal(r.ok,true);assert.equal(r.reference.rendition.profile,profile);assert.equal(r.reference.placement.family,"customer-room-signature");assert.equal(r.publicationAuthorized,false);assert.equal(r.requiresFreshGatewayAuthorization,true);});
+ await test(async()=>{const f=nativeFixture(profile);f.raw.rendition.width++;f.expected.rendition.width++;await reject(f);});
+ await test(async()=>{const f=nativeFixture(profile);f.raw.placement.family=f.expected.placement.family="signature-v1";await reject(f);});
+ await test(async()=>{const f=nativeFixture(profile);f.target.channel=f.authority.channel=f.raw.placement.channel=f.expected.placement.channel="marketpass";await reject(f);assert.equal(f.exchanges,0);});
+ await test(async()=>{const f=nativeFixture(profile);for(const p of [f.raw,f.expected]){p.condition="used";p.identity.sourceKind="representative";}await reject(f);});
+ await test(async()=>{const f=nativeFixture(profile);f.raw.rendition.objectSha="0".repeat(64);await reject(f);});
+}
 console.log(cases+" authenticated artwork exchange cases passed (real Web Crypto, mock authority and nonce ports)");
