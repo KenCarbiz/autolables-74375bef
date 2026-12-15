@@ -257,12 +257,12 @@ CREATE OR REPLACE FUNCTION public.mp_generation_budget_policy_gate() RETURNS tri
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE o uuid:=public.mp_platform_owner();
 BEGIN
- IF o IS NULL THEN RETURN NEW; END IF;
- IF public.mp_approval_mode()='single-owner' THEN
+ IF o IS NOT NULL AND public.mp_approval_mode()='single-owner' THEN
   IF NEW.owner_id IS DISTINCT FROM o THEN RAISE EXCEPTION 'under the single-owner policy only the platform owner authorizes generation budgets' USING ERRCODE='42501'; END IF;
   RETURN NEW;
  END IF;
- -- two-admin: the budget is born frozen and is released by a different Super Admin.
+ -- two-admin (including no designated owner): the budget is born frozen and is
+ -- released by a different Super Admin.
  NEW.status:='frozen';
  RETURN NEW;
 END $$;
@@ -286,13 +286,17 @@ CREATE OR REPLACE FUNCTION public.mp_admin_release_generation_budget(p_authoriza
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_admin_require_super(); a public.mp_generation_authorizations%ROWTYPE;
 BEGIN
- IF public.mp_approval_mode()<>'two-admin' THEN RAISE EXCEPTION 'budget release applies under the two-admin policy' USING ERRCODE='55000'; END IF;
+
  SELECT * INTO a FROM public.mp_generation_authorizations WHERE id=p_authorization FOR UPDATE;
  IF NOT FOUND OR a.status<>'frozen' OR a.reserved_cents<>0 OR a.settled_cents<>0
     OR EXISTS(SELECT 1 FROM public.mp_generation_authorization_approvals x WHERE x.authorization_id=a.id) THEN
   RAISE EXCEPTION 'no new budget awaiting release' USING ERRCODE='55000'; END IF;
- IF v_actor=a.owner_id THEN RAISE EXCEPTION 'a budget is released by a different Super Admin' USING ERRCODE='42501'; END IF;
- INSERT INTO public.mp_generation_authorization_approvals(authorization_id,approval_mode,approved_by) VALUES (a.id,'two-admin',v_actor);
+ -- Under two-admin a different Super Admin releases it; if the policy has since
+ -- returned to single-owner, the owner may release it as his own decision.
+ IF public.mp_approval_mode()='single-owner' THEN
+  IF v_actor IS DISTINCT FROM public.mp_platform_owner() THEN RAISE EXCEPTION 'under the single-owner policy only the platform owner releases a budget' USING ERRCODE='42501'; END IF;
+ ELSIF v_actor=a.owner_id THEN RAISE EXCEPTION 'a budget is released by a different Super Admin' USING ERRCODE='42501'; END IF;
+ INSERT INTO public.mp_generation_authorization_approvals(authorization_id,approval_mode,approved_by) VALUES (a.id,public.mp_approval_mode(),v_actor);
  UPDATE public.mp_generation_authorizations SET status='active',revision=revision+1 WHERE id=a.id;
  RETURN 'active';
 END $$;
@@ -317,13 +321,16 @@ CREATE TRIGGER mp_generation_evidence_reviews_immutable BEFORE UPDATE OR DELETE 
 
 CREATE OR REPLACE FUNCTION public.mp_review_generation_evidence(p_kind text,p_sha text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_require_certifier(); who uuid;
+DECLARE v_actor uuid:=public.mp_require_certifier(); n integer; mine boolean;
 BEGIN
- IF p_kind='catalog' THEN SELECT pinned_by INTO who FROM public.mp_generation_oem_catalogs WHERE catalog_sha256=p_sha AND status='pinned' LIMIT 1;
- ELSIF p_kind='configuration' THEN SELECT registered_by INTO who FROM public.mp_generation_configuration_evidence WHERE configuration_sha=p_sha LIMIT 1;
+ IF p_kind='catalog' THEN
+  SELECT count(*)::int, bool_or(pinned_by=v_actor) INTO n, mine FROM public.mp_generation_oem_catalogs WHERE catalog_sha256=p_sha AND status='pinned';
+ ELSIF p_kind='configuration' THEN
+  SELECT count(*)::int, bool_or(registered_by=v_actor) INTO n, mine FROM public.mp_generation_configuration_evidence WHERE configuration_sha=p_sha;
  ELSE RAISE EXCEPTION 'unknown evidence kind' USING ERRCODE='22023'; END IF;
- IF who IS NULL THEN RAISE EXCEPTION 'nothing to review for that digest' USING ERRCODE='55000'; END IF;
- IF who=v_actor THEN RAISE EXCEPTION 'evidence is reviewed by someone other than who pinned or registered it' USING ERRCODE='42501'; END IF;
+ IF n=0 THEN RAISE EXCEPTION 'nothing to review for that digest' USING ERRCODE='55000'; END IF;
+ -- Every row carrying this digest counts: whoever pinned or registered any of them is excluded.
+ IF mine THEN RAISE EXCEPTION 'evidence is reviewed by someone other than who pinned or registered it' USING ERRCODE='42501'; END IF;
  INSERT INTO public.mp_generation_evidence_reviews(subject_kind,subject,reviewed_by) VALUES (p_kind,p_sha,v_actor);
  RETURN 'reviewed';
 END $$;
@@ -334,6 +341,49 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
    JOIN public.mp_generation_evidence_reviews rc ON rc.subject_kind='configuration' AND rc.subject=e.configuration_sha
    JOIN public.mp_generation_evidence_reviews rk ON rk.subject_kind='catalog' AND rk.subject=e.catalog_sha256
    WHERE e.configuration_sha=p_spec->>'configurationSha' AND e.oem=p_spec->>'oem') $$;
+
+-- What a reviewer has to review: pinned catalogs and registered configurations,
+-- who entered them, and whether they are reviewed.
+CREATE OR REPLACE FUNCTION public.mp_review_generation_evidence_queue() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ PERFORM public.mp_require_certifier();
+ RETURN jsonb_build_object(
+  'catalogs',(SELECT coalesce(jsonb_agg(jsonb_build_object('oem',c.oem,'modelYear',c.model_year,'model',c.model,'catalogSha256',c.catalog_sha256,
+     'sourceKind',c.source_kind,'evidenceRef',c.evidence_ref,'pinnedBy',c.pinned_by,'pinnedAt',c.pinned_at,
+     'reviewedBy',r.reviewed_by,'reviewedAt',r.reviewed_at) ORDER BY c.oem,c.model_year,c.model),'[]'::jsonb)
+   FROM public.mp_generation_oem_catalogs c LEFT JOIN public.mp_generation_evidence_reviews r ON r.subject_kind='catalog' AND r.subject=c.catalog_sha256 WHERE c.status='pinned'),
+  'configurations',(SELECT coalesce(jsonb_agg(jsonb_build_object('configurationSha',e.configuration_sha,'oem',e.oem,'modelYear',e.model_year,'model',e.model,
+     'catalogSha256',e.catalog_sha256,'sourceKind',e.source_kind,'sourceDocumentSha',e.source_document_sha,'registeredBy',e.registered_by,'registeredAt',e.registered_at,
+     'reviewedBy',r.reviewed_by,'reviewedAt',r.reviewed_at) ORDER BY e.registered_at),'[]'::jsonb)
+   FROM public.mp_generation_configuration_evidence e LEFT JOIN public.mp_generation_evidence_reviews r ON r.subject_kind='configuration' AND r.subject=e.configuration_sha));
+END $$;
+
+-- Owner activation is bound to a one-time challenge issued to the owner and
+-- valid for 10 minutes, so a confirmation cannot be replayed or pre-written.
+CREATE TABLE IF NOT EXISTS public.mp_owner_activation_challenges (
+ nonce text PRIMARY KEY CHECK (nonce ~ '^[a-f0-9]{12}$'),
+ owner_id uuid NOT NULL, destination text NOT NULL CHECK (destination='inventory'),
+ issued_at timestamptz NOT NULL DEFAULT clock_timestamp(), used_at timestamptz
+);
+ALTER TABLE public.mp_owner_activation_challenges ENABLE ROW LEVEL SECURITY;
+DO $$ DECLARE r text; BEGIN
+ REVOKE ALL ON public.mp_owner_activation_challenges FROM PUBLIC;
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE 'REVOKE ALL ON public.mp_owner_activation_challenges FROM '||r; END IF;
+ END LOOP;
+END $$;
+CREATE OR REPLACE FUNCTION public.mp_owner_activation_challenge(p_destination text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=public.mp_admin_require_super(); v text:=left(md5(gen_random_uuid()::text||clock_timestamp()::text),12);
+BEGIN
+ IF p_destination IS DISTINCT FROM 'inventory' THEN RAISE EXCEPTION 'only Inventory generation can be activated in this build' USING ERRCODE='55000'; END IF;
+ IF public.mp_approval_mode()<>'single-owner' OR v_actor IS DISTINCT FROM public.mp_platform_owner() THEN
+  RAISE EXCEPTION 'owner activation is available only to the platform owner under the single-owner policy' USING ERRCODE='42501'; END IF;
+ INSERT INTO public.mp_owner_activation_challenges(nonce,owner_id,destination) VALUES (v,v_actor,'inventory');
+ RETURN jsonb_build_object('confirmation','ACTIVATE INVENTORY GENERATION '||v,'expiresAt',clock_timestamp()+interval '10 minutes',
+  'readiness',public.mp_inventory_generation_readiness());
+END $$;
 
 -- Reviewers can read what they certify.
 CREATE OR REPLACE FUNCTION public.mp_admin_camera_evidence() RETURNS jsonb
@@ -356,7 +406,7 @@ END $$;
 DO $$ DECLARE f text; r text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_generation_budget_policy_gate()','public.mp_generation_budget_approval_record()',
   'public.mp_admin_release_generation_budget(uuid)','public.mp_review_generation_evidence(text,text)','public.mp_generation_evidence_reviewed(jsonb)',
-  'public.mp_owner_consent_handover(uuid)','public.mp_require_certifier()'] LOOP
+  'public.mp_owner_consent_handover(uuid)','public.mp_require_certifier()','public.mp_review_generation_evidence_queue()','public.mp_owner_activation_challenge(text)'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
    IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM '||r; END IF;
@@ -366,6 +416,8 @@ DO $$ DECLARE f text; r text; BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_release_generation_budget(uuid) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_review_generation_evidence(text,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_owner_consent_handover(uuid) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_review_generation_evidence_queue() TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_owner_activation_challenge(text) TO authenticated';
  END IF;
 END $$;
 

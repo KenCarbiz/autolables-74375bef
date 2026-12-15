@@ -507,7 +507,7 @@ def procedures(masters):
             "approved by Ken 2026-12-15 16:22: monthly budget 6000 cents (combined $60); vehicle generation authorization mp_generation_authorize(ARRAY['infiniti','hyundai'], 8, 500, 4000, now()+30 days, 'Inventory pilot: 8 vehicle images, max $40'); plate authorization 2000 cents (above)",
             "hosted migrations 180000-240000 applied with owner authorization",
             "live mode: a separately reviewed change to REAL_DISPATCH_ENABLED plus a live control mode (neither exists in this build)",
-            "Inventory activation: Ken calls mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"]}}
+            "Inventory activation: Ken calls mp_owner_activation_challenge('inventory') for a one-time 10-minute code, then mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION <code>') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"]}}
 
 
 # --------------------------------------------------------------------------- 10

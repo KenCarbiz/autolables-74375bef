@@ -181,8 +181,12 @@ BEGIN
  IF p_destination IS DISTINCT FROM 'inventory' THEN RAISE EXCEPTION 'only Inventory generation can be activated in this build' USING ERRCODE='55000'; END IF;
  IF public.mp_approval_mode()<>'single-owner' OR v_actor IS DISTINCT FROM public.mp_platform_owner() THEN
   RAISE EXCEPTION 'owner activation is available only to the platform owner under the single-owner policy' USING ERRCODE='42501'; END IF;
- IF p_confirmation IS DISTINCT FROM 'ACTIVATE INVENTORY GENERATION' THEN
-  RAISE EXCEPTION 'type ACTIVATE INVENTORY GENERATION to authorize production activation' USING ERRCODE='22023'; END IF;
+ IF p_confirmation IS NULL OR p_confirmation !~ '^ACTIVATE INVENTORY GENERATION [a-f0-9]{12}$' THEN
+  RAISE EXCEPTION 'type ACTIVATE INVENTORY GENERATION followed by the code from mp_owner_activation_challenge' USING ERRCODE='22023'; END IF;
+ -- The code is single-use, issued to this owner within the last 10 minutes.
+ UPDATE public.mp_owner_activation_challenges SET used_at=clock_timestamp()
+  WHERE nonce=right(p_confirmation,12) AND owner_id=v_actor AND used_at IS NULL AND issued_at>clock_timestamp()-interval '10 minutes';
+ IF NOT FOUND THEN RAISE EXCEPTION 'the activation code is unknown, used or expired; request a new one' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-destination-activation:inventory',0));
  rd:=public.mp_inventory_generation_readiness();
  IF NOT (rd->>'ready')::boolean THEN RAISE EXCEPTION 'Inventory is not ready: %',rd->>'blockers' USING ERRCODE='55000'; END IF;

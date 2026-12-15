@@ -20,6 +20,10 @@ BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES (k::uuid),(x::uuid) ON CONFLICT DO NOTHING;
  INSERT INTO public.mp_generation_reviewers(user_id) VALUES (rv::uuid) ON CONFLICT DO NOTHING;
  PERFORM pg_temp.ok(public.mp_approval_mode()='two-admin','with no designated owner the policy is two-admin');
+ INSERT INTO public.mp_generation_owners(user_id) VALUES (k::uuid) ON CONFLICT DO NOTHING;
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+  VALUES ('95000000-0000-4000-8000-0000000000b0',k::uuid,ARRAY['infiniti'],1,100,100,clock_timestamp()+interval '1 day','before any owner');
+ PERFORM pg_temp.ok((SELECT status='frozen' FROM public.mp_generation_authorizations WHERE id='95000000-0000-4000-8000-0000000000b0'),'with no owner a new budget is born frozen too');
 
  -- designation is out of band only
  PERFORM pg_temp.act(k);
@@ -57,8 +61,16 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''marketpass'',''x'',''ACTIVATE INVENTORY GENERATION'')','55000','only Inventory')
   AND pg_temp.raises('SELECT public.mp_owner_activate_destination(''customer-room'',''x'',''ACTIVATE INVENTORY GENERATION'')','55000','only Inventory'),
   'the owner cannot activate MarketPASS or Customer Room');
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION'')','55000','not ready'),
-  'owner activation is still refused while any release gate is open');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION'')','22023','code'),
+  'the bare phrase is not enough: activation needs a fresh one-time code');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION 0123456789ab'')','22023','unknown, used or expired'),
+  'a made-up code is refused');
+ r:=public.mp_owner_activation_challenge('inventory');
+ PERFORM pg_temp.ok(r->'readiness' ? 'blockers' AND r->>'confirmation' ~ '^ACTIVATE INVENTORY GENERATION [a-f0-9]{12}$','the owner receives a one-time code with the current readiness');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',%L)',r->>'confirmation'),'55000','not ready'),
+  'owner activation with a valid code is still refused while any release gate is open');
+ UPDATE public.mp_owner_activation_challenges SET issued_at=issued_at-interval '11 minutes' WHERE nonce=right(r->>'confirmation',12);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',%L)',r->>'confirmation'),'22023','expired'),'an expired code is refused');
  PERFORM pg_temp.act(x);
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''pilot'',''ACTIVATE INVENTORY GENERATION'')','42501','platform owner'),'no other Super Admin can use owner activation');
  PERFORM pg_temp.act(k);
@@ -100,6 +112,11 @@ BEGIN
  PERFORM pg_temp.ok(public.mp_review_generation_evidence('catalog',repeat('c0',32))='reviewed','the reviewer reviews the pinned catalog');
  PERFORM pg_temp.ok(NOT (public.mp_inventory_generation_readiness()->'blockers' ? 'oem-catalog-not-reviewed:infiniti'),'the reviewed catalog clears its blocker');
  PERFORM pg_temp.ok(pg_temp.raises('DELETE FROM public.mp_generation_evidence_reviews','42501',''),'evidence reviews are append-only');
+ PERFORM pg_temp.ok((SELECT bool_or(c->>'catalogSha256'=repeat('c0',32) AND c->>'reviewedBy'=rv) FROM jsonb_array_elements(public.mp_review_generation_evidence_queue()->'catalogs') c),
+  'the reviewer sees the catalogs to review, who pinned them and their review state');
+ -- one digest pinned twice by different people: any of its pinners is excluded
+ INSERT INTO public.mp_generation_oem_catalogs(oem,model_year,model,catalog_sha256,source_kind,evidence_ref,pinned_by) VALUES ('hyundai',2026,'Tucson',repeat('c7',32),'oem-order-guide','guide-a',k::uuid),('nissan',2026,'Rogue2',repeat('c7',32),'oem-order-guide','guide-b',rv::uuid);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_review_generation_evidence(''catalog'',%L)',repeat('c7',32)),'42501','someone other'),'a pinner of any row carrying the digest cannot review it');
 
  -- supplied plates under single-owner
  PERFORM pg_temp.act(x);
