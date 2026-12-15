@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# MarketPASS central artwork library (proposed migration) on a scratch database.
+# Needs a PostgreSQL server reachable with the libpq environment. Optional
+# argument 16 or 17 asserts the server major version. Creates and drops one
+# database named alx_lib_<pid>; never reads a hosted connection string.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+unset DATABASE_URL SUPABASE_DB_URL PGSERVICE PGSERVICEFILE
+WANT="${1:-}"
+case "$WANT" in ""|16|17) ;; *) echo "Use 16 or 17" >&2; exit 2;; esac
+DB="alx_lib_$$"
+M=supabase/migrations
+X=supabase/tests/marketpass_artwork_exchange
+T=supabase/tests/marketpass_artwork_library
+LIB=supabase/proposed/20261215180000_marketpass_artwork_library.sql
+LOG="$(mktemp)"
+psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
+P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
+cleanup(){ psql_admin -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE)" >/dev/null 2>&1 || true; rm -f "$LOG"; }
+trap cleanup EXIT
+MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
+[ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
+psql_admin -c "CREATE DATABASE \"$DB\""
+"${P[@]}" -f supabase/tests/marketpass_snapshot/00_stub.sql >/dev/null 2>&1
+"${P[@]}" -f supabase/tests/marketpass_media_integration/00_prelude.sql >/dev/null
+"${P[@]}" -f "$X/00_entitlements_stub.sql" >/dev/null
+CHAIN="$(cd "$M" && ls 20261210*_marketpass_*.sql)
+$(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 < "20261211110000"')
+20261212213000_marketpass_binding_receipt.sql
+20261214100000_marketpass_generation_jobs_disabled.sql
+20261214110000_marketpass_generation_lifecycle.sql
+20261215100000_marketpass_consolidated_authority.sql"
+for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
+"${P[@]}" -f "$LIB" >/dev/null 2>"$LOG" || { echo "ERROR applying $LIB"; cat "$LOG"; exit 1; }
+FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
+ SELECT 'f:'||p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') AS x FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname LIKE 'mp\\_library%'
+ UNION ALL SELECT 'c:'||c.relname||c.relkind::text||coalesce(c.relacl::text,'')||c.relrowsecurity::text FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND c.relname LIKE 'mp\\_library%'
+ UNION ALL SELECT 'k:'||conrelid::regclass::text||conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid::regclass::text LIKE 'mp\\_library%'
+ UNION ALL SELECT 'i:'||indexrelid::regclass::text||pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid::regclass::text LIKE 'mp\\_library%'
+ UNION ALL SELECT 't:'||tgrelid::regclass::text||tgname||pg_get_triggerdef(oid) FROM pg_trigger WHERE tgname LIKE 'mp\\_library%') s"
+BEFORE=$("${P[@]}" -At -c "$FP")
+for round in 1 2; do "${P[@]}" -f "$LIB" >/dev/null 2>"$LOG" || { echo "ERROR replaying $LIB"; cat "$LOG"; exit 1; }; done
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the library changed the schema ($BEFORE -> $AFTER)"; exit 1; }
+echo "ok  artwork library applied and replayed twice with an unchanged fingerprint"
+"${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
+for t in 10_library; do
+ OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
+ echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
+ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+ [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
+ echo "ok  $t.sql: $N assertions"
+done
+[ "$("${P[@]}" -At -c "select mode from public.mp_generation_control")" = disabled ] || { echo "ERROR generation left out of disabled mode"; exit 1; }
+echo "marketpass artwork library passed on $(psql_admin -At -c 'show server_version')"
