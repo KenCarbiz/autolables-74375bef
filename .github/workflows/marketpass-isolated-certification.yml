@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-staging-rollback-preservation-20261215
       - chatgpt/customer-room-native-approval-registry-20261215
       - chatgpt/customer-room-native-exchange-20261215
       - chatgpt/marketpass-camera-lineage-20261215
