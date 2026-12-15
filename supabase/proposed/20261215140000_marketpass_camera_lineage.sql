@@ -30,9 +30,25 @@ DECLARE pin jsonb; s public.mp_generation_slots%ROWTYPE;
 BEGIN
  IF TG_OP='UPDATE' THEN
   IF NEW.camera_pin IS DISTINCT FROM OLD.camera_pin THEN RAISE EXCEPTION 'camera lineage is immutable' USING ERRCODE='42501'; END IF;
-  IF TG_TABLE_NAME='mp_generation_slots' AND NEW.status='approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
-   IF NEW.camera_pin IS NULL OR NEW.camera_pin IS DISTINCT FROM public.mp_generation_camera_pin(NEW.composition_code,NEW.device_profile) THEN
-    RAISE EXCEPTION 'slot camera lineage is stale' USING ERRCODE='55000';
+  IF TG_TABLE_NAME='mp_generation_slots' THEN
+   IF NEW.status='approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
+    IF NEW.camera_pin IS NULL OR NEW.camera_pin IS DISTINCT FROM public.mp_generation_camera_pin(NEW.composition_code,NEW.device_profile) THEN
+     RAISE EXCEPTION 'slot camera lineage is stale' USING ERRCODE='55000';
+    END IF;
+   END IF;
+  ELSIF TG_TABLE_NAME='mp_generation_jobs' THEN
+   IF NEW.state='dispatched' AND OLD.state IS DISTINCT FROM 'dispatched' THEN
+    s:=public.mp_generation_slot_for(NEW.spec);
+    IF NEW.camera_pin IS NULL OR NEW.camera_pin IS DISTINCT FROM s.camera_pin THEN
+     RAISE EXCEPTION 'job camera lineage is stale' USING ERRCODE='55000';
+    END IF;
+   END IF;
+  ELSIF TG_TABLE_NAME='mp_generation_outputs' THEN
+   IF NEW.state='approved' AND OLD.state IS DISTINCT FROM 'approved' THEN
+    s:=public.mp_generation_slot_for(NEW.spec);
+    IF NEW.camera_pin IS NULL OR NEW.camera_pin IS DISTINCT FROM s.camera_pin THEN
+     RAISE EXCEPTION 'output camera lineage is stale' USING ERRCODE='55000';
+    END IF;
    END IF;
   END IF;
   RETURN NEW;
