@@ -68,6 +68,13 @@ BEGIN
  END IF;
  SELECT * INTO j FROM public.mp_generation_jobs WHERE dispatch_key=p_dispatch_key FOR SHARE;
  IF NOT FOUND OR j.state<>'dispatched' THEN RAISE EXCEPTION 'no dispatched job for this dispatch key' USING ERRCODE='55000'; END IF;
+ -- The request carries exactly the adapter's fields: a provider can never be
+ -- handed extra geometry (camera, lens, steering ...) beyond the certified fingerprint.
+ IF (SELECT array_agg(x ORDER BY x) FROM jsonb_object_keys(p_body) x) IS DISTINCT FROM
+    ARRAY['backgroundSha','cameraFingerprint','compositionSha','configurationSha','deviceProfile','height','maxChargeCents','model','modelRevision','oem','output','provider','seed','width']
+  OR jsonb_typeof(p_body->'output') IS DISTINCT FROM 'object'
+  OR (SELECT array_agg(x ORDER BY x) FROM jsonb_object_keys(p_body->'output') x) IS DISTINCT FROM ARRAY['format','height','lossless','width'] THEN
+  RAISE EXCEPTION 'request carries unexpected fields' USING ERRCODE='42501'; END IF;
  lin:=public.mp_generation_required_lineage(j.spec);
  SELECT m.camera_profile INTO cam FROM public.mp_generation_composition_matrix m
   WHERE m.composition_code=j.spec->>'compositionCode' AND m.device_profile=j.spec->>'deviceProfile';
