@@ -1,4 +1,4 @@
--- Read-only Super Admin generation projection (proposed 20261215190000). Scratch; rolls back.
+-- Read-only Super Admin generation projection (proposed 20261215210000). Scratch; rolls back.
 \set ON_ERROR_STOP 1
 BEGIN;
 CREATE FUNCTION pg_temp.ok(p boolean,p_name text) RETURNS void LANGUAGE plpgsql AS $$

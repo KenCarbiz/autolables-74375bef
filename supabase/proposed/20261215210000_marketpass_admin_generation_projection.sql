@@ -22,6 +22,11 @@ BEGIN
    (SELECT jsonb_build_object('revision',e.revision::text,'status',e.status,'geometryFingerprint',e.geometry_fingerprint,'evidenceSha256',e.evidence_sha256,
      'submittedAt',e.submitted_at,'reviewedAt',e.reviewed_at,'independentReview',e.reviewed_by IS NOT NULL AND e.reviewed_by<>e.submitted_by AND e.reviewed_by<>e.editor_id)
     FROM public.mp_composition_camera_evidence e WHERE e.camera_profile=k.id ORDER BY e.revision DESC LIMIT 1) AS evidence
+,
+   (SELECT jsonb_build_object('revision',t.revision,'yawDegFromHeadOn',t.yaw_deg_from_head_on,'cameraHeightM',t.camera_height_m,'lensEquivalentMm',t.lens_equivalent_mm,
+     'rollDeg',t.roll_deg,'wheelSteeringDeg',t.wheel_steering_deg,'standing',t.standing,'contractCommit',t.contract_commit,'certifiedAt',t.certified_at)
+    FROM public.mp_camera_design_targets t WHERE t.camera_profile=k.id AND t.status='certified') AS design_target,
+   (SELECT t.revision FROM public.mp_camera_design_targets t WHERE t.camera_profile=k.id AND t.status='proposed') AS proposed_revision
   FROM public.mp_composition_camera_profiles k),
  lib AS (
   SELECT a.*,public.mp_library_blocker(a.id) AS blocker,
@@ -43,6 +48,7 @@ BEGIN
    ('proposed-migrations-not-hosted', true, 'library, reconciliation and this projection are proposed scratch migrations')) b(id,active,detail)
   WHERE active
   UNION ALL SELECT 'camera-not-calibrated:'||c.id,true,'no independently reviewed evidence for the current geometry' FROM cams c WHERE c.usable_fp IS NULL
+  UNION ALL SELECT 'camera-design-not-certified:'||c.id,true,'no certified design targets' FROM cams c WHERE c.design_target IS NULL
   UNION ALL SELECT 'oem-catalog-missing:'||o,true,'no pinned order-guide catalog'
    FROM unnest(ARRAY['infiniti','nissan','hyundai','volkswagen']) o WHERE NOT EXISTS(SELECT 1 FROM public.mp_generation_oem_catalogs g WHERE g.oem=o AND g.status='pinned')
   UNION ALL SELECT 'oem-background-missing:'||o,true,'no approved Inventory plate'
@@ -57,7 +63,8 @@ BEGIN
   'control',jsonb_build_object('mode',ctl.mode,'emergencyStop',coalesce(ctl.emergency_stop,false),'exclusionsImported',coalesce(ctl.exclusions_imported,false),
    'exclusionRecordCount',ctl.exclusion_record_count,'realProviderLocked',true),
   'cameras',(SELECT coalesce(jsonb_agg(jsonb_build_object('profile',c.id,'family',c.family,'wheels',c.wheels,'calibration',c.calibration,'revision',c.revision::text,
-    'geometryFingerprint',c.geometry_fp,'ready',c.usable_fp IS NOT NULL,'latestEvidence',c.evidence) ORDER BY c.id),'[]') FROM cams c),
+    'geometryFingerprint',c.geometry_fp,'ready',c.usable_fp IS NOT NULL,'latestEvidence',c.evidence,
+    'designTarget',c.design_target,'proposedDesignRevision',c.proposed_revision) ORDER BY c.id),'[]') FROM cams c),
   'oemCoverage',(SELECT coalesce(jsonb_agg(jsonb_build_object('oem',o,
     'catalogs',(SELECT coalesce(jsonb_agg(jsonb_build_object('modelYear',g.model_year,'model',g.model,'status',g.status,'catalogSha256',g.catalog_sha256,'sourceKind',g.source_kind)
       ORDER BY g.model_year,g.model),'[]') FROM public.mp_generation_oem_catalogs g WHERE g.oem=o),

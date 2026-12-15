@@ -4,6 +4,10 @@
 -- plates. Digests are synthetic; no bytes exist and nothing is generated.
 \set ON_ERROR_STOP 1
 BEGIN;
+INSERT INTO public.mp_camera_design_targets(camera_profile,revision,contract_repository,contract_commit,contract_sha256,scene_contract_sha256,orientation,
+ yaw_deg_from_head_on,camera_height_m,lens_equivalent_mm,roll_deg,wheel_steering_deg,reason,authored_by,status,certified_by,certified_at,certification_evidence_sha256)
+VALUES ('ri-signature-straight',1,'KenCarbiz/marketpass-artwork',repeat('9',40),repeat('6',64),repeat('7',64),'driver-side-front-three-quarter-nose-left',
+ 30,1.1,70,0,0,'synthetic fixture target','70000000-0000-4000-8000-00000000000c','certified','70000000-0000-4000-8000-00000000000d',clock_timestamp(),repeat('8',64));
 UPDATE public.mp_composition_camera_profiles SET calibration='calibrated',vehicle_yaw_deg=30,camera_height_m=1.1,lens_mm=70,steering_deg=0,
  spec_ref='library fixture',revision=revision+1,updated_by='70000000-0000-4000-8000-00000000000e' WHERE id='ri-signature-straight';
 INSERT INTO public.mp_composition_camera_evidence(camera_profile,revision,geometry_fingerprint,evidence_ref,evidence_sha256,editor_id,submitted_by,status,reviewed_by,reviewed_at)

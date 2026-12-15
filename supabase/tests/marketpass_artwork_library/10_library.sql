@@ -142,6 +142,11 @@ BEGIN
  PERFORM pg_temp.ok(public.mp_library_retire(b::uuid,cmp,'reshoot requested')='retired','a composition retires with a reason');
  PERFORM pg_temp.ok((SELECT state FROM public.mp_library_assets WHERE id=cmp)='retired' AND NOT public.mp_library_usable(cmp),'a retired composition stays recorded and unusable');
  PERFORM pg_temp.ok(public.mp_library_record_readback(a::uuid,lay,repeat('e5',32),1000)='verified','the vehicle layer reads back');
+ INSERT INTO public.mp_camera_design_targets(camera_profile,revision,contract_repository,contract_commit,contract_sha256,scene_contract_sha256,orientation,
+  yaw_deg_from_head_on,camera_height_m,lens_equivalent_mm,roll_deg,wheel_steering_deg,reason,authored_by)
+ VALUES (cam,2,'KenCarbiz/marketpass-artwork',repeat('9',40),repeat('6',64),repeat('7',64),'driver-side-front-three-quarter-nose-left',30,1.1,85,0,0,'synthetic lens change',a::uuid);
+ UPDATE public.mp_camera_design_targets SET status='superseded' WHERE camera_profile=cam AND revision=1;
+ UPDATE public.mp_camera_design_targets SET status='certified',certified_by=b::uuid,certified_at=clock_timestamp(),certification_evidence_sha256=repeat('8',64) WHERE camera_profile=cam AND revision=2;
  UPDATE public.mp_composition_camera_profiles SET lens_mm=85,revision=revision+1,updated_by='70000000-0000-4000-8000-00000000000e' WHERE id=cam;
  PERFORM pg_temp.ok(NOT public.mp_library_usable(vm),'a calibration change makes earlier vehicle masters unusable');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_library_approve(%L,%L)',b,lay),'55000','calibration-superseded'),'an asset made under a superseded calibration cannot be approved');

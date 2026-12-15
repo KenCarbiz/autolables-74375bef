@@ -9,7 +9,8 @@ on:
     paths:
       - supabase/proposed/20261215180000_marketpass_artwork_library.sql
       - supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql
-      - supabase/proposed/20261215190000_marketpass_admin_generation_projection.sql
+      - supabase/proposed/20261215200000_marketpass_camera_design_authority.sql
+      - supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql
       - scripts/marketpass-media/admin-generation-projection-v1.schema.json
       - supabase/tests/marketpass_artwork_library/**
       - scripts/test-marketpass-artwork-library.sh
