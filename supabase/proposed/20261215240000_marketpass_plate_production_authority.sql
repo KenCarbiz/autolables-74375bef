@@ -186,6 +186,21 @@ DROP TRIGGER IF EXISTS mp_inventory_plate_provenance_gate ON public.mp_generatio
 CREATE TRIGGER mp_inventory_plate_provenance_gate BEFORE INSERT ON public.mp_generation_oem_backgrounds
  FOR EACH ROW EXECUTE FUNCTION public.mp_inventory_plate_provenance_gate();
 
+-- A registered plate keeps its identity: only status and approval may change.
+CREATE OR REPLACE FUNCTION public.mp_oem_background_identity_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN
+ IF (NEW.oem,NEW.device_profile,NEW.facade_family,NEW.background_version,NEW.season,NEW.width,NEW.height,NEW.background_sha,NEW.evidence_ref,NEW.recorded_by,NEW.recorded_at)
+    IS DISTINCT FROM (OLD.oem,OLD.device_profile,OLD.facade_family,OLD.background_version,OLD.season,OLD.width,OLD.height,OLD.background_sha,OLD.evidence_ref,OLD.recorded_by,OLD.recorded_at) THEN
+  RAISE EXCEPTION 'a registered background plate keeps its identity' USING ERRCODE='42501'; END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_oem_background_identity_guard ON public.mp_generation_oem_backgrounds;
+CREATE TRIGGER mp_oem_background_identity_guard BEFORE UPDATE ON public.mp_generation_oem_backgrounds
+ FOR EACH ROW EXECUTE FUNCTION public.mp_oem_background_identity_guard();
+-- One provider receipt pays for one plate.
+CREATE UNIQUE INDEX IF NOT EXISTS mp_plate_provenance_receipt_once ON public.mp_plate_provenance(authorization_id,provider_receipt) WHERE source='produced';
+
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_admin_request_plate_production(text[],text,text,text,jsonb,integer,integer,integer,timestamptz,text)',
   'public.mp_admin_decide_plate_production(uuid,text)',
@@ -196,7 +211,7 @@ DO $$ DECLARE f text; BEGIN
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'GRANT EXECUTE ON FUNCTION '||f||' TO authenticated'; END IF;
  END LOOP;
- FOREACH f IN ARRAY ARRAY['public.mp_plate_authorization_guard()','public.mp_inventory_plate_provenance_gate()'] LOOP
+ FOREACH f IN ARRAY ARRAY['public.mp_plate_authorization_guard()','public.mp_inventory_plate_provenance_gate()','public.mp_oem_background_identity_guard()'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM authenticated'; END IF;

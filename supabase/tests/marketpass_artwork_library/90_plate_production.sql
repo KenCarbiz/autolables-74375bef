@@ -48,6 +48,8 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_record_plate_provenance(%L,''produced'',%L,''infiniti'',''inventory-oem-signature-3x2'',''straight-on'',%L,%L,''rcpt-1'',501,NULL)',repeat('71',32),au,sp,repeat('5c',32)),'54000','per-plate'),
   'a charge above the per-plate ceiling is refused');
  PERFORM pg_temp.ok(public.mp_admin_record_plate_provenance(repeat('71',32),'produced',au,'infiniti','inventory-oem-signature-3x2','straight-on',sp,repeat('5c',32),'rcpt-1',400,NULL)='produced','a produced plate is recorded and counted');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_record_plate_provenance(%L,''produced'',%L,''hyundai'',''inventory-oem-signature-3x2'',''angled'',''hyundai-inventory-angled-inventory-oem-signature-3x2'',%L,''rcpt-1'',100,NULL)',repeat('72',32),au,repeat('5d',32)),'23505',''),
+  'one provider receipt pays for one plate');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_record_plate_provenance(%L,''produced'',%L,''hyundai'',''inventory-oem-signature-3x2'',''angled'',''hyundai-inventory-angled-inventory-oem-signature-3x2'',%L,''rcpt-2'',300,NULL)',repeat('72',32),au,repeat('5d',32)),'54000','ceiling'),
   'the authorization total cannot be exceeded');
  PERFORM public.mp_admin_record_plate_provenance(repeat('72',32),'produced',au,'hyundai','inventory-oem-signature-3x2','angled','hyundai-inventory-angled-inventory-oem-signature-3x2',repeat('5d',32),'rcpt-2',200,NULL);
@@ -59,6 +61,8 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_plate_provenance SET charged_cents=0 WHERE background_sha=%L',repeat('71',32)),'42501','')
   AND pg_temp.raises('TRUNCATE public.mp_plate_provenance','42501',''),'provenance is immutable');
  EXECUTE pg_temp.plate(repeat('71',32),'infiniti','straight-on');
+ PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_generation_oem_backgrounds SET oem=''hyundai'',background_version=''angled'' WHERE background_sha=%L',repeat('71',32)),'42501','keeps its identity'),
+  'a registered plate cannot be re-pointed to another OEM, version or profile');
  PERFORM pg_temp.ok(pg_temp.raises(pg_temp.plate(repeat('72',32),'hyundai','straight-on'),'42501','no recorded provenance'),'provenance must match the plate''s version, not just its digest');
  PERFORM pg_temp.ok(public.mp_admin_record_plate_provenance(repeat('74',32),'supplied',NULL,'hyundai','inventory-oem-signature-3x2','straight-on','hyundai-inventory-straight-on-inventory-oem-signature-3x2',repeat('5e',32),NULL,NULL,repeat('6e',32))='supplied',
   'a licensed supplied plate is recorded with its licence evidence and no authorization');

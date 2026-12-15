@@ -53,9 +53,19 @@ BEGIN
  -- queued work exists when the deactivation lands
  UPDATE public.mp_generation_authorizations x SET reserved_cents=x.reserved_cents+40,used_jobs=x.used_jobs+1 WHERE x.id='72000000-0000-4000-8000-000000000001';
  UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents+40 WHERE period_start=date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date;
+ PERFORM pg_temp.act(a);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_drain_destination(''inventory'')','55000','stop the destination'),'an active destination cannot be drained');
  EXECUTE pg_temp.job_sql('inventory','dest-inv-queued-1');
+ -- a second dispatched job whose request is recorded but whose charge never arrives
+ EXECUTE replace(pg_temp.job_sql('inventory','dest-inv-unreconciled-1'),'repeat(''e1'',32)','repeat(''e3'',32)');
+ UPDATE public.mp_generation_jobs SET state='dispatched',lease_token=gen_random_uuid(),lease_until=clock_timestamp()+interval '1 hour',dispatch_key='mpg:72000000-0000-4000-8000-0000000000a3'
+  WHERE idempotency_key='dest-inv-unreconciled-1';
  SELECT reserved_cents,used_jobs INTO rc,uj FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001';
  PERFORM public.mp_generation_record_provider_request(dk,repeat('5a',32),'r1',(SELECT jsonb_build_object('oem','infiniti','configurationSha',repeat('a1',32),'compositionSha',m.composition_sha,'backgroundSha',repeat('b3',32),
+  'cameraFingerprint',public.mp_composition_camera_fingerprint('ri-signature-straight'),'deviceProfile','inventory-oem-classic-3x2','width',1920,'height',1280,
+  'provider','test-provider','model','test-model','modelRevision','r1','seed',7,'output',jsonb_build_object('format','webp','lossless',true,'width',1920,'height',1280),'maxChargeCents',40)
+  FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2'));
+ PERFORM public.mp_generation_record_provider_request('mpg:72000000-0000-4000-8000-0000000000a3',repeat('5a',32),'r1',(SELECT jsonb_build_object('oem','infiniti','configurationSha',repeat('a1',32),'compositionSha',m.composition_sha,'backgroundSha',repeat('b3',32),
   'cameraFingerprint',public.mp_composition_camera_fingerprint('ri-signature-straight'),'deviceProfile','inventory-oem-classic-3x2','width',1920,'height',1280,
   'provider','test-provider','model','test-model','modelRevision','r1','seed',7,'output',jsonb_build_object('format','webp','lossless',true,'width',1920,'height',1280),'maxChargeCents',40)
   FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2'));
@@ -64,6 +74,8 @@ BEGIN
  PERFORM pg_temp.act(b);
  r:=public.mp_admin_decide_destination_activation(id,'approved');
  PERFORM pg_temp.ok(r->>'status'='approved','deactivation needs no readiness');
+ PERFORM pg_temp.ok((SELECT state='queued' FROM public.mp_generation_jobs WHERE idempotency_key='dest-inv-queued-1'),'the stop itself drains nothing, so it cannot lose a lock wait to a worker');
+ r:=public.mp_admin_drain_destination('inventory');
  PERFORM pg_temp.ok((SELECT used_jobs FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001')=uj-1,
   'a drained job that was never dispatched returns its job slot to the authorization');
  PERFORM pg_temp.ok((r->>'queuedJobsCancelled')::int=1 AND (SELECT state='cancelled' AND reserved_cents=0 AND last_error LIKE 'destination deactivated%' FROM public.mp_generation_jobs WHERE idempotency_key='dest-inv-queued-1')
@@ -92,7 +104,8 @@ BEGIN
   AND NOT public.mp_generation_destination_active('inventory'),'one Super Admin stops a destination alone and supersedes the pending activation');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_deactivate_destination(''customer-room'',''x'')','22023',''),'the kill switch only names real destinations');
  UPDATE public.mp_generation_jobs SET state='queued',lease_token=NULL,lease_until=NULL WHERE dispatch_key=dk;
- PERFORM pg_temp.ok((public.mp_admin_deactivate_destination('inventory','again')->>'queuedJobsCancelled')::int=0
+ PERFORM public.mp_admin_deactivate_destination('inventory','again');
+ PERFORM pg_temp.ok((public.mp_admin_drain_destination('inventory')->>'queuedJobsCancelled')::int=0
   AND (SELECT state='queued' FROM public.mp_generation_jobs WHERE dispatch_key=dk),'a queued retry holding a charge is not drained unsettled');
  -- the charged retry, when the claim path later cancels it, settles its charge exactly once
  SELECT settled_cents INTO rc FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001';
@@ -108,6 +121,15 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (''marketpass'',true,''owner path'',''77000000-0000-4000-8000-00000000000a'');'
   ||'UPDATE public.mp_generation_destination_activations SET status=''approved'',decided_by=''77000000-0000-4000-8000-00000000000b'' WHERE destination=''marketpass'' AND status=''pending''','23514','marketpass_never_active'),
   'not even the table owner can approve MarketPASS active');
+ -- a dispatch with a recorded request but no charge cannot complete, and ending it leaves a reconciliation blocker
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_generation_jobs SET state=''succeeded'',reserved_cents=0,actual_cents=0,result_sha=repeat(''ac'',32) WHERE idempotency_key=''dest-inv-unreconciled-1''','42501','charge is recorded'),
+  'a dispatch with a recorded request completes only after its charge is recorded');
+ UPDATE public.mp_generation_authorizations x SET reserved_cents=x.reserved_cents+40 WHERE x.id='72000000-0000-4000-8000-000000000001';
+ UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents+40 WHERE period_start=(SELECT period_start FROM public.mp_generation_jobs WHERE idempotency_key='dest-inv-unreconciled-1');
+ PERFORM public.mp_generation_release((SELECT x.id FROM public.mp_generation_jobs x WHERE x.idempotency_key='dest-inv-unreconciled-1'),'failed','provider timeout');
+ PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM public.mp_generation_unreconciled_dispatches WHERE dispatch_key='mpg:72000000-0000-4000-8000-0000000000a3' AND ended_state='failed')
+  AND public.mp_inventory_generation_readiness()->'blockers' ? 'unreconciled-provider-requests','an ended dispatch with a request and no charge is kept for reconciliation and blocks activation');
+ PERFORM pg_temp.ok(pg_temp.raises('DELETE FROM public.mp_generation_unreconciled_dispatches','42501',''),'the reconciliation list is append-only');
  PERFORM pg_temp.ok(NOT (public.mp_inventory_generation_readiness()->'blockers' ? 'admissibility-destination-gate-missing'),'the destination gate is present in admissibility');
  ALTER FUNCTION public.mp_generation_spec_admissible(jsonb) RENAME TO mp_generation_spec_admissible_wrapper_test;
  ALTER FUNCTION public.mp_generation_spec_admissible_core(jsonb) RENAME TO mp_generation_spec_admissible;
@@ -120,7 +142,9 @@ BEGIN
   AND NOT has_function_privilege('authenticated','public.mp_inventory_generation_readiness()','EXECUTE')
   AND NOT has_function_privilege('authenticated','public.mp_generation_destination_active(text)','EXECUTE')
   AND NOT has_function_privilege('authenticated','public.mp_generation_request_destination_gate()','EXECUTE')
-  AND NOT has_function_privilege('service_role','public.mp_dest_activation_guard()','EXECUTE'),'drain, readiness and trigger functions are not callable by clients');
+  AND NOT has_function_privilege('service_role','public.mp_dest_activation_guard()','EXECUTE')
+  AND NOT has_table_privilege('service_role','public.mp_generation_provider_charges','INSERT')
+  AND NOT has_table_privilege('service_role','public.mp_generation_provider_requests','INSERT'),'drain, readiness and trigger functions are not callable by clients');
  PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_request_destination_activation(text,boolean,text)','EXECUTE')
   AND NOT has_table_privilege('authenticated','public.mp_generation_destination_activations','INSERT'),'anonymous and direct table access are refused');
 END $$;
