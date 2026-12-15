@@ -2,7 +2,7 @@
 // Node 22 and Deno. Not registered in any deployed function entry point: it is
 // unreachable until separately authorized. It never touches storage, never builds
 // a URL and never logs key material.
-import {ARTWORK_CONTRACT} from "./cross-platform-artwork.mjs";
+import {ARTWORK_CONTRACT,artworkFamilyForProfile} from "./cross-platform-artwork.mjs";
 
 const TOKEN=/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const HEX=/^(?:[0-9a-fA-F]{2}){32,128}$/;
@@ -80,7 +80,7 @@ export function createArtworkExchangePorts({rpc,now,deadlineMs=2000}){
    const group=p=>({
     scope:{tenantId:r[p+"tenant_id"],storeId:r[p+"store_id"],instanceId:r[p+"instance_id"],vin:r[p+"vin"]},
     condition:r[p+"condition"],
-    placement:{app:"autofilm",channel:c.channel,family:"signature-v1"},
+    placement:{app:"autofilm",channel:c.channel,family:artworkFamilyForProfile(c.profile)},
     revisions:{platform:r[p+"platform"],rooftop:r[p+"rooftop"],preferences:r[p+"preferences"],snapshot:r[p+"snapshot"],head:r[p+"head"],
      custodySeq:r[p+"custody_seq"],source:r[p+"source"],publication:r[p+"publication"],media:r[p+"media"],policy:r[p+"policy"],
      climate:r[p+"climate"],sign:r[p+"sign"]},
