@@ -3,7 +3,7 @@
  "evidence_classes": {
   "1_original_approved_visual_reference": "original artwork in KenCarbiz/marketpass-artwork at 48be5ade, digest-checked; never modified, never a generation input",
   "2_image_space_measurement": "by-eye landmarks (two independent markers where available) and detected facade segments",
-  "3_proposed_design_specification": "owner design pairings: MarketPASS 38 deg / 0.61 m / 70 mm; Customer Room 28.3 deg / 0.73 m / 70 mm; Sport 15 deg lead, 20 deg comparison",
+  "3_proposed_design_specification": "owner design pairings: MarketPASS 38 deg / 0.61 m / 70 mm; Customer Room 28.3 deg / 70 mm with 0.73 m start and 0.82 m alternative (0.82 m selected for approval); Sport 15 deg lead, 20 deg comparison; showroom comparison heights 5-9 m",
   "4_reproduced_virtual_scene_parameter": "virtual cameras, buildings and steering in the ten composition specs",
   "5_verified_physical_measurement": "none exist",
   "6_independently_approved_photographic_composition": "none exist"
@@ -74,7 +74,11 @@
   },
   {
    "item": "MarketPASS building",
-   "detail": "no original building reference available (background candidates held, bytes not received); illustration incompatible with the owner camera at plausible building sizes"
+   "detail": "no original building reference available (background candidates and REF-02 held, bytes not received); reconstructed with constrained 5-9 m showroom heights from the illustration; the illustration's base line is not reproducible from a 0.61 m eye height"
+  },
+  {
+   "item": "Customer Room camera height",
+   "detail": "0.82 m with a common horizon at row 420 reproduces the QX60 and QX80 originals more closely than 0.73 m (out/customer-room-height-comparison-v1.json); selected for owner approval, not verified"
   },
   {
    "item": "vehicle dimensions",

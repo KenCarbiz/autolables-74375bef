@@ -120,6 +120,24 @@ BEGIN
   AND NOT has_function_privilege('anon','public.mp_composition_design_state(text)','EXECUTE')
   AND NOT has_function_privilege('anon','public.mp_composition_for_selection(text,text,text,text,text)','EXECUTE'),'anonymous callers have no access');
 
+ -- Lighting, season and native-profile authority; showroom height envelope
+ PERFORM pg_temp.act(a);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''tall-mp'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',66,15,'{"heightM":41.8}')),'22023','4-12 m'),
+  'a 41.8 m MarketPASS facade is refused as a showroom');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''lighting'',''inv-dusk'',0,''{"destination":"inventory","timeOfDay":"dusk","sunAzimuthDeg":70,"sunElevationDeg":-4,"reflection":0.1}'',''test'')','22023','neutral daylight'),
+  'Inventory lighting cannot be dusk');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''season'',''inv-winter'',0,''{"destination":"inventory","season":"winter","climateRule":"snow"}'',''test'')','22023','no seasonal'),
+  'Inventory has no seasonal variants');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''native-profile'',''mp-ref02-desktop'',0,''{"destination":"marketpass","width":1920,"height":1080,"anchors":{"centered":{"vehicleX":0.5,"yaw":30}},"safeAreas":{}}'',''test'')','22023','native profile'),
+  'a native profile cannot carry camera geometry in its anchors');
+ s:=public.mp_admin_propose_photo_design('lighting','mp-dusk',0,'{"destination":"marketpass","timeOfDay":"dusk","sunAzimuthDeg":250,"sunElevationDeg":-4,"reflection":0.18}','MarketPASS dusk r1');
+ PERFORM pg_temp.ok(s->>'status'='proposed','MarketPASS dusk lighting is a Super Admin design revision');
+ s:=public.mp_admin_propose_photo_design('native-profile','mp-ref02-desktop',0,'{"destination":"marketpass","width":1920,"height":1080,"anchors":{"centered":{"vehicleX":0.5},"right":{"vehicleX":0.66}},"safeAreas":{"leftInfo":[0,0,0.34,1]}}','REF-02 desktop r1');
+ PERFORM pg_temp.ok(s->>'status'='proposed','native profiles with anchors and safe areas are Super Admin design revisions');
+ PERFORM pg_temp.act(dealer);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''season'',''mp-winter'',0,''{"destination":"marketpass","season":"winter","climateRule":"rooftop-aware"}'',''test'')','42501','not authorized'),
+  'a rooftop user cannot define seasons');
+
  -- Super Admin projection is read-only and complete
  PERFORM pg_temp.act(dealer);
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_photographic_design_projection(''v1'')','42501','not authorized'),'a rooftop user cannot read the photographic authority projection');

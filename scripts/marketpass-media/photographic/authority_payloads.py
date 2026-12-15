@@ -44,10 +44,13 @@ def build():
 
     buildings = []
     b = bfit("MP-03")
+    arch = specs["MP-03"]["evidence"]["4_reproduced_virtual_scene_parameter"]["architecture_reconstruction"]
     mp_spec = {"family": "marketpass-rear-right", "oem": "infiniti", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"],
                "projectedRooflineDeg": b["projected_roofline_deg"], "heightM": b["building_height_m"], "referenceSha256": ill["ref-mp-daylight"]}
-    buildings.append({"subject": BUILDING_SUBJECT["marketpass"], "spec": mp_spec, "submittable": False,
-                      "blocked_by": f"the only MarketPASS building reference is the annotated illustration; under the owner camera (38 deg, 0.61 m, 70 mm) it implies a {b['building_height_m']:.0f} m facade (fit residual {b['rms_px']:.0f} px), which the authority's 2-40 m bound refuses. The original MarketPASS dealership background candidates and REF-02 in marketpass-artwork are listed as held-bytes-not-received; they are needed to calibrate this building without redesigning it."})
+    buildings.append({"subject": BUILDING_SUBJECT["marketpass"], "spec": mp_spec, "submittable": bool(arch["selected_plausible"]),
+                      "note": "physically constrained reconstruction (mp_architecture.py): showroom height fixed to the selected comparison value, roofline, facade extent and scale reproduced from the illustration; "
+                              + arch["inconsistency"],
+                      "comparison_heights_m": [r["showroom_height_m"] for r in arch["comparison"]], "plausible_heights_m": [r["showroom_height_m"] for r in arch["comparison"] if r["plausible"]]})
     b = bfit("CR-01")
     buildings.append({"subject": BUILDING_SUBJECT["customer-room"], "submittable": True,
                       "spec": {"family": "customer-room-panoramic", "oem": "infiniti", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"],
@@ -90,7 +93,7 @@ def build():
         "evidence_classes": {
             "1_original_approved_visual_reference": "original artwork in KenCarbiz/marketpass-artwork at 48be5ade, digest-checked; never modified, never a generation input",
             "2_image_space_measurement": "by-eye landmarks (two independent markers where available) and detected facade segments",
-            "3_proposed_design_specification": "owner design pairings: MarketPASS 38 deg / 0.61 m / 70 mm; Customer Room 28.3 deg / 0.73 m / 70 mm; Sport 15 deg lead, 20 deg comparison",
+            "3_proposed_design_specification": "owner design pairings: MarketPASS 38 deg / 0.61 m / 70 mm; Customer Room 28.3 deg / 70 mm with 0.73 m start and 0.82 m alternative (0.82 m selected for approval); Sport 15 deg lead, 20 deg comparison; showroom comparison heights 5-9 m",
             "4_reproduced_virtual_scene_parameter": "virtual cameras, buildings and steering in the ten composition specs",
             "5_verified_physical_measurement": "none exist",
             "6_independently_approved_photographic_composition": "none exist"},
@@ -110,7 +113,8 @@ def build():
              "camera_height_effect_70mm_m": {k: v["height_m"] for k, v in hz["camera_height_effect_70mm"].items()},
              "owner_starting_pairing_within_interval": hz["camera_height_effect_70mm"]["p95"]["height_m"] <= 0.73 <= hz["camera_height_effect_70mm"]["p05"]["height_m"]},
             {"item": "front-passenger contact", "detail": "partly hidden; markers differ by up to about 33 px; it is the main yaw lever"},
-            {"item": "MarketPASS building", "detail": "no original building reference available (background candidates held, bytes not received); illustration incompatible with the owner camera at plausible building sizes"},
+            {"item": "MarketPASS building", "detail": "no original building reference available (background candidates and REF-02 held, bytes not received); reconstructed with constrained 5-9 m showroom heights from the illustration; the illustration's base line is not reproducible from a 0.61 m eye height"},
+            {"item": "Customer Room camera height", "detail": "0.82 m with a common horizon at row 420 reproduces the QX60 and QX80 originals more closely than 0.73 m (out/customer-room-height-comparison-v1.json); selected for owner approval, not verified"},
             {"item": "vehicle dimensions", "detail": "published third-party values; none verified; +/-10% changes do not alter conclusions"},
             {"item": "Inventory camera", "detail": "calibrated only on annotated illustrations (yaw about 24-26 deg, height about 1.0-1.1 m at 70 mm); no original Inventory artwork with architecture exists"}],
         "independent_reproduction": ["out/independent-reproduction-r2.json"]}

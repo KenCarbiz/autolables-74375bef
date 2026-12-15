@@ -40,8 +40,8 @@ COMPOSITIONS = [
     {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
     {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
     {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "CR-01", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
-    {"id": "CR-02", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
+    {"id": "CR-01", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "dusk", "placement": "reference-right", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.82, "horizon_row": 420.0, "held": True},
+    {"id": "CR-02", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "daylight", "placement": "reference-right", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.82, "horizon_row": 420.0, "held": True},
     {"id": "RI-01", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-frontal", "building_reference": "ri-frontal", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "free": True},
     {"id": "RI-02", "destination": "inventory", "camera_profile": "ri-sport-turned", "reference": "ri-frontal", "building_reference": "ri-frontal", "lighting": "neutral-daylight", "placement": "centered", "steering": SHOWN_STEERING, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "free": True},
     {"id": "RI-03", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-offangle", "building_reference": "ri-offangle", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "free": True},
@@ -69,12 +69,14 @@ def fit_for(comp, m, veh):
     """Composition camera fitted to its reference. MarketPASS uses the owner's
     provisional yaw and height; Customer Room and Inventory are fitted on their
     own references with yaw and height free (independent calibration)."""
+    if comp.get("horizon_row") is not None:
+        m = dict(m, horizon_y=comp["horizon_row"])
     if comp.get("free"):
         return G.fit_camera(m, veh, 1.0, azimuth=25.0, free_azimuth=True, free_height=True)
     return G.fit_camera(m, veh, comp["height"], azimuth=comp["azimuth"])
 
 
-SKY_MIN, BOTTOM_LIMIT = 0.18, {"marketpass": 0.90, "customer-room": 0.88, "inventory": 0.97}
+SKY_MIN, SKY_MARGIN, BOTTOM_LIMIT = 0.18, 0.005, {"marketpass": 0.90, "customer-room": 0.88, "inventory": 0.97}
 
 
 def roof_top_in_canvas(cam, roof_pts, W, H):
@@ -91,7 +93,7 @@ def frame_for_sky(comp, cam, veh_bottom_px, roof_top_px, W, H):
     """Vertical framing only: lens shift moves the window over an unchanged
     scene, so vehicle and building keep their geometry and perspective. Returns
     the shift change and whether both limits can hold together."""
-    need = SKY_MIN * H - roof_top_px
+    need = (SKY_MIN + SKY_MARGIN) * H - roof_top_px  # aim 0.005H above the threshold so a pass is not a floating-point tie
     room = BOTTOM_LIMIT[comp["destination"]] * H - veh_bottom_px
     if need <= 0:
         return 0.0, True, "sky already sufficient"
@@ -138,44 +140,57 @@ def scene_for(comp, refs):
     mb = measurement(refs, comp["building_reference"])
     veh = refs["vehicles"][m["vehicle"]]
     fit = fit_for(comp, m, veh)
-    fitb_cam = fit_for(comp, mb, refs["vehicles"][mb["vehicle"]])
-    b = G.fit_building(mb, fitb_cam["camera"])
-    # Express the building in the camera's horizontal frame so the same
-    # camera-to-building relationship holds for the composition camera.
-    cb = fitb_cam["camera"]
-    _, Rb, cb_pos = G.camera_matrices(cb, *G.canvas_of(mb)[:2])
-    rel = {k: (np.array(v) - cb_pos) for k, v in b["points_vehicle_frame"].items()}
     cam = dict(fit["camera"])
     W, H = comp["size"]
-    rw, rh, ro = G.canvas_of(m)
-    # Same normalized placement as the reference: horizon row and vehicle centre.
-    cam["shift_y"] = fit["camera"]["shift_y"] * 1.0 + 0.0
-    hz_frac = 0.5 + fit["camera"]["shift_y"]
-    cam["shift_y"] = hz_frac - 0.5
     body = [p for n, p in vehicle_points(veh).items() if n.startswith("box_") or n.endswith("_contact")]
-    if comp["placement"] == "right":
+    architecture = None
+    if comp["destination"] == "marketpass":
+        # Physically constrained building (mp_architecture), solved in the
+        # reference framing so its relation to the vehicle is the reference's.
+        import mp_architecture as A
+        architecture = A.reconstruct(dict(cam), veh, W, H, refs)
+        row = next(r for r in architecture["comparison"] if r["showroom_height_m"] == architecture["selected_height_m"])
+        building = {k: np.array(v) for k, v in row["points_vehicle_frame"].items()}
+        nb, fb = building["near_base"], building["far_base"]
+        b = {"kind": "receding", "rms_px": 0.0, "facade_yaw_deg_to_image_plane": row["facade_yaw_to_image_plane_deg"],
+             "facade_yaw_deg_vehicle_frame": row["facade_direction_vehicle_frame_deg"], "projected_roofline_deg": row["projected_roofline_deg"],
+             "building_height_m": row["showroom_height_m"], "vanishing_point_px": None, "vanishing_point_sigma_x_px": None,
+             "points_vehicle_frame": row["points_vehicle_frame"], "constrained": True}
+    else:
+        mb = measurement(refs, comp["building_reference"])
+        fitb_cam = fit_for(comp, mb, refs["vehicles"][mb["vehicle"]])
+        b = G.fit_building(mb, fitb_cam["camera"])
+        cb = fitb_cam["camera"]
+        _, Rb, cb_pos = G.camera_matrices(cb, *G.canvas_of(mb)[:2])
+        rel = {k: (np.array(v) - cb_pos) for k, v in b["points_vehicle_frame"].items()}
+    # Placement anchors (lens shift only; pose unchanged): "centered" puts the
+    # vehicle bounding-box centre at x = 0.5 of the native canvas, "right" at
+    # x = RIGHT_ANCHOR_X; "reference-right" keeps the original's placement.
+    if comp["placement"] in ("centered", "right"):
+        target = 0.5 if comp["placement"] == "centered" else RIGHT_ANCHOR_X
         uv = G.project(dict(cam, shift_x=0.0), body, W, H)
-        cam["shift_x"] = (RIGHT_ANCHOR_X * W - (uv[:, 0].min() + uv[:, 0].max()) / 2) / W
+        cam["shift_x"] = (target * W - (uv[:, 0].min() + uv[:, 0].max()) / 2) / W
     _, R, c = G.camera_matrices(cam, W, H)
-    # Rotate the camera-relative building into this camera's heading.
-    yaw_b = math.atan2(Rb[2][1], Rb[2][0]); yaw_c = math.atan2(R[2][1], R[2][0]); d = yaw_c - yaw_b
-    rot = np.array([[math.cos(d), -math.sin(d), 0], [math.sin(d), math.cos(d), 0], [0, 0, 1]])
-    building = {}
-    for k, v in rel.items():
-        p = rot @ v + c
-        p[2] = v[2] + cb_pos[2]
-        building[k] = p
-    q = facade_quads(b["kind"], building)
+    if architecture is None:
+        yaw_b = math.atan2(Rb[2][1], Rb[2][0]); yaw_c = math.atan2(R[2][1], R[2][0]); d = yaw_c - yaw_b
+        rot = np.array([[math.cos(d), -math.sin(d), 0], [math.sin(d), math.cos(d), 0], [0, 0, 1]])
+        building = {}
+        for k, v in rel.items():
+            p = rot @ v + c
+            p[2] = v[2] + cb_pos[2]
+            building[k] = p
+    arch_row = None if architecture is None else next(r for r in architecture["comparison"] if r["showroom_height_m"] == architecture["selected_height_m"])
+    q = facade_quads(b["kind"], building, arch_row)
     body3 = [p for n, p in vehicle_points(veh).items() if n.startswith("box_") or n.endswith("_contact")]
     vb = float(G.project(cam, body3, W, H)[:, 1].max())
     top = roof_top_in_canvas(cam, [q["facade"][3], q["facade"][2]], W, H)
     ds, ok, note = frame_for_sky(comp, cam, vb, top, W, H)
     cam["shift_y"] += ds
     framing = {"vertical_shift_change": round(ds, 4), "sky_and_controls_compatible": ok, "note": note}
-    return {"framing": framing, "measurement": m, "vehicle": veh, "camera": cam, "camera_fit": fit, "building_fit": b, "building": building, "size": (W, H)}
+    return {"architecture": architecture, "arch_row": arch_row, "framing": framing, "measurement": m, "vehicle": veh, "camera": cam, "camera_fit": fit, "building_fit": b, "building": building, "size": (W, H)}
 
 
-def facade_quads(kind, B):
+def facade_quads(kind, B, arch=None):
     """Facade, side wall, entrance and signage quads in the vehicle frame."""
     def lerp(a, b, t):
         return a + (b - a) * t
@@ -185,6 +200,13 @@ def facade_quads(kind, B):
         def pt(t, z):
             p = lerp(nb, fb, t); return np.array([p[0], p[1], z])
         facade = [nb, fb, fr, nr]
+        if arch:
+            L = float(np.linalg.norm(fb[:2] - nb[:2]))
+            e0, e1 = arch["entrance_from_near_corner_m"]; s0, s1 = arch["signage_panel_from_near_corner_m"]
+            eh, sh, band = arch["entrance_height_m"], arch["signage_panel_height_m"], arch["roof_fascia_band_m"]
+            top = H - band * 0.35
+            return {"facade": facade, "entrance": [pt(e0 / L, 0), pt(e1 / L, 0), pt(e1 / L, eh), pt(e0 / L, eh)],
+                    "signage": [pt(s0 / L, top - sh), pt(s1 / L, top - sh), pt(s1 / L, top), pt(s0 / L, top)], "anchor": pt(0.5, 0.5 * H)}
         entrance = [pt(0.06, 0), pt(0.17, 0), pt(0.17, min(3.4, 0.5 * H)), pt(0.06, min(3.4, 0.5 * H))]
         signage = [pt(0.10, 0.62 * H), pt(0.42, 0.62 * H), pt(0.42, 0.92 * H), pt(0.10, 0.92 * H)]
         return {"facade": facade, "entrance": entrance, "signage": signage, "anchor": pt(0.5, 0.5 * H)}
@@ -218,7 +240,7 @@ def render_proof(comp, sc, out):
                 d.line(P([a, bb]), fill=(110, 130, 170, 90), width=1)
             except ValueError:
                 pass
-    q = facade_quads(b["kind"], sc["building"])
+    q = facade_quads(b["kind"], sc["building"], sc.get("arch_row"))
     for name in ("side", "facade"):
         if name in q:
             try:
@@ -304,7 +326,7 @@ def render_proof(comp, sc, out):
         d.line([(W - 10, t * H), (W, t * H)], fill=WHITE, width=2); d.text((W - 40, t * H + 3), f"{t:.1f}", fill=WHITE, font=Fs)
     checks = {}
     checks["vehicle_inside_canvas"] = bool(x0 >= 0.01 * W and x1 <= 0.99 * W and y0 >= 0 and y1 <= H)
-    checks["sky_at_least_18_percent"] = bool(sky >= SKY_MIN)
+    checks["sky_at_least_18_percent"] = bool(sky >= SKY_MIN)  # predicate: highest roofline row inside the canvas / H >= 0.18, unrounded
     cx = (max(0.0, bx0) + min(float(W), bx1)) / 2
     (rx0, ry0), (rx1, ry1) = sorted(map(tuple, P([q["facade"][3], q["facade"][2]])))
     sky_mid = max(0.0, ry0 + (ry1 - ry0) * (cx - rx0) / (rx1 - rx0) if rx1 != rx0 else ry0) / H
@@ -319,7 +341,7 @@ def render_proof(comp, sc, out):
              f"Camera origin (vehicle frame) x {cpos[0]:.2f} y {cpos[1]:.2f} z {cpos[2]:.2f} m; reference point = mid-axle ground point",
              f"Steering: outer {steer_o:.1f} deg, inner {steer_i:.1f} deg (Ackermann; rear aligned)" + ("  candidate shown, not selected" if comp["steering"] else ""),
              f"Building: facade yaw to image plane {b['facade_yaw_deg_to_image_plane']:.1f} deg, projected roofline {roof_deg:+.1f} deg, height {sc['building']['near_roof' if 'near_roof' in sc['building'] else ('corner_roof' if 'corner_roof' in sc['building'] else 'left_roof')][2]:.1f} m (fit rms {b['rms_px']:.1f} px on reference)",
-             f"Horizon y {hy / H:.3f}H; vehicle width {vw:.3f}W height {vh_:.3f}H; sky above building {sky:.3f}H",
+             f"Horizon y {hy / H:.3f}H; vehicle width {vw:.3f}W height {vh_:.3f}H; sky above building {sky:.6f}H ({'meets' if sky >= SKY_MIN else 'FAILS'} >= {SKY_MIN})",
              f"Light: {'dusk - sun below horizon, facade glow; contact shadow only' if dusk else 'sun az 70 deg el 55 deg (vehicle frame), cast shadow behind'}; reflection {'0.18 wet-look' if dusk else '0.05 dry'}",
              "ESTIMATES AND PROPOSED SPECIFICATIONS ONLY - nothing verified (green is reserved and unused)" + ("  |  CUSTOMER ROOM HELD" if comp.get("held") else "")]
     pad = 8; lh = int(F.size * 1.35)
@@ -343,7 +365,8 @@ def render_proof(comp, sc, out):
     return {"vehicle_bbox_norm": [round(x0 / W, 4), round(y0 / H, 4), round(x1 / W, 4), round(y1 / H, 4)], "vehicle_centre_norm": [round(vc[0] / W, 4), round(vc[1] / H, 4)],
             "building_anchor_norm": [round(ax / W, 4), round(ay / H, 4)], "building_bbox_norm": [round(max(0, bx0) / W, 4), round(max(0, by0) / H, 4), round(min(W, bx1) / W, 4), round(min(H, by1) / H, 4)],
             "horizon_norm": round(hy / H, 4), "projected_roofline_deg": round(roof_deg, 2), "vanishing_point_px": None if vp is None else [round(float(vp[0]), 1), round(float(vp[1]), 1)],
-            "vehicle_width_norm": round(vw, 4), "vehicle_height_norm": round(vh_, 4), "sky_norm": round(sky, 4),
+            "vehicle_width_norm": round(vw, 4), "vehicle_height_norm": round(vh_, 4), "sky_norm": round(sky, 4), "sky_norm_unrounded": float(sky),
+            "sky_test": {"predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18", "value": float(sky), "threshold": SKY_MIN, "passes": bool(sky >= SKY_MIN)},
             "sky_above_roofline_at_building_centre_norm": round(sky_mid, 4), "checks": checks,
             "wheel_centres_px": {n: [round(float(v), 1) for v in G.project(cam, [pts[n + "_wheel_centre"]], W, H)[0]] for n in ("front_driver", "front_passenger", "rear_driver", "rear_passenger")},
             "tyre_contacts_px": {n: [round(float(v), 1) for v in G.project(cam, [pts[n + "_contact"]], W, H)[0]] for n in ("front_driver", "front_passenger", "rear_driver", "rear_passenger")},
@@ -468,6 +491,14 @@ def validate_steering(veh, steer_deg, cam=None, W=1920, H=1280):
         same = all(np.allclose(outline(n, steered[n]), outline(n, straight[n])) for n in ("rear_driver", "rear_passenger"))
         moved = [float(np.abs(outline(n, steered[n]) - outline(n, straight[n])).max()) for n in ("front_driver", "front_passenger")]
         out["rendered_wheel_angles_deg"] = {k: round(v, 3) for k, v in steered.items()}
+        # steering axis vertical through the wheel centre: the contact patch stays put
+        def contact(n, a):
+            # lowest point of the 3D tyre circle (t = -90 deg) for this steering angle
+            hd = np.array([math.cos(math.radians(-a)), math.sin(math.radians(-a)), 0.0])
+            p3 = np.asarray(pts[n + "_wheel_centre"]) + veh["tyre_radius_m"] * (math.cos(-math.pi / 2) * hd + math.sin(-math.pi / 2) * np.array([0, 0, 1.0]))
+            return G.project(cam, [p3], W, H)[0]
+        out["front_contact_shift_px"] = [round(float(np.linalg.norm(contact(n, steered[n]) - contact(n, 0.0))), 6) for n in ("front_driver", "front_passenger")]
+        out["tyre_radius_m"] = veh["tyre_radius_m"]; out["wheelbase_m"] = veh["wheelbase_m"]; out["track_m"] = veh["track_m"]
         out["rear_render_angles_equal_straight"] = bool(same)  # the pixel-level check is in the tests
         out["front_outline_max_change_px"] = [round(m, 1) for m in moved]
         out["body_yaw_unchanged"] = True
@@ -541,9 +572,11 @@ def spec_for(comp, sc, meas, refs, proof_sha):
                 "1_original_approved_visual_reference": {"kind": ref["kind"], "reference": ref["file"], "sha256": ref["sha256"], "measurement_id": m["id"]},
                 "2_image_space_measurement": {"vehicle_points_px": m["vehicle_points"], "building_points_px": m["building_points"], "horizon_y_px": m["horizon_y"], "method": "marked by eye; estimate"},
                 "3_proposed_design_specification": {"vehicle_yaw_deg": comp.get("azimuth"), "camera_height_m": comp.get("height"), "lens_equivalent_mm": 70, "roll_deg": 0, "pitch_deg": 0, "steering_candidate_deg": comp["steering"] or 0,
-                                                    "status": ("owner proposed virtual design pairing 2026-12-15 (height paired with 70 mm; not a measurement)" if comp["destination"] == "marketpass" else "owner provisional starting pairing 2026-12-15 (independent Customer Room authority; height paired with 70 mm; not a measurement)") if not comp.get("free") else "none; independently fitted on its own reference, pending an owner design specification", "steering_candidates_deg": list(STEERING_CANDIDATES) if comp["steering"] else []},
+                                                    "status": ("owner proposed virtual design pairing 2026-12-15 (height paired with 70 mm; not a measurement)" if comp["destination"] == "marketpass" else "owner candidate 0.82 m (closest reproduction of the QX60/QX80 originals vs 0.73 m, common horizon row 420) for owner approval; independent Customer Room authority; height paired with 70 mm; not a measurement") if not comp.get("free") else "none; independently fitted on its own reference, pending an owner design specification", "steering_candidates_deg": list(STEERING_CANDIDATES) if comp["steering"] else []},
                 "4_reproduced_virtual_scene_parameter": {"camera": {k: round(v, 5) for k, v in cam.items()}, "building_fit": {k: b[k] for k in ("kind", "rms_px", "facade_yaw_deg_to_image_plane", "facade_yaw_deg_vehicle_frame", "projected_roofline_deg", "building_height_m", "vanishing_point_px", "vanishing_point_sigma_x_px")},
-                                                         "vehicle_fit_rms_px_on_reference": round(sc["camera_fit"]["rms_px"], 2), "framing": sc["framing"], "measured_on_proof": meas},
+                                                         "vehicle_fit_rms_px_on_reference": round(sc["camera_fit"]["rms_px"], 2), "framing": sc["framing"],
+                                                         "architecture_reconstruction": None if not sc.get("architecture") else {k: sc["architecture"][k] for k in ("status", "selected_height_m", "selected_plausible", "selection_rule", "inconsistency")} | {
+                                                             "comparison": [{k: v for k, v in r.items() if k != "points_vehicle_frame"} for r in sc["architecture"]["comparison"]]}, "measured_on_proof": meas},
                 "validation_against_originals": VALIDATION.get(comp["destination"]),
                 "5_verified_physical_measurement": None,
                 "6_independently_approved_photographic_composition": None},

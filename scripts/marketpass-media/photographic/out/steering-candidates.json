@@ -31,6 +31,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      17.3,
@@ -63,6 +70,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      21.2,
@@ -95,6 +109,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      27.4,
@@ -127,6 +148,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      29.7,
@@ -159,6 +187,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      17.4,
@@ -191,6 +226,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      21.3,
@@ -223,6 +265,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      27.5,
@@ -255,6 +304,13 @@
      "rear_driver": 0.0,
      "rear_passenger": 0.0
     },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
      29.8,

@@ -1,0 +1,590 @@
+{
+ "schema": "mp-framing-v1",
+ "canvas": [
+  1920,
+  1080
+ ],
+ "layouts": {
+  "overview": {
+   "css": "overview.css .mpo-stage",
+   "stage": [
+    637.4,
+    435.0
+   ],
+   "fit": "contain",
+   "align": "top",
+   "derivation": "wrap 1600 - 2x20 padding; hero 1fr + 368 + 17 gap -> 1175; lead 545fr/110/352fr with 2x8 gaps -> 637.4 wide; aspect 545/372"
+  },
+  "advisor": {
+   "css": "advisor.css .mpa-gal .mpo-stage",
+   "stage": [
+    637.4,
+    355.7
+   ],
+   "fit": "contain",
+   "align": "center",
+   "derivation": "same column width as overview (assumption); aspect 525/293"
+  },
+  "scenic": {
+   "css": "scenic.css .mpsc-photo",
+   "stage": [
+    644.5,
+    315.0
+   ],
+   "fit": "contain",
+   "align": "center",
+   "derivation": "photo box 52.31% of an assumed 1232 px hero column x 315 px; 12%/9% feathered mask on each edge"
+  },
+  "intelligence": {
+   "css": "intelligence.css .mpi-photo",
+   "stage": [
+    593.0,
+    278.0
+   ],
+   "fit": "contain",
+   "align": "center",
+   "derivation": "photo box 48.13% of an assumed 1232 px hero column x 278 px; same feathered mask"
+  },
+  "ref02-full-bleed (proposed)": {
+   "css": "native-screen-profiles r2 mp-ref02-desktop (no implemented renderer yet)",
+   "stage": [
+    1920,
+    1080
+   ],
+   "fit": "none",
+   "align": "none",
+   "derivation": "proposed safe areas from the composition contract; pricing separate"
+  }
+ },
+ "anchors": {
+  "centered": "vehicle bounding-box centre at x = 0.50 of the native canvas",
+  "right": "vehicle bounding-box centre at x = 0.66 of the native canvas",
+  "vertical": "lens shift sets the horizon so the highest roofline point inside the canvas leaves >= 0.185 of canvas height of sky (0.18 threshold + 0.005 margin)"
+ },
+ "compositions": {
+  "MP-01": {
+   "canvas": {
+    "vehicle_bbox_norm": [
+     0.281,
+     0.4991,
+     0.719,
+     0.831
+    ],
+    "vehicle_width_fraction": 0.438,
+    "vehicle_height_fraction": 0.3319,
+    "vehicle_centre_norm": [
+     0.5,
+     0.6651
+    ],
+    "horizon_norm": 0.72,
+    "sky_test": {
+     "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+     "value": 0.185,
+     "threshold": 0.18,
+     "passes": true
+    }
+   },
+   "overview": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     637.4,
+     358.5
+    ],
+    "vehicle_box_px": [
+     179.1,
+     178.9,
+     458.3,
+     297.9
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2736,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "advisor": {
+    "displayed_canvas_px": [
+     2.5,
+     0.0,
+     634.9,
+     355.7
+    ],
+    "vehicle_box_px": [
+     180.2,
+     177.5,
+     457.2,
+     295.6
+    ],
+    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "scenic": {
+    "displayed_canvas_px": [
+     42.2,
+     0.0,
+     602.2,
+     315.0
+    ],
+    "vehicle_box_px": [
+     199.6,
+     157.2,
+     444.9,
+     261.8
+    ],
+    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "intelligence": {
+    "displayed_canvas_px": [
+     49.4,
+     0.0,
+     543.6,
+     278.0
+    ],
+    "vehicle_box_px": [
+     188.3,
+     138.7,
+     404.7,
+     231.0
+    ],
+    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "ref02-full-bleed (proposed)": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     1920.0,
+     1080.0
+    ],
+    "vehicle_box_px": [
+     539.5,
+     539.0,
+     1380.5,
+     897.5
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {
+     "left_info": 0.1347,
+     "header": 0.0,
+     "controls": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": [
+     "left_info"
+    ]
+   }
+  },
+  "MP-02": {
+   "canvas": {
+    "vehicle_bbox_norm": [
+     0.441,
+     0.4845,
+     0.879,
+     0.8163
+    ],
+    "vehicle_width_fraction": 0.438,
+    "vehicle_height_fraction": 0.3318,
+    "vehicle_centre_norm": [
+     0.66,
+     0.6504
+    ],
+    "horizon_norm": 0.7054,
+    "sky_test": {
+     "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+     "value": 0.18500000000000005,
+     "threshold": 0.18,
+     "passes": true
+    }
+   },
+   "overview": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     637.4,
+     358.5
+    ],
+    "vehicle_box_px": [
+     281.1,
+     173.7,
+     560.3,
+     292.7
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2735,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "advisor": {
+    "displayed_canvas_px": [
+     2.5,
+     0.0,
+     634.9,
+     355.7
+    ],
+    "vehicle_box_px": [
+     281.4,
+     172.3,
+     558.4,
+     290.4
+    ],
+    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "scenic": {
+    "displayed_canvas_px": [
+     42.2,
+     0.0,
+     602.2,
+     315.0
+    ],
+    "vehicle_box_px": [
+     289.2,
+     152.6,
+     534.5,
+     257.1
+    ],
+    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "intelligence": {
+    "displayed_canvas_px": [
+     49.4,
+     0.0,
+     543.6,
+     278.0
+    ],
+    "vehicle_box_px": [
+     267.3,
+     134.7,
+     483.8,
+     226.9
+    ],
+    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "ref02-full-bleed (proposed)": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     1920.0,
+     1080.0
+    ],
+    "vehicle_box_px": [
+     846.7,
+     523.3,
+     1687.7,
+     881.6
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {
+     "left_info": 0.0,
+     "header": 0.0,
+     "controls": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   }
+  },
+  "MP-03": {
+   "canvas": {
+    "vehicle_bbox_norm": [
+     0.281,
+     0.4991,
+     0.719,
+     0.831
+    ],
+    "vehicle_width_fraction": 0.438,
+    "vehicle_height_fraction": 0.3319,
+    "vehicle_centre_norm": [
+     0.5,
+     0.6651
+    ],
+    "horizon_norm": 0.72,
+    "sky_test": {
+     "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+     "value": 0.185,
+     "threshold": 0.18,
+     "passes": true
+    }
+   },
+   "overview": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     637.4,
+     358.5
+    ],
+    "vehicle_box_px": [
+     179.1,
+     178.9,
+     458.3,
+     297.9
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2736,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "advisor": {
+    "displayed_canvas_px": [
+     2.5,
+     0.0,
+     634.9,
+     355.7
+    ],
+    "vehicle_box_px": [
+     180.2,
+     177.5,
+     457.2,
+     295.6
+    ],
+    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "scenic": {
+    "displayed_canvas_px": [
+     42.2,
+     0.0,
+     602.2,
+     315.0
+    ],
+    "vehicle_box_px": [
+     199.6,
+     157.2,
+     444.9,
+     261.8
+    ],
+    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "intelligence": {
+    "displayed_canvas_px": [
+     49.4,
+     0.0,
+     543.6,
+     278.0
+    ],
+    "vehicle_box_px": [
+     188.3,
+     138.7,
+     404.7,
+     231.0
+    ],
+    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "ref02-full-bleed (proposed)": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     1920.0,
+     1080.0
+    ],
+    "vehicle_box_px": [
+     539.5,
+     539.0,
+     1380.5,
+     897.5
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.3319,
+    "overlay_overlap_fraction_of_vehicle": {
+     "left_info": 0.1347,
+     "header": 0.0,
+     "controls": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": [
+     "left_info"
+    ]
+   }
+  },
+  "MP-04": {
+   "canvas": {
+    "vehicle_bbox_norm": [
+     0.441,
+     0.4845,
+     0.879,
+     0.8163
+    ],
+    "vehicle_width_fraction": 0.438,
+    "vehicle_height_fraction": 0.3318,
+    "vehicle_centre_norm": [
+     0.66,
+     0.6504
+    ],
+    "horizon_norm": 0.7054,
+    "sky_test": {
+     "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+     "value": 0.18500000000000005,
+     "threshold": 0.18,
+     "passes": true
+    }
+   },
+   "overview": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     637.4,
+     358.5
+    ],
+    "vehicle_box_px": [
+     281.1,
+     173.7,
+     560.3,
+     292.7
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.2735,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "advisor": {
+    "displayed_canvas_px": [
+     2.5,
+     0.0,
+     634.9,
+     355.7
+    ],
+    "vehicle_box_px": [
+     281.4,
+     172.3,
+     558.4,
+     290.4
+    ],
+    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {
+     "nav_left": 0.0,
+     "nav_right": 0.0,
+     "fullscreen": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   },
+   "scenic": {
+    "displayed_canvas_px": [
+     42.2,
+     0.0,
+     602.2,
+     315.0
+    ],
+    "vehicle_box_px": [
+     289.2,
+     152.6,
+     534.5,
+     257.1
+    ],
+    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "intelligence": {
+    "displayed_canvas_px": [
+     49.4,
+     0.0,
+     543.6,
+     278.0
+    ],
+    "vehicle_box_px": [
+     267.3,
+     134.7,
+     483.8,
+     226.9
+    ],
+    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {},
+    "vehicle_fraction_in_feathered_edge": 0.0,
+    "conflicts": []
+   },
+   "ref02-full-bleed (proposed)": {
+    "displayed_canvas_px": [
+     0.0,
+     0.0,
+     1920.0,
+     1080.0
+    ],
+    "vehicle_box_px": [
+     846.7,
+     523.3,
+     1687.7,
+     881.6
+    ],
+    "vehicle_width_fraction_of_viewport": 0.438,
+    "vehicle_height_fraction_of_viewport": 0.3318,
+    "overlay_overlap_fraction_of_vehicle": {
+     "left_info": 0.0,
+     "header": 0.0,
+     "controls": 0.0
+    },
+    "vehicle_fraction_in_feathered_edge": null,
+    "conflicts": []
+   }
+  }
+ }
+}

@@ -28,13 +28,24 @@
    "spec": {
     "family": "marketpass-rear-right",
     "oem": "infiniti",
-    "facadeYawToImagePlaneDeg": 66.3,
-    "projectedRooflineDeg": 15.06,
-    "heightM": 41.81,
+    "facadeYawToImagePlaneDeg": 68.72,
+    "projectedRooflineDeg": 15.051,
+    "heightM": 8.0,
     "referenceSha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
    },
-   "submittable": false,
-   "blocked_by": "the only MarketPASS building reference is the annotated illustration; under the owner camera (38 deg, 0.61 m, 70 mm) it implies a 42 m facade (fit residual 39 px), which the authority's 2-40 m bound refuses. The original MarketPASS dealership background candidates and REF-02 in marketpass-artwork are listed as held-bytes-not-received; they are needed to calibrate this building without redesigning it."
+   "submittable": true,
+   "note": "physically constrained reconstruction (mp_architecture.py): showroom height fixed to the selected comparison value, roofline, facade extent and scale reproduced from the illustration; The illustration draws the near facade base 0.117H below its horizon; a 0.61 m camera puts a facade of this size 0.044H below. The illustration was not drawn from a 0.61 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, roofline angle and scale are reproduced instead.",
+   "comparison_heights_m": [
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0
+   ],
+   "plausible_heights_m": [
+    7.0,
+    8.0
+   ]
   },
   {
    "subject": "infiniti-customer-room-panoramic",
@@ -42,9 +53,9 @@
    "spec": {
     "family": "customer-room-panoramic",
     "oem": "infiniti",
-    "facadeYawToImagePlaneDeg": 75.5,
-    "projectedRooflineDeg": 9.04,
-    "heightM": 6.84,
+    "facadeYawToImagePlaneDeg": 75.93,
+    "projectedRooflineDeg": 8.98,
+    "heightM": 6.1,
     "referenceSha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
    }
   },
@@ -136,9 +147,9 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "cr-original-3x1",
-    "placement": "centered",
+    "placement": "reference-right",
     "lighting": "dusk",
-    "proofSha256": "700475d99090daec02016d5e31f119b0a2e8c0690b9b6ea8b8070d80373c6d82"
+    "proofSha256": "1550adc7a53a4c37cfdcd9e5f5818ec12a92e0255b8aa380ace8c2d11bc0be29"
    },
    "submittable": true,
    "certifiable": false,
@@ -155,9 +166,9 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "cr-original-3x1",
-    "placement": "centered",
+    "placement": "reference-right",
     "lighting": "daylight",
-    "proofSha256": "11abd9be5caffd99d0877725df4360a28befa7746494df4253c3f11140e5e7e3"
+    "proofSha256": "5025d02b350b377573efbc1967275e7d087508ed3325f6c2aab3278786a4f221"
    },
    "submittable": true,
    "certifiable": false,
@@ -176,7 +187,7 @@
     "nativeProfile": "mp-ref02-desktop",
     "placement": "centered",
     "lighting": "dusk",
-    "proofSha256": "0c7ff7f6e4d0a066a995252374fcfc03a34245780fcb463cad190a37f325bce7"
+    "proofSha256": "5b86994c0d2b5da5a4e5420f984bd4894a2a90354b350c5c4bbcb3ffa982d14b"
    },
    "submittable": false,
    "certifiable": false,
@@ -195,7 +206,7 @@
     "nativeProfile": "mp-ref02-desktop",
     "placement": "right",
     "lighting": "dusk",
-    "proofSha256": "0f7c2bbbf593d63d554460efeb9057cd08c8701787d0e260ec26a7a856cfb46a"
+    "proofSha256": "d25c69e4325ae24182fd0b99c93b0c6e1a4447bf7ec10bc0a0fc829baa8b0a61"
    },
    "submittable": false,
    "certifiable": false,
@@ -214,7 +225,7 @@
     "nativeProfile": "mp-ref02-desktop",
     "placement": "centered",
     "lighting": "daylight",
-    "proofSha256": "31aa38e51bda145fc19916765c37ebfa2c65e79077e888ed171247d17e46ece2"
+    "proofSha256": "9fb490a93c807362c2e32a1679185ebcb99d7a5df93d0f86853b8f66698341b6"
    },
    "submittable": false,
    "certifiable": false,
@@ -233,7 +244,7 @@
     "nativeProfile": "mp-ref02-desktop",
     "placement": "right",
     "lighting": "daylight",
-    "proofSha256": "e01a77d5db3ffc3c23b60fd7b8249075fe8aaaab5ce726e1db0b396ea7ed6e8f"
+    "proofSha256": "1e7078885a0e388aef4dfb2520ed3b3de5c17fb71edbd92aef3f4f49f49bbb2c"
    },
    "submittable": false,
    "certifiable": false,
@@ -252,7 +263,7 @@
     "nativeProfile": "inventory-oem-signature-3x2",
     "placement": "centered",
     "lighting": "neutral-daylight",
-    "proofSha256": "04d5ad18c8d2d1a691ef8d4d14c89b9dc03c87c022f452f2786ec1a48af0f54d"
+    "proofSha256": "894f77d7e4562af9657f39de122a6d2f63cbb5144c12aaea407b97a79c3d72e7"
    },
    "submittable": true,
    "certifiable": true,
@@ -271,7 +282,7 @@
     "nativeProfile": "inventory-oem-signature-3x2",
     "placement": "centered",
     "lighting": "neutral-daylight",
-    "proofSha256": "f8e7f1f08314d8648943b249e8be0d2ec56b396f35b873d013fc0a9d4b2a976f"
+    "proofSha256": "5a38a3d8df4c9fedc1a0d479197d87dae915fe77b44e7cb3dc085867d3452c66"
    },
    "submittable": true,
    "certifiable": true,
@@ -290,7 +301,7 @@
     "nativeProfile": "inventory-oem-signature-3x2",
     "placement": "centered",
     "lighting": "neutral-daylight",
-    "proofSha256": "ff39d7d3f81937c60d7b9e48fb926c2f2cdacf736488f06182a200714282bd44"
+    "proofSha256": "6e0e7a4e24516a36e62b0b8e2dce8ed43a12990df9c1cf0325437c908543d0db"
    },
    "submittable": true,
    "certifiable": true,
@@ -309,7 +320,7 @@
     "nativeProfile": "inventory-oem-signature-3x2",
     "placement": "centered",
     "lighting": "neutral-daylight",
-    "proofSha256": "d6457b0bd6b75a9a31481324af072dde75ff302049172a8d8d33e80bf50dd152"
+    "proofSha256": "c3c72eaa343c7c1f43d57a883025be8dfdee17161ec53ee5d878a6cdee146eda"
    },
    "submittable": true,
    "certifiable": true,

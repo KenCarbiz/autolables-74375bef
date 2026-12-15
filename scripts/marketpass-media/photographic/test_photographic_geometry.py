@@ -124,7 +124,8 @@ class HorizonAndAuthority(unittest.TestCase):
         t = p["camera_targets"][0]["targets"]
         self.assertEqual((t["yawDegFromHeadOn"], t["cameraHeightM"], t["lensEquivalentMm"], t["rollDeg"], t["wheelSteeringDeg"]), (38, 0.61, 70, 0, 0))
         mpb = next(b for b in p["buildings"] if b["spec"]["family"] == "marketpass-rear-right")
-        self.assertFalse(mpb["submittable"])
+        self.assertTrue(mpb["submittable"])  # constrained reconstruction is within every comparison range
+        self.assertTrue(5 <= mpb["spec"]["heightM"] <= 9)
         self.assertGreater(mpb["spec"]["projectedRooflineDeg"], 0)
         for s_ in p["steering"]:
             self.assertEqual(s_["spec"]["rearDeg"], 0)
@@ -138,6 +139,51 @@ class HorizonAndAuthority(unittest.TestCase):
         self.assertIsNone(None if r["evidence_classes"]["5_verified_physical_measurement"] == "none exist" else 1)
 
 
+class FinalDirective(unittest.TestCase):
+    def test_marketpass_architecture_is_physically_constrained(self):
+        a = json.loads((HERE / "out" / "marketpass-architecture-v1.json").read_text())
+        self.assertTrue(5 <= a["selected_height_m"] <= 9 and a["selected_plausible"])
+        for r in a["comparison"]:
+            self.assertAlmostEqual(r["projected_roofline_deg"], a["targets"]["roofline_deg"], delta=0.05)
+            self.assertIn(r["showroom_height_m"], (5.0, 6.0, 7.0, 8.0, 9.0))
+        sel = next(r for r in a["comparison"] if r["showroom_height_m"] == a["selected_height_m"])
+        self.assertTrue(2.2 <= sel["entrance_height_m"] <= 3.5)
+        self.assertIn("cannot be reproduced", a["inconsistency"])
+        for cid in ("MP-01", "MP-02", "MP-03", "MP-04"):
+            b = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["building_fit"]
+            self.assertLessEqual(b["building_height_m"], 9.0)
+            self.assertGreater(b["projected_roofline_deg"], 10)
+
+    def test_sky_reported_unrounded_with_predicate(self):
+        for cid in ("MP-01", "MP-03", "CR-01", "RI-01"):
+            m = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
+            t = m["sky_test"]
+            self.assertEqual(t["passes"], t["value"] >= t["threshold"])
+            self.assertEqual(m["checks"]["sky_at_least_18_percent"], t["passes"])
+
+    def test_framing_distinguishes_canvas_and_viewports(self):
+        f = json.loads((HERE / "out" / "marketpass-framing-v1.json").read_text())
+        self.assertIn("centered", f["anchors"]); self.assertIn("right", f["anchors"])
+        for cid, rows in f["compositions"].items():
+            self.assertIn("canvas", rows)
+            for k in ("overview", "advisor", "scenic", "intelligence", "ref02-full-bleed (proposed)"):
+                self.assertIn("vehicle_width_fraction_of_viewport", rows[k])
+        self.assertIn("left_info", f["compositions"]["MP-03"]["ref02-full-bleed (proposed)"]["conflicts"])
+        self.assertAlmostEqual(f["compositions"]["MP-03"]["canvas"]["vehicle_centre_norm"][0], 0.5, places=3)
+        self.assertAlmostEqual(f["compositions"]["MP-04"]["canvas"]["vehicle_centre_norm"][0], 0.66, places=3)
+
+    def test_customer_room_height_comparison(self):
+        c = json.loads((HERE / "out" / "customer-room-height-comparison-v1.json").read_text())
+        self.assertTrue(c["coordinates"]["same_native_resolution"])
+        lo, hi = c["horizon_overlap"]["overlap_rows"]
+        self.assertTrue(lo <= 420 <= hi)
+        self.assertEqual(c["closest_reproduction"]["camera_height_m"], 0.82)
+        self.assertIn("not a verified measurement", c["closest_reproduction"]["standing"])
+        cr = json.loads((HERE / "out" / "CR-01.spec.json").read_text())
+        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], 0.82)
+        self.assertLess(cr["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]["vehicle_width_norm"], 0.3)
+
+
 class Steering(unittest.TestCase):
     def test_front_geometry_and_rear_alignment(self):
         veh = G.load_refs()["vehicles"]["tucson"]
@@ -148,6 +194,7 @@ class Steering(unittest.TestCase):
             self.assertTrue(v["rear_render_angles_equal_straight"])
             self.assertEqual(v["rendered_wheel_angles_deg"]["rear_driver"], 0.0)
             self.assertTrue(all(m > 5 for m in v["front_outline_max_change_px"]))
+            self.assertTrue(all(c < 1e-6 for c in v["front_contact_shift_px"]))
 
 
 class Compositions(unittest.TestCase):

@@ -23,7 +23,7 @@
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.mp_photographic_design_revisions (
- kind text NOT NULL CHECK (kind IN ('building','steering','composition')),
+ kind text NOT NULL CHECK (kind IN ('building','steering','composition','lighting','season','native-profile')),
  subject text NOT NULL,
  revision integer NOT NULL CHECK (revision>=1),
  spec jsonb NOT NULL CHECK (jsonb_typeof(spec)='object' AND octet_length(spec::text)<=16384),
@@ -105,8 +105,11 @@ BEGIN
   IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['facadeYawToImagePlaneDeg','family','heightM','oem','projectedRooflineDeg','referenceSha256'] THEN
    RAISE EXCEPTION 'invalid building spec' USING ERRCODE='22023'; END IF;
   fam:=p_spec->>'family';
-  IF (p_spec->>'referenceSha256') !~ '^[a-f0-9]{64}$' OR (p_spec->>'oem') !~ '^[a-z0-9-]{2,32}$' OR (p_spec->>'heightM')::numeric NOT BETWEEN 2 AND 40 THEN
+  IF (p_spec->>'referenceSha256') !~ '^[a-f0-9]{64}$' OR (p_spec->>'oem') !~ '^[a-z0-9-]{2,32}$' THEN
    RAISE EXCEPTION 'invalid building spec' USING ERRCODE='22023'; END IF;
+  -- single-storey showroom envelope: a projection that needs a taller facade is not a showroom
+  IF (p_spec->>'heightM')::numeric NOT BETWEEN 4 AND 12 THEN
+   RAISE EXCEPTION 'showroom height must be within the 4-12 m comparison envelope' USING ERRCODE='22023'; END IF;
   IF fam='marketpass-rear-right' THEN
    IF NOT ((p_spec->>'projectedRooflineDeg')::numeric>0 AND (p_spec->>'facadeYawToImagePlaneDeg')::numeric BETWEEN 45 AND 89) THEN
     RAISE EXCEPTION 'the MarketPASS building is rear-right with its roofline rising to the upper right' USING ERRCODE='22023'; END IF;
@@ -155,6 +158,27 @@ BEGIN
    dep:=dep||jsonb_build_object('kind','camera','subject',p_spec->>'cameraProfile','revision',(p_spec->>'cameraRevision')::int); END IF;
   IF p_spec->>'steeringSubject' IS NOT NULL THEN
    dep:=dep||jsonb_build_object('kind','steering','subject',p_spec->>'steeringSubject','revision',(p_spec->>'steeringRevision')::int); END IF;
+ ELSIF p_kind='lighting' THEN
+  IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['destination','reflection','sunAzimuthDeg','sunElevationDeg','timeOfDay'] THEN
+   RAISE EXCEPTION 'invalid lighting spec' USING ERRCODE='22023'; END IF;
+  IF p_spec->>'destination' NOT IN ('marketpass','customer-room','inventory') OR p_spec->>'timeOfDay' NOT IN ('daylight','dusk','neutral-daylight')
+     OR (p_spec->>'reflection')::numeric NOT BETWEEN 0 AND 1 OR (p_spec->>'sunElevationDeg')::numeric NOT BETWEEN -20 AND 90 THEN
+   RAISE EXCEPTION 'invalid lighting spec' USING ERRCODE='22023'; END IF;
+  IF (p_spec->>'destination'='inventory') <> (p_spec->>'timeOfDay'='neutral-daylight') THEN
+   RAISE EXCEPTION 'Inventory is neutral daylight only, and neutral daylight is Inventory only' USING ERRCODE='22023'; END IF;
+ ELSIF p_kind='season' THEN
+  IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['climateRule','destination','season'] THEN
+   RAISE EXCEPTION 'invalid season spec' USING ERRCODE='22023'; END IF;
+  IF p_spec->>'destination'='inventory' THEN RAISE EXCEPTION 'Inventory has no seasonal variants' USING ERRCODE='22023'; END IF;
+  IF p_spec->>'season' NOT IN ('spring','summer','fall','winter','neutral') OR p_spec->>'destination' NOT IN ('marketpass','customer-room')
+     OR length(p_spec->>'climateRule') NOT BETWEEN 3 AND 256 THEN
+   RAISE EXCEPTION 'invalid season spec' USING ERRCODE='22023'; END IF;
+ ELSIF p_kind='native-profile' THEN
+  IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['anchors','destination','height','safeAreas','width'] THEN
+   RAISE EXCEPTION 'invalid native profile spec' USING ERRCODE='22023'; END IF;
+  IF (p_spec->>'width')::int NOT BETWEEN 320 AND 7680 OR (p_spec->>'height')::int NOT BETWEEN 240 AND 4320
+     OR jsonb_typeof(p_spec->'anchors')<>'object' OR jsonb_typeof(p_spec->'safeAreas')<>'object' OR public.mp_jsonb_has_geometry(p_spec->'anchors') THEN
+   RAISE EXCEPTION 'invalid native profile spec' USING ERRCODE='22023'; END IF;
  ELSE
   RAISE EXCEPTION 'unknown design kind' USING ERRCODE='22023';
  END IF;
