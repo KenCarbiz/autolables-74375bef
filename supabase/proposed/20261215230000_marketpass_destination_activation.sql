@@ -117,6 +117,8 @@ BEGIN
  END LOOP;
  FOREACH o IN ARRAY ARRAY['infiniti','hyundai'] LOOP
   IF NOT EXISTS(SELECT 1 FROM public.mp_generation_oem_catalogs WHERE oem=o AND status='pinned') THEN b:=b||('oem-catalog-not-pinned:'||o); END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.mp_generation_oem_catalogs c JOIN public.mp_generation_evidence_reviews r ON r.subject_kind='catalog' AND r.subject=c.catalog_sha256
+                WHERE c.oem=o AND c.status='pinned') THEN b:=b||('oem-catalog-not-reviewed:'||o); END IF;
   FOREACH p IN ARRAY ARRAY['straight-on','angled'] LOOP
    IF NOT EXISTS(SELECT 1 FROM public.mp_generation_oem_backgrounds WHERE oem=o AND background_version=p AND status='approved'
                  AND device_profile IN ('inventory-oem-signature-3x2','inventory-oem-signature-4x3')) THEN
@@ -201,10 +203,15 @@ DO $$ BEGIN
 END $$;
 CREATE OR REPLACE FUNCTION public.mp_generation_spec_admissible(p_spec jsonb) RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE c text;
 BEGIN
  IF NOT public.mp_generation_destination_active(p_spec->>'destination') THEN
   RETURN 'destination-not-active:'||coalesce(p_spec->>'destination','(none)'); END IF;
- RETURN public.mp_generation_spec_admissible_core(p_spec);
+ c:=public.mp_generation_spec_admissible_core(p_spec);
+ IF c<>'ok' THEN RETURN c; END IF;
+ IF to_regprocedure('public.mp_generation_evidence_reviewed(jsonb)') IS NOT NULL AND NOT public.mp_generation_evidence_reviewed(p_spec) THEN
+  RETURN 'configuration-evidence-not-independently-reviewed'; END IF;
+ RETURN 'ok';
 END $$;
 REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_core(jsonb) FROM PUBLIC;
 DO $$ BEGIN

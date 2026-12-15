@@ -44,7 +44,7 @@ SELECT '2026-12-11-r2','inventory','angled','RI-03','inventory-oem-classic-3x2',
 FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2';
 -- scratch-only: the Inventory destination is active for this fixture (two admins, decided directly)
 INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES ('inventory',true,'scratch fixture','70000000-0000-4000-8000-00000000000a');
-UPDATE public.mp_generation_destination_activations SET status='approved',decided_by='70000000-0000-4000-8000-00000000000b',decided_at=clock_timestamp() WHERE destination='inventory' AND status='pending';
+UPDATE public.mp_generation_destination_activations SET status='approved',decided_by='70000000-0000-4000-8000-00000000000b',decided_at=clock_timestamp(),approval_mode='two-admin' WHERE destination='inventory' AND status='pending';
 INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
  state,lease_token,lease_until,worker_id,dispatch_key)
 VALUES ('72000000-0000-4000-8000-0000000000a1','72000000-0000-4000-8000-000000000001','fixture-job-0001',repeat('d0',32),

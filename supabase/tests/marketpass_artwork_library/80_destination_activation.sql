@@ -119,7 +119,7 @@ BEGIN
   'a charged job released without completion settles its charge against the authorization');
  PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_generation_charge_settlements WHERE dispatch_key=dk)=1,'the charge is settled once');
  PERFORM pg_temp.ok(pg_temp.raises('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (''marketpass'',true,''owner path'',''77000000-0000-4000-8000-00000000000a'');'
-  ||'UPDATE public.mp_generation_destination_activations SET status=''approved'',decided_by=''77000000-0000-4000-8000-00000000000b'' WHERE destination=''marketpass'' AND status=''pending''','23514','marketpass_never_active'),
+  ||'UPDATE public.mp_generation_destination_activations SET status=''approved'',decided_by=''77000000-0000-4000-8000-00000000000b'',approval_mode=''two-admin'' WHERE destination=''marketpass'' AND status=''pending''','23514','marketpass_never_active'),
   'not even the table owner can approve MarketPASS active');
  -- a dispatch with a recorded request but no charge cannot complete, and ending it leaves a reconciliation blocker
  PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_generation_jobs SET state=''succeeded'',reserved_cents=0,actual_cents=0,result_sha=repeat(''ac'',32) WHERE idempotency_key=''dest-inv-unreconciled-1''','42501','charge is recorded'),

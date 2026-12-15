@@ -179,6 +179,8 @@ BEGIN
    VALUES (p_background_sha,'produced',a.id,p_oem,p_device_profile,p_background_version,p_master_spec_id,p_master_spec_sha256,btrim(p_provider_receipt),p_charged_cents,v_actor);
  ELSIF p_source='supplied' THEN
   IF p_authorization IS NOT NULL OR p_licence_evidence_sha256 IS NULL THEN RAISE EXCEPTION 'a supplied plate names its licence evidence and no authorization' USING ERRCODE='22023'; END IF;
+  IF to_regprocedure('public.mp_approval_mode()') IS NOT NULL AND public.mp_approval_mode()='single-owner' AND v_actor IS DISTINCT FROM public.mp_platform_owner() THEN
+   RAISE EXCEPTION 'under the single-owner policy only the platform owner records a supplied plate' USING ERRCODE='42501'; END IF;
   INSERT INTO public.mp_plate_provenance(background_sha,source,oem,device_profile,background_version,master_spec_id,master_spec_sha256,licence_evidence_sha256,recorded_by)
    VALUES (p_background_sha,'supplied',p_oem,p_device_profile,p_background_version,p_master_spec_id,p_master_spec_sha256,p_licence_evidence_sha256,v_actor);
  ELSE
@@ -214,6 +216,17 @@ END $$;
 DROP TRIGGER IF EXISTS mp_oem_background_identity_guard ON public.mp_generation_oem_backgrounds;
 CREATE TRIGGER mp_oem_background_identity_guard BEFORE UPDATE ON public.mp_generation_oem_backgrounds
  FOR EACH ROW EXECUTE FUNCTION public.mp_oem_background_identity_guard();
+-- The approver of a plate is independent of whoever recorded its provenance.
+CREATE OR REPLACE FUNCTION public.mp_plate_approval_independence() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ IF NEW.status='approved' AND OLD.status<>'approved' AND EXISTS(SELECT 1 FROM public.mp_plate_provenance p WHERE p.background_sha=NEW.background_sha AND p.recorded_by=NEW.approved_by) THEN
+  RAISE EXCEPTION 'a plate is approved by someone other than who recorded its provenance' USING ERRCODE='42501'; END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_plate_approval_independence ON public.mp_generation_oem_backgrounds;
+CREATE TRIGGER mp_plate_approval_independence BEFORE UPDATE ON public.mp_generation_oem_backgrounds
+ FOR EACH ROW EXECUTE FUNCTION public.mp_plate_approval_independence();
 -- One provider receipt pays for one plate.
 CREATE UNIQUE INDEX IF NOT EXISTS mp_plate_provenance_receipt_once ON public.mp_plate_provenance(authorization_id,provider_receipt) WHERE source='produced';
 
@@ -227,7 +240,7 @@ DO $$ DECLARE f text; BEGIN
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'GRANT EXECUTE ON FUNCTION '||f||' TO authenticated'; END IF;
  END LOOP;
- FOREACH f IN ARRAY ARRAY['public.mp_plate_authorization_guard()','public.mp_inventory_plate_provenance_gate()','public.mp_oem_background_identity_guard()'] LOOP
+ FOREACH f IN ARRAY ARRAY['public.mp_plate_authorization_guard()','public.mp_inventory_plate_provenance_gate()','public.mp_oem_background_identity_guard()','public.mp_plate_approval_independence()'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM authenticated'; END IF;
