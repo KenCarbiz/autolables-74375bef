@@ -15,7 +15,7 @@ T = C["cameras"]["marketpass-signature"]["design_targets"]
 class Scenes(unittest.TestCase):
     def test_contract_pins_the_governing_commit_and_targets(self):
         self.assertEqual(C["governing_contract"]["commit"], "9fa920f588501a066151f4467d9970898c1a6c1a")
-        self.assertEqual((T["yaw_deg_from_head_on"], T["camera_height_m"], T["lens_equivalent_mm"], T["roll_deg"], T["wheel_steering_deg"]), (38, 1.10, 70, 0, 0))
+        self.assertEqual((T["yaw_deg_from_head_on"], T["camera_height_m"], T["lens_equivalent_mm"], T["roll_deg"], T["wheel_steering_deg"]), (38, 0.61, 70, 0, 0))
 
     def test_tampered_contract_is_refused(self):
         for mutate in (lambda c: c["governing_contract"].update(commit="0" * 40),
@@ -37,7 +37,7 @@ class Scenes(unittest.TestCase):
             for pl in prof["anchors"]:
                 r, cam, _ = m.scene_record(C, "marketpass-angled-dusk", pid, pl, V, d)
                 p = r["camera_pose"]
-                self.assertEqual((p["azimuth_deg"], p["camera_height_m"], p["focal_mm"], p["pitch_deg"]), (38.0, 1.1, 70.0, 0.0))
+                self.assertEqual((p["azimuth_deg"], p["camera_height_m"], p["focal_mm"], p["pitch_deg"]), (38.0, 0.61, 70.0, 0.0))
                 self.assertEqual((r["width"], r["height"]), (prof["width"], prof["height"]))
 
     def test_placement_is_a_pure_translation_on_every_profile(self):
@@ -77,8 +77,13 @@ class Scenes(unittest.TestCase):
             self.assertEqual(x["proofs"], y["proofs"])
             self.assertIsNone(x["reference_comparison"])
             ultra = [r for r in x["records"] if r["profile"] == "mp-ref02-ultrawide"]
-            self.assertTrue(ultra and not all(r["checks"]["sky_visible"] for r in ultra))
-            self.assertIn("FAIL sky_visible", (Path(a) / "EVIDENCE.md").read_text())
+            self.assertTrue(ultra and all("sky_visible" in r["checks"] for r in ultra))
+            ev = (Path(a) / "EVIDENCE.md").read_text()
+            # every failing check of every record is reported (the 0.61 m design pairing changed which ones fail)
+            for r in x["records"]:
+                for k, v in r["checks"].items():
+                    if not v:
+                        self.assertIn(f"FAIL {k}", ev)
             self.assertIn("Independent review packet", (Path(a) / "INDEPENDENT-REVIEW.md").read_text())
 
 

@@ -1,0 +1,124 @@
+"""Prepare (never submit) the Super Admin proposals for the photographic
+authority, and the register of reference exceptions, evidence classes and
+unresolved calibration uncertainty.
+
+Nothing here touches a database. The payloads are what a Super Admin would
+pass to mp_admin_propose_camera_targets / mp_admin_propose_photo_design; a
+different Super Admin must certify each against independent evidence.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).parent
+OUT = HERE / "out"
+sys.path.insert(0, str(HERE))
+import geometry as G  # noqa: E402
+
+CONTRACT = {"contractRepository": "KenCarbiz/marketpass-artwork", "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
+            "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1"}
+BUILDING_SUBJECT = {"marketpass": "infiniti-marketpass-rear-right", "customer-room": "infiniti-customer-room-panoramic",
+                    "inventory-frontal": "hyundai-inventory-frontal", "inventory-off-angle": "hyundai-inventory-off-angle"}
+
+
+def ackermann_inner(outer, wb, tr):
+    return math.degrees(math.atan(wb / (wb / math.tan(math.radians(outer)) - tr)))
+
+
+def build():
+    refs = G.load_refs()
+    specs = {p.stem.split(".")[0]: json.loads(p.read_text()) for p in sorted(OUT.glob("*.spec.json"))}
+    digests = json.loads((OUT / "proof-digests.json").read_text())
+    scene_sha = __import__("hashlib").sha256((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_bytes()).hexdigest()
+    ill = {r["id"]: r["sha256"] for r in refs["references"]}
+    orig = {i["id"]: i["sha256"] for i in refs["original_photographic_references"]["items"]}
+
+    camera = {"profile": "mp-locked-straight", "expected_revision": 0, "targets": dict(CONTRACT, sceneContractSha256=scene_sha, orientation="driver-side-front-three-quarter-nose-left",
+              yawDegFromHeadOn=38, cameraHeightM=0.61, lensEquivalentMm=70, rollDeg=0, wheelSteeringDeg=0),
+              "reason": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera; 0.61 m paired with 70 mm is a virtual design pairing",
+              "note": "Customer Room has no camera row in this authority (independent, held); Inventory cameras keep their own revisions and inherit nothing"}
+
+    def bfit(cid):
+        return specs[cid]["evidence"]["4_reproduced_virtual_scene_parameter"]["building_fit"]
+
+    buildings = []
+    b = bfit("MP-03")
+    mp_spec = {"family": "marketpass-rear-right", "oem": "infiniti", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"],
+               "projectedRooflineDeg": b["projected_roofline_deg"], "heightM": b["building_height_m"], "referenceSha256": ill["ref-mp-daylight"]}
+    buildings.append({"subject": BUILDING_SUBJECT["marketpass"], "spec": mp_spec, "submittable": False,
+                      "blocked_by": f"the only MarketPASS building reference is the annotated illustration; under the owner camera (38 deg, 0.61 m, 70 mm) it implies a {b['building_height_m']:.0f} m facade (fit residual {b['rms_px']:.0f} px), which the authority's 2-40 m bound refuses. The original MarketPASS dealership background candidates and REF-02 in marketpass-artwork are listed as held-bytes-not-received; they are needed to calibrate this building without redesigning it."})
+    b = bfit("CR-01")
+    buildings.append({"subject": BUILDING_SUBJECT["customer-room"], "submittable": True,
+                      "spec": {"family": "customer-room-panoramic", "oem": "infiniti", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"],
+                               "projectedRooflineDeg": b["projected_roofline_deg"], "heightM": b["building_height_m"], "referenceSha256": orig["orig-cr-qx60-white-dealership"]}})
+    for fam, cid in (("inventory-frontal", "RI-01"), ("inventory-off-angle", "RI-03")):
+        b = bfit(cid)
+        buildings.append({"subject": BUILDING_SUBJECT[fam], "submittable": True,
+                          "spec": {"family": fam, "oem": "hyundai", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"] if fam != "inventory-frontal" else 0.0,
+                                   "projectedRooflineDeg": b["projected_roofline_deg"] if fam != "inventory-frontal" else 0.0, "heightM": b["building_height_m"],
+                                   "referenceSha256": ill["ref-grid-b"]},
+                          "note": "illustration-derived; no original Inventory architecture exists in the pinned repository"})
+
+    tuc = refs["vehicles"]["tucson"]
+    steering = [{"subject": f"hyundai-tucson-sport-{d}", "lead": d == 15, "compare": d == 20,
+                 "spec": {"outerDeg": d, "innerDeg": round(ackermann_inner(d, tuc["wheelbase_m"], tuc["track_m"]), 4), "rearDeg": 0,
+                          "wheelbaseM": tuc["wheelbase_m"], "trackM": tuc["track_m"]}} for d in (15, 20, 12, 22)]
+
+    comps = []
+    for cid, s in specs.items():
+        dest = s["destination"]
+        fam = "marketpass" if dest == "marketpass" else "customer-room" if dest == "customer-room" else ("inventory-frontal" if cid in ("RI-01", "RI-02") else "inventory-off-angle")
+        payload = {"cameraProfile": "cr-independent" if dest == "customer-room" else s["camera_profile_id"], "cameraRevision": 1,
+                   "buildingSubject": BUILDING_SUBJECT[fam], "buildingRevision": 1,
+                   "steeringSubject": "hyundai-tucson-sport-15" if cid in ("RI-02", "RI-04") else None, "steeringRevision": 1 if cid in ("RI-02", "RI-04") else None,
+                   "nativeProfile": s["native_screen_profile"], "placement": s["vehicle_placement"], "lighting": s["lighting_profile"], "proofSha256": digests[f"{cid}.png"]}
+        comps.append({"subject": cid, "spec": payload, "submittable": dest != "marketpass",
+                      "certifiable": dest == "inventory",
+                      "note": {"marketpass": "waits for the MarketPASS building (blocked above)", "customer-room": "proposal allowed; certification refused while Customer Room is held",
+                               "inventory": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval" if cid in ("RI-02", "RI-04") else ""}[dest],
+                      "assumes": "camera, building and steering revision 1 at the time of proposal"})
+    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False,
+                 "standing": "prepared payloads only; not submitted, not certified, not registered; estimated physical measurements are never registered as verified",
+                 "camera_targets": [camera], "buildings": buildings, "steering": steering, "compositions": comps}
+
+    cal = json.loads((OUT / "original-calibration-v1.json").read_text())
+    hz = json.loads((OUT / "customer-room-horizon-v1.json").read_text())
+    mp, cr = cal["families"]["marketpass"], cal["families"]["customer-room"]
+    register = {
+        "schema": "mp-reference-exceptions-and-uncertainty-v1",
+        "evidence_classes": {
+            "1_original_approved_visual_reference": "original artwork in KenCarbiz/marketpass-artwork at 48be5ade, digest-checked; never modified, never a generation input",
+            "2_image_space_measurement": "by-eye landmarks (two independent markers where available) and detected facade segments",
+            "3_proposed_design_specification": "owner design pairings: MarketPASS 38 deg / 0.61 m / 70 mm; Customer Room 28.3 deg / 0.73 m / 70 mm; Sport 15 deg lead, 20 deg comparison",
+            "4_reproduced_virtual_scene_parameter": "virtual cameras, buildings and steering in the ten composition specs",
+            "5_verified_physical_measurement": "none exist",
+            "6_independently_approved_photographic_composition": "none exist"},
+        "reference_exceptions": [
+            {"ref": "orig-qx65-luxe-radiant-white", "family": "marketpass", "reason": "individual yaw about 43.5 deg vs family 38 deg; preserved unmodified; future artwork follows the standardized profile"},
+            {"ref": "orig-qx80-pure-radiant-white", "family": "marketpass", "reason": "individual yaw about 34.6 deg vs family 38 deg; preserved unmodified; future artwork follows the standardized profile"},
+            {"ref": "orig-cr-qx65-white-dealership", "family": "customer-room", "reason": "different building massing (two-facade corner with stone block); vehicle-only evidence"},
+            {"ref": "ref-inventory-blueprint (6ba7d286)", "family": "inventory", "reason": "illustration shows the MarketPASS rear-right building; superseded for Inventory"},
+            {"ref": "annotated illustrations (all)", "family": "all", "reason": "AI-generated proposals; printed values are illustrative and internally inconsistent; never outrank the originals"}],
+        "owner_pairings_on_originals": {
+            "marketpass_38deg_0_61m_70mm": {"rms_px": mp["at_owner_38deg_0_61m_70mm"]["rms_px"], "rms_fraction_of_width": mp["at_owner_38deg_0_61m_70mm"]["rms_fraction_of_width"],
+                                            "per_reference_rms_px": {r["ref"]: r["rms_px"] for r in mp["at_owner_38deg_0_61m_70mm"]["per_reference"]}},
+            "customer_room_28_3deg_0_73m_70mm": {"rms_px": cr["at_owner_28_3deg_0_73m_70mm"]["rms_px"], "rms_fraction_of_width": cr["at_owner_28_3deg_0_73m_70mm"]["rms_fraction_of_width"]}},
+        "unresolved_uncertainty": [
+            {"item": "camera height vs focal length", "detail": "not separable on any original; MarketPASS: " + mp["proposed_camera_profile"]["height_and_focal"]},
+            {"item": "Customer Room horizon", "detail": "facade vanishing-point rows: " + ", ".join(f"{k}: {v['horizon_row_px']} px (90% {v['bootstrap']['row_p05']}-{v['bootstrap']['row_p95']})" for k, v in hz["references"].items()),
+             "camera_height_effect_70mm_m": {k: v["height_m"] for k, v in hz["camera_height_effect_70mm"].items()},
+             "owner_starting_pairing_within_interval": hz["camera_height_effect_70mm"]["p95"]["height_m"] <= 0.73 <= hz["camera_height_effect_70mm"]["p05"]["height_m"]},
+            {"item": "front-passenger contact", "detail": "partly hidden; markers differ by up to about 33 px; it is the main yaw lever"},
+            {"item": "MarketPASS building", "detail": "no original building reference available (background candidates held, bytes not received); illustration incompatible with the owner camera at plausible building sizes"},
+            {"item": "vehicle dimensions", "detail": "published third-party values; none verified; +/-10% changes do not alter conclusions"},
+            {"item": "Inventory camera", "detail": "calibrated only on annotated illustrations (yaw about 24-26 deg, height about 1.0-1.1 m at 70 mm); no original Inventory artwork with architecture exists"}],
+        "independent_reproduction": ["out/independent-reproduction-r2.json"]}
+    return proposals, register
+
+
+if __name__ == "__main__":
+    p, r = build()
+    (OUT / "authority-proposals-v1.json").write_text(json.dumps(p, indent=1) + "\n")
+    (OUT / "reference-exceptions-and-uncertainty-v1.json").write_text(json.dumps(r, indent=1) + "\n")
+    print(json.dumps(r["owner_pairings_on_originals"], indent=1)); print(json.dumps(r["unresolved_uncertainty"][1], indent=1))

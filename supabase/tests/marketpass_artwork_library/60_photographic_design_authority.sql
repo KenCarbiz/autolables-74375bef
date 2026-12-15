@@ -120,6 +120,17 @@ BEGIN
   AND NOT has_function_privilege('anon','public.mp_composition_design_state(text)','EXECUTE')
   AND NOT has_function_privilege('anon','public.mp_composition_for_selection(text,text,text,text,text)','EXECUTE'),'anonymous callers have no access');
 
+ -- Super Admin projection is read-only and complete
+ PERFORM pg_temp.act(dealer);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_photographic_design_projection(''v1'')','42501','not authorized'),'a rooftop user cannot read the photographic authority projection');
+ PERFORM pg_temp.act(a);
+ s:=public.mp_admin_photographic_design_projection('v1');
+ PERFORM pg_temp.ok(jsonb_array_length(s->'compositions')=10 AND s->>'readOnly'='true' AND s->>'customerRoom'='held','the projection lists all ten compositions, read-only');
+ PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM jsonb_array_elements(s->'compositions') c WHERE c->>'composition'='RI-01' AND NOT (c->>'eligible')::boolean)
+  AND EXISTS(SELECT 1 FROM jsonb_array_elements(s->'designs') d WHERE d->>'subject'='RI-01' AND d->'staleDependencies' ? 'building:infiniti-inv-frontal@r1'),
+  'the projection shows RI-01 blocked by its superseded building');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_photographic_design_projection(''v2'')','22023','unsupported'),'unknown projection versions are refused');
+
  -- Review findings (independent reproduction, second round)
  PERFORM pg_temp.act(a);
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''cr-01'',0,%L,''test'')',pg_temp.comp('cr-independent',0,'infiniti-marketpass',1,'dusk','centered')),'22023','compositions are'),

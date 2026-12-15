@@ -36,12 +36,12 @@ SHOWN_STEERING = 15
 HEIGHT_SHOWN = 1.10
 
 COMPOSITIONS = [
-    {"id": "MP-01", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 27.0, "height": 1.10},
-    {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 27.0, "height": 1.10},
-    {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 27.0, "height": 1.10},
-    {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 27.0, "height": 1.10},
-    {"id": "CR-01", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "free": True, "held": True},
-    {"id": "CR-02", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "free": True, "held": True},
+    {"id": "MP-01", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
+    {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
+    {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
+    {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
+    {"id": "CR-01", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
+    {"id": "CR-02", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
     {"id": "RI-01", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-frontal", "building_reference": "ri-frontal", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "free": True},
     {"id": "RI-02", "destination": "inventory", "camera_profile": "ri-sport-turned", "reference": "ri-frontal", "building_reference": "ri-frontal", "lighting": "neutral-daylight", "placement": "centered", "steering": SHOWN_STEERING, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "free": True},
     {"id": "RI-03", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-offangle", "building_reference": "ri-offangle", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "free": True},
@@ -314,7 +314,7 @@ def render_proof(comp, sc, out):
         checks["building_retained_in_frame"] = bool(bx1 > 0.5 * W and bx0 < W)
     vw, vh_ = (x1 - x0) / W, (y1 - y0) / H
     panel = [f"{comp['id']}  {comp['destination']}  {comp['lighting']}  {comp['placement']}  {comp['profile']} {W}x{H}",
-             f"Camera {comp['camera_profile']}: yaw {cam['azimuth_deg']:.1f} deg from head-on, height {cam['camera_height_m']:.2f} m ({'provisional owner spec' if not comp.get('free') else 'independent fit on its own reference'}),",
+             f"Camera {comp['camera_profile']}: yaw {cam['azimuth_deg']:.1f} deg from head-on, height {cam['camera_height_m']:.2f} m ({'owner design pairing with 70 mm' if not comp.get('free') else 'independent fit on its own reference'}),",
              f"  70 mm FF-equiv, pitch {cam['pitch_deg']:.1f}, roll 0.0, distance {cam['distance_m']:.2f} m to the vehicle origin, lens shift ({cam['shift_x']:.3f}, {cam['shift_y']:.3f})",
              f"Camera origin (vehicle frame) x {cpos[0]:.2f} y {cpos[1]:.2f} z {cpos[2]:.2f} m; reference point = mid-axle ground point",
              f"Steering: outer {steer_o:.1f} deg, inner {steer_i:.1f} deg (Ackermann; rear aligned)" + ("  candidate shown, not selected" if comp["steering"] else ""),
@@ -404,12 +404,16 @@ def _insets(d, comp, sc, W, H, F, cpos, q, roof_deg, top=0):
 
 def build(out_dir):
     refs = G.load_refs()
-    import validate_originals as V
-    v = V.validate(refs)
-    VALIDATION["marketpass"] = {"provisional": V.PROVISIONAL_MP, "rms_fraction_on_original_qx65_masters": v["summary"]["provisional_rms_fraction"],
-                                "proposed_band": V.PROPOSED_RMS_FRACTION, "passes": all(x <= V.PROPOSED_RMS_FRACTION for x in v["summary"]["provisional_rms_fraction"]),
-                                "originals_imply_yaw_deg_at_1_10m": v["summary"]["marketpass_free_yaw_at_1_10m_deg"], "originals_imply_height_m": v["summary"]["marketpass_free_height_m"]}
-    VALIDATION["customer-room"] = {"independent_fits_on_originals": v["summary"]["customer_room_independent"]}
+    import original_calibration as OC
+    mp = [o for o in OC.OBS if o["family"] == "marketpass" and o.get("building") != "corner-two-facades"]
+    cr = [o for o in OC.OBS if o["family"] == "customer-room" and o.get("building") != "corner-two-facades"]
+    f_mp = OC.fit_family(mp, refs, 70.0, fixed=OC.OWNER_MP[:2]); f_cr = OC.fit_family(cr, refs, 70.0, fixed=OC.OWNER_CR[:2])
+    VALIDATION["marketpass"] = {"owner_pairing": {"yaw_deg": 38.0, "camera_height_m": 0.61, "focal_mm": 70.0}, "rms_px_on_originals": f_mp["rms_px"],
+                                "rms_fraction_of_width": f_mp["rms_fraction_of_width"], "per_reference_rms_px": {r["ref"]: r["rms_px"] for r in f_mp["per_reference"]},
+                                "reference_exceptions": ["orig-qx65-luxe-radiant-white", "orig-qx80-pure-radiant-white"]}
+    VALIDATION["customer-room"] = {"owner_pairing": {"yaw_deg": 28.3, "camera_height_m": 0.73, "focal_mm": 70.0}, "rms_px_on_originals": f_cr["rms_px"],
+                                   "rms_fraction_of_width": f_cr["rms_fraction_of_width"], "per_reference_rms_px": {r["ref"]: r["rms_px"] for r in f_cr["per_reference"]},
+                                   "reference_exceptions": ["orig-cr-qx65-white-dealership (building)"]}
     VALIDATION["inventory"] = {"note": "no original approved inventory artwork with architecture exists in the pinned repository; calibrated on the annotated illustrations only"}
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     specs, proofs = [], {}
@@ -537,7 +541,7 @@ def spec_for(comp, sc, meas, refs, proof_sha):
                 "1_original_approved_visual_reference": {"kind": ref["kind"], "reference": ref["file"], "sha256": ref["sha256"], "measurement_id": m["id"]},
                 "2_image_space_measurement": {"vehicle_points_px": m["vehicle_points"], "building_points_px": m["building_points"], "horizon_y_px": m["horizon_y"], "method": "marked by eye; estimate"},
                 "3_proposed_design_specification": {"vehicle_yaw_deg": comp.get("azimuth"), "camera_height_m": comp.get("height"), "lens_equivalent_mm": 70, "roll_deg": 0, "pitch_deg": 0, "steering_candidate_deg": comp["steering"] or 0,
-                                                    "status": "owner provisional design specification 2026-12-15" if not comp.get("free") else "none; independently fitted on its own reference, pending an owner design specification", "steering_candidates_deg": list(STEERING_CANDIDATES) if comp["steering"] else []},
+                                                    "status": ("owner proposed virtual design pairing 2026-12-15 (height paired with 70 mm; not a measurement)" if comp["destination"] == "marketpass" else "owner provisional starting pairing 2026-12-15 (independent Customer Room authority; height paired with 70 mm; not a measurement)") if not comp.get("free") else "none; independently fitted on its own reference, pending an owner design specification", "steering_candidates_deg": list(STEERING_CANDIDATES) if comp["steering"] else []},
                 "4_reproduced_virtual_scene_parameter": {"camera": {k: round(v, 5) for k, v in cam.items()}, "building_fit": {k: b[k] for k in ("kind", "rms_px", "facade_yaw_deg_to_image_plane", "facade_yaw_deg_vehicle_frame", "projected_roofline_deg", "building_height_m", "vanishing_point_px", "vanishing_point_sigma_x_px")},
                                                          "vehicle_fit_rms_px_on_reference": round(sc["camera_fit"]["rms_px"], 2), "framing": sc["framing"], "measured_on_proof": meas},
                 "validation_against_originals": VALIDATION.get(comp["destination"]),

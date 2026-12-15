@@ -122,11 +122,11 @@
       ],
       "design_targets": {
         "yaw_deg_from_head_on": 38,
-        "camera_height_m": 1.1,
+        "camera_height_m": 0.61,
         "lens_equivalent_mm": 70,
         "roll_deg": 0,
         "wheel_steering_deg": 0,
-        "standing": "proposed design specification (Ken, 2026-12-15) under marketpass-artwork@9fa920f5; not a measurement",
+        "standing": "proposed virtual design pairing (Ken, 2026-12-15 11:37): 0.61 m with 70 mm; under marketpass-artwork@9fa920f5; not a measurement",
         "derived_in_virtual_geometry": [
           "camera_distance_m",
           "pitch_deg"

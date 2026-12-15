@@ -37,8 +37,10 @@ LANDMARKS = ("front_driver_contact", "rear_driver_contact", "front_passenger_con
 # Assumed one-sigma marking uncertainty per landmark (px on the original
 # canvas). The front-passenger contact is partly hidden under the bumper.
 SIGMA_PX = {"front_driver_contact": 4.0, "rear_driver_contact": 4.0, "front_passenger_contact": 10.0, "front_driver_wheel_centre": 3.0, "rear_driver_wheel_centre": 3.0}
-HORIZON_SIGMA_PX = 15.0
+HORIZON_SIGMA_PX = 12.0
 PROVISIONAL_MP = (27.0, 1.10, 70.0)
+OWNER_MP = (38.0, 0.61, 70.0)
+OWNER_CR = (28.3, 0.73, 70.0)
 
 MP_CANVAS = [0, 0, 1536, 1024]
 CR_CANVAS = [0, 0, 2172, 724]
@@ -61,11 +63,11 @@ OBS = [
      "markers": {"author-v2": [[737, 850], [1365, 800], [220, 830], [737, 695], [1362, 665]]}},
     {"ref": "orig-qx80-pure-radiant-white", "family": "marketpass", "vehicle": "qx80", "canvas": MP_CANVAS, "horizon_y": None,
      "markers": {"author-v2": [[785, 870], [1368, 805], [225, 855], [783, 712], [1365, 678]]}},
-    # Customer Room dealership masters (horizon = building vanishing row where the building is the receding rear-right type)
-    {"ref": "orig-cr-qx60-white-dealership", "family": "customer-room", "vehicle": "qx60", "canvas": CR_CANVAS, "horizon_y": 442, "building": "receding-rear-right",
+    # Customer Room dealership masters (horizon = row of the facade vanishing point from horizon_vp.py)
+    {"ref": "orig-cr-qx60-white-dealership", "family": "customer-room", "vehicle": "qx60", "canvas": CR_CANVAS, "horizon_y": 410.2, "building": "receding-rear-right",
      "markers": {"author-v2": [[1582, 525], [1745, 510], [1390, 520], [1582, 480], [1745, 468]],
                  "reviewer": [[1578, 528], [1742, 508], [1390, 519], [1579, 477], [1745, 468]]}},
-    {"ref": "orig-cr-qx80-white-dealership", "family": "customer-room", "vehicle": "qx80", "canvas": CR_CANVAS, "horizon_y": 445, "building": "receding-rear-right",
+    {"ref": "orig-cr-qx80-white-dealership", "family": "customer-room", "vehicle": "qx80", "canvas": CR_CANVAS, "horizon_y": 433.8, "building": "receding-rear-right",
      "markers": {"author-v2": [[1595, 528], [1758, 513], [1410, 518], [1593, 480], [1758, 472]],
                  "reviewer": [[1592, 530], [1755, 514], [1409, 521], [1592, 485], [1756, 474]]}},
     {"ref": "orig-cr-qx65-white-dealership", "family": "customer-room", "vehicle": "qx65", "canvas": CR_CANVAS, "horizon_y": None, "building": "corner-two-facades",
@@ -264,9 +266,11 @@ def calibrate(refs=None):
                    "marker_agreement": marker_agreement(obs)}
         if fam == "marketpass":
             fam_out["at_provisional_27deg_1_10m_70mm"] = fit_family(usable, refs, 70.0, fixed=PROVISIONAL_MP[:2])
+            fam_out["at_owner_38deg_0_61m_70mm"] = fit_family(usable, refs, 70.0, fixed=OWNER_MP[:2])
             fam_out["at_previous_38deg_1_10m_70mm"] = {k: v for k, v in fit_family(usable, refs, 70.0, fixed=(38.0, 1.10)).items() if k != "per_reference"}
             fam_out["reviewer_markings_common_at_70mm"] = {k: v for k, v in fit_family([o for o in usable if "reviewer" in o["markers"]], refs, 70.0, marker="reviewer").items() if k != "per_reference"}
         else:
+            fam_out["at_owner_28_3deg_0_73m_70mm"] = fit_family(usable, refs, 70.0, fixed=OWNER_CR[:2])
             fam_out["vehicle_only_common_at_70mm"] = {k: v for k, v in fit_family(usable, refs, 70.0, use_horizon=False).items() if k != "per_reference"}
         saved = SIGMA_PX["front_passenger_contact"]; SIGMA_PX["front_passenger_contact"] = 1e4
         try:

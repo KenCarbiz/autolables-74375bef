@@ -105,6 +105,39 @@ class OriginalCalibration(unittest.TestCase):
         self.assertIn("explained by the camera yaw", self.d["qx65_error_explanation"]["conclusion"])
 
 
+class HorizonAndAuthority(unittest.TestCase):
+    def test_horizon_reproduces_from_stored_segments(self):
+        import horizon_vp as HV
+        d = json.loads((HERE / "out" / "customer-room-horizon-v1.json").read_text())
+        for ref, r in d["references"].items():
+            vp, inl = HV.vanishing_point(r["facade_segments"])
+            self.assertAlmostEqual(vp[1], r["horizon_row_px"], delta=0.2)
+            self.assertGreaterEqual(len(inl), 10)
+            self.assertLess(r["bootstrap"]["row_sd_px"], 20)
+        e = d["camera_height_effect_70mm"]
+        self.assertTrue(e["p95"]["height_m"] < e["estimate"]["height_m"] < e["p05"]["height_m"])
+
+    def test_payloads_and_register(self):
+        import authority_payloads as AP
+        p, r = AP.build()
+        self.assertFalse(p["submitted"])
+        t = p["camera_targets"][0]["targets"]
+        self.assertEqual((t["yawDegFromHeadOn"], t["cameraHeightM"], t["lensEquivalentMm"], t["rollDeg"], t["wheelSteeringDeg"]), (38, 0.61, 70, 0, 0))
+        mpb = next(b for b in p["buildings"] if b["spec"]["family"] == "marketpass-rear-right")
+        self.assertFalse(mpb["submittable"])
+        self.assertGreater(mpb["spec"]["projectedRooflineDeg"], 0)
+        for s_ in p["steering"]:
+            self.assertEqual(s_["spec"]["rearDeg"], 0)
+            self.assertAlmostEqual(s_["spec"]["innerDeg"], AP.ackermann_inner(s_["spec"]["outerDeg"], s_["spec"]["wheelbaseM"], s_["spec"]["trackM"]), places=3)
+        self.assertEqual([s_["spec"]["outerDeg"] for s_ in p["steering"] if s_["lead"]], [15])
+        for c in p["compositions"]:
+            if c["subject"].startswith("CR-"):
+                self.assertFalse(c["certifiable"])
+        ex = {e["ref"] for e in r["reference_exceptions"]}
+        self.assertTrue({"orig-qx65-luxe-radiant-white", "orig-qx80-pure-radiant-white", "orig-cr-qx65-white-dealership"} <= ex)
+        self.assertIsNone(None if r["evidence_classes"]["5_verified_physical_measurement"] == "none exist" else 1)
+
+
 class Steering(unittest.TestCase):
     def test_front_geometry_and_rear_alignment(self):
         veh = G.load_refs()["vehicles"]["tucson"]

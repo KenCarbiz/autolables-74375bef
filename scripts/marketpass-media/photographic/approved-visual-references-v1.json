@@ -700,7 +700,7 @@
     2172,
     724
    ],
-   "horizon_y": 442,
+   "horizon_y": 410.2,
    "steering": "straight",
    "evidence_class": "image-space-measurement-on-original",
    "vehicle_points": {
@@ -744,7 +744,8 @@
     ]
    },
    "building_kind": "receding",
-   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified"
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified",
+   "horizon_method": "row of the facade vanishing point (horizon_vp.py, Hough segments, bootstrap sd about 10-12 px); replaces the earlier by-eye building-base mark"
   },
   {
    "id": "m-orig-cr-qx80-white-dealership",
@@ -757,7 +758,7 @@
     2172,
     724
    ],
-   "horizon_y": 445,
+   "horizon_y": 433.8,
    "steering": "straight",
    "evidence_class": "image-space-measurement-on-original",
    "vehicle_points": {
@@ -801,7 +802,8 @@
     ]
    },
    "building_kind": "receding",
-   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified"
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified",
+   "horizon_method": "row of the facade vanishing point (horizon_vp.py, Hough segments, bootstrap sd about 10-12 px); replaces the earlier by-eye building-base mark"
   }
  ]
 }

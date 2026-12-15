@@ -261,8 +261,27 @@ RETURNS text LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
   WHEN p_destination='inventory' AND p_building='off-angle' AND p_wheels='sport' THEN 'RI-04'
  END $$;
 
+-- Read-only Super Admin view of the whole photographic authority. Writes nothing.
+CREATE OR REPLACE FUNCTION public.mp_admin_photographic_design_projection(p_version text DEFAULT 'v1') RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ PERFORM public.mp_admin_require_super();
+ IF p_version IS DISTINCT FROM 'v1' THEN RAISE EXCEPTION 'unsupported projection version' USING ERRCODE='22023'; END IF;
+ RETURN jsonb_build_object(
+  'schema','mp-admin-photographic-design-projection','version','v1','readOnly',true,'generatedAt',clock_timestamp(),
+  'compositions',(SELECT jsonb_agg(public.mp_composition_design_state(c) ORDER BY c) FROM unnest(ARRAY['MP-01','MP-02','MP-03','MP-04','CR-01','CR-02','RI-01','RI-02','RI-03','RI-04']) c),
+  'designs',(SELECT coalesce(jsonb_agg(jsonb_build_object('kind',kind,'subject',subject,'revision',revision,'status',status,'specSha256',spec_sha256,
+      'family',spec->>'family','dependsOn',depends_on,'restoredFrom',restored_from,'authoredBy',authored_by,'certifiedBy',certified_by,
+      'staleDependencies',to_jsonb(public.mp_photo_design_stale_dependencies(depends_on))) ORDER BY kind,subject,revision),'[]'::jsonb)
+     FROM public.mp_photographic_design_revisions WHERE status IN ('proposed','certified')),
+  'cameraTargets',(SELECT coalesce(jsonb_agg(jsonb_build_object('profile',camera_profile,'revision',revision,'status',status,'yawDegFromHeadOn',yaw_deg_from_head_on,
+      'cameraHeightM',camera_height_m,'lensEquivalentMm',lens_equivalent_mm,'standing',standing) ORDER BY camera_profile,revision),'[]'::jsonb)
+     FROM public.mp_camera_design_targets WHERE status IN ('proposed','certified')),
+  'customerRoom','held');
+END $$;
+
 DO $$ DECLARE f text; BEGIN
- FOREACH f IN ARRAY ARRAY['public.mp_photo_design_stale_dependencies(jsonb)','public.mp_composition_design_state(text)',
+ FOREACH f IN ARRAY ARRAY['public.mp_admin_photographic_design_projection(text)','public.mp_photo_design_stale_dependencies(jsonb)','public.mp_composition_design_state(text)',
   'public.mp_admin_propose_photo_design(text,text,integer,jsonb,text,integer)','public.mp_admin_restore_photo_design(text,text,integer,integer,text)',
   'public.mp_admin_certify_photo_design(text,text,integer,text,text,text)','public.mp_composition_for_selection(text,text,text,text,text)',
   'public.mp_photo_design_validate(text,text,jsonb)','public.mp_jsonb_keys(jsonb)'] LOOP
@@ -275,6 +294,7 @@ DO $$ DECLARE f text; BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_restore_photo_design(text,text,integer,integer,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_certify_photo_design(text,text,integer,text,text,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_composition_for_selection(text,text,text,text,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_photographic_design_projection(text) TO authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_composition_design_state(text) TO service_role';
