@@ -24,7 +24,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.mp_photographic_design_revisions (
  kind text NOT NULL CHECK (kind IN ('building','steering','composition')),
- subject text NOT NULL CHECK (subject ~ '^[a-z0-9][a-z0-9-]{1,62}$|^(MP-0[1-4]|CR-0[12]|RI-0[1-4])$'),
+ subject text NOT NULL,
  revision integer NOT NULL CHECK (revision>=1),
  spec jsonb NOT NULL CHECK (jsonb_typeof(spec)='object' AND octet_length(spec::text)<=16384),
  spec_sha256 text NOT NULL CHECK (spec_sha256 ~ '^[a-f0-9]{64}$'),
@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS public.mp_photographic_design_revisions (
  certified_by uuid, certified_at timestamptz,
  certification_evidence_sha256 text CHECK (certification_evidence_sha256 ~ '^[a-f0-9]{64}$'),
  PRIMARY KEY (kind,subject,revision),
+ CHECK (CASE WHEN kind='composition' THEN subject ~ '^(MP-0[1-4]|CR-0[12]|RI-0[1-4])$' ELSE subject ~ '^[a-z0-9][a-z0-9-]{1,62}$' END),
  CHECK ((status IN ('certified','superseded'))=(certified_by IS NOT NULL AND certified_at IS NOT NULL AND certification_evidence_sha256 IS NOT NULL)),
  CHECK (certified_by IS NULL OR certified_by<>authored_by)
 );
@@ -48,7 +49,29 @@ DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON public.mp_photographic_design_revisions FROM anon'; END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON public.mp_photographic_design_revisions FROM authenticated'; END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON public.mp_photographic_design_revisions FROM sandbox_exec'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'REVOKE ALL ON public.mp_photographic_design_revisions FROM service_role'; END IF;
 END $$;
+
+-- Every row is born proposed, as the next revision, with an honest restore
+-- link. Certification is only reachable through the certify function.
+CREATE OR REPLACE FUNCTION public.mp_photo_design_insert_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE cur integer; src jsonb;
+BEGIN
+ IF NEW.status<>'proposed' OR NEW.certified_by IS NOT NULL OR NEW.certified_at IS NOT NULL OR NEW.certification_evidence_sha256 IS NOT NULL THEN
+  RAISE EXCEPTION 'a design revision starts as a proposal' USING ERRCODE='42501'; END IF;
+ SELECT coalesce(max(revision),0) INTO cur FROM public.mp_photographic_design_revisions WHERE kind=NEW.kind AND subject=NEW.subject;
+ IF NEW.revision<>cur+1 THEN RAISE EXCEPTION 'design revisions are numbered consecutively' USING ERRCODE='42501'; END IF;
+ IF NEW.spec_sha256<>encode(sha256(convert_to(NEW.spec::text,'UTF8')),'hex') THEN RAISE EXCEPTION 'spec digest does not match the spec' USING ERRCODE='42501'; END IF;
+ IF NEW.restored_from IS NOT NULL THEN
+  SELECT spec INTO src FROM public.mp_photographic_design_revisions WHERE kind=NEW.kind AND subject=NEW.subject AND revision=NEW.restored_from AND status IN ('certified','superseded');
+  IF NOT FOUND OR src IS DISTINCT FROM NEW.spec THEN RAISE EXCEPTION 'a restore must copy a previously certified revision exactly' USING ERRCODE='42501'; END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_photo_design_insert_guard ON public.mp_photographic_design_revisions;
+CREATE TRIGGER mp_photo_design_insert_guard BEFORE INSERT ON public.mp_photographic_design_revisions
+ FOR EACH ROW EXECUTE FUNCTION public.mp_photo_design_insert_guard();
 
 CREATE OR REPLACE FUNCTION public.mp_photo_design_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog AS $$
@@ -124,7 +147,10 @@ BEGIN
    RAISE EXCEPTION 'Customer Room composition does not match its identity' USING ERRCODE='22023'; END IF;
   IF (p_subject IN ('RI-02','RI-04')) <> (p_spec->>'steeringSubject' IS NOT NULL AND p_spec->>'steeringRevision' IS NOT NULL) THEN
    RAISE EXCEPTION 'only the Sport compositions name a steering revision, and they must' USING ERRCODE='22023'; END IF;
-  dep:=jsonb_build_array(jsonb_build_object('kind','building','subject',p_spec->>'buildingSubject','revision',(p_spec->>'buildingRevision')::int));
+  IF p_subject !~ '^(MP-0[1-4]|CR-0[12]|RI-0[1-4])$' THEN RAISE EXCEPTION 'compositions are MP-01..04, CR-01..02 and RI-01..04' USING ERRCODE='22023'; END IF;
+  dep:=jsonb_build_array(jsonb_build_object('kind','building','subject',p_spec->>'buildingSubject','revision',(p_spec->>'buildingRevision')::int,
+   'family',CASE WHEN p_subject LIKE 'MP-%' THEN 'marketpass-rear-right' WHEN p_subject LIKE 'CR-%' THEN 'customer-room-panoramic'
+                 WHEN p_subject IN ('RI-01','RI-02') THEN 'inventory-frontal' ELSE 'inventory-off-angle' END));
   IF p_spec->>'cameraProfile'<>'cr-independent' THEN
    dep:=dep||jsonb_build_object('kind','camera','subject',p_spec->>'cameraProfile','revision',(p_spec->>'cameraRevision')::int); END IF;
   IF p_spec->>'steeringSubject' IS NOT NULL THEN
@@ -141,7 +167,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  SELECT coalesce(array_agg((d->>'kind')||':'||(d->>'subject')||'@r'||(d->>'revision') ORDER BY d->>'kind',d->>'subject'),ARRAY[]::text[])
  FROM jsonb_array_elements(p_depends) d
  WHERE NOT CASE WHEN d->>'kind'='camera' THEN EXISTS(SELECT 1 FROM public.mp_camera_design_targets t WHERE t.camera_profile=d->>'subject' AND t.revision=(d->>'revision')::int AND t.status='certified')
-           ELSE EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions r WHERE r.kind=d->>'kind' AND r.subject=d->>'subject' AND r.revision=(d->>'revision')::int AND r.status='certified') END $$;
+           ELSE EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions r WHERE r.kind=d->>'kind' AND r.subject=d->>'subject' AND r.revision=(d->>'revision')::int AND r.status='certified'
+                         AND (d->>'family' IS NULL OR r.spec->>'family'=d->>'family')) END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_admin_propose_photo_design(p_kind text,p_subject text,p_expected_revision integer,p_spec jsonb,p_reason text,p_restored_from integer DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -169,7 +196,7 @@ BEGIN
  RETURN public.mp_admin_propose_photo_design(p_kind,p_subject,p_expected_revision,src,p_reason,p_from_revision);
 END $$;
 
-CREATE OR REPLACE FUNCTION public.mp_admin_certify_photo_design(p_kind text,p_subject text,p_revision integer,p_decision text,p_evidence_sha256 text)
+CREATE OR REPLACE FUNCTION public.mp_admin_certify_photo_design(p_kind text,p_subject text,p_revision integer,p_spec_sha256 text,p_decision text,p_evidence_sha256 text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_photographic_design_revisions%ROWTYPE; stale text[];
 BEGIN
@@ -178,12 +205,15 @@ BEGIN
  SELECT * INTO t FROM public.mp_photographic_design_revisions WHERE kind=p_kind AND subject=p_subject AND revision=p_revision FOR UPDATE;
  IF NOT FOUND OR t.status<>'proposed' THEN RAISE EXCEPTION 'no proposed revision to decide' USING ERRCODE='55000'; END IF;
  IF v_actor=t.authored_by THEN RAISE EXCEPTION 'certification must be independent of the author' USING ERRCODE='42501'; END IF;
+ IF p_spec_sha256 IS DISTINCT FROM t.spec_sha256 THEN RAISE EXCEPTION 'the decision must name the exact spec digest reviewed' USING ERRCODE='22023'; END IF;
  IF p_decision='rejected' THEN
   UPDATE public.mp_photographic_design_revisions SET status='rejected' WHERE kind=p_kind AND subject=p_subject AND revision=p_revision;
   RETURN jsonb_build_object('kind',p_kind,'subject',p_subject,'revision',p_revision,'status','rejected');
  END IF;
  IF p_evidence_sha256 IS NULL OR p_evidence_sha256 !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION 'certification evidence digest required' USING ERRCODE='22023'; END IF;
- IF p_kind='composition' AND p_subject LIKE 'CR-%' THEN
+ IF p_evidence_sha256 IN (t.spec_sha256,coalesce(t.spec->>'proofSha256','')) THEN
+  RAISE EXCEPTION 'the evidence must be the independent review packet, not the proposal itself' USING ERRCODE='22023'; END IF;
+ IF p_kind='composition' AND upper(p_subject) LIKE 'CR-%' THEN
   RAISE EXCEPTION 'Customer Room compositions are held until their final design is approved' USING ERRCODE='55000'; END IF;
  stale:=public.mp_photo_design_stale_dependencies(t.depends_on);
  IF cardinality(stale)>0 THEN
@@ -211,7 +241,7 @@ BEGIN
   IF cam<>'cr-independent' AND NOT EXISTS(SELECT 1 FROM public.mp_composition_camera_profiles WHERE id=cam AND calibration='calibrated') THEN
    blockers:=blockers||('camera-not-calibrated:'||cam); END IF;
  END IF;
- IF p_subject LIKE 'CR-%' THEN blockers:=blockers||'customer-room-held'::text; END IF;
+ IF upper(p_subject) LIKE 'CR-%' THEN blockers:=blockers||'customer-room-held'::text; END IF;
  RETURN jsonb_build_object('composition',p_subject,'revision',t.revision,'eligible',cardinality(blockers)=0,'blockers',to_jsonb(blockers));
 END $$;
 
@@ -234,7 +264,8 @@ RETURNS text LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_photo_design_stale_dependencies(jsonb)','public.mp_composition_design_state(text)',
   'public.mp_admin_propose_photo_design(text,text,integer,jsonb,text,integer)','public.mp_admin_restore_photo_design(text,text,integer,integer,text)',
-  'public.mp_admin_certify_photo_design(text,text,integer,text,text)'] LOOP
+  'public.mp_admin_certify_photo_design(text,text,integer,text,text,text)','public.mp_composition_for_selection(text,text,text,text,text)',
+  'public.mp_photo_design_validate(text,text,jsonb)','public.mp_jsonb_keys(jsonb)'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
@@ -242,12 +273,13 @@ DO $$ DECLARE f text; BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_propose_photo_design(text,text,integer,jsonb,text,integer) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_restore_photo_design(text,text,integer,integer,text) TO authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_certify_photo_design(text,text,integer,text,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_certify_photo_design(text,text,integer,text,text,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_composition_for_selection(text,text,text,text,text) TO authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_composition_design_state(text) TO service_role';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_photo_design_stale_dependencies(jsonb) TO service_role';
  END IF;
 END $$;
-REVOKE ALL ON FUNCTION public.mp_photo_design_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.mp_photo_design_guard(), public.mp_photo_design_insert_guard() FROM PUBLIC;
 COMMIT;

@@ -112,7 +112,7 @@ class Steering(unittest.TestCase):
         for st in C.STEERING_CANDIDATES:
             v = C.validate_steering(veh, st, cam)
             self.assertTrue(v["front_axes_meet_on_rear_axle_line"])
-            self.assertTrue(v["rear_outlines_identical_to_straight"])
+            self.assertTrue(v["rear_render_angles_equal_straight"])
             self.assertEqual(v["rendered_wheel_angles_deg"]["rear_driver"], 0.0)
             self.assertTrue(all(m > 5 for m in v["front_outline_max_change_px"]))
 
@@ -166,6 +166,23 @@ class Compositions(unittest.TestCase):
             self.assertEqual(by[i]["outer"], 15.0)
         st = json.loads((Path(self.dir) / "steering-candidates.json").read_text())
         self.assertEqual(sorted({c["steering_deg"]["outer"] for c in st["candidates"]}), [12.0, 15.0, 20.0, 22.0])
+
+    def test_rendered_rear_wheels_identical_and_front_wheels_change(self):
+        from PIL import Image
+        by = {s["composition_id"]: s for s in self.specs}
+        a = np.asarray(Image.open(Path(self.dir) / "RI-01.png").convert("RGB")).astype(int)
+        b = np.asarray(Image.open(Path(self.dir) / "RI-02.png").convert("RGB")).astype(int)
+        H = by["RI-01"]["canvas"][1]
+        head = a.shape[0] - H
+        ma = by["RI-01"]["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
+        mb = by["RI-02"]["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
+        self.assertEqual(ma["wheel_centres_px"], mb["wheel_centres_px"])
+        def crop(img, m, n):
+            (cx, cy), (tx, ty) = m["wheel_centres_px"][n], m["tyre_contacts_px"][n]
+            r = int(abs(ty - cy) * 1.25) + 6
+            return img[head + int(cy) - r: head + int(cy) + r, int(cx) - r // 2 - 6: int(cx) + r // 2 + 6]
+        self.assertTrue(np.array_equal(crop(a, ma, "rear_driver"), crop(b, mb, "rear_driver")), "rear wheel pixels must not change when the front wheels steer")
+        self.assertFalse(np.array_equal(crop(a, ma, "front_driver"), crop(b, mb, "front_driver")), "front wheel pixels must change")
 
     def test_sky_failures_are_reported_not_fixed_by_moving_the_building(self):
         for s in self.specs:

@@ -464,7 +464,7 @@ def validate_steering(veh, steer_deg, cam=None, W=1920, H=1280):
         same = all(np.allclose(outline(n, steered[n]), outline(n, straight[n])) for n in ("rear_driver", "rear_passenger"))
         moved = [float(np.abs(outline(n, steered[n]) - outline(n, straight[n])).max()) for n in ("front_driver", "front_passenger")]
         out["rendered_wheel_angles_deg"] = {k: round(v, 3) for k, v in steered.items()}
-        out["rear_outlines_identical_to_straight"] = bool(same)
+        out["rear_render_angles_equal_straight"] = bool(same)  # the pixel-level check is in the tests
         out["front_outline_max_change_px"] = [round(m, 1) for m in moved]
         out["body_yaw_unchanged"] = True
     return out

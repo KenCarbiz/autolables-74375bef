@@ -10,6 +10,8 @@ EXCEPTION WHEN others THEN
  RETURN SQLSTATE=p_state AND SQLERRM LIKE '%'||p_text||'%'; END $$;
 CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS
  $$ SELECT set_config('request.jwt.claims',CASE WHEN p_user IS NULL THEN '' ELSE json_build_object('sub',p_user)::text END,true) $$;
+CREATE FUNCTION pg_temp.dig(p_kind text,p_subject text,p_rev int) RETURNS text LANGUAGE sql AS $$
+ SELECT spec_sha256 FROM public.mp_photographic_design_revisions WHERE kind=p_kind AND subject=p_subject AND revision=p_rev $$;
 CREATE FUNCTION pg_temp.bld(p_family text,p_yaw numeric,p_roof numeric,p_patch jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
  SELECT jsonb_build_object('family',p_family,'oem','infiniti','facadeYawToImagePlaneDeg',p_yaw,'projectedRooflineDeg',p_roof,'heightM',6.0,'referenceSha256',repeat('ab',32))||p_patch $$;
 CREATE FUNCTION pg_temp.steer(p_outer numeric,p_inner numeric DEFAULT NULL,p_rear numeric DEFAULT 0) RETURNS jsonb LANGUAGE sql AS $$
@@ -45,7 +47,7 @@ BEGIN
   'a building spec cannot smuggle camera geometry');
  s:=public.mp_admin_propose_photo_design('building','infiniti-inv-frontal',0,pg_temp.bld('inventory-frontal',0,0),'frontal building r1');
  PERFORM pg_temp.ok(s->>'status'='proposed' AND (s->>'revision')::int=1,'an Inventory frontal building is proposed');
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,''certified'','''||ev||''')','42501','independent'),'the author cannot certify');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,pg_temp.dig(''building'',''infiniti-inv-frontal'',1),''certified'','''||ev||''')','42501','independent'),'the author cannot certify');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-inv-frontal'',0,%L,''test'')',pg_temp.bld('inventory-frontal',0,0)),'40001','stale'),'a stale expected revision is refused');
  PERFORM public.mp_admin_propose_photo_design('building','infiniti-marketpass',0,pg_temp.bld('marketpass-rear-right',71.5,15.3),'MarketPASS rear-right r1');
 
@@ -72,13 +74,13 @@ BEGIN
  PERFORM public.mp_admin_propose_photo_design('composition','CR-01',0,jsonb_set(pg_temp.comp('cr-independent',0,'infiniti-marketpass',1,'dusk','centered'),'{nativeProfile}','"cr-original-3x1"'),'CR-01 r1');
 
  PERFORM pg_temp.act(b);
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''RI-01'',1,''certified'','''||ev||''')','55000','dependencies are not the certified'),
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''RI-01'',1,pg_temp.dig(''composition'',''RI-01'',1),''certified'','''||ev||''')','55000','dependencies are not the certified'),
   'a composition cannot be certified before its building');
- PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',1,'certified',ev)->>'status'='certified','a second Super Admin certifies the building');
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,''certified'',NULL)','55000','no proposed'),'a decided revision cannot be decided again');
- PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('composition','RI-01',1,'certified',ev)->>'status'='certified','with its dependencies certified, the composition is certified');
+ PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',1,pg_temp.dig('building','infiniti-inv-frontal',1),'certified',ev)->>'status'='certified','a second Super Admin certifies the building');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,pg_temp.dig(''building'',''infiniti-inv-frontal'',1),''certified'',NULL)','55000','no proposed'),'a decided revision cannot be decided again');
+ PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('composition','RI-01',1,pg_temp.dig('composition','RI-01',1),'certified',ev)->>'status'='certified','with its dependencies certified, the composition is certified');
  PERFORM pg_temp.ok((public.mp_composition_design_state('RI-01')->>'eligible')::boolean,'RI-01 is eligible in the scratch fixture (calibrated camera, current dependencies)');
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''CR-01'',1,''certified'','''||ev||''')','55000','held'),'Customer Room compositions stay held');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''CR-01'',1,pg_temp.dig(''composition'',''CR-01'',1),''certified'','''||ev||''')','55000','held'),'Customer Room compositions stay held');
  PERFORM pg_temp.ok(public.mp_composition_design_state('CR-01')->'blockers' ? 'customer-room-held','the held reason is reported');
  PERFORM pg_temp.ok(public.mp_composition_design_state('MP-03')->'blockers' ? 'composition-not-certified','an uncertified composition is not eligible');
 
@@ -86,7 +88,7 @@ BEGIN
  PERFORM pg_temp.act(a);
  PERFORM public.mp_admin_propose_photo_design('building','infiniti-inv-frontal',1,pg_temp.bld('inventory-frontal',0,0,'{"heightM":7.0}'),'frontal building r2');
  PERFORM pg_temp.act(b);
- PERFORM public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',2,'certified',ev);
+ PERFORM public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',2,pg_temp.dig('building','infiniti-inv-frontal',2),'certified',ev);
  s:=public.mp_composition_design_state('RI-01');
  PERFORM pg_temp.ok(NOT (s->>'eligible')::boolean AND s->'blockers' ? 'dependency-superseded:building:infiniti-inv-frontal@r1','superseding the building makes RI-01 ineligible until it is recertified');
  PERFORM pg_temp.act(a);
@@ -98,7 +100,7 @@ BEGIN
  PERFORM pg_temp.ok((SELECT status FROM public.mp_photographic_design_revisions WHERE kind='building' AND subject='infiniti-inv-frontal' AND revision=1)='superseded',
   'the old revision itself stays superseded');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_restore_photo_design(''building'',''infiniti-marketpass'',1,1,''test'')','55000','previously certified'),'an uncertified revision cannot be restored');
- PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',3,''certified'','''||ev||''')','42501','independent'),
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',3,pg_temp.dig(''building'',''infiniti-inv-frontal'',3),''certified'','''||ev||''')','42501','independent'),
   'the restorer cannot certify the restore');
 
  -- Immutability
@@ -114,7 +116,28 @@ BEGIN
   AND public.mp_composition_for_selection('inventory',NULL,NULL,'frontal','straight')='RI-01' AND public.mp_composition_for_selection('inventory',NULL,NULL,'frontal','sport')='RI-02'
   AND public.mp_composition_for_selection('inventory',NULL,NULL,'off-angle','straight')='RI-03' AND public.mp_composition_for_selection('inventory',NULL,NULL,'off-angle','sport')='RI-04'
   AND public.mp_composition_for_selection('marketpass','noon','centered') IS NULL,'every dealer selection maps to exactly one of the ten compositions');
- PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_certify_photo_design(text,text,integer,text,text)','EXECUTE')
-  AND NOT has_function_privilege('anon','public.mp_composition_design_state(text)','EXECUTE'),'anonymous callers have no access');
+ PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_certify_photo_design(text,text,integer,text,text,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.mp_composition_design_state(text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.mp_composition_for_selection(text,text,text,text,text)','EXECUTE'),'anonymous callers have no access');
+
+ -- Review findings (independent reproduction, second round)
+ PERFORM pg_temp.act(a);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''cr-01'',0,%L,''test'')',pg_temp.comp('cr-independent',0,'infiniti-marketpass',1,'dusk','centered')),'22023','compositions are'),
+  'a lowercase composition subject cannot dodge the Customer Room hold or identity rules');
+ PERFORM pg_temp.ok(pg_temp.raises('INSERT INTO public.mp_photographic_design_revisions(kind,subject,revision,spec,spec_sha256,reason,authored_by,status,certified_by,certified_at,certification_evidence_sha256) '||
+  'VALUES (''building'',''forged-bld'',1,''{}''::jsonb,encode(sha256(''{}''::bytea),''hex''),''forged'','''||a||''',''certified'','''||b||''',now(),repeat(''e'',64))','42501','starts as a proposal'),
+  'a row cannot be inserted already certified, even by the table owner');
+ PERFORM pg_temp.ok(pg_temp.raises('INSERT INTO public.mp_photographic_design_revisions(kind,subject,revision,spec,spec_sha256,reason,authored_by) '||
+  'VALUES (''building'',''infiniti-inv-frontal'',9,''{}''::jsonb,encode(sha256(convert_to(''{}'',''UTF8'')),''hex''),''skip'','''||a||''')','42501','consecutively'),'revision numbers cannot skip');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-marketpass'',1,%L,''test'',1)',pg_temp.bld('marketpass-rear-right',60,10)),'42501','copy a previously certified'),
+  'a proposal cannot claim to restore a revision it does not copy');
+ PERFORM public.mp_admin_propose_photo_design('composition','MP-03',0,jsonb_set(pg_temp.comp('mp-locked-straight',1,'infiniti-inv-frontal',2,'daylight','centered'),'{nativeProfile}','"mp-ref02-desktop"'),'MP-03 on the wrong building');
+ PERFORM pg_temp.act(b);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-marketpass'',1,%L,''certified'',%L)',repeat('0',64),ev),'22023','exact spec digest'),
+  'a certifier must name the exact spec digest reviewed');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-marketpass'',1,%L,''certified'',%L)',pg_temp.dig('building','infiniti-marketpass',1),pg_temp.dig('building','infiniti-marketpass',1)),'22023','independent review packet'),
+  'the proposal''s own digest is not evidence');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_photo_design(''composition'',''MP-03'',1,%L,''certified'',%L)',pg_temp.dig('composition','MP-03',1),ev),'55000','building:infiniti-inv-frontal'),
+  'a MarketPASS composition cannot be certified on an Inventory building');
 END $$;
 ROLLBACK;
