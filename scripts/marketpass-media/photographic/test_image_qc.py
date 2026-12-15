@@ -1,4 +1,5 @@
 import copy
+import json
 import math
 import shutil
 import sys
@@ -92,13 +93,18 @@ class Fixture:
         body = G.project(cam, corners, W, H)
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
+        bmask = Image.new("L", (W, H), 0)
+        tmask = Image.new("L", (W, H), 0)
+        bd, td = ImageDraw.Draw(bmask), ImageDraw.Draw(tmask)
         d.polygon([(x + shift[0], y + shift[1]) for x, y in hull(body)], fill=paint + (255,))
+        bd.polygon([(x + shift[0], y + shift[1]) for x, y in hull(body)], fill=255)
         for n in Q.WHEELS:
             c = np.array(self.pts[n + "_wheel_centre"])
-            poly = C.wheel_ellipse(cam, c, v["tyre_radius_m"], steer[n], W, H)
-            dy = wheel_dy.get(n, 0.0)
-            d.polygon([(x + shift[0], y + dy + shift[1]) for x, y in poly], fill=(20, 20, 22, 255))
-        return img
+            poly = [(x + shift[0], y + wheel_dy.get(n, 0.0) + shift[1]) for x, y in C.wheel_ellipse(cam, c, v["tyre_radius_m"], steer[n], W, H)]
+            d.polygon(poly, fill=(20, 20, 22, 255))
+            td.polygon(poly, fill=255)
+            bd.polygon(poly, fill=0)
+        return img, tmask, bmask
 
     def shadow_layer(self, az_deg):
         cs = np.array(list(self.contacts().values()))
@@ -112,19 +118,21 @@ class Fixture:
         return img
 
     def make(self, paint=PAINT_RGB, steer=None, wheel_dy=None, shift=(0, 0), shadow_az=SUN_AZ, plate=None, empty_shadow=False,
-             spec_steer=15.0, composite_size=None, lum_ratio=None, wheel_dx_scale=None):
+             spec_steer=15.0, composite_size=None, lum_ratio=None, ref_paint=None):
         self.count += 1
         d = self.root / f"case{self.count}"
         d.mkdir()
         steer = steer or C.wheel_angles(15.0, self.veh)
         plate_img = plate or self.plate
-        veh = self.vehicle_layer(paint, steer, wheel_dy or {}, shift)
+        veh, tmask, bmask = self.vehicle_layer(paint, steer, wheel_dy or {}, shift)
         sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if empty_shadow else self.shadow_layer(shadow_az)
         comp = Image.alpha_composite(Image.alpha_composite(plate_img.convert("RGBA"), sh), veh).convert("RGB")
         if composite_size:
             comp = comp.crop((0, 0) + composite_size)
         files = {r: d / f"{r}.png" for r in Q.LAYER_ROLES}
-        for r, im in (("plate", plate_img), ("vehicle_layer", veh), ("shadow_layer", sh), ("composite", comp)):
+        files["tyre_mask"] = d / "tyre_mask.png"
+        files["body_mask"] = d / "body_mask.png"
+        for r, im in (("plate", plate_img), ("vehicle_layer", veh), ("shadow_layer", sh), ("composite", comp), ("tyre_mask", tmask), ("body_mask", bmask)):
             im.save(files[r], compress_level=1)
         Image.new("RGB", (64, 48), (200, 10, 10)).save(files["source"])
         digests = {r: Q.sha256_file(p) for r, p in files.items()}
@@ -134,7 +142,10 @@ class Fixture:
         lum = lambda c: 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
         ratio = float(lum(np.array(paint, float)) / lum(pl).mean())
         B, _ = facade_points()
-        lab = Q.srgb_to_lab(np.array(PAINT_RGB, float))
+        lab = Q.srgb_to_lab(np.array(ref_paint or PAINT_RGB, float))
+        patches = [[float(v) for v in lab], [float(v) for v in lab + [0.3, -0.2, 0.2]]]
+        evidence = d / "paint_evidence.json"
+        evidence.write_text(json.dumps({"patch_lab": patches}))
         return {
             "expected_identity": dict(IDENTITY), "registered_identity": dict(IDENTITY),
             "spec": {
@@ -147,7 +158,7 @@ class Fixture:
             "files": {r: str(p) for r, p in files.items()},
             "asset_digests": digests,
             "lineage": {"plate_sha256": digests["plate"], "vehicle_layer_sha256": digests["vehicle_layer"]},
-            "paint_reference": {"patch_lab": [list(lab), list(lab + [0.3, -0.2, 0.2])], "evidence_sha256": "e" * 64},
+            "paint_reference": {"patch_lab": patches, "evidence_sha256": Q.sha256_file(evidence), "evidence_path": str(evidence)},
             "historical_phashes": [f"{(Q.phash(comp) and int(Q.phash(comp), 16) ^ (2 ** 64 - 1)):016x}", "0f0f0f0f0f0f0f0f"],
             "historical_sha256": ["a" * 64],
         }
@@ -180,6 +191,13 @@ class QCBase(unittest.TestCase):
     def only(self, res, name, status):
         res = res["checks"][name] if "checks" in res else res
         self.assertEqual(res["status"], status, res)
+
+    def copy_evidence(self, case):
+        src = Path(case["paint_reference"]["evidence_path"])
+        dst = src.with_name("evidence_copy.json")
+        shutil.copy(src, dst)
+        case["paint_reference"]["evidence_path"] = str(dst)
+        return dst
 
     def rewrite(self, case, role, fn):
         src = Path(case["files"][role])
@@ -224,7 +242,6 @@ class FullPass(QCBase):
             self.assertEqual(set(c), {"status", "measured", "tolerance", "reason"})
 
     def test_report_is_json_serialisable(self):
-        import json
         json.dumps(Q.run_qc(self.case()))
 
 
@@ -280,8 +297,123 @@ class Paint(QCBase):
         self.only(Q.run_check(c, "paint"), "paint", "hold")
 
     def test_inconsistent_reference_patches_hold(self):
-        c = self.case(); c["paint_reference"]["patch_lab"].append([90.0, 0.0, 0.0])
+        c = self.case(); ev = self.copy_evidence(c)
+        c["paint_reference"]["patch_lab"].append([90.0, 0.0, 0.0])
+        ev.write_text(json.dumps({"patch_lab": c["paint_reference"]["patch_lab"]}))
+        c["paint_reference"]["evidence_sha256"] = Q.sha256_file(ev)
         self.only(Q.run_check(c, "paint"), "paint", "hold")
+
+
+    def test_single_patch_holds(self):
+        c = self.case(); c["paint_reference"]["patch_lab"] = c["paint_reference"]["patch_lab"][:1]
+        self.only(Q.run_check(c, "paint"), "paint", "hold")
+
+    def test_missing_evidence_file_holds(self):
+        c = self.case(); c["paint_reference"]["evidence_path"] = str(Path(self.tmp.name) / "none.json")
+        self.only(Q.run_check(c, "paint"), "paint", "hold")
+
+    def test_evidence_file_tampered_fails(self):
+        c = self.case(); ev = self.copy_evidence(c)
+        ev.write_text("{}")
+        self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_evidence_patches_differ_from_supplied_fails(self):
+        c = self.case(); ev = self.copy_evidence(c)
+        ev.write_text(json.dumps({"patch_lab": [[50.0, 0, 0], [50.0, 0.3, 0]]}))
+        c["paint_reference"]["evidence_sha256"] = Q.sha256_file(ev)
+        self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_missing_body_mask_holds(self):
+        c = self.case(); del c["files"]["body_mask"]
+        self.only(Q.run_check(c, "paint"), "paint", "hold")
+
+    def test_phantom_black_matches_itself(self):
+        c = self.fx.make(paint=(10, 10, 12), ref_paint=(10, 10, 12))
+        self.only(Q.run_qc(c), "paint", "pass")
+
+    def test_near_black_paint_off_by_lightness_fails(self):
+        c = self.fx.make(paint=(20, 20, 22), ref_paint=(10, 10, 12))
+        r = Q.run_check(c, "paint")
+        self.only(r, "paint", "fail")
+        self.assertGreater(r["measured"]["dL"], Q.PAINT_BLACK_DL_MAX)
+
+    def test_glass_and_trim_outside_body_mask_do_not_count(self):
+        c = self.case()
+        def punch(p):
+            with Image.open(p) as im:
+                m = im.copy()
+            ImageDraw.Draw(m).rectangle([700, 640, 1100, 700], fill=0)
+            m.save(p)
+        def glass(p):
+            with Image.open(p) as im:
+                v = im.copy()
+            ImageDraw.Draw(v).rectangle([700, 640, 1100, 700], fill=(200, 220, 240, 255))
+            v.save(p)
+        self.rewrite(c, "body_mask", punch)
+        self.rewrite(c, "vehicle_layer", glass)
+        self.only(Q.run_check(c, "paint"), "paint", "pass")
+
+
+class NonFinite(QCBase):
+    def test_nan_luminance_reference_holds(self):
+        c = self.case(); c["spec"]["lighting"]["vehicle_to_plate_luminance_ratio"] = float("nan")
+        self.only(Q.run_check(c, "lighting_shadow"), "lighting_shadow", "hold")
+
+    def test_nan_bbox_holds_and_overall_not_pass(self):
+        c = self.case(); c["spec"]["bbox_world"][0][0] = float("nan")
+        r = Q.run_qc(c)
+        self.only(r, "camera_scale_placement", "hold")
+        self.assertNotEqual(r["overall"], "pass")
+
+    def test_inf_camera_holds(self):
+        c = self.case(); c["spec"]["camera"]["distance_m"] = float("inf")
+        self.only(Q.run_check(c, "camera_scale_placement"), "camera_scale_placement", "hold")
+
+    def test_black_plate_crop_luminance_never_passes(self):
+        c = self.case()
+        black = Image.new("RGB", (W, H), (0, 0, 0))
+        self.rewrite(c, "plate", lambda p: black.save(p))
+        self.assertNotEqual(Q.run_check(c, "lighting_shadow")["status"], "pass")
+
+    def test_non_integer_native_size_holds(self):
+        for v in (1920.5, 1920.0, True):
+            c = self.case(); c["spec"]["native_width"] = v
+            self.only(Q.run_check(c, "native_dimensions_decode"), "native_dimensions_decode", "hold")
+
+    def test_unknown_status_is_not_pass(self):
+        orig = Q.CHECKS
+        try:
+            Q.CHECKS = (("x", lambda case, ctx: Q._res("passed", None, None, "")),)
+            self.assertEqual(Q.run_qc({})["overall"], "hold")
+        finally:
+            Q.CHECKS = orig
+
+    def test_single_visible_wheel_holds(self):
+        c = self.case(); c["spec"]["visible_wheels"] = ["front_driver"]
+        self.only(Q.run_check(c, "camera_scale_placement"), "camera_scale_placement", "hold")
+
+
+class CompositeConsistency(QCBase):
+    def test_flat_composite_with_updated_digest_fails(self):
+        c = self.case()
+        self.rewrite(c, "composite", lambda p: Image.new("RGB", (W, H), (128, 128, 128)).save(p))
+        c["asset_digests"]["composite"] = Q.sha256_file(c["files"]["composite"])
+        self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", "fail")
+        self.only(Q.run_check(c, "storage_lineage"), "storage_lineage", "pass")
+
+    def test_small_local_edit_fails_p99_or_mean(self):
+        c = self.case()
+        def edit(p):
+            with Image.open(p) as im:
+                m = im.copy()
+            ImageDraw.Draw(m).rectangle([300, 300, 1700, 560], fill=(255, 0, 0))
+            m.save(p)
+        self.rewrite(c, "composite", edit)
+        self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", "fail")
+
+    def test_missing_layer_holds(self):
+        c = self.case(); c["files"]["shadow_layer"] = str(Path(self.tmp.name) / "none.png")
+        self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", "hold")
 
 
 class CameraPlacement(QCBase):
@@ -308,6 +440,20 @@ class CameraPlacement(QCBase):
 
 
 class SteeringGround(QCBase):
+    def test_phantom_black_body_passes_steering(self):
+        c = self.fx.make(paint=(10, 10, 12), ref_paint=(10, 10, 12))
+        self.only(Q.run_qc(c), "steering_ground_plane", "pass")
+        self.assertEqual(Q.run_qc(c)["overall"], "pass")
+
+    def test_missing_tyre_mask_holds(self):
+        c = self.case(); del c["files"]["tyre_mask"]
+        self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "hold")
+
+    def test_corrupt_tyre_mask_fails(self):
+        c = self.case()
+        self.rewrite(c, "tyre_mask", lambda p: p.write_bytes(b"junk"))
+        self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "fail")
+
     def test_straight_render_against_15_degree_spec_fails(self):
         r = Q.run_check(self.fx.make(steer=C.wheel_angles(0.0, self.fx.veh)), "steering_ground_plane")
         self.only(r, "steering_ground_plane", "fail")
@@ -533,6 +679,18 @@ class StorageLineage(QCBase):
 
     def test_missing_lineage_holds(self):
         c = self.case(); c["lineage"] = None
+        self.only(Q.run_check(c, "storage_lineage"), "storage_lineage", "hold")
+
+    def test_identical_role_digests_fail(self):
+        c = self.case(); c["asset_digests"]["source"] = c["asset_digests"]["plate"]
+        r = Q.run_check(c, "storage_lineage")
+        self.only(r, "storage_lineage", "fail")
+        self.assertIn("distinct", r["reason"])
+
+    def test_tyre_mask_digest_mismatch_fails_and_missing_holds(self):
+        c = self.case(); c["asset_digests"]["tyre_mask"] = "6" * 64
+        self.only(Q.run_check(c, "storage_lineage"), "storage_lineage", "fail")
+        del c["asset_digests"]["tyre_mask"]
         self.only(Q.run_check(c, "storage_lineage"), "storage_lineage", "hold")
 
     def test_missing_source_file_holds(self):
