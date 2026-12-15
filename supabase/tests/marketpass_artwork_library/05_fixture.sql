@@ -1,0 +1,44 @@
+-- Synthetic prerequisites for the library suite, written as the superuser on a
+-- scratch database: one calibrated camera with independently approved evidence,
+-- pinned catalogs and verified configurations for two OEMs, and approved OEM
+-- plates. Digests are synthetic; no bytes exist and nothing is generated.
+\set ON_ERROR_STOP 1
+BEGIN;
+UPDATE public.mp_composition_camera_profiles SET calibration='calibrated',vehicle_yaw_deg=30,camera_height_m=1.1,lens_mm=70,steering_deg=0,
+ spec_ref='library fixture',revision=revision+1,updated_by='70000000-0000-4000-8000-00000000000e' WHERE id='ri-signature-straight';
+INSERT INTO public.mp_composition_camera_evidence(camera_profile,revision,geometry_fingerprint,evidence_ref,evidence_sha256,editor_id,submitted_by,status,reviewed_by,reviewed_at)
+SELECT id,revision,public.mp_composition_camera_geometry_fingerprint(id),'library fixture sheet',repeat('5',64),
+ '70000000-0000-4000-8000-00000000000e','70000000-0000-4000-8000-00000000000e','approved','70000000-0000-4000-8000-00000000000f',clock_timestamp()
+FROM public.mp_composition_camera_profiles WHERE id='ri-signature-straight';
+INSERT INTO public.mp_generation_oem_catalogs(oem,model_year,model,catalog_sha256,source_kind,evidence_ref,pinned_by) VALUES
+ ('infiniti',2027,'QX60',repeat('c0',32),'oem-order-guide','fixture order guide','70000000-0000-4000-8000-00000000000a'),
+ ('nissan',2026,'Rogue',repeat('c1',32),'oem-order-guide','fixture order guide','70000000-0000-4000-8000-00000000000a');
+INSERT INTO public.mp_generation_configuration_evidence(configuration_sha,oem,model_year,model,catalog_sha256,source_kind,source_document_sha,registered_by) VALUES
+ (repeat('a1',32),'infiniti',2027,'QX60',repeat('c0',32),'oem-window-sticker',repeat('d1',32),'70000000-0000-4000-8000-00000000000a'),
+ (repeat('a2',32),'nissan',2026,'Rogue',repeat('c1',32),'oem-window-sticker',repeat('d2',32),'70000000-0000-4000-8000-00000000000a');
+INSERT INTO public.mp_generation_oem_backgrounds(oem,device_profile,facade_family,background_version,width,height,background_sha,evidence_ref,status,recorded_by,approved_by)
+SELECT o,'inventory-oem-classic-3x2','inventory-oem-classic',v,1920,1280,s,'fixture plate','approved','70000000-0000-4000-8000-00000000000a','70000000-0000-4000-8000-00000000000b'
+FROM (VALUES ('infiniti','straight-on',repeat('b1',32)),('nissan','straight-on',repeat('b2',32)),('infiniti','angled',repeat('b3',32))) x(o,v,s);
+INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES (repeat('ee',32),'rejected-result','fixture rejection') ON CONFLICT DO NOTHING;
+COMMIT;
+-- One dispatched synthetic job for the reconciliation suite: an approved RI-03
+-- slot on the angled INFINITI plate and a job row in state dispatched. The
+-- provider/model are a test price book entry; nothing is sent anywhere.
+BEGIN;
+INSERT INTO public.mp_generation_owners(user_id) VALUES ('70000000-0000-4000-8000-00000000000a') ON CONFLICT DO NOTHING;
+INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,unit_pixels,active) VALUES ('test-provider','test-model','p1',10,1048576,false) ON CONFLICT DO NOTHING;
+INSERT INTO public.mp_generation_budget(period_start,cap_cents) VALUES (date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,100000) ON CONFLICT DO NOTHING;
+INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+ VALUES ('72000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-00000000000a',ARRAY['infiniti'],10,100,1000,clock_timestamp()+interval '1 day','reconciliation fixture');
+INSERT INTO public.mp_generation_slots(manifest_revision,destination,background_version,composition_code,device_profile,width,height,composition_sha,background_sha,status,registered_by,approved_by,evidence_ref,oem)
+SELECT '2026-12-11-r2','inventory','angled','RI-03','inventory-oem-classic-3x2',1920,1280,m.composition_sha,repeat('b3',32),'approved',
+ '70000000-0000-4000-8000-00000000000a','70000000-0000-4000-8000-00000000000b','fixture slot','infiniti'
+FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2';
+INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
+ state,lease_token,lease_until,worker_id,dispatch_key)
+VALUES ('72000000-0000-4000-8000-0000000000a1','72000000-0000-4000-8000-000000000001','fixture-job-0001',repeat('d0',32),
+ jsonb_build_object('oem','infiniti','destination','inventory','backgroundVersion','angled','compositionCode','RI-03','deviceProfile','inventory-oem-classic-3x2',
+  'width',1920,'height',1280,'configurationSha',repeat('a1',32),'manifestRevision','2026-12-11-r2'),
+ 'infiniti',date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,'test-provider','test-model','p1',40,40,
+ 'dispatched',gen_random_uuid(),clock_timestamp()+interval '1 hour','fixture-worker','mpg:72000000-0000-4000-8000-0000000000a1');
+COMMIT;

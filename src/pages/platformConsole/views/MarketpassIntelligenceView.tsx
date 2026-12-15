@@ -14,6 +14,7 @@ import { CommandNotice, ReasonDialog, type Notice, type ReasonRequest } from "./
 import { CompositionsSection } from "./marketpass/CompositionsSection";
 import { GenerationOperations } from "./marketpass/GenerationOperations";
 import { ArtworkReadiness } from "./marketpass/ArtworkReadiness";
+import { GenerationEvidencePanel } from "./marketpass/GenerationEvidencePanel";
 import { ArtworkSection, DiagnosticsSection, PlatformSection, RooftopsSection } from "./marketpass/CommandCenterSections";
 
 const modules = [
@@ -105,7 +106,7 @@ function CommandCenterBody() {
    {props && active === "rooftops" && <RooftopsSection {...props} />}
    {props && active === "artwork" && <ArtworkSection {...props} />}
    {props && active === "compositions" && <CompositionsSection {...props} />}
-   {props && active === "readiness" && <ArtworkReadiness data={props.data} />}
+   {props && active === "readiness" && <><ArtworkReadiness data={props.data} /><GenerationEvidencePanel fixture={cc.fixture}/></>}
    {props && active === "operations" && <GenerationOperations data={props.data} />}
    {props && active === "diagnostics" && <DiagnosticsSection {...props} />}
   </div>

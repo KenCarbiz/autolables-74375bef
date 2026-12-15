@@ -5,6 +5,7 @@ on:
     branches:
       - claude/marketpass-intake-staging-edge-1797284303
       - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
       - chatgpt/marketpass-admin-consolidation-20261215
       - chatgpt/marketpass-admin-artwork-readiness-20261215
       - claude/marketpass-consolidated-completion-1797293570
