@@ -25,6 +25,7 @@ tests=(
  test-destination-byte-authority.mjs
  test-destination-runtime-authority.mjs
  test-diagnostics-projection.mjs
+ test-generation-provider-adapter.mjs
  test-image-decoder.mjs
  test-effective-controls.mjs
  test-inventory-preparation.mjs
