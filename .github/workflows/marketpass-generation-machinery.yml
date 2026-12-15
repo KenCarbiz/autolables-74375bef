@@ -32,6 +32,8 @@ on:
       - scripts/marketpass-media/test_vehicle_generation_manifest.py
       - scripts/marketpass-media/oem_sticker_decoder.py
       - scripts/marketpass-media/test_oem_sticker_decoder.py
+      - scripts/marketpass-media/generation_batch_plan.py
+      - scripts/marketpass-media/test_generation_batch_plan.py
       - scripts/marketpass-media/oem_configuration_evidence.py
       - scripts/marketpass-media/test_oem_configuration_evidence.py
       - scripts/marketpass-media/import_oem_evidence.py
@@ -74,7 +76,7 @@ jobs:
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
         run: python -m unittest test_photographic_geometry
