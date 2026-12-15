@@ -13,6 +13,7 @@ sys.path.insert(0, str(HERE.parent))
 import geometry as G  # noqa: E402
 import compositions as C  # noqa: E402
 import validate_originals as V  # noqa: E402
+import original_calibration as OC  # noqa: E402
 
 
 class Geometry(unittest.TestCase):
@@ -64,6 +65,56 @@ class OriginalValidation(unittest.TestCase):
         for r in self.v["customer_room"]:
             self.assertNotEqual(r["independent_free_fit"]["azimuth_deg"], 27.0)
             self.assertGreater(r["building"]["projected_roofline_deg"], 0)
+
+
+class OriginalCalibration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.d = json.loads((HERE / "out" / "original-calibration-v1.json").read_text())
+
+    def test_committed_family_fit_reproduces(self):
+        refs = G.load_refs()
+        for fam in ("marketpass", "customer-room"):
+            usable = [o for o in OC.OBS if o["family"] == fam and o.get("building") != "corner-two-facades"]
+            f = OC.fit_family(usable, refs, 70.0)
+            c = self.d["families"][fam]["common_at_70mm"]
+            self.assertAlmostEqual(f["yaw_deg"], c["yaw_deg"], delta=0.05)
+            self.assertAlmostEqual(f["height_m"], c["height_m"], delta=0.005)
+
+    def test_provisional_rejected_and_yaw_robust(self):
+        mp = self.d["families"]["marketpass"]
+        self.assertGreater(mp["at_provisional_27deg_1_10m_70mm"]["rms_fraction_of_width"], 0.05)
+        self.assertTrue(all(34 <= s["yaw_deg"] <= 44 for s in mp["focal_sweep"]))
+        heights = [s["height_m"] for s in mp["focal_sweep"]]
+        self.assertEqual(heights, sorted(heights))  # height rises with focal: not separable
+
+    def test_normalized_errors_reported(self):
+        for fam in self.d["families"].values():
+            for r in fam["common_at_70mm"]["per_reference"]:
+                self.assertIn("rms_fraction_of_width", r); self.assertIn("rms_fraction_of_vehicle_bbox_diagonal", r)
+
+    def test_incompatible_references_flagged(self):
+        cr = {c["ref"]: c for c in self.d["families"]["customer-room"]["compatibility_at_70mm"]}
+        self.assertFalse(cr["orig-cr-qx65-white-dealership"]["compatible"])
+        self.assertTrue(cr["orig-cr-qx60-white-dealership"]["compatible"])
+        self.assertTrue(26 <= self.d["families"]["customer-room"]["common_at_70mm"]["yaw_deg"] <= 31)
+
+    def test_nothing_verified(self):
+        for fam in self.d["families"].values():
+            self.assertIn("not verified", fam["proposed_camera_profile"]["standing"])
+        self.assertIn("explained by the camera yaw", self.d["qx65_error_explanation"]["conclusion"])
+
+
+class Steering(unittest.TestCase):
+    def test_front_geometry_and_rear_alignment(self):
+        veh = G.load_refs()["vehicles"]["tucson"]
+        cam = {"azimuth_deg": 25.0, "camera_height_m": 1.05, "distance_m": 16.0, "focal_mm": 70.0, "pitch_deg": 0.0, "shift_x": 0.1, "shift_y": 0.02}
+        for st in C.STEERING_CANDIDATES:
+            v = C.validate_steering(veh, st, cam)
+            self.assertTrue(v["front_axes_meet_on_rear_axle_line"])
+            self.assertTrue(v["rear_outlines_identical_to_straight"])
+            self.assertEqual(v["rendered_wheel_angles_deg"]["rear_driver"], 0.0)
+            self.assertTrue(all(m > 5 for m in v["front_outline_max_change_px"]))
 
 
 class Compositions(unittest.TestCase):

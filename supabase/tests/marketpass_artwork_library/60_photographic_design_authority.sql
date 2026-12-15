@@ -1,0 +1,120 @@
+-- Photographic design authority (proposed 20261215220000). Scratch only; rolls back.
+\set ON_ERROR_STOP 1
+BEGIN;
+CREATE FUNCTION pg_temp.ok(p boolean,p_name text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN IF p IS TRUE THEN RAISE NOTICE 'ok %',p_name; ELSE RAISE NOTICE 'FAILED %',p_name; END IF; END $$;
+CREATE FUNCTION pg_temp.raises(p_sql text,p_state text,p_text text DEFAULT '') RETURNS boolean LANGUAGE plpgsql AS $$
+BEGIN EXECUTE p_sql; RAISE NOTICE 'expected % but the statement succeeded: %',p_state,left(p_sql,160); RETURN false;
+EXCEPTION WHEN others THEN
+ IF NOT (SQLSTATE=p_state AND SQLERRM LIKE '%'||p_text||'%') THEN RAISE NOTICE 'expected % %, got % %',p_state,p_text,SQLSTATE,SQLERRM; END IF;
+ RETURN SQLSTATE=p_state AND SQLERRM LIKE '%'||p_text||'%'; END $$;
+CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS
+ $$ SELECT set_config('request.jwt.claims',CASE WHEN p_user IS NULL THEN '' ELSE json_build_object('sub',p_user)::text END,true) $$;
+CREATE FUNCTION pg_temp.bld(p_family text,p_yaw numeric,p_roof numeric,p_patch jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
+ SELECT jsonb_build_object('family',p_family,'oem','infiniti','facadeYawToImagePlaneDeg',p_yaw,'projectedRooflineDeg',p_roof,'heightM',6.0,'referenceSha256',repeat('ab',32))||p_patch $$;
+CREATE FUNCTION pg_temp.steer(p_outer numeric,p_inner numeric DEFAULT NULL,p_rear numeric DEFAULT 0) RETURNS jsonb LANGUAGE sql AS $$
+ SELECT jsonb_build_object('outerDeg',p_outer,'innerDeg',coalesce(p_inner,round(degrees(atan(2.9/(2.9/tan(radians(p_outer))-1.7)))::numeric,4)),
+  'rearDeg',p_rear,'wheelbaseM',2.9,'trackM',1.7) $$;
+CREATE FUNCTION pg_temp.comp(p_camera text,p_cam_rev int,p_bsub text,p_brev int,p_lighting text,p_placement text,p_ssub text DEFAULT NULL,p_srev int DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
+ SELECT jsonb_build_object('cameraProfile',p_camera,'cameraRevision',p_cam_rev,'buildingSubject',p_bsub,'buildingRevision',p_brev,'steeringSubject',p_ssub,'steeringRevision',p_srev,
+  'nativeProfile','inventory-oem-signature-3x2','placement',p_placement,'lighting',p_lighting,'proofSha256',repeat('cd',32)) $$;
+DO $$
+DECLARE a text:='75000000-0000-4000-8000-00000000000a'; b text:='75000000-0000-4000-8000-00000000000b'; dealer text:='75000000-0000-4000-8000-00000000000d';
+ cr int; s jsonb; ev text:=repeat('e',64);
+BEGIN
+ INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;
+ SELECT revision INTO cr FROM public.mp_camera_design_targets WHERE camera_profile='ri-signature-straight' AND status='certified';
+ PERFORM pg_temp.ok(cr IS NOT NULL,'the fixture has certified Retail Signature camera targets');
+
+ PERFORM pg_temp.act(dealer);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-marketpass'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',72,15)),'42501','not authorized'),
+  'a rooftop user cannot propose a design');
+ PERFORM pg_temp.act(a);
+
+ -- Building families keep their appearance
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-marketpass'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',72,-15)),'22023','rising to the upper right'),
+  'a MarketPASS building whose roofline falls to the right is refused');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-marketpass'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',20,15)),'22023','rear-right'),
+  'a nearly frontal facade is not the MarketPASS building');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-inv-frontal'',0,%L,''test'')',pg_temp.bld('inventory-frontal',20,0)),'22023','faces the camera'),
+  'the Inventory frontal building must face the camera');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-inv-off'',0,%L,''test'')',pg_temp.bld('inventory-off-angle',20,12)),'22023','receding right'),
+  'the Inventory off-angle building cannot reuse the MarketPASS rising roofline');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''x-bld'',0,%L,''test'')',pg_temp.bld('generic-flat',0,0)),'22023','unknown building family'),'unknown building families are refused');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''x-bld'',0,%L,''test'')',pg_temp.bld('inventory-frontal',0,0,'{"cameraHeightM":1.1}')),'22023','invalid building spec'),
+  'a building spec cannot smuggle camera geometry');
+ s:=public.mp_admin_propose_photo_design('building','infiniti-inv-frontal',0,pg_temp.bld('inventory-frontal',0,0),'frontal building r1');
+ PERFORM pg_temp.ok(s->>'status'='proposed' AND (s->>'revision')::int=1,'an Inventory frontal building is proposed');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,''certified'','''||ev||''')','42501','independent'),'the author cannot certify');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''infiniti-inv-frontal'',0,%L,''test'')',pg_temp.bld('inventory-frontal',0,0)),'40001','stale'),'a stale expected revision is refused');
+ PERFORM public.mp_admin_propose_photo_design('building','infiniti-marketpass',0,pg_temp.bld('marketpass-rear-right',71.5,15.3),'MarketPASS rear-right r1');
+
+ -- Steering
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''steering'',''sport-17'',0,%L,''test'')',pg_temp.steer(17)),'22023','12, 15, 20 and 22'),'only the four Sport candidates exist');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''steering'',''sport-15'',0,%L,''test'')',pg_temp.steer(15,NULL,3)),'22023','rear wheels'),'rear wheels stay aligned');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''steering'',''sport-15'',0,%L,''test'')',pg_temp.steer(15,15)),'22023','Ackermann'),
+  'both front wheels at the same angle is not Ackermann geometry');
+ PERFORM public.mp_admin_propose_photo_design('steering','sport-15',0,pg_temp.steer(15),'Sport 15 r1');
+ PERFORM public.mp_admin_propose_photo_design('steering','sport-20',0,pg_temp.steer(20),'Sport 20 r1');
+
+ -- Composition identity
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''RI-01'',0,%L,''test'')',pg_temp.comp('ri-signature-straight',cr,'infiniti-inv-frontal',1,'neutral-daylight','centered','sport-15',1)),'22023','only the Sport'),
+  'a straight composition cannot name steering');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''RI-02'',0,%L,''test'')',pg_temp.comp('ri-sport-turned',1,'infiniti-inv-frontal',1,'neutral-daylight','centered')),'22023','only the Sport'),
+  'a Sport composition must name steering');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''RI-01'',0,%L,''test'')',pg_temp.comp('ri-signature-straight',cr,'infiniti-inv-frontal',1,'dusk','centered')),'22023','Inventory'),
+  'Inventory is neutral daylight only');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''MP-01'',0,%L,''test'')',pg_temp.comp('mp-locked-straight',1,'infiniti-marketpass',1,'dusk','right')),'22023','MarketPASS'),
+  'MP-01 is dusk and centred, not right');
+ s:=public.mp_admin_propose_photo_design('composition','RI-01',0,pg_temp.comp('ri-signature-straight',cr,'infiniti-inv-frontal',1,'neutral-daylight','centered'),'RI-01 r1');
+ PERFORM pg_temp.ok(s->'dependsOn' @> jsonb_build_array(jsonb_build_object('kind','camera','subject','ri-signature-straight','revision',cr),jsonb_build_object('kind','building','subject','infiniti-inv-frontal','revision',1)),
+  'a composition records the camera and building revisions it depends on');
+ PERFORM public.mp_admin_propose_photo_design('composition','CR-01',0,jsonb_set(pg_temp.comp('cr-independent',0,'infiniti-marketpass',1,'dusk','centered'),'{nativeProfile}','"cr-original-3x1"'),'CR-01 r1');
+
+ PERFORM pg_temp.act(b);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''RI-01'',1,''certified'','''||ev||''')','55000','dependencies are not the certified'),
+  'a composition cannot be certified before its building');
+ PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',1,'certified',ev)->>'status'='certified','a second Super Admin certifies the building');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,''certified'',NULL)','55000','no proposed'),'a decided revision cannot be decided again');
+ PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('composition','RI-01',1,'certified',ev)->>'status'='certified','with its dependencies certified, the composition is certified');
+ PERFORM pg_temp.ok((public.mp_composition_design_state('RI-01')->>'eligible')::boolean,'RI-01 is eligible in the scratch fixture (calibrated camera, current dependencies)');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''CR-01'',1,''certified'','''||ev||''')','55000','held'),'Customer Room compositions stay held');
+ PERFORM pg_temp.ok(public.mp_composition_design_state('CR-01')->'blockers' ? 'customer-room-held','the held reason is reported');
+ PERFORM pg_temp.ok(public.mp_composition_design_state('MP-03')->'blockers' ? 'composition-not-certified','an uncertified composition is not eligible');
+
+ -- Dependency change invalidates; rollback is a new revision
+ PERFORM pg_temp.act(a);
+ PERFORM public.mp_admin_propose_photo_design('building','infiniti-inv-frontal',1,pg_temp.bld('inventory-frontal',0,0,'{"heightM":7.0}'),'frontal building r2');
+ PERFORM pg_temp.act(b);
+ PERFORM public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',2,'certified',ev);
+ s:=public.mp_composition_design_state('RI-01');
+ PERFORM pg_temp.ok(NOT (s->>'eligible')::boolean AND s->'blockers' ? 'dependency-superseded:building:infiniti-inv-frontal@r1','superseding the building makes RI-01 ineligible until it is recertified');
+ PERFORM pg_temp.act(a);
+ s:=public.mp_admin_restore_photo_design('building','infiniti-inv-frontal',1,2,'restore r1 design');
+ PERFORM pg_temp.ok((s->>'revision')::int=3 AND s->>'status'='proposed'
+  AND (SELECT restored_from=1 AND spec=(SELECT spec FROM public.mp_photographic_design_revisions WHERE kind='building' AND subject='infiniti-inv-frontal' AND revision=1)
+       FROM public.mp_photographic_design_revisions WHERE kind='building' AND subject='infiniti-inv-frontal' AND revision=3),
+  'restoring r1 creates r3 with the same content, proposed, not certified');
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_photographic_design_revisions WHERE kind='building' AND subject='infiniti-inv-frontal' AND revision=1)='superseded',
+  'the old revision itself stays superseded');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_restore_photo_design(''building'',''infiniti-marketpass'',1,1,''test'')','55000','previously certified'),'an uncertified revision cannot be restored');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',3,''certified'','''||ev||''')','42501','independent'),
+  'the restorer cannot certify the restore');
+
+ -- Immutability
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_photographic_design_revisions SET spec=''{}''::jsonb WHERE subject=''infiniti-inv-frontal'' AND revision=2','42501','immutable')
+  AND pg_temp.raises('UPDATE public.mp_photographic_design_revisions SET status=''certified'' WHERE subject=''infiniti-inv-frontal'' AND revision=1','42501','immutable')
+  AND pg_temp.raises('DELETE FROM public.mp_photographic_design_revisions','42501','immutable')
+  AND pg_temp.raises('TRUNCATE public.mp_photographic_design_revisions','42501',''),'revisions cannot be edited, revived, deleted or truncated');
+
+ -- Dealer selections resolve to composition IDs only
+ PERFORM pg_temp.ok(public.mp_composition_for_selection('marketpass','dusk','centered')='MP-01' AND public.mp_composition_for_selection('marketpass','dusk','right')='MP-02'
+  AND public.mp_composition_for_selection('marketpass','daylight','centered')='MP-03' AND public.mp_composition_for_selection('marketpass','daylight','right')='MP-04'
+  AND public.mp_composition_for_selection('customer-room','dusk')='CR-01' AND public.mp_composition_for_selection('customer-room','daylight')='CR-02'
+  AND public.mp_composition_for_selection('inventory',NULL,NULL,'frontal','straight')='RI-01' AND public.mp_composition_for_selection('inventory',NULL,NULL,'frontal','sport')='RI-02'
+  AND public.mp_composition_for_selection('inventory',NULL,NULL,'off-angle','straight')='RI-03' AND public.mp_composition_for_selection('inventory',NULL,NULL,'off-angle','sport')='RI-04'
+  AND public.mp_composition_for_selection('marketpass','noon','centered') IS NULL,'every dealer selection maps to exactly one of the ten compositions');
+ PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_certify_photo_design(text,text,integer,text,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.mp_composition_design_state(text)','EXECUTE'),'anonymous callers have no access');
+END $$;
+ROLLBACK;

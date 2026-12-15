@@ -110,6 +110,13 @@ def ackermann(steer_deg, wheelbase, track):
     return float(steer_deg), float(inner)
 
 
+def wheel_angles(steer_deg, veh):
+    """Road-wheel angle of every wheel for a Sport candidate (the single place
+    the renderer and the validation read them from)."""
+    o, i = ackermann(steer_deg, veh["wheelbase_m"], veh["track_m"])
+    return {"front_driver": o, "front_passenger": i, "rear_driver": 0.0, "rear_passenger": 0.0}
+
+
 def wheel_ellipse(cam, centre, radius, steer_deg, w, h, n=48):
     """Projected tyre outline: a circle in the wheel plane. A right turn
     rotates the wheel heading toward -Y (clockwise seen from above)."""
@@ -246,8 +253,9 @@ def render_proof(comp, sc, out):
             edges += [(f"box_{xs}_{side}_low", f"box_{xs}_{side}_belt"), (f"box_{xs}_{side}_belt", f"box_{xs}_{side}_roof")]
     for a, bb in edges:
         d.line(P([pts[a], pts[bb]]), fill=(255, 255, 255, 150), width=2)
+    angles = wheel_angles(comp["steering"], veh)
     for n in ("front_driver", "front_passenger", "rear_driver", "rear_passenger"):
-        st = steer_o if n == "front_driver" else steer_i if n == "front_passenger" else 0.0
+        st = angles[n]
         poly = wheel_ellipse(cam, pts[n + "_wheel_centre"], veh["tyre_radius_m"], st, W, H)
         d.line([tuple(p) for p in poly] + [tuple(poly[0])], fill=(20, 20, 20, 255), width=6)
         (x, y), = G.project(cam, [pts[n + "_wheel_centre"]], W, H)
@@ -417,16 +425,55 @@ def build(out_dir):
     proofs["ten-composition-sheet.png"] = hashlib.sha256((out / "ten-composition-sheet.png").read_bytes()).hexdigest()
     steer = steering_sheet(out, refs)
     proofs["sport-steering-comparison-sheet.png"] = hashlib.sha256((out / "sport-steering-comparison-sheet.png").read_bytes()).hexdigest()
-    (out / "steering-candidates.json").write_text(json.dumps({"schema": "mp-sport-steering-comparison-v1", "shown_default": SHOWN_STEERING, "candidates": steer,
+    (out / "steering-candidates.json").write_text(json.dumps({"schema": "mp-sport-steering-comparison-v1", "shown_default": SHOWN_STEERING, "emphasis": list(EMPHASIS),
+        "layout": "15 and 20 deg large for frontal (RI-02) and off-angle (RI-04); 12 and 22 deg small below", "candidates": steer,
         "geometry": "Ackermann: both front wheels steer about vertical axes through the wheel centres, outer wheel at the candidate angle, inner wheel steeper; rear wheels aligned with the body; body yaw unchanged",
         "status": "comparison only; no candidate selected or approved"}, indent=1) + "\n")
     (out / "proof-digests.json").write_text(json.dumps(proofs, indent=1, sort_keys=True) + "\n")
     return specs, proofs
 
 
+EMPHASIS = (15, 20)
+
+
+def validate_steering(veh, steer_deg, cam=None, W=1920, H=1280):
+    """Front wheels: each wheel's spin axis (perpendicular to its heading,
+    through its centre) must meet the other front wheel's and the rear axle
+    line at one turn centre. Rear wheels: heading equal to the body, so their
+    projected outlines are identical to the straight configuration."""
+    wb, tr = veh["wheelbase_m"], veh["track_m"]
+    o, i = ackermann(steer_deg, wb, tr)
+    out = {"steering_outer_deg": o, "steering_inner_deg": round(i, 3), "rear_wheel_heading_deg": 0.0}
+    if steer_deg:
+        # right turn: turn centre on the passenger side (-Y) of the rear axle line
+        fd = np.array([wb / 2, tr / 2]); fp = np.array([wb / 2, -tr / 2])
+        def axis(p, deg):
+            a = math.radians(-deg); h = np.array([math.cos(a), math.sin(a)])
+            return p, np.array([-h[1], h[0]])
+        (p1, d1), (p2, d2) = axis(fd, o), axis(fp, i)
+        t = np.linalg.solve(np.stack([d1, -d2], axis=1), p2 - p1)
+        c = p1 + t[0] * d1
+        out["turn_centre_m"] = [round(float(c[0]), 6), round(float(c[1]), 4)]
+        out["turn_centre_offset_from_rear_axle_line_m"] = round(float(abs(c[0] + wb / 2)), 9)
+        out["turning_radius_outer_front_m"] = round(float(np.linalg.norm(c - fd)), 3)
+    out["front_axes_meet_on_rear_axle_line"] = bool(steer_deg == 0 or out["turn_centre_offset_from_rear_axle_line_m"] < 1e-6)
+    if cam is not None:
+        pts = vehicle_points(veh)
+        steered, straight = wheel_angles(steer_deg, veh), wheel_angles(0, veh)
+        outline = lambda n, a: wheel_ellipse(cam, pts[n + "_wheel_centre"], veh["tyre_radius_m"], a, W, H)
+        same = all(np.allclose(outline(n, steered[n]), outline(n, straight[n])) for n in ("rear_driver", "rear_passenger"))
+        moved = [float(np.abs(outline(n, steered[n]) - outline(n, straight[n])).max()) for n in ("front_driver", "front_passenger")]
+        out["rendered_wheel_angles_deg"] = {k: round(v, 3) for k, v in steered.items()}
+        out["rear_outlines_identical_to_straight"] = bool(same)
+        out["front_outline_max_change_px"] = [round(m, 1) for m in moved]
+        out["body_yaw_unchanged"] = True
+    return out
+
+
 def steering_sheet(out, refs):
-    """RI-02 and RI-04 at every Sport steering candidate (comparison only)."""
-    tiles = []
+    """RI-02 and RI-04 at every Sport candidate; 15 and 20 deg large."""
+    tiles = {}
+    checks = []
     for base in ("RI-02", "RI-04"):
         comp = dict(next(c for c in COMPOSITIONS if c["id"] == base))
         for st in STEERING_CANDIDATES:
@@ -434,14 +481,22 @@ def steering_sheet(out, refs):
             sc = scene_for(c, refs)
             f = out / f"_steer-{base}-{st}.png"
             meas = render_proof(c, sc, f)
-            tiles.append((c["id"], Image.open(f).convert("RGB"), meas["steering_deg"]))
+            tiles[(base, st)] = Image.open(f).convert("RGB")
             f.unlink()
-    tw = 760; th = int(tw * tiles[0][1].height / tiles[0][1].width)
-    sheet = Image.new("RGB", (4 * tw + 30, 2 * th + 10), (255, 255, 255))
-    for i, (_, t, _) in enumerate(tiles):
-        sheet.paste(t.resize((tw, th)), ((i % 4) * (tw + 10), (i // 4) * (th + 10)))
+            v = validate_steering(sc["vehicle"], st, sc["camera"], *sc["size"])
+            checks.append({"id": c["id"], "emphasis": st in EMPHASIS, "steering_deg": meas["steering_deg"], "validation": v})
+    big, small = 1100, 540
+    bh = int(big * tiles[("RI-02", 15)].height / tiles[("RI-02", 15)].width); sh = int(small * bh / big)
+    sheet = Image.new("RGB", (2 * big + 10, 2 * (bh + 10) + sh + 10), (255, 255, 255))
+    for r, base in enumerate(("RI-02", "RI-04")):
+        for j, st in enumerate(EMPHASIS):
+            sheet.paste(tiles[(base, st)].resize((big, bh)), (j * (big + 10), r * (bh + 10)))
+    k = 0
+    for base in ("RI-02", "RI-04"):
+        for st in (12, 22):
+            sheet.paste(tiles[(base, st)].resize((small, sh)), (k * (small + 6), 2 * (bh + 10))); k += 1
     sheet.save(out / "sport-steering-comparison-sheet.png", "PNG")
-    return [{"id": i, "steering_deg": sd} for i, _, sd in tiles]
+    return checks
 
 
 def _sheet(out, ids):
