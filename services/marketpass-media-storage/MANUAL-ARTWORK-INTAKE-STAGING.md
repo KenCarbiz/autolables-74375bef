@@ -43,3 +43,6 @@ Lovable Cloud allows no outside database connection and hands out no service key
 - Rehearsal: `scripts/marketpass-media/rehearse-staging-intake.mjs`, run by Ken on his PC with one synthetic test pattern (SHA-256 b9cb058cfe87ebd5bc95b57e0348942fd7225bcb465fa6f9e303f148d35f1091). It stops at one pending, unapproved candidate.
 
 Test: `test-staging-intake-edge-integration.mjs` (run by `scripts/test-marketpass-artwork-exchange.sh` under Node and, when installed, Deno) drives the app through the real `postgres` driver as `mp_manual_intake_login`, with only the JWKS and Storage endpoints emulated.
+
+### Combined candidate: database project identity
+The hosted entry must pass the explicit staging database identity check before constructing the worker driver. Only the exact staging direct hostname or a standard Supabase pooler with the exact staging project suffix, the postgres database and a TLS-required connection configuration are accepted. A custom/internal Lovable database hostname is deliberately held until independently verified; never fall back to an arbitrary host. The lower-level scratch factory remains usable by disposable integration tests. Verify the actual hosted database identity, TLS and role separately before deployment.

@@ -23,3 +23,32 @@ export function createWorkerQuery(env, postgres) {
     try { return Array.from(await pending); } finally { signal?.removeEventListener("abort", stop); }
   };
 }
+
+// Hosted edge entry only. The lower-level connection factory is also used by
+// the disposable PostgreSQL test harness, which has no hosted project identity.
+// A staging origin alone is not proof that the database URL targets staging.
+export function stagingDatabaseIdentity(env, expectedRef) {
+  if (typeof expectedRef !== "string" || !/^[a-z0-9]{20}$/.test(expectedRef)
+    || env?.MP_MANUAL_INTAKE_ENABLED !== "staging"
+    || env?.SUPABASE_URL !== "https://" + expectedRef + ".supabase.co"
+    || typeof env?.SUPABASE_DB_URL !== "string") return false;
+  try {
+    const u = new URL(env.SUPABASE_DB_URL);
+    if (!["postgresql:", "postgres:"].includes(u.protocol) || u.hash
+      || u.pathname !== "/postgres" || !["", "5432", "6543"].includes(u.port)) return false;
+    const modes = u.searchParams.getAll("sslmode");
+    if (modes.length > 1 || (modes.length === 1 && !["require", "verify-ca", "verify-full"].includes(modes[0]))) return false;
+    const user = decodeURIComponent(u.username);
+    if (!user || user.includes("/") || user.includes("@")) return false;
+    const dot = user.indexOf(".");
+    const suffix = dot < 0 ? null : user.slice(dot + 1);
+    if (u.hostname === "db." + expectedRef + ".supabase.co") return suffix === null || suffix === expectedRef;
+    if (/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(u.hostname)) return suffix === expectedRef;
+    // Custom/internal hosts must receive independently reviewed identity
+    // evidence before any allowlist expansion, never an implicit fallback.
+    return false;
+  } catch { return false; }
+}
+export function createStagingWorkerQuery(env, postgres, expectedRef) {
+  return stagingDatabaseIdentity(env, expectedRef) ? createWorkerQuery(env, postgres) : null;
+}

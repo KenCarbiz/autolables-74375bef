@@ -3,8 +3,8 @@
 // See MANUAL-ARTWORK-INTAKE-STAGING.md, "Staging edge function".
 import "./staging-intake-globals.mjs";
 import postgres from "npm:postgres@3.4.9";
-import { createIntakeApp } from "./staging-intake-app.mjs";
-import { createWorkerQuery } from "./staging-intake-connect.mjs";
+import { createIntakeApp, STAGING_REF } from "./staging-intake-app.mjs";
+import { createStagingWorkerQuery } from "./staging-intake-connect.mjs";
 
 const env = Deno.env.toObject();
-Deno.serve(createIntakeApp({ env, fetch: globalThis.fetch.bind(globalThis), query: createWorkerQuery(env, postgres) }));
+Deno.serve(createIntakeApp({ env, fetch: globalThis.fetch.bind(globalThis), query: createStagingWorkerQuery(env, postgres, STAGING_REF) }));
