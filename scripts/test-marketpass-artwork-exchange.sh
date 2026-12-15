@@ -168,6 +168,7 @@ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -ge 100 ] || { echo "$OUT"; echo "ERROR missing CR registry assertions"; exit 1; }
 echo "ok  Customer Room native registry: $N assertions"
 
+
 # Native Customer Room custody and grant authority, scratch only.
 CR_AUTH=supabase/proposed/20261215160000_customer_room_native_exchange_authority.sql
 "${P[@]}" -f "$CR_AUTH" >/dev/null 2>"$LOG" || { echo "ERROR applying native CR authority"; cat "$LOG"; exit 1; }
@@ -211,4 +212,35 @@ if command -v deno >/dev/null; then ALX_DB="$DB" deno run --quiet --allow-all --
 "${P[@]}" -f "$PROP.rollback.sql" >/dev/null 2>"$LOG" && { echo "ERROR rollback ran over admitted uploads"; exit 1; }
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
 echo "ok  rollback refuses once uploads are admitted"
+# Hosted rollback must refuse without changing schema or evidence, even if the
+# SQL client continues after the expected exception. Only the scratch DB is used.
+ROLLBACK_HOLD=supabase/proposed/20261215_marketpass_staging/ROLLBACK-ALL-THREE.sql
+rollback_data_fingerprint(){
+  "${P[@]}" -At <<'SQL' | sha256sum
+SELECT format('SELECT %L || '':'' || md5(coalesce(string_agg(to_jsonb(t)::text, chr(10) ORDER BY to_jsonb(t)::text), '''')) FROM %I.%I AS t',
+              c.relname,n.nspname,c.relname)
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname='public' AND c.relkind='r' AND left(c.relname,3)='mp_'
+ORDER BY c.relname
+\gexec
+SQL
+}
+check_rollback_hold(){
+  local schema_before schema_after data_before data_after
+  schema_before=$("${P[@]}" -At -c "$FP")
+  data_before=$(rollback_data_fingerprint)
+  # Deliberately continue after errors to catch any trailing destructive SQL.
+  psql -X -q -v ON_ERROR_STOP=0 -v VERBOSITY=verbose -d "$DB" -f "$ROLLBACK_HOLD" >"$LOG" 2>&1 || { cat "$LOG"; exit 1; }
+  grep -q '55000: rollback refused: MarketPASS hosted evidence preservation hold' "$LOG" || { echo "ERROR hosted rollback did not refuse as expected"; cat "$LOG"; exit 1; }
+  [ "$(grep -c 'ERROR:' "$LOG")" = 1 ] || { echo "ERROR unexpected rollback errors"; cat "$LOG"; exit 1; }
+  schema_after=$("${P[@]}" -At -c "$FP")
+  data_after=$(rollback_data_fingerprint)
+  [ -n "$schema_before" ] && [ "$schema_before" = "$schema_after" ] && [ "$data_before" = "$data_after" ] || { echo "ERROR hosted rollback modified schema or evidence"; exit 1; }
+}
+[ "$("${P[@]}" -At -c 'select count(*) from public.mp_generation_jobs')" = 0 ] || { echo "ERROR rollback fixture must have no generation jobs"; exit 1; }
+check_rollback_hold
+# The prior three-count guard did not protect standalone exclusion evidence.
+"${P[@]}" -c "INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES(repeat('e',64),'historical','scratch rollback preservation fixture') ON CONFLICT DO NOTHING"
+check_rollback_hold
+echo "ok  hosted rollback refuses before and after standalone evidence; schema and data fingerprints unchanged"
 echo "marketpass artwork exchange passed on $(psql_admin -At -c 'show server_version')"
