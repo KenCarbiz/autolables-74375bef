@@ -182,12 +182,13 @@
     "vehicle_width_norm": 0.4544,
     "vehicle_height_norm": 0.3461,
     "sky_norm": 0.2728,
-    "sky_norm_unrounded": 0.272844473190573,
+    "sky_norm_unrounded": 0.272844473191,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
-     "value": 0.272844473190573,
+     "value": 0.272844473191,
      "threshold": 0.18,
-     "passes": true
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     },
     "sky_above_roofline_at_building_centre_norm": 0.2809,
     "checks": {

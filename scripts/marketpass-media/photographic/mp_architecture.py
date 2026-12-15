@@ -173,6 +173,47 @@ def solve(cam, veh, W, H, height_m, T):
     return det, b
 
 
+def solve_capped(cam, veh, W, H, height_m, length_m, T):
+    """Alternative: facade length capped, far-end position released. Shows
+    how far the facade would end short of the illustration's left extent."""
+    pts = vehicle_points(veh)
+    (cx, cy), (tx, ty) = _project_pts(cam, [pts["front_driver_wheel_centre"], pts["front_driver_contact"]], W, H)
+    tyre_px = abs(ty - cy)
+    K, R, c = G.camera_matrices(cam, W, H)
+
+    def model(x):
+        nx, ny, beta = x
+        n = np.array([nx, ny, 0.0]); u = np.array([math.cos(beta), math.sin(beta), 0.0]); z = np.array([0, 0, height_m])
+        return n, n + z, n + length_m * u + z
+
+    def res(x):
+        nb, nr, fr = model(x)
+        (nrx, nry), (frx, fry), (nbx, nby) = _project_pts(cam, [nr, fr, nb], W, H)
+        return np.array([(nrx / W - T["near_roof_x"]) * 50, (G.image_line_angle((frx, fry), (nrx, nry)) - T["roofline_deg"]) / 0.5,
+                         ((nby - nry) / tyre_px - T["near_height_over_tyre_radius"]) / 0.2])
+
+    best = None
+    for depth in (25.0, 40.0, 60.0):
+        for b0 in np.radians((150.0, 190.0, 230.0, 330.0)):
+            ray = R.T @ np.linalg.solve(K, [T["near_roof_x"] * W, H / 2, 1.0]); ray[2] = 0; ray /= np.linalg.norm(ray)
+            n0 = c + ray * depth
+            try:
+                x, r, _ = G.lm(res, [n0[0], n0[1], b0], iters=200)
+                nb, nr, fr = model(x)
+                frx = _project_pts(cam, [fr], W, H)[0][0]
+            except ValueError:
+                continue
+            if frx > T["near_roof_x"] * W:  # far end must lie to the left (facade recedes left)
+                continue
+            if best is None or r @ r < best[1] @ best[1]:
+                best = (x, r, frx)
+    if best is None:
+        return {"showroom_height_m": height_m, "facade_width_m": length_m, "solved": False}
+    x, r, frx = best
+    return {"showroom_height_m": height_m, "facade_width_m": length_m, "solved": True, "residual": [round(float(v), 4) for v in r],
+            "far_roof_x_norm": round(float(frx / W), 4), "illustration_far_roof_x_norm": round(T["far_roof_x"], 4)}
+
+
 def reconstruct(cam, veh, W, H, refs=None):
     refs = refs or G.load_refs()
     T = illustration_targets(refs)
@@ -183,7 +224,10 @@ def reconstruct(cam, veh, W, H, refs=None):
     plausible = [r for r in rows if r["plausible"]]
     # closest physically plausible: the plausible height whose entrance sits nearest the middle of its range
     pick = min(plausible or rows, key=lambda r: abs(r["entrance_height_m"] - 2.85) + (0 if r["plausible"] else 100))
-    return {"schema": "mp-marketpass-architecture-v1", "status": RANGE_STATUS, "targets": T, "camera": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in cam.items()},
+    capped = [solve_capped(cam, veh, W, H, hm, Lm, T) for hm in (7.0, 8.0) for Lm in (40.0, 60.0)]
+    return {"schema": "mp-marketpass-architecture-v1", "status": RANGE_STATUS, "targets": T,
+            "capped_facade_alternatives": capped,
+            "facade_length_note": "Reproducing the illustration's left facade extent at a 0.61 m eye height needs a 64-98 m facade ending 90-145 m from the camera (independent reviewer: an artefact of the targets). The capped alternatives keep the roofline, right corner and scale and show where a 40 m or 60 m facade would end instead; choosing between them is an owner design decision.", "camera": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in cam.items()},
             "comparison": rows, "selected_height_m": pick["showroom_height_m"], "selected_plausible": pick["plausible"],
             "selection_rule": "plausible on every comparison range; entrance height closest to the middle of 2.2-3.5 m",
             "inconsistency": ("The illustration draws the near facade base {:.3f}H below its horizon; a 0.61 m camera puts a facade of this size {:.3f}H below. The illustration "

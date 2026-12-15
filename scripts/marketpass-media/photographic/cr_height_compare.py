@@ -69,11 +69,28 @@ def compare(refs=None):
            "candidates": {}}
     lo = max(res["horizon_overlap"]["qx60_band"][0], res["horizon_overlap"]["qx80_band"][0]); hi = min(res["horizon_overlap"]["qx60_band"][1], res["horizon_overlap"]["qx80_band"][1])
     res["horizon_overlap"]["overlap_rows"] = [lo, hi]; res["horizon_overlap"]["common_row_tested"] = COMMON_ROW
+    res["horizon_source"] = hz.get("revision", "r1")
+    common = round(float(np.mean(list(per_image.values()))), 1)
+    res["horizon_overlap"]["common_row_from_mean"] = common
     for h in CANDIDATES_M:
-        res["candidates"][f"{h:.2f}"] = {"per_image_horizon": evaluate(h, per_image, refs), "common_horizon_420": evaluate(h, {r: COMMON_ROW for r in REFS}, refs)}
+        res["candidates"][f"{h:.2f}"] = {"per_image_horizon": evaluate(h, per_image, refs), f"common_horizon_{common:g}": evaluate(h, {r: common for r in REFS}, refs),
+                                         "common_horizon_420": evaluate(h, {r: COMMON_ROW for r in REFS}, refs)}
+    # The vehicle alone leaves height and horizon coupled: best height at each common row.
+    valley = []
+    for row in (400.0, 410.0, 420.0, 430.0, 440.0, 450.0):
+        obs = [dict(next(x for x in OC.OBS if x["ref"] == r), horizon_y=row) for r in REFS]
+        saved = OC.HORIZON_SIGMA_PX; OC.HORIZON_SIGMA_PX = 0.5
+        try:
+            f = OC.fit_family(obs, refs, FOCAL)
+        finally:
+            OC.HORIZON_SIGMA_PX = saved
+        valley.append({"common_row": row, "best_height_m": f["height_m"], "yaw_deg": f["yaw_deg"], "vehicle_rms_px": f["rms_px"]})
+    res["height_horizon_coupling"] = valley
     best = min(((k, mode, v[mode]["combined_score"]) for k, v in res["candidates"].items() for mode in v), key=lambda t: t[2])
     res["closest_reproduction"] = {"camera_height_m": float(best[0]), "horizon_mode": best[1], "score": best[2],
-                                   "standing": "selected for owner visual approval; not a verified measurement"}
+                                   "standing": "selected for owner visual approval; not a verified measurement",
+                                   "score_rule": "mean vehicle residual as a fraction of the vehicle box diagonal + mean building residual as a fraction of canvas width",
+                                   "conflicting_evidence": "the vehicle alone cannot separate height from horizon (height_horizon_coupling: 0.59-1.00 m all fit within 5.0-5.3 px). The concurrency-tested facade horizons (and the independent reviewer's own rows, about 436-450) favour about 0.72-0.75 m; building heights implied by the marked facade base points favour 0.82 m with row 420 (6.5-7.3 m vs 8-22 m), but those base points are hidden by planting and are the weakest marks"}
     return res
 
 
@@ -90,7 +107,7 @@ def overlays(res, out_dir="/tmp/calimg"):
         veh = refs["vehicles"][o["vehicle"]]; P3 = [vehicle_points(veh)[n] for n in OC.LANDMARKS]
         cols = {"0.73": (0, 220, 255), "0.82": (255, 214, 0)}
         mode = res["closest_reproduction"]["horizon_mode"]
-        row = res["candidates"]["0.82"][mode]["per_reference"][ref]["horizon_row"]
+        row = res["candidates"][f"{res['closest_reproduction']['camera_height_m']:.2f}"][mode]["per_reference"][ref]["horizon_row"]
         lines = [f"{ref}: Customer Room 28.3 deg / 70 mm, horizon held at row {row} ({mode}; facade VP row {hz['references'][ref]['horizon_row_px']})"]
         for k, c in cols.items():
             r = res["candidates"][k][mode]["per_reference"][ref]

@@ -1,6 +1,156 @@
 {
  "schema": "mp-photographic-authority-proposals-v1",
  "submitted": false,
+ "lighting": [
+  {
+   "subject": "marketpass-dusk",
+   "spec": {
+    "destination": "marketpass",
+    "timeOfDay": "dusk",
+    "sunAzimuthDeg": 250,
+    "sunElevationDeg": -4,
+    "reflection": 0.18
+   }
+  },
+  {
+   "subject": "marketpass-daylight",
+   "spec": {
+    "destination": "marketpass",
+    "timeOfDay": "daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05
+   }
+  },
+  {
+   "subject": "customer-room-dusk",
+   "spec": {
+    "destination": "customer-room",
+    "timeOfDay": "dusk",
+    "sunAzimuthDeg": 250,
+    "sunElevationDeg": -4,
+    "reflection": 0.18
+   }
+  },
+  {
+   "subject": "customer-room-daylight",
+   "spec": {
+    "destination": "customer-room",
+    "timeOfDay": "daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05
+   }
+  },
+  {
+   "subject": "inventory-neutral-daylight",
+   "spec": {
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05
+   }
+  }
+ ],
+ "native_profiles": [
+  {
+   "subject": "mp-ref02-desktop",
+   "spec": {
+    "destination": "marketpass",
+    "width": 1920,
+    "height": 1080,
+    "anchors": {
+     "centered": {
+      "vehicleX": 0.5
+     },
+     "right": {
+      "vehicleX": 0.66
+     }
+    },
+    "safeAreas": {
+     "left_info": [
+      0.0,
+      0.0,
+      0.34,
+      1.0
+     ],
+     "header": [
+      0.0,
+      0.0,
+      1.0,
+      0.1
+     ],
+     "controls": [
+      0.0,
+      0.9,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "subject": "cr-original-3x1",
+   "spec": {
+    "destination": "customer-room",
+    "width": 2172,
+    "height": 724,
+    "anchors": {
+     "placement": {
+      "vehicleX": 0.7208
+     }
+    },
+    "safeAreas": {
+     "left_info": [
+      0.0,
+      0.0,
+      0.34,
+      1.0
+     ],
+     "right_actions": [
+      0.76,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "header": [
+      0.0,
+      0.0,
+      1.0,
+      0.12
+     ],
+     "controls": [
+      0.0,
+      0.88,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "subject": "inventory-oem-signature-3x2",
+   "spec": {
+    "destination": "inventory",
+    "width": 1920,
+    "height": 1280,
+    "anchors": {
+     "placement": {
+      "vehicleX": 0.5
+     }
+    },
+    "safeAreas": {
+     "card_badges": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ]
+    }
+   }
+  }
+ ],
  "standing": "prepared payloads only; not submitted, not certified, not registered; estimated physical measurements are never registered as verified",
  "camera_targets": [
   {
@@ -53,9 +203,9 @@
    "spec": {
     "family": "customer-room-panoramic",
     "oem": "infiniti",
-    "facadeYawToImagePlaneDeg": 75.93,
-    "projectedRooflineDeg": 8.98,
-    "heightM": 6.1,
+    "facadeYawToImagePlaneDeg": 75.23,
+    "projectedRooflineDeg": 9.06,
+    "heightM": 7.99,
     "referenceSha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
    }
   },
@@ -147,14 +297,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "cr-original-3x1",
+    "nativeProfileRevision": 1,
     "placement": "reference-right",
     "lighting": "dusk",
-    "proofSha256": "1550adc7a53a4c37cfdcd9e5f5818ec12a92e0255b8aa380ace8c2d11bc0be29"
+    "lightingRevision": 1,
+    "proofSha256": "f161f60774911070c7da9d26977fe6675c81f3d25d930ce1a9cbcc4c6d860ded"
    },
    "submittable": true,
    "certifiable": false,
    "note": "proposal allowed; certification refused while Customer Room is held",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "CR-02",
@@ -166,14 +318,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "cr-original-3x1",
+    "nativeProfileRevision": 1,
     "placement": "reference-right",
     "lighting": "daylight",
-    "proofSha256": "5025d02b350b377573efbc1967275e7d087508ed3325f6c2aab3278786a4f221"
+    "lightingRevision": 1,
+    "proofSha256": "7ee2c40daf69f5b0a8af39d44fc29fb29505b6a1e078c08527c2492cd6a9de2f"
    },
    "submittable": true,
    "certifiable": false,
    "note": "proposal allowed; certification refused while Customer Room is held",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "MP-01",
@@ -185,14 +339,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "dusk",
+    "lightingRevision": 1,
     "proofSha256": "5b86994c0d2b5da5a4e5420f984bd4894a2a90354b350c5c4bbcb3ffa982d14b"
    },
    "submittable": false,
    "certifiable": false,
    "note": "waits for the MarketPASS building (blocked above)",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "MP-02",
@@ -204,14 +360,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
     "placement": "right",
     "lighting": "dusk",
+    "lightingRevision": 1,
     "proofSha256": "d25c69e4325ae24182fd0b99c93b0c6e1a4447bf7ec10bc0a0fc829baa8b0a61"
    },
    "submittable": false,
    "certifiable": false,
    "note": "waits for the MarketPASS building (blocked above)",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "MP-03",
@@ -223,14 +381,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "daylight",
+    "lightingRevision": 1,
     "proofSha256": "9fb490a93c807362c2e32a1679185ebcb99d7a5df93d0f86853b8f66698341b6"
    },
    "submittable": false,
    "certifiable": false,
    "note": "waits for the MarketPASS building (blocked above)",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "MP-04",
@@ -242,14 +402,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
     "placement": "right",
     "lighting": "daylight",
+    "lightingRevision": 1,
     "proofSha256": "1e7078885a0e388aef4dfb2520ed3b3de5c17fb71edbd92aef3f4f49f49bbb2c"
    },
    "submittable": false,
    "certifiable": false,
    "note": "waits for the MarketPASS building (blocked above)",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "RI-01",
@@ -261,14 +423,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "neutral-daylight",
+    "lightingRevision": 1,
     "proofSha256": "894f77d7e4562af9657f39de122a6d2f63cbb5144c12aaea407b97a79c3d72e7"
    },
    "submittable": true,
    "certifiable": true,
    "note": "",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "RI-02",
@@ -280,14 +444,16 @@
     "steeringSubject": "hyundai-tucson-sport-15",
     "steeringRevision": 1,
     "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "neutral-daylight",
+    "lightingRevision": 1,
     "proofSha256": "5a38a3d8df4c9fedc1a0d479197d87dae915fe77b44e7cb3dc085867d3452c66"
    },
    "submittable": true,
    "certifiable": true,
    "note": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "RI-03",
@@ -299,14 +465,16 @@
     "steeringSubject": null,
     "steeringRevision": null,
     "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "neutral-daylight",
+    "lightingRevision": 1,
     "proofSha256": "6e0e7a4e24516a36e62b0b8e2dce8ed43a12990df9c1cf0325437c908543d0db"
    },
    "submittable": true,
    "certifiable": true,
    "note": "",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
   {
    "subject": "RI-04",
@@ -318,14 +486,16 @@
     "steeringSubject": "hyundai-tucson-sport-15",
     "steeringRevision": 1,
     "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "neutral-daylight",
+    "lightingRevision": 1,
     "proofSha256": "c3c72eaa343c7c1f43d57a883025be8dfdee17161ec53ee5d878a6cdee146eda"
    },
    "submittable": true,
    "certifiable": true,
    "note": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval",
-   "assumes": "camera, building and steering revision 1 at the time of proposal"
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   }
  ]
 }

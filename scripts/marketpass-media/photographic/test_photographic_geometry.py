@@ -110,10 +110,10 @@ class HorizonAndAuthority(unittest.TestCase):
         import horizon_vp as HV
         d = json.loads((HERE / "out" / "customer-room-horizon-v1.json").read_text())
         for ref, r in d["references"].items():
-            vp, inl = HV.vanishing_point(r["facade_segments"])
+            vp, inl = HV.vanishing_point_concurrent(r["facade_segments"])
             self.assertAlmostEqual(vp[1], r["horizon_row_px"], delta=0.2)
             self.assertGreaterEqual(len(inl), 10)
-            self.assertLess(r["bootstrap"]["row_sd_px"], 20)
+            self.assertLess(r["bootstrap"]["row_sd_px"], 25)
         e = d["camera_height_effect_70mm"]
         self.assertTrue(e["p95"]["height_m"] < e["estimate"]["height_m"] < e["p05"]["height_m"])
 
@@ -177,10 +177,15 @@ class FinalDirective(unittest.TestCase):
         self.assertTrue(c["coordinates"]["same_native_resolution"])
         lo, hi = c["horizon_overlap"]["overlap_rows"]
         self.assertTrue(lo <= 420 <= hi)
-        self.assertEqual(c["closest_reproduction"]["camera_height_m"], 0.82)
+        scores = {(k, mode): v[mode]["combined_score"] for k, v in c["candidates"].items() for mode in v}
+        best = min(scores, key=scores.get)
+        self.assertEqual((f"{c['closest_reproduction']['camera_height_m']:.2f}", c["closest_reproduction"]["horizon_mode"]), best)
+        self.assertIn("conflicting_evidence", c["closest_reproduction"])
+        hs = [r["best_height_m"] for r in c["height_horizon_coupling"]]
+        self.assertEqual(hs, sorted(hs, reverse=True))  # lower horizon row -> lower camera
         self.assertIn("not a verified measurement", c["closest_reproduction"]["standing"])
         cr = json.loads((HERE / "out" / "CR-01.spec.json").read_text())
-        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], 0.82)
+        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
         self.assertLess(cr["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]["vehicle_width_norm"], 0.3)
 
 

@@ -21,6 +21,57 @@
   "far_base_below_horizon_fraction": 0.005313496280552604,
   "source": "mp-daylight illustration (owner-supplied concept; printed values illustrative only)"
  },
+ "capped_facade_alternatives": [
+  {
+   "showroom_height_m": 7.0,
+   "facade_width_m": 40.0,
+   "solved": true,
+   "residual": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "far_roof_x_norm": 0.4528,
+   "illustration_far_roof_x_norm": 0.2632
+  },
+  {
+   "showroom_height_m": 7.0,
+   "facade_width_m": 60.0,
+   "solved": true,
+   "residual": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "far_roof_x_norm": 0.3413,
+   "illustration_far_roof_x_norm": 0.2632
+  },
+  {
+   "showroom_height_m": 8.0,
+   "facade_width_m": 40.0,
+   "solved": true,
+   "residual": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "far_roof_x_norm": 0.4842,
+   "illustration_far_roof_x_norm": 0.2632
+  },
+  {
+   "showroom_height_m": 8.0,
+   "facade_width_m": 60.0,
+   "solved": true,
+   "residual": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "far_roof_x_norm": 0.3712,
+   "illustration_far_roof_x_norm": 0.2632
+  }
+ ],
+ "facade_length_note": "Reproducing the illustration's left facade extent at a 0.61 m eye height needs a 64-98 m facade ending 90-145 m from the camera (independent reviewer: an artefact of the targets). The capped alternatives keep the roofline, right corner and scale and show where a 40 m or 60 m facade would end instead; choosing between them is an owner design decision.",
  "camera": {
   "azimuth_deg": 38.0,
   "camera_height_m": 0.61,

@@ -19,47 +19,75 @@
  },
  "horizon_overlap": {
   "qx60_band": [
-   385.6,
-   426.5
+   402.4,
+   459.7
   ],
   "qx80_band": [
-   413.6,
-   447.3
+   412.2,
+   449.3
   ],
   "overlap_rows": [
-   413.6,
-   426.5
+   412.2,
+   449.3
   ],
-  "common_row_tested": 420.0
+  "common_row_tested": 420.0,
+  "common_row_from_mean": 434.4
  },
  "candidates": {
   "0.73": {
    "per_image_horizon": {
     "per_reference": {
      "orig-cr-qx60-white-dealership": {
-      "horizon_row": 410.2,
-      "vehicle_rms_px": 16.33,
-      "vehicle_rms_fraction_of_width": 0.00752,
-      "vehicle_rms_fraction_of_bbox_diagonal": 0.02699,
-      "building_rms_px": 6.01,
-      "building_height_m": 4.56,
-      "projected_roofline_deg": 8.91,
-      "vehicle_width_fraction_of_canvas": 0.253,
-      "distance_m": 31.72
+      "horizon_row": 428.4,
+      "vehicle_rms_px": 4.38,
+      "vehicle_rms_fraction_of_width": 0.00202,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.00787,
+      "building_rms_px": 1.79,
+      "building_height_m": 8.06,
+      "projected_roofline_deg": 9.06,
+      "vehicle_width_fraction_of_canvas": 0.2332,
+      "distance_m": 34.41
      },
      "orig-cr-qx80-white-dealership": {
-      "horizon_row": 433.8,
-      "vehicle_rms_px": 3.81,
-      "vehicle_rms_fraction_of_width": 0.00175,
-      "vehicle_rms_fraction_of_bbox_diagonal": 0.0068,
-      "building_rms_px": 1.58,
-      "building_height_m": 12.6,
-      "projected_roofline_deg": 9.77,
-      "vehicle_width_fraction_of_canvas": 0.2321,
-      "distance_m": 36.15
+      "horizon_row": 440.4,
+      "vehicle_rms_px": 6.4,
+      "vehicle_rms_fraction_of_width": 0.00294,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.01178,
+      "building_rms_px": 0.05,
+      "building_height_m": 22.07,
+      "projected_roofline_deg": 9.78,
+      "vehicle_width_fraction_of_canvas": 0.2253,
+      "distance_m": 37.26
      }
     },
-    "combined_score": 0.01864
+    "combined_score": 0.01025
+   },
+   "common_horizon_434.4": {
+    "per_reference": {
+     "orig-cr-qx60-white-dealership": {
+      "horizon_row": 434.4,
+      "vehicle_rms_px": 7.23,
+      "vehicle_rms_fraction_of_width": 0.00333,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.01335,
+      "building_rms_px": 2.23,
+      "building_height_m": 10.82,
+      "projected_roofline_deg": 9.08,
+      "vehicle_width_fraction_of_canvas": 0.2267,
+      "distance_m": 35.39
+     },
+     "orig-cr-qx80-white-dealership": {
+      "horizon_row": 434.4,
+      "vehicle_rms_px": 3.75,
+      "vehicle_rms_fraction_of_width": 0.00173,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.00671,
+      "building_rms_px": 1.44,
+      "building_height_m": 13.12,
+      "projected_roofline_deg": 9.77,
+      "vehicle_width_fraction_of_canvas": 0.2315,
+      "distance_m": 36.25
+     }
+    },
+    "combined_score": 0.01087
    },
    "common_horizon_420": {
     "per_reference": {
@@ -93,29 +121,56 @@
    "per_image_horizon": {
     "per_reference": {
      "orig-cr-qx60-white-dealership": {
-      "horizon_row": 410.2,
-      "vehicle_rms_px": 6.95,
-      "vehicle_rms_fraction_of_width": 0.0032,
-      "vehicle_rms_fraction_of_bbox_diagonal": 0.01204,
-      "building_rms_px": 6.22,
-      "building_height_m": 5.04,
-      "projected_roofline_deg": 8.9,
-      "vehicle_width_fraction_of_canvas": 0.2414,
-      "distance_m": 33.24
+      "horizon_row": 428.4,
+      "vehicle_rms_px": 10.98,
+      "vehicle_rms_fraction_of_width": 0.00506,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.02086,
+      "building_rms_px": 1.83,
+      "building_height_m": 8.82,
+      "projected_roofline_deg": 9.06,
+      "vehicle_width_fraction_of_canvas": 0.2205,
+      "distance_m": 36.38
      },
      "orig-cr-qx80-white-dealership": {
-      "horizon_row": 433.8,
-      "vehicle_rms_px": 9.25,
-      "vehicle_rms_fraction_of_width": 0.00426,
-      "vehicle_rms_fraction_of_bbox_diagonal": 0.01741,
-      "building_rms_px": 1.73,
-      "building_height_m": 13.61,
-      "projected_roofline_deg": 9.76,
-      "vehicle_width_fraction_of_canvas": 0.2204,
-      "distance_m": 38.06
+      "horizon_row": 440.4,
+      "vehicle_rms_px": 14.74,
+      "vehicle_rms_fraction_of_width": 0.00679,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.02872,
+      "building_rms_px": 0.19,
+      "building_height_m": 23.17,
+      "projected_roofline_deg": 9.78,
+      "vehicle_width_fraction_of_canvas": 0.2132,
+      "distance_m": 39.37
      }
     },
-    "combined_score": 0.01656
+    "combined_score": 0.02526
+   },
+   "common_horizon_434.4": {
+    "per_reference": {
+     "orig-cr-qx60-white-dealership": {
+      "horizon_row": 434.4,
+      "vehicle_rms_px": 15.96,
+      "vehicle_rms_fraction_of_width": 0.00735,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.0313,
+      "building_rms_px": 2.13,
+      "building_height_m": 11.74,
+      "projected_roofline_deg": 9.08,
+      "vehicle_width_fraction_of_canvas": 0.2137,
+      "distance_m": 37.55
+     },
+     "orig-cr-qx80-white-dealership": {
+      "horizon_row": 434.4,
+      "vehicle_rms_px": 9.73,
+      "vehicle_rms_fraction_of_width": 0.00448,
+      "vehicle_rms_fraction_of_bbox_diagonal": 0.01838,
+      "building_rms_px": 1.58,
+      "building_height_m": 14.15,
+      "projected_roofline_deg": 9.77,
+      "vehicle_width_fraction_of_canvas": 0.2198,
+      "distance_m": 38.18
+     }
+    },
+    "combined_score": 0.02569
    },
    "common_horizon_420": {
     "per_reference": {
@@ -146,10 +201,51 @@
    }
   }
  },
+ "horizon_source": "r2-concurrency-tested",
+ "height_horizon_coupling": [
+  {
+   "common_row": 400.0,
+   "best_height_m": 1.0,
+   "yaw_deg": 28.25,
+   "vehicle_rms_px": 4.99
+  },
+  {
+   "common_row": 410.0,
+   "best_height_m": 0.917,
+   "yaw_deg": 28.24,
+   "vehicle_rms_px": 5.04
+  },
+  {
+   "common_row": 420.0,
+   "best_height_m": 0.834,
+   "yaw_deg": 28.24,
+   "vehicle_rms_px": 5.08
+  },
+  {
+   "common_row": 430.0,
+   "best_height_m": 0.752,
+   "yaw_deg": 28.25,
+   "vehicle_rms_px": 5.14
+  },
+  {
+   "common_row": 440.0,
+   "best_height_m": 0.669,
+   "yaw_deg": 28.26,
+   "vehicle_rms_px": 5.23
+  },
+  {
+   "common_row": 450.0,
+   "best_height_m": 0.586,
+   "yaw_deg": 28.28,
+   "vehicle_rms_px": 5.33
+  }
+ ],
  "closest_reproduction": {
-  "camera_height_m": 0.82,
-  "horizon_mode": "common_horizon_420",
-  "score": 0.01086,
-  "standing": "selected for owner visual approval; not a verified measurement"
+  "camera_height_m": 0.73,
+  "horizon_mode": "per_image_horizon",
+  "score": 0.01025,
+  "standing": "selected for owner visual approval; not a verified measurement",
+  "score_rule": "mean vehicle residual as a fraction of the vehicle box diagonal + mean building residual as a fraction of canvas width",
+  "conflicting_evidence": "the vehicle alone cannot separate height from horizon (height_horizon_coupling: 0.59-1.00 m all fit within 5.0-5.3 px). The concurrency-tested facade horizons (and the independent reviewer's own rows, about 436-450) favour about 0.72-0.75 m; building heights implied by the marked facade base points favour 0.82 m with row 420 (6.5-7.3 m vs 8-22 m), but those base points are hidden by planting and are the weakest marks"
  }
 }

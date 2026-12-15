@@ -11,7 +11,8 @@ Distinguishes, for every MarketPASS composition:
     feathered edges) and the proposed REF-02 left information / header /
     controls areas.
 Pricing panels in the existing layouts are separate grid columns, not
-overlays on the image. Geometry is evaluated at a 1920 px browser viewport;
+overlays on the image. The cut-out variant (.cut: no mask, centre-bottom,
+full box) and the photo counter are not modelled. Geometry is evaluated at a 1920 px browser viewport;
 CSS pixel values are read from the stylesheets named below.
 """
 import json
@@ -25,13 +26,13 @@ LAYOUTS = {
     "overview": {"css": "overview.css .mpo-stage", "stage": (637.4, 435.0), "fit": "contain", "align": "top",
                  "overlays": {"nav_left": [14, 201.5, 46, 233.5], "nav_right": [591.4, 201.5, 623.4, 233.5], "fullscreen": [595.4, 394, 625.4, 424]},
                  "derivation": "wrap 1600 - 2x20 padding; hero 1fr + 368 + 17 gap -> 1175; lead 545fr/110/352fr with 2x8 gaps -> 637.4 wide; aspect 545/372"},
-    "advisor": {"css": "advisor.css .mpa-gal .mpo-stage", "stage": (637.4, 355.7), "fit": "contain", "align": "center",
-                "overlays": {"nav_left": [14, 161.9, 46, 193.9], "nav_right": [591.4, 161.9, 623.4, 193.9], "fullscreen": [595.4, 314.7, 625.4, 344.7]},
-                "derivation": "same column width as overview (assumption); aspect 525/293"},
-    "scenic": {"css": "scenic.css .mpsc-photo", "stage": (644.5, 315.0), "fit": "contain", "align": "center", "mask_x": 0.12, "mask_y": 0.09,
-               "overlays": {}, "derivation": "photo box 52.31% of an assumed 1232 px hero column x 315 px; 12%/9% feathered mask on each edge"},
-    "intelligence": {"css": "intelligence.css .mpi-photo", "stage": (593.0, 278.0), "fit": "contain", "align": "center", "mask_x": 0.12, "mask_y": 0.09,
-                     "overlays": {}, "derivation": "photo box 48.13% of an assumed 1232 px hero column x 278 px; same feathered mask"},
+    "advisor": {"css": "advisor.css .mpo-wrap.mpa-wrap (max 1600, padding 16/15) + columns 530fr/499fr/388fr; .mpa-gal padding 5; nav 34 px", "stage": (582.0, 324.8), "fit": "contain", "align": "center",
+                "overlays": {"nav_left": [14, 145.4, 48, 179.4], "nav_right": [534.0, 145.4, 568.0, 179.4], "fullscreen": [540.0, 283.8, 570.0, 313.8]},
+                "derivation": "1569 x 530/1417 = 587 - 5 gallery padding -> 582 wide; aspect 525/293 (corrected after the third independent review)"},
+    "scenic": {"css": "scenic.css .mpsc-page max-width 1448; grid 1fr 346 + 9 gap + 13 padding; .mpsc-photo 52.31% x 315", "stage": (565.0, 315.0), "fit": "contain", "align": "center", "mask_x": 0.12, "mask_y": 0.09,
+               "overlays": {}, "derivation": "hero 1448 - 13 - 346 - 9 = 1080; photo box 52.31% -> 565 x 315; 12%/9% feathered mask (corrected after the third independent review)"},
+    "intelligence": {"css": "intelligence.css .mpi-page max-width 1448; hero about 1070; .mpi-photo 48.13% x 278", "stage": (515.0, 278.0), "fit": "contain", "align": "center", "mask_x": 0.12, "mask_y": 0.09,
+                     "overlays": {}, "derivation": "hero about 1070 (1040 column + 30 negative margin); photo box 48.13% -> 515 x 278; same mask (corrected after the third independent review)"},
     "overview-mobile-390": {"css": "overview.css @media (max-width: 1099px/899px) .mpo-lead 1fr + 96px rail", "stage": (246.0, 167.9), "fit": "contain", "align": "top",
                             "overlays": {"nav_left": [14, 67.9, 46, 99.9], "nav_right": [200, 67.9, 232, 99.9], "fullscreen": [204, 126.9, 234, 156.9]},
                             "derivation": "390 px phone: wrap padding 2x20 -> 350; lead 1fr + 96 px rail + 8 gap -> stage 246 wide; aspect 545/372. The independent mp-ref02-mobile 1280x960 composition has no renderer yet, so phones show the 16:9 desktop master scaled"},
@@ -80,7 +81,8 @@ def analyse(specs):
             rows[name] = {"displayed_canvas_px": [round(v, 1) for v in r], "vehicle_box_px": [round(v, 1) for v in box],
                           "vehicle_width_fraction_of_viewport": round((box[2] - box[0]) / sw, 4), "vehicle_height_fraction_of_viewport": round((box[3] - box[1]) / sh, 4),
                           "overlay_overlap_fraction_of_vehicle": collisions, "vehicle_fraction_in_feathered_edge": feather,
-                          "conflicts": [k for k, v in collisions.items() if v > 0] + (["feathered-edge"] if feather and feather > 0.02 else [])}
+                          "conflicts": [k for k, v in collisions.items() if v > 0] + (["feathered-edge"] if feather and feather > 0.02 else []),
+                          "feather_clearance_px": None if "mask_x" not in L else round(min(box[0] - (r[0] + L["mask_x"] * rw), (r[2] - L["mask_x"] * rw) - box[2]), 1)}
         out["compositions"][cid] = rows
     return out
 

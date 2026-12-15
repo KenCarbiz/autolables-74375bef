@@ -1211,200 +1211,200 @@
    "focal_sweep": [
     {
      "focal_mm": 50.0,
-     "yaw_deg": 28.74,
-     "height_m": 0.863,
-     "yaw_sd_deg": 0.55,
-     "height_sd_m": 0.047,
-     "rms_px": 3.19,
-     "rms_fraction_of_width": 0.00147,
-     "rms_fraction_of_vehicle_bbox_diagonal": 0.00573
+     "yaw_deg": 28.72,
+     "height_m": 0.771,
+     "yaw_sd_deg": 0.6,
+     "height_sd_m": 0.05,
+     "rms_px": 3.49,
+     "rms_fraction_of_width": 0.0016,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00624
     },
     {
      "focal_mm": 70.0,
      "yaw_deg": 28.25,
-     "height_m": 0.867,
-     "yaw_sd_deg": 0.72,
-     "height_sd_m": 0.061,
-     "rms_px": 3.82,
-     "rms_fraction_of_width": 0.00175,
-     "rms_fraction_of_vehicle_bbox_diagonal": 0.00686
+     "height_m": 0.77,
+     "yaw_sd_deg": 0.77,
+     "height_sd_m": 0.064,
+     "rms_px": 4.11,
+     "rms_fraction_of_width": 0.00189,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00739
     },
     {
      "focal_mm": 85.0,
-     "yaw_deg": 28.04,
-     "height_m": 0.865,
-     "yaw_sd_deg": 0.81,
-     "height_sd_m": 0.068,
-     "rms_px": 4.18,
-     "rms_fraction_of_width": 0.00192,
-     "rms_fraction_of_vehicle_bbox_diagonal": 0.00754
+     "yaw_deg": 28.05,
+     "height_m": 0.766,
+     "yaw_sd_deg": 0.85,
+     "height_sd_m": 0.07,
+     "rms_px": 4.45,
+     "rms_fraction_of_width": 0.00204,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00801
     },
     {
      "focal_mm": 105.0,
-     "yaw_deg": 27.86,
-     "height_m": 0.861,
-     "yaw_sd_deg": 0.9,
-     "height_sd_m": 0.075,
-     "rms_px": 4.54,
-     "rms_fraction_of_width": 0.00209,
-     "rms_fraction_of_vehicle_bbox_diagonal": 0.0082
+     "yaw_deg": 27.87,
+     "height_m": 0.761,
+     "yaw_sd_deg": 0.92,
+     "height_sd_m": 0.076,
+     "rms_px": 4.77,
+     "rms_fraction_of_width": 0.00219,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00862
     },
     {
      "focal_mm": 135.0,
-     "yaw_deg": 27.69,
-     "height_m": 0.856,
-     "yaw_sd_deg": 0.98,
-     "height_sd_m": 0.081,
-     "rms_px": 4.89,
-     "rms_fraction_of_width": 0.00225,
-     "rms_fraction_of_vehicle_bbox_diagonal": 0.00886
+     "yaw_deg": 27.7,
+     "height_m": 0.754,
+     "yaw_sd_deg": 1.0,
+     "height_sd_m": 0.082,
+     "rms_px": 5.09,
+     "rms_fraction_of_width": 0.00234,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00921
     }
    ],
    "common_at_70mm": {
     "focal_mm": 70.0,
     "yaw_deg": 28.25,
-    "height_m": 0.867,
-    "yaw_sd_deg": 0.72,
-    "height_sd_m": 0.061,
-    "rms_px": 3.82,
-    "rms_fraction_of_width": 0.00175,
-    "rms_fraction_of_vehicle_bbox_diagonal": 0.00686,
+    "height_m": 0.77,
+    "yaw_sd_deg": 0.77,
+    "height_sd_m": 0.064,
+    "rms_px": 4.11,
+    "rms_fraction_of_width": 0.00189,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.00739,
     "per_reference": [
      {
       "ref": "orig-cr-qx60-white-dealership",
       "vehicle": "qx60",
-      "distance_m": 34.52,
+      "distance_m": 34.56,
       "shift": [
        0.2246,
-       0.0695
+       0.0864
       ],
-      "rms_px": 4.05,
-      "rms_fraction_of_width": 0.00186,
-      "rms_fraction_of_vehicle_bbox_diagonal": 0.00729,
-      "weighted_chi2": 5.9,
+      "rms_px": 4.43,
+      "rms_fraction_of_width": 0.00204,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00798,
+      "weighted_chi2": 7.11,
       "per_landmark_px": {
-       "front_driver_contact": 1.2,
-       "rear_driver_contact": 5.8,
-       "front_passenger_contact": 3.9,
-       "front_driver_wheel_centre": 5.2,
-       "rear_driver_wheel_centre": 2.3
+       "front_driver_contact": 1.5,
+       "rear_driver_contact": 6.3,
+       "front_passenger_contact": 4.1,
+       "front_driver_wheel_centre": 5.5,
+       "rear_driver_wheel_centre": 2.9
       },
       "projected_px": {
        "front_driver_contact": [
         1581.8,
-        523.8
+        523.5
        ],
        "rear_driver_contact": [
-        1745.0,
-        515.8
+        1744.9,
+        516.3
        ],
        "front_passenger_contact": [
-        1393.7,
-        521.2
+        1394.0,
+        521.1
        ],
        "front_driver_wheel_centre": [
         1581.8,
-        474.8
+        474.5
        ],
        "rear_driver_wheel_centre": [
-        1745.0,
-        470.3
+        1744.9,
+        470.9
        ]
       },
       "vehicle_bbox_px": [
-       1314.4,
-       292.8,
-       1818.9,
-       523.8
+       1314.8,
+       292.4,
+       1818.7,
+       523.5
       ],
-      "horizon_row_px": 412.3
+      "horizon_row_px": 424.5
      },
      {
       "ref": "orig-cr-qx80-white-dealership",
       "vehicle": "qx80",
-      "distance_m": 36.46,
+      "distance_m": 36.43,
       "shift": [
        0.2316,
-       0.0797
+       0.0952
       ],
-      "rms_px": 3.57,
-      "rms_fraction_of_width": 0.00164,
-      "rms_fraction_of_vehicle_bbox_diagonal": 0.00644,
-      "weighted_chi2": 3.05,
+      "rms_px": 3.77,
+      "rms_fraction_of_width": 0.00174,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.0068,
+      "weighted_chi2": 3.82,
       "per_landmark_px": {
-       "front_driver_contact": 3.0,
-       "rear_driver_contact": 4.6,
-       "front_passenger_contact": 5.0,
-       "front_driver_wheel_centre": 2.4,
-       "rear_driver_wheel_centre": 1.6
+       "front_driver_contact": 3.4,
+       "rear_driver_contact": 5.0,
+       "front_passenger_contact": 4.8,
+       "front_driver_wheel_centre": 2.8,
+       "rear_driver_wheel_centre": 1.9
       },
       "projected_px": {
        "front_driver_contact": [
-        1593.8,
-        525.3
+        1593.7,
+        524.8
        ],
        "rear_driver_contact": [
-        1757.8,
-        517.6
+        1757.9,
+        518.0
        ],
        "front_passenger_contact": [
-        1411.5,
-        522.8
+        1411.2,
+        522.6
        ],
        "front_driver_wheel_centre": [
-        1593.8,
-        477.8
+        1593.7,
+        477.3
        ],
        "rear_driver_wheel_centre": [
-        1757.8,
-        473.6
+        1757.9,
+        473.9
        ]
       },
       "vehicle_bbox_px": [
-       1334.2,
-       284.8,
-       1833.7,
-       525.3
+       1333.9,
+       283.8,
+       1833.9,
+       524.8
       ],
-      "horizon_row_px": 419.7
+      "horizon_row_px": 430.9
      }
     ]
    },
    "monte_carlo_at_70mm": {
     "draws": 25,
     "yaw_sd_deg": 0.76,
-    "height_sd_m": 0.025,
+    "height_sd_m": 0.023,
     "yaw_range_deg": [
      27.06,
      29.91
     ],
     "height_range_m": [
-     0.822,
-     0.901
+     0.727,
+     0.802
     ]
    },
    "compatibility_at_70mm": [
     {
      "ref": "orig-cr-qx60-white-dealership",
      "individual": {
-      "yaw_deg": 28.23,
-      "yaw_sd_deg": 1.11,
-      "height_m": 0.936,
-      "rms_px": 3.91
+      "yaw_deg": 28.24,
+      "yaw_sd_deg": 1.28,
+      "height_m": 0.799,
+      "rms_px": 4.35
      },
-     "under_family_profile_rms_px": 4.6,
+     "under_family_profile_rms_px": 4.97,
      "flags": [],
      "compatible": true
     },
     {
      "ref": "orig-cr-qx80-white-dealership",
      "individual": {
-      "yaw_deg": 28.26,
-      "yaw_sd_deg": 0.96,
-      "height_m": 0.79,
-      "rms_px": 3.7
+      "yaw_deg": 28.27,
+      "yaw_sd_deg": 1.02,
+      "height_m": 0.738,
+      "rms_px": 3.84
      },
-     "under_family_profile_rms_px": 3.88,
+     "under_family_profile_rms_px": 4.04,
      "flags": [],
      "compatible": true
     },
@@ -1416,7 +1416,7 @@
       "height_m": 2.801,
       "rms_px": 3.17
      },
-     "under_family_profile_rms_px": 4.18,
+     "under_family_profile_rms_px": 4.28,
      "flags": [
       "building is a two-facade corner, not the family's receding rear-right building: incompatible architecture; vehicle-only evidence"
      ],
@@ -1453,107 +1453,107 @@
     "height_m": 0.73,
     "yaw_sd_deg": null,
     "height_sd_m": null,
-    "rms_px": 4.15,
-    "rms_fraction_of_width": 0.00191,
-    "rms_fraction_of_vehicle_bbox_diagonal": 0.00745,
+    "rms_px": 4.23,
+    "rms_fraction_of_width": 0.00194,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.0076,
     "per_reference": [
      {
       "ref": "orig-cr-qx60-white-dealership",
       "vehicle": "qx60",
-      "distance_m": 34.49,
+      "distance_m": 34.58,
       "shift": [
-       0.2246,
-       0.0925
+       0.2247,
+       0.0932
       ],
-      "rms_px": 4.45,
-      "rms_fraction_of_width": 0.00205,
-      "rms_fraction_of_vehicle_bbox_diagonal": 0.00801,
-      "weighted_chi2": 7.72,
+      "rms_px": 4.57,
+      "rms_fraction_of_width": 0.0021,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00824,
+      "weighted_chi2": 7.66,
       "per_landmark_px": {
-       "front_driver_contact": 2.1,
-       "rear_driver_contact": 6.1,
-       "front_passenger_contact": 3.5,
-       "front_driver_wheel_centre": 6.1,
-       "rear_driver_wheel_centre": 2.6
+       "front_driver_contact": 1.9,
+       "rear_driver_contact": 6.4,
+       "front_passenger_contact": 4.2,
+       "front_driver_wheel_centre": 5.8,
+       "rear_driver_wheel_centre": 3.0
       },
       "projected_px": {
        "front_driver_contact": [
-        1581.6,
-        522.9
+        1581.7,
+        523.2
        ],
        "rear_driver_contact": [
-        1745.2,
-        516.1
+        1745.0,
+        516.4
        ],
        "front_passenger_contact": [
-        1393.4,
-        520.7
+        1394.1,
+        520.9
        ],
        "front_driver_wheel_centre": [
-        1581.6,
-        473.9
+        1581.7,
+        474.3
        ],
        "rear_driver_wheel_centre": [
-        1745.2,
-        470.6
+        1745.0,
+        471.0
        ]
       },
       "vehicle_bbox_px": [
-       1314.0,
-       291.2,
-       1819.3,
-       522.9
+       1314.8,
+       292.1,
+       1818.9,
+       523.2
       ],
-      "horizon_row_px": 428.9
+      "horizon_row_px": 429.4
      },
      {
       "ref": "orig-cr-qx80-white-dealership",
       "vehicle": "qx80",
-      "distance_m": 36.42,
+      "distance_m": 36.45,
       "shift": [
        0.2316,
-       0.1014
+       0.1017
       ],
-      "rms_px": 3.82,
-      "rms_fraction_of_width": 0.00176,
-      "rms_fraction_of_vehicle_bbox_diagonal": 0.00688,
-      "weighted_chi2": 4.18,
+      "rms_px": 3.86,
+      "rms_fraction_of_width": 0.00178,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00696,
+      "weighted_chi2": 4.19,
       "per_landmark_px": {
-       "front_driver_contact": 3.9,
-       "rear_driver_contact": 5.0,
-       "front_passenger_contact": 4.5,
-       "front_driver_wheel_centre": 3.2,
-       "rear_driver_wheel_centre": 1.9
+       "front_driver_contact": 3.8,
+       "rear_driver_contact": 5.1,
+       "front_passenger_contact": 4.6,
+       "front_driver_wheel_centre": 3.1,
+       "rear_driver_wheel_centre": 2.0
       },
       "projected_px": {
        "front_driver_contact": [
-        1593.6,
-        524.4
+        1593.7,
+        524.5
        ],
        "rear_driver_contact": [
-        1758.1,
-        518.0
+        1758.0,
+        518.1
        ],
        "front_passenger_contact": [
-        1411.1,
-        522.3
+        1411.3,
+        522.4
        ],
        "front_driver_wheel_centre": [
-        1593.6,
-        476.9
+        1593.7,
+        477.0
        ],
        "rear_driver_wheel_centre": [
-        1758.1,
-        473.9
+        1758.0,
+        474.0
        ]
       },
       "vehicle_bbox_px": [
-       1333.6,
-       283.2,
-       1834.1,
-       524.4
+       1333.9,
+       283.5,
+       1834.0,
+       524.5
       ],
-      "horizon_row_px": 435.4
+      "horizon_row_px": 435.6
      }
     ]
    },
@@ -1570,26 +1570,26 @@
    "without_front_passenger_contact_at_70mm": {
     "note": "the partly hidden front-passenger contact is the weakest landmark and the main yaw lever; this repeats the fits with it effectively removed",
     "family": {
-     "yaw_deg": 29.08,
-     "height_m": 0.887,
-     "yaw_sd_deg": 1.35
+     "yaw_deg": 29.11,
+     "height_m": 0.787,
+     "yaw_sd_deg": 1.45
     },
     "individual_yaw_deg": {
-     "orig-cr-qx60-white-dealership": 29.68,
-     "orig-cr-qx80-white-dealership": 28.46
+     "orig-cr-qx60-white-dealership": 29.74,
+     "orig-cr-qx80-white-dealership": 28.47
     }
    },
    "per_image_yaw_spread_deg": [
-    28.23,
-    28.26
+    28.24,
+    28.27
    ],
    "proposed_camera_profile": {
     "yaw_deg": 28.25,
     "yaw_spread_over_focal_sweep_deg": [
-     27.69,
-     28.74
+     27.7,
+     28.72
     ],
-    "height_and_focal": "paired; not separable from these images: 50 mm -> 0.86 m, 70 mm -> 0.87 m, 85 mm -> 0.86 m, 105 mm -> 0.86 m, 135 mm -> 0.86 m",
+    "height_and_focal": "paired; not separable from these images: 50 mm -> 0.77 m, 70 mm -> 0.77 m, 85 mm -> 0.77 m, 105 mm -> 0.76 m, 135 mm -> 0.75 m",
     "roll_deg": 0.0,
     "pitch_deg": 0.0,
     "standing": "proposed from original artwork for owner decision; not verified; not registered; independent reproduction required before any certification"

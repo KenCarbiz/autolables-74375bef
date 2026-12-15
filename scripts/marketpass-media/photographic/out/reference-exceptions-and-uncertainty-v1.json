@@ -49,8 +49,8 @@
    }
   },
   "customer_room_28_3deg_0_73m_70mm": {
-   "rms_px": 4.15,
-   "rms_fraction_of_width": 0.00191
+   "rms_px": 4.23,
+   "rms_fraction_of_width": 0.00194
   }
  },
  "unresolved_uncertainty": [
@@ -60,11 +60,11 @@
   },
   {
    "item": "Customer Room horizon",
-   "detail": "facade vanishing-point rows: orig-cr-qx60-white-dealership: 410.2 px (90% 385.6-426.5), orig-cr-qx80-white-dealership: 433.8 px (90% 413.6-447.3)",
+   "detail": "facade vanishing-point rows: orig-cr-qx60-white-dealership: 428.4 px (90% 402.4-459.7), orig-cr-qx80-white-dealership: 440.4 px (90% 412.2-449.3)",
    "camera_height_effect_70mm_m": {
-    "p05": 1.007,
-    "estimate": 0.821,
-    "p95": 0.697
+    "p05": 0.939,
+    "estimate": 0.716,
+    "p95": 0.55
    },
    "owner_starting_pairing_within_interval": true
   },

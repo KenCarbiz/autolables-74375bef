@@ -89,14 +89,41 @@ def vanishing_point(segs, inlier_px=2.0):
     return vp, idx
 
 
-def bootstrap(segs, n=400, jitter_px=1.0, seed=11):
+def _endpoint_residual(vp, s):
+    m = np.array([(s[0] + s[2]) / 2, (s[1] + s[3]) / 2])
+    l = np.cross([vp[0], vp[1], 1.0], [m[0], m[1], 1.0]); l /= np.hypot(l[0], l[1])
+    return max(abs(l @ [s[0], s[1], 1.0]), abs(l @ [s[2], s[3], 1.0]))
+
+
+def vanishing_point_concurrent(segs, inlier_px=1.5):
+    """Concurrency-tested estimate: every pair of segments proposes a vanishing
+    point; the proposal that the most segments pass through (within
+    inlier_px at both end points) wins, and the winner is refit on its
+    inliers. Lines from volumes that are not parallel (wing vs main fascia)
+    do not meet at that point and are rejected instead of averaged in."""
+    S = np.asarray(segs, float)
+    best = None
+    for i in range(len(S)):
+        for j in range(i + 1, len(S)):
+            vp = np.cross(np.cross([*S[i][:2], 1.0], [*S[i][2:], 1.0]), np.cross([*S[j][:2], 1.0], [*S[j][2:], 1.0]))
+            if abs(vp[2]) < 1e-9:
+                continue
+            vp = vp[:2] / vp[2]
+            inl = [t for t in range(len(S)) if _endpoint_residual(vp, S[t]) <= inlier_px]
+            if best is None or len(inl) > len(best):
+                best = inl
+    vp, _ = vanishing_point([S[t] for t in best], inlier_px=inlier_px)
+    return vp, np.array(best)
+
+
+def bootstrap(segs, n=400, jitter_px=1.0, seed=11, inlier_px=1.5):
     rng = np.random.default_rng(seed)
     S = np.asarray(segs, float)
     ys = []
     for _ in range(n):
         pick = S[rng.integers(0, len(S), len(S))] + rng.normal(0, jitter_px, (len(S), 4))
         try:
-            vp, _ = vanishing_point(pick)
+            vp, _ = vanishing_point(pick, inlier_px=inlier_px)
         except np.linalg.LinAlgError:
             continue
         ys.append(vp[1])
@@ -127,16 +154,19 @@ def vehicle_direction_vp(marks):
 
 def estimate(segments_by_ref=None, artwork_dir="/tmp/orig"):
     import original_calibration as OC
-    out = {"schema": "mp-cr-horizon-v1", "method": __doc__.strip().split("\n\n")[0], "references": {}}
+    out = {"schema": "mp-cr-horizon-v1", "revision": "r2-concurrency-tested", "method": __doc__.strip().split("\n\n")[0], "references": {}}
     for ref, cfg in REFS.items():
         segs = (segments_by_ref or {}).get(ref)
         if segs is None:
             segs = detect_segments(Path(artwork_dir) / cfg["file"], cfg["roi"], cfg["vehicle_mask"])
-        vp, inl = vanishing_point(segs)
+        vp, inl = vanishing_point_concurrent(segs)
+        vp_prev, inl_prev = vanishing_point(segs)
         o = next(o for o in OC.OBS if o["ref"] == ref)
         marks = [o["markers"][k] for k in o["markers"]]
         out["references"][ref] = {"facade_segments": segs, "facade_inliers": [int(i) for i in inl], "facade_vp_px": [round(float(vp[0]), 1), round(float(vp[1]), 1)],
                                   "horizon_row_px": round(float(vp[1]), 1), "bootstrap": bootstrap([segs[i] for i in inl]),
+                                  "superseded_estimate": {"method": "weighted least squares with iterative end-point rejection (r1); mixed non-concurrent wing and main-fascia lines",
+                                                          "vp_px": [round(float(vp_prev[0]), 1), round(float(vp_prev[1]), 1)], "inliers": int(len(inl_prev))},
                                   "vehicle_direction_check": vehicle_direction_vp(marks),
                                   "previous_marks": {"author_building_row": o["horizon_y"], "reviewer_eye_row": {"orig-cr-qx60-white-dealership": 410, "orig-cr-qx80-white-dealership": 400}[ref]}}
     return out

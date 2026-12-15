@@ -16,34 +16,34 @@
    "derivation": "wrap 1600 - 2x20 padding; hero 1fr + 368 + 17 gap -> 1175; lead 545fr/110/352fr with 2x8 gaps -> 637.4 wide; aspect 545/372"
   },
   "advisor": {
-   "css": "advisor.css .mpa-gal .mpo-stage",
+   "css": "advisor.css .mpo-wrap.mpa-wrap (max 1600, padding 16/15) + columns 530fr/499fr/388fr; .mpa-gal padding 5; nav 34 px",
    "stage": [
-    637.4,
-    355.7
+    582.0,
+    324.8
    ],
    "fit": "contain",
    "align": "center",
-   "derivation": "same column width as overview (assumption); aspect 525/293"
+   "derivation": "1569 x 530/1417 = 587 - 5 gallery padding -> 582 wide; aspect 525/293 (corrected after the third independent review)"
   },
   "scenic": {
-   "css": "scenic.css .mpsc-photo",
+   "css": "scenic.css .mpsc-page max-width 1448; grid 1fr 346 + 9 gap + 13 padding; .mpsc-photo 52.31% x 315",
    "stage": [
-    644.5,
+    565.0,
     315.0
    ],
    "fit": "contain",
    "align": "center",
-   "derivation": "photo box 52.31% of an assumed 1232 px hero column x 315 px; 12%/9% feathered mask on each edge"
+   "derivation": "hero 1448 - 13 - 346 - 9 = 1080; photo box 52.31% -> 565 x 315; 12%/9% feathered mask (corrected after the third independent review)"
   },
   "intelligence": {
-   "css": "intelligence.css .mpi-photo",
+   "css": "intelligence.css .mpi-page max-width 1448; hero about 1070; .mpi-photo 48.13% x 278",
    "stage": [
-    593.0,
+    515.0,
     278.0
    ],
    "fit": "contain",
    "align": "center",
-   "derivation": "photo box 48.13% of an assumed 1232 px hero column x 278 px; same feathered mask"
+   "derivation": "hero about 1070 (1040 column + 30 negative margin); photo box 48.13% -> 515 x 278; same mask (corrected after the third independent review)"
   },
   "overview-mobile-390": {
    "css": "overview.css @media (max-width: 1099px/899px) .mpo-lead 1fr + 96px rail",
@@ -91,7 +91,8 @@
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
      "value": 0.185,
      "threshold": 0.18,
-     "passes": true
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     }
    },
    "overview": {
@@ -115,22 +116,23 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "advisor": {
     "displayed_canvas_px": [
-     2.5,
+     2.3,
      0.0,
-     634.9,
-     355.7
+     579.7,
+     324.8
     ],
     "vehicle_box_px": [
-     180.2,
-     177.5,
-     457.2,
-     295.6
+     164.5,
+     162.1,
+     417.5,
+     269.9
     ],
-    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_width_fraction_of_viewport": 0.4346,
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
@@ -138,45 +140,48 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "scenic": {
     "displayed_canvas_px": [
-     42.2,
+     2.5,
      0.0,
-     602.2,
+     562.5,
      315.0
     ],
     "vehicle_box_px": [
-     199.6,
+     159.9,
      157.2,
-     444.9,
+     405.1,
      261.8
     ],
-    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_width_fraction_of_viewport": 0.4341,
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 90.2
    },
    "intelligence": {
     "displayed_canvas_px": [
-     49.4,
+     10.4,
      0.0,
-     543.6,
+     504.6,
      278.0
     ],
     "vehicle_box_px": [
-     188.3,
+     149.3,
      138.7,
-     404.7,
+     365.7,
      231.0
     ],
-    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_width_fraction_of_viewport": 0.4203,
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 79.6
    },
    "overview-mobile-390": {
     "displayed_canvas_px": [
@@ -199,7 +204,8 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "ref02-full-bleed (proposed)": {
     "displayed_canvas_px": [
@@ -224,7 +230,8 @@
     "vehicle_fraction_in_feathered_edge": null,
     "conflicts": [
      "left_info"
-    ]
+    ],
+    "feather_clearance_px": null
    }
   },
   "MP-02": {
@@ -244,9 +251,10 @@
     "horizon_norm": 0.7054,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
-     "value": 0.18500000000000005,
+     "value": 0.185,
      "threshold": 0.18,
-     "passes": true
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     }
    },
    "overview": {
@@ -270,22 +278,23 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "advisor": {
     "displayed_canvas_px": [
-     2.5,
+     2.3,
      0.0,
-     634.9,
-     355.7
+     579.7,
+     324.8
     ],
     "vehicle_box_px": [
-     281.4,
-     172.3,
-     558.4,
-     290.4
+     256.9,
+     157.4,
+     509.8,
+     265.1
     ],
-    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_width_fraction_of_viewport": 0.4346,
     "vehicle_height_fraction_of_viewport": 0.3318,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
@@ -293,45 +302,48 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "scenic": {
     "displayed_canvas_px": [
-     42.2,
+     2.5,
      0.0,
-     602.2,
+     562.5,
      315.0
     ],
     "vehicle_box_px": [
-     289.2,
+     249.5,
      152.6,
-     534.5,
+     494.7,
      257.1
     ],
-    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_width_fraction_of_viewport": 0.4341,
     "vehicle_height_fraction_of_viewport": 0.3318,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 0.6
    },
    "intelligence": {
     "displayed_canvas_px": [
-     49.4,
+     10.4,
      0.0,
-     543.6,
+     504.6,
      278.0
     ],
     "vehicle_box_px": [
-     267.3,
+     228.3,
      134.7,
-     483.8,
+     444.8,
      226.9
     ],
-    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_width_fraction_of_viewport": 0.4203,
     "vehicle_height_fraction_of_viewport": 0.3318,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 0.5
    },
    "overview-mobile-390": {
     "displayed_canvas_px": [
@@ -356,7 +368,8 @@
     "vehicle_fraction_in_feathered_edge": null,
     "conflicts": [
      "nav_right"
-    ]
+    ],
+    "feather_clearance_px": null
    },
    "ref02-full-bleed (proposed)": {
     "displayed_canvas_px": [
@@ -379,7 +392,8 @@
      "controls": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    }
   },
   "MP-03": {
@@ -401,7 +415,8 @@
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
      "value": 0.185,
      "threshold": 0.18,
-     "passes": true
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     }
    },
    "overview": {
@@ -425,22 +440,23 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "advisor": {
     "displayed_canvas_px": [
-     2.5,
+     2.3,
      0.0,
-     634.9,
-     355.7
+     579.7,
+     324.8
     ],
     "vehicle_box_px": [
-     180.2,
-     177.5,
-     457.2,
-     295.6
+     164.5,
+     162.1,
+     417.5,
+     269.9
     ],
-    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_width_fraction_of_viewport": 0.4346,
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
@@ -448,45 +464,48 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "scenic": {
     "displayed_canvas_px": [
-     42.2,
+     2.5,
      0.0,
-     602.2,
+     562.5,
      315.0
     ],
     "vehicle_box_px": [
-     199.6,
+     159.9,
      157.2,
-     444.9,
+     405.1,
      261.8
     ],
-    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_width_fraction_of_viewport": 0.4341,
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 90.2
    },
    "intelligence": {
     "displayed_canvas_px": [
-     49.4,
+     10.4,
      0.0,
-     543.6,
+     504.6,
      278.0
     ],
     "vehicle_box_px": [
-     188.3,
+     149.3,
      138.7,
-     404.7,
+     365.7,
      231.0
     ],
-    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_width_fraction_of_viewport": 0.4203,
     "vehicle_height_fraction_of_viewport": 0.3319,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 79.6
    },
    "overview-mobile-390": {
     "displayed_canvas_px": [
@@ -509,7 +528,8 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "ref02-full-bleed (proposed)": {
     "displayed_canvas_px": [
@@ -534,7 +554,8 @@
     "vehicle_fraction_in_feathered_edge": null,
     "conflicts": [
      "left_info"
-    ]
+    ],
+    "feather_clearance_px": null
    }
   },
   "MP-04": {
@@ -554,9 +575,10 @@
     "horizon_norm": 0.7054,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
-     "value": 0.18500000000000005,
+     "value": 0.185,
      "threshold": 0.18,
-     "passes": true
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     }
    },
    "overview": {
@@ -580,22 +602,23 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "advisor": {
     "displayed_canvas_px": [
-     2.5,
+     2.3,
      0.0,
-     634.9,
-     355.7
+     579.7,
+     324.8
     ],
     "vehicle_box_px": [
-     281.4,
-     172.3,
-     558.4,
-     290.4
+     256.9,
+     157.4,
+     509.8,
+     265.1
     ],
-    "vehicle_width_fraction_of_viewport": 0.4345,
+    "vehicle_width_fraction_of_viewport": 0.4346,
     "vehicle_height_fraction_of_viewport": 0.3318,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
@@ -603,45 +626,48 @@
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    },
    "scenic": {
     "displayed_canvas_px": [
-     42.2,
+     2.5,
      0.0,
-     602.2,
+     562.5,
      315.0
     ],
     "vehicle_box_px": [
-     289.2,
+     249.5,
      152.6,
-     534.5,
+     494.7,
      257.1
     ],
-    "vehicle_width_fraction_of_viewport": 0.3806,
+    "vehicle_width_fraction_of_viewport": 0.4341,
     "vehicle_height_fraction_of_viewport": 0.3318,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 0.6
    },
    "intelligence": {
     "displayed_canvas_px": [
-     49.4,
+     10.4,
      0.0,
-     543.6,
+     504.6,
      278.0
     ],
     "vehicle_box_px": [
-     267.3,
+     228.3,
      134.7,
-     483.8,
+     444.8,
      226.9
     ],
-    "vehicle_width_fraction_of_viewport": 0.365,
+    "vehicle_width_fraction_of_viewport": 0.4203,
     "vehicle_height_fraction_of_viewport": 0.3318,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": 0.5
    },
    "overview-mobile-390": {
     "displayed_canvas_px": [
@@ -666,7 +692,8 @@
     "vehicle_fraction_in_feathered_edge": null,
     "conflicts": [
      "nav_right"
-    ]
+    ],
+    "feather_clearance_px": null
    },
    "ref02-full-bleed (proposed)": {
     "displayed_canvas_px": [
@@ -689,7 +716,8 @@
      "controls": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
-    "conflicts": []
+    "conflicts": [],
+    "feather_clearance_px": null
    }
   }
  }

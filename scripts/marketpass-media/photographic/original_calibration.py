@@ -64,10 +64,10 @@ OBS = [
     {"ref": "orig-qx80-pure-radiant-white", "family": "marketpass", "vehicle": "qx80", "canvas": MP_CANVAS, "horizon_y": None,
      "markers": {"author-v2": [[785, 870], [1368, 805], [225, 855], [783, 712], [1365, 678]]}},
     # Customer Room dealership masters (horizon = row of the facade vanishing point from horizon_vp.py)
-    {"ref": "orig-cr-qx60-white-dealership", "family": "customer-room", "vehicle": "qx60", "canvas": CR_CANVAS, "horizon_y": 410.2, "building": "receding-rear-right",
+    {"ref": "orig-cr-qx60-white-dealership", "family": "customer-room", "vehicle": "qx60", "canvas": CR_CANVAS, "horizon_y": 428.4, "building": "receding-rear-right",
      "markers": {"author-v2": [[1582, 525], [1745, 510], [1390, 520], [1582, 480], [1745, 468]],
                  "reviewer": [[1578, 528], [1742, 508], [1390, 519], [1579, 477], [1745, 468]]}},
-    {"ref": "orig-cr-qx80-white-dealership", "family": "customer-room", "vehicle": "qx80", "canvas": CR_CANVAS, "horizon_y": 433.8, "building": "receding-rear-right",
+    {"ref": "orig-cr-qx80-white-dealership", "family": "customer-room", "vehicle": "qx80", "canvas": CR_CANVAS, "horizon_y": 440.4, "building": "receding-rear-right",
      "markers": {"author-v2": [[1595, 528], [1758, 513], [1410, 518], [1593, 480], [1758, 472]],
                  "reviewer": [[1592, 530], [1755, 514], [1409, 521], [1592, 485], [1756, 474]]}},
     {"ref": "orig-cr-qx65-white-dealership", "family": "customer-room", "vehicle": "qx65", "canvas": CR_CANVAS, "horizon_y": None, "building": "corner-two-facades",

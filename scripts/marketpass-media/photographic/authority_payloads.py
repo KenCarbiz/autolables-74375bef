@@ -75,13 +75,25 @@ def build():
         payload = {"cameraProfile": "cr-independent" if dest == "customer-room" else s["camera_profile_id"], "cameraRevision": 1,
                    "buildingSubject": BUILDING_SUBJECT[fam], "buildingRevision": 1,
                    "steeringSubject": "hyundai-tucson-sport-15" if cid in ("RI-02", "RI-04") else None, "steeringRevision": 1 if cid in ("RI-02", "RI-04") else None,
-                   "nativeProfile": s["native_screen_profile"], "placement": s["vehicle_placement"], "lighting": s["lighting_profile"], "proofSha256": digests[f"{cid}.png"]}
+                   "nativeProfile": s["native_screen_profile"], "nativeProfileRevision": 1, "placement": s["vehicle_placement"], "lighting": s["lighting_profile"], "lightingRevision": 1,
+                   "proofSha256": digests[f"{cid}.png"]}
         comps.append({"subject": cid, "spec": payload, "submittable": dest != "marketpass",
                       "certifiable": dest == "inventory",
                       "note": {"marketpass": "waits for the MarketPASS building (blocked above)", "customer-room": "proposal allowed; certification refused while Customer Room is held",
                                "inventory": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval" if cid in ("RI-02", "RI-04") else ""}[dest],
-                      "assumes": "camera, building and steering revision 1 at the time of proposal"})
-    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False,
+                      "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"})
+    lighting = [{"subject": "marketpass-dusk", "spec": {"destination": "marketpass", "timeOfDay": "dusk", "sunAzimuthDeg": 250, "sunElevationDeg": -4, "reflection": 0.18}},
+                {"subject": "marketpass-daylight", "spec": {"destination": "marketpass", "timeOfDay": "daylight", "sunAzimuthDeg": 70, "sunElevationDeg": 55, "reflection": 0.05}},
+                {"subject": "customer-room-dusk", "spec": {"destination": "customer-room", "timeOfDay": "dusk", "sunAzimuthDeg": 250, "sunElevationDeg": -4, "reflection": 0.18}},
+                {"subject": "customer-room-daylight", "spec": {"destination": "customer-room", "timeOfDay": "daylight", "sunAzimuthDeg": 70, "sunElevationDeg": 55, "reflection": 0.05}},
+                {"subject": "inventory-neutral-daylight", "spec": {"destination": "inventory", "timeOfDay": "neutral-daylight", "sunAzimuthDeg": 70, "sunElevationDeg": 55, "reflection": 0.05}}]
+    native = []
+    for cid in ("MP-03", "CR-01", "RI-01"):
+        sp = specs[cid]
+        native.append({"subject": sp["native_screen_profile"], "spec": {"destination": sp["destination"], "width": sp["canvas"][0], "height": sp["canvas"][1],
+                       "anchors": {"centered": {"vehicleX": 0.5}, "right": {"vehicleX": 0.66}} if sp["destination"] == "marketpass" else {"placement": {"vehicleX": sp["anchors_normalized"]["vehicle_centre_norm"][0]}},
+                       "safeAreas": {k: v for k, v in sp["safe_areas_normalized"].items()}}})
+    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False, "lighting": lighting, "native_profiles": native,
                  "standing": "prepared payloads only; not submitted, not certified, not registered; estimated physical measurements are never registered as verified",
                  "camera_targets": [camera], "buildings": buildings, "steering": steering, "compositions": comps}
 

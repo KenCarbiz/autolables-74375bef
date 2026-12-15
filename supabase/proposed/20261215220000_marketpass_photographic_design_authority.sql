@@ -96,6 +96,15 @@ CREATE TRIGGER mp_photo_design_no_truncate BEFORE TRUNCATE ON public.mp_photogra
 CREATE OR REPLACE FUNCTION public.mp_jsonb_keys(p jsonb) RETURNS text[]
 LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$ SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(p) k $$;
 
+-- Every listed key must be a JSON number (null, strings and other types fail
+-- closed, so a JSON null can never skip a range check).
+CREATE OR REPLACE FUNCTION public.mp_jsonb_all_numbers(p jsonb,p_keys text[]) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
+ SELECT coalesce(bool_and(jsonb_typeof(p->k)='number'),false) FROM unnest(p_keys) k $$;
+CREATE OR REPLACE FUNCTION public.mp_jsonb_all_strings(p jsonb,p_keys text[]) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
+ SELECT coalesce(bool_and(jsonb_typeof(p->k)='string'),false) FROM unnest(p_keys) k $$;
+
 -- Shape and appearance rules per kind. Raises 22023 with the rule broken.
 CREATE OR REPLACE FUNCTION public.mp_photo_design_validate(p_kind text,p_subject text,p_spec jsonb) RETURNS jsonb
 LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog AS $$
@@ -103,6 +112,9 @@ DECLARE fam text; o numeric; i numeric; wb numeric; tr numeric; ackermann numeri
 BEGIN
  IF p_kind='building' THEN
   IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['facadeYawToImagePlaneDeg','family','heightM','oem','projectedRooflineDeg','referenceSha256'] THEN
+   RAISE EXCEPTION 'invalid building spec' USING ERRCODE='22023'; END IF;
+  IF NOT public.mp_jsonb_all_numbers(p_spec,ARRAY['facadeYawToImagePlaneDeg','heightM','projectedRooflineDeg'])
+     OR NOT public.mp_jsonb_all_strings(p_spec,ARRAY['family','oem','referenceSha256']) THEN
    RAISE EXCEPTION 'invalid building spec' USING ERRCODE='22023'; END IF;
   fam:=p_spec->>'family';
   IF (p_spec->>'referenceSha256') !~ '^[a-f0-9]{64}$' OR (p_spec->>'oem') !~ '^[a-z0-9-]{2,32}$' THEN
@@ -128,6 +140,8 @@ BEGIN
  ELSIF p_kind='steering' THEN
   IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['innerDeg','outerDeg','rearDeg','trackM','wheelbaseM'] THEN
    RAISE EXCEPTION 'invalid steering spec' USING ERRCODE='22023'; END IF;
+  IF NOT public.mp_jsonb_all_numbers(p_spec,ARRAY['innerDeg','outerDeg','rearDeg','trackM','wheelbaseM']) THEN
+   RAISE EXCEPTION 'invalid steering spec' USING ERRCODE='22023'; END IF;
   o:=(p_spec->>'outerDeg')::numeric; i:=(p_spec->>'innerDeg')::numeric; wb:=(p_spec->>'wheelbaseM')::numeric; tr:=(p_spec->>'trackM')::numeric;
   IF o NOT IN (12,15,20,22) THEN RAISE EXCEPTION 'Sport steering candidates are 12, 15, 20 and 22 degrees' USING ERRCODE='22023'; END IF;
   IF (p_spec->>'rearDeg')::numeric<>0 THEN RAISE EXCEPTION 'rear wheels stay aligned with the body' USING ERRCODE='22023'; END IF;
@@ -136,7 +150,11 @@ BEGIN
   IF abs(i-ackermann)>0.05 THEN
    RAISE EXCEPTION 'inner wheel angle must follow Ackermann geometry (expected % deg)',round(ackermann,3) USING ERRCODE='22023'; END IF;
  ELSIF p_kind='composition' THEN
-  IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['buildingRevision','buildingSubject','cameraProfile','cameraRevision','lighting','nativeProfile','placement','proofSha256','steeringRevision','steeringSubject'] THEN
+  IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['buildingRevision','buildingSubject','cameraProfile','cameraRevision','lighting','lightingRevision','nativeProfile','nativeProfileRevision','placement','proofSha256','steeringRevision','steeringSubject'] THEN
+   RAISE EXCEPTION 'invalid composition spec' USING ERRCODE='22023'; END IF;
+  IF NOT public.mp_jsonb_all_numbers(p_spec,ARRAY['buildingRevision','cameraRevision','lightingRevision','nativeProfileRevision'])
+     OR NOT public.mp_jsonb_all_strings(p_spec,ARRAY['buildingSubject','cameraProfile','lighting','nativeProfile','placement','proofSha256'])
+     OR jsonb_typeof(p_spec->'steeringSubject') NOT IN ('string','null') OR jsonb_typeof(p_spec->'steeringRevision') NOT IN ('number','null') THEN
    RAISE EXCEPTION 'invalid composition spec' USING ERRCODE='22023'; END IF;
   IF (p_spec->>'proofSha256') !~ '^[a-f0-9]{64}$' OR (p_spec->>'nativeProfile') !~ '^[a-z0-9-]{2,64}$' THEN RAISE EXCEPTION 'invalid composition spec' USING ERRCODE='22023'; END IF;
   IF p_subject LIKE 'MP-%' AND NOT (p_spec->>'cameraProfile'='mp-locked-straight' AND p_spec->>'lighting' IN ('daylight','dusk') AND p_spec->>'placement' IN ('centered','right')
@@ -158,26 +176,36 @@ BEGIN
    dep:=dep||jsonb_build_object('kind','camera','subject',p_spec->>'cameraProfile','revision',(p_spec->>'cameraRevision')::int); END IF;
   IF p_spec->>'steeringSubject' IS NOT NULL THEN
    dep:=dep||jsonb_build_object('kind','steering','subject',p_spec->>'steeringSubject','revision',(p_spec->>'steeringRevision')::int); END IF;
+  dep:=dep||jsonb_build_object('kind','lighting','subject',CASE WHEN p_subject LIKE 'MP-%' THEN 'marketpass' WHEN p_subject LIKE 'CR-%' THEN 'customer-room' ELSE 'inventory' END||'-'||(p_spec->>'lighting'),
+                               'revision',(p_spec->>'lightingRevision')::int)
+         ||jsonb_build_object('kind','native-profile','subject',p_spec->>'nativeProfile','revision',(p_spec->>'nativeProfileRevision')::int);
  ELSIF p_kind='lighting' THEN
   IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['destination','reflection','sunAzimuthDeg','sunElevationDeg','timeOfDay'] THEN
    RAISE EXCEPTION 'invalid lighting spec' USING ERRCODE='22023'; END IF;
-  IF p_spec->>'destination' NOT IN ('marketpass','customer-room','inventory') OR p_spec->>'timeOfDay' NOT IN ('daylight','dusk','neutral-daylight')
-     OR (p_spec->>'reflection')::numeric NOT BETWEEN 0 AND 1 OR (p_spec->>'sunElevationDeg')::numeric NOT BETWEEN -20 AND 90 THEN
+  IF NOT public.mp_jsonb_all_numbers(p_spec,ARRAY['reflection','sunAzimuthDeg','sunElevationDeg']) OR NOT public.mp_jsonb_all_strings(p_spec,ARRAY['destination','timeOfDay'])
+     OR p_spec->>'destination' NOT IN ('marketpass','customer-room','inventory') OR p_spec->>'timeOfDay' NOT IN ('daylight','dusk','neutral-daylight')
+     OR (p_spec->>'reflection')::numeric NOT BETWEEN 0 AND 1 OR (p_spec->>'sunElevationDeg')::numeric NOT BETWEEN -20 AND 90
+     OR (p_spec->>'sunAzimuthDeg')::numeric NOT BETWEEN 0 AND 360 THEN
    RAISE EXCEPTION 'invalid lighting spec' USING ERRCODE='22023'; END IF;
+  IF (p_spec->>'timeOfDay'='dusk' AND (p_spec->>'sunElevationDeg')::numeric>6) OR (p_spec->>'timeOfDay'<>'dusk' AND (p_spec->>'sunElevationDeg')::numeric<10) THEN
+   RAISE EXCEPTION 'sun elevation does not match the time of day (dusk <= 6 deg, daylight >= 10 deg)' USING ERRCODE='22023'; END IF;
   IF (p_spec->>'destination'='inventory') <> (p_spec->>'timeOfDay'='neutral-daylight') THEN
    RAISE EXCEPTION 'Inventory is neutral daylight only, and neutral daylight is Inventory only' USING ERRCODE='22023'; END IF;
  ELSIF p_kind='season' THEN
   IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['climateRule','destination','season'] THEN
    RAISE EXCEPTION 'invalid season spec' USING ERRCODE='22023'; END IF;
   IF p_spec->>'destination'='inventory' THEN RAISE EXCEPTION 'Inventory has no seasonal variants' USING ERRCODE='22023'; END IF;
-  IF p_spec->>'season' NOT IN ('spring','summer','fall','winter','neutral') OR p_spec->>'destination' NOT IN ('marketpass','customer-room')
+  IF NOT public.mp_jsonb_all_strings(p_spec,ARRAY['climateRule','destination','season'])
+     OR p_spec->>'season' NOT IN ('spring','summer','fall','winter','neutral') OR p_spec->>'destination' NOT IN ('marketpass','customer-room')
      OR length(p_spec->>'climateRule') NOT BETWEEN 3 AND 256 THEN
    RAISE EXCEPTION 'invalid season spec' USING ERRCODE='22023'; END IF;
  ELSIF p_kind='native-profile' THEN
   IF public.mp_jsonb_keys(p_spec) IS DISTINCT FROM ARRAY['anchors','destination','height','safeAreas','width'] THEN
    RAISE EXCEPTION 'invalid native profile spec' USING ERRCODE='22023'; END IF;
-  IF (p_spec->>'width')::int NOT BETWEEN 320 AND 7680 OR (p_spec->>'height')::int NOT BETWEEN 240 AND 4320
-     OR jsonb_typeof(p_spec->'anchors')<>'object' OR jsonb_typeof(p_spec->'safeAreas')<>'object' OR public.mp_jsonb_has_geometry(p_spec->'anchors') THEN
+  IF NOT public.mp_jsonb_all_numbers(p_spec,ARRAY['height','width']) OR NOT public.mp_jsonb_all_strings(p_spec,ARRAY['destination'])
+     OR (p_spec->>'width')::numeric NOT BETWEEN 320 AND 7680 OR (p_spec->>'height')::numeric NOT BETWEEN 240 AND 4320
+     OR jsonb_typeof(p_spec->'anchors') IS DISTINCT FROM 'object' OR jsonb_typeof(p_spec->'safeAreas') IS DISTINCT FROM 'object'
+     OR public.mp_jsonb_has_geometry(p_spec->'anchors') OR public.mp_jsonb_has_geometry(p_spec->'safeAreas') THEN
    RAISE EXCEPTION 'invalid native profile spec' USING ERRCODE='22023'; END IF;
  ELSE
   RAISE EXCEPTION 'unknown design kind' USING ERRCODE='22023';
@@ -228,7 +256,7 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-photo-design:'||p_kind||':'||p_subject,0));
  SELECT * INTO t FROM public.mp_photographic_design_revisions WHERE kind=p_kind AND subject=p_subject AND revision=p_revision FOR UPDATE;
  IF NOT FOUND OR t.status<>'proposed' THEN RAISE EXCEPTION 'no proposed revision to decide' USING ERRCODE='55000'; END IF;
- IF v_actor=t.authored_by THEN RAISE EXCEPTION 'certification must be independent of the author' USING ERRCODE='42501'; END IF;
+ IF v_actor=t.authored_by AND p_decision<>'rejected' THEN RAISE EXCEPTION 'certification must be independent of the author' USING ERRCODE='42501'; END IF;
  IF p_spec_sha256 IS DISTINCT FROM t.spec_sha256 THEN RAISE EXCEPTION 'the decision must name the exact spec digest reviewed' USING ERRCODE='22023'; END IF;
  IF p_decision='rejected' THEN
   UPDATE public.mp_photographic_design_revisions SET status='rejected' WHERE kind=p_kind AND subject=p_subject AND revision=p_revision;
@@ -308,7 +336,8 @@ DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_admin_photographic_design_projection(text)','public.mp_photo_design_stale_dependencies(jsonb)','public.mp_composition_design_state(text)',
   'public.mp_admin_propose_photo_design(text,text,integer,jsonb,text,integer)','public.mp_admin_restore_photo_design(text,text,integer,integer,text)',
   'public.mp_admin_certify_photo_design(text,text,integer,text,text,text)','public.mp_composition_for_selection(text,text,text,text,text)',
-  'public.mp_photo_design_validate(text,text,jsonb)','public.mp_jsonb_keys(jsonb)'] LOOP
+  'public.mp_photo_design_validate(text,text,jsonb)','public.mp_jsonb_keys(jsonb)',
+  'public.mp_jsonb_all_numbers(jsonb,text[])','public.mp_jsonb_all_strings(jsonb,text[])'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;

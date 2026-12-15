@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP 1
 BEGIN;
 CREATE FUNCTION pg_temp.ok(p boolean,p_name text) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN IF p IS TRUE THEN RAISE NOTICE 'ok %',p_name; ELSE RAISE NOTICE 'FAILED %',p_name; END IF; END $$;
+BEGIN IF p IS TRUE THEN RAISE NOTICE 'ok %',p_name; ELSE RAISE EXCEPTION 'FAILED %',p_name; END IF; END $$;
 CREATE FUNCTION pg_temp.raises(p_sql text,p_state text,p_text text DEFAULT '') RETURNS boolean LANGUAGE plpgsql AS $$
 BEGIN EXECUTE p_sql; RAISE NOTICE 'expected % but the statement succeeded: %',p_state,left(p_sql,160); RETURN false;
 EXCEPTION WHEN others THEN
@@ -19,7 +19,7 @@ CREATE FUNCTION pg_temp.steer(p_outer numeric,p_inner numeric DEFAULT NULL,p_rea
   'rearDeg',p_rear,'wheelbaseM',2.9,'trackM',1.7) $$;
 CREATE FUNCTION pg_temp.comp(p_camera text,p_cam_rev int,p_bsub text,p_brev int,p_lighting text,p_placement text,p_ssub text DEFAULT NULL,p_srev int DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
  SELECT jsonb_build_object('cameraProfile',p_camera,'cameraRevision',p_cam_rev,'buildingSubject',p_bsub,'buildingRevision',p_brev,'steeringSubject',p_ssub,'steeringRevision',p_srev,
-  'nativeProfile','inventory-oem-signature-3x2','placement',p_placement,'lighting',p_lighting,'proofSha256',repeat('cd',32)) $$;
+  'nativeProfile','inventory-oem-signature-3x2','placement',p_placement,'lighting',p_lighting,'lightingRevision',1,'nativeProfileRevision',1,'proofSha256',repeat('cd',32)) $$;
 DO $$
 DECLARE a text:='75000000-0000-4000-8000-00000000000a'; b text:='75000000-0000-4000-8000-00000000000b'; dealer text:='75000000-0000-4000-8000-00000000000d';
  cr int; s jsonb; ev text:=repeat('e',64);
@@ -73,11 +73,20 @@ BEGIN
   'a composition records the camera and building revisions it depends on');
  PERFORM public.mp_admin_propose_photo_design('composition','CR-01',0,jsonb_set(pg_temp.comp('cr-independent',0,'infiniti-marketpass',1,'dusk','centered'),'{nativeProfile}','"cr-original-3x1"'),'CR-01 r1');
 
+ -- lighting and native profile the Inventory compositions depend on
+ PERFORM public.mp_admin_propose_photo_design('lighting','inventory-neutral-daylight',0,'{"destination":"inventory","timeOfDay":"neutral-daylight","sunAzimuthDeg":70,"sunElevationDeg":55,"reflection":0.05}','Inventory light r1');
+ PERFORM public.mp_admin_propose_photo_design('native-profile','inventory-oem-signature-3x2',0,'{"destination":"inventory","width":1920,"height":1280,"anchors":{"centered":{"vehicleX":0.5}},"safeAreas":{"cardBadges":[0,0,1,0.08]}}','Inventory 3x2 r1');
+ PERFORM pg_temp.ok(public.mp_admin_propose_photo_design('composition','RI-03',0,pg_temp.comp('ri-signature-straight',cr,'infiniti-inv-frontal',1,'neutral-daylight','centered'),'RI-03 withdrawn')->>'status'='proposed'
+  AND public.mp_admin_certify_photo_design('composition','RI-03',1,pg_temp.dig('composition','RI-03',1),'rejected',NULL)->>'status'='rejected','an author can withdraw their own proposal (rejection only)');
  PERFORM pg_temp.act(b);
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''RI-01'',1,pg_temp.dig(''composition'',''RI-01'',1),''certified'','''||ev||''')','55000','dependencies are not the certified'),
   'a composition cannot be certified before its building');
  PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('building','infiniti-inv-frontal',1,pg_temp.dig('building','infiniti-inv-frontal',1),'certified',ev)->>'status'='certified','a second Super Admin certifies the building');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''building'',''infiniti-inv-frontal'',1,pg_temp.dig(''building'',''infiniti-inv-frontal'',1),''certified'',NULL)','55000','no proposed'),'a decided revision cannot be decided again');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''RI-01'',1,pg_temp.dig(''composition'',''RI-01'',1),''certified'','''||ev||''')','55000','lighting:inventory-neutral-daylight@r1'),
+  'a composition cannot be certified before its lighting and native profile');
+ PERFORM public.mp_admin_certify_photo_design('lighting','inventory-neutral-daylight',1,pg_temp.dig('lighting','inventory-neutral-daylight',1),'certified',ev);
+ PERFORM public.mp_admin_certify_photo_design('native-profile','inventory-oem-signature-3x2',1,pg_temp.dig('native-profile','inventory-oem-signature-3x2',1),'certified',ev);
  PERFORM pg_temp.ok(public.mp_admin_certify_photo_design('composition','RI-01',1,pg_temp.dig('composition','RI-01',1),'certified',ev)->>'status'='certified','with its dependencies certified, the composition is certified');
  PERFORM pg_temp.ok((public.mp_composition_design_state('RI-01')->>'eligible')::boolean,'RI-01 is eligible in the scratch fixture (calibrated camera, current dependencies)');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_certify_photo_design(''composition'',''CR-01'',1,pg_temp.dig(''composition'',''CR-01'',1),''certified'','''||ev||''')','55000','held'),'Customer Room compositions stay held');
@@ -137,6 +146,23 @@ BEGIN
  PERFORM pg_temp.act(dealer);
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''season'',''mp-winter'',0,''{"destination":"marketpass","season":"winter","climateRule":"rooftop-aware"}'',''test'')','42501','not authorized'),
   'a rooftop user cannot define seasons');
+
+ -- JSON nulls and type confusion fail closed (third review)
+ PERFORM pg_temp.act(a);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''null-height'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',66,15,'{"heightM":null}')),'22023','invalid building spec')
+  AND pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''null-roof'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',66,15,'{"projectedRooflineDeg":null}')),'22023','invalid building spec')
+  AND pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''building'',''str-height'',0,%L,''test'')',pg_temp.bld('marketpass-rear-right',66,15,'{"heightM":"41.8"}')),'22023','invalid building spec'),
+  'a JSON null or string cannot skip the building checks');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''steering'',''sport-null'',0,''{"outerDeg":null,"innerDeg":1,"rearDeg":0,"wheelbaseM":2.9,"trackM":1.7}'',''test'')','22023','invalid steering spec')
+  AND pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''lighting'',''null-light'',0,''{"destination":"marketpass","timeOfDay":"dusk","sunAzimuthDeg":"west","sunElevationDeg":null,"reflection":null}'',''test'')','22023','invalid lighting spec')
+  AND pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''season'',''null-season'',0,''{"destination":"marketpass","season":null,"climateRule":null}'',''test'')','22023','invalid season spec')
+  AND pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''native-profile'',''null-profile'',0,''{"destination":"marketpass","width":null,"height":null,"anchors":{},"safeAreas":{}}'',''test'')','22023','invalid native profile spec')
+  AND pg_temp.raises(format('SELECT public.mp_admin_propose_photo_design(''composition'',''MP-04'',0,%L,''test'')',jsonb_set(pg_temp.comp('mp-locked-straight',1,'infiniti-marketpass',1,'daylight','right'),'{proofSha256}','null')),'22023','invalid composition spec'),
+  'JSON nulls fail closed for steering, lighting, season, native profile and composition');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''lighting'',''bright-dusk'',0,''{"destination":"marketpass","timeOfDay":"dusk","sunAzimuthDeg":250,"sunElevationDeg":80,"reflection":0.2}'',''test'')','22023','time of day'),
+  'dusk lighting cannot have the sun high in the sky');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_propose_photo_design(''native-profile'',''sneaky-profile'',0,''{"destination":"marketpass","width":1920,"height":1080,"anchors":{},"safeAreas":{"leftInfo":{"cameraHeightM":1.1}}}'',''test'')','22023','invalid native profile spec'),
+  'camera geometry cannot ride in a native profile''s safe areas');
 
  -- Super Admin projection is read-only and complete
  PERFORM pg_temp.act(dealer);
