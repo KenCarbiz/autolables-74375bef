@@ -111,6 +111,12 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.mp_generation_price_book WHERE active) THEN b:=b||'no-active-price'::text; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.mp_generation_budget WHERE period_start=date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date AND NOT frozen) THEN
   b:=b||'no-open-budget-this-month'::text; END IF;
+ IF to_regclass('public.mp_generation_unreconciled_dispatches') IS NOT NULL
+    AND EXISTS(SELECT 1 FROM public.mp_generation_unreconciled_dispatches) THEN b:=b||'unreconciled-provider-requests'::text; END IF;
+ -- A later migration that re-creates mp_generation_spec_admissible would drop
+ -- the destination gate silently; activation stays impossible until it is back.
+ IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=to_regprocedure('public.mp_generation_spec_admissible(jsonb)') AND prosrc LIKE '%mp_generation_destination_active%') THEN
+  b:=b||'admissibility-destination-gate-missing'::text; END IF;
  IF (SELECT mode FROM public.mp_generation_control WHERE singleton) IS DISTINCT FROM 'live' THEN b:=b||'no-live-mode-in-this-build'::text; END IF;
  RETURN jsonb_build_object('destination','inventory','ready',cardinality(b)=0,'blockers',to_jsonb(b),'checkedAt',clock_timestamp());
 END $$;
@@ -141,8 +147,7 @@ BEGIN
   IF NOT (rd->>'ready')::boolean THEN RAISE EXCEPTION 'Inventory is not ready: %',rd->>'blockers' USING ERRCODE='55000'; END IF;
  END IF;
  UPDATE public.mp_generation_destination_activations SET status=p_decision,decided_by=v_actor,decided_at=clock_timestamp(),readiness=rd WHERE id=p_id;
- IF p_decision='approved' AND NOT r.active THEN n:=public.mp_generation_drain_destination(r.destination); END IF;
- RETURN jsonb_build_object('id',p_id,'destination',r.destination,'active',r.active,'status',p_decision,'queuedJobsCancelled',coalesce(n,0));
+ RETURN jsonb_build_object('id',p_id,'destination',r.destination,'active',r.active,'status',p_decision);
 END $$;
 
 -- Destination becomes part of admissibility. The previous body is kept under a
@@ -167,23 +172,36 @@ DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_core(jsonb) FROM service_role'; END IF;
 END $$;
 
--- On an approved deactivation, queued work for that destination is cancelled
--- immediately and its reservations released. Leased and dispatched jobs are
--- left to the claim and dispatch checks above, which never spend for an
--- inactive destination and only reconcile what was already spent.
+-- After a stop, queued work for that destination is cancelled and its
+-- reservations released. The stop itself never drains: it only writes the
+-- activation row under the destination lock, so it cannot deadlock with an
+-- enqueue or a worker and cannot be rolled back by one. Leased and dispatched
+-- jobs are left to the claim and dispatch checks, which never spend for an
+-- inactive destination. A queued job that already recorded a provider request
+-- (it may have been billed) is left for the reconcile path. Jobs another
+-- session holds are skipped rather than waited for.
 CREATE OR REPLACE FUNCTION public.mp_generation_drain_destination(p_destination text) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE j uuid; n integer:=0;
+DECLARE c uuid; j uuid; n integer:=0;
 BEGIN
  IF public.mp_generation_destination_active(p_destination) THEN RETURN 0; END IF;
- -- A queued retry that already holds a provider charge is left for the claim
- -- path, so that charge is settled rather than released unsettled.
- FOR j IN SELECT x.id FROM public.mp_generation_jobs x WHERE x.state='queued' AND x.spec->>'destination'=p_destination
-   AND NOT EXISTS(SELECT 1 FROM public.mp_generation_provider_charges c WHERE c.dispatch_key=x.dispatch_key) ORDER BY x.created_at FOR UPDATE LOOP
+ FOR c IN SELECT x.id FROM public.mp_generation_jobs x WHERE x.state='queued' AND x.spec->>'destination'=p_destination
+   AND NOT EXISTS(SELECT 1 FROM public.mp_generation_provider_requests q WHERE q.dispatch_key=x.dispatch_key) ORDER BY x.created_at LOOP
+  SELECT x.id INTO j FROM public.mp_generation_jobs x WHERE x.id=c AND x.state='queued' FOR UPDATE SKIP LOCKED;
+  CONTINUE WHEN j IS NULL;
   PERFORM public.mp_generation_release(j,'cancelled','destination deactivated: '||p_destination);
-  n:=n+1;
+  n:=n+1; j:=NULL;
  END LOOP;
  RETURN n;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.mp_admin_drain_destination(p_destination text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=public.mp_admin_require_super();
+BEGIN
+ IF p_destination NOT IN ('inventory','marketpass') THEN RAISE EXCEPTION 'invalid destination' USING ERRCODE='22023'; END IF;
+ IF public.mp_generation_destination_active(p_destination) THEN RAISE EXCEPTION 'stop the destination before draining it' USING ERRCODE='55000'; END IF;
+ RETURN jsonb_build_object('destination',p_destination,'queuedJobsCancelled',public.mp_generation_drain_destination(p_destination));
 END $$;
 REVOKE ALL ON FUNCTION public.mp_generation_drain_destination(text) FROM PUBLIC;
 DO $$ BEGIN
@@ -193,10 +211,11 @@ DO $$ BEGIN
 END $$;
 
 -- The kill switch: one Super Admin stops a destination at once. Any pending
--- activation request for it is superseded, queued work is drained.
+-- activation request for it is superseded. It touches only activation rows, so
+-- it cannot lose a deadlock; draining is the separate call above.
 CREATE OR REPLACE FUNCTION public.mp_admin_deactivate_destination(p_destination text,p_reason text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); v_id bigint; n integer;
+DECLARE v_actor uuid:=public.mp_admin_require_super(); v_id bigint;
 BEGIN
  IF p_destination NOT IN ('inventory','marketpass') THEN RAISE EXCEPTION 'invalid destination' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-destination-activation:'||p_destination,0));
@@ -204,8 +223,7 @@ BEGIN
   WHERE destination=p_destination AND status='pending';
  INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (p_destination,false,btrim(p_reason),v_actor) RETURNING id INTO v_id;
  UPDATE public.mp_generation_destination_activations SET status='approved',decided_by=v_actor,decided_at=clock_timestamp() WHERE id=v_id;
- n:=public.mp_generation_drain_destination(p_destination);
- RETURN jsonb_build_object('id',v_id,'destination',p_destination,'active',false,'status','approved','queuedJobsCancelled',n);
+ RETURN jsonb_build_object('id',v_id,'destination',p_destination,'active',false,'status','approved');
 END $$;
 
 -- The first request record precedes the only provider send, so it is refused
@@ -215,6 +233,8 @@ CREATE OR REPLACE FUNCTION public.mp_generation_request_destination_gate() RETUR
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE d text;
 BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' THEN
+  RAISE EXCEPTION 'provider requests are recorded only under READ COMMITTED, so a stop is never hidden by an older snapshot' USING ERRCODE='25001'; END IF;
  SELECT spec->>'destination' INTO d FROM public.mp_generation_jobs WHERE id=NEW.job_id;
  -- Shared with every record, exclusive in a deactivation: a stop waits for
  -- records already in flight to commit, and a record waits for a stop.
@@ -233,6 +253,8 @@ REVOKE ALL ON FUNCTION public.mp_generation_request_destination_gate() FROM PUBL
 CREATE OR REPLACE FUNCTION public.mp_generation_job_destination_gate() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' THEN
+  RAISE EXCEPTION 'generation jobs are created only under READ COMMITTED' USING ERRCODE='25001'; END IF;
  PERFORM pg_advisory_xact_lock_shared(hashtextextended('mp-destination-activation:'||coalesce(NEW.spec->>'destination','(none)'),0));
  IF NOT public.mp_generation_destination_active(NEW.spec->>'destination') THEN
   RAISE EXCEPTION 'generation destination % is not active',coalesce(NEW.spec->>'destination','(none)') USING ERRCODE='55000';
@@ -246,7 +268,7 @@ CREATE TRIGGER mp_generation_job_destination_gate BEFORE INSERT ON public.mp_gen
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_generation_destination_active(text)','public.mp_inventory_generation_readiness()',
   'public.mp_admin_request_destination_activation(text,boolean,text)','public.mp_admin_decide_destination_activation(bigint,text)',
-  'public.mp_admin_deactivate_destination(text,text)'] LOOP
+  'public.mp_admin_deactivate_destination(text,text)','public.mp_admin_drain_destination(text)'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
@@ -255,6 +277,7 @@ DO $$ DECLARE f text; BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_request_destination_activation(text,boolean,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_decide_destination_activation(bigint,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_deactivate_destination(text,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_drain_destination(text) TO authenticated';
   EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_destination_active(text),public.mp_inventory_generation_readiness() FROM authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN

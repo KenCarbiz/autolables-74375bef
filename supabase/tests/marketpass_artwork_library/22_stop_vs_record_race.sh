@@ -25,5 +25,14 @@ grep -q '^recorded$' "$A" || { echo "ERROR the in-flight record did not commit";
 grep -q '^approved$' "$B" || { echo "ERROR the stop did not complete"; cat "$B"; exit 1; }
 [ $(( (T1 - T0) / 1000000 )) -ge 800 ] || { echo "ERROR the stop did not wait for the in-flight record"; exit 1; }
 "${P[@]}" -c "SELECT public.mp_generation_destination_active('inventory')" | grep -q '^f$' || { echo "ERROR inventory still active"; exit 1; }
+# An enqueue holding the authorization and budget rows cannot hold up or deadlock the stop.
+( printf "BEGIN;\nSELECT 1 FROM public.mp_generation_authorizations FOR UPDATE;\nSELECT 1 FROM public.mp_generation_budget FOR UPDATE;\nSELECT pg_sleep(2);\nCOMMIT;\n" | psql -X -q -At -d "$DB" >"$A" 2>&1 ) &
+sleep 0.5
+T0=$(date +%s%N)
+printf "BEGIN;\nSELECT set_config('request.jwt.claims','{\"sub\":\"%s\"}',true);\nSELECT public.mp_admin_deactivate_destination('inventory','stop under load')->>'status';\nCOMMIT;\n" "$ADMIN" | psql -X -q -At -d "$DB" >"$B" 2>&1
+T1=$(date +%s%N)
+wait
+grep -q '^approved$' "$B" || { echo "ERROR the stop failed under a held authorization"; cat "$B"; exit 1; }
+[ $(( (T1 - T0) / 1000000 )) -lt 1000 ] || { echo "ERROR the stop waited on authorization or budget rows"; exit 1; }
 rm -f "$A" "$B"
-echo "ok  stop versus first record: the stop waited for the in-flight record and Inventory is inactive"
+echo "ok  stop races: the stop waits for an in-flight record and never waits on authorization or budget rows"

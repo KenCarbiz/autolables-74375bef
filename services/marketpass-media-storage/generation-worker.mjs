@@ -24,6 +24,13 @@ export const GENERATION_SQL=Object.freeze({
  COMPLETE:"SELECT public.mp_generation_complete_private($1::uuid,$2::uuid,$3::text,$4::integer,$5::text,$6::text,$7::bigint,$8::integer,$9::integer,$10::jsonb) AS outcome",
  FAIL:"SELECT public.mp_generation_fail($1::uuid,$2::uuid,$3::text,$4::boolean) AS outcome"
 });
+const MOCK_PROVIDERS=new WeakSet();
+export function registerMockProvider({generate,lookup}){
+ if(typeof generate!=="function"||typeof lookup!=="function")throw new TypeError("mock provider");
+ const p=Object.freeze({kind:"mock",generate:(...a)=>generate(...a),lookup:(...a)=>lookup(...a)});
+ MOCK_PROVIDERS.add(p);
+ return p;
+}
 export const privateKeyFor=digest=>"mp-private/generation/"+digest+".webp";
 const LINEAGE_KEYS=["backgroundSha","compositionSha","configurationSha","vehicleSourceSha"];
 
@@ -33,7 +40,7 @@ const LINEAGE_KEYS=["backgroundSha","compositionSha","configurationSha","vehicle
 //            get(key,{signal}) -> {private:true,bytes}}
 export function createGenerationWorker({execute,provider,storage,decoder,workerId,leaseSeconds=60,statementTimeoutMs=3000}){
  if(typeof execute!=="function")throw new TypeError("execute");
- if(!provider||provider.kind!=="mock"||typeof provider.generate!=="function"||typeof provider.lookup!=="function")
+ if(!provider||!MOCK_PROVIDERS.has(provider))
   throw Error("generation provider locked in this build: only a mock provider is accepted");
  if(!storage||storage.kind!=="private"||typeof storage.put!=="function"||typeof storage.get!=="function")throw Error("private storage port required");
  if(!decoder||decoder.kind!=="image-decoder"||typeof decoder.decode!=="function")throw Error("image decoder port required");

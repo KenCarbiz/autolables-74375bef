@@ -27,6 +27,8 @@ BEGIN
  other:=CASE WHEN t.authored_by='75000000-0000-4000-8000-00000000000a' THEN '75000000-0000-4000-8000-00000000000b' ELSE '75000000-0000-4000-8000-00000000000a' END;
  rp:=CASE p_kind WHEN 'building' THEN jsonb_build_object('reproducedHeightM',t.spec->'heightM','reproducedRooflineDeg',t.spec->'projectedRooflineDeg','reproducedFacadeYawDeg',t.spec->'facadeYawToImagePlaneDeg')
                  WHEN 'steering' THEN jsonb_build_object('reproducedInnerDeg',t.spec->'innerDeg')
+                 WHEN 'lighting' THEN jsonb_build_object('reproducedSunAzimuthDeg',t.spec->'sunAzimuthDeg','reproducedSunElevationDeg',t.spec->'sunElevationDeg')
+                 WHEN 'native-profile' THEN jsonb_build_object('reproducedWidth',t.spec->'width','reproducedHeight',t.spec->'height')
                  WHEN 'composition' THEN jsonb_build_object('reproducedProofSha256',t.spec->'proofSha256') ELSE '{}'::jsonb END||p_patch;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',other)::text,true);
  v:=public.mp_admin_register_photo_evidence(jsonb_build_object('subjectKind',p_kind,'subject',p_subject,'revision',p_rev,'specSha256',t.spec_sha256,'outcome',p_outcome,
@@ -197,6 +199,12 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_photo_evidence_packages SET outcome=''reproduced''','42501','immutable')
   AND pg_temp.raises('DELETE FROM public.mp_photo_evidence_packages','42501','immutable') AND pg_temp.raises('TRUNCATE public.mp_photo_evidence_packages','42501','immutable'),
   'evidence packages cannot be edited, deleted or truncated');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_photo_design(''native-profile'',''mp-ref02-desktop'',1,%L,''certified'',%L)',pg_temp.dig('native-profile','mp-ref02-desktop',1),
+  pg_temp.evid('native-profile','mp-ref02-desktop',1,'reproduced','{"reproducedWidth":1920,"reproducedHeight":1088}')),'55000','native canvas'),'a native profile is certified only on an exact reproduced canvas');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_photo_design(''lighting'',''mp-dusk'',1,%L,''certified'',%L)',pg_temp.dig('lighting','mp-dusk',1),
+  pg_temp.evid('lighting','mp-dusk',1,'reproduced','{"reproducedSunAzimuthDeg":245}')),'55000','sun direction'),'lighting is certified only on a reproduced sun direction');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT pg_temp.evid(''lighting'',''mp-dusk'',1,''reproduced'',''{"reproducedSunElevationDeg":"low"}'')','22023','reproduced values'),
+  'lighting evidence must carry numeric reproduced values, not a bare outcome');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_photo_design(''lighting'',''mp-dusk'',1,%L,''certified'',%L)',pg_temp.dig('lighting','mp-dusk',1),repeat('9',64)),'22023','registered evidence package'),
   'an unregistered digest is not evidence');
 

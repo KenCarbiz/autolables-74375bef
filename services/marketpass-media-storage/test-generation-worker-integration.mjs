@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createTransactionalSqlExecutor} from "./server-authority-ports.mjs";
-import {createGenerationWorker} from "./generation-worker.mjs";
+import {createGenerationWorker,registerMockProvider} from "./generation-worker.mjs";
 import {inspectWebp} from "./webp-inspect.mjs";
 import {loadSharpDecoder} from "./image-decoder.mjs";
 import {realWebp} from "./image-test-fixtures.mjs";
@@ -97,13 +97,13 @@ const spec=(oem,dest,profile,w,h,code="code-a")=>JSON.stringify({oem,destination
  deviceProfile:profile,width:w,height:h,configurationSha:"c".repeat(64),manifestRevision:"2026-12-11-r2"});
 function mockProvider({failFirst=0,crashAfterGenerate=false,cost=4}={}){
  const calls={generate:[],lookup:[]};const done=new Map();let fails=failFirst;
- return {calls,done,provider:{kind:"mock",
+ return {calls,done,provider:registerMockProvider({
   async generate({dispatchKey,spec}){calls.generate.push(dispatchKey);
    if(fails>0){fails--;const e=Error("mock 503");e.retryable=true;throw e;}
    const r={...await realBytes(spec.width,spec.height,dispatchKey),actualCents:cost,receipt:"mock:"+dispatchKey};done.set(dispatchKey,r);
    if(crashAfterGenerate)throw Object.assign(Error("worker crashed after provider accepted"),{crash:true});
    return r;},
-  async lookup(key){calls.lookup.push(key);return done.get(key)??null;}}};
+  async lookup(key){calls.lookup.push(key);return done.get(key)??null;}})};
 }
 // Private storage fake: records each object with its digest, never public.
 function privateStore({failWrites=0,lie=false,corruptReadback=false}={}){
@@ -135,6 +135,7 @@ await test("the worker refuses any provider that is not a mock, and any storage 
  assert.throws(()=>createGenerationWorker({decoder,execute,provider:mockProvider().provider,storage:{kind:"public",put(){},get(){}},workerId:"w"}),/private storage/);
  assert.throws(()=>createGenerationWorker({decoder,execute,provider:mockProvider().provider,workerId:"w"}),/private storage/);
  assert.throws(()=>createGenerationWorker({decoder,execute,storage:shared.store,provider:{kind:"live",generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
+ assert.throws(()=>createGenerationWorker({decoder,execute,storage:shared.store,provider:{kind:"mock",generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
  assert.throws(()=>createGenerationWorker({decoder,execute,storage:shared.store,provider:{generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
 });
 await test("a queued job is leased, dispatched under a write-ahead key, generated once and settled",async()=>{
@@ -167,7 +168,7 @@ await test("a worker crash after the provider accepted is reconciled by lookup, 
  // The crash surfaced as a provider error; simulate the process dying before it
  // could record anything by restoring the dispatched lease and expiring it.
  await owner.raw("UPDATE public.mp_generation_jobs SET state='dispatched',lease_token=gen_random_uuid(),lease_until=clock_timestamp()-interval '1 second',next_attempt_at=clock_timestamp() WHERE id='"+crashed.job+"';");
- const m2={kind:"mock",generate:async()=>{throw Error("must not generate again")},lookup:m.provider.lookup};
+ const m2=registerMockProvider({generate:async()=>{throw Error("must not generate again")},lookup:m.provider.lookup});
  const w2=createGenerationWorker({decoder,execute,storage:shared.store,provider:m2,workerId:"w4"});
  const [rec]=await drain(w2,1);
  assert.equal(rec.reconciled,true);assert.equal(rec.state,"succeeded");assert.equal(m.calls.generate.length,1);assert.equal(m.calls.lookup.length,1);
@@ -192,7 +193,7 @@ await test("two workers never take the same job",async()=>{
 await test("an invalid provider result is never recorded as success",async()=>{
  const a=await authorize("ARRAY['infiniti']");await enqueue(a,spec("infiniti","inventory","inventory-oem-classic-4x3",1920,1440,"code-z"));
  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND spec->>'compositionCode'<>'RI-01';");
- const bad={kind:"mock",generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null};
+ const bad=registerMockProvider({generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null});
  const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:bad,workerId:"w6"}),1);
  assert.equal(r.state,"queued");
 });
@@ -215,7 +216,7 @@ async function onlyJob(oem,profile,code){
 await test("a result whose encoded canvas is not the native slot geometry fails without registration",async()=>{
  const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","inventory","inventory-oem-signature-3x2",1920,1280,"code-b"));
  await onlyJob("hyundai","inventory-oem-signature-3x2","RI-04");
- const wrong={kind:"mock",generate:async({dispatchKey})=>({...await realBytes(1920,1080,dispatchKey),width:1920,height:1280,actualCents:4,receipt:"r"}),lookup:async()=>null};
+ const wrong=registerMockProvider({generate:async({dispatchKey})=>({...await realBytes(1920,1080,dispatchKey),width:1920,height:1280,actualCents:4,receipt:"r"}),lookup:async()=>null});
  const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:wrong,workerId:"w10"}),1);
  assert.equal(r.state,"failed","reported 1920x1280 is ignored; the bytes encode 1920x1080");
  assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
@@ -223,7 +224,7 @@ await test("a result whose encoded canvas is not the native slot geometry fails 
 await test("bytes that are not a valid WebP fail without registration",async()=>{
  const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","marketpass","mp-ref02-tablet",1600,1200,"code-z"));
  await onlyJob("hyundai","mp-ref02-tablet","MP-03");
- const png={kind:"mock",generate:async()=>({bytes:Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)]),sha256:sh(Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)])),actualCents:4,receipt:"r"}),lookup:async()=>null};
+ const png=registerMockProvider({generate:async()=>({bytes:Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)]),sha256:sh(Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)])),actualCents:4,receipt:"r"}),lookup:async()=>null});
  const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:png,workerId:"w11"}),1);
  assert.equal(r.state,"failed");
  const good=await realWebp(sharp,1600,1200,1);const truncated=good.slice(0,good.length-2);

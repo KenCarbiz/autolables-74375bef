@@ -35,6 +35,9 @@ REVOKE ALL ON public.mp_generation_provider_requests, public.mp_generation_provi
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON public.mp_generation_provider_requests, public.mp_generation_provider_charges FROM anon'; END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON public.mp_generation_provider_requests, public.mp_generation_provider_charges FROM authenticated'; END IF;
+ -- Evidence is written only through the validating functions, never by direct DML.
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'REVOKE ALL ON public.mp_generation_provider_requests, public.mp_generation_provider_charges FROM service_role'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON public.mp_generation_provider_requests, public.mp_generation_provider_charges FROM sandbox_exec'; END IF;
 END $$;
 CREATE OR REPLACE FUNCTION public.mp_generation_provider_evidence_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog AS $$

@@ -2759,6 +2759,8 @@
     "max_total_cents": 2000,
     "note": "4 plates with up to 3 attempts each; sits inside the owner's proposed 60 dollar pilot ceiling; pending explicit authorization"
    },
+   "prepared_call": "SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','{\"hyundai-inventory-angled-inventory-oem-signature-3x2\":\"d943ee900ffdf99e4a6e507401f05c7c09d81b0ef1a3bea7e5e6ea92c8d91084\",\"hyundai-inventory-straight-on-inventory-oem-signature-3x2\":\"b0067199079180c06632326d93a8368885eb35a0e7257bbf9f1fd09f730cfb51\",\"infiniti-inventory-angled-inventory-oem-signature-3x2\":\"45345dbae6b593965d003e909a7efec4eb274490a7f41db84023429e48478b09\",\"infiniti-inventory-straight-on-inventory-oem-signature-3x2\":\"25b85ebecde5dca604eb4eb68867488b2fcdeaa188730e4578042b656f01ce1c\"}'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')",
+   "prepared_call_note": "run only after Ken authorizes plate production and selects the provider; a second Super Admin then calls mp_admin_decide_plate_production(id,'approved')",
    "produce": "an operator produces each plate to its master specification under that authorization; this build performs no provider call (REAL_DISPATCH_ENABLED is false and no plate tool sends anything)",
    "record": [
     "check the plate: exactly the canvas, sRGB PNG, horizon/roofline/facade box within the specification's tolerances, no lettering or vehicle",
