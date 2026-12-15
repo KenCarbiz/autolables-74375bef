@@ -27,12 +27,20 @@ CREATE TABLE IF NOT EXISTS public.mp_generation_destination_activations (
  reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 3 AND 256),
  requested_by uuid NOT NULL,
  requested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','superseded')),
  decided_by uuid, decided_at timestamptz,
  readiness jsonb,
  CHECK ((status='pending')=(decided_by IS NULL)),
- CHECK (decided_by IS NULL OR decided_by<>requested_by)
+ CHECK (status<>'approved' OR NOT active OR decided_by<>requested_by)
 );
+-- Earlier scratch shape: one check forbade any self-decision. Deactivation is
+-- the safe direction, so one Super Admin may now stop a destination alone.
+DO $$ DECLARE c text; BEGIN
+ FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='public.mp_generation_destination_activations'::regclass AND contype='c'
+   AND pg_get_constraintdef(oid) LIKE '%decided_by <> requested_by%' AND pg_get_constraintdef(oid) NOT LIKE '%active%' LOOP
+  EXECUTE format('ALTER TABLE public.mp_generation_destination_activations DROP CONSTRAINT %I',c);
+ END LOOP;
+END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS mp_dest_activation_one_pending ON public.mp_generation_destination_activations(destination) WHERE status='pending';
 ALTER TABLE public.mp_generation_destination_activations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.mp_generation_destination_activations FROM PUBLIC;
@@ -50,7 +58,7 @@ BEGIN
   IF NEW.status<>'pending' OR NEW.decided_by IS NOT NULL THEN RAISE EXCEPTION 'an activation starts as a request' USING ERRCODE='42501'; END IF;
   RETURN NEW;
  END IF;
- IF TG_OP<>'UPDATE' OR OLD.status<>'pending' OR NEW.status NOT IN ('approved','rejected')
+ IF TG_OP<>'UPDATE' OR OLD.status<>'pending' OR NEW.status NOT IN ('approved','rejected','superseded')
     OR (to_jsonb(NEW)-'status'-'decided_by'-'decided_at'-'readiness') IS DISTINCT FROM (to_jsonb(OLD)-'status'-'decided_by'-'decided_at'-'readiness') THEN
   RAISE EXCEPTION 'activation records are immutable once decided' USING ERRCODE='42501';
  END IF;
@@ -159,13 +167,55 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE j uuid; n integer:=0;
 BEGIN
  IF public.mp_generation_destination_active(p_destination) THEN RETURN 0; END IF;
- FOR j IN SELECT id FROM public.mp_generation_jobs WHERE state='queued' AND spec->>'destination'=p_destination ORDER BY created_at FOR UPDATE LOOP
+ -- A queued retry that already holds a provider charge is left for the claim
+ -- path, so that charge is settled rather than released unsettled.
+ FOR j IN SELECT x.id FROM public.mp_generation_jobs x WHERE x.state='queued' AND x.spec->>'destination'=p_destination
+   AND NOT EXISTS(SELECT 1 FROM public.mp_generation_provider_charges c WHERE c.dispatch_key=x.dispatch_key) ORDER BY x.created_at FOR UPDATE LOOP
   PERFORM public.mp_generation_release(j,'cancelled','destination deactivated: '||p_destination);
   n:=n+1;
  END LOOP;
  RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION public.mp_generation_drain_destination(text) FROM PUBLIC;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_drain_destination(text) FROM anon'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_drain_destination(text) FROM authenticated'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_drain_destination(text) FROM service_role'; END IF;
+END $$;
+
+-- The kill switch: one Super Admin stops a destination at once. Any pending
+-- activation request for it is superseded, queued work is drained.
+CREATE OR REPLACE FUNCTION public.mp_admin_deactivate_destination(p_destination text,p_reason text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=public.mp_admin_require_super(); v_id bigint; n integer;
+BEGIN
+ IF p_destination NOT IN ('inventory','marketpass') THEN RAISE EXCEPTION 'invalid destination' USING ERRCODE='22023'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('mp-destination-activation:'||p_destination,0));
+ UPDATE public.mp_generation_destination_activations SET status='superseded',decided_by=v_actor,decided_at=clock_timestamp()
+  WHERE destination=p_destination AND status='pending';
+ INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (p_destination,false,btrim(p_reason),v_actor) RETURNING id INTO v_id;
+ UPDATE public.mp_generation_destination_activations SET status='approved',decided_by=v_actor,decided_at=clock_timestamp() WHERE id=v_id;
+ n:=public.mp_generation_drain_destination(p_destination);
+ RETURN jsonb_build_object('id',v_id,'destination',p_destination,'active',false,'status','approved','queuedJobsCancelled',n);
+END $$;
+
+-- The first request record precedes the only provider send, so it is refused
+-- for an inactive destination; replays of an existing record and charge claims
+-- (spend already incurred) are unaffected.
+CREATE OR REPLACE FUNCTION public.mp_generation_request_destination_gate() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE d text;
+BEGIN
+ SELECT spec->>'destination' INTO d FROM public.mp_generation_jobs WHERE id=NEW.job_id;
+ IF NOT public.mp_generation_destination_active(d) THEN
+  RAISE EXCEPTION 'generation destination % is not active; nothing may be sent',coalesce(d,'(none)') USING ERRCODE='55000';
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_generation_request_destination_gate ON public.mp_generation_provider_requests;
+CREATE TRIGGER mp_generation_request_destination_gate BEFORE INSERT ON public.mp_generation_provider_requests
+ FOR EACH ROW EXECUTE FUNCTION public.mp_generation_request_destination_gate();
+REVOKE ALL ON FUNCTION public.mp_generation_request_destination_gate() FROM PUBLIC;
 
 -- New jobs must name an active destination (Customer Room is never one).
 CREATE OR REPLACE FUNCTION public.mp_generation_job_destination_gate() RETURNS trigger
@@ -182,7 +232,8 @@ CREATE TRIGGER mp_generation_job_destination_gate BEFORE INSERT ON public.mp_gen
 
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_generation_destination_active(text)','public.mp_inventory_generation_readiness()',
-  'public.mp_admin_request_destination_activation(text,boolean,text)','public.mp_admin_decide_destination_activation(bigint,text)'] LOOP
+  'public.mp_admin_request_destination_activation(text,boolean,text)','public.mp_admin_decide_destination_activation(bigint,text)',
+  'public.mp_admin_deactivate_destination(text,text)'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
@@ -190,6 +241,8 @@ DO $$ DECLARE f text; BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_request_destination_activation(text,boolean,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_decide_destination_activation(bigint,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_deactivate_destination(text,text) TO authenticated';
+  EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_destination_active(text),public.mp_inventory_generation_readiness() FROM authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_generation_destination_active(text) TO service_role';

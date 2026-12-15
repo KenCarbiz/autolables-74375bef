@@ -20,7 +20,7 @@ CREATE FUNCTION pg_temp.forge(p_dest text,p_status text,a text,b text) RETURNS t
   THEN format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (%L,true,%L,%L)',p_dest,'forged',a)
   ELSE format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by,status,decided_by) VALUES (%L,true,%L,%L,%L,%L)',p_dest,'forged',a,p_status,b) END $f$;
 DO $$
-DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; r jsonb; rc integer;
+DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; pid bigint; r jsonb; rc integer;
  dk text:='mpg:72000000-0000-4000-8000-0000000000a1';
 BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;
@@ -68,6 +68,8 @@ BEGIN
   AND (SELECT reserved_cents FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001')=rc-40,
   'queued Inventory jobs are cancelled at deactivation and their reservations released');
  PERFORM pg_temp.ok((SELECT state='dispatched' FROM public.mp_generation_jobs WHERE dispatch_key=dk),'an in-flight job is not cancelled: its provider work may already be charged');
+ PERFORM pg_temp.ok(pg_temp.raises(format('INSERT INTO public.mp_generation_provider_requests SELECT (jsonb_populate_record(NULL::public.mp_generation_provider_requests,to_jsonb(r)||jsonb_build_object(''dispatch_key'',''mpg:forged-new-dispatch-0001'',''job_id'',%L))).* FROM public.mp_generation_provider_requests r WHERE dispatch_key=%L',
+  (SELECT x.id FROM public.mp_generation_jobs x WHERE x.idempotency_key='dest-inv-queued-1'),dk),'55000','not active'),'no first request record (the step before any send) for an inactive destination');
  PERFORM pg_temp.ok(public.mp_generation_claim_provider_charge(dk,'ch_inflight',30)='recorded','the in-flight job still reconciles the charge it already incurred');
  PERFORM pg_temp.ok(public.mp_generation_spec_admissible((SELECT spec FROM public.mp_generation_jobs WHERE dispatch_key=dk))='destination-not-active:inventory',
   'its output cannot be approved, and a leased job cannot dispatch, while Inventory is inactive');
@@ -79,6 +81,22 @@ BEGIN
   AND pg_temp.raises(pg_temp.forge('inventory','approved',a,b),'42501','starts as a request')
   AND pg_temp.raises(pg_temp.forge('customer-room','pending',a,b),'23514',''),
   'activation records cannot be forged, edited or deleted, and Customer Room cannot appear');
+ -- the kill switch: one Super Admin, supersedes a pending activation, leaves charged retries to the claim path
+ PERFORM pg_temp.act(a);
+ pid:=public.mp_admin_request_destination_activation('inventory',true,'reactivate later');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_request_destination_activation(''inventory'',false,''stop'')','23505',''),'a second request queues behind a pending one');
+ r:=public.mp_admin_deactivate_destination('inventory','emergency stop');
+ PERFORM pg_temp.ok(r->>'status'='approved' AND (SELECT status='superseded' FROM public.mp_generation_destination_activations x WHERE x.id=pid)
+  AND NOT public.mp_generation_destination_active('inventory'),'one Super Admin stops a destination alone and supersedes the pending activation');
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_deactivate_destination(''customer-room'',''x'')','22023',''),'the kill switch only names real destinations');
+ UPDATE public.mp_generation_jobs SET state='queued',lease_token=NULL,lease_until=NULL WHERE dispatch_key=dk;
+ PERFORM pg_temp.ok((public.mp_admin_deactivate_destination('inventory','again')->>'queuedJobsCancelled')::int=0
+  AND (SELECT state='queued' FROM public.mp_generation_jobs WHERE dispatch_key=dk),'a queued retry holding a charge is not drained unsettled');
+ PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_generation_drain_destination(text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','public.mp_generation_drain_destination(text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.mp_generation_drain_destination(text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','public.mp_inventory_generation_readiness()','EXECUTE')
+  AND NOT has_function_privilege('authenticated','public.mp_generation_destination_active(text)','EXECUTE'),'drain and readiness are not callable by clients');
  PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_request_destination_activation(text,boolean,text)','EXECUTE')
   AND NOT has_table_privilege('authenticated','public.mp_generation_destination_activations','INSERT'),'anonymous and direct table access are refused');
 END $$;

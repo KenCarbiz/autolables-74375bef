@@ -182,7 +182,8 @@ def solve_camera(pts3, uv, W, H):
         if out[0] == 1e6:
             raise ValueError("behind camera")
         return out
-    x, _, _ = G.lm(res_safe, [35.0, 0.9, 12.0, 50.0, 2.0, 0.0, 0.0], iters=600)
+    with np.errstate(over="ignore", invalid="ignore"):
+        x, _, _ = G.lm(res_safe, [35.0, 0.9, 12.0, 50.0, 2.0, 0.0, 0.0], iters=600)
     for _ in range(8):  # Gauss-Newton polish with central differences
         f0 = res(x)
         J = np.empty((f0.size, x.size))
@@ -200,7 +201,7 @@ def ground_homography(cam, W, H):
     P = K @ np.hstack([R, (-R @ c).reshape(3, 1)])
     Hg = P[:, [0, 1, 3]]
     Hi = np.linalg.inv(Hg)
-    return [float(f"{v:.7g}") for v in (Hi / Hi[2, 2]).ravel()]
+    return [float(f"{v:.6g}") for v in (Hi / Hi[2, 2]).ravel()]
 
 
 def penumbra_px(cam, W, H, elev_deg, edge_height_m=0.45):
@@ -232,12 +233,12 @@ def capture_for(cam_id, comp_id, profile, size, refs, lighting, capture_dir):
     pts, wa = capture_points(veh, steer)
     uv = {n: G.project(cam, [p], W, H)[0] for n, p in pts.items()}
     scene = {"schema": "mp-inventory-virtual-reference-capture-v1", "camera_profile": cam_id, "composition": comp_id, "native_profile": profile,
-             "canvas": [W, H], "camera": {k: r(v, 9) for k, v in cam.items()}, "vehicle": {k: v for k, v in veh.items() if isinstance(v, (int, float, str))},
-             "wheel_angles_deg": {k: r(v, 6) for k, v in wa.items()}, "lighting": lighting,
-             "points_vehicle_frame": {n: [r(c, 9) for c in p] for n, p in pts.items()},
+             "canvas": [W, H], "camera": {k: r(v, 6) for k, v in cam.items()}, "vehicle": {k: v for k, v in veh.items() if isinstance(v, (int, float, str))},
+             "wheel_angles_deg": {k: r(v, 4) for k, v in wa.items()}, "lighting": lighting,
+             "points_vehicle_frame": {n: [r(c, 6) for c in p] for n, p in pts.items()},
              "conventions": "vehicle origin midway between axle centres on the ground; +X nose, +Y driver side, +Z up; 36 mm sensor width; pinhole, pitch with lens shift; image origin top-left"}
     scene_sha = sha(scene)
-    capture = {n: [r(u[0], 6), r(u[1], 6)] for n, u in uv.items()}
+    capture = {n: [r(u[0], 3), r(u[1], 3)] for n, u in uv.items()}
     capture_sha = sha({"scene_sha256": scene_sha, "projected_px": capture})
     solved, rms = solve_camera(pts, {n: np.array(v) for n, v in capture.items()}, W, H)
     recovered = {"azimuth_deg": solved["azimuth_deg"], "camera_height_m": solved["camera_height_m"], "focal_mm": solved["focal_mm"], "pitch_deg": solved["pitch_deg"]}
@@ -261,16 +262,17 @@ def capture_for(cam_id, comp_id, profile, size, refs, lighting, capture_dir):
     vehicle_yaw = math.degrees(math.atan2(abs(R[2][0]), abs(R[0][0])))
     values = {"camera_height_m": r(cam["camera_height_m"], 4), "camera_yaw_deg": r(cam["azimuth_deg"], 4), "camera_pitch_deg": r(cam.get("pitch_deg", 0.0), 4),
               "focal_length_mm": r(cam["focal_mm"], 4), "vehicle_yaw_deg": r(vehicle_yaw, 4), "steering_deg": r(steer, 4),
-              "vehicle_anchor_x": r(contacts[:, 0].mean() / W, 5), "vehicle_ground_y": r(contacts[:, 1].mean() / H, 5),
-              "vehicle_length_fraction": r((ub[:, 0].max() - ub[:, 0].min()) / W, 5),
-              "ground_plane": ground_homography(cam, W, H), "horizon_y": r((K[1][2] - K[1][1] * math.tan(math.radians(cam.get("pitch_deg", 0.0)))) / H, 5),
+              "vehicle_anchor_x": r(contacts[:, 0].mean() / W, 4), "vehicle_ground_y": r(contacts[:, 1].mean() / H, 4),
+              "vehicle_length_fraction": r((ub[:, 0].max() - ub[:, 0].min()) / W, 4),
+              "ground_plane": ground_homography(cam, W, H), "horizon_y": r((K[1][2] - K[1][1] * math.tan(math.radians(cam.get("pitch_deg", 0.0)))) / H, 4),
               "shadow": {"azimuth_deg": r(((lighting["sunAzimuthDeg"] + 180) % 360) - 180, 3), "elevation_deg": r(lighting["sunElevationDeg"], 3),
-                         "softness_px": penumbra_px(cam, W, H, lighting["sunElevationDeg"])},
-              "reflection": {"reflectance": r(lighting["reflection"], 3), "falloff_px": r(0.25 * (ub[:, 1].max() - ub[:, 1].min()), 2)}}
+                         "softness_px": r(penumbra_px(cam, W, H, lighting["sunElevationDeg"]), 1)},
+              "reflection": {"reflectance": r(lighting["reflection"], 3), "falloff_px": r(0.25 * (ub[:, 1].max() - ub[:, 1].min()), 1)}}
     return {"scene": scene, "scene_sha256": scene_sha, "capture_sha256": capture_sha, "values": values, "safe_area": safe_area(sc, ub, W, H),
             "independent_resolve": {"method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
                                     "recovered": {k: r(v, 6) for k, v in recovered.items()}, "abs_error": {k: float(f"{v:.3e}") for k, v in err.items()},
-                                    "rms_px": float(f"{rms:.3e}"), "reproduces": all(v < 1e-6 for v in err.values()) and rms < 1e-6},
+                                    "rms_px": float(f"{rms:.3e}"), "reproduces": all(v < 1e-3 for v in err.values()) and rms < 0.01,
+                                    "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"},
             "image_x_axis": [r(v, 6) for v in image_x]}
 
 
