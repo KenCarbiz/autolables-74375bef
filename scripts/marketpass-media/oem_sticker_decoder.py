@@ -2,10 +2,14 @@
 Hyundai Motor America label) from its text, check it against the VIN, and
 reconcile it with the research candidate registry.
 
-Only values the label prints are returned. Identifiers are kept verbatim; no
-character position is given a meaning. Candidate matches are reported as
-agreement or conflict and never upgrade a candidate: certification stays with
-the reviewed order-guide catalog in oem_configuration_evidence.
+Only values the label prints are returned and identifiers are kept verbatim.
+The INFINITI DBS identity block "MDL: <model>-<serial> <paint>-<trim>" is an
+observed layout: its serial is checked against the last six VIN characters on
+every label, and a label that does not match the layout is reported, not
+guessed. Hyundai MODEL fields are never split. Malformed or conflicting
+printing is reported as a problem rather than repaired. Candidate matches are
+agreement or conflict only and never upgrade a candidate: certification stays
+with the reviewed order-guide catalog in oem_configuration_evidence.
 """
 import html
 import json
@@ -19,7 +23,8 @@ from oem_configuration_evidence import vin_check_digit, vin_model_year
 
 CANDIDATES = Path(__file__).with_name("oem-model-code-candidates-v1.json")
 VIN_RE = re.compile(r"\bVIN:?[ \t]*([A-HJ-NPR-Z0-9]{17})\b")
-MONEY = r"\$[ ]*([0-9][0-9,]*\.[0-9]{2})"
+MONEY = r"\$[ ]*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2})"
+CAPS = r"([A-Z0-9][A-Z0-9 /&.-]*?)"
 CELL_END = r"(?=\t|\n|$)"
 WORD = re.compile(r'<word xMin="([0-9.]+)" yMin="([0-9.]+)" xMax="([0-9.]+)" yMax="([0-9.]+)">([^<]*)</word>')
 
@@ -61,11 +66,12 @@ def _money(s):
     return Decimal(s.replace(",", ""))
 
 
-def _one(pattern, text, flags=0):
+def _one(name, pattern, text, problems, flags=0):
     found = {m.group(1).strip() if m.lastindex == 1 else tuple(g.strip() for g in m.groups())
              for m in re.finditer(pattern, text, flags)}
     if len(found) > 1:
-        raise ValueError("conflicting values for " + pattern)
+        problems.append("conflicting-" + name)
+        return None
     return next(iter(found), None)
 
 
@@ -77,17 +83,23 @@ def _vin(text, problems):
     vin = vins.pop()
     if vin_check_digit(vin) != vin[8]:
         problems.append("vin-check-digit")
+    try:
+        vin_model_year(vin)
+    except ValueError:
+        problems.append("vin-year-code")
+        return None
     return vin
 
 
 def parse_infiniti(text):
     problems = []
     vin = _vin(text, problems)
-    title = _one(r"\b(20[0-9]{2}(?:\.5)?) INFINITI (QX[0-9]{2}) ([A-Z]+) (AWD|FWD|4WD|2WD)" + CELL_END, text)
-    mdl = _one(r"MDL:[ \t]*([0-9]{5})-([0-9]{6}) ([A-Z0-9]{3})-([A-Z0-9]{1,2})" + CELL_END, text)
-    opt = _one(r"OPT:[ \t]*([A-Z0-9-]+)" + CELL_END, text)
-    ext = _one(r"EXT:[ \t]*([A-Z][A-Z /]*?)[ ]*" + CELL_END, text)
-    interior = _one(r"INT:[ \t]*([A-Z][A-Z /]*?)[ ]*" + CELL_END, text)
+    # DBS prints each label and its value in one cell, so a value never comes from another cell.
+    title = _one("title", r"\b(20[0-9]{2}(?:\.5)?) INFINITI (QX[0-9]{2}) ([A-Z]+) (AWD|FWD|4WD|2WD)" + CELL_END, text, problems)
+    mdl = _one("mdl", r"MDL:[ ]*([0-9]{5})-([0-9]{6}) ([A-Z0-9]{3})-([A-Z0-9]{1,2})" + CELL_END, text, problems)
+    opt = _one("opt", r"OPT:[ ]*([A-Z0-9-]+)" + CELL_END, text, problems)
+    ext = _one("ext", r"EXT:[ ]*([A-Z][A-Z /]*?)[ ]*" + CELL_END, text, problems)
+    interior = _one("int", r"INT:[ ]*([A-Z][A-Z /]*?)[ ]*" + CELL_END, text, problems)
     out = {"oem": "infiniti", "vin": vin, "title": None, "model_code": None, "serial": None, "paint_code": None,
            "interior_code": None, "exterior_name": ext, "interior_name": interior, "option_string": opt,
            "option_tokens": None, "midyear_marker": bool(re.search(r"MID-?YEAR CHANGE", text)), "problems": problems}
@@ -95,7 +107,7 @@ def parse_infiniti(text):
         problems.append("title-missing")
     else:
         out["title"] = {"model_year": title[0], "model": title[1], "trim": title[2], "drivetrain": title[3]}
-        if vin and vin_model_year(vin) != int(Decimal(title[0])):
+        if vin and vin_model_year(vin) != int(title[0][:4]):
             problems.append("vin-year-mismatch")
     if mdl is None:
         problems.append("mdl-missing")
@@ -117,16 +129,24 @@ def parse_infiniti(text):
 def parse_hyundai(text):
     problems = []
     vin = _vin(text, problems)
-    title = _one(r"(?:^|\t)(20[0-9]{2}) ([A-Z0-9][A-Z0-9 ]*?) (AWD|FWD|RWD)" + CELL_END, text, re.M)
-    model = _one(r"\bMODEL:[ \t]*([A-Z0-9]{6,20})" + CELL_END, text)
-    ext = _one(r"EXTERIOR COLOR:[ \t]*([^\t\n]+?)[ ]*" + CELL_END, text)
-    interior = _one(r"INTERIOR/SEAT COLOR:[ \t]*([^\t\n]+?)[ ]*" + CELL_END, text)
-    port = _one(r"PORT OF ENTRY:[ \t]*([A-Z]{2})" + CELL_END, text)
-    base = _one(r"Manufacturer's Suggested Retail Price:[ \t]*" + MONEY + CELL_END, text)
-    freight = _one(r"Inland Freight & Handling ?:[ \t]*" + MONEY + CELL_END, text)
-    total = _one(r"Total Price ?:[ \t]*" + MONEY + CELL_END, text)
+    # A Hyundai value sits in the cell after its label and is printed in capitals;
+    # the neighbouring rating and equipment columns are mixed case, so an empty
+    # value cannot borrow them. A MODEL field always mixes letters and digits.
+    title = _one("title", r"(?:^|\t)(20[0-9]{2}) ([A-Z0-9][A-Z0-9 ]*?) (AWD|FWD|RWD)" + CELL_END, text, problems, re.M)
+    model = _one("model", r"\bMODEL:[ \t]*((?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6,20})" + CELL_END, text, problems)
+    ext = _one("exterior", r"EXTERIOR COLOR:[ \t]*" + CAPS + "[ ]*" + CELL_END, text, problems)
+    interior = _one("interior", r"INTERIOR/SEAT COLOR:[ \t]*" + CAPS + "[ ]*" + CELL_END, text, problems)
+    port = _one("port", r"PORT OF ENTRY:[ \t]*([A-Z]{2})" + CELL_END, text, problems)
+    base = _one("base-msrp", r"Manufacturer's Suggested Retail Price:[ \t]*" + MONEY + CELL_END, text, problems)
+    freight = _one("freight", r"Inland Freight & Handling ?:[ \t]*" + MONEY + CELL_END, text, problems)
+    total = _one("total", r"Total Price ?:[ \t]*" + MONEY + CELL_END, text, problems)
+    # Priced accessories are read only between the ADDED FEATURES heading and the freight line.
+    start, end = text.find("ADDED FEATURES:"), text.find("Inland Freight")
+    block = text[start:end] if 0 <= start < end else ""
     added = [(m.group(1).strip(), _money(m.group(2)))
-             for m in re.finditer(r"(?:^|\t)\*([^\t\n$]+?)[ \t]+" + MONEY + CELL_END, text, re.M)]
+             for m in re.finditer(r"(?:^|\t)\*([^\t\n$]+?)[ \t]+" + MONEY + CELL_END, block, re.M)]
+    if start < 0 and re.search(r"(?:^|\t)\*[^\t\n$]+?[ \t]+" + MONEY, text, re.M):
+        problems.append("added-features-heading-missing")
     out = {"oem": "hyundai", "vin": vin, "title": None, "model_code": model, "exterior_name": ext, "interior_name": interior,
            "port_of_entry": port, "added_features": [{"name": n, "usd": str(p)} for n, p in added],
            "pricing": None, "problems": problems}
@@ -168,12 +188,12 @@ def reconcile(decoded, candidates):
             pairs = {"model": (t.get("model"), e["model"]), "trim": (t.get("trim"), e["trim"]),
                      "drivetrain": (t.get("drivetrain"), e["drivetrain"])}
         else:
-            name = (t.get("name") or "").casefold()
-            pairs = {"model_family": (e["model_family"].casefold() in name, True),
-                     "trim": (e["trim"].casefold() in name, True), "drivetrain": (t.get("drivetrain"), e["drivetrain"])}
+            name = " ".join((t.get("name") or "").casefold().split())
+            pairs = {"title": (name, " ".join((e["model_family"] + " " + e["trim"]).casefold().split())),
+                     "drivetrain": (t.get("drivetrain"), e["drivetrain"])}
         for k, (printed, cand) in pairs.items():
             result["fields"][k] = "not-in-candidate" if cand is None else ("agrees" if printed == cand else "conflict")
-        if t.get("model_year") and e["legal_model_year"] != int(Decimal(t["model_year"])):
+        if t.get("model_year") and e["legal_model_year"] != int(t["model_year"][:4]):
             result["fields"]["model_year"] = "conflict"
     if decoded["oem"] == "infiniti" and decoded.get("paint_code") and reg:
         p = [x for x in reg["paints"] if x["code"] == decoded["paint_code"]]
@@ -191,13 +211,17 @@ def reconcile(decoded, candidates):
 
 def printed_claims(decoded, source_id):
     """Bundle claims for oem_configuration_evidence: only what the label prints.
-    A Hyundai label prints no paint, trim or model split, so none is claimed; a
-    midyear marker is reported for review, never turned into a revision claim."""
+    A Hyundai label prints no paint, trim or model split, so none is claimed. A
+    title year printed as a half year (2027.5) is claimed as that production
+    revision; a bare MID-YEAR CHANGE marker is reported for review, never
+    turned into a revision claim."""
     if decoded["problems"]:
         raise ValueError("label has problems: " + ", ".join(decoded["problems"]))
     t = decoded["title"]
-    claims = [("oem", decoded["oem"], "make"), ("model_year", int(Decimal(t["model_year"])), "title"),
+    claims = [("oem", decoded["oem"], "make"), ("model_year", int(t["model_year"][:4]), "title"),
               ("drivetrain", t["drivetrain"], "title")]
+    if t["model_year"].endswith(".5"):
+        claims.append(("production_revision", t["model_year"], "title"))
     if decoded["oem"] == "infiniti":
         claims += [("model", t["model"], "title"), ("trim", t["trim"], "title"),
                    ("oem_configuration_code", decoded["model_code"], "MDL"), ("paint_code", decoded["paint_code"], "MDL")]

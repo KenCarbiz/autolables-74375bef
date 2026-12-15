@@ -3,15 +3,23 @@ the printed values of the two pilot stickers (Hyundai text layer rows and the
 INFINITI DBS transcription); every other code is a synthetic SYN-/fixture value."""
 import copy
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from oem_configuration_evidence import BUNDLE_SCHEMA, resolve_identity
+from oem_configuration_evidence import BUNDLE_SCHEMA, CATALOG_SCHEMA, canonical_digest, load_scope, resolve_identity
 from oem_sticker_decoder import (
     lines_from_words, load_candidates, parse_hyundai, parse_infiniti, printed_claims, reconcile,
 )
 from retail_master_registry import SURFACE
 
 TODAY = "2026-12-15"
+REGISTRY = Path(__file__).with_name("oem-model-code-candidates-v1.json")
+
+
+def read_json(path):
+    with open(path) as f:
+        return json.load(f)
 
 TUCSON = "\n".join([
     "VIN:\t5NMJECDE8TH818500\tAffix FULL Label to driver side Left-Rear.\tVIN:\t5NMJECDE8TH818500",
@@ -23,6 +31,8 @@ TUCSON = "\n".join([
     "INTERIOR/SEAT COLOR:\tBLACK/BLACK",
     "Parking Collision-Avoidance Assist - Reverse\tManufacturer's Suggested Retail Price:\t$41,175.00",
     "*Limited warranties, see dealer for details",
+    "*Extended warranty offer\t$1,000.00",
+    "\tADDED FEATURES:",
     "\t*Carpeted Floor Mats\t$240.00\tThis label has been affixed to this vehicle by Hyundai Motor America",
     "\t*Mud Guards\t$140.00",
     "\t*Cargo Tray\t$130.00",
@@ -79,7 +89,11 @@ class Hyundai(unittest.TestCase):
                  "model-field-missing": TUCSON.replace("MODEL:\tTC7AAL9AWDAS", "MODEL:"),
                  "vin-conflict": TUCSON.replace("VIN:\t5NMJECDE8TH818500\tFrontal", "VIN:\t5NMJECDE8TH818501\tFrontal"),
                  "vin-year-mismatch": TUCSON.replace("2026 TUCSON", "2027 TUCSON"),
-                 "pricing-incomplete": TUCSON.replace("Total Price :\t$43,410.00", "Total Price :")}
+                 "pricing-incomplete": TUCSON.replace("Total Price :\t$43,410.00", "Total Price :"),
+                 "conflicting-total": TUCSON + "\nTotal Price :\t$43410.00",
+                 "conflicting-title": TUCSON + "\n2026 TUCSON SE AWD",
+                 "vin-year-code": TUCSON.replace("5NMJECDE8TH818500", "5NMJECDE8UH818500"),
+                 "added-features-heading-missing": TUCSON.replace("\tADDED FEATURES:", "")}
         for problem, text in cases.items():
             with self.subTest(problem=problem):
                 d = parse_hyundai(text)
@@ -89,9 +103,19 @@ class Hyundai(unittest.TestCase):
                     printed_claims(d, "sticker")
 
     def test_title_disagreeing_with_the_candidate_holds(self):
-        d = parse_hyundai(TUCSON.replace("TUCSON LIMITED AWD", "TUCSON SEL AWD"))
-        r = reconcile(d, load_candidates())
-        self.assertEqual((r["fields"]["trim"], r["status"]), ("conflict", "conflict-hold"))
+        for title in ("TUCSON SEL AWD", "TUCSON LIMITED HYBRID AWD", "TUCSON LIMITEDX AWD"):
+            with self.subTest(title=title):
+                r = reconcile(parse_hyundai(TUCSON.replace("TUCSON LIMITED AWD", title)), load_candidates())
+                self.assertEqual((r["fields"]["title"], r["status"]), ("conflict", "conflict-hold"))
+
+    def test_malformed_money_and_borrowed_cells_are_not_read(self):
+        d = parse_hyundai(TUCSON.replace("$41,175.00", "$4,1,175.00"))
+        self.assertIn("pricing-incomplete", d["problems"])
+        d = parse_hyundai(TUCSON.replace("MODEL:\tTC7AAL9AWDAS", "MODEL:\tTRANSMISSION"))
+        self.assertIn("model-field-missing", d["problems"])
+        d = parse_hyundai(TUCSON.replace("EXTERIOR COLOR:\tPHANTOM BLACK\tSide", "EXTERIOR COLOR:\tSide"))
+        self.assertIsNone(d["exterior_name"])
+        self.assertEqual(len(parse_hyundai(TUCSON)["added_features"]), 5)
 
     def test_hyundai_claims_carry_no_paint_trim_or_model_the_label_does_not_print(self):
         claims = {c["field"]: c["value"] for c in printed_claims(parse_hyundai(TUCSON), "sticker")}
@@ -116,7 +140,9 @@ class Infiniti(unittest.TestCase):
                  "option-string-unparsed": QX60.replace("S55", "S5"),
                  "vin-check-digit": QX60.replace("5N1AL1F83VC332112", "5N1AL1F84VC332112"),
                  "title-missing": QX60.replace("2027 INFINITI QX60 LUXE AWD", ""),
-                 "mdl-missing": QX60.replace("MDL: 84217-332112 QBE-G", "")}
+                 "mdl-missing": QX60.replace("MDL: 84217-332112 QBE-G", ""),
+                 "vin-year-code": QX60.replace("5N1AL1F83VC332112", "5N1AL1F83UC332112"),
+                 "conflicting-title": QX60 + "\n2027 INFINITI QX60 SPORT AWD"}
         for problem, text in cases.items():
             with self.subTest(problem=problem):
                 self.assertIn(problem, parse_infiniti(text)["problems"])
@@ -135,21 +161,39 @@ class Infiniti(unittest.TestCase):
         self.assertTrue(d["midyear_marker"])
         self.assertNotIn("production_revision", {c["field"] for c in printed_claims(d, "sticker")})
 
+    def test_a_half_year_title_is_claimed_as_its_revision(self):
+        d = parse_infiniti(QX60.replace("2027 INFINITI", "2027.5 INFINITI"))
+        claims = {c["field"]: c["value"] for c in printed_claims(d, "sticker")}
+        self.assertEqual((claims["model_year"], claims["production_revision"]), (2027, "2027.5"))
+
+    def test_a_value_is_never_taken_from_another_cell(self):
+        d = parse_infiniti(QX60.replace("EXT: RADIANT WHITE", "EXT:\tSTATE EMISSIONS"))
+        self.assertIsNone(d["exterior_name"])
+
     def test_label_claims_alone_never_verify_an_identity(self):
         d = parse_infiniti(QX60)
+        trim = {"drivetrains": ["AWD"], "paint_codes": ["QBE"], "roof_paint_codes": [None], "body_styles": ["SYN-SUV"],
+                "powertrain_codes": ["SYN-E1"], "appearance_package_codes": ["SYN-BASE"], "wheel_codes": ["SYN-W20"],
+                "oem_configuration_codes": ["84217"], "exterior_visible_equipment": [], "non_exterior_equipment": []}
+        cat = {"schema": CATALOG_SCHEMA, "oem": "infiniti", "model_year": 2027, "model": "QX60", "production_revision": "2027",
+               "wmi": ["5N1"], "source": {"kind": "oem-order-guide", "document_sha256": "1" * 64, "reviewer": "synthetic-reviewer",
+                                          "reviewed_on": "2026-12-01", "valid_through": "2027-12-31"}, "trims": {"LUXE": trim}}
+        scope = load_scope()
+        scope[("infiniti", 2027, "QX60", "2027")] = {**scope[("infiniti", 2027, "QX60", "2027")],
+                                                     "catalog_sha256": canonical_digest(cat), "status": "reviewed-catalog"}
         src = {"id": "sticker", "kind": "oem-window-sticker", "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
                "vin": d["vin"], "retrieved_on": TODAY, "reviewer": "synthetic-reviewer", "valid_through": "2027-06-30"}
         bundle = {"schema": BUNDLE_SCHEMA, "vin": d["vin"], "rooftop_id": "dealer-1", "inventory_stay_id": "stay-1",
                   "condition": "new", "surface": SURFACE, "sources": [src], "claims": printed_claims(d, "sticker"),
                   "visible_equipment": []}
-        r = resolve_identity(bundle, TODAY)
+        r = resolve_identity(bundle, TODAY, [cat], scope)
         self.assertFalse(r["verified"])
-        self.assertEqual(r["reason"], "unsupported-field")
+        self.assertEqual((r["reason"], r["detail"]), ("unsupported-field", "appearance_package_code"))
 
 
 class CandidateRegistry(unittest.TestCase):
     def test_registry_is_research_only_and_counts_match_the_handoffs(self):
-        raw = json.load(open("oem-model-code-candidates-v1.json"))
+        raw = read_json(REGISTRY)
         self.assertIs(raw["certified"], False)
         self.assertIs(raw["production_eligible"], False)
         c = load_candidates()
@@ -178,13 +222,15 @@ class CandidateRegistry(unittest.TestCase):
         self.assertTrue({"hyundai-black-aliases", "infiniti-e09-description", "infiniti-kby-name", "infiniti-qx60-pure"} <= ids)
 
     def test_a_certified_or_eligible_registry_is_rejected(self):
-        raw = json.load(open("oem-model-code-candidates-v1.json"))
+        raw = read_json(REGISTRY)
         for key in ("certified", "production_eligible"):
             bad = copy.deepcopy(raw)
             bad[key] = True
-            json.dump(bad, open("/tmp/_cand_bad.json", "w"))
-            with self.assertRaises(ValueError):
-                load_candidates("/tmp/_cand_bad.json")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "bad.json"
+                path.write_text(json.dumps(bad))
+                with self.assertRaises(ValueError):
+                    load_candidates(path)
 
 
 if __name__ == "__main__":
