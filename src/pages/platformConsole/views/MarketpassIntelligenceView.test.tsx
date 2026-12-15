@@ -5,6 +5,7 @@ const auth=vi.hoisted(()=>({user:{id:"test"} as {id:string}|null,isAdmin:true,lo
 vi.mock("@/contexts/AuthContext",()=>({useAuth:()=>auth}));
 import MarketpassIntelligenceView,{MediaPlanningBody} from "./MarketpassIntelligenceView";
 import {MEDIA_PLAN} from "@/lib/platformConsole/mediaPlan";
+import { CLEAN_START_PREVIEW } from "@/lib/marketpass/cleanStartPreview";
 describe("MarketPASS planning preview",()=>{
  it("derives regional counts and distinguishes unknown from measured zero",()=>{
   render(<MediaPlanningBody/>);
@@ -24,6 +25,29 @@ describe("MarketPASS planning preview",()=>{
   expect(coverage.getByText("32 planned native coverage entries")).toBeTruthy();
   expect(coverage.queryByRole("button")).toBeNull();
   expect(screen.getByText(/Generation, paid dispatch and customer publication remain locked/)).toBeTruthy();
+ });
+ it("enumerates exact held native requirements and filters by OEM and destination",()=>{
+  const rows=CLEAN_START_PREVIEW.coverageRows;
+  expect(rows).toHaveLength(88);
+  expect(new Set(rows.map(r=>r.id)).size).toBe(88);
+  expect(rows.every(r=>!r.generationAuthorized&&!r.publicationAuthorized)).toBe(true);
+  for (const g of CLEAN_START_PREVIEW.groups) expect(rows.filter(r=>r.destination===g.name)).toHaveLength(g.rows);
+  render(<MediaPlanningBody/>);
+  const table=()=>within(screen.getByRole("table",{name:"OEM native coverage requirements"}));
+  expect(table().getAllByRole("row")).toHaveLength(23);
+  fireEvent.change(screen.getByLabelText("Manufacturer"),{target:{value:"all"}});
+  expect(table().getAllByRole("row")).toHaveLength(89);
+  fireEvent.change(screen.getByLabelText("Artwork destination"),{target:{value:"Customer Room"}});
+  expect(table().getAllByRole("row")).toHaveLength(33);
+  expect(table().getAllByText("780 × 576")).toHaveLength(8);
+  expect(table().queryByText("mp-ref02-mobile")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Manufacturer"),{target:{value:"hyundai"}});
+  fireEvent.change(screen.getByLabelText("Artwork destination"),{target:{value:"Inventory"}});
+  expect(table().getAllByRole("row")).toHaveLength(5);
+  expect(table().getAllByText("inventory-oem-signature-3x2")).toHaveLength(2);
+  expect(table().queryByText("inventory-oem-classic-3x2")).toBeNull();
+  expect(table().getAllByText("Held")).toHaveLength(4);
+  expect(table().queryByRole("button")).toBeNull();
  });
  it("filters by region and search",()=>{
   render(<MediaPlanningBody/>);
