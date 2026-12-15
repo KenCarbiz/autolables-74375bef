@@ -29,3 +29,17 @@ Database identity: the worker connects as its own login holding only `mp_manual_
 ## Test
 
 `bash scripts/test-marketpass-media-contracts.sh` runs the Node handler as a real Fetch Request through its private storage adapter using an in-memory HTTP/storage transport and mock authoritative registration, plus the runtime adapters with real ES256/RS256 verification. `bash scripts/test-marketpass-artwork-exchange.sh <16|17>` then runs `test-manual-artwork-intake-integration.mjs`: real PostgreSQL as the worker login, the real handler, verifier, ports, reconciler and storage adapter over loopback HTTP, with only the Storage REST API emulated. Focused web tests exercise the form’s file/receipt transport contract. Neither demonstrates staging identity, actual storage ACL, durable database behavior, or publish readiness.
+
+## Staging edge function (AutoLabels staging only)
+
+Lovable Cloud allows no outside database connection and hands out no service key, so the worker cannot run on a separate host there. For the staging rehearsal it runs as its own single-purpose edge function, `marketpass-manual-intake`, never the shared Edge bundle:
+
+- Files, copied flat and byte-identical into `supabase/functions/marketpass-manual-intake/`: `manual-artwork-intake.mjs`, `private-storage.mjs`, `private-storage-adapter.mjs`, `manual-intake-runtime.mjs`, `staging-intake-app.mjs`, `staging-intake-connect.mjs`, `staging-intake-globals.mjs`, and `staging-intake-edge.ts` as `index.ts`. `verify_jwt = false` for this function: the worker verifies the aal2 token itself against the project's published ES256 keys.
+- It refuses to start unless `SUPABASE_URL` is the AutoLabels staging project (`uakiwvigsmrlyfpsalai`, pinned in code) and `MP_MANUAL_INTAKE_ENABLED=staging`.
+- Database: host, port and database from the platform's `SUPABASE_DB_URL`; user always `mp_manual_intake_login`; password from the staging secret `MP_MANUAL_INTAKE_DB_PASSWORD` (Ken generated it on his machine; only its SCRAM verifier went into the SQL editor).
+- Storage: the platform service key, used only for the private bucket (re-verified private before each write; create-only with byte-for-byte readback). It never reaches the database.
+- Routes: `GET health` (readiness booleans), `POST issue` (`{evidenceId, evidenceRevision}`; the caller's verified user and session), `POST upload/:ticket` (the reviewed handler, unchanged). No reconcile route; reconciliation stays a read in the SQL editor.
+- Edge limits (CPU time per request, memory) replace the separate worker's bounds; the largest accepted file (2 MiB) decodes well inside them locally, to be confirmed on staging.
+- Rehearsal: `scripts/marketpass-media/rehearse-staging-intake.mjs`, run by Ken on his PC with one synthetic test pattern (SHA-256 b9cb058cfe87ebd5bc95b57e0348942fd7225bcb465fa6f9e303f148d35f1091). It stops at one pending, unapproved candidate.
+
+Test: `test-staging-intake-edge-integration.mjs` (run by `scripts/test-marketpass-artwork-exchange.sh` under Node and, when installed, Deno) drives the app through the real `postgres` driver as `mp_manual_intake_login`, with only the JWKS and Storage endpoints emulated.
