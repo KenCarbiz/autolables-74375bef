@@ -17,6 +17,7 @@ CREATE FUNCTION pg_temp.targets(p_patch jsonb DEFAULT '{}') RETURNS jsonb LANGUA
   'orientation','driver-side-front-three-quarter-nose-left','yawDegFromHeadOn',38,'cameraHeightM',1.10,'lensEquivalentMm',70,'rollDeg',0,'wheelSteeringDeg',0)||p_patch $$;
 CREATE FUNCTION pg_temp.geom(p_h numeric,p_y numeric DEFAULT 38,p_l numeric DEFAULT 70,p_s numeric DEFAULT 0) RETURNS jsonb LANGUAGE sql AS $$
  SELECT jsonb_build_object('vehicleYawDeg',p_y,'cameraHeightM',p_h,'lensMm',p_l,'steeringDeg',p_s,'specRef','virtual scene packet') $$;
+CREATE FUNCTION pg_temp.tsha(p text,r integer) RETURNS text LANGUAGE sql AS $$ SELECT public.mp_camera_targets_sha256(t) FROM public.mp_camera_design_targets t WHERE camera_profile=p AND revision=r $$;
 CREATE FUNCTION pg_temp.rev(p text) RETURNS bigint LANGUAGE sql AS $$ SELECT revision FROM public.mp_composition_camera_profiles WHERE id=p $$;
 DO $$
 DECLARE a text:='74000000-0000-4000-8000-00000000000a'; b text:='74000000-0000-4000-8000-00000000000b'; dealer text:='74000000-0000-4000-8000-00000000000d';
@@ -39,10 +40,17 @@ BEGIN
  PERFORM pg_temp.ok((SELECT standing='proposed-design-specification' AND contract_commit='9fa920f588501a066151f4467d9970898c1a6c1a' FROM public.mp_camera_design_targets WHERE camera_profile=cam),
   'the revision is pinned to the governing contract and stands as a design specification');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_propose_camera_targets(%L,1,%L,''test'')',cam,pg_temp.targets('{"cameraHeightM":0.53}')),'23505',''),'only one proposal is open at a time');
- PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',%L)',cam,repeat('e',64)),'42501','independent'),'the author cannot certify');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',%L,%L)',cam,pg_temp.tsha(cam,1),repeat('e',64)),'42501','independent'),'the author cannot certify');
  PERFORM pg_temp.act(b);
- PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',NULL)',cam),'22023','evidence'),'certification names its evidence');
- PERFORM pg_temp.ok(public.mp_admin_certify_camera_targets(cam,1,'certified',repeat('e',64))->>'status'='certified','a second Super Admin certifies');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',%L,NULL)',cam,pg_temp.tsha(cam,1)),'22023','evidence'),'certification names its evidence');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',%L,%L)',cam,repeat('ab',32),repeat('e',64)),'40001','reviewed targets digest'),
+  'certification names the exact digest of the reviewed revision');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',NULL,%L)',cam,repeat('e',64)),'40001','reviewed targets digest'),
+  'a certification without a reviewed digest is refused');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,1,''certified'',%L,%L)',cam,pg_temp.tsha(cam,1),pg_temp.tsha(cam,1)),'22023','separate document'),
+  'the evidence cannot be the targets digest itself');
+ PERFORM pg_temp.ok((public.mp_admin_camera_targets_for_review(cam,1)->>'targetsSha256')=pg_temp.tsha(cam,1),'the reviewer reads the digest it will certify');
+ PERFORM pg_temp.ok(public.mp_admin_certify_camera_targets(cam,1,'certified',pg_temp.tsha(cam,1),repeat('e',64))->>'targetsSha256'=pg_temp.tsha(cam,1),'a second Super Admin certifies the digest they reviewed');
  PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_camera_design_targets SET camera_height_m=0.53 WHERE camera_profile=%L',cam),'42501','immutable')
   AND pg_temp.raises(format('UPDATE public.mp_camera_design_targets SET status=''proposed'',certified_by=NULL,certified_at=NULL,certification_evidence_sha256=NULL WHERE camera_profile=%L',cam),'42501','immutable')
   AND pg_temp.raises('DELETE FROM public.mp_camera_design_targets','42501','immutable')
@@ -65,14 +73,16 @@ BEGIN
  PERFORM pg_temp.act(a);
  PERFORM public.mp_admin_propose_camera_targets(cam,1,pg_temp.targets('{"cameraHeightM":1.15}'),'revised height');
  PERFORM pg_temp.act(b);
- PERFORM public.mp_admin_certify_camera_targets(cam,2,'certified',repeat('f',64));
+ PERFORM public.mp_admin_certify_camera_targets(cam,2,'certified',pg_temp.tsha(cam,2),repeat('f',64));
  PERFORM pg_temp.ok((SELECT array_agg(status ORDER BY revision) FROM public.mp_camera_design_targets WHERE camera_profile=cam)=ARRAY['superseded','certified'],'the old revision is superseded and kept');
  PERFORM pg_temp.ok((SELECT calibration='pending-spec' FROM public.mp_composition_camera_profiles WHERE id=cam) AND public.mp_composition_camera_fingerprint(cam) IS NULL,
   'certifying new targets withdraws the old calibration');
  PERFORM pg_temp.act(a);
  PERFORM public.mp_admin_propose_camera_targets(cam,2,pg_temp.targets('{"cameraHeightM":0.53}'),'try estimate');
  PERFORM pg_temp.act(b);
- PERFORM pg_temp.ok(public.mp_admin_certify_camera_targets(cam,3,'rejected',NULL)->>'status'='rejected','a reviewer can reject a proposal');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_certify_camera_targets(%L,3,''certified'',%L,%L)',cam,pg_temp.tsha(cam,2),repeat('e',64)),'40001','reviewed targets digest'),
+  'the digest of an earlier revision cannot certify a later one');
+ PERFORM pg_temp.ok(public.mp_admin_certify_camera_targets(cam,3,'rejected',pg_temp.tsha(cam,3),NULL)->>'status'='rejected','a reviewer can reject a proposal');
  PERFORM pg_temp.ok((SELECT camera_height_m FROM public.mp_camera_design_target(cam))=1.15,'a rejected proposal never becomes the target');
 
  -- Rooftop settings and providers cannot carry geometry

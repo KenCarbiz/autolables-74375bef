@@ -9,6 +9,12 @@
 --  * Inventory activation is refused while mp_inventory_generation_readiness()
 --    reports any blocker; MarketPASS activation is refused outright in this
 --    build (its photographic approval and calibration are outstanding).
+--  * Admissibility is re-read at every lease, at dispatch and at review, and
+--    now includes the destination: when a destination is deactivated its
+--    queued jobs are cancelled at once (reservations released), a leased job
+--    is cancelled before any spend, an in-flight (dispatched) job only
+--    reconciles the charge already incurred, and its output cannot be
+--    approved while the destination is inactive.
 --  * Every new generation job must name an active destination. This sits
 --    under the global control, which in this build still has no live mode, so
 --    nothing here can start real generation on its own.
@@ -106,7 +112,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_admin_decide_destination_activation(p_id bigint,p_decision text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); r public.mp_generation_destination_activations%ROWTYPE; rd jsonb;
+DECLARE v_actor uuid:=public.mp_admin_require_super(); r public.mp_generation_destination_activations%ROWTYPE; rd jsonb; n integer;
 BEGIN
  IF p_decision NOT IN ('approved','rejected') THEN RAISE EXCEPTION 'decision must be approved or rejected' USING ERRCODE='22023'; END IF;
  SELECT * INTO r FROM public.mp_generation_destination_activations WHERE id=p_id FOR UPDATE;
@@ -118,8 +124,48 @@ BEGIN
   IF NOT (rd->>'ready')::boolean THEN RAISE EXCEPTION 'Inventory is not ready: %',rd->>'blockers' USING ERRCODE='55000'; END IF;
  END IF;
  UPDATE public.mp_generation_destination_activations SET status=p_decision,decided_by=v_actor,decided_at=clock_timestamp(),readiness=rd WHERE id=p_id;
- RETURN jsonb_build_object('id',p_id,'destination',r.destination,'active',r.active,'status',p_decision);
+ IF p_decision='approved' AND NOT r.active THEN n:=public.mp_generation_drain_destination(r.destination); END IF;
+ RETURN jsonb_build_object('id',p_id,'destination',r.destination,'active',r.active,'status',p_decision,'queuedJobsCancelled',coalesce(n,0));
 END $$;
+
+-- Destination becomes part of admissibility. The previous body is kept under a
+-- new name and wrapped, so every caller (claim, dispatch, review, enqueue)
+-- sees the destination check without being rewritten.
+DO $$ BEGIN
+ IF to_regprocedure('public.mp_generation_spec_admissible_core(jsonb)') IS NULL THEN
+  ALTER FUNCTION public.mp_generation_spec_admissible(jsonb) RENAME TO mp_generation_spec_admissible_core;
+ END IF;
+END $$;
+CREATE OR REPLACE FUNCTION public.mp_generation_spec_admissible(p_spec jsonb) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ IF NOT public.mp_generation_destination_active(p_spec->>'destination') THEN
+  RETURN 'destination-not-active:'||coalesce(p_spec->>'destination','(none)'); END IF;
+ RETURN public.mp_generation_spec_admissible_core(p_spec);
+END $$;
+REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_core(jsonb) FROM PUBLIC;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_core(jsonb) FROM anon'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_core(jsonb) FROM authenticated'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_core(jsonb) FROM service_role'; END IF;
+END $$;
+
+-- On an approved deactivation, queued work for that destination is cancelled
+-- immediately and its reservations released. Leased and dispatched jobs are
+-- left to the claim and dispatch checks above, which never spend for an
+-- inactive destination and only reconcile what was already spent.
+CREATE OR REPLACE FUNCTION public.mp_generation_drain_destination(p_destination text) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE j uuid; n integer:=0;
+BEGIN
+ IF public.mp_generation_destination_active(p_destination) THEN RETURN 0; END IF;
+ FOR j IN SELECT id FROM public.mp_generation_jobs WHERE state='queued' AND spec->>'destination'=p_destination ORDER BY created_at FOR UPDATE LOOP
+  PERFORM public.mp_generation_release(j,'cancelled','destination deactivated: '||p_destination);
+  n:=n+1;
+ END LOOP;
+ RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.mp_generation_drain_destination(text) FROM PUBLIC;
 
 -- New jobs must name an active destination (Customer Room is never one).
 CREATE OR REPLACE FUNCTION public.mp_generation_job_destination_gate() RETURNS trigger

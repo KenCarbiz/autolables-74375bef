@@ -43,10 +43,17 @@ BEGIN
  PERFORM pg_temp.ok(public.mp_generation_provider_request('mpg:unknown-dispatch-000') IS NULL,'an unknown dispatch has no record');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_generation_claim_provider_charge(%L,''ch_1'',30)','mpg:unknown-dispatch-000'),'55000','no recorded request'),'no charge without a recorded request');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_generation_claim_provider_charge(%L,''ch_1'',41)',k),'42501','ceiling'),'no charge above the recorded ceiling');
+ UPDATE public.mp_generation_jobs SET state='leased' WHERE dispatch_key=k;
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_generation_claim_provider_charge(%L,''ch_1'',30)',k),'55000','not awaiting a provider charge'),'no charge while the job is not dispatched');
+ UPDATE public.mp_generation_jobs SET state='dispatched' WHERE dispatch_key=k;
  PERFORM pg_temp.ok(public.mp_generation_claim_provider_charge(k,'ch_1',30)='recorded','the first charge is recorded');
  PERFORM pg_temp.ok(public.mp_generation_claim_provider_charge(k,'ch_1',30)='same','the same charge again is idempotent');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_generation_claim_provider_charge(%L,''ch_2'',30)',k),'23505','duplicate charge'),'a second charge for one dispatch fails closed');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_generation_claim_provider_charge(%L,''ch_1'',31)',k),'23505','duplicate charge'),'the same charge with another amount fails closed');
+ UPDATE public.mp_generation_jobs SET state='failed',reserved_cents=0,lease_token=NULL,lease_until=NULL WHERE dispatch_key=k;
+ PERFORM pg_temp.ok(public.mp_generation_claim_provider_charge(k,'ch_1',30)='same','a replay of the recorded charge is answered after the job has ended');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_generation_claim_provider_charge(%L,''ch_9'',30)',k),'23505','duplicate charge'),'a different charge after the job has ended still fails closed');
+ UPDATE public.mp_generation_jobs SET state='dispatched',reserved_cents=40,lease_token=gen_random_uuid(),lease_until=clock_timestamp()+interval '1 hour' WHERE dispatch_key=k;
  PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_generation_provider_requests SET max_charge_cents=400 WHERE dispatch_key=%L',k),'42501','append-only')
   AND pg_temp.raises('DELETE FROM public.mp_generation_provider_charges','42501','append-only')
   AND pg_temp.raises('TRUNCATE public.mp_generation_provider_charges','42501',''),'reconciliation evidence is append-only');

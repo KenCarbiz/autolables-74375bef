@@ -20,7 +20,8 @@ CREATE FUNCTION pg_temp.forge(p_dest text,p_status text,a text,b text) RETURNS t
   THEN format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (%L,true,%L,%L)',p_dest,'forged',a)
   ELSE format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by,status,decided_by) VALUES (%L,true,%L,%L,%L,%L)',p_dest,'forged',a,p_status,b) END $f$;
 DO $$
-DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; r jsonb;
+DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; r jsonb; rc integer;
+ dk text:='mpg:72000000-0000-4000-8000-0000000000a1';
 BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;
  PERFORM pg_temp.ok(public.mp_generation_destination_active('inventory') AND NOT public.mp_generation_destination_active('marketpass') AND NOT public.mp_generation_destination_active('customer-room'),
@@ -45,10 +46,31 @@ BEGIN
  PERFORM pg_temp.act(b);
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_destination_activation(%s,''approved'')',id),'55000','MarketPASS generation cannot'),'MarketPASS cannot be activated in this build');
  PERFORM public.mp_admin_decide_destination_activation(id,'rejected');
+ PERFORM pg_temp.ok((SELECT prosrc LIKE '%mp_generation_destination_active%' FROM pg_proc WHERE oid='public.mp_generation_spec_admissible(jsonb)'::regprocedure)
+  AND to_regprocedure('public.mp_generation_spec_admissible_core(jsonb)') IS NOT NULL,'admissibility (re-read at lease, dispatch and review) includes the destination');
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(jsonb_build_object('destination','marketpass'))='destination-not-active:marketpass'
+  AND public.mp_generation_spec_admissible(jsonb_build_object('destination','customer-room'))='destination-not-active:customer-room','inactive destinations are inadmissible before any other check');
+ -- queued work exists when the deactivation lands
+ UPDATE public.mp_generation_authorizations x SET reserved_cents=x.reserved_cents+40,used_jobs=x.used_jobs+1 WHERE x.id='72000000-0000-4000-8000-000000000001';
+ UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents+40 WHERE period_start=date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date;
+ EXECUTE pg_temp.job_sql('inventory','dest-inv-queued-1');
+ SELECT reserved_cents INTO rc FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001';
+ PERFORM public.mp_generation_record_provider_request(dk,repeat('5a',32),'r1',(SELECT jsonb_build_object('oem','infiniti','configurationSha',repeat('a1',32),'compositionSha',m.composition_sha,'backgroundSha',repeat('b3',32),
+  'cameraFingerprint',public.mp_composition_camera_fingerprint('ri-signature-straight'),'deviceProfile','inventory-oem-classic-3x2','width',1920,'height',1280,
+  'provider','test-provider','model','test-model','modelRevision','r1','seed',7,'output',jsonb_build_object('format','webp','lossless',true,'width',1920,'height',1280),'maxChargeCents',40)
+  FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2'));
  PERFORM pg_temp.act(a);
  id:=public.mp_admin_request_destination_activation('inventory',false,'pause inventory');
  PERFORM pg_temp.act(b);
- PERFORM pg_temp.ok(public.mp_admin_decide_destination_activation(id,'approved')->>'status'='approved','deactivation needs no readiness');
+ r:=public.mp_admin_decide_destination_activation(id,'approved');
+ PERFORM pg_temp.ok(r->>'status'='approved','deactivation needs no readiness');
+ PERFORM pg_temp.ok((r->>'queuedJobsCancelled')::int=1 AND (SELECT state='cancelled' AND reserved_cents=0 AND last_error LIKE 'destination deactivated%' FROM public.mp_generation_jobs WHERE idempotency_key='dest-inv-queued-1')
+  AND (SELECT reserved_cents FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001')=rc-40,
+  'queued Inventory jobs are cancelled at deactivation and their reservations released');
+ PERFORM pg_temp.ok((SELECT state='dispatched' FROM public.mp_generation_jobs WHERE dispatch_key=dk),'an in-flight job is not cancelled: its provider work may already be charged');
+ PERFORM pg_temp.ok(public.mp_generation_claim_provider_charge(dk,'ch_inflight',30)='recorded','the in-flight job still reconciles the charge it already incurred');
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible((SELECT spec FROM public.mp_generation_jobs WHERE dispatch_key=dk))='destination-not-active:inventory',
+  'its output cannot be approved, and a leased job cannot dispatch, while Inventory is inactive');
  PERFORM pg_temp.ok(NOT public.mp_generation_destination_active('inventory'),'deactivation takes effect immediately');
  PERFORM pg_temp.ok(pg_temp.raises(pg_temp.job_sql('inventory','dest-inv-2'),'55000','not active'),'once deactivated, Inventory jobs are refused too');
  PERFORM pg_temp.ok(NOT public.mp_generation_destination_active('marketpass'),'deactivating or rejecting never changes another destination');

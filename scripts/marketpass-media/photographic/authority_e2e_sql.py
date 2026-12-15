@@ -59,7 +59,7 @@ def build():
         L.append(f" PERFORM public.mp_admin_propose_photo_design('composition','{c['subject']}',0,{expr},'e2e payload');")
     L.append(" PERFORM pg_temp.act(b);")
     for cam in cams:
-        L.append(f" PERFORM public.mp_admin_certify_camera_targets('{cam['profile']}',1,'certified',repeat('c',64));")
+        L.append(f" PERFORM public.mp_admin_certify_camera_targets('{cam['profile']}',1,'certified',(SELECT public.mp_camera_targets_sha256(t) FROM public.mp_camera_design_targets t WHERE camera_profile='{cam['profile']}' AND revision=1),repeat('c',64));")
     for kind, items in groups:
         for it in items:
             L.append(f" PERFORM pg_temp.ok(pg_temp.cert('{kind}','{it['subject']}')='certified','{kind} {it['subject']} certifies with an independent package');")
