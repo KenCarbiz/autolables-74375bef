@@ -15,6 +15,8 @@ on:
       - supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
       - supabase/proposed/20261215230000_marketpass_destination_activation.sql
+      - supabase/proposed/20261215240000_marketpass_plate_production_authority.sql
+      - supabase/proposed/20261215250000_marketpass_charge_settlement.sql
       - scripts/marketpass-media/photographic/**
       - scripts/marketpass-media/admin-generation-projection-v1.schema.json
       - supabase/tests/marketpass_artwork_library/**

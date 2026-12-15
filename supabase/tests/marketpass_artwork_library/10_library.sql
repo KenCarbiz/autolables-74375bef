@@ -129,6 +129,8 @@ BEGIN
   'a replacement plate must itself be approved by the plate authority');
  UPDATE public.mp_generation_oem_backgrounds SET status='withdrawn' WHERE background_sha=repeat('b1',32);
  PERFORM pg_temp.ok(NOT public.mp_library_usable(bg) AND NOT public.mp_library_usable(rnd),'withdrawing the plate makes its library master and everything on it unusable');
+ INSERT INTO public.mp_plate_provenance(background_sha,source,oem,device_profile,background_version,master_spec_id,master_spec_sha256,licence_evidence_sha256,recorded_by)
+ VALUES (repeat('b4',32),'supplied','infiniti','inventory-oem-classic-3x2','straight-on','infiniti-inventory-straight-on-inventory-oem-classic-3x2',repeat('9f',32),repeat('9e',32),a::uuid);
  INSERT INTO public.mp_generation_oem_backgrounds(oem,device_profile,facade_family,background_version,width,height,background_sha,evidence_ref,status,recorded_by,approved_by)
  VALUES ('infiniti','inventory-oem-classic-3x2','inventory-oem-classic','straight-on',1920,1280,repeat('b4',32),'replacement plate','approved',a::uuid,b::uuid);
  bg2:=pg_temp.go(pg_temp.reg(a,'oem-background-master',repeat('b4',32),'infiniti','inventory','inventory-oem-classic-3x2',1920,1280,NULL,NULL,NULL,NULL,pg_temp.intake('plate b4'),bg));

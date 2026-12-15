@@ -30,8 +30,8 @@ import original_calibration as OC  # noqa: E402
 import compositions as C  # noqa: E402
 
 PROFILES = {"inventory-oem-signature-3x2": (1920, 1280), "inventory-oem-signature-4x3": (1920, 1440)}
-PILOT_OEMS = {"infiniti": {"model_year": 2027, "model": "QX60", "reference_target": "2027 INFINITI QX60 (trim, paint and wheel to be fixed by an authoritative catalog and a VIN window sticker)"},
-              "hyundai": {"model_year": 2026, "model": "Tucson", "reference_target": "2026 Hyundai Tucson SEL AWD, Hampton Gray (scripts/marketpass-media/hyundai-tucson-sel-reference-v2.json; codes unverified)"}}
+PILOT_OEMS = {"infiniti": {"model_year": 2027, "model": "QX60", "reference_target": "2027 INFINITI QX60 LUXE Radiant White, VIN 5N1AL1F83VC332112 (owner 2026-12-15 15:08; subject to its window sticker and the order guide)"},
+              "hyundai": {"model_year": 2026, "model": "Tucson", "reference_target": "2026 Hyundai Tucson Limited (owner 2026-12-15 15:08; VIN, paint, wheel and package to be fixed by the order guide and its window sticker)"}}
 PLATFORM_JOB_CAP_CENTS = 500  # mp_generation_control.platform_job_cap_cents default and hard CHECK upper bound 10000
 
 

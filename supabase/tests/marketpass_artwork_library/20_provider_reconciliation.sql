@@ -56,7 +56,7 @@ BEGIN
  UPDATE public.mp_generation_jobs SET state='dispatched',reserved_cents=40,lease_token=gen_random_uuid(),lease_until=clock_timestamp()+interval '1 hour' WHERE dispatch_key=k;
  PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_generation_provider_requests SET max_charge_cents=400 WHERE dispatch_key=%L',k),'42501','append-only')
   AND pg_temp.raises('DELETE FROM public.mp_generation_provider_charges','42501','append-only')
-  AND pg_temp.raises('TRUNCATE public.mp_generation_provider_charges','42501',''),'reconciliation evidence is append-only');
+  AND pg_temp.raises('TRUNCATE public.mp_generation_provider_charges CASCADE','42501',''),'reconciliation evidence is append-only');
  PERFORM pg_temp.ok(NOT has_function_privilege('authenticated','public.mp_generation_claim_provider_charge(text,text,integer)','EXECUTE')
   AND NOT has_table_privilege('authenticated','public.mp_generation_provider_requests','SELECT')
   AND has_function_privilege('service_role','public.mp_generation_record_provider_request(text,text,text,jsonb)','EXECUTE'),'only the service role reaches reconciliation evidence');
