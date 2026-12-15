@@ -13,6 +13,7 @@ import { useCommandCenter, type CommandCenterStatus, type CommandSection } from 
 import { CommandNotice, ReasonDialog, type Notice, type ReasonRequest } from "./marketpass/controls";
 import { CompositionsSection } from "./marketpass/CompositionsSection";
 import { GenerationOperations } from "./marketpass/GenerationOperations";
+import { ArtworkReadiness } from "./marketpass/ArtworkReadiness";
 import { ArtworkSection, DiagnosticsSection, PlatformSection, RooftopsSection } from "./marketpass/CommandCenterSections";
 
 const modules = [
@@ -78,7 +79,7 @@ export function MediaPlanningBody() {
 const SECTIONS: Array<{ id: CommandSection; label: string }> = [
  { id: "platform", label: "Platform controls" }, { id: "rooftops", label: "Rooftops" }, { id: "artwork", label: "Artwork governance" },
  { id: "compositions", label: "Approved compositions" },
- { id: "operations", label: "Generation operations" }, { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
+ { id: "readiness", label: "Artwork readiness" }, { id: "operations", label: "Generation operations" }, { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
 ];
 
 function CommandCenterBody() {
@@ -104,6 +105,7 @@ function CommandCenterBody() {
    {props && active === "rooftops" && <RooftopsSection {...props} />}
    {props && active === "artwork" && <ArtworkSection {...props} />}
    {props && active === "compositions" && <CompositionsSection {...props} />}
+   {props && active === "readiness" && <ArtworkReadiness data={props.data} />}
    {props && active === "operations" && <GenerationOperations data={props.data} />}
    {props && active === "diagnostics" && <DiagnosticsSection {...props} />}
   </div>
