@@ -11,3 +11,17 @@ Blocking acceptance findings:
 - AutoFilm iOS certification remains canceled. Actual provider, private storage, billing, entitlement and cross-platform delivery acceptance remain held.
 
 No PR is closed or marked accepted by this commit. Exact combined revision must pass all CI, then independent review and a separately authorized staging rehearsal. See FINAL-CLOSEOUT-EVIDENCE-20261214.md.
+
+## Independent closeout review — #202 at 025523107a59835361fc30f94e6648b2b373be8f
+
+Eight retrieved workflows green; exact head full application 11,718 pass / 34 skip; isolated 8 jobs, 36 media files, 69 new authority assertions per PG16/17. Included in consolidated development only, not release approval.
+
+Remaining blocking acceptance items verified from source:
+- OEM plate registration, slot identity and admission in 20261215100000 apply OEM scope only when destination=inventory. MarketPASS explicitly rejects a non-null OEM and still shares its slot across manufacturers. Extend authoritative manufacturer-specific plates and exact slot identity to MarketPASS as well, preserving all four brands, day/dusk, placement and native IDs. No seasonal plate may be selected without a verified rooftop-region authority.
+- Customer Room settings currently persist only imagery and composition. AutoFilm's separate appearance UI, exact native CR profiles, seasonal/condition choices and signed consumer contract remain unconnected. All CR artwork remains held. No migration or consumer change is implied by database tests.
+- Measured geometry remains absent; prove exact reviewed calibration revision is pinned in slot/job/output lineage, not merely checked for current approval. No synthetic calibration is live evidence.
+- Full sharp pixel decode passes scratch tests; actual deployed provider/decoder and storage readback still require acceptance.
+- Staging rollback package drops evidence, catalogs, controls and audit tables. Its three preconditions (jobs, outputs, room settings) do not cover every evidence/authorization/audit mutation. Restrict rollback to a proven empty pre-apply rehearsal, or preserve all admitted evidence and audit history; do not run destructive rollback on an operational database. Verify full hosted schema/drift and identity before any migration. The staged SQL variants and readback are not hosted execution evidence.
+- AutoFilm iOS remains canceled. Actual staging rehearsal, historical exclusion import while no dispatch, billing/entitlement/provider wiring, owner design approval and final release acceptance remain outstanding.
+
+No production merge, publication, hosted migration, paid dispatch or image generation authorized.
