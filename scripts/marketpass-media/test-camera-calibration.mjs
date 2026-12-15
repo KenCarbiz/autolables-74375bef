@@ -13,8 +13,8 @@ const VALUES = (wheels) => ({camera_height_m: 0.9, camera_yaw_deg: 30, camera_pi
 const full = (camId, status = "verified", over = {}) => {
   const cam = spec.cameras.find((c) => c.id === camId);
   const extra = status === "verified" ? {evidence_sha256: ev, reviewed_by: "reviewer-b", reviewed_on: "2026-12-15"} : {};
-  return [...Object.entries(VALUES(cam.wheels)).map(([field, value]) => ({camera: camId, field, value, status, measured_by: "measurer-a", method: "total station survey", ...extra, ...(over[field] ?? {})})),
-    ...cam.native_profiles.map((p) => ({camera: camId, field: "safe_area", native_profile: p, value: SAFE, status, measured_by: "measurer-a", method: "native canvas overlay", ...extra}))];
+  return [...Object.entries(VALUES(cam.wheels)).map(([field, value]) => ({camera: camId, field, value, status, measured_by: "measurer-a", method: "total station survey", method_kind: "physical-survey", ...extra, ...(over[field] ?? {})})),
+    ...cam.native_profiles.map((p) => ({camera: camId, field: "safe_area", native_profile: p, value: SAFE, status, measured_by: "measurer-a", method: "native canvas overlay", method_kind: "physical-survey", ...extra}))];
 };
 
 t("spec matches the composition contract and native profiles", () => assert.equal(validateSpec(spec, contract, native), true));
@@ -53,7 +53,7 @@ t("verified without evidence is rejected", () => {
   assert.match(errors.join(), /without evidence digest/);
 });
 t("an estimate cannot carry a review", () => {
-  const {errors} = evaluate(spec, [{camera: "ri-signature-straight", field: "horizon_y", value: 0.4, status: "estimated", measured_by: "a1", method: "eyeballed", reviewed_by: "b1"}]);
+  const {errors} = evaluate(spec, [{camera: "ri-signature-straight", field: "horizon_y", value: 0.4, status: "estimated", measured_by: "a1", method: "eyeballed", method_kind: "image-estimate", reviewed_by: "b1"}]);
   assert.match(errors.join(), /estimate cannot carry/);
 });
 t("straight wheels require zero steering and turned wheels require non-zero", () => {
@@ -72,7 +72,7 @@ t("conflicting verified values fail", () => {
 t("safe areas are per native profile and cannot borrow another destination's profile", () => {
   const m = full("ri-signature-straight").filter((x) => x.native_profile !== "inventory-oem-signature-4x3");
   assert.match(registration(spec, m, "ri-signature-straight").reasons.join(), /safe_area@inventory-oem-signature-4x3/);
-  const bad = [{camera: "ri-signature-straight", field: "safe_area", native_profile: "mp-ref02-desktop", value: SAFE, status: "estimated", measured_by: "a1", method: "overlay"}];
+  const bad = [{camera: "ri-signature-straight", field: "safe_area", native_profile: "mp-ref02-desktop", value: SAFE, status: "estimated", measured_by: "a1", method: "overlay", method_kind: "image-estimate"}];
   assert.match(evaluate(spec, bad).errors.join(), /field or profile/);
   const overflow = {...SAFE, vehicle_box: [0.5, 0.5, 0.6, 0.2]};
   assert.match(evaluate(spec, [{...bad[0], native_profile: "inventory-oem-signature-3x2", value: overflow}]).errors.join(), /out of range/);
@@ -93,6 +93,21 @@ t("spec cannot claim approval or drift from the contract", () => {
   const d = structuredClone(spec);
   d.cameras = d.cameras.filter((c) => c.id !== "mp-locked-straight");
   assert.throws(() => validateSpec(d, contract, native), /missing from spec/);
+});
+t("an image estimate can never be verified, even with evidence and a reviewer", () => {
+  const m = full("ri-signature-straight", "verified", {focal_length_mm: {method_kind: "image-estimate"}});
+  assert.match(evaluate(spec, m).errors.join(), /estimated from an image can never be verified/);
+  assert.equal(registration(spec, m, "ri-signature-straight").register, false);
+});
+t("a virtual reference capture verifies only with its scene digest", () => {
+  const bad = full("ri-signature-straight", "verified", {camera_height_m: {method_kind: "virtual-reference-capture"}});
+  assert.match(evaluate(spec, bad).errors.join(), /names its scene digest/);
+  const ok = full("ri-signature-straight", "verified", Object.fromEntries(Object.keys(spec.fields).map((f) => [f, {method_kind: "virtual-reference-capture", scene_sha256: "c".repeat(64)}])));
+  assert.deepEqual(evaluate(spec, ok).errors, []);
+});
+t("every measurement names how it was obtained", () => {
+  const m = full("ri-signature-straight"); delete m[0].method_kind;
+  assert.match(evaluate(spec, m).errors.join(), /method_kind must be one of/);
 });
 t("evidence packet lists every camera and withholds registration", () => {
   const p = evidencePacket(spec, full("ri-sport-turned", "estimated"));

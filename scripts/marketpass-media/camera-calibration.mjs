@@ -9,6 +9,10 @@ const here = (p) => new URL(p, import.meta.url);
 const SHA = /^[a-f0-9]{64}$/;
 const ACTOR = /^[A-Za-z0-9][A-Za-z0-9_.:@-]{1,79}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// physical-survey: measured on a real capture rig; virtual-reference-capture: set
+// exactly in a published virtual scene (scene digest); image-estimate: fitted to
+// marks on a rendered reference, which can only ever be an estimate.
+const METHOD_KINDS = ["physical-survey", "virtual-reference-capture", "image-estimate"];
 const BOX = ["vehicle_box", "text_overlay_box", "logo_exclusion_box", "crop_guard_box"];
 const OBJECT_FIELDS = {
   ground_plane: (v) => Array.isArray(v) && v.length === 9 && v.every(Number.isFinite) && v[8] !== 0,
@@ -83,6 +87,9 @@ export function evaluate(spec, measurements) {
     const isSafe = m.field === "safe_area";
     if (isSafe ? !cam.native_profiles.includes(m.native_profile) : (m.native_profile !== undefined || !spec.fields[m.field])) { errors.push(`${at}: field or profile`); continue; }
     if (!["estimated", "verified"].includes(m.status) || !ACTOR.test(m.measured_by ?? "") || typeof m.method !== "string" || m.method.trim().length < 3) { errors.push(`${at}: shape`); continue; }
+    if (!METHOD_KINDS.includes(m.method_kind)) { errors.push(`${at}: method_kind must be one of ${METHOD_KINDS.join(", ")}`); continue; }
+    if (m.status === "verified" && m.method_kind === "image-estimate") { errors.push(`${at}: a value estimated from an image can never be verified`); continue; }
+    if (m.method_kind === "virtual-reference-capture" && !SHA.test(m.scene_sha256 ?? "")) { errors.push(`${at}: a virtual capture names its scene digest`); continue; }
     if (!fieldValid(spec, cam, m.field, m.value)) { errors.push(`${at}: ${m.field} out of range for ${cam.id}`); continue; }
     if (m.status === "verified") {
       if (!SHA.test(m.evidence_sha256 ?? "")) { errors.push(`${at}: verified without evidence digest`); continue; }

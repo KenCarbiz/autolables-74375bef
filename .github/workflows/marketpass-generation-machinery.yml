@@ -18,6 +18,10 @@ on:
       - scripts/marketpass-media/background-generation-manifest.mjs
       - scripts/marketpass-media/test-background-generation-manifest.mjs
       - scripts/marketpass-media/vehicle_generation_manifest.py
+      - scripts/marketpass-media/virtual_calibration_scene.py
+      - scripts/marketpass-media/calibration_packet.py
+      - scripts/marketpass-media/calibration-pilot-qx65-v1.json
+      - scripts/marketpass-media/test_virtual_calibration_scene.py
       - scripts/marketpass-media/test_vehicle_generation_manifest.py
       - services/marketpass-media-storage/generation-provider-adapter.mjs
       - services/marketpass-media-storage/test-generation-provider-adapter.mjs
@@ -41,8 +45,8 @@ jobs:
           python-version: '3.12'
       - name: Image decoder dependency (sharp, Apache-2.0)
         run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
-      - name: Python image dependency (Pillow, used by the OEM evidence modules)
-        run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Python dependencies (Pillow for OEM evidence, numpy for the virtual calibration scene)
+        run: python -m pip install --disable-pip-version-check Pillow==11.3.0 numpy==2.2.6
       - name: Camera calibration evidence
         run: node scripts/marketpass-media/test-camera-calibration.mjs
       - name: Real provider adapter (locked)
@@ -53,7 +57,7 @@ jobs:
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
