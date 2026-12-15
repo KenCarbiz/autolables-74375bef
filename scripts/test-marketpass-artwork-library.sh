@@ -13,7 +13,7 @@ DB="alx_lib_$$"
 M=supabase/migrations
 X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_artwork_library
-PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql"
+PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
@@ -46,7 +46,7 @@ AFTER=$("${P[@]}" -At -c "$FP")
 [ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the library changed the schema ($BEFORE -> $AFTER)"; exit 1; }
 echo "ok  $(echo $PROPOSED | wc -w) proposed migrations applied and replayed twice with an unchanged fingerprint"
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
-for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_projection 50_camera_design_authority 60_photographic_design_authority 70_authority_payloads_e2e; do
+for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_projection 50_camera_design_authority 60_photographic_design_authority 70_authority_payloads_e2e 80_destination_activation; do
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)

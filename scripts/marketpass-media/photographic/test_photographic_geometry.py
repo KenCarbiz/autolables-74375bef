@@ -200,6 +200,45 @@ class E2E(unittest.TestCase):
         self.assertEqual(E.OUT.read_text(), E.build())
 
 
+class InventoryReadiness(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = json.loads((HERE / "out" / "inventory-readiness-v1.json").read_text())
+
+    def test_camera_is_inventory_only_and_from_references(self):
+        cam = self.r["camera"]
+        self.assertEqual((cam["signature"]["yaw_deg_from_head_on"], cam["signature"]["camera_height_m"], cam["signature"]["lens_equivalent_mm"]), (C.INV_YAW, C.INV_HEIGHT, 70))
+        self.assertEqual(cam["sport"]["wheel_steering_deg"], 15); self.assertEqual(cam["sport"]["alternative_steering_deg"], 20)
+        f70 = next(s for s in cam["focal_sweep"] if s["focal_mm"] == 70.0)
+        self.assertAlmostEqual(f70["yaw_deg"], C.INV_YAW, delta=0.1); self.assertAlmostEqual(f70["height_m"], C.INV_HEIGHT, delta=0.01)
+        for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+            cam_spec = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]
+            self.assertEqual((cam_spec["azimuth_deg"], cam_spec["camera_height_m"]), (C.INV_YAW, C.INV_HEIGHT))
+
+    def test_native_3x2_and_4x3(self):
+        keys = set(self.r["native_profiles"])
+        for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+            for prof in ("inventory-oem-signature-3x2", "inventory-oem-signature-4x3"):
+                self.assertIn(f"{cid}@{prof}", keys)
+                self.assertTrue(self.r["native_profiles"][f"{cid}@{prof}"]["passes"])
+
+    def test_blockers_and_pilot(self):
+        ids = {b["id"] for b in self.r["blockers"]}
+        for must in ("oem-catalogs", "vin-configuration", "master-plates", "provider", "destination-activation", "inventory-camera-calibration"):
+            self.assertIn(must, ids)
+        p = self.r["pilot"]
+        self.assertEqual(p["count"], 8)
+        self.assertEqual({i["oem"] for i in p["images"]}, {"infiniti", "hyundai"})
+        self.assertEqual(p["cost"]["hard_ceiling_vehicle_images_cents"], 8 * p["cost"]["hard_ceiling_per_image_cents"])
+        self.assertIn("never exceed", p["cost"]["provider_price"])
+
+    def test_reference_validation_reports_building_limits(self):
+        v = self.r["reference_validation"]
+        self.assertFalse(v["RI-01"]["building_testable"])
+        self.assertIn("not a test", v["RI-01"]["note"])
+        self.assertGreater(v["RI-03"]["building_rms_px"], 0)
+
+
 class Steering(unittest.TestCase):
     def test_front_geometry_and_rear_alignment(self):
         veh = G.load_refs()["vehicles"]["tucson"]

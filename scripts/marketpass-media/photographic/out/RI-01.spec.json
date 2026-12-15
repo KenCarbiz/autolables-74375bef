@@ -21,26 +21,26 @@
  "ground_plane": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
  "anchors_normalized": {
   "vehicle_bbox_norm": [
-   0.2835,
-   0.398,
-   0.7165,
-   0.734
+   0.2865,
+   0.4073,
+   0.7135,
+   0.7297
   ],
   "vehicle_centre_norm": [
    0.5,
-   0.566
+   0.5685
   ],
   "building_anchor_norm": [
-   0.5012,
-   0.4249
+   0.4975,
+   0.4185
   ],
   "building_bbox_norm": [
-   0.186,
-   0.2663,
-   0.8165,
-   0.5836
+   0.1823,
+   0.2598,
+   0.8128,
+   0.5771
   ],
-  "horizon_norm": 0.5126
+  "horizon_norm": 0.4934
  },
  "safe_areas_normalized": {
   "card_badges": [
@@ -109,36 +109,36 @@
    "method": "marked by eye; estimate"
   },
   "3_proposed_design_specification": {
-   "vehicle_yaw_deg": null,
-   "camera_height_m": null,
+   "vehicle_yaw_deg": 25.5,
+   "camera_height_m": 1.24,
    "lens_equivalent_mm": 70,
    "roll_deg": 0,
    "pitch_deg": 0,
    "steering_candidate_deg": 0,
-   "status": "none; independently fitted on its own reference, pending an owner design specification",
+   "status": "Inventory common camera from the owner's Inventory references (25.5 deg, 1.24 m paired with 70 mm); proposal for owner approval, not a measurement",
    "steering_candidates_deg": []
   },
   "4_reproduced_virtual_scene_parameter": {
    "camera": {
-    "azimuth_deg": 24.28992,
-    "camera_height_m": 1.12072,
+    "azimuth_deg": 25.5,
+    "camera_height_m": 1.24,
     "focal_mm": 70.0,
     "pitch_deg": 0.0,
-    "distance_m": 16.35374,
-    "shift_x": 0.0218,
-    "shift_y": 0.01263
+    "distance_m": 16.89723,
+    "shift_x": 0.02026,
+    "shift_y": -0.00659
    },
    "building_fit": {
     "kind": "frontal",
-    "rms_px": 9.043732562018544e-14,
+    "rms_px": 8.35454444562689e-14,
     "facade_yaw_deg_to_image_plane": 0.0,
-    "facade_yaw_deg_vehicle_frame": 114.29,
+    "facade_yaw_deg_vehicle_frame": 115.5,
     "projected_roofline_deg": -0.0,
-    "building_height_m": 5.01,
+    "building_height_m": 4.7,
     "vanishing_point_px": null,
     "vanishing_point_sigma_x_px": null
    },
-   "vehicle_fit_rms_px_on_reference": 5.75,
+   "vehicle_fit_rms_px_on_reference": 6.16,
    "framing": {
     "vertical_shift_change": 0.0,
     "sky_and_controls_compatible": true,
@@ -147,43 +147,43 @@
    "architecture_reconstruction": null,
    "measured_on_proof": {
     "vehicle_bbox_norm": [
-     0.2835,
-     0.398,
-     0.7165,
-     0.734
+     0.2865,
+     0.4073,
+     0.7135,
+     0.7297
     ],
     "vehicle_centre_norm": [
      0.5,
-     0.566
+     0.5685
     ],
     "building_anchor_norm": [
-     0.5012,
-     0.4249
+     0.4975,
+     0.4185
     ],
     "building_bbox_norm": [
-     0.186,
-     0.2663,
-     0.8165,
-     0.5836
+     0.1823,
+     0.2598,
+     0.8128,
+     0.5771
     ],
-    "horizon_norm": 0.5126,
-    "projected_roofline_deg": 0.0,
+    "horizon_norm": 0.4934,
+    "projected_roofline_deg": -0.0,
     "vanishing_point_px": [
-     -454231906.5,
-     656.2
+     223387986.1,
+     631.6
     ],
-    "vehicle_width_norm": 0.4331,
-    "vehicle_height_norm": 0.336,
-    "sky_norm": 0.2663,
-    "sky_norm_unrounded": 0.266310242144,
+    "vehicle_width_norm": 0.4271,
+    "vehicle_height_norm": 0.3225,
+    "sky_norm": 0.2598,
+    "sky_norm_unrounded": 0.25984903041,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
-     "value": 0.266310242144,
+     "value": 0.25984903041,
      "threshold": 0.18,
      "passes": true,
      "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     },
-    "sky_above_roofline_at_building_centre_norm": 0.2663,
+    "sky_above_roofline_at_building_centre_norm": 0.2598,
     "checks": {
      "vehicle_inside_canvas": true,
      "sky_at_least_18_percent": true,
@@ -191,38 +191,38 @@
     },
     "wheel_centres_px": {
      "front_driver": [
-      1045.3,
-      846.0
+      1032.6,
+      843.8
      ],
      "front_passenger": [
-      686.0,
-      837.8
+      689.8,
+      834.5
      ],
      "rear_driver": [
-      1284.0,
-      818.4
+      1276.9,
+      814.1
      ],
      "rear_passenger": [
-      966.1,
-      812.4
+      971.0,
+      807.2
      ]
     },
     "tyre_contacts_px": {
      "front_driver": [
-      1045.3,
-      939.6
+      1032.6,
+      934.1
      ],
      "front_passenger": [
-      686.0,
-      927.3
+      689.8,
+      920.9
      ],
      "rear_driver": [
-      1284.0,
-      898.3
+      1276.9,
+      891.8
      ],
      "rear_passenger": [
-      966.1,
-      889.3
+      971.0,
+      881.9
      ]
     },
     "steering_deg": {
@@ -238,7 +238,7 @@
   "6_independently_approved_photographic_composition": null
  },
  "evidence_sha256": {
-  "proof_png": "894f77d7e4562af9657f39de122a6d2f63cbb5144c12aaea407b97a79c3d72e7"
+  "proof_png": "979f47426941a41b22530f0163f704fac74acb3481dc4155174f79b09b3cd920"
  },
  "independent_reviewer": null,
  "approval_status": "not-approved",

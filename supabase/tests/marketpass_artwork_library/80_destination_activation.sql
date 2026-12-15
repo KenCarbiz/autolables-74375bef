@@ -1,0 +1,63 @@
+-- Per-destination activation (proposed 20261215230000). Scratch only; rolls back.
+\set ON_ERROR_STOP 1
+BEGIN;
+CREATE FUNCTION pg_temp.ok(p boolean,p_name text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN IF p IS TRUE THEN RAISE NOTICE 'ok %',p_name; ELSE RAISE EXCEPTION 'FAILED %',p_name; END IF; END $$;
+CREATE FUNCTION pg_temp.raises(p_sql text,p_state text,p_text text DEFAULT '') RETURNS boolean LANGUAGE plpgsql AS $$
+BEGIN EXECUTE p_sql; RAISE NOTICE 'expected % but the statement succeeded: %',p_state,left(p_sql,160); RETURN false;
+EXCEPTION WHEN others THEN
+ IF NOT (SQLSTATE=p_state AND SQLERRM LIKE '%'||p_text||'%') THEN RAISE NOTICE 'expected % %, got % %',p_state,p_text,SQLSTATE,SQLERRM; END IF;
+ RETURN SQLSTATE=p_state AND SQLERRM LIKE '%'||p_text||'%'; END $$;
+CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claims',json_build_object('sub',p_user)::text,true) $$;
+CREATE FUNCTION pg_temp.job_sql(p_dest text,p_key text) RETURNS text LANGUAGE sql AS $f$
+ SELECT format($q$INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,state)
+  VALUES (gen_random_uuid(),'72000000-0000-4000-8000-000000000001',%L,repeat('e1',32),
+  jsonb_build_object('oem','infiniti','destination',%L,'backgroundVersion','angled','compositionCode','RI-03','deviceProfile','inventory-oem-classic-3x2',
+   'width',1920,'height',1280,'configurationSha',repeat('a1',32),'manifestRevision','2026-12-11-r2'),
+  'infiniti',date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,'test-provider','test-model','p1',40,40,'queued')$q$,p_key,p_dest) $f$;
+CREATE FUNCTION pg_temp.forge(p_dest text,p_status text,a text,b text) RETURNS text LANGUAGE sql AS $f$
+ SELECT CASE WHEN p_status='pending'
+  THEN format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (%L,true,%L,%L)',p_dest,'forged',a)
+  ELSE format('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by,status,decided_by) VALUES (%L,true,%L,%L,%L,%L)',p_dest,'forged',a,p_status,b) END $f$;
+DO $$
+DECLARE a text:='77000000-0000-4000-8000-00000000000a'; b text:='77000000-0000-4000-8000-00000000000b'; dealer text:='77000000-0000-4000-8000-00000000000d'; id bigint; r jsonb;
+BEGIN
+ INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;
+ PERFORM pg_temp.ok(public.mp_generation_destination_active('inventory') AND NOT public.mp_generation_destination_active('marketpass') AND NOT public.mp_generation_destination_active('customer-room'),
+  'the scratch fixture activates Inventory only; MarketPASS and Customer Room stay inactive');
+ PERFORM pg_temp.ok(pg_temp.raises(pg_temp.job_sql('marketpass','dest-mp-1'),'55000','not active'),'a MarketPASS job is refused while only Inventory is active');
+ PERFORM pg_temp.ok(pg_temp.raises(pg_temp.job_sql('customer-room','dest-cr-1'),'55000','not active'),'a Customer Room job is refused');
+ PERFORM pg_temp.act(dealer);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_request_destination_activation(''inventory'',true,''test'')','42501','not authorized'),'a rooftop user cannot request activation');
+ PERFORM pg_temp.act(a);
+ PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_request_destination_activation(''customer-room'',true,''test'')','55000','Customer Room cannot'),'Customer Room cannot even be requested');
+ id:=public.mp_admin_request_destination_activation('inventory',true,'pilot request');
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_destination_activation(%s,''approved'')',id),'42501','different Super Admin'),'the requester cannot approve their own activation');
+ PERFORM pg_temp.act(b);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_destination_activation(%s,''approved'')',id),'55000','Inventory is not ready'),'Inventory activation is refused while readiness has blockers');
+ r:=public.mp_inventory_generation_readiness();
+ PERFORM pg_temp.ok(NOT (r->>'ready')::boolean AND r->'blockers' ? 'no-live-mode-in-this-build' AND r->'blockers' ? 'camera-not-calibrated:ri-sport-turned'
+  AND r->'blockers' ? 'oem-catalog-not-pinned:hyundai' AND r->'blockers' ? 'native-profile-not-certified:inventory-oem-signature-4x3'
+  AND r->'blockers' ? 'master-plate-not-approved:hyundai:straight-on' AND r->'blockers' ? 'RI-02:composition-not-certified','readiness names every Inventory gate that is not met');
+ PERFORM pg_temp.ok(public.mp_admin_decide_destination_activation(id,'rejected')->>'status'='rejected','an activation request can be rejected');
+ PERFORM pg_temp.act(a);
+ id:=public.mp_admin_request_destination_activation('marketpass',true,'try MarketPASS');
+ PERFORM pg_temp.act(b);
+ PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_destination_activation(%s,''approved'')',id),'55000','MarketPASS generation cannot'),'MarketPASS cannot be activated in this build');
+ PERFORM public.mp_admin_decide_destination_activation(id,'rejected');
+ PERFORM pg_temp.act(a);
+ id:=public.mp_admin_request_destination_activation('inventory',false,'pause inventory');
+ PERFORM pg_temp.act(b);
+ PERFORM pg_temp.ok(public.mp_admin_decide_destination_activation(id,'approved')->>'status'='approved','deactivation needs no readiness');
+ PERFORM pg_temp.ok(NOT public.mp_generation_destination_active('inventory'),'deactivation takes effect immediately');
+ PERFORM pg_temp.ok(pg_temp.raises(pg_temp.job_sql('inventory','dest-inv-2'),'55000','not active'),'once deactivated, Inventory jobs are refused too');
+ PERFORM pg_temp.ok(NOT public.mp_generation_destination_active('marketpass'),'deactivating or rejecting never changes another destination');
+ PERFORM pg_temp.ok(pg_temp.raises('UPDATE public.mp_generation_destination_activations SET active=true','42501','immutable')
+  AND pg_temp.raises('DELETE FROM public.mp_generation_destination_activations','42501','immutable')
+  AND pg_temp.raises(pg_temp.forge('inventory','approved',a,b),'42501','starts as a request')
+  AND pg_temp.raises(pg_temp.forge('customer-room','pending',a,b),'23514',''),
+  'activation records cannot be forged, edited or deleted, and Customer Room cannot appear');
+ PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_request_destination_activation(text,boolean,text)','EXECUTE')
+  AND NOT has_table_privilege('authenticated','public.mp_generation_destination_activations','INSERT'),'anonymous and direct table access are refused');
+END $$;
+ROLLBACK;

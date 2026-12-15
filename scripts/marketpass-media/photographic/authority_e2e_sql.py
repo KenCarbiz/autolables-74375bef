@@ -44,8 +44,9 @@ def build():
          "BEGIN",
          " INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;",
          " PERFORM pg_temp.act(a);"]
-    cam = p["camera_targets"][0]
-    L.append(f" PERFORM public.mp_admin_propose_camera_targets('{cam['profile']}',0,{q(cam['targets'])},'e2e owner camera');")
+    cams = [c for c in p["camera_targets"] if c["profile"] != "ri-signature-straight"]  # the scratch fixture already certifies ri-signature-straight
+    for cam in cams:
+        L.append(f" PERFORM public.mp_admin_propose_camera_targets('{cam['profile']}',0,{q(cam['targets'])},'e2e camera');")
     groups = [("building", [b for b in p["buildings"] if b["submittable"]]), ("steering", p["steering"]), ("lighting", p["lighting"]),
               ("season", p["seasons"]), ("native-profile", p["native_profiles"])]
     for kind, items in groups:
@@ -57,7 +58,8 @@ def build():
             expr = f"jsonb_set({expr},'{{cameraRevision}}',to_jsonb((SELECT revision FROM public.mp_camera_design_targets WHERE camera_profile='ri-signature-straight' AND status='certified')))"
         L.append(f" PERFORM public.mp_admin_propose_photo_design('composition','{c['subject']}',0,{expr},'e2e payload');")
     L.append(" PERFORM pg_temp.act(b);")
-    L.append(f" PERFORM public.mp_admin_certify_camera_targets('{cam['profile']}',1,'certified',repeat('c',64));")
+    for cam in cams:
+        L.append(f" PERFORM public.mp_admin_certify_camera_targets('{cam['profile']}',1,'certified',repeat('c',64));")
     for kind, items in groups:
         for it in items:
             L.append(f" PERFORM pg_temp.ok(pg_temp.cert('{kind}','{it['subject']}')='certified','{kind} {it['subject']} certifies with an independent package');")
@@ -65,14 +67,15 @@ def build():
         sid = c["subject"]
         if sid.startswith("CR-"):
             L.append(f" BEGIN PERFORM pg_temp.cert('composition','{sid}'); RAISE EXCEPTION 'FAILED {sid} certified while held'; EXCEPTION WHEN SQLSTATE '55000' THEN RAISE NOTICE 'ok {sid} stays held'; END;")
-        elif sid in ("RI-02", "RI-04"):
-            L.append(f" BEGIN PERFORM pg_temp.cert('composition','{sid}'); RAISE EXCEPTION 'FAILED {sid} certified without certified Sport camera targets'; EXCEPTION WHEN SQLSTATE '55000' THEN RAISE NOTICE 'ok {sid} waits for certified ri-sport-turned targets'; END;")
+
         else:
             L.append(f" PERFORM pg_temp.ok(pg_temp.cert('composition','{sid}')='certified','{sid} certifies on its certified dependencies');")
     L += [" s:=public.mp_admin_photographic_design_projection('v1');",
           " PERFORM pg_temp.ok(jsonb_array_length(s->'compositions')=10,'all ten compositions are in the Super Admin projection');",
           " SELECT count(*) INTO n FROM jsonb_array_elements(s->'compositions') c WHERE (c->>'eligible')::boolean;",
-          " PERFORM pg_temp.ok(n=2,'only RI-01 and RI-03 are eligible (scratch-calibrated Signature camera); MarketPASS waits for verified calibration');",
+          " PERFORM pg_temp.ok(n=2,'only RI-01 and RI-03 are eligible (scratch-calibrated Signature camera); MarketPASS and Sport wait for verified calibration');",
+          " PERFORM pg_temp.ok((SELECT bool_and(c->'blockers' ? 'camera-not-calibrated:ri-sport-turned') FROM jsonb_array_elements(s->'compositions') c WHERE c->>'composition' IN ('RI-02','RI-04')),",
+          "  'RI-02 and RI-04 are certified but wait for the Sport camera calibration');",
           " PERFORM pg_temp.ok((SELECT bool_and(c->'blockers' ? 'camera-not-calibrated:mp-locked-straight') FROM jsonb_array_elements(s->'compositions') c WHERE c->>'composition' LIKE 'MP-%'),",
           "  'MarketPASS compositions are blocked by the unverified camera calibration');",
           " PERFORM pg_temp.ok(public.mp_resolve_composition('{\"destination\":\"inventory\",\"condition\":\"new\",\"inventory\":{\"building\":\"off-angle\",\"wheels\":\"straight\"}}')->>'composition'='RI-03',",
