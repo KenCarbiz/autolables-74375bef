@@ -113,11 +113,22 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 -- is the same charge.
 CREATE OR REPLACE FUNCTION public.mp_generation_claim_provider_charge(p_dispatch_key text,p_charge_id text,p_cents integer)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE r public.mp_generation_provider_requests%ROWTYPE; c public.mp_generation_provider_charges%ROWTYPE;
+DECLARE r public.mp_generation_provider_requests%ROWTYPE; c public.mp_generation_provider_charges%ROWTYPE; j public.mp_generation_jobs%ROWTYPE;
 BEGIN
  SELECT * INTO r FROM public.mp_generation_provider_requests WHERE dispatch_key=p_dispatch_key;
  IF NOT FOUND THEN RAISE EXCEPTION 'no recorded request for this dispatch' USING ERRCODE='55000'; END IF;
  IF p_cents IS NULL OR p_cents<0 OR p_cents>r.max_charge_cents THEN RAISE EXCEPTION 'charge exceeds the reserved ceiling' USING ERRCODE='42501'; END IF;
+ -- The job row lock serialises a claim against completion, cancellation and a
+ -- concurrent claim. A replay of the recorded charge is answered in any state;
+ -- a new charge is accepted only while its job is dispatched under this key.
+ SELECT * INTO j FROM public.mp_generation_jobs WHERE id=r.job_id FOR UPDATE;
+ SELECT * INTO c FROM public.mp_generation_provider_charges WHERE dispatch_key=p_dispatch_key;
+ IF FOUND THEN
+  IF c.charge_id=p_charge_id AND c.cents=p_cents THEN RETURN 'same'; END IF;
+  RAISE EXCEPTION 'duplicate charge for one dispatch' USING ERRCODE='23505';
+ END IF;
+ IF j.id IS NULL OR j.state<>'dispatched' OR j.dispatch_key IS DISTINCT FROM p_dispatch_key THEN
+  RAISE EXCEPTION 'job is not awaiting a provider charge (state %)',coalesce(j.state,'missing') USING ERRCODE='55000'; END IF;
  INSERT INTO public.mp_generation_provider_charges(dispatch_key,charge_id,cents) VALUES (p_dispatch_key,p_charge_id,p_cents)
  ON CONFLICT DO NOTHING;
  IF FOUND THEN RETURN 'recorded'; END IF;

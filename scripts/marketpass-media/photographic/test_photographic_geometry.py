@@ -149,6 +149,11 @@ class FinalDirective(unittest.TestCase):
         sel = next(r for r in a["comparison"] if r["showroom_height_m"] == a["selected_height_m"])
         self.assertTrue(2.2 <= sel["entrance_height_m"] <= 3.5)
         self.assertIn("cannot be reproduced", a["inconsistency"])
+        b = a["baseline"]
+        self.assertEqual((b["showroom_height_m"], b["facade_width_m"]), (8.0, 60.0))
+        self.assertTrue(b["plausible"] and b["facade_width_fixed"])
+        self.assertAlmostEqual(b["projected_roofline_deg"], a["targets"]["roofline_deg"], delta=0.05)
+        self.assertGreater(b["far_roof_x_norm"], a["targets"]["far_roof_x"])
         for cid in ("MP-01", "MP-02", "MP-03", "MP-04"):
             b = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["building_fit"]
             self.assertLessEqual(b["building_height_m"], 9.0)
@@ -187,6 +192,141 @@ class FinalDirective(unittest.TestCase):
         cr = json.loads((HERE / "out" / "CR-01.spec.json").read_text())
         self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
         self.assertLess(cr["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]["vehicle_width_norm"], 0.3)
+
+
+class E2E(unittest.TestCase):
+    def test_generated_e2e_sql_matches_payloads(self):
+        import authority_e2e_sql as E
+        self.assertEqual(E.OUT.read_text(), E.build())
+
+
+class InventoryReadiness(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = json.loads((HERE / "out" / "inventory-readiness-v1.json").read_text())
+
+    def test_camera_is_inventory_only_and_from_references(self):
+        cam = self.r["camera"]
+        self.assertEqual((cam["signature"]["yaw_deg_from_head_on"], cam["signature"]["camera_height_m"], cam["signature"]["lens_equivalent_mm"]), (C.INV_YAW, C.INV_HEIGHT, 70))
+        self.assertEqual(cam["sport"]["wheel_steering_deg"], 15); self.assertEqual(cam["sport"]["alternative_steering_deg"], 20)
+        f70 = next(s for s in cam["focal_sweep"] if s["focal_mm"] == 70.0)
+        self.assertAlmostEqual(f70["yaw_deg"], C.INV_YAW, delta=0.1); self.assertAlmostEqual(f70["height_m"], C.INV_HEIGHT, delta=0.01)
+        for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+            cam_spec = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]
+            self.assertEqual((cam_spec["azimuth_deg"], cam_spec["camera_height_m"]), (C.INV_YAW, C.INV_HEIGHT))
+
+    def test_native_3x2_and_4x3(self):
+        keys = set(self.r["native_profiles"])
+        for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+            for prof in ("inventory-oem-signature-3x2", "inventory-oem-signature-4x3"):
+                self.assertIn(f"{cid}@{prof}", keys)
+                self.assertTrue(self.r["native_profiles"][f"{cid}@{prof}"]["passes"])
+
+    def test_blockers_and_pilot(self):
+        ids = {b["id"] for b in self.r["blockers"]}
+        for must in ("oem-catalogs", "vin-configuration", "master-plates", "provider", "destination-activation", "inventory-camera-calibration"):
+            self.assertIn(must, ids)
+        p = self.r["pilot"]
+        self.assertEqual(p["count"], 8)
+        self.assertEqual({i["oem"] for i in p["images"]}, {"infiniti", "hyundai"})
+        self.assertEqual(p["cost"]["hard_ceiling_vehicle_images_cents"], 8 * p["cost"]["hard_ceiling_per_image_cents"])
+        self.assertIn("never exceed", p["cost"]["provider_price"])
+
+    def test_reference_validation_reports_building_limits(self):
+        v = self.r["reference_validation"]
+        self.assertFalse(v["RI-01"]["building_testable"])
+        self.assertIn("not a test", v["RI-01"]["note"])
+        self.assertGreater(v["RI-03"]["building_rms_px"], 0)
+
+
+class InventoryPilotPrep(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import inventory_pilot_prep as P
+        cls.P = P
+        cls.d = json.loads((HERE / "out" / "inventory-pilot-prep-v1.json").read_text())
+
+    def test_rebuild_matches_committed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            fresh = self.P.build(Path(t) / "p.json", None)
+        for cam in ("ri-signature-straight", "ri-sport-turned"):
+            old, new = self.d["3_camera_calibration"]["packages"][cam], fresh["3_camera_calibration"]["packages"][cam]
+            self.assertEqual(self.P.evidence_digest(old["captures"]), old["evidence_sha256"])
+            for prof, cap in old["captures"].items():
+                a, b = cap["values"], new["captures"][prof]["values"]
+                for k, v in a.items():
+                    if isinstance(v, dict):
+                        for kk in v:
+                            self.assertAlmostEqual(v[kk], b[k][kk], delta=0.05 if "px" in kk else 1e-3)
+                    elif isinstance(v, list):
+                        np.testing.assert_allclose(v, b[k], rtol=1e-3, atol=1e-6)
+                    else:
+                        self.assertAlmostEqual(v, b[k], delta=1e-3, msg=f"{cam} {prof} {k}")
+
+    def test_camera_packages_reproduce_and_stay_estimated(self):
+        c = self.d["3_camera_calibration"]
+        self.assertEqual(c["tool_evaluation"]["errors"], [])
+        for cam, pkg in c["packages"].items():
+            self.assertTrue(pkg["all_reproduce"])
+            self.assertEqual(set(pkg["captures"]), set(self.P.NATIVE))
+            v = pkg["captures"]["inventory-oem-signature-3x2"]["values"]
+            self.assertEqual((v["camera_yaw_deg"], v["camera_height_m"], v["focal_length_mm"]), (C.INV_YAW, C.INV_HEIGHT, 70.0))
+            self.assertEqual(v["steering_deg"], 15.0 if cam == "ri-sport-turned" else 0.0)
+        self.assertTrue(all(m["status"] == "estimated" and m["method_kind"] == "virtual-reference-capture" and "reviewed_by" not in m for m in c["measurements"]))
+        self.assertTrue(all(not x["complete"] for x in c["tool_evaluation"]["cameras"]))
+
+    def test_verification_by_another_reviewer_would_register(self):
+        import subprocess
+        ms = [dict(m, status="verified", evidence_sha256=self.d["3_camera_calibration"]["packages"][m["camera"]]["evidence_sha256"], reviewed_by="independent-reviewer", reviewed_on="2026-12-15")
+              for m in self.d["3_camera_calibration"]["measurements"]]
+        tool = self.P.evaluate_with_tool(ms)
+        self.assertEqual(tool["errors"], [])
+        self.assertTrue(all(x["complete"] for x in tool["cameras"]))
+        same = [dict(m, reviewed_by=m["measured_by"]) for m in ms]
+        self.assertTrue(self.P.evaluate_with_tool(same)["errors"])
+
+    def test_sport_inner_wheel_is_ackermann(self):
+        sp = self.d["specification"]["sport"]["per_vehicle"]
+        for k in ("qx60", "tucson"):
+            wb, tr = sp[k]["wheelbase_m"], sp[k]["track_m"]
+            expect = math.degrees(math.atan(wb / (wb / math.tan(math.radians(15)) - tr)))
+            self.assertAlmostEqual(sp[k]["inner_deg"], expect, places=3)
+            self.assertGreater(sp[k]["inner_deg"], 15)
+
+    def test_architecture_signage_check_is_computed(self):
+        a = self.d["4_architecture_validation"]["signage_scale_check"]
+        self.assertTrue(a["ri-offangle"]["proposed_building_within_5_percent"])
+        self.assertFalse(a["ri-frontal"]["proposed_building_within_5_percent"])
+        self.assertEqual(self.d["4_architecture_validation"]["validated_scale_m"]["hyundai_facade_height"], a["ri-offangle"]["height_implied_by_emblem_m"])
+
+    def test_master_specs_cover_oems_versions_profiles_and_stay_independent(self):
+        ms = self.d["5_master_specs"]
+        self.assertEqual({(m["oem"], m["background_version"], m["device_profile"]) for m in ms},
+                         {(o, v, p) for o in ("infiniti", "hyundai") for v in ("straight-on", "angled") for p in ("inventory-oem-signature-3x2", "inventory-oem-signature-4x3")})
+        for m in ms:
+            self.assertEqual((m["camera"]["yaw_deg_from_head_on"], m["camera"]["camera_height_m"], m["camera"]["lens_equivalent_mm"]), (C.INV_YAW, C.INV_HEIGHT, 70))
+            self.assertIn("never the MarketPASS", m["architecture"]["independence"])
+            self.assertIn("no plate exists", m["status"])
+        self.assertTrue(all(m["building"]["facade_height_m"]["target"] is None for m in ms if m["oem"] == "infiniti"))
+
+    def test_catalog_request_and_evidence_inventory(self):
+        cr = self.d["1_catalog_request"]
+        for k in ("infiniti-2027-QX60", "hyundai-2026-Tucson"):
+            self.assertEqual(len(cr["models"][k]["fields"]), len(self.P.CATALOG_FIELDS))
+        self.assertEqual(self.d["2_supplied_evidence"]["repository"]["oem_window_stickers_or_build_records_for_pilot_models"], [])
+        self.assertEqual(self.d["2_supplied_evidence"]["hosted_records"]["by_model"]["infiniti-2027-QX60"]["oem_sticker_objects_in_storage"], 0)
+
+    def test_providers_fit_ceiling_and_nothing_purchased(self):
+        pv = self.d["8_providers"]
+        self.assertEqual(pv["ceiling"], {"total_usd": 60, "per_image_usd": 5, "max_images": 12, "standing": "proposed by the owner, pending explicit authorization"})
+        self.assertTrue(all(p["fits_ceiling"] for p in pv["providers"]))
+        self.assertIn("nothing was purchased", pv["prices_are"])
+        self.assertIn("owner selects", pv["recommendation"]["standing"])
+
+    def test_checklist_marks_only_the_owner_specification_met(self):
+        cl = self.d["10_activation_checklist"]
+        self.assertEqual([c["step"] for c in cl if c["met"]], ["01"])
 
 
 class Steering(unittest.TestCase):

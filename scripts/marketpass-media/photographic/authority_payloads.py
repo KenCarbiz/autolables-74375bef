@@ -39,6 +39,12 @@ def build():
               "reason": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera; 0.61 m paired with 70 mm is a virtual design pairing",
               "note": "Customer Room has no camera row in this authority (independent, held); Inventory cameras keep their own revisions and inherit nothing"}
 
+    import compositions as C
+    inv_cams = [{"profile": prof, "expected_revision": "current", "targets": dict(CONTRACT, sceneContractSha256=scene_sha, orientation="driver-side-front-three-quarter-nose-left",
+                 yawDegFromHeadOn=C.INV_YAW, cameraHeightM=C.INV_HEIGHT, lensEquivalentMm=70, rollDeg=0, wheelSteeringDeg=steer),
+                 "reason": "Inventory common camera fitted on the owner's frontal and off-angle Inventory references (inventory_readiness.py); 1.24 m paired with 70 mm",
+                 "note": "independent of MarketPASS and Customer Room"} for prof, steer in (("ri-signature-straight", 0), ("ri-sport-turned", 15))]
+
     def bfit(cid):
         return specs[cid]["evidence"]["4_reproduced_virtual_scene_parameter"]["building_fit"]
 
@@ -48,7 +54,7 @@ def build():
     mp_spec = {"family": "marketpass-rear-right", "oem": "infiniti", "facadeYawToImagePlaneDeg": b["facade_yaw_deg_to_image_plane"],
                "projectedRooflineDeg": b["projected_roofline_deg"], "heightM": b["building_height_m"], "referenceSha256": ill["ref-mp-daylight"]}
     buildings.append({"subject": BUILDING_SUBJECT["marketpass"], "spec": mp_spec, "submittable": bool(arch["selected_plausible"]),
-                      "note": "physically constrained reconstruction (mp_architecture.py): showroom height fixed to the selected comparison value, roofline, facade extent and scale reproduced from the illustration; "
+                      "note": "owner-selected baseline (2026-12-15 13:59): 60 m facade, 8 m showroom; roofline, right corner, entrance, signage and scale reproduced from the illustration; "
                               + arch["inconsistency"],
                       "comparison_heights_m": [r["showroom_height_m"] for r in arch["comparison"]], "plausible_heights_m": [r["showroom_height_m"] for r in arch["comparison"] if r["plausible"]]})
     b = bfit("CR-01")
@@ -88,14 +94,17 @@ def build():
                 {"subject": "customer-room-daylight", "spec": {"destination": "customer-room", "timeOfDay": "daylight", "sunAzimuthDeg": 70, "sunElevationDeg": 55, "reflection": 0.05}},
                 {"subject": "inventory-neutral-daylight", "spec": {"destination": "inventory", "timeOfDay": "neutral-daylight", "sunAzimuthDeg": 70, "sunElevationDeg": 55, "reflection": 0.05}}]
     native = []
-    for cid in ("MP-03", "CR-01", "RI-01"):
-        sp = specs[cid]
+    for cid in ("MP-03", "CR-01", "RI-01", "RI-01@4x3"):
+        sp = specs[cid] if "@" not in cid else dict(specs["RI-01"], native_screen_profile="inventory-oem-signature-4x3", canvas=[1920, 1440])
         native.append({"subject": sp["native_screen_profile"], "spec": {"destination": sp["destination"], "width": sp["canvas"][0], "height": sp["canvas"][1],
                        "anchors": {"centered": {"vehicleX": 0.5}, "right": {"vehicleX": 0.66}} if sp["destination"] == "marketpass" else {"placement": {"vehicleX": sp["anchors_normalized"]["vehicle_centre_norm"][0]}},
                        "safeAreas": {k: v for k, v in sp["safe_areas_normalized"].items()}}})
-    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False, "lighting": lighting, "native_profiles": native,
+    seasons = [{"subject": f"{dest}-{season}", "spec": {"destination": dest, "season": season,
+                "climateRule": "winter only where the rooftop climate has seasonal snow (mp_climate_season); never FL, HI, PR, GU, VI, AS, MP" if season == "winter" else "calendar season, rooftop date"}}
+               for dest in ("marketpass", "customer-room") for season in ("spring", "summer", "fall", "winter")]
+    proposals = {"schema": "mp-photographic-authority-proposals-v1", "submitted": False, "lighting": lighting, "native_profiles": native, "seasons": seasons,
                  "standing": "prepared payloads only; not submitted, not certified, not registered; estimated physical measurements are never registered as verified",
-                 "camera_targets": [camera], "buildings": buildings, "steering": steering, "compositions": comps}
+                 "camera_targets": [camera] + inv_cams, "buildings": buildings, "steering": steering, "compositions": comps}
 
     cal = json.loads((OUT / "original-calibration-v1.json").read_text())
     hz = json.loads((OUT / "customer-room-horizon-v1.json").read_text())

@@ -40,8 +40,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     17.3,
-     17.5
+     16.4,
+     16.6
     ],
     "body_yaw_unchanged": true
    }
@@ -79,8 +79,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     21.2,
-     21.9
+     20.1,
+     20.8
     ],
     "body_yaw_unchanged": true
    }
@@ -118,8 +118,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     27.4,
-     29.1
+     25.9,
+     27.5
     ],
     "body_yaw_unchanged": true
    }
@@ -157,8 +157,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     29.7,
-     31.8
+     28.1,
+     30.1
     ],
     "body_yaw_unchanged": true
    }
@@ -196,8 +196,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     17.4,
-     17.5
+     16.8,
+     17.0
     ],
     "body_yaw_unchanged": true
    }
@@ -235,8 +235,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     21.3,
-     21.9
+     20.6,
+     21.3
     ],
     "body_yaw_unchanged": true
    }
@@ -274,8 +274,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     27.5,
-     28.9
+     26.6,
+     28.2
     ],
     "body_yaw_unchanged": true
    }
@@ -313,8 +313,8 @@
     "track_m": 1.621,
     "rear_render_angles_equal_straight": true,
     "front_outline_max_change_px": [
-     29.8,
-     31.5
+     28.9,
+     30.8
     ],
     "body_yaw_unchanged": true
    }

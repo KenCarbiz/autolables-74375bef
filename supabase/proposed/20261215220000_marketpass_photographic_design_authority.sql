@@ -100,10 +100,10 @@ LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$ SELECT array_agg(k ORDER
 -- closed, so a JSON null can never skip a range check).
 CREATE OR REPLACE FUNCTION public.mp_jsonb_all_numbers(p jsonb,p_keys text[]) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
- SELECT coalesce(bool_and(jsonb_typeof(p->k)='number'),false) FROM unnest(p_keys) k $$;
+ SELECT coalesce(bool_and(jsonb_typeof(p->k)='number'),true) FROM unnest(p_keys) k $$;  -- an empty key list asks for nothing
 CREATE OR REPLACE FUNCTION public.mp_jsonb_all_strings(p jsonb,p_keys text[]) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
- SELECT coalesce(bool_and(jsonb_typeof(p->k)='string'),false) FROM unnest(p_keys) k $$;
+ SELECT coalesce(bool_and(jsonb_typeof(p->k)='string'),true) FROM unnest(p_keys) k $$;
 
 -- Shape and appearance rules per kind. Raises 22023 with the rule broken.
 CREATE OR REPLACE FUNCTION public.mp_photo_design_validate(p_kind text,p_subject text,p_spec jsonb) RETURNS jsonb
@@ -222,6 +222,91 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
            ELSE EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions r WHERE r.kind=d->>'kind' AND r.subject=d->>'subject' AND r.revision=(d->>'revision')::int AND r.status='certified'
                          AND (d->>'family' IS NULL OR r.spec->>'family'=d->>'family')) END $$;
 
+-- Independent evidence packages. Certification names one of these by digest.
+-- A package is immutable, records which exact revision and spec digest it
+-- reproduced, who registered it (never the revision's author), the outcome
+-- and the reproduced values. Certification then compares those reproduced
+-- values with the proposal itself, so a declared dimension is only certified
+-- when an independent reproduction arrived at it.
+CREATE TABLE IF NOT EXISTS public.mp_photo_evidence_packages (
+ sha256 text PRIMARY KEY CHECK (sha256 ~ '^[a-f0-9]{64}$'),
+ content jsonb NOT NULL CHECK (jsonb_typeof(content)='object' AND octet_length(content::text)<=65536),
+ subject_kind text NOT NULL, subject text NOT NULL, revision integer NOT NULL, spec_sha256 text NOT NULL,
+ outcome text NOT NULL CHECK (outcome IN ('reproduced','not-reproduced')),
+ registered_by uuid NOT NULL,
+ registered_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ CHECK (sha256=encode(sha256(convert_to(content::text,'UTF8')),'hex')),
+ FOREIGN KEY (subject_kind,subject,revision) REFERENCES public.mp_photographic_design_revisions(kind,subject,revision)
+);
+ALTER TABLE public.mp_photo_evidence_packages ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.mp_photo_evidence_packages FROM PUBLIC;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON public.mp_photo_evidence_packages FROM anon'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON public.mp_photo_evidence_packages FROM authenticated'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'REVOKE ALL ON public.mp_photo_evidence_packages FROM service_role'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON public.mp_photo_evidence_packages FROM sandbox_exec'; END IF;
+END $$;
+CREATE OR REPLACE FUNCTION public.mp_photo_evidence_immutable() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN RAISE EXCEPTION 'evidence packages are immutable' USING ERRCODE='42501'; END $$;
+DROP TRIGGER IF EXISTS mp_photo_evidence_immutable ON public.mp_photo_evidence_packages;
+CREATE TRIGGER mp_photo_evidence_immutable BEFORE UPDATE OR DELETE ON public.mp_photo_evidence_packages
+ FOR EACH ROW EXECUTE FUNCTION public.mp_photo_evidence_immutable();
+DROP TRIGGER IF EXISTS mp_photo_evidence_no_truncate ON public.mp_photo_evidence_packages;
+CREATE TRIGGER mp_photo_evidence_no_truncate BEFORE TRUNCATE ON public.mp_photo_evidence_packages
+ FOR EACH STATEMENT EXECUTE FUNCTION public.mp_photo_evidence_immutable();
+
+CREATE OR REPLACE FUNCTION public.mp_admin_register_photo_evidence(p_content jsonb) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_photographic_design_revisions%ROWTYPE; rp jsonb; v_sha text; need text[];
+BEGIN
+ IF jsonb_typeof(p_content) IS DISTINCT FROM 'object' OR public.mp_jsonb_keys(p_content) IS DISTINCT FROM ARRAY['artifacts','method','outcome','reproduction','reviewer','revision','specSha256','subject','subjectKind'] THEN
+  RAISE EXCEPTION 'invalid evidence package' USING ERRCODE='22023'; END IF;
+ IF NOT public.mp_jsonb_all_strings(p_content,ARRAY['method','outcome','reviewer','specSha256','subject','subjectKind']) OR NOT public.mp_jsonb_all_numbers(p_content,ARRAY['revision'])
+    OR jsonb_typeof(p_content->'reproduction')<>'object' OR jsonb_typeof(p_content->'artifacts')<>'array' OR jsonb_array_length(p_content->'artifacts')=0
+    OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_content->'artifacts') a WHERE jsonb_typeof(a)<>'string' OR a#>>'{}' !~ '^[a-f0-9]{64}$')
+    OR length(p_content->>'method') NOT BETWEEN 10 AND 2000 OR length(p_content->>'reviewer') NOT BETWEEN 3 AND 200 THEN
+  RAISE EXCEPTION 'invalid evidence package' USING ERRCODE='22023'; END IF;
+ SELECT * INTO t FROM public.mp_photographic_design_revisions WHERE kind=p_content->>'subjectKind' AND subject=p_content->>'subject' AND revision=(p_content->>'revision')::int;
+ IF NOT FOUND THEN RAISE EXCEPTION 'evidence names no design revision' USING ERRCODE='22023'; END IF;
+ IF t.spec_sha256<>p_content->>'specSha256' THEN RAISE EXCEPTION 'evidence names a different spec digest than the revision' USING ERRCODE='22023'; END IF;
+ IF v_actor=t.authored_by THEN RAISE EXCEPTION 'evidence must be registered by someone other than the author' USING ERRCODE='42501'; END IF;
+ rp:=p_content->'reproduction';
+ need:=CASE t.kind WHEN 'building' THEN ARRAY['reproducedFacadeYawDeg','reproducedHeightM','reproducedRooflineDeg']
+                   WHEN 'steering' THEN ARRAY['reproducedInnerDeg'] ELSE ARRAY[]::text[] END;
+ IF NOT public.mp_jsonb_all_numbers(rp,need) OR (t.kind='composition' AND NOT public.mp_jsonb_all_strings(rp,ARRAY['reproducedProofSha256'])) THEN
+  RAISE EXCEPTION 'evidence lacks the reproduced values for a % revision',t.kind USING ERRCODE='22023'; END IF;
+ IF p_content->>'outcome' NOT IN ('reproduced','not-reproduced') THEN RAISE EXCEPTION 'invalid evidence package' USING ERRCODE='22023'; END IF;
+ v_sha:=encode(sha256(convert_to(p_content::text,'UTF8')),'hex');
+ INSERT INTO public.mp_photo_evidence_packages(sha256,content,subject_kind,subject,revision,spec_sha256,outcome,registered_by)
+ VALUES (v_sha,p_content,t.kind,t.subject,t.revision,t.spec_sha256,p_content->>'outcome',v_actor)
+ ON CONFLICT (sha256) DO NOTHING;
+ RETURN v_sha;
+END $$;
+
+-- Raises unless the package independently reproduced this exact revision.
+CREATE OR REPLACE FUNCTION public.mp_photo_evidence_check(p_kind text,p_subject text,p_revision integer,p_evidence_sha256 text) RETURNS void
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE t public.mp_photographic_design_revisions%ROWTYPE; e public.mp_photo_evidence_packages%ROWTYPE; rp jsonb;
+BEGIN
+ SELECT * INTO t FROM public.mp_photographic_design_revisions WHERE kind=p_kind AND subject=p_subject AND revision=p_revision;
+ SELECT * INTO e FROM public.mp_photo_evidence_packages WHERE sha256=p_evidence_sha256;
+ IF NOT FOUND THEN RAISE EXCEPTION 'certification evidence must be a registered evidence package' USING ERRCODE='22023'; END IF;
+ IF (e.subject_kind,e.subject,e.revision,e.spec_sha256) IS DISTINCT FROM (t.kind,t.subject,t.revision,t.spec_sha256) THEN
+  RAISE EXCEPTION 'the evidence package is for a different revision' USING ERRCODE='22023'; END IF;
+ IF e.outcome<>'reproduced' THEN RAISE EXCEPTION 'the evidence package did not reproduce this revision' USING ERRCODE='55000'; END IF;
+ IF e.registered_by=t.authored_by THEN RAISE EXCEPTION 'evidence must be independent of the author' USING ERRCODE='42501'; END IF;
+ rp:=e.content->'reproduction';
+ IF t.kind='building' AND NOT (abs((rp->>'reproducedHeightM')::numeric-(t.spec->>'heightM')::numeric)<=0.1
+     AND abs((rp->>'reproducedRooflineDeg')::numeric-(t.spec->>'projectedRooflineDeg')::numeric)<=0.5
+     AND abs((rp->>'reproducedFacadeYawDeg')::numeric-(t.spec->>'facadeYawToImagePlaneDeg')::numeric)<=1.0) THEN
+  RAISE EXCEPTION 'the declared building geometry was not reproduced (height 0.1 m, roofline 0.5 deg, facade 1 deg)' USING ERRCODE='55000'; END IF;
+ IF t.kind='steering' AND abs((rp->>'reproducedInnerDeg')::numeric-(t.spec->>'innerDeg')::numeric)>0.05 THEN
+  RAISE EXCEPTION 'the declared inner wheel angle was not reproduced (0.05 deg)' USING ERRCODE='55000'; END IF;
+ IF t.kind='composition' AND rp->>'reproducedProofSha256' IS DISTINCT FROM t.spec->>'proofSha256' THEN
+  RAISE EXCEPTION 'the composition proof was not reproduced byte for byte' USING ERRCODE='55000'; END IF;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.mp_admin_propose_photo_design(p_kind text,p_subject text,p_expected_revision integer,p_spec jsonb,p_reason text,p_restored_from integer DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_admin_require_super(); cur integer; v_next integer; dep jsonb;
@@ -263,8 +348,7 @@ BEGIN
   RETURN jsonb_build_object('kind',p_kind,'subject',p_subject,'revision',p_revision,'status','rejected');
  END IF;
  IF p_evidence_sha256 IS NULL OR p_evidence_sha256 !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION 'certification evidence digest required' USING ERRCODE='22023'; END IF;
- IF p_evidence_sha256 IN (t.spec_sha256,coalesce(t.spec->>'proofSha256','')) THEN
-  RAISE EXCEPTION 'the evidence must be the independent review packet, not the proposal itself' USING ERRCODE='22023'; END IF;
+ PERFORM public.mp_photo_evidence_check(p_kind,p_subject,p_revision,p_evidence_sha256);
  IF p_kind='composition' AND upper(p_subject) LIKE 'CR-%' THEN
   RAISE EXCEPTION 'Customer Room compositions are held until their final design is approved' USING ERRCODE='55000'; END IF;
  stale:=public.mp_photo_design_stale_dependencies(t.depends_on);
@@ -332,8 +416,63 @@ BEGIN
   'customerRoom','held');
 END $$;
 
+-- Seasonal intelligence. Calendar (meteorological) season for the rooftop's
+-- date, filtered by climate: rooftops in states without seasonal snow never
+-- get the winter variant (they get neutral). The climate table is a proposed
+-- engineering default for Super Admin review.
+CREATE OR REPLACE FUNCTION public.mp_climate_season(p_state text,p_date date) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
+ SELECT CASE
+  WHEN extract(month FROM p_date) IN (12,1,2) THEN CASE WHEN upper(coalesce(p_state,'')) IN ('FL','HI','PR','GU','VI','AS','MP') OR p_state IS NULL THEN 'neutral' ELSE 'winter' END
+  WHEN extract(month FROM p_date) IN (3,4,5) THEN 'spring'
+  WHEN extract(month FROM p_date) IN (6,7,8) THEN 'summer'
+  ELSE 'fall' END $$;
+
+-- Composition-selection runtime. Rooftops choose options; this resolves them
+-- to one of the ten compositions plus lighting and season, reports why, and
+-- never returns geometry. Ineligible or held choices fall back explicitly.
+CREATE OR REPLACE FUNCTION public.mp_resolve_composition(p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE dest text:=p->>'destination'; cond text:=coalesce(p->>'condition','new'); comp text; lighting text; placement text; mode text;
+ season text:='neutral'; reasons text[]:=ARRAY[]::text[]; st jsonb; fallback text; d date;
+BEGIN
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR dest NOT IN ('marketpass','customer-room','inventory') OR cond NOT IN ('new','used','cpo')
+    OR public.mp_jsonb_has_geometry(p) THEN
+  RAISE EXCEPTION 'invalid selection request' USING ERRCODE='22023'; END IF;
+ d:=coalesce((p->>'date')::date,current_date);
+ IF dest='inventory' THEN
+  IF cond IN ('used','cpo') THEN
+   RETURN jsonb_build_object('destination',dest,'condition',cond,'source','vin-photography','composition',NULL,'reasons',jsonb_build_array('used-or-cpo-retains-vin-photography'));
+  END IF;
+  comp:=public.mp_composition_for_selection('inventory',NULL,NULL,coalesce(p#>>'{inventory,building}','frontal'),coalesce(p#>>'{inventory,wheels}','straight'));
+  lighting:='neutral-daylight';
+  IF comp IS NULL THEN RAISE EXCEPTION 'invalid selection request' USING ERRCODE='22023'; END IF;
+ ELSIF dest='marketpass' THEN
+  lighting:=coalesce(p#>>'{marketpass,lighting}','daylight'); placement:=coalesce(p#>>'{marketpass,placement}','centered');
+  mode:=coalesce(p#>>'{marketpass,seasonMode}','auto');
+  comp:=public.mp_composition_for_selection('marketpass',lighting,placement);
+  IF comp IS NULL OR mode NOT IN ('auto','seasonal','locked') THEN RAISE EXCEPTION 'invalid selection request' USING ERRCODE='22023'; END IF;
+  season:=CASE mode WHEN 'locked' THEN coalesce(p#>>'{marketpass,lockedSeason}','neutral') ELSE public.mp_climate_season(p#>>'{rooftop,state}',d) END;
+  IF mode='locked' AND season='winter' AND upper(coalesce(p#>>'{rooftop,state}','')) IN ('FL','HI','PR','GU','VI','AS','MP') THEN
+   season:='neutral'; reasons:=reasons||'winter-not-available-in-this-climate'::text; END IF;
+  IF season<>'neutral' AND NOT EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions WHERE kind='season' AND subject='marketpass-'||season AND status='certified') THEN
+   reasons:=reasons||('season-not-certified:'||season); season:='neutral'; END IF;
+ ELSE
+  lighting:=coalesce(p#>>'{customerRoom,lighting}','dusk');
+  comp:=public.mp_composition_for_selection('customer-room',lighting);
+  IF comp IS NULL THEN RAISE EXCEPTION 'invalid selection request' USING ERRCODE='22023'; END IF;
+ END IF;
+ st:=public.mp_composition_design_state(comp);
+ IF NOT (st->>'eligible')::boolean THEN
+  reasons:=reasons||(SELECT coalesce(array_agg(x),ARRAY[]::text[]) FROM jsonb_array_elements_text(st->'blockers') x);
+  fallback:=CASE dest WHEN 'customer-room' THEN coalesce(p#>>'{customerRoom,fallback}','marketpass-gallery') WHEN 'inventory' THEN 'vin-photography' ELSE 'current-approved-artwork' END;
+ END IF;
+ RETURN jsonb_build_object('destination',dest,'condition',cond,'composition',comp,'lighting',lighting,'season',season,
+  'eligible',(st->>'eligible')::boolean,'fallback',fallback,'reasons',to_jsonb(reasons),'date',d);
+END $$;
+
 DO $$ DECLARE f text; BEGIN
- FOREACH f IN ARRAY ARRAY['public.mp_admin_photographic_design_projection(text)','public.mp_photo_design_stale_dependencies(jsonb)','public.mp_composition_design_state(text)',
+ FOREACH f IN ARRAY ARRAY['public.mp_admin_register_photo_evidence(jsonb)','public.mp_photo_evidence_check(text,text,integer,text)','public.mp_resolve_composition(jsonb)','public.mp_climate_season(text,date)','public.mp_admin_photographic_design_projection(text)','public.mp_photo_design_stale_dependencies(jsonb)','public.mp_composition_design_state(text)',
   'public.mp_admin_propose_photo_design(text,text,integer,jsonb,text,integer)','public.mp_admin_restore_photo_design(text,text,integer,integer,text)',
   'public.mp_admin_certify_photo_design(text,text,integer,text,text,text)','public.mp_composition_for_selection(text,text,text,text,text)',
   'public.mp_photo_design_validate(text,text,jsonb)','public.mp_jsonb_keys(jsonb)',
@@ -348,11 +487,13 @@ DO $$ DECLARE f text; BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_certify_photo_design(text,text,integer,text,text,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_composition_for_selection(text,text,text,text,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_photographic_design_projection(text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_register_photo_evidence(jsonb) TO authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_composition_design_state(text) TO service_role';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_resolve_composition(jsonb) TO service_role';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_photo_design_stale_dependencies(jsonb) TO service_role';
  END IF;
 END $$;
-REVOKE ALL ON FUNCTION public.mp_photo_design_guard(), public.mp_photo_design_insert_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.mp_photo_design_guard(), public.mp_photo_design_insert_guard(), public.mp_photo_evidence_immutable() FROM PUBLIC;
 COMMIT;

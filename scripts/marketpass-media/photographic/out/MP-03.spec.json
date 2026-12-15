@@ -31,11 +31,11 @@
    0.6651
   ],
   "building_anchor_norm": [
-   0.3489,
-   0.589
+   0.4574,
+   0.5652
   ],
   "building_bbox_norm": [
-   0.159,
+   0.267,
    0.185,
    0.8707,
    0.7642
@@ -160,11 +160,157 @@
     "status": "engineering comparison ranges for virtual reconstruction; not approved OEM architectural dimensions",
     "selected_height_m": 8.0,
     "selected_plausible": true,
-    "selection_rule": "plausible on every comparison range; entrance height closest to the middle of 2.2-3.5 m",
+    "selection_rule": "baseline = owner-selected 60 m facade at 8 m height; the free-length comparison (rule: plausible on every range, entrance nearest 2.85 m) is kept for reference",
     "inconsistency": "The illustration draws the near facade base 0.117H below its horizon; a 0.61 m camera puts a facade of this size 0.044H below. The illustration was not drawn from a 0.61 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, roofline angle and scale are reproduced instead.",
+    "baseline_decision": {
+     "showroom_height_m": 8.0,
+     "facade_width_m": 60.0,
+     "selected_by": "owner 2026-12-15 13:59",
+     "standing": "selected virtual design target; not a verified physical measurement"
+    },
+    "baseline": {
+     "showroom_height_m": 8.0,
+     "facade_width_fixed": true,
+     "far_roof_x_norm": 0.3712,
+     "solution_residuals": {
+      "near_roof_x_norm": 0.0,
+      "far_roof_x_norm": null,
+      "roofline_deg": 0.0,
+      "near_height_over_tyre": 0.0
+     },
+     "projected_roofline_deg": 15.051,
+     "facade_yaw_to_image_plane_deg": 68.72,
+     "facade_direction_vehicle_frame_deg": 239.28,
+     "facade_width_m": 60.0,
+     "camera_to_near_corner_m": 48.56,
+     "camera_to_far_end_m": 104.45,
+     "camera_to_facade_plane_m": 25.61,
+     "vehicle_to_building_m": 25.98,
+     "near_base_below_horizon_fraction": 0.0442,
+     "far_base_below_horizon_fraction": 0.0203,
+     "illustration_near_base_below_horizon_fraction": 0.1169,
+     "illustration_far_base_below_horizon_fraction": 0.0053,
+     "entrance_height_m": 2.87,
+     "signage_panel_height_m": 3.01,
+     "signage_panel_width_m": 19.66,
+     "signage_panel_from_near_corner_m": [
+      1.12,
+      20.78
+     ],
+     "entrance_width_m": 5.01,
+     "entrance_width_from_aspect_m": 2.05,
+     "entrance_from_near_corner_m": [
+      2.89,
+      7.9
+     ],
+     "roof_fascia_band_m": 1.44,
+     "glass_module_width_m": 1.78,
+     "building_depth_m": 25.0,
+     "proportion_sources": {
+      "entrance": "illustration entrance box relative to near-end facade height",
+      "signage_height": "illustration signage box relative to near-end facade height",
+      "signage_width": "illustration signage box back-projected onto the facade line",
+      "fascia_band": "assumed 18% of height (comparison value)",
+      "glass_module": "assumed 1.5-2.0 m mullion pitch (comparison value)",
+      "depth": "not visible in the reference; comparison value 25-45 m"
+     },
+     "range_checks": {
+      "showroom_height_m": {
+       "value": 8.0,
+       "range": [
+        5.0,
+        9.0
+       ],
+       "within": true
+      },
+      "entrance_height_m": {
+       "value": 2.87,
+       "range": [
+        2.2,
+        3.5
+       ],
+       "within": true
+      },
+      "entrance_width_m": {
+       "value": 5.01,
+       "range": [
+        2.0,
+        6.0
+       ],
+       "within": true
+      },
+      "roof_fascia_band_m": {
+       "value": 1.44,
+       "range": [
+        0.8,
+        1.8
+       ],
+       "within": true
+      },
+      "signage_panel_height_m": {
+       "value": 3.01,
+       "range": [
+        1.2,
+        3.5
+       ],
+       "within": true
+      },
+      "signage_panel_width_m": {
+       "value": 19.66,
+       "range": [
+        4.0,
+        20.0
+       ],
+       "within": true
+      },
+      "glass_module_width_m": {
+       "value": 1.78,
+       "range": [
+        1.2,
+        2.4
+       ],
+       "within": true
+      },
+      "facade_width_m": {
+       "value": 60.0,
+       "range": [
+        25.0,
+        140.0
+       ],
+       "within": true
+      },
+      "building_depth_m": {
+       "value": 25.0,
+       "range": [
+        20.0,
+        70.0
+       ],
+       "within": true
+      },
+      "vehicle_to_building_m": {
+       "value": 25.98,
+       "range": [
+        6.0,
+        60.0
+       ],
+       "within": true
+      },
+      "camera_to_building_m": {
+       "value": 25.61,
+       "range": [
+        15.0,
+        200.0
+       ],
+       "within": true
+      }
+     },
+     "plausible": true
+    },
     "comparison": [
      {
       "showroom_height_m": 5.0,
+      "facade_width_fixed": false,
+      "far_roof_x_norm": 0.2632,
       "solution_residuals": {
        "near_roof_x_norm": 0.0,
        "far_roof_x_norm": 0.0,
@@ -301,6 +447,8 @@
      },
      {
       "showroom_height_m": 6.0,
+      "facade_width_fixed": false,
+      "far_roof_x_norm": 0.2632,
       "solution_residuals": {
        "near_roof_x_norm": 0.0,
        "far_roof_x_norm": 0.0,
@@ -437,11 +585,13 @@
      },
      {
       "showroom_height_m": 7.0,
+      "facade_width_fixed": false,
+      "far_roof_x_norm": 0.2632,
       "solution_residuals": {
        "near_roof_x_norm": 0.0,
        "far_roof_x_norm": 0.0,
-       "roofline_deg": -0.0,
-       "near_height_over_tyre": -0.0
+       "roofline_deg": 0.0,
+       "near_height_over_tyre": 0.0
       },
       "projected_roofline_deg": 15.051,
       "facade_yaw_to_image_plane_deg": 69.06,
@@ -573,11 +723,13 @@
      },
      {
       "showroom_height_m": 8.0,
+      "facade_width_fixed": false,
+      "far_roof_x_norm": 0.2632,
       "solution_residuals": {
        "near_roof_x_norm": 0.0,
        "far_roof_x_norm": 0.0,
-       "roofline_deg": 0.0,
-       "near_height_over_tyre": 0.0
+       "roofline_deg": -0.0,
+       "near_height_over_tyre": -0.0
       },
       "projected_roofline_deg": 15.051,
       "facade_yaw_to_image_plane_deg": 68.72,
@@ -709,11 +861,13 @@
      },
      {
       "showroom_height_m": 9.0,
+      "facade_width_fixed": false,
+      "far_roof_x_norm": 0.2632,
       "solution_residuals": {
        "near_roof_x_norm": 0.0,
        "far_roof_x_norm": -0.0,
        "roofline_deg": -0.0,
-       "near_height_over_tyre": 0.0
+       "near_height_over_tyre": -0.0
       },
       "projected_roofline_deg": 15.051,
       "facade_yaw_to_image_plane_deg": 68.46,
@@ -857,11 +1011,11 @@
      0.6651
     ],
     "building_anchor_norm": [
-     0.3489,
-     0.589
+     0.4574,
+     0.5652
     ],
     "building_bbox_norm": [
-     0.159,
+     0.267,
      0.185,
      0.8707,
      0.7642
@@ -883,7 +1037,7 @@
      "passes": true,
      "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     },
-    "sky_above_roofline_at_building_centre_norm": 0.3551,
+    "sky_above_roofline_at_building_centre_norm": 0.3293,
     "checks": {
      "vehicle_inside_canvas": true,
      "sky_at_least_18_percent": true,
@@ -956,7 +1110,7 @@
   "6_independently_approved_photographic_composition": null
  },
  "evidence_sha256": {
-  "proof_png": "9fb490a93c807362c2e32a1679185ebcb99d7a5df93d0f86853b8f66698341b6"
+  "proof_png": "f3eaa6d55a46d0741bb0631d94c732ae6d0758ae3289ad2fedb540baa67acd08"
  },
  "independent_reviewer": null,
  "approval_status": "not-approved",

@@ -35,6 +35,9 @@ import geometry as G  # noqa: E402
 from virtual_calibration_scene import vehicle_points  # noqa: E402
 
 HEIGHTS_M = (5.0, 6.0, 7.0, 8.0, 9.0)
+# Owner selection 2026-12-15 13:59: shorter 60 m facade as the preferred virtual
+# baseline; height stays at the selected 8 m comparison value.
+BASELINE = {"showroom_height_m": 8.0, "facade_width_m": 60.0, "selected_by": "owner 2026-12-15 13:59", "standing": "selected virtual design target; not a verified physical measurement"}
 RANGES = {
     "showroom_height_m": [5.0, 9.0], "entrance_height_m": [2.2, 3.5], "entrance_width_m": [2.0, 6.0],
     "roof_fascia_band_m": [0.8, 1.8], "signage_panel_height_m": [1.2, 3.5], "signage_panel_width_m": [4.0, 20.0],
@@ -66,7 +69,7 @@ def _project_pts(cam, pts, W, H):
     return G.project(cam, pts, W, H)
 
 
-def solve(cam, veh, W, H, height_m, T):
+def solve(cam, veh, W, H, height_m, T, fixed_length=None):
     """Unknowns: near-corner plan point (x, y), facade direction beta (rad), length L."""
     f_px = cam["focal_mm"] / G.SENSOR_W_MM * W
     pts = vehicle_points(veh)
@@ -76,7 +79,8 @@ def solve(cam, veh, W, H, height_m, T):
     fwd = np.array([R[2][0], R[2][1], 0.0]); fwd /= np.linalg.norm(fwd)
 
     def model(x):
-        nx, ny, beta, L = x
+        nx, ny, beta = x[:3]
+        L = fixed_length if fixed_length is not None else x[3]
         n = np.array([nx, ny, 0.0]); u = np.array([math.cos(beta), math.sin(beta), 0.0])
         z = np.array([0, 0, height_m])
         return {"near_base": n, "near_roof": n + z, "far_base": n + L * u, "far_roof": n + L * u + z, "u": u}
@@ -84,17 +88,21 @@ def solve(cam, veh, W, H, height_m, T):
     def res(x):
         b = model(x)
         (nrx, nry), (frx, fry), (nbx, nby) = _project_pts(cam, [b["near_roof"], b["far_roof"], b["near_base"]], W, H)
-        return np.array([(nrx / W - T["near_roof_x"]) * 50, (frx / W - T["far_roof_x"]) * 50,
-                         (G.image_line_angle((frx, fry), (nrx, nry)) - T["roofline_deg"]) / 0.5,
-                         ((nby - nry) / tyre_px - T["near_height_over_tyre_radius"]) / 0.2])
+        r = [(nrx / W - T["near_roof_x"]) * 50, (G.image_line_angle((frx, fry), (nrx, nry)) - T["roofline_deg"]) / 0.5,
+             ((nby - nry) / tyre_px - T["near_height_over_tyre_radius"]) / 0.2]
+        if fixed_length is None:
+            r.append((frx / W - T["far_roof_x"]) * 50)
+        elif frx > nrx:  # the facade must recede to the left
+            r.append(1e3)
+        return np.array(r)
 
     best = None
     for depth in (25.0, 40.0, 60.0):
-        for beta0 in np.radians((150.0, 170.0, 190.0, 210.0)):
+        for beta0 in np.radians((150.0, 170.0, 190.0, 210.0, 230.0, 330.0)):
             # start: near corner straight ahead-right of the camera at this depth
             ray = R.T @ np.linalg.solve(K, [T["near_roof_x"] * W, H / 2, 1.0]); ray[2] = 0; ray /= np.linalg.norm(ray)
             n0 = c + ray * depth
-            x0 = [n0[0], n0[1], beta0, 60.0]
+            x0 = [n0[0], n0[1], beta0] + ([] if fixed_length is not None else [60.0])
             try:
                 x, r, sd = G.lm(res, x0, iters=200)
             except ValueError:
@@ -102,6 +110,8 @@ def solve(cam, veh, W, H, height_m, T):
             if best is None or r @ r < best[1] @ best[1]:
                 best = (x, r)
     x, r = best
+    if fixed_length is not None:
+        x = np.array([x[0], x[1], x[2], fixed_length])
     if x[3] < 0:  # same facade line described from the other end
         x = np.array([x[0], x[1], x[2] + math.pi, -x[3]])
     b = model(x)
@@ -122,7 +132,8 @@ def solve(cam, veh, W, H, height_m, T):
     near_px = nby - nry
     det = {
         "showroom_height_m": height_m,
-        "solution_residuals": {"near_roof_x_norm": round(float(nrx / W - T["near_roof_x"]), 5), "far_roof_x_norm": round(float(frx / W - T["far_roof_x"]), 5),
+        "facade_width_fixed": fixed_length is not None, "far_roof_x_norm": round(float(frx / W), 4),
+        "solution_residuals": {"near_roof_x_norm": round(float(nrx / W - T["near_roof_x"]), 5), "far_roof_x_norm": None if fixed_length is not None else round(float(frx / W - T["far_roof_x"]), 5),
                                "roofline_deg": round(float(G.image_line_angle((frx, fry), (nrx, nry)) - T["roofline_deg"]), 4),
                                "near_height_over_tyre": round(float(near_px / tyre_px - T["near_height_over_tyre_radius"]), 4)},
         "projected_roofline_deg": round(float(G.image_line_angle((frx, fry), (nrx, nry))), 3),
@@ -225,14 +236,17 @@ def reconstruct(cam, veh, W, H, refs=None):
     # closest physically plausible: the plausible height whose entrance sits nearest the middle of its range
     pick = min(plausible or rows, key=lambda r: abs(r["entrance_height_m"] - 2.85) + (0 if r["plausible"] else 100))
     capped = [solve_capped(cam, veh, W, H, hm, Lm, T) for hm in (7.0, 8.0) for Lm in (40.0, 60.0)]
+    base, _ = solve(cam, veh, W, H, BASELINE["showroom_height_m"], T, fixed_length=BASELINE["facade_width_m"])
     return {"schema": "mp-marketpass-architecture-v1", "status": RANGE_STATUS, "targets": T,
             "capped_facade_alternatives": capped,
             "facade_length_note": "Reproducing the illustration's left facade extent at a 0.61 m eye height needs a 64-98 m facade ending 90-145 m from the camera (independent reviewer: an artefact of the targets). The capped alternatives keep the roofline, right corner and scale and show where a 40 m or 60 m facade would end instead; choosing between them is an owner design decision.", "camera": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in cam.items()},
-            "comparison": rows, "selected_height_m": pick["showroom_height_m"], "selected_plausible": pick["plausible"],
-            "selection_rule": "plausible on every comparison range; entrance height closest to the middle of 2.2-3.5 m",
+            "comparison": rows, "comparison_selected_height_m": pick["showroom_height_m"],
+            "baseline": base, "selected_height_m": base["showroom_height_m"], "selected_plausible": base["plausible"],
+            "baseline_decision": BASELINE,
+            "selection_rule": "baseline = owner-selected 60 m facade at 8 m height; the free-length comparison (rule: plausible on every range, entrance nearest 2.85 m) is kept for reference",
             "inconsistency": ("The illustration draws the near facade base {:.3f}H below its horizon; a 0.61 m camera puts a facade of this size {:.3f}H below. The illustration "
                               "was not drawn from a 0.61 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, "
-                              "roofline angle and scale are reproduced instead.").format(T["near_base_below_horizon_fraction"], pick["near_base_below_horizon_fraction"])}
+                              "roofline angle and scale are reproduced instead.").format(T["near_base_below_horizon_fraction"], base["near_base_below_horizon_fraction"])}
 
 
 if __name__ == "__main__":

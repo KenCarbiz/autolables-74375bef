@@ -94,34 +94,60 @@ BEGIN
  VALUES (p_profile,v_next,p_targets->>'contractRepository',p_targets->>'contractCommit',p_targets->>'contractSha256',p_targets->>'sceneContractSha256',
   p_targets->>'orientation',(p_targets->>'yawDegFromHeadOn')::numeric,(p_targets->>'cameraHeightM')::numeric,(p_targets->>'lensEquivalentMm')::numeric,
   (p_targets->>'rollDeg')::numeric,(p_targets->>'wheelSteeringDeg')::numeric,btrim(p_reason),v_actor);
- RETURN jsonb_build_object('profile',p_profile,'revision',v_next,'status','proposed');
+ RETURN jsonb_build_object('profile',p_profile,'revision',v_next,'status','proposed','targetsSha256',(SELECT public.mp_camera_targets_sha256(x) FROM public.mp_camera_design_targets x WHERE camera_profile=p_profile AND revision=v_next));
 END $$;
 
--- A second Super Admin certifies against an evidence digest (the reproduced
--- virtual scene packet). The previous certified revision is superseded, and
--- the profile's calibration falls back to pending until it is recalibrated to
--- the new targets.
-CREATE OR REPLACE FUNCTION public.mp_admin_certify_camera_targets(p_profile text,p_revision integer,p_decision text,p_evidence_sha256 text)
+-- The digest a reviewer certifies: every design field of one revision, in a
+-- fixed canonical order. It is derived, never stored, so it cannot drift.
+CREATE OR REPLACE FUNCTION public.mp_camera_targets_sha256(t public.mp_camera_design_targets) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
+ SELECT encode(sha256(convert_to(jsonb_build_object('cameraProfile',t.camera_profile,'revision',t.revision,
+  'contractRepository',t.contract_repository,'contractCommit',t.contract_commit,'contractSha256',t.contract_sha256,
+  'sceneContractSha256',t.scene_contract_sha256,'orientation',t.orientation,'yawDegFromHeadOn',t.yaw_deg_from_head_on,
+  'cameraHeightM',t.camera_height_m,'lensEquivalentMm',t.lens_equivalent_mm,'rollDeg',t.roll_deg,'wheelSteeringDeg',t.wheel_steering_deg)::text,'UTF8')),'hex') $$;
+
+-- What a reviewing Super Admin reads before deciding: the revision and its digest.
+CREATE OR REPLACE FUNCTION public.mp_admin_camera_targets_for_review(p_profile text,p_revision integer) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE t public.mp_camera_design_targets%ROWTYPE;
+BEGIN
+ PERFORM public.mp_admin_require_super();
+ SELECT * INTO t FROM public.mp_camera_design_targets WHERE camera_profile=p_profile AND revision=p_revision;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ RETURN to_jsonb(t)||jsonb_build_object('targetsSha256',public.mp_camera_targets_sha256(t));
+END $$;
+
+-- A second Super Admin certifies exactly the revision they reviewed: the call
+-- names that revision's targets digest, and the evidence digest (the
+-- reproduced virtual scene packet) must be a different document. The previous
+-- certified revision is superseded, and the profile's calibration falls back
+-- to pending until it is recalibrated to the new targets.
+DROP FUNCTION IF EXISTS public.mp_admin_certify_camera_targets(text,integer,text,text);
+CREATE OR REPLACE FUNCTION public.mp_admin_certify_camera_targets(p_profile text,p_revision integer,p_decision text,p_reviewed_targets_sha256 text,p_evidence_sha256 text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_camera_design_targets%ROWTYPE;
+DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_camera_design_targets%ROWTYPE; v_digest text;
 BEGIN
  IF p_decision NOT IN ('certified','rejected') THEN RAISE EXCEPTION 'decision must be certified or rejected' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-camera-design:'||p_profile,0));
  SELECT * INTO t FROM public.mp_camera_design_targets WHERE camera_profile=p_profile AND revision=p_revision FOR UPDATE;
  IF NOT FOUND OR t.status<>'proposed' THEN RAISE EXCEPTION 'no proposed revision to decide' USING ERRCODE='55000'; END IF;
  IF v_actor=t.authored_by THEN RAISE EXCEPTION 'certification must be independent of the author' USING ERRCODE='42501'; END IF;
+ v_digest:=public.mp_camera_targets_sha256(t);
+ IF p_reviewed_targets_sha256 IS DISTINCT FROM v_digest THEN
+  RAISE EXCEPTION 'the reviewed targets digest does not match revision %',p_revision USING ERRCODE='40001'; END IF;
  IF p_decision='rejected' THEN
   UPDATE public.mp_camera_design_targets SET status='rejected' WHERE camera_profile=p_profile AND revision=p_revision;
-  RETURN jsonb_build_object('profile',p_profile,'revision',p_revision,'status','rejected');
+  RETURN jsonb_build_object('profile',p_profile,'revision',p_revision,'status','rejected','targetsSha256',v_digest);
  END IF;
  IF p_evidence_sha256 IS NULL OR p_evidence_sha256 !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION 'certification evidence digest required' USING ERRCODE='22023'; END IF;
+ IF p_evidence_sha256=v_digest THEN RAISE EXCEPTION 'evidence must be a separate document from the targets it certifies' USING ERRCODE='22023'; END IF;
  UPDATE public.mp_camera_design_targets SET status='superseded' WHERE camera_profile=p_profile AND status='certified';
  UPDATE public.mp_camera_design_targets SET status='certified',certified_by=v_actor,certified_at=clock_timestamp(),certification_evidence_sha256=p_evidence_sha256
   WHERE camera_profile=p_profile AND revision=p_revision;
  UPDATE public.mp_composition_camera_profiles SET calibration='pending-spec',vehicle_yaw_deg=NULL,camera_height_m=NULL,lens_mm=NULL,steering_deg=NULL,spec_ref=NULL,
   revision=revision+1,updated_by=v_actor,updated_at=clock_timestamp()
   WHERE id=p_profile AND calibration='calibrated';
- RETURN jsonb_build_object('profile',p_profile,'revision',p_revision,'status','certified');
+ RETURN jsonb_build_object('profile',p_profile,'revision',p_revision,'status','certified','targetsSha256',v_digest);
 END $$;
 
 -- The photographic geometry lock: a camera profile may only become (or stay)
@@ -177,14 +203,17 @@ END $$;
 
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.mp_camera_design_target(text)','public.mp_admin_propose_camera_targets(text,integer,jsonb,text)',
-  'public.mp_admin_certify_camera_targets(text,integer,text,text)'] LOOP
+  'public.mp_admin_certify_camera_targets(text,integer,text,text,text)','public.mp_admin_camera_targets_for_review(text,integer)',
+  'public.mp_camera_targets_sha256(public.mp_camera_design_targets)'] LOOP
   EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM anon'; END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM sandbox_exec'; END IF;
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM authenticated'; END IF;
  END LOOP;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_propose_camera_targets(text,integer,jsonb,text) TO authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_certify_camera_targets(text,integer,text,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_certify_camera_targets(text,integer,text,text,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_admin_camera_targets_for_review(text,integer) TO authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_camera_design_target(text) TO service_role'; END IF;
 END $$;
