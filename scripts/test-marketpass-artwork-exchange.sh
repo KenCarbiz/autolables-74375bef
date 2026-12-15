@@ -182,6 +182,20 @@ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -ge 42 ] || { echo "$OUT"; echo "ERROR missing CR native authority assertions"; exit 1; }
 echo "ok  Customer Room native custody authority: $N assertions"
 
+# Native Customer Room object metadata lookup; no real storage.
+CR_OBJ=supabase/proposed/20261215170000_customer_room_native_object_lookup.sql
+"${P[@]}" -f "$CR_OBJ" >/dev/null 2>"$LOG" || { echo "ERROR applying native CR object lookup"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$CR_OBJ" >/dev/null 2>"$LOG" || { echo "ERROR replaying native CR object lookup"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR native CR object lookup replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/104_customer_room_native_object_lookup.sql" 2>&1) || { echo "$OUT"; echo "ERROR CR native object lookup"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 14 ] || { echo "$OUT"; echo "ERROR missing CR native object lookup assertions"; exit 1; }
+echo "ok  Customer Room native object lookup: $N assertions"
+
+
 
 
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
