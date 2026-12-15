@@ -39,6 +39,7 @@ tests=(
  test-server-authority-ports.mjs
  test-seasonal-preparation-plan.mjs
  test-showroom-branding.mjs
+ test-staging-intake-project-identity.mjs
  test-vin-artwork-command.mjs
 )
 # Fail closed if a new isolated test is added without registration here.

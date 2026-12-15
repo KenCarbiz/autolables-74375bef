@@ -19,11 +19,11 @@ test("wrong project, unknown host, insecure TLS, ambiguous database and missing 
  for(const bad of [
   env(direct(other)),env(pool(other)),env("postgresql://postgres:unused@localhost:5432/postgres"),
   env(direct(STAGING_REF)+"?sslmode=disable"),env(direct(STAGING_REF)+"?sslmode=require&sslmode=disable"),
-  env(direct(STAGING_REF).replace("/postgres","/not-staging")),
+  env(direct(STAGING_REF).replace(/\/postgres$/,"/not-staging")),
   env(direct(STAGING_REF).replace(".supabase.co",".supabase.co.evil.invalid")),
   {...env(direct(STAGING_REF)),SUPABASE_URL:"https://"+other+".supabase.co"},
   {...env(direct(STAGING_REF)),MP_MANUAL_INTAKE_ENABLED:"off"}
- ]) assert.equal(createStagingWorkerQuery(bad,driver,STAGING_REF),null);
+ ]) assert.equal(createStagingWorkerQuery(bad,driver,STAGING_REF),null,"each invalid staging fixture must refuse");
  assert.equal(constructed,0);
 });
 test("accepted staging connection uses only the dedicated worker login",()=>{
