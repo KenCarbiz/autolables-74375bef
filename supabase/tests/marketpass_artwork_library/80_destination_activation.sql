@@ -92,11 +92,27 @@ BEGIN
  UPDATE public.mp_generation_jobs SET state='queued',lease_token=NULL,lease_until=NULL WHERE dispatch_key=dk;
  PERFORM pg_temp.ok((public.mp_admin_deactivate_destination('inventory','again')->>'queuedJobsCancelled')::int=0
   AND (SELECT state='queued' FROM public.mp_generation_jobs WHERE dispatch_key=dk),'a queued retry holding a charge is not drained unsettled');
+ -- the charged retry, when the claim path later cancels it, settles its charge exactly once
+ SELECT settled_cents INTO rc FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001';
+ PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_generation_jobs SET state=''succeeded'',reserved_cents=0,actual_cents=0,result_sha=repeat(''ab'',32) WHERE dispatch_key=%L',dk),'42501','recorded provider charge'),
+  'a completion that under-reports the recorded charge is refused');
+ UPDATE public.mp_generation_authorizations x SET reserved_cents=x.reserved_cents+(SELECT reserved_cents FROM public.mp_generation_jobs WHERE dispatch_key=dk) WHERE x.id='72000000-0000-4000-8000-000000000001';
+ UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents+(SELECT reserved_cents FROM public.mp_generation_jobs WHERE dispatch_key=dk) WHERE period_start=(SELECT period_start FROM public.mp_generation_jobs WHERE dispatch_key=dk);
+ PERFORM public.mp_generation_release((SELECT x.id FROM public.mp_generation_jobs x WHERE x.dispatch_key=dk),'cancelled','destination deactivated');
+ PERFORM pg_temp.ok((SELECT settled_cents FROM public.mp_generation_authorizations x WHERE x.id='72000000-0000-4000-8000-000000000001')=rc+30
+  AND (SELECT cents=30 AND settled_via='release' FROM public.mp_generation_charge_settlements WHERE dispatch_key=dk),
+  'a charged job released without completion settles its charge against the authorization');
+ PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_generation_charge_settlements WHERE dispatch_key=dk)=1,'the charge is settled once');
+ PERFORM pg_temp.ok(pg_temp.raises('INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by) VALUES (''marketpass'',true,''owner path'',''77000000-0000-4000-8000-00000000000a'');'
+  ||'UPDATE public.mp_generation_destination_activations SET status=''approved'',decided_by=''77000000-0000-4000-8000-00000000000b'' WHERE destination=''marketpass'' AND status=''pending''','23514','marketpass_never_active'),
+  'not even the table owner can approve MarketPASS active');
  PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_generation_drain_destination(text)','EXECUTE')
   AND NOT has_function_privilege('authenticated','public.mp_generation_drain_destination(text)','EXECUTE')
   AND NOT has_function_privilege('service_role','public.mp_generation_drain_destination(text)','EXECUTE')
   AND NOT has_function_privilege('authenticated','public.mp_inventory_generation_readiness()','EXECUTE')
-  AND NOT has_function_privilege('authenticated','public.mp_generation_destination_active(text)','EXECUTE'),'drain and readiness are not callable by clients');
+  AND NOT has_function_privilege('authenticated','public.mp_generation_destination_active(text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','public.mp_generation_request_destination_gate()','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.mp_dest_activation_guard()','EXECUTE'),'drain, readiness and trigger functions are not callable by clients');
  PERFORM pg_temp.ok(NOT has_function_privilege('anon','public.mp_admin_request_destination_activation(text,boolean,text)','EXECUTE')
   AND NOT has_table_privilege('authenticated','public.mp_generation_destination_activations','INSERT'),'anonymous and direct table access are refused');
 END $$;

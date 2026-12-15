@@ -13,7 +13,7 @@ DB="alx_lib_$$"
 M=supabase/migrations
 X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_artwork_library
-PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql"
+PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
@@ -36,7 +36,7 @@ echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
 for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
  SELECT 'f:'||p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') AS x FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND (p.proname LIKE 'mp\\_library%' OR p.proname LIKE 'mp\\_generation\\_%provider%' OR p.proname LIKE 'mp\\_admin\\_generation%' OR p.proname LIKE 'mp\\_%camera\\_%' OR p.proname LIKE 'mp\\_%geometry%' OR p.proname LIKE 'mp\\_photo%' OR p.proname LIKE 'mp\\_%destination%' OR p.proname LIKE 'mp\\_generation\\_spec\\_admissible%' OR p.proname LIKE 'mp\\_inventory%' OR p.proname LIKE 'mp\\_resolve%' OR p.proname LIKE 'mp\\_climate%' OR p.proname LIKE 'mp\\_%plate%')
- UNION ALL SELECT 'c:'||c.relname||c.relkind::text||coalesce(c.relacl::text,'')||c.relrowsecurity::text FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND (c.relname LIKE 'mp\\_library%' OR c.relname LIKE 'mp\\_generation\\_provider%' OR c.relname LIKE 'mp\\_camera\\_design%' OR c.relname LIKE 'mp\\_photo%' OR c.relname LIKE 'mp\\_generation\\_destination%' OR c.relname LIKE 'mp\\_plate%')
+ UNION ALL SELECT 'c:'||c.relname||c.relkind::text||coalesce(c.relacl::text,'')||c.relrowsecurity::text FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND (c.relname LIKE 'mp\\_library%' OR c.relname LIKE 'mp\\_generation\\_provider%' OR c.relname LIKE 'mp\\_camera\\_design%' OR c.relname LIKE 'mp\\_photo%' OR c.relname LIKE 'mp\\_generation\\_destination%' OR c.relname LIKE 'mp\\_plate%' OR c.relname LIKE 'mp\\_generation\\_charge%')
  UNION ALL SELECT 'k:'||conrelid::regclass::text||conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE (conrelid::regclass::text LIKE 'mp\\_library%' OR conrelid::regclass::text LIKE 'mp\\_generation\\_provider%')
  UNION ALL SELECT 'i:'||indexrelid::regclass::text||pg_get_indexdef(indexrelid) FROM pg_index WHERE (indrelid::regclass::text LIKE 'mp\\_library%' OR indrelid::regclass::text LIKE 'mp\\_generation\\_provider%')
  UNION ALL SELECT 't:'||tgrelid::regclass::text||tgname||pg_get_triggerdef(oid) FROM pg_trigger WHERE (tgname LIKE 'mp\\_library%' OR tgname LIKE 'mp\\_generation\\_provider%' OR tgname LIKE 'mp\\_camera\\_%' OR tgname LIKE 'mp\\_rooftop\\_%')) s"
@@ -54,5 +54,6 @@ for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_pro
  echo "ok  $t.sql: $N assertions"
 done
 bash "$T/21_charge_concurrency.sh" "$DB"
+bash "$T/22_stop_vs_record_race.sh" "$DB"
 [ "$("${P[@]}" -At -c "select mode from public.mp_generation_control")" = disabled ] || { echo "ERROR generation left out of disabled mode"; exit 1; }
 echo "marketpass artwork library passed on $(psql_admin -At -c 'show server_version')"

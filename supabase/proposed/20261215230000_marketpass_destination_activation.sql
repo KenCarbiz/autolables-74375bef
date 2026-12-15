@@ -31,8 +31,15 @@ CREATE TABLE IF NOT EXISTS public.mp_generation_destination_activations (
  decided_by uuid, decided_at timestamptz,
  readiness jsonb,
  CHECK ((status='pending')=(decided_by IS NULL)),
- CHECK (status<>'approved' OR NOT active OR decided_by<>requested_by)
+ CHECK (status<>'approved' OR NOT active OR decided_by<>requested_by),
+ CONSTRAINT mp_dest_activation_marketpass_never_active CHECK (destination<>'marketpass' OR status<>'approved' OR NOT active)
 );
+-- MarketPASS can never be approved active in this build, not even by the table owner.
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.mp_generation_destination_activations'::regclass AND conname='mp_dest_activation_marketpass_never_active') THEN
+  ALTER TABLE public.mp_generation_destination_activations ADD CONSTRAINT mp_dest_activation_marketpass_never_active CHECK (destination<>'marketpass' OR status<>'approved' OR NOT active);
+ END IF;
+END $$;
 -- Earlier scratch shape: one check forbade any self-decision. Deactivation is
 -- the safe direction, so one Super Admin may now stop a destination alone.
 DO $$ DECLARE c text; BEGIN
@@ -123,6 +130,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_admin_require_super(); r public.mp_generation_destination_activations%ROWTYPE; rd jsonb; n integer;
 BEGIN
  IF p_decision NOT IN ('approved','rejected') THEN RAISE EXCEPTION 'decision must be approved or rejected' USING ERRCODE='22023'; END IF;
+ SELECT * INTO r FROM public.mp_generation_destination_activations WHERE id=p_id;
+ IF FOUND THEN PERFORM pg_advisory_xact_lock(hashtextextended('mp-destination-activation:'||r.destination,0)); END IF;
  SELECT * INTO r FROM public.mp_generation_destination_activations WHERE id=p_id FOR UPDATE;
  IF NOT FOUND OR r.status<>'pending' THEN RAISE EXCEPTION 'no pending activation request' USING ERRCODE='55000'; END IF;
  IF v_actor=r.requested_by THEN RAISE EXCEPTION 'activation must be approved by a different Super Admin' USING ERRCODE='42501'; END IF;
@@ -207,6 +216,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE d text;
 BEGIN
  SELECT spec->>'destination' INTO d FROM public.mp_generation_jobs WHERE id=NEW.job_id;
+ -- Shared with every record, exclusive in a deactivation: a stop waits for
+ -- records already in flight to commit, and a record waits for a stop.
+ PERFORM pg_advisory_xact_lock_shared(hashtextextended('mp-destination-activation:'||coalesce(d,'(none)'),0));
  IF NOT public.mp_generation_destination_active(d) THEN
   RAISE EXCEPTION 'generation destination % is not active; nothing may be sent',coalesce(d,'(none)') USING ERRCODE='55000';
  END IF;
@@ -221,6 +233,7 @@ REVOKE ALL ON FUNCTION public.mp_generation_request_destination_gate() FROM PUBL
 CREATE OR REPLACE FUNCTION public.mp_generation_job_destination_gate() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
+ PERFORM pg_advisory_xact_lock_shared(hashtextextended('mp-destination-activation:'||coalesce(NEW.spec->>'destination','(none)'),0));
  IF NOT public.mp_generation_destination_active(NEW.spec->>'destination') THEN
   RAISE EXCEPTION 'generation destination % is not active',coalesce(NEW.spec->>'destination','(none)') USING ERRCODE='55000';
  END IF;
@@ -249,5 +262,15 @@ DO $$ DECLARE f text; BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_inventory_generation_readiness() TO service_role';
  END IF;
 END $$;
-REVOKE ALL ON FUNCTION public.mp_dest_activation_guard(), public.mp_generation_job_destination_gate() FROM PUBLIC;
+-- Trigger functions are never called directly; remove every default grant.
+DO $$ DECLARE f text; r text; BEGIN
+ FOREACH f IN ARRAY ARRAY['public.mp_dest_activation_guard()','public.mp_generation_job_destination_gate()','public.mp_generation_request_destination_gate()',
+  'public.mp_generation_provider_evidence_guard()'] LOOP
+  IF to_regprocedure(f) IS NULL THEN CONTINUE; END IF;
+  EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM PUBLIC';
+  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE 'REVOKE ALL ON FUNCTION '||f||' FROM '||r; END IF;
+  END LOOP;
+ END LOOP;
+END $$;
 COMMIT;
