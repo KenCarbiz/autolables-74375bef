@@ -221,6 +221,24 @@ class CandidateRegistry(unittest.TestCase):
         ids = {x["id"] for x in c["hyundai"]["conflicts"]} | {x["id"] for x in c["infiniti"]["conflicts"]}
         self.assertTrue({"hyundai-black-aliases", "infiniti-e09-description", "infiniti-kby-name", "infiniti-qx60-pure"} <= ids)
 
+    def test_no_entry_can_claim_more_than_research_standing(self):
+        raw = read_json(REGISTRY)
+        hy = lambda d: [o for o in d["oems"] if o["oem"] == "hyundai"][0]
+        mutations = [lambda d: hy(d)["paints"][0].update(us_production_authorized=True),
+                     lambda d: hy(d)["paints"][0].update(market_scope="us-production"),
+                     lambda d: hy(d)["paints"][0].update(trim_eligibility="all"),
+                     lambda d: hy(d)["paints"].append(dict(hy(d)["paints"][0])),
+                     lambda d: hy(d)["model_codes"][0].update(status="independently-certified"),
+                     lambda d: hy(d)["paints"][-1].update(roof_treatment=None)]
+        for m in mutations:
+            bad = copy.deepcopy(raw)
+            m(bad)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "bad.json"
+                path.write_text(json.dumps(bad))
+                with self.assertRaises(ValueError):
+                    load_candidates(path)
+
     def test_a_certified_or_eligible_registry_is_rejected(self):
         raw = read_json(REGISTRY)
         for key in ("certified", "production_eligible"):

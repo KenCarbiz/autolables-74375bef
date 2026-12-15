@@ -4,7 +4,7 @@ const id=n=>"a0000000-0000-4000-8000-"+String(n).padStart(12,"0");
 const asOf="2026-12-10T19:00:00.000Z";
 const rule=(season,snowAllowed=false,preferred="snow-free")=>({season,snowAllowed,preferred});
 const make=(tenant=id(1),store=id(2),region="northeast")=>({tenant,store,current:true,entitled:true,enabled:true,preparationAllowed:true,geographicAllowed:true,seasonalAllowed:true,seasonMode:"automatic",oem:"infiniti",destination:"marketpass",family:"signature-v1",profile:"wide-16x9",lighting:"daylight",geometry:"g1",locationRevision:"loc1",climate:{tenant,store,current:true,verified:true,region,revision:"c1",locationRevision:"loc1",evidenceRef:"e1",timeZone:"America/New_York",months:Array.from({length:12},(_,i)=>i===11&&region==="northeast"?rule("winter",true,"snow"):rule("master"))}});
-const asset=(r,n,region,season,scene)=>({tenant:r.tenant,id:id(n),sha:"a".repeat(64),current:true,approved:true,rightsCurrent:true,oem:r.oem,destination:r.destination,family:r.family,profile:r.profile,lighting:r.lighting,geometry:r.geometry,region,season,scene});
+const asset=(r,n,region,season,scene)=>({tenant:r.tenant,id:id(n),sha:"a".repeat(64),current:true,approved:true,rightsCurrent:true,rightsUntil:"2099-01-01T00:00:00.000Z",oem:r.oem,destination:r.destination,family:r.family,profile:r.profile,lighting:r.lighting,geometry:r.geometry,region,season,scene});
 const plan=(requests,assets=[])=>planRegionalLibrary({requests,assets,asOf});
 let n=0;
 function test(fn){fn();n++;}

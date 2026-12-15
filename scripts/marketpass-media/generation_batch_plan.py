@@ -12,6 +12,7 @@ import re
 SCHEMA = "mp-generation-batch-plan-v1"
 KINDS = ("plate", "vehicle")
 SHA = re.compile(r"[0-9a-f]{64}")
+MAX_CENTS = 2 ** 53 - 1
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
 
 
@@ -21,14 +22,18 @@ def canonical_digest(value):
 
 
 def _int(v, name, low=0):
-    if type(v) is not int or v < low:
-        raise ValueError(name + " must be an integer >= " + str(low))
+    if type(v) is not int or not low <= v <= MAX_CENTS:
+        raise ValueError(name + " must be an integer in [" + str(low) + ", 2^53)")
     return v
+
+
+def _token(v):
+    return isinstance(v, str) and TOKEN.fullmatch(v) is not None
 
 
 def _authorization(a):
     keys = {"id", "kind", "max_total_cents", "max_per_attempt_cents", "max_attempts_per_item", "max_attempts_total", "max_items"}
-    if not isinstance(a, dict) or set(a) != keys or a["kind"] not in KINDS or not TOKEN.fullmatch(str(a["id"])):
+    if not isinstance(a, dict) or set(a) != keys or a["kind"] not in KINDS or not _token(a["id"]):
         raise ValueError("authorization shape")
     for k in keys - {"id", "kind"}:
         _int(a[k], k, 1)
@@ -50,7 +55,9 @@ def plan(items, authorizations, price):
     """Admit ready items per authorization in a fixed order while every admitted
     item's worst case (all attempts at the per-attempt price) still fits the
     authorization. Ordering, admission and keys depend only on the inputs, so
-    the same inputs always give the same plan digest."""
+    the same inputs always give the same plan digest. When the authorization's
+    total attempt cap runs low, a later item is admitted with fewer attempts
+    (attempts_allowed), never more."""
     price = _price(price)
     auths = {}
     for a in authorizations:
@@ -62,7 +69,7 @@ def plan(items, authorizations, price):
     for it in items:
         if not isinstance(it, dict) or set(it) != {"kind", "id", "spec_sha256", "status"} or it["kind"] not in KINDS:
             raise ValueError("item shape")
-        if not TOKEN.fullmatch(str(it["id"])) or not SHA.fullmatch(str(it["spec_sha256"])):
+        if not _token(it["id"]) or not isinstance(it["spec_sha256"], str) or not SHA.fullmatch(it["spec_sha256"]):
             raise ValueError("item identity")
         key = (it["kind"], it["id"])
         if key in seen:
@@ -113,32 +120,52 @@ def plan(items, authorizations, price):
     return {**body, "plan_sha256": canonical_digest(body)}
 
 
+def _expected_keys(batch):
+    out = {}
+    for it in batch["items"]:
+        item_key = canonical_digest([SCHEMA, it["authorization_id"], it["kind"], it["id"], it["spec_sha256"]])
+        keys = [canonical_digest([item_key, n]) for n in range(1, it["attempts_allowed"] + 1)]
+        if keys != it["dispatch_keys"]:
+            raise ValueError("plan dispatch keys do not derive from the plan")
+        for n, key in enumerate(keys, 1):
+            out[key] = (it, n)
+    return out
+
+
 def reconcile(batch, settlements):
     """Estimated versus actual: every settled charge must belong to a planned
     attempt, be settled once, stay within the per-attempt price and the item's
-    and authorization's worst case. Anything else is a finding, never adjusted."""
-    if canonical_digest({k: v for k, v in batch.items() if k != "plan_sha256"}) != batch.get("plan_sha256"):
-        raise ValueError("plan digest mismatch")
-    owner = {}
-    for it in batch["items"]:
-        for n, key in enumerate(it["dispatch_keys"], 1):
-            owner[key] = (it, n)
-    findings, per_item, used = [], {}, set()
+    and authorization's worst case. Anything else is a finding, never adjusted.
+    Every well-formed charge counts toward the totals, duplicates included."""
+    keys = {"schema", "price", "authorizations", "items", "excluded", "totals", "worst_case_cents", "dispatch_authorized", "plan_sha256"}
+    if not isinstance(batch, dict) or set(batch) != keys or batch["schema"] != SCHEMA or batch["dispatch_authorized"] is not False:
+        raise ValueError("not a batch plan")
+    try:
+        if canonical_digest({k: v for k, v in batch.items() if k != "plan_sha256"}) != batch["plan_sha256"]:
+            raise ValueError("plan digest mismatch")
+        owner = _expected_keys(batch)
+    except (KeyError, TypeError) as e:
+        raise ValueError("plan shape") from e
+    if not isinstance(settlements, list):
+        raise ValueError("settlements must be a list")
+    findings, per_item, used, unplanned = [], {}, set(), 0
     for i, s in enumerate(settlements):
-        if not isinstance(s, dict) or set(s) != {"dispatch_key", "cents", "settled_via"} or s["settled_via"] not in ("completion", "release"):
+        if not isinstance(s, dict) or set(s) != {"dispatch_key", "cents", "settled_via"} or s["settled_via"] not in ("completion", "release") \
+                or not isinstance(s["dispatch_key"], str):
             findings.append({"row": i, "finding": "settlement-shape"})
             continue
-        if type(s["cents"]) is not int or s["cents"] < 0:
+        if type(s["cents"]) is not int or not 0 <= s["cents"] <= MAX_CENTS:
             findings.append({"row": i, "finding": "settlement-cents"})
             continue
-        if s["dispatch_key"] in used:
-            findings.append({"row": i, "finding": "settled-twice", "dispatch_key": s["dispatch_key"]})
+        key = s["dispatch_key"]
+        if key in used:
+            findings.append({"row": i, "finding": "settled-twice", "dispatch_key": key, "cents": s["cents"]})
+        used.add(key)
+        if key not in owner:
+            findings.append({"row": i, "finding": "unplanned-charge", "dispatch_key": key, "cents": s["cents"]})
+            unplanned += s["cents"]
             continue
-        used.add(s["dispatch_key"])
-        if s["dispatch_key"] not in owner:
-            findings.append({"row": i, "finding": "unplanned-charge", "dispatch_key": s["dispatch_key"], "cents": s["cents"]})
-            continue
-        it, n = owner[s["dispatch_key"]]
+        it, n = owner[key]
         if s["cents"] > it["cents_per_attempt"]:
             findings.append({"row": i, "finding": "above-estimated-price", "id": it["id"], "attempt": n,
                              "estimated_cents": it["cents_per_attempt"], "actual_cents": s["cents"]})
@@ -156,7 +183,7 @@ def reconcile(batch, settlements):
         actual = sum(r["actual_cents"] for r in rows if r["kind"] == kind)
         if actual > t["max_total_cents"]:
             findings.append({"finding": "authorization-ceiling-exceeded", "kind": kind, "actual_cents": actual})
-    actual_total = sum(r["actual_cents"] for r in rows) + sum(f.get("cents", 0) for f in findings if f["finding"] == "unplanned-charge")
     return {"plan_sha256": batch["plan_sha256"], "items": rows, "findings": findings,
-            "expected_cents": sum(t["expected_cents"] for t in batch["totals"].values()), "actual_cents": actual_total,
+            "expected_cents": sum(t["expected_cents"] for t in batch["totals"].values()),
+            "actual_cents": sum(r["actual_cents"] for r in rows) + unplanned,
             "status": "reconciled" if not findings else "findings"}

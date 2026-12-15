@@ -26,7 +26,8 @@ export function planRegionalLibrary({requests,assets,asOf}={}){
  const matches=new Map();
  for(const a of assets){
   if(!a||!uuid(a.tenant)||!uuid(a.id)||!sha(a.sha)||!oems.includes(a.oem)||!destinations.includes(a.destination)||a.destination==="inventory"&&a.season!=="master"||!token(a.geometry)||!families.includes(a.family)||!profiles.includes(a.profile)||!["daylight","dusk"].includes(a.lighting)||!["universal",...regions].includes(a.region)||!["master","spring","summer","fall","winter"].includes(a.season)||!["neutral","snow-free","snow"].includes(a.scene))continue;
-  if(a.current!==true||a.approved!==true||a.rightsCurrent!==true)continue;
+  // Rights must cover the planning instant: the seasonal planner calls this at each future boundary.
+  if(a.current!==true||a.approved!==true||a.rightsCurrent!==true||typeof a.rightsUntil!=="string"||!(Date.parse(a.rightsUntil)>Date.parse(asOf)))continue;
   const k=slotKey(a),list=matches.get(k)??[];list.push(a);matches.set(k,list);
  }
  function add(s,store){

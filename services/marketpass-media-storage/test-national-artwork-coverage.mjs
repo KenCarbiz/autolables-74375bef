@@ -41,6 +41,8 @@ test(()=>{const f=fixture();f.vehicleRequests.push(f.vehicleRequests[0]);assert.
 test(()=>{const f=fixture();f.manifests["showroom-backgrounds"].records[0].review_state="hold-baked-oem-mark";assert.equal(build(f).regional.counts.gaps,1);});
 test(()=>{const f=fixture();f.reviewedAssets[1].tenant=id(9);assert.equal(build(f).regional.counts.gaps,1);});
 test(()=>{const f=fixture();f.reviewedAssets[1].geometry="other";assert.equal(build(f).regional.counts.gaps,1);});
+test(()=>{const f=fixture();Object.assign(f.reviewedAssets[1],{destination:"inventory",region:"northeast",season:"winter",scene:"snow"});assert.ok(JSON.stringify(build(f)).includes("background-evidence-mismatch"));});
+for(const k of ["oem","destination"])test(()=>{const f=fixture();delete f.reviewedAssets[1][k];assert.ok(JSON.stringify(build(f)).includes("background-evidence-mismatch"));});
 test(()=>{const f=fixture();for(const p of [f.reviewedAssets[0],f.vehicleRequests[0]])Object.assign(p,{condition:"used",sourceKind:"actual-enhanced",configurationSha:null,appearanceSha:null,actualPhotoSha:digest("d")});assert.equal(build(f).vehicles.counts.covered,1);f.vehicleRequests[0].actualPhotoSha=digest("e");assert.equal(build(f).vehicles.counts.gaps,1);});
 test(()=>{const f=fixture();for(const p of [f.reviewedAssets[0],f.vehicleRequests[0]])Object.assign(p,{condition:"cpo",sourceKind:"representative",representativeApproved:true});assert.equal(build(f).vehicles.counts.covered,1);f.reviewedAssets[0].representativeApproved=false;assert.equal(build(f).vehicles.counts.gaps,1);});
 console.log(n+" national artwork coverage planning cases passed");

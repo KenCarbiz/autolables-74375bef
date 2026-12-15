@@ -168,11 +168,36 @@ def parse_hyundai(text):
     return out
 
 
+RESEARCH_STATUSES = {"researched-candidate", "oem-evidence-received"}
+SCOPES = {"us-research", "unverified", "international-only"}
+
+
 def load_candidates(path=CANDIDATES):
+    """The research registry, validated so that no entry can claim more than
+    research standing: no certification, no U.S. production authorization."""
     d = json.loads(Path(path).read_text())
     if d.get("schema") != "mp-oem-model-code-candidates-v1" or d.get("certified") is not False or d.get("production_eligible") is not False:
         raise ValueError("candidate registry invalid")
-    return {o["oem"]: o for o in d["oems"]}
+    out = {}
+    for o in d["oems"]:
+        if o["oem"] in out:
+            raise ValueError("duplicate oem")
+        codes = [e["code"] for e in o["model_codes"]]
+        if len(codes) != len(set(codes)) or any(e["status"] not in RESEARCH_STATUSES for e in o["model_codes"]):
+            raise ValueError("model code entries beyond research standing or duplicated")
+        paints = [p["code"] for p in o.get("paints", [])]
+        if len(paints) != len(set(paints)):
+            raise ValueError("duplicate paint code")
+        for p in o.get("paints", []):
+            if p.get("status", "researched-candidate") not in RESEARCH_STATUSES:
+                raise ValueError("paint beyond research standing: " + p["code"])
+            if o["oem"] == "hyundai":
+                if p["us_production_authorized"] is not False or p["market_scope"] not in SCOPES or p["trim_eligibility"] != "unestablished":
+                    raise ValueError("paint authorization claimed: " + p["code"])
+                if (p["paint_kind"] == "two-tone-combination") != isinstance(p["roof_treatment"], dict):
+                    raise ValueError("two-tone roof treatment: " + p["code"])
+        out[o["oem"]] = o
+    return out
 
 
 def reconcile(decoded, candidates):

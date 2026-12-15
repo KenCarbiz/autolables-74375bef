@@ -76,7 +76,9 @@ class Planning(unittest.TestCase):
                lambda: plan(items(), [dict(PLATES, max_total_cents=0)], PRICE),
                lambda: plan(items(), [PLATES], dict(PRICE, source_sha256="nope")),
                lambda: plan(items(), [PLATES], dict(PRICE, cents_per_attempt={"plate": 6})),
-               lambda: plan(items(), [dict(PLATES, max_items=1.5)], PRICE)]
+               lambda: plan(items(), [dict(PLATES, max_items=1.5)], PRICE),
+               lambda: plan(items(), [dict(PLATES, max_total_cents=2 ** 53)], PRICE),
+               lambda: plan([dict(items()[0], id=5), dict(items()[1], id="5")], [PLATES], PRICE)]
         for f in bad:
             with self.assertRaises(ValueError):
                 f()
@@ -101,9 +103,32 @@ class Reconciliation(unittest.TestCase):
         rows = [self.settle(0, 1, cents=7), {"dispatch_key": "0" * 64, "cents": 50, "settled_via": "completion"},
                 self.settle(1, 1), self.settle(1, 1), {"dispatch_key": "x", "cents": -1, "settled_via": "completion"},
                 {"dispatch_key": "y", "cents": 1}]
-        found = [f["finding"] for f in reconcile(self.p, rows)["findings"]]
+        r = reconcile(self.p, rows)
+        found = [f["finding"] for f in r["findings"]]
         self.assertEqual(sorted(found), sorted(["above-estimated-price", "unplanned-charge", "settled-twice",
                                                 "settlement-cents", "settlement-shape"]))
+        self.assertEqual(r["actual_cents"], 7 + 50 + 6 + 6)  # rows 0 and 1 are plates at 6 cents
+
+    def test_duplicate_settlements_count_toward_worst_case_and_ceiling(self):
+        tight = plan(items(n_vehicles=0), [dict(PLATES, max_total_cents=18)], PRICE)
+        key = tight["items"][0]["dispatch_keys"][0]
+        r = reconcile(tight, [{"dispatch_key": key, "cents": 6, "settled_via": "completion"}] * 4)
+        self.assertEqual(r["actual_cents"], 24)
+        found = {f["finding"] for f in r["findings"]}
+        self.assertTrue({"settled-twice", "item-above-worst-case", "authorization-ceiling-exceeded"} <= found)
+
+    def test_unhashable_keys_and_forged_plans_are_handled(self):
+        r = reconcile(self.p, [{"dispatch_key": ["x"], "cents": 1, "settled_via": "completion"}])
+        self.assertEqual([f["finding"] for f in r["findings"]], ["settlement-shape"])
+        for mutate in (lambda b: b.update(dispatch_authorized=True), lambda b: b.pop("totals"),
+                       lambda b: b["items"][0]["dispatch_keys"].__setitem__(0, "0" * 64)):
+            forged = copy.deepcopy(self.p)
+            mutate(forged)
+            body = {k: v for k, v in forged.items() if k != "plan_sha256"}
+            from generation_batch_plan import canonical_digest
+            forged["plan_sha256"] = canonical_digest(body)
+            with self.assertRaises(ValueError):
+                reconcile(forged, [])
 
     def test_item_above_worst_case_and_ceiling_breach(self):
         tight = plan(items(n_vehicles=0), [dict(PLATES, max_total_cents=18)], PRICE)
