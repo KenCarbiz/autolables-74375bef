@@ -127,6 +127,20 @@ echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 99_consolidated_aut
 N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -gt 0 ] || { echo "ERROR 99_consolidated_authority.sql made no assertions"; exit 1; }
 echo "ok  99_consolidated_authority.sql: $N assertions"
+
+# Proposed OEM authority: scratch only, after the original authority suite.
+OEM_PROP=supabase/proposed/20261215130000_marketpass_oem_background_authority.sql
+"${P[@]}" -f "$OEM_PROP" >/dev/null 2>"$LOG" || { echo "ERROR applying proposed OEM authority"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$OEM_PROP" >/dev/null 2>"$LOG" || { echo "ERROR replaying proposed OEM authority"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR OEM authority replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/100_marketpass_oem_authority.sql" 2>&1) || { echo "$OUT"; echo "ERROR MarketPASS OEM authority"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 60 ] || { echo "$OUT"; echo "ERROR missing OEM authority assertions"; exit 1; }
+echo "ok  MarketPASS OEM authority: $N assertions"
+
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
 # applied through the disposable wrapper, rolled back, re-applied and replayed.
 PROP=supabase/proposed/20261213210000_marketpass_manual_artwork_intake
