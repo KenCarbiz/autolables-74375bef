@@ -1,7 +1,7 @@
 // Independent WebP container inspection: RIFF/WEBP framing, chunk walk bounded
 // by the declared size, and canvas dimensions read from the encoded bitstream
 // header (VP8 key frame, VP8L or VP8X). It never trusts a caller's width or
-// height. It does not decode pixels: a structurally valid header with the
+// height. It does not decode pixels (image-decoder.mjs does); it is only the pre-decode gate. A structurally valid header with the
 // exact native canvas is required, and the digest binds the bytes.
 const u32=(b,o)=>b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]*16777216);
 const u24=(b,o)=>b[o]|(b[o+1]<<8)|(b[o+2]<<16);

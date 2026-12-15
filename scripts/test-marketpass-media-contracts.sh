@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 node --version
+# Full image decode needs sharp (CI: npm install --prefix /tmp/alx-sharp sharp). Fails closed if absent.
+export ALX_SHARP_MODULE="${ALX_SHARP_MODULE:-/tmp/alx-sharp/node_modules/sharp/dist/index.cjs}"
 dir=services/marketpass-media-storage
 tests=(
  test-admin-artwork-preview.mjs
@@ -23,6 +25,7 @@ tests=(
  test-destination-byte-authority.mjs
  test-destination-runtime-authority.mjs
  test-diagnostics-projection.mjs
+ test-image-decoder.mjs
  test-effective-controls.mjs
  test-inventory-preparation.mjs
  test-media-usage.mjs

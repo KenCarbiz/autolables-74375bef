@@ -6,7 +6,7 @@ The three overlapping workflow files retain consolidated triggers and the stagin
 
 Blocking acceptance findings:
 - #201 API origin is pinned to staging but the connection factory accepts the database host and project suffix independently. Prove a staging-only database identity before any database/network operation and reject a wrong-project configuration; verify TLS policy and least-privilege login in the actual hosted environment. Separate read-only probes and a synthetic rehearsal require explicit staging authorization. Do not use a production credential or bypass the hold.
-- #200 generation slots need OEM-specific background authority, calibration revision/fingerprint linked to the Super Admin source, full image decode, and an authorized non-spending historical import path. Existing mock tests do not certify live use.
+- #200 generation slots need OEM-specific background authority, calibration revision/fingerprint linked to the Super Admin source, full image decode (implemented for generation output in image-decoder.mjs: required decoder port, sharp reference adapter, readback re-decode; live provider output still unproven), and an authorized non-spending historical import path. Existing mock tests do not certify live use.
 - Final dealer preference SQL guard and independent Customer Room configuration are still open. Measured camera calibration and OEM evidence remain missing.
 - AutoFilm iOS certification remains canceled. Actual provider, private storage, billing, entitlement and cross-platform delivery acceptance remain held.
 
