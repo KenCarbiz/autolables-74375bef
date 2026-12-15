@@ -141,6 +141,20 @@ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -ge 60 ] || { echo "$OUT"; echo "ERROR missing OEM authority assertions"; exit 1; }
 echo "ok  MarketPASS OEM authority: $N assertions"
 
+# Camera lineage proposed migration follows OEM authority in scratch only.
+CAMERA_PROP=supabase/proposed/20261215140000_marketpass_camera_lineage.sql
+"${P[@]}" -f "$CAMERA_PROP" >/dev/null 2>"$LOG" || { echo "ERROR applying proposed camera lineage"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$CAMERA_PROP" >/dev/null 2>"$LOG" || { echo "ERROR replaying proposed camera lineage"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR camera lineage replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/101_marketpass_camera_lineage.sql" 2>&1) || { echo "$OUT"; echo "ERROR MarketPASS camera lineage"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 18 ] || { echo "$OUT"; echo "ERROR missing camera lineage assertions"; exit 1; }
+echo "ok  MarketPASS camera lineage: $N assertions"
+
+
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
 # applied through the disposable wrapper, rolled back, re-applied and replayed.
 PROP=supabase/proposed/20261213210000_marketpass_manual_artwork_intake
