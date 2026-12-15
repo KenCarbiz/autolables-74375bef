@@ -76,11 +76,11 @@ CREATE TRIGGER mp_camera_pin_guard BEFORE INSERT OR UPDATE ON public.mp_generati
 DROP TRIGGER IF EXISTS mp_camera_pin_guard ON public.mp_generation_outputs;
 CREATE TRIGGER mp_camera_pin_guard BEFORE INSERT OR UPDATE ON public.mp_generation_outputs FOR EACH ROW EXECUTE FUNCTION public.mp_generation_camera_pin_guard();
 CREATE OR REPLACE FUNCTION public.mp_generation_slot_for(p_spec jsonb) RETURNS public.mp_generation_slots
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $slot_pin$
  SELECT s.* FROM public.mp_generation_slots s WHERE s.status='approved' AND s.manifest_revision=p_spec->>'manifestRevision'
   AND s.destination=p_spec->>'destination' AND s.background_version=p_spec->>'backgroundVersion' AND s.composition_code=p_spec->>'compositionCode'
   AND s.device_profile=p_spec->>'deviceProfile' AND s.width=(p_spec->>'width')::int AND s.height=(p_spec->>'height')::int
-  AND s.oem=p_spec->>'oem' AND s.camera_pin=public.mp_generation_camera_pin(s.composition_code,s.device_profile) $;
+  AND s.oem=p_spec->>'oem' AND s.camera_pin=public.mp_generation_camera_pin(s.composition_code,s.device_profile) $slot_pin$;
 -- Dedicated read for a leased worker; old four-digest completion contract is unchanged.
 -- Provider-side consumption of this pin still requires a separately certified adapter.
 CREATE OR REPLACE FUNCTION public.mp_generation_job_camera_pin(p_job uuid,p_lease uuid) RETURNS jsonb
