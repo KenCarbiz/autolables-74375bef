@@ -77,6 +77,9 @@ export function createArtworkExchangePorts({rpc,now,deadlineMs=2000}){
    const r=one(rows),issued=now(),authorityMs=ms(r.authority_expires_at);
    const disclosure=ARTWORK_DISCLOSURE[r.raw_source_kind];
    if(!disclosure)return null;
+   // Native family authority must be supplied by the independently scoped registry.
+   if(artworkFamilyForProfile(c.profile)==="customer-room-signature"&&
+      (r.raw_family!=="customer-room-signature"||r.expected_family!=="customer-room-signature"))return null;
    const group=p=>({
     scope:{tenantId:r[p+"tenant_id"],storeId:r[p+"store_id"],instanceId:r[p+"instance_id"],vin:r[p+"vin"]},
     condition:r[p+"condition"],
