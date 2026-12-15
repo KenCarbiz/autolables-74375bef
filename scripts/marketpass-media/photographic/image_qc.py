@@ -16,10 +16,15 @@ case keys:
     body or another wheel in the approved view; default all four),
     plate {approved_sha256, building {kind, points}},
     lighting {sun_azimuth_deg, sun_elevation_deg, vehicle_to_plate_luminance_ratio}
-  files                                    paths: source, plate, vehicle_layer, shadow_layer, composite
+  files                                    paths: source, plate, vehicle_layer, shadow_layer, composite,
+                                           plus tyre_mask and body_mask (L mode, native size, >=128 is
+                                           inside; required by the steering, paint and luminance checks,
+                                           optional extra digest roles in asset_digests)
   asset_digests                            ASSET_ROLES -> sha256
   lineage                                  {plate_sha256, vehicle_layer_sha256}
-  paint_reference                          {patch_lab: [[L,a,b],...], evidence_sha256} or None
+  paint_reference                          {patch_lab: >=2 [L,a,b], evidence_sha256, evidence_path} or None;
+                                           the evidence file must hash to evidence_sha256 and its JSON
+                                           "patch_lab" must equal patch_lab exactly
   historical_phashes                       16-hex perceptual hashes (optional prior_output_phashes,
                                            historical_sha256 exact digests)
 
@@ -28,6 +33,7 @@ the camera azimuth (from +X toward +Y) and names the direction toward the sun;
 shadows fall the opposite way.
 """
 import hashlib
+import json
 import math
 import re
 import sys
@@ -46,6 +52,12 @@ from retail_master_registry import ASSET_ROLES, exact_identity  # noqa: E402
 PAINT_DE_MAX = 3.0
 PAINT_REF_SPREAD_MAX = 3.0
 PAINT_MIN_PIXELS = 2000
+PAINT_MIN_PATCHES = 2
+PAINT_BLACK_L = 15.0
+PAINT_BLACK_DL_MAX = 1.5
+COMPOSITE_MAD_MAX = 1.0
+COMPOSITE_P99_MAX = 8.0
+MASK_THRESHOLD = 128
 ALPHA_OPAQUE = 128
 ALPHA_BODY = 250
 WHEEL_WINDOW_MARGIN_PX = 12
@@ -53,7 +65,6 @@ BBOX_TOL_PX = 4.0
 SCALE_TOL = 0.02
 CONTACT_Y_TOL_PX = 3.0
 CONTACT_X_TOL_PX = 12.0
-TYRE_LUMA_MAX = 45
 STEER_TOL_DEG = 2.0
 STEER_GRID_DEG = (-35.0, 35.0, 0.5)
 STEER_COARSE_DEG = 2.0
@@ -74,7 +85,8 @@ LUM_REL_TOL = 0.30
 PHASH_HAMMING_MAX = 6
 MAX_PIXELS = 40_000_000
 MAX_BYTES = 50 * 1024 * 1024
-EXPECTED_MODES = {"composite": "RGB", "plate": "RGB", "vehicle_layer": "RGBA", "shadow_layer": "RGBA"}
+EXPECTED_MODES = {"composite": "RGB", "plate": "RGB", "vehicle_layer": "RGBA", "shadow_layer": "RGBA", "tyre_mask": "L", "body_mask": "L"}
+OPTIONAL_ROLES = ("tyre_mask", "body_mask")
 LAYER_ROLES = ("source", "plate", "vehicle_layer", "shadow_layer", "composite")
 WHEELS = ("front_driver", "front_passenger", "rear_driver", "rear_passenger")
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -219,9 +231,31 @@ def hamming(a, b):
     return bin(int(a, 16) ^ int(b, 16)).count("1")
 
 
-def _spec_frame(case):
+def _finite_walk(v, path):
+    if isinstance(v, bool):
+        return
+    if isinstance(v, (int, float, np.number)):
+        if not math.isfinite(v):
+            raise Missing("non-finite value at " + path)
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            _finite_walk(x, f"{path}.{k}")
+    elif isinstance(v, (list, tuple)):
+        for i, x in enumerate(v):
+            _finite_walk(x, f"{path}[{i}]")
+
+
+def _native(case):
     spec = _get(case, "spec")
-    w, h = int(_get(spec, "native_width")), int(_get(spec, "native_height"))
+    _finite_walk(spec, "spec")
+    w, h = _get(spec, "native_width"), _get(spec, "native_height")
+    if type(w) is not int or type(h) is not int or w <= 0 or h <= 0:
+        raise Missing("spec native size must be positive integers")
+    return spec, w, h
+
+
+def _spec_frame(case):
+    spec, w, h = _native(case)
     return spec, _get(spec, "camera"), w, h
 
 
@@ -244,8 +278,8 @@ def _visible(spec):
     v = spec.get("visible_wheels")
     if v is None:
         return WHEELS
-    if not v or not set(v) <= set(WHEELS):
-        raise Missing("spec.visible_wheels")
+    if not isinstance(v, (list, tuple)) or not set(v) <= set(WHEELS) or len(set(v)) < 2:
+        raise Missing("spec.visible_wheels (at least two wheels)")
     return tuple(n for n in WHEELS if n in v)
 
 
@@ -262,19 +296,20 @@ def _layer_arrays(ctx, role, w, h):
     return arr
 
 
-def _body_mask(rgba, wheels, w, h):
-    mask = rgba[..., 3] >= ALPHA_BODY
-    for g in wheels.values():
-        x0, y0, x1, y1 = _window(g["poly"], w, h)
-        mask[y0:y1, x0:x1] = False
-    return mask
+def _mask(ctx, role, w, h):
+    arr = ctx.array(role, "L")
+    if arr.shape != (h, w):
+        raise Fail(f"{role} is {arr.shape[1]}x{arr.shape[0]}, not the native {w}x{h}")
+    return arr >= MASK_THRESHOLD
 
 
-def _tyre_mask(rgba, win):
+def _body_mask(ctx, rgba, w, h):
+    return _mask(ctx, "body_mask", w, h) & (rgba[..., 3] >= ALPHA_BODY)
+
+
+def _tyre_mask(ctx, rgba, win, w, h):
     x0, y0, x1, y1 = win
-    c = rgba[y0:y1, x0:x1].astype(float)
-    luma = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
-    return (c[..., 3] >= ALPHA_OPAQUE) & (luma < TYRE_LUMA_MAX)
+    return (_mask(ctx, "tyre_mask", w, h) & (rgba[..., 3] >= ALPHA_OPAQUE))[y0:y1, x0:x1]
 
 
 def _raster(poly, shape, offset):
@@ -296,7 +331,8 @@ def check_identity(case, ctx):
 
 
 def check_paint(case, ctx):
-    tol = {"deltaE2000_max": PAINT_DE_MAX, "reference_spread_max": PAINT_REF_SPREAD_MAX}
+    tol = {"deltaE2000_max": PAINT_DE_MAX, "reference_spread_max": PAINT_REF_SPREAD_MAX, "min_patches": PAINT_MIN_PATCHES,
+           "near_black_L": PAINT_BLACK_L, "near_black_dL_max": PAINT_BLACK_DL_MAX}
     ref = case.get("paint_reference")
     if not ref:
         return _res("hold", None, tol, "no approved paint reference; no generic RGB fallback")
@@ -307,22 +343,36 @@ def check_paint(case, ctx):
     patches = np.asarray(patches, float)
     if patches.ndim != 2 or patches.shape[1] != 3 or not np.isfinite(patches).all():
         return _res("hold", None, tol, "paint reference patch values malformed")
+    if patches.shape[0] < PAINT_MIN_PATCHES:
+        return _res("hold", None, tol, "paint reference needs at least two patches")
+    ep = ref.get("evidence_path")
+    if not ep or not Path(ep).is_file():
+        return _res("hold", None, tol, "paint reference evidence file missing")
+    if sha256_file(ep) != ev:
+        return _res("fail", {"evidence_sha256": sha256_file(ep)}, tol, "paint evidence file does not match its recorded sha256")
+    try:
+        doc = np.asarray(json.loads(Path(ep).read_text())["patch_lab"], float)
+    except Exception:
+        return _res("fail", None, tol, "paint evidence file has no readable patch_lab")
+    if doc.shape != patches.shape or not np.array_equal(doc, patches):
+        return _res("fail", None, tol, "paint evidence file patches differ from the supplied patch values")
     spread = max(ciede2000(a, b) for a in patches for b in patches)
-    if spread > PAINT_REF_SPREAD_MAX:
+    if not spread <= PAINT_REF_SPREAD_MAX:
         return _res("hold", {"reference_spread": spread}, tol, "approved paint patches disagree with each other; reference unreliable")
     spec, cam, w, h = _spec_frame(case)
-    wheels, _ = _wheel_geometry(spec, cam, w, h)
     rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
-    mask = _body_mask(rgba, wheels, w, h)
+    mask = _body_mask(ctx, rgba, w, h)
     n = int(mask.sum())
-    if n < PAINT_MIN_PIXELS:
-        return _res("fail", {"body_pixels": n}, tol, "vehicle layer has no measurable body region")
+    if not n >= PAINT_MIN_PIXELS:
+        return _res("fail", {"body_pixels": n}, tol, "vehicle layer has no measurable body-panel region")
     px = rgba[..., :3][mask]
     px = px[:: max(1, n // 200000)]
     lab = srgb_to_lab(px).mean(axis=0)
-    de = ciede2000(patches.mean(axis=0), lab)
-    ok = de <= PAINT_DE_MAX
-    return _res("pass" if ok else "fail", {"deltaE2000": de, "body_lab": lab, "reference_lab": patches.mean(axis=0), "body_pixels": n}, tol,
+    ref_lab = patches.mean(axis=0)
+    de = ciede2000(ref_lab, lab)
+    dl = abs(float(lab[0] - ref_lab[0]))
+    ok = de <= PAINT_DE_MAX and (not ref_lab[0] < PAINT_BLACK_L or dl <= PAINT_BLACK_DL_MAX)
+    return _res("pass" if ok else "fail", {"deltaE2000": de, "dL": dl, "body_lab": lab, "reference_lab": ref_lab, "body_pixels": n}, tol,
                 "body paint matches the approved reference" if ok else "body paint differs from the approved reference")
 
 
@@ -358,11 +408,11 @@ def check_camera_placement(case, ctx):
         worst_y, worst_x = max(worst_y, abs(dy)), max(worst_x, abs(dx))
     measured = {"bbox_px": got, "expected_bbox_px": exp, "side_error_px": side, "scale_ratio": scale, "contacts": contacts}
     bad = []
-    if side.max() > BBOX_TOL_PX:
+    if not side.max() <= BBOX_TOL_PX:
         bad.append("bbox")
-    if abs(scale - 1) > SCALE_TOL:
+    if not abs(scale - 1) <= SCALE_TOL:
         bad.append("scale")
-    if worst_y > CONTACT_Y_TOL_PX or worst_x > CONTACT_X_TOL_PX:
+    if not (worst_y <= CONTACT_Y_TOL_PX and worst_x <= CONTACT_X_TOL_PX):
         bad.append("wheel contact")
     return _res("fail" if bad else "pass", measured, tol,
                 "vehicle placement, scale and wheel contacts match the spec camera" if not bad else "mismatch against the spec camera: " + ", ".join(bad))
@@ -378,8 +428,8 @@ def check_steering_ground(case, ctx):
     for n in _visible(spec):
         g = wheels[n]
         win = _window(g["poly"], w, h)
-        mask = _tyre_mask(rgba, win)
-        if mask.sum() < 50:
+        mask = _tyre_mask(ctx, rgba, win, w, h)
+        if not mask.sum() >= 50:
             out[n] = {"tyre_pixels": int(mask.sum())}
             bad.append(n + ": no tyre")
             continue
@@ -398,13 +448,13 @@ def check_steering_ground(case, ctx):
         hit = G.ground_hit(cam, (cx, cy), w, h)
         dy = cy - g["contact_px"][1]
         dm = float(np.linalg.norm(hit[:2] - g["contact_world"][:2])) if hit is not None else float("inf")
-        state = "floating" if dy < -GROUND_PX_TOL else "sunk" if dy > GROUND_PX_TOL else "grounded"
+        state = "grounded" if abs(dy) <= GROUND_PX_TOL else "floating" if dy < 0 else "sunk"
         out[n] = {"angle_deg": est, "expected_angle_deg": g["angle"], "tyre_iou": iou, "contact_dy_px": dy, "ground_error_m": dm, "ground_state": state}
-        if abs(est - g["angle"]) > STEER_TOL_DEG:
+        if not abs(est - g["angle"]) <= STEER_TOL_DEG:
             bad.append(f"{n}: steering {est:.1f} deg vs {g['angle']:.1f} deg")
-        if iou < STEER_IOU_MIN:
+        if not iou >= STEER_IOU_MIN:
             bad.append(f"{n}: tyre outline mismatch")
-        if state != "grounded" or dm > GROUND_M_TOL:
+        if not (state == "grounded" and dm <= GROUND_M_TOL):
             bad.append(f"{n}: {state if state != 'grounded' else 'off the ground plane'}")
     return _res("fail" if bad else "pass", out, tol,
                 "wheel geometry matches the spec steering and all contacts sit on the ground plane" if not bad else "; ".join(bad))
@@ -456,7 +506,7 @@ def check_building_perspective(case, ctx):
         mag = np.hypot(gx, gy)
         region = _raster(inner, crop.shape, (x0, y0))
         sel = region & (mag >= max(EDGE_MAG_FRACTION * mag[region].max() if region.any() else 0, 1.0))
-        if sel.sum() < EDGE_MIN_PIXELS:
+        if not sel.sum() >= EDGE_MIN_PIXELS:
             out[name] = {"edge_pixels": int(sel.sum())}
             bad.append(f"{name}: too few measurable edges")
             continue
@@ -471,7 +521,7 @@ def check_building_perspective(case, ctx):
         tot = wgt.sum()
         sh, sv, al = wgt[mh].sum() / tot, wgt[mv].sum() / tot, wgt[mh | mv].sum() / tot
         out[name] = {"aligned_fraction": al, "horizontal_share": sh, "vertical_share": sv, "edge_pixels": int(sel.sum())}
-        if al < ORIENT_FRACTION_MIN or min(sh, sv) < FAMILY_SHARE_MIN:
+        if not (al >= ORIENT_FRACTION_MIN and min(sh, sv) >= FAMILY_SHARE_MIN):
             bad.append(f"{name}: edge orientations do not match the spec vanishing points")
     if not out:
         raise Missing("spec.plate.building facade quads")
@@ -486,6 +536,8 @@ def check_lighting_shadow(case, ctx):
     light = _get(spec, "lighting")
     az, el = math.radians(float(_get(light, "sun_azimuth_deg"))), math.radians(float(_get(light, "sun_elevation_deg")))
     ref_ratio = float(_get(light, "vehicle_to_plate_luminance_ratio"))
+    if not (ref_ratio > 0 and 0 < el <= math.pi / 2):
+        raise Missing("spec.lighting reference out of range")
     veh_h = float(_get(spec, "vehicle", "height_m"))
     wheels, _ = _wheel_geometry(spec, cam, w, h)
     veh = _layer_arrays(ctx, "vehicle_layer", w, h)
@@ -494,7 +546,7 @@ def check_lighting_shadow(case, ctx):
     alpha = sh[..., 3].astype(float)
     cnt = int((alpha >= ALPHA_OPAQUE // 2).sum())
     measured = {"shadow_pixels": cnt}
-    if cnt < SHADOW_MIN_PX:
+    if not cnt >= SHADOW_MIN_PX:
         return _res("fail", measured, tol, "shadow layer is empty or negligible")
     ys, xs = np.nonzero(alpha)
     wt = alpha[ys, xs]
@@ -508,7 +560,7 @@ def check_lighting_shadow(case, ctx):
     under = float(wt[inx].sum() / wt.sum())
     low_half = bool(sc[1] > (vb[1] + vb[3]) / 2)
     measured.update({"shadow_centroid_px": sc, "under_vehicle_fraction": under, "centroid_in_lower_half": low_half})
-    if under < SHADOW_UNDER_MIN or not low_half:
+    if not (under >= SHADOW_UNDER_MIN and low_half):
         bad.append("shadow is not under the vehicle")
     c0w = np.mean([g["contact_world"] for g in wheels.values()], axis=0)
     c0 = G.project(cam, [c0w], w, h)[0]
@@ -520,37 +572,40 @@ def check_lighting_shadow(case, ctx):
         cosang = 1.0
     else:
         cosang = float(got @ e / (np.linalg.norm(got) * np.linalg.norm(e)))
+    if not math.isfinite(cosang):
+        return _res("fail", measured, tol, "shadow offset not measurable")
     ang = math.degrees(math.acos(max(-1.0, min(1.0, cosang))))
     ratio = float(np.linalg.norm(got) / max(np.linalg.norm(e), 1e-6))
     measured.update({"offset_angle_error_deg": ang, "offset_length_ratio": ratio, "expected_offset_px": e, "measured_offset_px": got})
-    if ang > SHADOW_DIR_TOL_DEG:
+    if not ang <= SHADOW_DIR_TOL_DEG:
         bad.append("shadow offset direction contradicts the sun azimuth")
     elif not SHADOW_LEN_RATIO[0] <= ratio <= SHADOW_LEN_RATIO[1]:
         bad.append("shadow length contradicts the sun elevation")
-    body = _body_mask(veh, wheels, w, h)
+    body = _body_mask(ctx, veh, w, h)
     plate = ctx.array("plate", "RGB")
     if plate.shape[:2] != (h, w):
         raise Fail("plate is not the native size")
     bx0, by0, bx1, by1 = (int(v) for v in vb)
     luma = lambda a: 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
-    if body.sum() < PAINT_MIN_PIXELS:
+    if not body.sum() >= PAINT_MIN_PIXELS:
         bad.append("vehicle layer has no measurable body region")
     else:
-        lr = float(luma(veh[..., :3].astype(float))[body].mean() / luma(plate[by0:by1, bx0:bx1].astype(float)).mean())
+        with np.errstate(all="ignore"):
+            lr = float(luma(veh[..., :3].astype(float))[body].mean() / luma(plate[by0:by1, bx0:bx1].astype(float)).mean())
         measured["luminance_ratio"] = lr
         measured["reference_luminance_ratio"] = ref_ratio
-        if abs(lr / ref_ratio - 1) > LUM_REL_TOL:
+        if not abs(lr / ref_ratio - 1) <= LUM_REL_TOL:
             bad.append("vehicle to plate luminance ratio outside tolerance")
     return _res("fail" if bad else "pass", measured, tol, "shadow and luminance consistent with the lighting reference" if not bad else "; ".join(bad))
 
 
 def check_dimensions_decode(case, ctx):
     tol = {"native": None, "modes": EXPECTED_MODES}
-    spec = _get(case, "spec")
-    w, h = int(_get(spec, "native_width")), int(_get(spec, "native_height"))
+    spec, w, h = _native(case)
     tol["native"] = [w, h]
     out, bad = {}, []
-    for role in LAYER_ROLES:
+    extras = tuple(r for r in OPTIONAL_ROLES if r in (case.get("files") or {}))
+    for role in LAYER_ROLES + extras:
         ctx.path(role)
         try:
             img = ctx.image(role)
@@ -565,6 +620,22 @@ def check_dimensions_decode(case, ctx):
             if img.mode != EXPECTED_MODES[role]:
                 bad.append(f"{role} mode {img.mode}, expected {EXPECTED_MODES[role]}")
     return _res("fail" if bad else "pass", out, tol, "all files fully decode at native size and expected modes" if not bad else "; ".join(bad))
+
+
+def check_composite_consistency(case, ctx):
+    tol = {"mean_abs_diff_max": COMPOSITE_MAD_MAX, "p99_abs_diff_max": COMPOSITE_P99_MAX}
+    spec, w, h = _native(case)
+    plate, shadow, vehicle = (ctx.array(r, "RGBA") for r in ("plate", "shadow_layer", "vehicle_layer"))
+    comp = ctx.array("composite", "RGB")
+    for name, a in (("plate", plate), ("shadow_layer", shadow), ("vehicle_layer", vehicle), ("composite", comp)):
+        if a.shape[:2] != (h, w):
+            raise Fail(f"{name} is {a.shape[1]}x{a.shape[0]}, not the native {w}x{h}")
+    stack = Image.alpha_composite(Image.alpha_composite(Image.fromarray(plate, "RGBA"), Image.fromarray(shadow, "RGBA")), Image.fromarray(vehicle, "RGBA"))
+    diff = np.abs(np.asarray(stack.convert("RGB"), np.int16) - comp.astype(np.int16)).max(axis=2)
+    mad, p99 = float(diff.mean()), float(np.percentile(diff, 99))
+    ok = mad <= COMPOSITE_MAD_MAX and p99 <= COMPOSITE_P99_MAX
+    return _res("pass" if ok else "fail", {"mean_abs_diff": mad, "p99_abs_diff": p99}, tol,
+                "composite equals plate, shadow and vehicle layers recomposited" if ok else "composite does not match its plate, shadow and vehicle layers")
 
 
 def check_duplicate_historical(case, ctx):
@@ -597,7 +668,12 @@ def check_storage_lineage(case, ctx):
         raise Missing("asset_digests: " + ", ".join(missing))
     lp, lv = _get(lineage, "plate_sha256"), _get(lineage, "vehicle_layer_sha256")
     actual, bad = {}, []
-    for role in sorted(ASSET_ROLES):
+    if len({digests[r] for r in ASSET_ROLES}) != len(ASSET_ROLES):
+        bad.append("asset role digests are not distinct")
+    roles = sorted(ASSET_ROLES) + [r for r in OPTIONAL_ROLES if r in (case.get("files") or {})]
+    for role in roles:
+        if role in OPTIONAL_ROLES and (not isinstance(digests.get(role), str) or not SHA.fullmatch(digests[role])):
+            raise Missing("asset_digests." + role)
         actual[role] = sha256_file(ctx.path(role))
         if actual[role] != digests[role]:
             bad.append(f"{role} bytes do not match the recorded digest")
@@ -618,10 +694,21 @@ CHECKS = (
     ("steering_ground_plane", check_steering_ground),
     ("building_perspective", check_building_perspective),
     ("lighting_shadow", check_lighting_shadow),
+    ("composite_consistency", check_composite_consistency),
     ("native_dimensions_decode", check_dimensions_decode),
     ("duplicate_historical", check_duplicate_historical),
     ("storage_lineage", check_storage_lineage),
 )
+
+
+def _all_finite(v):
+    if isinstance(v, dict):
+        return all(_all_finite(x) for x in v.values())
+    if isinstance(v, (list, tuple)):
+        return all(_all_finite(x) for x in v)
+    if isinstance(v, float):
+        return math.isfinite(v)
+    return True
 
 
 def _run_one(fn, case, ctx):
@@ -634,6 +721,10 @@ def _run_one(fn, case, ctx):
     except Exception as e:
         res = _res("hold", None, None, f"evidence unusable: {type(e).__name__}: {e}")
     res["measured"] = _r(res["measured"])
+    if res["status"] == "pass" and not _all_finite(res["measured"]):
+        res = _res("hold", res["measured"], res["tolerance"], "measured value is not finite")
+    if res["status"] not in ("pass", "fail", "hold"):
+        res["status"] = "hold"
     return res
 
 
@@ -645,6 +736,6 @@ def run_qc(case):
     ctx = Context(case)
     checks = {name: _run_one(fn, case, ctx) for name, fn in CHECKS}
     failing = [n for n, c in checks.items() if c["status"] == "fail"]
-    holding = [n for n, c in checks.items() if c["status"] == "hold"]
-    overall = "hold" if holding else "fail" if failing else "pass"
+    holding = [n for n, c in checks.items() if c["status"] not in ("pass", "fail")]
+    overall = "pass" if all(c["status"] == "pass" for c in checks.values()) else "hold" if holding else "fail"
     return {"overall": overall, "checks": checks, "failing_checks": failing, "holding_checks": holding}
