@@ -434,3 +434,66 @@ if __name__ == "__main__":
                           for k, v in b["reference_comparison"].items() if isinstance(v, dict) and "rms_px" in v},
                       "checks_failed": [(r["family"], r["profile"], r["placement"], [k for k, v in r["checks"].items() if not v]) for r in b["records"] if not all(r["checks"].values())],
                       "proofs": len(b["proofs"])}, indent=1))
+
+
+def height_study(reference, out_dir, heights=(0.52, 0.65, 0.80, 1.10)):
+    """Virtual-only comparison of camera heights at 38 deg / 70 mm / roll 0 /
+    straight wheels with matched framing, each fitted to the approved reference
+    with pitch 0. Comparison evidence; nothing is registered or selected."""
+    contract = load_contract(); pilot = json.loads(PILOT.read_text()); vehicle = pilot["vehicle"]
+    if hashlib.sha256(Path(reference).read_bytes()).hexdigest() != pilot["reference"]["sha256"]:
+        raise ValueError("reference does not match its pinned digest")
+    ann = {"width": pilot["reference"]["width"], "height": pilot["reference"]["height"], "points": pilot["annotation"]["points"]}
+    base = contract["cameras"]["marketpass-signature"]["design_targets"]
+    frac = contract["cameras"]["marketpass-signature"]["framing"]["vehicle_width_fraction_desktop"]
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    rows, proofs = [], {}
+    for hgt in heights:
+        t = dict(base, camera_height_m=hgt)
+        dist = solve_distance(t, vehicle, frac)
+        fit = fit_reference(t, vehicle, ann, ("distance_m", "shift_x", "shift_y"))
+        rec, cam, bpts = scene_record(dict(contract, cameras=dict(contract["cameras"], **{"marketpass-signature": dict(contract["cameras"]["marketpass-signature"], design_targets=t)})),
+                                      "marketpass-angled-daylight", "mp-ref02-desktop", "centered", vehicle, dist)
+        n1, n2 = f"height-{hgt:.2f}m-scene.png", f"height-{hgt:.2f}m-reference.png"
+        proofs[n1] = render(rec, cam, bpts, out / n1)
+        proofs[n2] = render_reference_overlay(fit, vehicle, ann, reference, out / n2,
+            f"COMPARISON {hgt:.2f} m / 38 deg / 70 mm / pitch 0 on approved reference: rms {fit['rms_px']:.1f} px (virtual-only; not registered)")
+        rows.append({"camera_height_m": hgt, "matched_framing_distance_m": round(dist, 3), "horizon_y_fraction": rec["horizon_y_fraction"],
+                     "reference_fit_rms_px": round(fit["rms_px"], 2), "reference_fit_distance_m": round(fit["camera"]["distance_m"], 3),
+                     "per_point_px": fit["per_point_px"], "is_design_target": hgt == base["camera_height_m"]})
+    body = {"schema": "mp-camera-height-study-v1", "status": "virtual-only comparison; no estimate is registered or selected",
+            "fixed": {"yaw_deg_from_head_on": base["yaw_deg_from_head_on"], "lens_equivalent_mm": base["lens_equivalent_mm"], "roll_deg": 0, "wheel_steering_deg": 0, "pitch_deg": 0},
+            "framing": {"vehicle_width_fraction": frac, "canvas": "mp-ref02-desktop"}, "rows": rows, "proofs": proofs}
+    (out / "height-study.json").write_text(json.dumps(body, indent=1) + "\n")
+    return body
+
+
+def ultrawide_study(out_dir, extension_of="mp-ref02-desktop"):
+    """Ultrawide as a native scene extension of the desktop composition: same
+    camera position, direction and vertical scale, so perspective and building
+    proportions are unchanged and the vehicle occupies a smaller share of the
+    wider canvas. Held if any check fails."""
+    contract = load_contract(); vehicle = json.loads(PILOT.read_text())["vehicle"]
+    sig = contract["cameras"]["marketpass-signature"]; t = sig["design_targets"]
+    d = solve_distance(t, vehicle, sig["framing"]["vehicle_width_fraction_desktop"])
+    src, ultra = contract["native_profiles"][extension_of], contract["native_profiles"]["mp-ref02-ultrawide"]
+    scale = (ultra["height"] / src["height"]) / (ultra["width"] / src["width"])
+    t2 = dict(t, lens_equivalent_mm=t["lens_equivalent_mm"] * scale)
+    c2 = dict(contract, cameras=dict(contract["cameras"], **{"marketpass-signature": dict(sig, design_targets=t2)}))
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    recs, proofs = [], {}
+    for fam in ("marketpass-angled-dusk", "marketpass-angled-daylight"):
+        for pl in ultra["anchors"]:
+            rec, cam, bpts = scene_record(c2, fam, "mp-ref02-ultrawide", pl, vehicle, d)
+            n = f"ultrawide-extension__{fam}__{pl}.png"
+            rec["render_sha256"] = proofs[n] = render(rec, cam, bpts, out / n)
+            recs.append(rec)
+    ok = all(all(r["checks"].values()) for r in recs)
+    body = {"schema": "mp-ultrawide-extension-study-v1", "extension_of": extension_of, "camera_distance_m": round(d, 4),
+            "pixels_per_radian_vs_extension_source": 1.0, "horizontal_35mm_equivalent_mm": round(t2["lens_equivalent_mm"], 2),
+            "note": "Same camera position and vertical scale as the desktop composition (70 mm there); the wider canvas shows more scene, so the 35 mm-equivalent on the 3440 px horizontal reads shorter. Perspective and building proportions are unchanged.",
+            "vehicle_width_fraction": recs[0]["vehicle_width_fraction"], "sky_fraction": sorted({r["sky_fraction_above_facade"] for r in recs}),
+            "checks_pass": ok, "decision": "compatible; for Ken's visual review" if ok else "hold: incompatible with the checks",
+            "records": recs, "proofs": proofs}
+    (out / "ultrawide-study.json").write_text(json.dumps(body, indent=1) + "\n")
+    return body

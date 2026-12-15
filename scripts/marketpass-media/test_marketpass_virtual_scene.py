@@ -82,5 +82,26 @@ class Scenes(unittest.TestCase):
             self.assertIn("Independent review packet", (Path(a) / "INDEPENDENT-REVIEW.md").read_text())
 
 
+    def test_ultrawide_extension_keeps_perspective_and_sky(self):
+        with tempfile.TemporaryDirectory() as d:
+            u = m.ultrawide_study(d)
+            self.assertTrue(u["checks_pass"])
+            self.assertLess(u["vehicle_width_fraction"], 0.56)
+            self.assertTrue(all(r["sky_fraction_above_facade"] >= 0.18 for r in u["records"]))
+            desk, _, _ = m.scene_record(C, "marketpass-angled-dusk", "mp-ref02-desktop", "centered", V, m.solve_distance(T, V, 0.56))
+            for r in u["records"]:
+                p = r["camera_pose"]
+                self.assertEqual((p["azimuth_deg"], p["camera_height_m"], p["distance_m"], p["pitch_deg"]),
+                                 (desk["camera_pose"]["azimuth_deg"], desk["camera_pose"]["camera_height_m"], desk["camera_pose"]["distance_m"], 0.0))
+                self.assertEqual(r["building"], C["backgrounds"][r["family"]]["building"])
+
+    def test_height_study_needs_the_pinned_reference(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.png"
+            p.write_bytes(b"not the reference")
+            with self.assertRaises(ValueError):
+                m.height_study(p, d)
+
+
 if __name__ == "__main__":
     unittest.main()
