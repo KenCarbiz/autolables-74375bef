@@ -1862,10 +1862,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "25b85ebecde5dca604eb4eb68867488b2fcdeaa188730e4578042b656f01ce1c"
+   "spec_sha256": "f7a2c278f18bc99242173dff87e614f1def2a85d39a9347e2eea63d3923f9dba"
   },
   {
    "id": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
@@ -1964,10 +1964,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "15e01af433d7c03aff56b1c262d66e733b6b8fdd624cb47b87d47c560e21c16a"
+   "spec_sha256": "63db42beefe1e8d9b436c084989ebfa5adab0dbf2ffbd86829ad83eaf047e831"
   },
   {
    "id": "infiniti-inventory-angled-inventory-oem-signature-3x2",
@@ -2066,10 +2066,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "45345dbae6b593965d003e909a7efec4eb274490a7f41db84023429e48478b09"
+   "spec_sha256": "87b082d14abddba731cb7248f5a7116158e7b6ddf4465572730dc8c1a7c43c7a"
   },
   {
    "id": "infiniti-inventory-angled-inventory-oem-signature-4x3",
@@ -2168,10 +2168,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "fc197db312ca469ad08b760b5485f0236b4214818c230a8b04930c41d7325fea"
+   "spec_sha256": "5a17333f03a4fdf1678c6b67c5b291ab765a0e4374a1bb0fe750122cfb1bc66c"
   },
   {
    "id": "hyundai-inventory-straight-on-inventory-oem-signature-3x2",
@@ -2274,10 +2274,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "b0067199079180c06632326d93a8368885eb35a0e7257bbf9f1fd09f730cfb51"
+   "spec_sha256": "2a3df47386edc571a94bd807f6a4d3d51dea046eba8149eb5abe6fc7e05348ca"
   },
   {
    "id": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
@@ -2380,10 +2380,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "f06bed7375291a3f9cb6f8705182aad76d1a2055a6bba2533536c7cd7bb92c09"
+   "spec_sha256": "ccc6b4de3657848bff66de25feaf0bedea69c70f77bdf14ad7f1fe3d3d0c8a81"
   },
   {
    "id": "hyundai-inventory-angled-inventory-oem-signature-3x2",
@@ -2486,10 +2486,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "d943ee900ffdf99e4a6e507401f05c7c09d81b0ef1a3bea7e5e6ea92c8d91084"
+   "spec_sha256": "fb1f6c788d3015d1235da6e42f51ff451438bf6e84256863ec0871092a81b173"
   },
   {
    "id": "hyundai-inventory-angled-inventory-oem-signature-4x3",
@@ -2592,10 +2592,10 @@
     "roofline_tolerance_deg": 1.5,
     "facade_bbox_tolerance": 0.02,
     "verticals_max_lean_deg": 0.3,
-    "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "4e830105dfcd932868aa467c9adb29c809872c8568d63f60d8ad389e9481679d"
+   "spec_sha256": "a4e5e72d03530ba1d008947d8a426a9d4602b876c7c6e0206ad0973364aeed12"
   }
  ],
  "8_providers": {
@@ -2702,7 +2702,7 @@
     "transcriber writes the model code catalog JSON (schema of import_oem_evidence.py catalog), every code verbatim",
     "python3 scripts/marketpass-media/import_oem_evidence.py catalog <catalog.json>  -> canonical SHA-256 and the exact mp_generation_pin_catalog arguments; fails closed on any gap",
     "a different reviewer checks every row against the original document and signs",
-    "Super Admin calls mp_generation_pin_catalog(...) with the printed arguments; scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"
+    "Ken (owner) calls mp_generation_pin_catalog(...) with the printed arguments after the reviewer signs; scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"
    ]
   },
   "B_window_sticker_intake": {
@@ -2720,15 +2720,15 @@
     "reviewer (not the measurer) runs python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirms the two evidence_sha256 values",
     "flip the 34 measurement records to status verified with evidence_sha256, reviewed_by and reviewed_on",
     "node scripts/marketpass-media/camera-calibration.mjs <verified.json> -> registration ready for both cameras",
-    "Super Admin A proposes the camera targets (mp_admin_propose_camera_targets, payloads in authority-proposals-v1.json); Super Admin B reads mp_admin_camera_targets_for_review and certifies with that targetsSha256 and the evidence digest",
-    "mp_generation_record_calibration with the registration arguments; mp_admin_submit_camera_evidence by one Super Admin, mp_admin_review_camera_evidence by another"
+    "Ken (owner) proposes the camera targets (mp_admin_propose_camera_targets, payloads in authority-proposals-v1.json); the technical reviewer reads mp_admin_camera_targets_for_review and certifies with that targetsSha256 and the evidence digest; the owner can never certify his own proposal",
+    "mp_generation_record_calibration with the registration arguments; Ken submits camera evidence (mp_admin_submit_camera_evidence), the technical reviewer reviews it (mp_admin_review_camera_evidence)"
    ]
   },
   "D_design_authority": {
    "blocker": "RI-0n:* composition blockers, native-profile-not-certified:*",
    "steps": [
-    "Super Admin A submits lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 from authority-proposals-v1.json (mp_admin_propose_photo_design)",
-    "Super Admin B registers an evidence package per item (mp_admin_register_photo_evidence) with the reproduced values, then certifies (mp_admin_certify_photo_design); the scratch end-to-end test 70 runs exactly this sequence"
+    "Ken (owner) submits lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 from authority-proposals-v1.json (mp_admin_propose_photo_design)",
+    "the technical reviewer registers an evidence package per item (mp_admin_register_photo_evidence) with the reproduced values, then certifies (mp_admin_certify_photo_design); the scratch end-to-end test 70 runs exactly this sequence"
    ]
   },
   "E_architecture_references": {
@@ -2742,25 +2742,25 @@
   "F_plate_production": {
    "blocker": "master-plate-not-approved:<oem>:<version>",
    "independent_of_vehicle_generation": true,
-   "authorize": "Super Admin A: mp_admin_request_plate_production(oems, provider, model, revision, master_specs, max_plates, max_plate_cents, max_total_cents, expires_at, reason); Super Admin B: mp_admin_decide_plate_production(id, 'approved')",
+   "authorize": "single-owner policy: Ken requests (mp_admin_request_plate_production) and approves (mp_admin_decide_plate_production) as platform owner; under the optional two-admin policy a different Super Admin approves",
    "proposed_first_authorization": {
     "oems": [
      "infiniti",
      "hyundai"
     ],
     "master_specs": {
-     "infiniti-inventory-straight-on-inventory-oem-signature-3x2": "25b85ebecde5dca604eb4eb68867488b2fcdeaa188730e4578042b656f01ce1c",
-     "infiniti-inventory-angled-inventory-oem-signature-3x2": "45345dbae6b593965d003e909a7efec4eb274490a7f41db84023429e48478b09",
-     "hyundai-inventory-straight-on-inventory-oem-signature-3x2": "b0067199079180c06632326d93a8368885eb35a0e7257bbf9f1fd09f730cfb51",
-     "hyundai-inventory-angled-inventory-oem-signature-3x2": "d943ee900ffdf99e4a6e507401f05c7c09d81b0ef1a3bea7e5e6ea92c8d91084"
+     "infiniti-inventory-straight-on-inventory-oem-signature-3x2": "f7a2c278f18bc99242173dff87e614f1def2a85d39a9347e2eea63d3923f9dba",
+     "infiniti-inventory-angled-inventory-oem-signature-3x2": "87b082d14abddba731cb7248f5a7116158e7b6ddf4465572730dc8c1a7c43c7a",
+     "hyundai-inventory-straight-on-inventory-oem-signature-3x2": "2a3df47386edc571a94bd807f6a4d3d51dea046eba8149eb5abe6fc7e05348ca",
+     "hyundai-inventory-angled-inventory-oem-signature-3x2": "fb1f6c788d3015d1235da6e42f51ff451438bf6e84256863ec0871092a81b173"
     },
     "max_plates": 12,
     "max_plate_cents": 500,
     "max_total_cents": 2000,
     "note": "4 plates with up to 3 attempts each; sits inside the owner's proposed 60 dollar pilot ceiling; pending explicit authorization"
    },
-   "prepared_call": "SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','{\"hyundai-inventory-angled-inventory-oem-signature-3x2\":\"d943ee900ffdf99e4a6e507401f05c7c09d81b0ef1a3bea7e5e6ea92c8d91084\",\"hyundai-inventory-straight-on-inventory-oem-signature-3x2\":\"b0067199079180c06632326d93a8368885eb35a0e7257bbf9f1fd09f730cfb51\",\"infiniti-inventory-angled-inventory-oem-signature-3x2\":\"45345dbae6b593965d003e909a7efec4eb274490a7f41db84023429e48478b09\",\"infiniti-inventory-straight-on-inventory-oem-signature-3x2\":\"25b85ebecde5dca604eb4eb68867488b2fcdeaa188730e4578042b656f01ce1c\"}'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')",
-   "prepared_call_note": "run only after Ken authorizes plate production and selects the provider; a second Super Admin then calls mp_admin_decide_plate_production(id,'approved')",
+   "prepared_call": "SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','{\"hyundai-inventory-angled-inventory-oem-signature-3x2\":\"fb1f6c788d3015d1235da6e42f51ff451438bf6e84256863ec0871092a81b173\",\"hyundai-inventory-straight-on-inventory-oem-signature-3x2\":\"2a3df47386edc571a94bd807f6a4d3d51dea046eba8149eb5abe6fc7e05348ca\",\"infiniti-inventory-angled-inventory-oem-signature-3x2\":\"87b082d14abddba731cb7248f5a7116158e7b6ddf4465572730dc8c1a7c43c7a\",\"infiniti-inventory-straight-on-inventory-oem-signature-3x2\":\"f7a2c278f18bc99242173dff87e614f1def2a85d39a9347e2eea63d3923f9dba\"}'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')",
+   "prepared_call_note": "ceilings approved by Ken 2026-12-15 16:22 ($20 for four background masters); run only once the provider is selected and the hosted migrations are applied; Ken then approves with mp_admin_decide_plate_production(id,'approved') as platform owner",
    "produce": "an operator produces each plate to its master specification under that authorization; this build performs no provider call (REAL_DISPATCH_ENABLED is false and no plate tool sends anything)",
    "record": [
     "check the plate: exactly the canvas, sRGB PNG, horizon/roofline/facade box within the specification's tolerances, no lettering or vehicle",
@@ -2777,10 +2777,10 @@
    "blocker": "no-active-price, no-open-budget-this-month, no-live-mode-in-this-build, destination activation",
    "steps": [
     "owner selects provider/model/revision; one price book entry activated (recommended 1048576 px units at 3 cents)",
-    "monthly budget 6000 cents; generation authorization 12 jobs, 500 cents per job, OEMs infiniti and hyundai, 30-day expiry",
+    "approved by Ken 2026-12-15 16:22: monthly budget 6000 cents (combined $60); vehicle generation authorization mp_generation_authorize(ARRAY['infiniti','hyundai'], 8, 500, 4000, now()+30 days, 'Inventory pilot: 8 vehicle images, max $40'); plate authorization 2000 cents (above)",
     "hosted migrations 180000-240000 applied with owner authorization",
     "live mode: a separately reviewed change to REAL_DISPATCH_ENABLED plus a live control mode (neither exists in this build)",
-    "Inventory activation: Super Admin A requests, Super Admin B approves; refused while mp_inventory_generation_readiness() lists any blocker"
+    "Inventory activation: Ken calls mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"
    ]
   }
  },
@@ -2795,7 +2795,7 @@
   {
    "step": "02",
    "item": "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned",
-   "who": "Super Admin A proposes; Super Admin B certifies with the reviewed targets digest and an evidence package",
+   "who": "Ken proposes; the technical reviewer certifies with the reviewed targets digest and an evidence package",
    "state": "payloads prepared (authority-proposals-v1.json); certification needs two admins on the hosted project",
    "met": false
   },
@@ -2809,7 +2809,7 @@
   {
    "step": "04",
    "item": "Lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 certified in the design authority",
-   "who": "two Super Admins, registered evidence packages",
+   "who": "Ken proposes; the technical reviewer registers evidence and certifies",
    "state": "payloads prepared; scratch end-to-end certification passes",
    "met": false
   },
@@ -2837,7 +2837,7 @@
   {
    "step": "08",
    "item": "Four master plates (INFINITI and Hyundai x straight-on/angled, 3:2) produced to master_specs and approved with storage readback",
-   "who": "plate production authority (two Super Admins), independent of vehicle generation; a different reviewer approves each plate",
+   "who": "plate production authority (Ken as platform owner; $20 approved), independent of vehicle generation; the technical reviewer approves each plate",
    "state": "specifications and the plate authority complete; no plate produced",
    "met": false
   },
@@ -2850,9 +2850,9 @@
   },
   {
    "step": "10",
-   "item": "Budget and authorization set: $60 total, $5 per image, 12 images, one month, OEMs infiniti and hyundai",
+   "item": "Budget and authorizations: $60 monthly cap; plates $20 (12 attempts, $5 each); vehicles $40 (8 images, $5 each)",
    "who": "Ken",
-   "state": "proposed; pending explicit authorization",
+   "state": "ceilings approved 2026-12-15 16:22; recorded on the hosted project once migrations are applied",
    "met": false
   },
   {
@@ -2871,8 +2871,8 @@
   },
   {
    "step": "13",
-   "item": "Inventory activation requested and approved by two Super Admins (readiness must report no blockers)",
-   "who": "Super Admins A and B",
+   "item": "Inventory activation by Ken's explicit owner authorization (typed confirmation; readiness must report no blockers)",
+   "who": "Ken (platform owner)",
    "state": "enforced in SQL; MarketPASS and Customer Room cannot be activated",
    "met": false
   },
@@ -2886,8 +2886,8 @@
   {
    "step": "15",
    "item": "Deactivation drill: revoke Inventory, confirm queued jobs cancel and in-flight jobs only reconcile",
-   "who": "Super Admins",
-   "state": "proven in scratch tests (80_destination_activation)",
+   "who": "Ken (single-admin stop)",
+   "state": "proven in scratch tests (80_destination_activation, race 22)",
    "met": false
   }
  ]

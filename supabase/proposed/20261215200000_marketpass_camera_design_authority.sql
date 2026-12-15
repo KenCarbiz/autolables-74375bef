@@ -73,6 +73,20 @@ CREATE OR REPLACE FUNCTION public.mp_camera_design_target(p_profile text) RETURN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  SELECT * FROM public.mp_camera_design_targets WHERE camera_profile=p_profile AND status='certified' $$;
 
+-- Technical certification is done by an independent certifier: a registered
+-- technical reviewer (mp_generation_reviewers) or a Super Admin. Every caller
+-- still refuses the author of what is being certified, so the platform owner
+-- can propose and authorize but never certify his own technical work.
+CREATE OR REPLACE FUNCTION public.mp_require_certifier() RETURNS uuid
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v uuid:=(SELECT auth.uid());
+BEGIN
+ IF v IS NULL OR NOT (EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v) OR public.has_role(v,'admin'::public.app_role) IS TRUE) THEN
+  RAISE EXCEPTION 'not authorized: technical certification needs a reviewer or a Super Admin' USING ERRCODE='42501'; END IF;
+ RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.mp_require_certifier() FROM PUBLIC;
+
 -- Super Admin proposes the next revision of a camera's design targets.
 CREATE OR REPLACE FUNCTION public.mp_admin_propose_camera_targets(p_profile text,p_expected_revision integer,p_targets jsonb,p_reason text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -111,7 +125,7 @@ CREATE OR REPLACE FUNCTION public.mp_admin_camera_targets_for_review(p_profile t
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE t public.mp_camera_design_targets%ROWTYPE;
 BEGIN
- PERFORM public.mp_admin_require_super();
+ PERFORM public.mp_require_certifier();
  SELECT * INTO t FROM public.mp_camera_design_targets WHERE camera_profile=p_profile AND revision=p_revision;
  IF NOT FOUND THEN RETURN NULL; END IF;
  RETURN to_jsonb(t)||jsonb_build_object('targetsSha256',public.mp_camera_targets_sha256(t));
@@ -125,7 +139,7 @@ END $$;
 DROP FUNCTION IF EXISTS public.mp_admin_certify_camera_targets(text,integer,text,text);
 CREATE OR REPLACE FUNCTION public.mp_admin_certify_camera_targets(p_profile text,p_revision integer,p_decision text,p_reviewed_targets_sha256 text,p_evidence_sha256 text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); t public.mp_camera_design_targets%ROWTYPE; v_digest text;
+DECLARE v_actor uuid:=public.mp_require_certifier(); t public.mp_camera_design_targets%ROWTYPE; v_digest text;
 BEGIN
  IF p_decision NOT IN ('certified','rejected') THEN RAISE EXCEPTION 'decision must be certified or rejected' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('mp-camera-design:'||p_profile,0));

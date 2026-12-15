@@ -37,9 +37,24 @@ CREATE TABLE IF NOT EXISTS public.mp_plate_production_authorizations (
  spent_cents integer NOT NULL DEFAULT 0 CHECK (spent_cents>=0),
  CHECK (used_plates<=max_plates AND spent_cents<=max_total_cents),
  CHECK (max_plate_cents<=max_total_cents),
- CHECK (status<>'approved' OR decided_by<>requested_by),
+ approval_mode text CHECK (approval_mode IN ('single-owner','two-admin')),
+ CONSTRAINT mp_plate_authorization_independent_or_owner CHECK (status NOT IN ('approved','revoked') OR decided_by<>requested_by OR approval_mode='single-owner'),
  CHECK ((status='pending')=(decided_by IS NULL))
 );
+ALTER TABLE public.mp_plate_production_authorizations ADD COLUMN IF NOT EXISTS approval_mode text CHECK (approval_mode IN ('single-owner','two-admin'));
+DO $$ DECLARE c text; BEGIN
+ FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='public.mp_plate_production_authorizations'::regclass AND contype='c'
+   AND conname<>'mp_plate_authorization_independent_or_owner' AND pg_get_constraintdef(oid) LIKE '%decided_by <> requested_by%' LOOP
+  EXECUTE format('ALTER TABLE public.mp_plate_production_authorizations DROP CONSTRAINT %I',c);
+ END LOOP;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.mp_plate_production_authorizations'::regclass AND conname='mp_plate_authorization_independent_or_owner') THEN
+  ALTER TABLE public.mp_plate_production_authorizations ADD CONSTRAINT mp_plate_authorization_independent_or_owner
+   CHECK (status NOT IN ('approved','revoked') OR decided_by<>requested_by OR approval_mode='single-owner');
+ END IF;
+END $$;
+DROP TRIGGER IF EXISTS mp_plate_authorization_single_owner ON public.mp_plate_production_authorizations;
+CREATE TRIGGER mp_plate_authorization_single_owner BEFORE INSERT OR UPDATE ON public.mp_plate_production_authorizations
+ FOR EACH ROW EXECUTE FUNCTION public.mp_single_owner_decision_guard();
 
 CREATE TABLE IF NOT EXISTS public.mp_plate_provenance (
  background_sha text PRIMARY KEY CHECK (background_sha ~ '^[a-f0-9]{64}$'),
@@ -77,9 +92,10 @@ BEGIN
   RETURN NEW;
  END IF;
  IF TG_OP<>'UPDATE' THEN RAISE EXCEPTION 'plate authorizations are append-only' USING ERRCODE='42501'; END IF;
- fixed:=to_jsonb(OLD)-'status'-'decided_by'-'decided_at'-'used_plates'-'spent_cents';
- IF (to_jsonb(NEW)-'status'-'decided_by'-'decided_at'-'used_plates'-'spent_cents') IS DISTINCT FROM fixed THEN
+ fixed:=to_jsonb(OLD)-'status'-'decided_by'-'decided_at'-'used_plates'-'spent_cents'-'approval_mode';
+ IF (to_jsonb(NEW)-'status'-'decided_by'-'decided_at'-'used_plates'-'spent_cents'-'approval_mode') IS DISTINCT FROM fixed THEN
   RAISE EXCEPTION 'plate authorization terms are immutable' USING ERRCODE='42501'; END IF;
+ IF NEW.approval_mode IS DISTINCT FROM OLD.approval_mode AND OLD.status<>'pending' THEN RAISE EXCEPTION 'the approval mode of a decided authorization is fixed' USING ERRCODE='42501'; END IF;
  IF OLD.status='pending' AND NEW.status IN ('approved','rejected') AND NEW.used_plates=0 AND NEW.spent_cents=0 THEN RETURN NEW; END IF;
  IF OLD.status='approved' AND NEW.status='revoked' AND NEW.used_plates=OLD.used_plates AND NEW.spent_cents=OLD.spent_cents
     AND NEW.decided_by IS NOT DISTINCT FROM OLD.decided_by THEN RETURN NEW; END IF;
@@ -126,7 +142,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_admin_decide_plate_production(p_id uuid,p_decision text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_actor uuid:=public.mp_admin_require_super(); a public.mp_plate_production_authorizations%ROWTYPE;
+DECLARE v_actor uuid:=public.mp_admin_require_super(); a public.mp_plate_production_authorizations%ROWTYPE; m text;
 BEGIN
  SELECT * INTO a FROM public.mp_plate_production_authorizations WHERE id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'no such plate authorization' USING ERRCODE='55000'; END IF;
@@ -136,8 +152,8 @@ BEGIN
   RETURN 'revoked';
  END IF;
  IF p_decision NOT IN ('approved','rejected') OR a.status<>'pending' THEN RAISE EXCEPTION 'no pending authorization to decide' USING ERRCODE='55000'; END IF;
- IF p_decision='approved' AND v_actor=a.requested_by THEN RAISE EXCEPTION 'plate production must be approved by a different Super Admin' USING ERRCODE='42501'; END IF;
- UPDATE public.mp_plate_production_authorizations SET status=p_decision,decided_by=v_actor,decided_at=clock_timestamp() WHERE id=p_id;
+ IF p_decision='approved' THEN m:=public.mp_business_approval(a.requested_by,v_actor); END IF;
+ UPDATE public.mp_plate_production_authorizations SET status=p_decision,decided_by=v_actor,decided_at=clock_timestamp(),approval_mode=m WHERE id=p_id;
  RETURN p_decision;
 END $$;
 

@@ -410,7 +410,7 @@ def master_specs(refs, arch):
                     "architecture": {"program": brands[oem]["program"], "must_include": brands[oem]["must_include"], "reject": brands[oem]["reject"],
                                      "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"},
                     "acceptance": {"horizon_y_tolerance": 0.02, "roofline_tolerance_deg": 1.5, "facade_bbox_tolerance": 0.02, "verticals_max_lean_deg": 0.3,
-                                   "reviewer": "a Super Admin other than the producer approves with storage readback (mp_generation_approve_oem_background)"},
+                                   "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"},
                     "status": "specification; no plate exists and none may be generated without separate authorization"})
     for m in specs:
         m["spec_sha256"] = sha({k: v for k, v in m.items() if k != "spec_sha256"})
@@ -470,7 +470,7 @@ def procedures(masters):
             "transcriber writes the model code catalog JSON (schema of import_oem_evidence.py catalog), every code verbatim",
             "python3 scripts/marketpass-media/import_oem_evidence.py catalog <catalog.json>  -> canonical SHA-256 and the exact mp_generation_pin_catalog arguments; fails closed on any gap",
             "a different reviewer checks every row against the original document and signs",
-            "Super Admin calls mp_generation_pin_catalog(...) with the printed arguments; scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"]},
+            "Ken (owner) calls mp_generation_pin_catalog(...) with the printed arguments after the reviewer signs; scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"]},
         "B_window_sticker_intake": {"blocker": "configuration-evidence-required (per job)", "steps": [
             "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then the selected Tucson Limited",
             "write the evidence bundle (sticker first, build record only if no sticker) under one directory per VIN",
@@ -480,22 +480,22 @@ def procedures(masters):
             "reviewer (not the measurer) runs python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirms the two evidence_sha256 values",
             "flip the 34 measurement records to status verified with evidence_sha256, reviewed_by and reviewed_on",
             "node scripts/marketpass-media/camera-calibration.mjs <verified.json> -> registration ready for both cameras",
-            "Super Admin A proposes the camera targets (mp_admin_propose_camera_targets, payloads in authority-proposals-v1.json); Super Admin B reads mp_admin_camera_targets_for_review and certifies with that targetsSha256 and the evidence digest",
-            "mp_generation_record_calibration with the registration arguments; mp_admin_submit_camera_evidence by one Super Admin, mp_admin_review_camera_evidence by another"]},
+            "Ken (owner) proposes the camera targets (mp_admin_propose_camera_targets, payloads in authority-proposals-v1.json); the technical reviewer reads mp_admin_camera_targets_for_review and certifies with that targetsSha256 and the evidence digest; the owner can never certify his own proposal",
+            "mp_generation_record_calibration with the registration arguments; Ken submits camera evidence (mp_admin_submit_camera_evidence), the technical reviewer reviews it (mp_admin_review_camera_evidence)"]},
         "D_design_authority": {"blocker": "RI-0n:* composition blockers, native-profile-not-certified:*", "steps": [
-            "Super Admin A submits lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 from authority-proposals-v1.json (mp_admin_propose_photo_design)",
-            "Super Admin B registers an evidence package per item (mp_admin_register_photo_evidence) with the reproduced values, then certifies (mp_admin_certify_photo_design); the scratch end-to-end test 70 runs exactly this sequence"]},
+            "Ken (owner) submits lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 from authority-proposals-v1.json (mp_admin_propose_photo_design)",
+            "the technical reviewer registers an evidence package per item (mp_admin_register_photo_evidence) with the reproduced values, then certifies (mp_admin_certify_photo_design); the scratch end-to-end test 70 runs exactly this sequence"]},
         "E_architecture_references": {"blocker": "facade-height targets and INFINITI architecture", "steps": [
             "Hyundai: a dimensioned GDSI 2.0 showroom elevation (or the licensed plate originals d294495a... and 3c79ede4... re-supplied)",
             "INFINITI: owner-supplied Inventory frontal and off-angle references plus a dimensioned INFINITI retail elevation",
             "update the master specification targets, re-run inventory_pilot_prep.py; changed spec digests require a new plate authorization"]},
         "F_plate_production": {"blocker": "master-plate-not-approved:<oem>:<version>", "independent_of_vehicle_generation": True,
-            "authorize": "Super Admin A: mp_admin_request_plate_production(oems, provider, model, revision, master_specs, max_plates, max_plate_cents, max_total_cents, expires_at, reason); Super Admin B: mp_admin_decide_plate_production(id, 'approved')",
+            "authorize": "single-owner policy: Ken requests (mp_admin_request_plate_production) and approves (mp_admin_decide_plate_production) as platform owner; under the optional two-admin policy a different Super Admin approves",
             "proposed_first_authorization": {"oems": ["infiniti", "hyundai"], "master_specs": pilot_specs, "max_plates": 12, "max_plate_cents": 500, "max_total_cents": 2000,
                                              "note": "4 plates with up to 3 attempts each; sits inside the owner's proposed 60 dollar pilot ceiling; pending explicit authorization"},
             "prepared_call": ("SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','"
                               + json.dumps(pilot_specs, sort_keys=True, separators=(",", ":")) + "'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')"),
-            "prepared_call_note": "run only after Ken authorizes plate production and selects the provider; a second Super Admin then calls mp_admin_decide_plate_production(id,'approved')",
+            "prepared_call_note": "ceilings approved by Ken 2026-12-15 16:22 ($20 for four background masters); run only once the provider is selected and the hosted migrations are applied; Ken then approves with mp_admin_decide_plate_production(id,'approved') as platform owner",
             "produce": "an operator produces each plate to its master specification under that authorization; this build performs no provider call (REAL_DISPATCH_ENABLED is false and no plate tool sends anything)",
             "record": ["check the plate: exactly the canvas, sRGB PNG, horizon/roofline/facade box within the specification's tolerances, no lettering or vehicle",
                        "mp_admin_record_plate_provenance(sha, 'produced', authorization, oem, profile, version, spec id, spec sha, provider receipt, charged cents, NULL) - counted against the ceilings",
@@ -504,30 +504,30 @@ def procedures(masters):
             "never": ["requires no destination activation and creates no generation job", "MarketPASS and Customer Room plates are outside this authority"]},
         "G_spend_and_activation": {"blocker": "no-active-price, no-open-budget-this-month, no-live-mode-in-this-build, destination activation", "steps": [
             "owner selects provider/model/revision; one price book entry activated (recommended 1048576 px units at 3 cents)",
-            "monthly budget 6000 cents; generation authorization 12 jobs, 500 cents per job, OEMs infiniti and hyundai, 30-day expiry",
+            "approved by Ken 2026-12-15 16:22: monthly budget 6000 cents (combined $60); vehicle generation authorization mp_generation_authorize(ARRAY['infiniti','hyundai'], 8, 500, 4000, now()+30 days, 'Inventory pilot: 8 vehicle images, max $40'); plate authorization 2000 cents (above)",
             "hosted migrations 180000-240000 applied with owner authorization",
             "live mode: a separately reviewed change to REAL_DISPATCH_ENABLED plus a live control mode (neither exists in this build)",
-            "Inventory activation: Super Admin A requests, Super Admin B approves; refused while mp_inventory_generation_readiness() lists any blocker"]}}
+            "Inventory activation: Ken calls mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"]}}
 
 
 # --------------------------------------------------------------------------- 10
 def activation_checklist(cam_pkgs, arch, catalog, providers):
     steps = [
         ("01", "Owner authorizes the photographic specification", "Ken", "done 2026-12-15 14:21 (25.5 deg, 1.24 m, 70 mm; Signature 0 deg; Sport 15 deg outer with Ackermann inner)", True),
-        ("02", "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned", "Super Admin A proposes; Super Admin B certifies with the reviewed targets digest and an evidence package", "payloads prepared (authority-proposals-v1.json); certification needs two admins on the hosted project", False),
+        ("02", "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned", "Ken proposes; the technical reviewer certifies with the reviewed targets digest and an evidence package", "payloads prepared (authority-proposals-v1.json); certification needs two admins on the hosted project", False),
         ("03", "Camera calibration evidence verified", "reviewer other than the measurer", f"packages complete; evidence digests {cam_pkgs['ri-signature-straight']['evidence_sha256'][:12]} and {cam_pkgs['ri-sport-turned']['evidence_sha256'][:12]}; all captures reproduce independently", False),
-        ("04", "Lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 certified in the design authority", "two Super Admins, registered evidence packages", "payloads prepared; scratch end-to-end certification passes", False),
+        ("04", "Lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 certified in the design authority", "Ken proposes; the technical reviewer registers evidence and certifies", "payloads prepared; scratch end-to-end certification passes", False),
         ("05", "OEM catalogs pinned: 2027 QX60 and 2026 Tucson", "Ken supplies order guides; transcriber and a different reviewer", "request prepared (catalog_request)", False),
         ("06", "Per-VIN window stickers for the two pilot vehicles", "Ken", "QX60 LUXE Radiant White 5N1AL1F83VC332112 selected; Tucson Limited VIN and both stickers needed", False),
         ("07", "Architecture references: dimensioned GDSI 2.0 elevation; INFINITI Inventory frontal and off-angle references with elevation", "Ken", "Hyundai scale validated against signage; INFINITI pending", False),
-        ("08", "Four master plates (INFINITI and Hyundai x straight-on/angled, 3:2) produced to master_specs and approved with storage readback", "plate production authority (two Super Admins), independent of vehicle generation; a different reviewer approves each plate", "specifications and the plate authority complete; no plate produced", False),
+        ("08", "Four master plates (INFINITI and Hyundai x straight-on/angled, 3:2) produced to master_specs and approved with storage readback", "plate production authority (Ken as platform owner; $20 approved), independent of vehicle generation; the technical reviewer approves each plate", "specifications and the plate authority complete; no plate produced", False),
         ("09", "Provider selected, adapter certified, price book entry activated", "Ken selects; engineering certifies", f"comparison complete; recommendation {providers['recommendation']['provider']}", False),
-        ("10", "Budget and authorization set: $60 total, $5 per image, 12 images, one month, OEMs infiniti and hyundai", "Ken", "proposed; pending explicit authorization", False),
+        ("10", "Budget and authorizations: $60 monthly cap; plates $20 (12 attempts, $5 each); vehicles $40 (8 images, $5 each)", "Ken", "ceilings approved 2026-12-15 16:22; recorded on the hosted project once migrations are applied", False),
         ("11", "Hosted migrations applied (proposed 180000 to 230000)", "Ken authorizes", "not applied", False),
         ("12", "Live mode enabled (REAL_DISPATCH_ENABLED and control live mode)", "Ken in writing; independent review of the change", "locked in this build", False),
-        ("13", "Inventory activation requested and approved by two Super Admins (readiness must report no blockers)", "Super Admins A and B", "enforced in SQL; MarketPASS and Customer Room cannot be activated", False),
+        ("13", "Inventory activation by Ken's explicit owner authorization (typed confirmation; readiness must report no blockers)", "Ken (platform owner)", "enforced in SQL; MarketPASS and Customer Room cannot be activated", False),
         ("14", "Pilot run of at most 12 jobs; every output reviewed independently before any use", "reviewer other than the authorizing owner", "not started", False),
-        ("15", "Deactivation drill: revoke Inventory, confirm queued jobs cancel and in-flight jobs only reconcile", "Super Admins", "proven in scratch tests (80_destination_activation)", False),
+        ("15", "Deactivation drill: revoke Inventory, confirm queued jobs cancel and in-flight jobs only reconcile", "Ken (single-admin stop)", "proven in scratch tests (80_destination_activation, race 22)", False),
     ]
     return [{"step": s, "item": i, "who": w, "state": st, "met": m} for s, i, w, st, m in steps]
 
