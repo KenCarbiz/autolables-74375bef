@@ -15,7 +15,7 @@ const IDENT = {provider: ID.provider, model: ID.model, modelRevision: ID.modelRe
 const memStore = () => { const req = new Map(), ch = new Map(); return {req, ch,
   async record(p) { const o = req.get(p.idempotencyKey); if (o) { if (o.requestSha === p.requestSha && canonical(o.body) === canonical(p.body)) return "same"; throw Error("conflicting request record for this dispatch"); }
     req.set(p.idempotencyKey, {dispatchKey: p.idempotencyKey, requestSha: p.requestSha, modelRevision: p.modelRevision, body: JSON.parse(canonical(p.body))}); return "recorded"; },
-  async get(k) { return req.get(k) ? structuredClone(req.get(k)) : null; },
+  async get(k) { const r = req.get(k), c = ch.get(k); return r ? {...structuredClone(r), charge: c ? {chargeId: c.id, cents: c.cents} : null} : null; },
   async claimCharge(k, id, cents) { if (!req.has(k)) throw Error("no recorded request"); if (cents > req.get(k).body.maxChargeCents) throw Error("charge exceeds the reserved ceiling");
     const o = ch.get(k); if (!o) { if ([...ch.values()].some((x) => x.id === id)) throw Error("duplicate charge for one dispatch"); ch.set(k, {id, cents}); return "recorded"; }
     if (o.id === id && o.cents === cents) return "same"; throw Error("duplicate charge for one dispatch"); } }; };
@@ -168,6 +168,50 @@ await t("reconcile lookup returns the recorded result or nothing", async () => {
   assert.equal(await a.lookup("mpg:never-sent-00000"), null);
   await a.generate(JOB);
   assert.equal((await a.lookup(JOB.dispatchKey)).chargeId, "ch_1");
+});
+await t("a charged dispatch with a missing provider result is never sent again, even after restart", async () => {
+  const s = memStore(); const tr = fake((rec) => answer(rec));
+  await adapter(tr, s).generate(JOB); tr.kept.clear();
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(adapter(tr, s).generate(JOB), (e) => e.retryable === true && /already charged.*reconciliation required/.test(e.message));
+    assert.equal(tr.sends, 1);
+  }
+  tr.kept.set(JOB.dispatchKey, answer(await recordedFor(s)));
+  assert.equal((await adapter(tr, s).generate(JOB)).chargeId, "ch_1");
+  assert.equal(tr.sends, 1); assert.equal(s.ch.size, 1);
+});
+await t("a zero-cent recorded charge also prevents another send", async () => {
+  const s = memStore(); await recordedFor(s); await s.claimCharge(JOB.dispatchKey, "ch_free", 0);
+  const tr = fake((rec) => answer(rec));
+  await assert.rejects(adapter(tr, s).generate(JOB), /already charged/);
+  assert.equal(tr.sends, 0);
+});
+await t("a charge recorded while lookup is pending prevents another send", async () => {
+  const s = memStore(); await recordedFor(s); let sends = 0;
+  const tr = certificationTransport({async find() { await s.claimCharge(JOB.dispatchKey, "ch_parallel", 30); return null; },
+    async send(rec) { sends++; return answer(rec); }});
+  await assert.rejects(adapter(tr, s).generate(JOB), /already charged/); assert.equal(sends, 0);
+});
+await t("a charge recorded during a send failure prevents the retry from sending", async () => {
+  const s = memStore(); const tr = fake(async () => {
+    await s.claimCharge(JOB.dispatchKey, "ch_after_timeout", 30); throw Object.assign(Error("timeout"), {status: 504});
+  });
+  await assert.rejects(adapter(tr, s).generate(JOB), /already charged/); assert.equal(tr.sends, 1);
+});
+await t("malformed durable charges fail closed before provider calls", async () => {
+  for (const charge of [{}, {chargeId: "bad", cents: 0}, {chargeId: "ch_1", cents: -1},
+    {chargeId: "ch_1", cents: 41}, {chargeId: "ch_1", cents: 0.5}]) {
+    const s = memStore(); await recordedFor(s); const get = s.get;
+    s.get = async (k) => ({...await get(k), charge}); let calls = 0;
+    const tr = certificationTransport({async send() { calls++; }, async find() { calls++; }});
+    await assert.rejects(adapter(tr, s).generate(JOB), /invalid durable charge/); assert.equal(calls, 0);
+  }
+});
+await t("the SQL store preserves charge evidence in its request read", async () => {
+  const s = memStore(); await recordedFor(s); await s.claimCharge(JOB.dispatchKey, "ch_1", 30);
+  const st = createSqlProviderStore(async () => [{record: JSON.stringify(await s.get(JOB.dispatchKey))}]);
+  const rec = trustedRecord(await st.get(JOB.dispatchKey), JOB.dispatchKey, IDENT);
+  assert.deepEqual(rec.charge, {chargeId: "ch_1", cents: 30});
 });
 await t("the SQL store calls only the proposed reconciliation functions", async () => {
   const calls = []; const st = createSqlProviderStore(async (sql, params) => { calls.push([sql, params]); return [{outcome: "recorded", record: null}]; });

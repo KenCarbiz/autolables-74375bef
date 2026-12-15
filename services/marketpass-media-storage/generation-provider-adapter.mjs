@@ -69,7 +69,12 @@ export function trustedRecord(record, dispatchKey, identity) {
   if (!Number.isSafeInteger(body.maxChargeCents) || body.maxChargeCents <= 0) throw fatal("request record has no charge ceiling");
   for (const k of REQUIRED) if (body[k] === undefined || body[k] === null) throw fatal("request record missing " + k);
   if (body.output?.width !== body.width || body.output?.height !== body.height) throw fatal("request record geometry inconsistent");
-  return Object.freeze({idempotencyKey: dispatchKey, requestSha, body});
+  const charge = record.charge;
+  if (charge != null && (typeof charge !== "object" || !CHARGE.test(charge.chargeId ?? "")
+    || !Number.isSafeInteger(charge.cents) || charge.cents < 0 || charge.cents > body.maxChargeCents))
+    throw fatal("request record has an invalid durable charge");
+  return Object.freeze({idempotencyKey: dispatchKey, requestSha, body,
+    charge: charge == null ? null : Object.freeze({chargeId: charge.chargeId, cents: charge.cents})});
 }
 
 // Accept a provider answer only if it answers exactly the stored request.
@@ -139,15 +144,21 @@ export function createRealProviderAdapter({transport, store, provider, model, mo
     const prepared = prepareDispatch({...job, model}, {...identity, maxChargeCents});
     const recorded = await store.record(prepared);
     if (recorded !== "recorded" && recorded !== "same") throw fatal("request could not be recorded");
-    const rec = await stored(prepared.idempotencyKey);
+    let rec = await stored(prepared.idempotencyKey);
     if (rec.requestSha !== prepared.requestSha) throw fatal("stored request differs from this dispatch");
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       if (signal?.aborted) throw new ProviderError("aborted", true);
       // Never send blind: a retry, or a request recorded earlier, may already have reached the provider.
-      if (attempt > 1 || recorded === "same") {
+      rec = await stored(prepared.idempotencyKey);
+      if (attempt > 1 || recorded === "same" || rec.charge) {
         const found = await transport.find(rec.idempotencyKey, {signal});
         if (found) return accept(rec, found);
       }
+      // A missing result is not evidence that a charged dispatch never ran.
+      // Refresh after lookup, too: another reconciler may have recorded its
+      // charge while find was pending. Only reconciliation may recover it.
+      rec = await stored(prepared.idempotencyKey);
+      if (rec.charge) throw new ProviderError("dispatch already charged; result unavailable; reconciliation required", true);
       let res;
       try { res = await transport.send(rec, {signal}); }
       catch (e) {
