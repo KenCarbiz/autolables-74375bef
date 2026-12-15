@@ -168,6 +168,20 @@ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -ge 100 ] || { echo "$OUT"; echo "ERROR missing CR registry assertions"; exit 1; }
 echo "ok  Customer Room native registry: $N assertions"
 
+# Native Customer Room custody and grant authority, scratch only.
+CR_AUTH=supabase/proposed/20261215160000_customer_room_native_exchange_authority.sql
+"${P[@]}" -f "$CR_AUTH" >/dev/null 2>"$LOG" || { echo "ERROR applying native CR authority"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$CR_AUTH" >/dev/null 2>"$LOG" || { echo "ERROR replaying native CR authority"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR native CR authority replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/103_customer_room_native_exchange_authority.sql" 2>&1) || { echo "$OUT"; echo "ERROR CR native exchange authority"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 42 ] || { echo "$OUT"; echo "ERROR missing CR native authority assertions"; exit 1; }
+echo "ok  Customer Room native custody authority: $N assertions"
+
+
 
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
 # applied through the disposable wrapper, rolled back, re-applied and replayed.
