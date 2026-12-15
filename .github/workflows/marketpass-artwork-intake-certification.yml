@@ -3,7 +3,9 @@ name: MarketPASS physical artwork intake certification
 on:
   push:
     branches:
+      - claude/marketpass-intake-staging-edge-1797284303
       - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-consolidated-completion-1797293570
       - marketpass/physical-artwork-intake-candidate
       - claude/project-thread-267s89
       - codex/marketpass-private-intake-runtime-20261213

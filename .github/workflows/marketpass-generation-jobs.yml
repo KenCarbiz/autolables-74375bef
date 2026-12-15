@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-consolidated-completion-1797293570
       - claude/marketpass-generation-jobs-disabled
       - claude/marketpass-backend-repair-20261214
 permissions:
@@ -39,6 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Image decoder dependency (sharp, Apache-2.0)
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
       - name: Queue, idempotency, retry, recovery, spend limits, owner authorization and audit
         shell: bash
         run: bash scripts/test-marketpass-generation-jobs.sh ${{ matrix.postgres }} | tee /tmp/gen.out && ! grep -q "ERROR\|FAILED" /tmp/gen.out

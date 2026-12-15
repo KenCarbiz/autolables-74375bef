@@ -40,6 +40,7 @@ echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 10_generation_jobs.
 N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -gt 0 ] || { echo "ERROR 10_generation_jobs.sql made no assertions"; exit 1; }
 echo "ok  10_generation_jobs.sql: $N assertions"
+export ALX_SHARP_MODULE="${ALX_SHARP_MODULE:-/tmp/alx-sharp/node_modules/sharp/dist/index.cjs}"
 ALX_DB="$DB" node services/marketpass-media-storage/test-generation-worker-integration.mjs
 OUT=$("${P[@]}" -f "$T/20_generation_lifecycle.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR 20_generation_lifecycle.sql failed"; exit 1; }
 echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 20_generation_lifecycle.sql"; exit 1; }

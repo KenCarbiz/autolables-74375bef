@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-consolidated-completion-1797293570
       - marketpass/runtime-control-fence-20261210
       - claude/project-thread-enl5ki
       - claude/project-thread-ckoyu1
@@ -15,6 +16,7 @@ on:
       - codex/marketpass-private-intake-runtime-20261213
       - claude/project-thread-l1oolb
       - claude/marketpass-destination-delivery
+      - claude/marketpass-intake-staging-edge-1797284303
 permissions:
   contents: read
 concurrency:
@@ -32,6 +34,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Image decoder dependency (sharp, Apache-2.0)
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
       - name: Run all isolated media contracts
         shell: bash
         run: bash scripts/test-marketpass-media-contracts.sh
@@ -120,8 +124,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Postgres driver for the staging intake edge test
+        run: npm install --prefix /tmp/alx-driver --no-save --no-audit --no-fund postgres@3.4.9
       - name: Artwork exchange producer (nonce store, grants, authority, signed HTTP exchange)
         shell: bash
+        env:
+          ALX_POSTGRES_DRIVER: /tmp/alx-driver/node_modules/postgres/src/index.js
         run: bash scripts/test-marketpass-artwork-exchange.sh ${{ matrix.postgres }} | tee /tmp/alx.out && ! grep -q "ERROR\|FAILED" /tmp/alx.out
   browser-fixtures:
     name: AutoLabels browser fixture acceptance

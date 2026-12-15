@@ -111,6 +111,22 @@ for t in 80_command_center 85_artwork_governance 87_governance_exchange 90_deale
   [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
   echo "ok  $t.sql: $N assertions"
 done
+# Consolidated authority on the generation lifecycle: the dealer preference
+# guard, camera calibration copied from the Super Admin profile, OEM-specific
+# Inventory plates and independent Customer Room settings.
+GEN="20261214100000_marketpass_generation_jobs_disabled.sql 20261214110000_marketpass_generation_lifecycle.sql"
+CONS=20261215100000_marketpass_consolidated_authority.sql
+for f in $GEN $CONS; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+BEFORE=$("${P[@]}" -At -c "$FP")
+for round in 1 2; do "${P[@]}" -f "$M/$CONS" >/dev/null 2>"$LOG" || { echo "ERROR replaying $CONS"; cat "$LOG"; exit 1; }; done
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying $CONS twice changed the schema ($BEFORE -> $AFTER)"; exit 1; }
+echo "ok  $CONS applied on the generation lifecycle and replayed twice with an unchanged fingerprint"
+OUT=$("${P[@]}" -f "$T/99_consolidated_authority.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR 99_consolidated_authority.sql failed"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 99_consolidated_authority.sql"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -gt 0 ] || { echo "ERROR 99_consolidated_authority.sql made no assertions"; exit 1; }
+echo "ok  99_consolidated_authority.sql: $N assertions"
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
 # applied through the disposable wrapper, rolled back, re-applied and replayed.
 PROP=supabase/proposed/20261213210000_marketpass_manual_artwork_intake
@@ -133,6 +149,9 @@ for t in 97_manual_background 98_manual_background_reopen; do
   echo "ok  $t.sql: $N assertions"
 done
 ALX_DB="$DB" node services/marketpass-media-storage/test-manual-artwork-intake-integration.mjs
+node --test services/marketpass-media-storage/test-staging-intake-project-identity.mjs
+ALX_DB="$DB" node services/marketpass-media-storage/test-staging-intake-edge-integration.mjs
+if command -v deno >/dev/null; then ALX_DB="$DB" deno run --quiet --allow-all --no-config --node-modules-dir=none services/marketpass-media-storage/test-staging-intake-edge-integration.mjs; else echo "SKIPPED deno run of the staging edge test (deno not installed)"; fi
 "${P[@]}" -f "$PROP.rollback.sql" >/dev/null 2>"$LOG" && { echo "ERROR rollback ran over admitted uploads"; exit 1; }
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
 echo "ok  rollback refuses once uploads are admitted"
