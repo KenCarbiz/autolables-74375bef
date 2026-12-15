@@ -13,7 +13,7 @@ DB="alx_lib_$$"
 M=supabase/migrations
 X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_artwork_library
-LIB=supabase/proposed/20261215180000_marketpass_artwork_library.sql
+PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
@@ -33,25 +33,26 @@ $(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 <
 20261215100000_marketpass_consolidated_authority.sql"
 for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
-"${P[@]}" -f "$LIB" >/dev/null 2>"$LOG" || { echo "ERROR applying $LIB"; cat "$LOG"; exit 1; }
+for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
- SELECT 'f:'||p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') AS x FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname LIKE 'mp\\_library%'
- UNION ALL SELECT 'c:'||c.relname||c.relkind::text||coalesce(c.relacl::text,'')||c.relrowsecurity::text FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND c.relname LIKE 'mp\\_library%'
- UNION ALL SELECT 'k:'||conrelid::regclass::text||conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid::regclass::text LIKE 'mp\\_library%'
- UNION ALL SELECT 'i:'||indexrelid::regclass::text||pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid::regclass::text LIKE 'mp\\_library%'
- UNION ALL SELECT 't:'||tgrelid::regclass::text||tgname||pg_get_triggerdef(oid) FROM pg_trigger WHERE tgname LIKE 'mp\\_library%') s"
+ SELECT 'f:'||p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') AS x FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND (p.proname LIKE 'mp\\_library%' OR p.proname LIKE 'mp\\_generation\\_%provider%' OR p.proname LIKE 'mp\\_admin\\_generation%')
+ UNION ALL SELECT 'c:'||c.relname||c.relkind::text||coalesce(c.relacl::text,'')||c.relrowsecurity::text FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND (c.relname LIKE 'mp\\_library%' OR c.relname LIKE 'mp\\_generation\\_provider%')
+ UNION ALL SELECT 'k:'||conrelid::regclass::text||conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE (conrelid::regclass::text LIKE 'mp\\_library%' OR conrelid::regclass::text LIKE 'mp\\_generation\\_provider%')
+ UNION ALL SELECT 'i:'||indexrelid::regclass::text||pg_get_indexdef(indexrelid) FROM pg_index WHERE (indrelid::regclass::text LIKE 'mp\\_library%' OR indrelid::regclass::text LIKE 'mp\\_generation\\_provider%')
+ UNION ALL SELECT 't:'||tgrelid::regclass::text||tgname||pg_get_triggerdef(oid) FROM pg_trigger WHERE (tgname LIKE 'mp\\_library%' OR tgname LIKE 'mp\\_generation\\_provider%')) s"
 BEFORE=$("${P[@]}" -At -c "$FP")
-for round in 1 2; do "${P[@]}" -f "$LIB" >/dev/null 2>"$LOG" || { echo "ERROR replaying $LIB"; cat "$LOG"; exit 1; }; done
+for round in 1 2; do for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR replaying $f"; cat "$LOG"; exit 1; }; done; done
 AFTER=$("${P[@]}" -At -c "$FP")
 [ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the library changed the schema ($BEFORE -> $AFTER)"; exit 1; }
-echo "ok  artwork library applied and replayed twice with an unchanged fingerprint"
+echo "ok  $(echo $PROPOSED | wc -w) proposed migrations applied and replayed twice with an unchanged fingerprint"
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
-for t in 10_library; do
+for t in 10_library 20_provider_reconciliation 30_storage_integrity; do
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
  [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
  echo "ok  $t.sql: $N assertions"
 done
+bash "$T/21_charge_concurrency.sh" "$DB"
 [ "$("${P[@]}" -At -c "select mode from public.mp_generation_control")" = disabled ] || { echo "ERROR generation left out of disabled mode"; exit 1; }
 echo "marketpass artwork library passed on $(psql_admin -At -c 'show server_version')"

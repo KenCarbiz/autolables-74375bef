@@ -58,17 +58,21 @@ CREATE TABLE IF NOT EXISTS public.mp_library_assets (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS mp_library_one_approved_per_lineage ON public.mp_library_assets(lineage) WHERE state='approved';
 CREATE INDEX IF NOT EXISTS mp_library_assets_parent ON public.mp_library_assets(parent_id);
+CREATE INDEX IF NOT EXISTS mp_library_assets_background ON public.mp_library_assets(background_sha);
 
 CREATE TABLE IF NOT EXISTS public.mp_library_storage_checks (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  asset_id uuid NOT NULL REFERENCES public.mp_library_assets(id),
- observed_sha text NOT NULL CHECK (observed_sha ~ '^[a-f0-9]{64}$'),
- observed_bytes bigint NOT NULL CHECK (observed_bytes>=0),
- matched boolean NOT NULL,
+ outcome text NOT NULL CHECK (outcome IN ('matched','mismatch','missing')),
+ observed_sha text CHECK (observed_sha ~ '^[a-f0-9]{64}$'),
+ observed_bytes bigint CHECK (observed_bytes>=0),
+ matched boolean GENERATED ALWAYS AS (outcome='matched') STORED,
+ CHECK ((outcome='missing')=(observed_sha IS NULL AND observed_bytes IS NULL)),
  checked_by uuid NOT NULL,
  checked_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
+CREATE INDEX IF NOT EXISTS mp_library_storage_checks_latest ON public.mp_library_storage_checks(asset_id,id DESC);
 ALTER TABLE public.mp_library_assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mp_library_storage_checks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.mp_library_assets, public.mp_library_storage_checks FROM PUBLIC;
@@ -135,20 +139,43 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS 
   WHEN 'marketpass' THEN (SELECT min(s.background_version) FROM public.mp_generation_slots s WHERE s.background_sha=p_sha
     AND s.destination='marketpass' AND s.device_profile=p_native_profile AND s.status='approved') END $$;
 
--- Usable = approved, the whole parent chain approved, calibration current and
--- no digest in the chain excluded.
-CREATE OR REPLACE FUNCTION public.mp_library_usable(p_asset uuid) RETURNS boolean
+-- The latest physical readback of an asset matched its registered digest and
+-- size. A failed or missing readback makes it unusable at once; a later exact
+-- readback of the restored object makes it usable again. History is kept.
+CREATE OR REPLACE FUNCTION public.mp_library_storage_ok(p_asset uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT coalesce((SELECT c.outcome='matched' FROM public.mp_library_storage_checks c WHERE c.asset_id=p_asset ORDER BY c.id DESC LIMIT 1),false) $$;
+
+-- Why an asset is not usable, or NULL when it is. The asset, every parent and
+-- every background master it is composed on must be approved, physically
+-- verified by their latest readback, made under the current camera
+-- calibration, still approved by the plate or slot authority, and not
+-- excluded. The first failing dependency is named.
+CREATE OR REPLACE FUNCTION public.mp_library_blocker(p_asset uuid) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  WITH RECURSIVE chain AS (
-  SELECT a.*, 0 AS depth FROM public.mp_library_assets a WHERE a.id=p_asset
-  UNION ALL SELECT p.*, c.depth+1 FROM public.mp_library_assets p JOIN chain c ON p.id=c.parent_id WHERE c.depth<8)
- SELECT EXISTS(SELECT 1 FROM chain) AND NOT EXISTS(SELECT 1 FROM chain c WHERE c.state<>'approved'
-   OR public.mp_generation_digest_excluded(c.sha256)
-   OR (c.kind='oem-background-master' AND public.mp_library_background_version(c.sha256,c.oem,c.destination,c.native_profile) IS NULL)
-   OR (c.camera_profile IS NOT NULL AND NOT public.mp_library_calibration_current(c.camera_profile,c.camera_revision,c.camera_fingerprint))
-   OR (c.background_sha IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.mp_library_assets b
-        WHERE b.sha256=c.background_sha AND b.kind='oem-background-master' AND b.state='approved'
-          AND public.mp_library_background_version(b.sha256,b.oem,b.destination,b.native_profile) IS NOT NULL))) $$;
+  SELECT a.id,a.kind,a.sha256,a.state,a.oem,a.destination,a.native_profile,a.camera_profile,a.camera_revision,a.camera_fingerprint,a.parent_id,a.background_sha,
+   0 AS depth,'self'::text AS via FROM public.mp_library_assets a WHERE a.id=p_asset
+  UNION ALL
+  SELECT p.id,p.kind,p.sha256,p.state,p.oem,p.destination,p.native_profile,p.camera_profile,p.camera_revision,p.camera_fingerprint,p.parent_id,p.background_sha,
+   c.depth+1,CASE WHEN p.id=c.parent_id THEN 'parent' ELSE 'background' END
+  FROM chain c JOIN public.mp_library_assets p
+   ON p.id=c.parent_id OR (c.background_sha IS NOT NULL AND p.sha256=c.background_sha AND p.kind='oem-background-master')
+  WHERE c.depth<8),
+ reasons AS (
+  SELECT c.depth,c.via,c.kind,CASE
+   WHEN c.state<>'approved' THEN 'not-approved'
+   WHEN public.mp_generation_digest_excluded(c.sha256) THEN 'excluded-digest'
+   WHEN NOT public.mp_library_storage_ok(c.id) THEN 'storage-unverified'
+   WHEN c.camera_profile IS NOT NULL AND NOT public.mp_library_calibration_current(c.camera_profile,c.camera_revision,c.camera_fingerprint) THEN 'calibration-superseded'
+   WHEN c.kind='oem-background-master' AND public.mp_library_background_version(c.sha256,c.oem,c.destination,c.native_profile) IS NULL THEN 'plate-or-slot-withdrawn'
+   END AS why FROM chain c)
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM chain) THEN 'unknown-asset'
+  ELSE (SELECT r.why||CASE WHEN r.depth=0 THEN '' ELSE ':'||r.via||':'||r.kind END FROM reasons r WHERE r.why IS NOT NULL ORDER BY r.depth,r.via LIMIT 1) END $$;
+
+CREATE OR REPLACE FUNCTION public.mp_library_usable(p_asset uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT public.mp_library_blocker(p_asset) IS NULL $$;
 
 CREATE OR REPLACE FUNCTION public.mp_library_register(p_actor uuid,p_kind text,p_sha text,p_oem text,p_destination text,
  p_native_profile text,p_width integer,p_height integer,p_byte_count bigint,p_configuration_sha text,p_camera_profile text,
@@ -211,6 +238,7 @@ BEGIN
   ELSE
    SELECT * INTO par FROM public.mp_library_assets WHERE id=p_parent;
    IF NOT FOUND OR par.state<>'approved' THEN RAISE EXCEPTION 'unauthorized derivative: parent not approved' USING ERRCODE='42501'; END IF;
+   IF NOT public.mp_library_usable(par.id) THEN RAISE EXCEPTION 'unauthorized derivative: parent not usable (%)',public.mp_library_blocker(par.id) USING ERRCODE='42501'; END IF;
    IF par.oem<>p_oem OR par.configuration_sha<>p_configuration_sha OR par.camera_profile<>p_camera_profile OR par.destination<>p_destination THEN
     RAISE EXCEPTION 'cross-OEM or cross-configuration substitution' USING ERRCODE='42501'; END IF;
    IF par.camera_revision<>v_rev OR par.camera_fingerprint<>v_fp THEN RAISE EXCEPTION 'parent made under a superseded calibration' USING ERRCODE='42501'; END IF;
@@ -218,8 +246,8 @@ BEGIN
    IF p_kind='vehicle-layer' AND p_background_sha IS NOT NULL THEN RAISE EXCEPTION 'a vehicle layer carries no background' USING ERRCODE='22023'; END IF;
    IF p_kind='native-composition' THEN
     SELECT * INTO bg FROM public.mp_library_assets WHERE sha256=p_background_sha AND kind='oem-background-master';
-    IF NOT FOUND OR bg.state<>'approved' OR public.mp_library_background_version(bg.sha256,bg.oem,bg.destination,bg.native_profile) IS NULL THEN
-     RAISE EXCEPTION 'background master not approved in the library' USING ERRCODE='42501'; END IF;
+    IF NOT FOUND OR bg.state<>'approved' THEN RAISE EXCEPTION 'background master not approved in the library' USING ERRCODE='42501'; END IF;
+    IF NOT public.mp_library_usable(bg.id) THEN RAISE EXCEPTION 'background master not usable (%)',public.mp_library_blocker(bg.id) USING ERRCODE='42501'; END IF;
     IF bg.oem<>p_oem OR bg.destination<>p_destination OR bg.native_profile<>p_native_profile THEN
      RAISE EXCEPTION 'cross-OEM or cross-profile background' USING ERRCODE='42501'; END IF;
     v_lineage:=public.mp_library_lineage(p_kind,p_oem,p_destination,p_native_profile,p_configuration_sha,p_camera_profile,bg.lineage,par.lineage);
@@ -259,19 +287,40 @@ BEGIN
  RETURN v_id;
 END $$;
 
--- Verified readback of the stored object; every check is kept.
+-- Physical readback of the stored object; every check is kept. A NULL
+-- observed digest records the object as missing.
 CREATE OR REPLACE FUNCTION public.mp_library_record_readback(p_actor uuid,p_asset uuid,p_observed_sha text,p_observed_bytes bigint)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE a public.mp_library_assets%ROWTYPE; ok boolean;
+DECLARE a public.mp_library_assets%ROWTYPE; v text;
 BEGIN
  IF p_actor IS NULL THEN RAISE EXCEPTION 'actor required' USING ERRCODE='22023'; END IF;
+ IF (p_observed_sha IS NULL)<>(p_observed_bytes IS NULL) THEN RAISE EXCEPTION 'a readback is a digest and a size, or missing' USING ERRCODE='22023'; END IF;
  SELECT * INTO a FROM public.mp_library_assets WHERE id=p_asset FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'unknown asset' USING ERRCODE='22023'; END IF;
- ok:=p_observed_sha=a.sha256 AND p_observed_bytes=a.byte_count;
- INSERT INTO public.mp_library_storage_checks(asset_id,observed_sha,observed_bytes,matched,checked_by) VALUES (a.id,p_observed_sha,p_observed_bytes,ok,p_actor);
- IF NOT ok THEN RETURN 'mismatch'; END IF;
+ v:=CASE WHEN p_observed_sha IS NULL THEN 'missing' WHEN p_observed_sha=a.sha256 AND p_observed_bytes=a.byte_count THEN 'matched' ELSE 'mismatch' END;
+ INSERT INTO public.mp_library_storage_checks(asset_id,outcome,observed_sha,observed_bytes,checked_by) VALUES (a.id,v,p_observed_sha,p_observed_bytes,p_actor);
+ IF v<>'matched' THEN RETURN v; END IF;
  IF a.state='registered' THEN UPDATE public.mp_library_assets SET state='verified',verified_at=clock_timestamp() WHERE id=a.id; END IF;
  RETURN 'verified';
+END $$;
+
+-- Record a whole storage listing as physical readbacks of every live asset:
+-- absent objects are recorded missing, differing ones mismatched, exact ones
+-- matched. Returns the count of each outcome. Retired assets are reported by
+-- mp_library_reconcile_storage but not re-verified here.
+CREATE OR REPLACE FUNCTION public.mp_library_record_listing(p_actor uuid,p_listing jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE r record; out jsonb:='{"matched":0,"mismatch":0,"missing":0}'; v text;
+BEGIN
+ IF p_actor IS NULL OR jsonb_typeof(p_listing) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'actor and listing array required' USING ERRCODE='22023'; END IF;
+ FOR r IN SELECT a.id,l.s,l.b FROM public.mp_library_assets a
+   LEFT JOIN (SELECT DISTINCT ON (e->>'key') e->>'key' AS k,e->>'sha256' AS s,(e->>'byte_count')::bigint AS b FROM jsonb_array_elements(p_listing) e ORDER BY e->>'key') l
+   ON l.k=a.storage_key WHERE a.state<>'retired' ORDER BY a.id LOOP
+  v:=public.mp_library_record_readback(p_actor,r.id,r.s,CASE WHEN r.s IS NULL THEN NULL ELSE coalesce(r.b,-1) END);
+  v:=CASE v WHEN 'verified' THEN 'matched' ELSE v END;
+  out:=jsonb_set(out,ARRAY[v],to_jsonb((out->>v)::int+1));
+ END LOOP;
+ RETURN out;
 END $$;
 
 -- Independent approval; approving a replacement retires the version it replaces.
@@ -286,17 +335,16 @@ BEGIN
  SELECT * INTO a FROM public.mp_library_assets WHERE id=p_asset FOR UPDATE;
  IF a.state<>'verified' THEN RAISE EXCEPTION 'only a read-back verified asset can be approved' USING ERRCODE='55000'; END IF;
  IF p_actor=a.registered_by THEN RAISE EXCEPTION 'approval must be independent of registration' USING ERRCODE='42501'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.mp_library_storage_checks c WHERE c.asset_id=a.id AND c.matched)
-  OR (SELECT c.matched FROM public.mp_library_storage_checks c WHERE c.asset_id=a.id ORDER BY c.id DESC LIMIT 1) IS NOT TRUE THEN
+ IF NOT public.mp_library_storage_ok(a.id) THEN
   RAISE EXCEPTION 'latest storage readback did not match' USING ERRCODE='55000'; END IF;
  IF public.mp_generation_digest_excluded(a.sha256) THEN RAISE EXCEPTION 'historical-or-excluded-digest' USING ERRCODE='42501'; END IF;
  IF a.camera_profile IS NOT NULL AND NOT public.mp_library_calibration_current(a.camera_profile,a.camera_revision,a.camera_fingerprint) THEN
   RAISE EXCEPTION 'calibration-superseded' USING ERRCODE='55000'; END IF;
- IF a.parent_id IS NOT NULL AND NOT public.mp_library_usable(a.parent_id) THEN RAISE EXCEPTION 'parent no longer usable' USING ERRCODE='55000'; END IF;
+ IF a.parent_id IS NOT NULL AND NOT public.mp_library_usable(a.parent_id) THEN RAISE EXCEPTION 'parent no longer usable (%)',public.mp_library_blocker(a.parent_id) USING ERRCODE='55000'; END IF;
  IF a.kind='oem-background-master' AND public.mp_library_background_version(a.sha256,a.oem,a.destination,a.native_profile) IS NULL THEN
   RAISE EXCEPTION 'plate or slot no longer approved' USING ERRCODE='55000'; END IF;
- IF a.background_sha IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.mp_library_assets b WHERE b.sha256=a.background_sha AND b.kind='oem-background-master' AND b.state='approved'
-   AND public.mp_library_background_version(b.sha256,b.oem,b.destination,b.native_profile) IS NOT NULL) THEN
+ IF a.background_sha IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.mp_library_assets b WHERE b.sha256=a.background_sha AND b.kind='oem-background-master'
+   AND public.mp_library_usable(b.id)) THEN
   RAISE EXCEPTION 'background master no longer approved' USING ERRCODE='55000'; END IF;
  UPDATE public.mp_library_assets SET state='retired',retired_reason='superseded by '||a.id::text,retired_at=clock_timestamp()
   WHERE lineage=a.lineage AND state='approved' AND id<>a.id;
@@ -334,7 +382,10 @@ DO $$ DECLARE f text; BEGIN
   'public.mp_library_lineage(text,text,text,text,text,text,text,text)',
   'public.mp_library_calibration_current(text,bigint,text)',
   'public.mp_library_background_version(text,text,text,text)',
+  'public.mp_library_storage_ok(uuid)',
+  'public.mp_library_blocker(uuid)',
   'public.mp_library_usable(uuid)',
+  'public.mp_library_record_listing(uuid,jsonb)',
   'public.mp_library_register(uuid,text,text,text,text,text,integer,integer,bigint,text,text,text,uuid,jsonb,uuid)',
   'public.mp_library_record_readback(uuid,uuid,text,bigint)',
   'public.mp_library_approve(uuid,uuid)',

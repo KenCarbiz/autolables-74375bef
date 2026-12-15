@@ -21,3 +21,24 @@ SELECT o,'inventory-oem-classic-3x2','inventory-oem-classic',v,1920,1280,s,'fixt
 FROM (VALUES ('infiniti','straight-on',repeat('b1',32)),('nissan','straight-on',repeat('b2',32)),('infiniti','angled',repeat('b3',32))) x(o,v,s);
 INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES (repeat('ee',32),'rejected-result','fixture rejection') ON CONFLICT DO NOTHING;
 COMMIT;
+-- One dispatched synthetic job for the reconciliation suite: an approved RI-03
+-- slot on the angled INFINITI plate and a job row in state dispatched. The
+-- provider/model are a test price book entry; nothing is sent anywhere.
+BEGIN;
+INSERT INTO public.mp_generation_owners(user_id) VALUES ('70000000-0000-4000-8000-00000000000a') ON CONFLICT DO NOTHING;
+INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,unit_pixels,active) VALUES ('test-provider','test-model','p1',10,1048576,false) ON CONFLICT DO NOTHING;
+INSERT INTO public.mp_generation_budget(period_start,cap_cents) VALUES (date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,100000) ON CONFLICT DO NOTHING;
+INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+ VALUES ('72000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-00000000000a',ARRAY['infiniti'],10,100,1000,clock_timestamp()+interval '1 day','reconciliation fixture');
+INSERT INTO public.mp_generation_slots(manifest_revision,destination,background_version,composition_code,device_profile,width,height,composition_sha,background_sha,status,registered_by,approved_by,evidence_ref,oem)
+SELECT '2026-12-11-r2','inventory','angled','RI-03','inventory-oem-classic-3x2',1920,1280,m.composition_sha,repeat('b3',32),'approved',
+ '70000000-0000-4000-8000-00000000000a','70000000-0000-4000-8000-00000000000b','fixture slot','infiniti'
+FROM public.mp_generation_composition_matrix m WHERE m.composition_code='RI-03' AND m.device_profile='inventory-oem-classic-3x2';
+INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
+ state,lease_token,lease_until,worker_id,dispatch_key)
+VALUES ('72000000-0000-4000-8000-0000000000a1','72000000-0000-4000-8000-000000000001','fixture-job-0001',repeat('d0',32),
+ jsonb_build_object('oem','infiniti','destination','inventory','backgroundVersion','angled','compositionCode','RI-03','deviceProfile','inventory-oem-classic-3x2',
+  'width',1920,'height',1280,'configurationSha',repeat('a1',32),'manifestRevision','2026-12-11-r2'),
+ 'infiniti',date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,'test-provider','test-model','p1',40,40,
+ 'dispatched',gen_random_uuid(),clock_timestamp()+interval '1 hour','fixture-worker','mpg:72000000-0000-4000-8000-0000000000a1');
+COMMIT;
