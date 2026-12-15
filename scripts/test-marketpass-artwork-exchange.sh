@@ -127,6 +127,48 @@ echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 99_consolidated_aut
 N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -gt 0 ] || { echo "ERROR 99_consolidated_authority.sql made no assertions"; exit 1; }
 echo "ok  99_consolidated_authority.sql: $N assertions"
+
+# Proposed OEM authority: scratch only, after the original authority suite.
+OEM_PROP=supabase/proposed/20261215130000_marketpass_oem_background_authority.sql
+"${P[@]}" -f "$OEM_PROP" >/dev/null 2>"$LOG" || { echo "ERROR applying proposed OEM authority"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$OEM_PROP" >/dev/null 2>"$LOG" || { echo "ERROR replaying proposed OEM authority"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR OEM authority replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/100_marketpass_oem_authority.sql" 2>&1) || { echo "$OUT"; echo "ERROR MarketPASS OEM authority"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 60 ] || { echo "$OUT"; echo "ERROR missing OEM authority assertions"; exit 1; }
+echo "ok  MarketPASS OEM authority: $N assertions"
+
+# Camera lineage proposed migration follows OEM authority in scratch only.
+CAMERA_PROP=supabase/proposed/20261215140000_marketpass_camera_lineage.sql
+"${P[@]}" -f "$CAMERA_PROP" >/dev/null 2>"$LOG" || { echo "ERROR applying proposed camera lineage"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$CAMERA_PROP" >/dev/null 2>"$LOG" || { echo "ERROR replaying proposed camera lineage"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR camera lineage replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/101_marketpass_camera_lineage.sql" 2>&1) || { echo "$OUT"; echo "ERROR MarketPASS camera lineage"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 18 ] || { echo "$OUT"; echo "ERROR missing camera lineage assertions"; exit 1; }
+echo "ok  MarketPASS camera lineage: $N assertions"
+
+
+# Independent Customer Room composition approval registry, scratch only.
+CR_PROP=supabase/proposed/20261215150000_customer_room_native_approval_registry.sql
+"${P[@]}" -f "$CR_PROP" >/dev/null 2>"$LOG" || { echo "ERROR applying proposed CR registry"; cat "$LOG"; exit 1; }
+BEFORE=$("${P[@]}" -At -c "$FP")
+"${P[@]}" -f "$CR_PROP" >/dev/null 2>"$LOG" || { echo "ERROR replaying proposed CR registry"; cat "$LOG"; exit 1; }
+AFTER=$("${P[@]}" -At -c "$FP")
+[ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR CR registry replay changed schema"; exit 1; }
+OUT=$("${P[@]}" -f "$T/102_customer_room_native_approval_registry.sql" 2>&1) || { echo "$OUT"; echo "ERROR CR native registry"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 100 ] || { echo "$OUT"; echo "ERROR missing CR registry assertions"; exit 1; }
+echo "ok  Customer Room native registry: $N assertions"
+
+
 # Manual artwork intake: the proposed staging migration (supabase/proposed),
 # applied through the disposable wrapper, rolled back, re-applied and replayed.
 PROP=supabase/proposed/20261213210000_marketpass_manual_artwork_intake
