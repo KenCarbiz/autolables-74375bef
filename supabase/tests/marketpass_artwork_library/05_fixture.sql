@@ -20,6 +20,10 @@ INSERT INTO public.mp_generation_oem_catalogs(oem,model_year,model,catalog_sha25
 INSERT INTO public.mp_generation_configuration_evidence(configuration_sha,oem,model_year,model,catalog_sha256,source_kind,source_document_sha,registered_by) VALUES
  (repeat('a1',32),'infiniti',2027,'QX60',repeat('c0',32),'oem-window-sticker',repeat('d1',32),'70000000-0000-4000-8000-00000000000a'),
  (repeat('a2',32),'nissan',2026,'Rogue',repeat('c1',32),'oem-window-sticker',repeat('d2',32),'70000000-0000-4000-8000-00000000000a');
+-- scratch-only provenance for the fixture plates (supplied, synthetic licence evidence)
+INSERT INTO public.mp_plate_provenance(background_sha,source,oem,device_profile,background_version,master_spec_id,master_spec_sha256,licence_evidence_sha256,recorded_by)
+SELECT s,'supplied',o,'inventory-oem-classic-3x2',v,o||'-inventory-'||v||'-inventory-oem-classic-3x2',repeat('9f',32),repeat('9e',32),'70000000-0000-4000-8000-00000000000a'
+FROM (VALUES ('infiniti','straight-on',repeat('b1',32)),('nissan','straight-on',repeat('b2',32)),('infiniti','angled',repeat('b3',32))) x(o,v,s);
 INSERT INTO public.mp_generation_oem_backgrounds(oem,device_profile,facade_family,background_version,width,height,background_sha,evidence_ref,status,recorded_by,approved_by)
 SELECT o,'inventory-oem-classic-3x2','inventory-oem-classic',v,1920,1280,s,'fixture plate','approved','70000000-0000-4000-8000-00000000000a','70000000-0000-4000-8000-00000000000b'
 FROM (VALUES ('infiniti','straight-on',repeat('b1',32)),('nissan','straight-on',repeat('b2',32)),('infiniti','angled',repeat('b3',32))) x(o,v,s);
