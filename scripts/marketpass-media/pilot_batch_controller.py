@@ -21,6 +21,10 @@ Rules, in order:
      worst-case plan, or once billed cents would exceed the batch share.
 """
 
+import argparse
+import json
+import sys
+
 ACCEPTED, REFUSED, UNCERTAIN = "accepted", "refused", "uncertain"
 
 
@@ -135,3 +139,23 @@ def next_step(plan, events, oem):
         return wait("review and decision pending for " + ", ".join(sorted(pending)))
     return {"action": "done", "billed_cents": state["billed"],
             "failed_items": sorted(i for i in items if i not in state["approved"])}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Print the next permitted step of one OEM pilot batch.")
+    ap.add_argument("--plan", required=True, help="admitted batch plan JSON")
+    ap.add_argument("--events", required=True, help="JSON list of events so far")
+    ap.add_argument("--oem", required=True)
+    args = ap.parse_args(argv)
+    with open(args.plan) as f:
+        plan = json.load(f)
+    with open(args.events) as f:
+        events = json.load(f)
+    if isinstance(events, dict):
+        events = events["events"]
+    print(json.dumps(next_step(plan, events, args.oem), sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -54,10 +54,11 @@ python pilot_generation_manifest.py      # expect "admitted": 0, what_if_worst_c
 python pilot_prompts.py                  # expect 12 items; digest equals the committed file
 python validate_pilot_evidence.py        # expect "failures": []
 python staging_readiness.py              # expect "failed_drills": []
-python -m unittest test_pilot_generation_manifest test_pilot_prompts test_validate_pilot_evidence test_staging_readiness test_pilot_rehearsal
+python -m unittest test_pilot_generation_manifest test_pilot_prompts test_validate_pilot_evidence test_staging_readiness test_pilot_batch_controller_cli test_pilot_rehearsal
 cd photographic && python -m unittest test_image_qc test_qc_tolerance_tuning test_acceptance_protocol && cd ../../..
 node services/marketpass-generation-providers/test-openai-image-provider.mjs
 ALX_SHARP_MODULE=... node services/marketpass-generation-providers/test-openai-worker-port.mjs
+ALX_SHARP_MODULE=... node services/marketpass-generation-providers/test-pilot-plate-runner.mjs
 bash scripts/test-marketpass-artwork-library.sh 16 && bash scripts/test-marketpass-artwork-library.sh 17
 bash scripts/test-marketpass-generation-jobs.sh
 ```
@@ -66,15 +67,16 @@ Expected: every command passes; no plan admits an item; `REAL_DISPATCH_ENABLED` 
 
 ## 4. Execution, per batch (AUTHORIZATION: Ken authorizes one named batch)
 
-1. Record the authorization event for the batch. Run the controller (through the plate runner, E2a); it must return `send` for `plate-<oem>-straight-on` with `canary: true`.
-2. Send that one attempt. Record the answer: accepted, refused or uncertain, billed cents from the answer's usage, request id, UTC day.
-3. Run the controller. Continue only if it returns `wait` for reviewer certification. Any `stop` ends the batch.
-4. The system stores the PNG digest and the verified lossless WebP, runs QC under the pinned profile, and registers lineage.
-5. The reviewer certifies under the acceptance protocol, then Ken decides. Only after the canary plate is approved does the controller return the next `send`.
-6. Repeat: one `send` from the controller, one attempt, record it, review and decide. Vehicles start only once the straight-on plate is approved and the other plate is approved or out of attempts.
-7. Next UTC day: read OpenAI's daily costs for the project and record the reconciliation. Any finding stops the batch.
+All commands run from the repository root through the plate runner, which asks the controller, sends at most one attempt and appends to a hash-chained log. `<oem>` is `infiniti` or `hyundai`; `$R` is `node services/marketpass-generation-providers/pilot-plate-runner.mjs`; `$LOG` is the batch's JSONL log (keep a copy of the head hash printed by `verify-log` outside the repository). `send` needs `ALX_SHARP_MODULE`, `OPENAI_API_KEY`, optionally `OPENAI_PROJECT_ID`, and `--references <file>` mapping the OEM to `{path, sha256}` of its authorized architecture reference. Pass `--plan <file>` for the admitted plan; the default is the manifest's own plan, which admits nothing today.
 
-Expected end state: the controller returns `done` with billed cents at or below the batch share ($30). Approved images are eligible for Inventory only.
+1. Record the authorization: `$R record --oem <oem> --log $LOG --type authorize --actor "Ken"`. Then `$R next --oem <oem> --log $LOG` must return `send` for `plate-<oem>-straight-on` with `canary: true`.
+2. Send that one attempt: `$R send --oem <oem> --log $LOG --plan <plan> --references <refs> --out <dir>`. It writes `attempt-started`, sends, and writes the `attempt` event (accepted, refused or uncertain, billed cents from the answer's usage, request id, UTC day). On acceptance it stores `<webp_sha256>.webp`, `<png_sha256>.png` and `<webp_sha256>.provenance.json` in `<dir>`. If the process died mid-send, `next` reports the unresolved attempt and `send` refuses; close it with `$R record --oem <oem> --log $LOG --type attempt-resolved --actor "<name>" --dispatch-key <key> --outcome uncertain`.
+3. Run `$R next --oem <oem> --log $LOG`. Continue only if it returns `wait` for reviewer certification. Any `stop` ends the batch.
+4. The system stores the PNG digest and the verified lossless WebP, runs QC under the pinned profile, and registers lineage (the provenance JSON carries the arguments for `mp_admin_record_plate_provenance`; the runner writes nothing to a database).
+5. The reviewer certifies under the acceptance protocol, then Ken decides: `$R record ... --type certified --actor "<reviewer>" --item <id>`, then `--type approved --actor "Ken" --item <id>` (or `--type rejected`). Only after the canary plate is approved does `next` return the next `send`.
+6. Repeat: one `next`, one `send`, review and decide. Vehicles are outside the plate runner (E2b); they start only once the straight-on plate is approved and the other plate is approved or out of attempts.
+7. Next UTC day: read OpenAI's daily costs for the project and record the reconciliation: `$R record ... --type reconciled --actor "Ken" --day <YYYY-MM-DD> --findings '[]'`. Any finding stops the batch. Emergency stop and resume use `--type emergency-stop --reason "<why>"` and `--type resume`.
+8. Check the log at any time: `$R verify-log --oem <oem> --log $LOG [--head <saved head sha256>]` prints `OK` or the first bad sequence number. A removed last line is only caught by comparing against the saved head.
 
 ## 5. Stop conditions (enforced by `pilot_batch_controller.py`)
 
@@ -94,7 +96,7 @@ Expected end state: the controller returns `done` with billed cents at or below 
 | # | Item | State |
 |---|---|---|
 | E1 | HTTPS transport for images and the read-only Costs API reader, tested against a local server (`openai-transport.mjs`, `openai-costs.mjs`) | done; locked by `REAL_DISPATCH_ENABLED` |
-| E2a | Plate runner: an operator command that asks the controller for the next step, builds the request from the frozen prompt and the registered reference, sends it through the transport, verifies and stores the image, appends the event to a hash-chained log, and records plate provenance under the plate production authorization | next |
+| E2a | Plate runner (`pilot-plate-runner.mjs`): asks the controller for the next step, builds the request from the frozen prompt and the registered reference, sends it through the transport, verifies and stores the image, appends the event to a hash-chained log, and writes the plate provenance arguments; tested against a loopback server and the real controller; production transport still refuses before any HTTP request | done; locked by `REAL_DISPATCH_ENABLED` |
 | E2b | Vehicle queue binding: enqueue each admitted vehicle item as a generation job (`manifestRevision` carries the prompts version and digest prefix); the port's `compose` resolves the frozen prompt, prepared dispatch and reference bytes from the job; needs the registered configuration digest from P6 | after E2a |
 | E3 | Live provider change (P9) | ready to write after P1; held for authorization by design |
 
