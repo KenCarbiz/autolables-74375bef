@@ -78,7 +78,7 @@ const fresh = (over = {}) => {
   const dir = path.join(work, "c" + ++caseNo);
   const o = {oem: OEM, logPath: path.join(dir, "log.jsonl"), planPath, manifestPath: TEST_MANIFEST, promptsPath: PROMPTS, referenceRegistry: registry,
     outDir: path.join(dir, "out"), send: testSend(), toLosslessWebp: sharpToLosslessWebp(sharp), now, readiness: () => ({ready: true, blockers: []}),
-    historicalManifestPath: HIST_PATH, historicalPin: HIST_PIN, ...over};
+    historicalManifestPath: HIST_PATH, historicalPin: HIST_PIN, verifyInputs: () => ({ok: true}), ...over};
   return {runner: createPlateRunner(o), o, dir};
 };
 const lines = (o) => readFileSync(o.logPath, "utf8").trimEnd().split("\n");
@@ -498,6 +498,27 @@ try {
     const e = direct.runner.record("emergency-stop", "Ken", {reason: "now"});
     assert.equal(e.event.reason, "now"); assert.ok(!existsSync(direct.o.logPath + ".STOP"));
   });
+  await t("the real input verifier passes the committed files and refuses a resealed plan with inflated totals", async () => {
+    const {pythonInputsVerifier} = await import("./pilot-plate-runner.mjs");
+    const verify = pythonInputsVerifier();
+    assert.deepEqual(verify({manifestPath: MANIFEST, promptsPath: PROMPTS, planPath, oem: OEM}), {ok: true, reason: null});
+    const inflated = JSON.parse(readFileSync(planPath, "utf8"));
+    inflated.totals.plate.max_total_cents = 100000;
+    const {plan_sha256, ...body} = inflated;
+    inflated.plan_sha256 = planDigest({...body, plan_sha256});
+    const bad = path.join(work, "inflated-plan.json");
+    writeFileSync(bad, JSON.stringify(inflated));
+    const v = verify({manifestPath: MANIFEST, promptsPath: PROMPTS, planPath: bad, oem: OEM});
+    assert.equal(v.ok, false);
+    const before = seen.length;
+    const {runner} = fresh({planPath: bad, verifyInputs: verify});
+    await assert.rejects(runner.send(), /pilot inputs refused: .*/);
+    assert.throws(() => runner.record("authorize", "Ken"), /pilot inputs refused/);
+    assert.equal(seen.length, before);
+    const edited = fresh({verifyInputs: verify});
+    assert.throws(() => edited.runner.record("authorize", "Ken"), /pilot inputs refused: manifest digest/);
+  });
+
 } finally {
   server.closeAllConnections();
   await new Promise((r) => server.close(r));

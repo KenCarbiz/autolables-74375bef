@@ -34,6 +34,17 @@ export function registerMockProvider(input){
  MOCK_PROVIDERS.add(p);
  return p;
 }
+// A refused answer may already be billed: keep its provider evidence in the
+// failure record (request id, image digest, usage-derived cents) ahead of the
+// message, inside the 256-character limit, so reconciliation can find it.
+export function failureNote(e){
+ const ev=[];
+ if(typeof e?.requestId==="string"&&e.requestId)ev.push("request "+e.requestId.slice(0,80));
+ if(sha(e?.pngSha256))ev.push("png "+e.pngSha256);
+ if(Number.isSafeInteger(e?.chargeCents))ev.push("cents "+e.chargeCents);
+ const msg=String(e?.message??e);
+ return ev.length?("["+ev.join("; ")+"] "+msg).slice(0,256):msg;
+}
 export const privateKeyFor=digest=>"mp-private/generation/"+digest+".webp";
 const LINEAGE_KEYS=["backgroundSha","compositionSha","configurationSha","vehicleSourceSha"];
 
@@ -105,7 +116,7 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   if(!key)return Object.freeze({state:"not-dispatched",job:job.job_id});
   let result;
   try{result=await provider.generate(Object.freeze({dispatchKey:key,spec:job.spec,model:job.model}),{signal:o.signal});}
-  catch(e){return Object.freeze({state:await fail(job,e?.message??e,provider.lookupSupported===false?e?.retryable===true:e?.retryable!==false,o),job:job.job_id});}
+  catch(e){return Object.freeze({state:await fail(job,failureNote(e),provider.lookupSupported===false?e?.retryable===true:e?.retryable!==false,o),job:job.job_id});}
   return Object.freeze({state:await settle(job,result,o),job:job.job_id,dispatchKey:key});
  }
  return Object.freeze({runOnce});

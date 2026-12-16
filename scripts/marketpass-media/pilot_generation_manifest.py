@@ -56,6 +56,11 @@ PRICE_ESTIMATE = {"provider": "openai", "model": MODEL_CANDIDATES[0]["model"], "
 
 OEMS = ("infiniti", "hyundai")
 
+# Architecture references the plate runner may send, per OEM, by SHA-256. Empty
+# until Ken supplies the authorized IREDI and GDSI references (prerequisite P3);
+# held here so the manifest digest, and through it the frozen prompts, bind them.
+AUTHORIZED_REFERENCES = {"infiniti": [], "hyundai": []}
+
 # Each batch runs in this order and stops at the first failed condition. The
 # canary is one plate attempt whose billed tokens are compared with the
 # per-attempt ceiling before anything else is sent.
@@ -207,6 +212,7 @@ def build():
             "standing": "preparation only: nothing generated, dispatched or spent; real dispatch disabled",
             "vehicles": vehicles(), "plates": plates, "vehicle_images": images,
             "price_estimate": PRICE_ESTIMATE, "plan": actual, "batches": batches,
+            "authorized_references": AUTHORIZED_REFERENCES,
             "what_if_all_ready": {"label": "illustration only; not an authorization", "items": len(what_if["items"]),
                                   "worst_case_cents": what_if["worst_case_cents"], "totals": what_if["totals"],
                                   "plan_sha256": what_if["plan_sha256"]}}

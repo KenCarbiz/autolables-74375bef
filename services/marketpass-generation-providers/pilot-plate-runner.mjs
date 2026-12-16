@@ -16,6 +16,7 @@ import {loadHistoricalDigests} from "../marketpass-media-storage/historical-dige
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CONTROLLER = path.resolve(HERE, "../../scripts/marketpass-media/pilot_batch_controller.py");
+const INPUT_VERIFIER = path.resolve(HERE, "../../scripts/marketpass-media/verify_pilot_inputs.py");
 const HISTORICAL_PIN = path.resolve(HERE, "../../scripts/marketpass-media/artwork-repository-pin.json");
 const PLAN_SCHEMA = "mp-generation-batch-plan-v1";
 const STOP_REASON_QUOTA = "provider quota or billing limit";
@@ -139,6 +140,21 @@ export function pythonController({python = "python3", script = CONTROLLER} = {})
   };
 }
 
+// The manifest, prompts and plan digests are Python canonical JSON (floats print
+// as Python prints them), so they are verified by the Python that made them.
+export function pythonInputsVerifier({python = "python3", script = INPUT_VERIFIER} = {}) {
+  return ({manifestPath, promptsPath, planPath, oem}) => {
+    let out;
+    try {
+      out = execFileSync(python, ["-I", script, "--manifest", manifestPath, "--prompts", promptsPath, "--plan", planPath, "--oem", oem],
+        {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]});
+    } catch (e) {
+      out = e.stdout ?? "";
+    }
+    try { return JSON.parse(out); } catch { return {ok: false, reason: "input verifier gave no answer"}; }
+  };
+}
+
 export function sharpToLosslessWebp(sharp) {
   const rgbaSha = async (b) => sha256(await sharp(b).ensureAlpha().raw().toBuffer());
   return async (png) => {
@@ -154,7 +170,7 @@ const headerOf = (headers, name) => {
 };
 
 export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(),
-  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin}) {
+  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier()}) {
   if (typeof oem !== "string" || !/^[a-z0-9-]+$/.test(oem)) throw new TypeError("oem");
   if (typeof logPath !== "string" || !logPath) throw new TypeError("logPath");
   if (typeof controller !== "function") throw new TypeError("controller");
@@ -170,6 +186,8 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
   // The plan file is untrusted: its digest, authorizations, dispatch keys and
   // prices are recomputed from the manifest and the planner's own rules.
   function verifiedPlan() {
+    const checked = verifyInputs({manifestPath, promptsPath, planPath, oem});
+    if (checked?.ok !== true) throw refusal("pilot inputs refused: " + (checked?.reason ?? "no verdict"));
     const plan = readPlan();
     const manifest = readJson(manifestPath);
     try {

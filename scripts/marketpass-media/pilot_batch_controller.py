@@ -20,7 +20,8 @@ Rules, in order:
      is sent while an accepted image awaits review.
   6. The canary is one attempt of the straight-on plate. Nothing else is sent
      until it was accepted, billed at or below half its planning price, its
-     day reconciled clean after it, and its image certified and approved.
+     day reconciled clean after it, and its image certified and approved. A
+     canary attempted again after a rejection meets the same rules.
   7. Plates come before vehicles: vehicles start once the straight-on plate is
      approved and every other plate is approved or out of attempts.
   8. Before every send: within the item's attempts_allowed, the kind's
@@ -122,7 +123,7 @@ def next_step(plan, events, oem):
             if e["outcome"] == ACCEPTED:
                 latest_image[it] = (e["image"], n)
                 decisions[it] = {"certified_by": None, "decision": None, "decided_by": None}
-            if it == canary and canary_result is None and e["outcome"] != UNCERTAIN:
+            if it == canary and e["outcome"] != UNCERTAIN:
                 canary_result = (e["outcome"], e["billed_cents"], day)
         elif t == "reconciled":
             day = e["day"]

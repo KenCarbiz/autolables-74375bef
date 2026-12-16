@@ -100,6 +100,13 @@ All commands run from the repository root through the plate runner, which asks t
 | E2b | Vehicle queue binding: enqueue each admitted vehicle item as a generation job (`manifestRevision` carries the prompts version and digest prefix); the port's `compose` resolves the frozen prompt, prepared dispatch and reference bytes from the job; needs the registered configuration digest from P6 | after E2a |
 | E3 | Live provider change (P9) | ready to write after P1; held for authorization by design |
 
+Residual items from the independent review (no open HIGH; recorded so they are not lost):
+
+- Before E2b, the worker must persist the bytes of a billed answer it refuses; today it keeps the request id, image digest and cents in the failure record.
+- Engineering certification is one immutable row per output: if the reviewer's grant lapses between certification and Ken's decision, that output cannot be approved and the image is generated again.
+- A crash between the dispatch marker and the `attempt-started` entry leaves a marker with no log entry; the runner then refuses that key (safe, no request was sent) and the operator clears it by hand after checking the provider usage.
+- Reconciliation entries are recorded by the operator from `openai-costs.mjs` output, not yet produced by it directly.
+
 ### Needs Ken (external evidence or authorization)
 
 P1 OpenAI confirmation · P2 OpenAI project and keys · P3 IREDI and GDSI references · P4 reviewer named · P6 order guides and the Tucson paint label · P8 hosted migrations · P9 live provider change · per-batch execution authorization.

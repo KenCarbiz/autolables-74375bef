@@ -110,6 +110,8 @@ def drills(oem):
         "resume-after-clean-days": (ok_canary + angled_ok + [{"type": "emergency-stop", "actor": "ken"}, {"type": "resume", "actor": "ken"}],
                                     "send", None),
         "vehicles-wait-for-plates": (ok_canary + [_attempt(a, "accepted", 30, "2027-01-06", IMG[2]), _clean("2027-01-06")], "wait", "pending"),
+        "canary-retry-meets-canary-rules": (ok_canary + [{"type": "rejected", "item": c, "image": IMG[1], "actor": "ken"},
+                                                         _attempt(c, "accepted", 70, "2027-01-06", IMG[4])], "stop", "above half"),
         "plate-cap-enforced": ([auth, _attempt(c, "accepted", 30, image=IMG[1]), _clean()] + _decide(c, IMG[1])
                                + [_attempt(a, "refused", 980, "2027-01-06")], "stop", "plate authorization"),
     }

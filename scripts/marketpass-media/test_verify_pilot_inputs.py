@@ -1,0 +1,69 @@
+"""The runner's input verifier refuses any manifest, prompts or plan whose
+digest, money bounds or items do not match, even when the digest is recomputed."""
+import copy
+import json
+import unittest
+
+import staging_readiness as sr
+import verify_pilot_inputs as v
+from generation_batch_plan import canonical_digest
+from pilot_generation_manifest import OUT as MANIFEST
+from pilot_prompts import OUT as PROMPTS
+
+
+def resealed(plan):
+    plan = copy.deepcopy(plan)
+    plan["plan_sha256"] = canonical_digest({k: x for k, x in plan.items() if k != "plan_sha256"})
+    return plan
+
+
+class Verify(unittest.TestCase):
+    def setUp(self):
+        self.m = json.loads(MANIFEST.read_text())
+        self.p = json.loads(PROMPTS.read_text())
+        self.plan = sr.what_if_plan("infiniti")
+
+    def bad(self, manifest=None, prompts=None, plan=None, oem="infiniti"):
+        return v.verify(manifest or self.m, prompts or self.p, plan or self.plan, oem)
+
+    def test_committed_inputs_and_what_if_plans_verify(self):
+        for oem in ("infiniti", "hyundai"):
+            self.assertIsNone(v.verify(self.m, self.p, sr.what_if_plan(oem), oem))
+        self.assertEqual(self.m["authorized_references"], {"infiniti": [], "hyundai": []})
+
+    def test_inflated_totals_with_a_recomputed_digest_are_refused(self):
+        plan = copy.deepcopy(self.plan)
+        plan["totals"]["plate"]["max_total_cents"] = 100000
+        plan["totals"]["vehicle"]["max_total_cents"] = 500000
+        self.assertIn("totals", self.bad(plan=resealed(plan)))
+
+    def test_plan_tampering_is_refused(self):
+        cases = {
+            "digest": lambda p: p.update(plan_sha256="0" * 64),
+            "attempts": lambda p: p["items"][0].update(attempts_allowed=9),
+            "price": lambda p: p["items"][0].update(cents_per_attempt=1),
+            "foreign item": lambda p: p["items"][0].update(id="plate-hyundai-angled"),
+            "spec": lambda p: p["items"][0].update(spec_sha256="f" * 64),
+            "authorization": lambda p: p["authorizations"][0].update(max_total_cents=99999),
+            "dispatch flag": lambda p: p.update(dispatch_authorized=True),
+            "worst case": lambda p: p.update(worst_case_cents=1),
+        }
+        for name, mutate in cases.items():
+            plan = copy.deepcopy(self.plan)
+            mutate(plan)
+            sealed = plan if name == "digest" else resealed(plan)
+            self.assertIsNotNone(self.bad(plan=sealed), name)
+
+    def test_manifest_and_prompts_tampering_is_refused(self):
+        m = copy.deepcopy(self.m)
+        m["authorized_references"]["infiniti"] = ["a" * 64]
+        self.assertIn("manifest digest", self.bad(manifest=m))
+        m["manifest_sha256"] = canonical_digest({k: x for k, x in m.items() if k != "manifest_sha256"})
+        self.assertIn("another manifest", self.bad(manifest=m))
+        p = copy.deepcopy(self.p)
+        p["items"][0]["prompt"] += " with a logo"
+        self.assertIn("prompts digest", self.bad(prompts=p))
+
+
+if __name__ == "__main__":
+    unittest.main()

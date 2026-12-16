@@ -1,5 +1,9 @@
 {
  "approved_scope": "4 background masters ($20) + 8 vehicle images ($40) = $60",
+ "authorized_references": {
+  "hyundai": [],
+  "infiniti": []
+ },
  "batches": {
   "hyundai": {
    "authorizations": [
@@ -380,7 +384,7 @@
    }
   }
  },
- "manifest_sha256": "dedd7cfdd1020075a61d06f8a099ee49606a32167d944949282780098829d647",
+ "manifest_sha256": "4c8788bf0516f0702275414eb313d3f33ab929ba80279a97e7010b139be545bf",
  "plan": {
   "authorizations": [
    {

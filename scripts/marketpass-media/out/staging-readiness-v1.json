@@ -105,6 +105,17 @@
       "reason": "canary answer refused"
      }
     },
+    "canary-retry-meets-canary-rules": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "above half",
+     "step": {
+      "action": "stop",
+      "billed_cents": 100,
+      "reason": "canary billed 70 cents, above half the planning price (75)"
+     }
+    },
     "canary-uncertain-waits": {
      "expected": "wait",
      "got": "wait",
@@ -382,6 +393,17 @@
       "reason": "canary answer refused"
      }
     },
+    "canary-retry-meets-canary-rules": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "above half",
+     "step": {
+      "action": "stop",
+      "billed_cents": 100,
+      "reason": "canary billed 70 cents, above half the planning price (75)"
+     }
+    },
     "canary-uncertain-waits": {
      "expected": "wait",
      "got": "wait",
@@ -555,7 +577,7 @@
    "share_cents": 3000
   }
  },
- "readiness_sha256": "000b234902a15bd0266df98760676ba96e362bffc0e267c767847951ed9177fc",
+ "readiness_sha256": "f6a3ab9a50177d21896d867ee9e4e2345b822fca68799169c6cf6f893a72d507",
  "schema": "mp-staging-readiness-v1",
  "standing": "offline drills only: no provider call, no spend, no hosted change",
  "suites": {

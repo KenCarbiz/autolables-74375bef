@@ -140,4 +140,14 @@ await t("the port is marked non-enumerably", () => {
   const p = port(async () => ok());
   assert.deepEqual(Object.keys(p).sort(), ["generate", "lookup", "lookupSupported"]);
 });
+await t("a billed refusal keeps its request id, image digest and cents in the worker's failure note", async () => {
+  const {failureNote} = await import("../marketpass-media-storage/generation-worker.mjs");
+  const e = await rejected(async () => ok({usage: {input_tokens: 0, output_tokens: 500000, input_tokens_details: {image_tokens: 0, text_tokens: 0}}}));
+  const note = failureNote(e);
+  assert.ok(note.length <= 256);
+  assert.match(note, /request req_abc123/);
+  assert.match(note, new RegExp("png " + e.pngSha256));
+  assert.match(note, new RegExp("cents " + e.chargeCents));
+  assert.match(note, /charge-above-ceiling/);
+});
 console.log(n + " OpenAI worker port cases passed (no network, no dispatch)");
