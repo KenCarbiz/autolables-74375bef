@@ -63,7 +63,7 @@ let caseNo = 0;
 const fresh = (over = {}) => {
   const dir = path.join(work, "c" + ++caseNo);
   const o = {oem: OEM, logPath: path.join(dir, "log.jsonl"), planPath, manifestPath: MANIFEST, promptsPath: PROMPTS, referenceRegistry: registry,
-    outDir: path.join(dir, "out"), send: testSend(), toLosslessWebp: sharpToLosslessWebp(sharp), now, ...over};
+    outDir: path.join(dir, "out"), send: testSend(), toLosslessWebp: sharpToLosslessWebp(sharp), now, readiness: () => ({ready: true, blockers: []}), ...over};
   return {runner: createPlateRunner(o), o, dir};
 };
 const lines = (o) => readFileSync(o.logPath, "utf8").trimEnd().split("\n");
@@ -284,6 +284,15 @@ try {
     writeFileSync(o.logPath + ".lock", "other");
     await assert.rejects(runner.send(), /another runner holds the log lock/);
     assert.throws(() => runner.record("resume", "Ken"), /another runner holds the log lock/);
+  });
+
+  await t("the real model readiness refuses before any log entry or HTTP request", async () => {
+    const before = seen.length;
+    const {runner} = authorized({readiness: undefined});
+    const n0 = runner.events().length;
+    await assert.rejects(runner.send(), /model not ready for the pilot: .*tokens-per-image-unconfirmed/);
+    assert.equal(runner.events().length, n0);
+    assert.equal(seen.length, before);
   });
 } finally {
   server.closeAllConnections();

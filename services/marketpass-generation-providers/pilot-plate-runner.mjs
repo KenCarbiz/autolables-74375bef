@@ -9,7 +9,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath, pathToFileURL} from "node:url";
-import {buildRequest} from "./openai-image-provider.mjs";
+import {buildRequest, pilotReadiness} from "./openai-image-provider.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 
@@ -129,7 +129,7 @@ const headerOf = (headers, name) => {
   return k === undefined ? null : headers[k];
 };
 
-export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(), controller = pythonController()}) {
+export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(), controller = pythonController(), readiness = pilotReadiness}) {
   if (typeof oem !== "string" || !/^[a-z0-9-]+$/.test(oem)) throw new TypeError("oem");
   if (typeof logPath !== "string" || !logPath) throw new TypeError("logPath");
   if (typeof controller !== "function") throw new TypeError("controller");
@@ -236,6 +236,8 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const [width, height] = plate.canvas ?? [];
       const model = manifest.price_estimate?.model;
       if (typeof model !== "string" || plan.price?.model !== model) throw refusal("plan and manifest name different models");
+      const ready = readiness(model);
+      if (ready?.ready !== true) throw refusal("model not ready for the pilot: " + (ready?.blockers ?? ["unknown"]).join(", "));
 
       const ref = referenceRegistry?.[oem];
       if (!ref || typeof ref.path !== "string" || !SHA.test(ref.sha256 ?? "")) throw refusal("no authorized architecture reference registered for " + oem);
