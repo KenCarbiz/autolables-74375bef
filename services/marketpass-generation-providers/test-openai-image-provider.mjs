@@ -94,8 +94,11 @@ test(() => {
   assert.deepEqual(classifyFailure({transportError: new Error("timeout")}).decision, "uncertain-hold");
   assert.equal(classifyFailure({status: 429, body: {error: {code: "insufficient_quota"}}}).decision, "stop");
   assert.equal(classifyFailure({status: 400, body: {error: {code: "moderation_blocked"}}}).retry, false);
-  for (const s of [429, 500]) assert.equal(classifyFailure({status: s, body: {}, headers: {"x-request-id": "r"}}).decision, "new-attempt");
+  assert.equal(classifyFailure({status: 429, body: {}, headers: {"x-request-id": "r"}}).decision, "new-attempt");
+  assert.equal(classifyFailure({status: 429, body: {error: {code: "rate_limit_exceeded"}}, headers: {"x-request-id": "r"}}).decision, "new-attempt");
+  assert.equal(classifyFailure({status: 429, body: {error: {code: "something_else"}}, headers: {"x-request-id": "r"}}).retry, false);
   for (const s of [429, 500]) assert.equal(classifyFailure({status: s, body: {}, headers: {}}).decision, "uncertain-hold");
+  for (const h of [{"x-request-id": "r"}, {}]) { const c = classifyFailure({status: 500, body: {}, headers: h}); assert.equal(c.decision, "uncertain-hold"); assert.equal(c.retry, false); }
   for (const s of [502, 503, 504]) assert.equal(classifyFailure({status: s, body: {}, headers: {"x-request-id": "r"}}).decision, "uncertain-hold");
   assert.equal(classifyFailure({status: 404, body: {}}).retry, false);
 });

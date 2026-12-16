@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import {createHash} from "node:crypto";
-import {createOpenAISend, createOpenAISendForTest} from "./openai-transport.mjs";
-import {createOpenAICostsReader, createOpenAICostsReaderForTest} from "./openai-costs.mjs";
+import {createOpenAISend} from "./openai-transport.mjs";
+import {createOpenAISendForTest} from "./test-support/openai-loopback.mjs";
+import {createOpenAICostsReader} from "./openai-costs.mjs";
+import {createOpenAICostsReaderForTest} from "./test-support/openai-loopback.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {REAL_DISPATCH_ENABLED, classifyFailure, reconcileDaily, buildRequest} from "./openai-image-provider.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";

@@ -74,11 +74,14 @@ export async function boundedFetch(fetchImpl, url, init, {signal, timeoutMs, max
   }
 }
 
-function make({fetchImpl, baseUrl = DEFAULT_BASE_URL, apiKey, projectId, timeoutMs = 120000, enabled}, {loopback, requireRealDispatch}) {
+// Internal builder shared with the test-support module. The real-dispatch check
+// can be skipped only for the loopback variant, which cannot leave 127.0.0.1.
+export function buildSend({fetchImpl, baseUrl = DEFAULT_BASE_URL, apiKey, projectId, timeoutMs = 600000, enabled}, {loopback, requireRealDispatch}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl");
   if (typeof apiKey !== "string" || apiKey.length < 1) throw new TypeError("apiKey");
   if (projectId !== undefined && (typeof projectId !== "string" || projectId.length < 1)) throw new TypeError("projectId");
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError("timeoutMs");
+  if (!requireRealDispatch && !loopback) throw new TypeError("the gate can only be skipped on loopback");
   const base = checkBaseUrl(baseUrl, {loopback});
   return async function send(request, {signal, references: bytesBySha = {}} = {}) {
     if (enabled !== true || (requireRealDispatch && REAL_DISPATCH_ENABLED !== true)) throw new Error("OpenAI real dispatch is disabled in this build");
@@ -102,12 +105,5 @@ function make({fetchImpl, baseUrl = DEFAULT_BASE_URL, apiKey, projectId, timeout
 }
 
 export function createOpenAISend(opts) {
-  return make(opts ?? {}, {loopback: false, requireRealDispatch: true});
-}
-
-// Test-only seam: it skips the REAL_DISPATCH_ENABLED check so the HTTP path can
-// be exercised, and in exchange it can only reach http://127.0.0.1:<port>, so
-// it can never carry a request or a key to a real provider.
-export function createOpenAISendForTest(opts) {
-  return make(opts ?? {}, {loopback: true, requireRealDispatch: false});
+  return buildSend(opts ?? {}, {loopback: false, requireRealDispatch: true});
 }

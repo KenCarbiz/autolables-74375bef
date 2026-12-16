@@ -4,7 +4,7 @@
 // the CLI builds `send` with createOpenAISend, which throws while
 // REAL_DISPATCH_ENABLED is false, before any HTTP request is made.
 import {createHash} from "node:crypto";
-import {closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync, writeSync, appendFileSync} from "node:fs";
+import {closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
@@ -12,14 +12,19 @@ import {fileURLToPath, pathToFileURL} from "node:url";
 import {buildRequest, pilotReadiness} from "./openai-image-provider.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
+import {loadHistoricalDigests} from "../marketpass-media-storage/historical-digest-gate.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CONTROLLER = path.resolve(HERE, "../../scripts/marketpass-media/pilot_batch_controller.py");
+const HISTORICAL_PIN = path.resolve(HERE, "../../scripts/marketpass-media/artwork-repository-pin.json");
+const PLAN_SCHEMA = "mp-generation-batch-plan-v1";
+const STOP_REASON_QUOTA = "provider quota or billing limit";
 const SHA = /^[a-f0-9]{64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ZERO = "0".repeat(64);
 const DEVICE_PROFILE = "inventory-oem-signature-4x3";
 const GATE_MESSAGE = "OpenAI real dispatch is disabled in this build";
+const DECISIONS = new Set(["certified", "approved", "rejected"]);
 const RECORDABLE = new Set(["authorize", "certified", "approved", "rejected", "reconciled", "emergency-stop", "resume", "attempt-resolved"]);
 
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
@@ -76,9 +81,28 @@ export function appendLogEntry(logPath, actor, event, at = new Date()) {
   const {entries, head} = loadLog(logPath);
   const body = {seq: entries.length + 1, at: at.toISOString(), actor, event, prev_sha256: head};
   const entry = {...body, sha256: entryHash(body)};
-  mkdirSync(path.dirname(path.resolve(logPath)), {recursive: true});
-  appendFileSync(logPath, JSON.stringify(entry) + "\n");
+  const dir = path.dirname(path.resolve(logPath));
+  mkdirSync(dir, {recursive: true});
+  const created = !existsSync(logPath);
+  const fd = openSync(logPath, "a");
+  try { writeSync(fd, JSON.stringify(entry) + "\n"); fsyncSync(fd); } finally { closeSync(fd); }
+  if (created) fsyncDirectory(dir);
   return entry;
+}
+
+function fsyncDirectory(dir) {
+  const fd = openSync(dir, "r");
+  try { fsyncSync(fd); } finally { closeSync(fd); }
+}
+
+// Plan digest and dispatch keys exactly as generation_batch_plan.plan derives them.
+export function planDigest(plan) {
+  const {plan_sha256, ...body} = plan;
+  return canonicalDigest(body);
+}
+export function deriveDispatchKeys(item) {
+  const itemKey = canonicalDigest([PLAN_SCHEMA, item.authorization_id, item.kind, item.id, item.spec_sha256]);
+  return Array.from({length: item.attempts_allowed}, (_, i) => canonicalDigest([itemKey, i + 1]));
 }
 
 function unresolvedAttempts(entries) {
@@ -92,10 +116,10 @@ function unresolvedAttempts(entries) {
 
 function controllerEvents(entries) {
   const out = [];
-  for (const {event: ev} of entries) {
-    if (ev.type === "attempt-started") continue;
-    if (ev.type === "attempt-resolved") out.push({type: "attempt", item: ev.item, outcome: "uncertain", billed_cents: null, day: ev.day, dispatch_key: ev.dispatch_key});
-    else out.push(ev);
+  for (const {event: ev, actor} of entries) {
+    if (ev.type === "attempt-started" || ev.type === "genesis") continue;
+    if (ev.type === "attempt-resolved") out.push({type: "attempt", item: ev.item, outcome: "uncertain", billed_cents: null, day: ev.day, dispatch_key: ev.dispatch_key, actor});
+    else out.push({...ev, actor});
   }
   return out;
 }
@@ -129,41 +153,109 @@ const headerOf = (headers, name) => {
   return k === undefined ? null : headers[k];
 };
 
-export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(), controller = pythonController(), readiness = pilotReadiness}) {
+export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(),
+  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin}) {
   if (typeof oem !== "string" || !/^[a-z0-9-]+$/.test(oem)) throw new TypeError("oem");
   if (typeof logPath !== "string" || !logPath) throw new TypeError("logPath");
   if (typeof controller !== "function") throw new TypeError("controller");
+  const stopPath = logPath + ".STOP";
 
-  const loadPlan = () => {
+  const readPlan = () => {
     if (planPath) return readJson(planPath);
-    const m = readJson(manifestPath);
-    const plan = m.batches?.[oem]?.plan;
+    const plan = readJson(manifestPath).batches?.[oem]?.plan;
     if (!plan) throw refusal("no plan for " + oem);
     return plan;
   };
 
-  const append = (actor, event) => appendLogEntry(logPath, actor, event, now());
+  // The plan file is untrusted: its digest, authorizations, dispatch keys and
+  // prices are recomputed from the manifest and the planner's own rules.
+  function verifiedPlan() {
+    const plan = readPlan();
+    const manifest = readJson(manifestPath);
+    try {
+      if (!plan || plan.schema !== PLAN_SCHEMA || plan.dispatch_authorized !== false || !Array.isArray(plan.items) || !Array.isArray(plan.authorizations)) throw refusal("not a batch plan");
+      if (!SHA.test(plan.plan_sha256 ?? "") || planDigest(plan) !== plan.plan_sha256) throw refusal("plan digest does not match its content");
+      const auths = manifest.batches?.[oem]?.authorizations;
+      if (!Array.isArray(auths) || canonicalJson(plan.authorizations) !== canonicalJson(auths)) throw refusal("plan authorizations differ from the manifest's for " + oem);
+      const prices = manifest.price_estimate?.cents_per_attempt;
+      for (const it of plan.items) {
+        const a = plan.authorizations.find((x) => x.id === it.authorization_id && x.kind === it.kind);
+        if (!a) throw refusal(`item ${it.id} names no authorization of the plan`);
+        if (!Number.isSafeInteger(it.attempts_allowed) || it.attempts_allowed < 1 || it.attempts_allowed > a.max_attempts_per_item) throw refusal(`item ${it.id} attempts_allowed is out of bounds`);
+        if (canonicalJson(deriveDispatchKeys(it)) !== canonicalJson(it.dispatch_keys)) throw refusal(`item ${it.id} dispatch keys do not derive from the plan`);
+        const cents = prices?.[it.kind];
+        if (!Number.isSafeInteger(cents) || it.cents_per_attempt !== cents) throw refusal(`item ${it.id} price differs from the manifest estimate`);
+        if (cents > a.max_per_attempt_cents) throw refusal(`item ${it.id} price is above its authorization's per-attempt cap`);
+      }
+    } catch (e) {
+      if (e.name === "PlateRunnerRefusal") throw e;
+      throw refusal("batch plan is malformed: " + e.message);
+    }
+    return {plan, manifest};
+  }
+
+  function checkContext(entries, plan) {
+    if (entries.length) {
+      const g = entries[0].event;
+      if (g.type !== "genesis") throw refusal("log has no genesis entry");
+      if (g.oem !== oem || g.plan_sha256 !== plan.plan_sha256) throw refusal("log genesis names another oem or plan");
+    }
+    const auth = entries.filter((e) => e.event.type === "authorize").at(-1);
+    if (auth && auth.event.plan_sha256 !== plan.plan_sha256) throw refusal("the latest authorization covers another plan");
+  }
+
+  function append(actor, event, plan) {
+    const {entries} = loadLog(logPath);
+    if (!entries.length) appendLogEntry(logPath, "plate-runner", {type: "genesis", oem, plan_sha256: (plan ?? verifiedPlan().plan).plan_sha256}, now());
+    else if (entries[0].event.type !== "genesis" || entries[0].event.oem !== oem || (plan && entries[0].event.plan_sha256 !== plan.plan_sha256)) throw refusal("log genesis names another oem or plan");
+    return appendLogEntry(logPath, actor, event, now());
+  }
+
+  // Emergency stop while another send holds the lock: the stop is first written
+  // to a STOP file next to the log (no lock), which send and next both check;
+  // the chained event is appended by whoever next holds the lock, then the file
+  // is removed. A failed append leaves the file, which keeps blocking sends.
+  function flushStop() {
+    if (!existsSync(stopPath)) return null;
+    try {
+      const stop = JSON.parse(readFileSync(stopPath, "utf8"));
+      const entry = append(stop.actor, stop.event);
+      unlinkSync(stopPath);
+      return entry;
+    } catch { return null; }
+  }
+  function writeStop(actor, event) {
+    mkdirSync(path.dirname(path.resolve(logPath)), {recursive: true});
+    let fd;
+    try { fd = openSync(stopPath, "wx"); } catch (e) { if (e.code === "EEXIST") return; throw e; }
+    try { writeSync(fd, JSON.stringify({actor, event, at: now().toISOString()})); fsyncSync(fd); } finally { closeSync(fd); }
+    fsyncDirectory(path.dirname(path.resolve(logPath)));
+  }
 
   function locked(fn) {
     mkdirSync(path.dirname(path.resolve(logPath)), {recursive: true});
     const lock = logPath + ".lock";
     let fd;
     try { fd = openSync(lock, "wx"); } catch (e) {
-      if (e.code === "EEXIST") throw refusal("another runner holds the log lock (" + lock + "); if none is running, remove it after checking the log");
+      if (e.code === "EEXIST") throw Object.assign(refusal("another runner holds the log lock (" + lock + "); if none is running, remove it after checking the log"), {lockHeld: true});
       throw e;
     }
     writeSync(fd, String(process.pid));
     const release = () => { closeSync(fd); unlinkSync(lock); };
+    const finish = () => { try { flushStop(); } finally { release(); } };
     let result;
-    try { result = fn(); } catch (e) { release(); throw e; }
-    if (result && typeof result.then === "function") return result.finally(release);
-    release();
+    try { flushStop(); result = fn(); } catch (e) { finish(); throw e; }
+    if (result && typeof result.then === "function") return result.finally(finish);
+    finish();
     return result;
   }
 
   async function next() {
+    const {plan} = verifiedPlan();
     const {entries} = loadLog(logPath);
-    const step = await controller(loadPlan(), controllerEvents(entries), oem);
+    checkContext(entries, plan);
+    if (existsSync(stopPath)) return {action: "stop", reason: "emergency stop pending: " + stopPath};
+    const step = await controller(plan, controllerEvents(entries), oem);
     const unresolved = unresolvedAttempts(entries);
     if (!unresolved.length) return step;
     return {action: "wait", reason: "unresolved attempt: reconcile first", unresolved_attempts: unresolved, controller_step: step};
@@ -172,28 +264,43 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
   function record(type, actor, fields = {}) {
     if (typeof actor !== "string" || !actor.trim() || actor.length > 120) throw refusal("actor is required");
     if (!RECORDABLE.has(type)) throw refusal("only these decisions can be recorded: " + [...RECORDABLE].join(", "));
-    const allowed = {authorize: [], certified: ["item"], approved: ["item"], rejected: ["item"], reconciled: ["day", "findings", "settled_uncertain_cents"],
+    const allowed = {authorize: [], certified: ["item", "image"], approved: ["item", "image"], rejected: ["item", "image"], reconciled: ["day", "findings", "settled_uncertain_cents"],
       "emergency-stop": ["reason"], resume: [], "attempt-resolved": ["dispatch_key", "outcome"]}[type];
     for (const k of Object.keys(fields)) if (!allowed.includes(k) && k !== "note") throw refusal(`${type} does not take ${k}`);
     if (fields.note !== undefined && typeof fields.note !== "string") throw refusal("note must be a string");
     const event = {type, ...fields};
-    if (type === "certified" || type === "approved" || type === "rejected") {
-      if (typeof fields.item !== "string" || !loadPlan().items.some((i) => i.id === fields.item)) throw refusal(type + " needs an item of this batch plan");
+    if (type === "emergency-stop" && fields.reason !== undefined && typeof fields.reason !== "string") throw refusal("reason must be a string");
+    if (type === "emergency-stop") {
+      writeStop(actor.trim(), event);
+      try { return locked(() => existsSync(stopPath) ? null : loadLog(logPath).entries.at(-1)) ?? {pending: true, stop_file: stopPath}; }
+      catch (e) { if (e.lockHeld) return {pending: true, stop_file: stopPath}; throw e; }
+    }
+    const {plan} = verifiedPlan();
+    if (type === "authorize") event.plan_sha256 = plan.plan_sha256;
+    if (DECISIONS.has(type)) {
+      if (typeof fields.item !== "string" || !plan.items.some((i) => i.id === fields.item)) throw refusal(type + " needs an item of this batch plan");
+      if (!SHA.test(fields.image ?? "")) throw refusal(type + " needs the image digest of the item's latest accepted attempt");
     }
     if (type === "reconciled") {
       if (!DAY.test(fields.day ?? "")) throw refusal("reconciled needs day as YYYY-MM-DD");
       if (!Array.isArray(fields.findings)) throw refusal("reconciled needs a findings array");
       if (fields.settled_uncertain_cents !== undefined && !(Number.isSafeInteger(fields.settled_uncertain_cents) && fields.settled_uncertain_cents >= 0)) throw refusal("settled_uncertain_cents must be a non-negative integer");
     }
-    if (type === "emergency-stop" && fields.reason !== undefined && typeof fields.reason !== "string") throw refusal("reason must be a string");
     return locked(() => {
+      const {entries} = loadLog(logPath);
+      checkContext(entries, plan);
+      if (DECISIONS.has(type)) {
+        const accepted = entries.filter((e) => e.event.type === "attempt" && e.event.item === fields.item && e.event.outcome === "accepted").at(-1);
+        if (!accepted) throw refusal(type + " needs an accepted attempt of the item");
+        if (accepted.event.image !== fields.image) throw refusal(type + " names an image that is not the latest accepted attempt's");
+      }
       if (type === "attempt-resolved") {
         if (fields.outcome !== "uncertain") throw refusal("an unresolved attempt can only be closed as uncertain");
-        const started = unresolvedAttempts(loadLog(logPath).entries).find((u) => u.dispatch_key === fields.dispatch_key);
+        const started = unresolvedAttempts(entries).find((u) => u.dispatch_key === fields.dispatch_key);
         if (!started) throw refusal("no unresolved attempt with that dispatch key");
-        return append(actor.trim(), {...event, item: started.item, day: started.day});
+        return append(actor.trim(), {...event, item: started.item, day: started.day}, plan);
       }
-      return append(actor.trim(), event);
+      return append(actor.trim(), event, plan);
     });
   }
 
@@ -207,20 +314,46 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
     }
   }
 
+  function loadHistorical() {
+    if (!historicalManifestPath) return {ok: false, reason: "no historical manifest path"};
+    try {
+      return loadHistoricalDigests(new Uint8Array(readFileSync(historicalManifestPath)), historicalPin ?? readJson(HISTORICAL_PIN));
+    } catch { return {ok: false, reason: "historical manifest unreadable"}; }
+  }
+
+  function ensureWritable(dir) {
+    const probe = path.join(dir, ".writable-" + process.pid + "-" + Date.now());
+    try { mkdirSync(dir, {recursive: true}); writeFileSync(probe, "x"); unlinkSync(probe); }
+    catch { throw refusal("output directory is not writable: " + dir); }
+  }
+
+  function claimDispatch(dir, dispatchKey, info) {
+    const marker = path.join(dir, `dispatch-${dispatchKey}.started`);
+    let fd;
+    try { fd = openSync(marker, "wx"); } catch (e) {
+      if (e.code === "EEXIST") throw refusal("dispatch key already started in this output directory");
+      throw e;
+    }
+    try { writeSync(fd, JSON.stringify(info)); fsyncSync(fd); } finally { closeSync(fd); }
+    fsyncDirectory(dir);
+  }
+
   async function sendOne({signal} = {}) {
     if (typeof send !== "function" || typeof toLosslessWebp !== "function") throw new TypeError("send and toLosslessWebp are required");
+    if (typeof outDir !== "string" || !outDir) throw refusal("an output directory is required");
     return locked(async () => {
       const {entries} = loadLog(logPath);
       const unresolved = unresolvedAttempts(entries);
       if (unresolved.length) throw refusal("unresolved attempt: reconcile first (" + unresolved.map((u) => u.dispatch_key).join(", ") + ")");
-      const plan = loadPlan();
+      const {plan, manifest} = verifiedPlan();
+      checkContext(entries, plan);
+      if (existsSync(stopPath)) throw refusal("emergency stop pending: " + stopPath);
       const step = await controller(plan, controllerEvents(entries), oem);
       if (step?.action !== "send") throw refusal(`controller says ${step?.action}: ${step?.reason ?? "no reason given"}`);
       const planItem = plan.items.find((i) => i.id === step.item);
       if (!planItem) throw refusal("item is not in the batch plan");
       if (planItem.kind !== "plate") throw refusal("vehicle items are out of scope for the plate runner");
 
-      const manifest = readJson(manifestPath);
       const prompts = readJson(promptsPath);
       const {prompts_sha256: declared, ...body} = prompts;
       if (canonicalDigest(body) !== declared) throw refusal("prompts file digest does not match its content");
@@ -244,6 +377,11 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       let refBytes;
       try { refBytes = new Uint8Array(readFileSync(ref.path)); } catch { throw refusal("registered reference is unreadable"); }
       if (sha256(refBytes) !== ref.sha256) throw refusal("reference bytes do not match their registered digest");
+      const authorizedRefs = manifest.authorized_references?.[oem];
+      if (!Array.isArray(authorizedRefs) || !authorizedRefs.includes(ref.sha256)) throw refusal("reference is not listed in manifest.authorized_references for " + oem);
+      const hist = loadHistorical();
+      if (hist.ok !== true) throw refusal("historical artwork digests unavailable (" + hist.reason + "): references refused");
+      if (hist.isHistorical(ref.sha256)) throw refusal("reference is historical artwork");
 
       const dispatchKey = planItem.dispatch_keys?.[step.attempt - 1];
       if (!Number.isSafeInteger(step.attempt) || step.attempt < 1 || typeof dispatchKey !== "string") throw refusal("no dispatch key for this attempt");
@@ -255,6 +393,10 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const references = [{role: "approved-oem-reference", sha256: ref.sha256}];
       const request = buildRequest(prepared, {model, quality: pItem.quality, prompt: pItem.prompt, references});
 
+      ensureWritable(outDir);
+      if (existsSync(stopPath)) throw refusal("emergency stop pending: " + stopPath);
+      claimDispatch(outDir, dispatchKey, {item: step.item, attempt: step.attempt, dispatch_key: dispatchKey, at: now().toISOString()});
+
       let answer = null, thrown = null;
       const port = createOpenAIProviderPort({
         toLosslessWebp,
@@ -265,7 +407,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         },
       });
 
-      append("plate-runner", {type: "attempt-started", item: step.item, attempt: step.attempt, dispatch_key: dispatchKey, request_sha256: request.providerRequestSha});
+      append("plate-runner", {type: "attempt-started", item: step.item, attempt: step.attempt, dispatch_key: dispatchKey, request_sha256: request.providerRequestSha}, plan);
       const abort = signal ?? new AbortController().signal;
       const day = () => now().toISOString().slice(0, 10);
       let result;
@@ -273,18 +415,31 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         result = await port.generate({dispatchKey, spec, model}, {signal: abort});
       } catch (e) {
         const preHttp = thrown && (thrown.transportError === false || thrown.message === GATE_MESSAGE);
-        const outcome = preHttp ? "refused" : "uncertain";
-        const ev = {type: "attempt", item: step.item, outcome, billed_cents: preHttp ? 0 : null, day: day(), dispatch_key: dispatchKey,
-          request_id: headerOf(answer?.headers, "x-request-id") ?? e.requestId ?? null, provider_png_sha256: null, webp_sha256: null,
-          detail: String(e.reason ?? e.message ?? e).slice(0, 200)};
-        append("plate-runner", ev);
-        return {step, outcome, billed_cents: ev.billed_cents, detail: ev.detail};
+        const stop = e.decision === "stop";
+        let outcome = preHttp ? "refused" : "uncertain", billed = preHttp ? 0 : null, pngSha = null, detail = String(e.reason ?? e.message ?? e).slice(0, 200);
+        // A 200 answer with image bytes was billed even if it is refused: keep the PNG.
+        if (e.png instanceof Uint8Array && e.png.length > 0) {
+          pngSha = sha256(e.png);
+          const cents = Number.isSafeInteger(e.chargeCents) && e.chargeCents >= 0 ? e.chargeCents : null;
+          outcome = cents === null ? "uncertain" : "refused";
+          billed = cents;
+          try {
+            writeFileSync(path.join(outDir, pngSha + ".png"), e.png);
+            writeFileSync(path.join(outDir, pngSha + ".refused.json"), JSON.stringify({item: step.item, attempt: step.attempt, dispatch_key: dispatchKey,
+              request_id: e.requestId ?? null, usage: e.usage ?? null, billed_cents: cents, refusal: String(e.reason ?? e.message ?? e), provider_png_sha256: pngSha, refused_at: now().toISOString()}, null, 1) + "\n");
+          } catch { detail = (detail + "; png not persisted").slice(0, 200); }
+        }
+        if (stop) { outcome = "uncertain"; billed = null; }
+        const ev = {type: "attempt", item: step.item, outcome, billed_cents: billed, day: day(), dispatch_key: dispatchKey,
+          request_id: headerOf(answer?.headers, "x-request-id") ?? e.requestId ?? null, provider_png_sha256: pngSha, webp_sha256: null, detail};
+        append("plate-runner", ev, plan);
+        if (stop) append("system", {type: "emergency-stop", reason: STOP_REASON_QUOTA}, plan);
+        return {step, outcome, billed_cents: ev.billed_cents, detail: ev.detail, provider_png_sha256: pngSha};
       }
 
       const png = Buffer.from(answer.body.data[0].b64_json, "base64");
       const pngSha = sha256(png);
       const requestId = headerOf(answer.headers, "x-request-id");
-      mkdirSync(outDir, {recursive: true});
       const base = path.join(outDir, result.sha256);
       writeFileSync(base + ".webp", result.bytes);
       writeFileSync(path.join(outDir, pngSha + ".png"), png);
@@ -298,7 +453,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       };
       writeFileSync(base + ".provenance.json", JSON.stringify(provenance, null, 1) + "\n");
       append("plate-runner", {type: "attempt", item: step.item, outcome: "accepted", billed_cents: result.actualCents, day: day(), dispatch_key: dispatchKey,
-        request_id: requestId, provider_png_sha256: pngSha, webp_sha256: result.sha256});
+        request_id: requestId, provider_png_sha256: pngSha, webp_sha256: result.sha256, image: result.sha256}, plan);
       return {step, outcome: "accepted", billed_cents: result.actualCents, webp_sha256: result.sha256, provider_png_sha256: pngSha, request_id: requestId};
     });
   }
@@ -321,10 +476,11 @@ export async function main(argv, env = process.env) {
   const need = (k) => { if (!opts[k]) throw refusal("--" + k + " is required"); return opts[k]; };
   const media = path.resolve(HERE, "../../scripts/marketpass-media/out");
   const oem = need("oem");
-  const logPath = opts.log ?? path.resolve("plate-runner-" + oem + ".jsonl");
+  const logPath = path.resolve(need("log"));
   const manifestPath = opts.manifest ?? path.join(media, "pilot-generation-manifest-v1.json");
   const promptsPath = opts.prompts ?? path.join(media, "pilot-prompts-v1.json");
-  const base = {oem, logPath, planPath: opts.plan, manifestPath, promptsPath, outDir: opts.out ?? path.resolve("plate-runner-out")};
+  const historicalManifestPath = opts["historical-manifest"] ?? env.MARKETPASS_ORIGINALS_MANIFEST;
+  const base = {oem, logPath, planPath: opts.plan, manifestPath, promptsPath, outDir: opts.out ?? path.resolve("plate-runner-out"), historicalManifestPath};
   const print = (v) => console.log(JSON.stringify(v));
 
   if (command === "verify-log") {
@@ -337,6 +493,7 @@ export async function main(argv, env = process.env) {
   if (command === "record") {
     const fields = {};
     if (opts.item) fields.item = opts.item;
+    if (opts.image) fields.image = opts.image;
     if (opts.day) fields.day = opts.day;
     if (opts.findings) fields.findings = JSON.parse(opts.findings);
     if (opts.reason) fields.reason = opts.reason;
@@ -354,12 +511,13 @@ export async function main(argv, env = process.env) {
     if (!env.ALX_SHARP_MODULE) throw refusal("ALX_SHARP_MODULE is required for lossless WebP verification");
     if (!env.OPENAI_API_KEY) throw refusal("OPENAI_API_KEY is required");
     const {createOpenAISend} = await import("./openai-transport.mjs");
-    const sendFn = createOpenAISend({fetchImpl: fetch, apiKey: env.OPENAI_API_KEY, projectId: env.OPENAI_PROJECT_ID || undefined, enabled: true});
+    const sendFn = createOpenAISend({fetchImpl: fetch, apiKey: env.OPENAI_API_KEY, projectId: env.OPENAI_PROJECT_ID || undefined, enabled: true,
+      ...(opts["timeout-ms"] !== undefined ? {timeoutMs: Number(opts["timeout-ms"])} : {})});
     const sharp = (await import(env.ALX_SHARP_MODULE)).default;
     print(await createPlateRunner({...base, referenceRegistry: registry, send: sendFn, toLosslessWebp: sharpToLosslessWebp(sharp)}).send());
     return 0;
   }
-  throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> [--log f] [--plan f] [--manifest f] [--prompts f] [--out dir]");
+  throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> --log <file> [--plan f] [--manifest f] [--prompts f] [--out dir] [--historical-manifest f] [--timeout-ms n]");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

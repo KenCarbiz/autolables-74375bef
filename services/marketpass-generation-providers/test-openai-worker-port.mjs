@@ -4,6 +4,7 @@ import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {REAL_DISPATCH_ENABLED} from "./openai-image-provider.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 import {createGenerationWorker, registerMockProvider} from "../marketpass-media-storage/generation-worker.mjs";
+import {registerOpenAIPortForTest} from "./test-support/openai-loopback.mjs";
 
 const sharpSpec = process.env.ALX_SHARP_MODULE;
 if (!sharpSpec) { console.log("SKIPPED: ALX_SHARP_MODULE is not set; the OpenAI worker port test needs sharp to build and convert a real PNG."); process.exit(0); }
@@ -82,11 +83,11 @@ await t("lost or ambiguous answers are never retryable", async () => {
     const e = await rejected(send); assert.equal(e.retryable, false); assert.equal(e.decision, "uncertain-hold");
   }
 });
-await t("a transient 429 or 500 that carries a request id is the only retryable answer", async () => {
-  for (const status of [429, 500]) {
-    const e = await rejected(async () => ({status, headers: {"X-Request-Id": "req_t"}, body: {error: {code: "rate_limit_exceeded"}}}));
-    assert.equal(e.retryable, true); assert.equal(e.decision, "new-attempt"); assert.match(e.reason, new RegExp(String(status)));
-  }
+await t("only a 429 rate limit that carries a request id is retryable; a 500 is held", async () => {
+  const e = await rejected(async () => ({status: 429, headers: {"X-Request-Id": "req_t"}, body: {error: {code: "rate_limit_exceeded"}}}));
+  assert.equal(e.retryable, true); assert.equal(e.decision, "new-attempt"); assert.match(e.reason, /429/);
+  const e5 = await rejected(async () => ({status: 500, headers: {"X-Request-Id": "req_t"}, body: {error: {code: "rate_limit_exceeded"}}}));
+  assert.equal(e5.retryable, false); assert.equal(e5.decision, "uncertain-hold");
 });
 await t("quota, moderation and other statuses are not retryable", async () => {
   const quota = await rejected(async () => ({status: 429, headers: {"x-request-id": "r"}, body: {error: {code: "insufficient_quota"}}}));
@@ -115,8 +116,28 @@ await t("a provider that changed the model or parameters is refused", async () =
 await t("only a mock registration wraps the port in the worker, and that wrapper keeps lookupSupported false", () => {
   const p = port(async () => ok());
   assert.throws(() => createGenerationWorker({execute: async () => [], provider: p, storage: {kind: "private", put() {}, get() {}}, decoder: {kind: "image-decoder", decode() {}}, workerId: "w"}), /locked in this build/);
-  const wrapped = registerMockProvider(p);
+  assert.throws(() => registerMockProvider(p), /not a mock/);
+  const wrapped = registerOpenAIPortForTest(p);
   assert.equal(wrapped.lookupSupported, false);
+  assert.throws(() => registerOpenAIPortForTest({generate() {}, lookup() {}, lookupSupported: false}), /not an OpenAI provider port/);
   createGenerationWorker({execute: async () => [], provider: wrapped, storage: {kind: "private", put() {}, get() {}}, decoder: {kind: "image-decoder", decode() {}}, workerId: "w"});
+});
+await t("a billed answer that is refused or fails conversion keeps its PNG, request id and usage-derived cents on the error", async () => {
+  const above = ok({usage: {input_tokens: 0, output_tokens: 500000, input_tokens_details: {image_tokens: 0, text_tokens: 0}}});
+  const e = await rejected(async () => above);
+  assert.equal(e.retryable, false);
+  assert.ok(Buffer.compare(e.png, Buffer.from(png)) === 0);
+  assert.equal(e.pngSha256, sha(png)); assert.equal(e.requestId, "req_abc123"); assert.ok(e.chargeCents > 500);
+  const noUsage = await rejected(async () => ok({usage: undefined}));
+  assert.equal(noUsage.chargeCents, null); assert.equal(noUsage.pngSha256, sha(png));
+  const boom = await rejected(async () => ok(), async () => { throw new Error("sharp exploded"); });
+  assert.equal(boom.retryable, false); assert.match(boom.message, /webp conversion failed/);
+  assert.equal(boom.pngSha256, sha(png)); assert.ok(boom.chargeCents > 0); assert.equal(boom.requestId, "req_abc123");
+  const noBytes = await rejected(async () => ok({data: []}));
+  assert.equal(noBytes.png, undefined);
+});
+await t("the port is marked non-enumerably", () => {
+  const p = port(async () => ok());
+  assert.deepEqual(Object.keys(p).sort(), ["generate", "lookup", "lookupSupported"]);
 });
 console.log(n + " OpenAI worker port cases passed (no network, no dispatch)");

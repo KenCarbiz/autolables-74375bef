@@ -198,10 +198,10 @@ export function parseResponse(request, {status, headers, body}) {
   return {accepted: true, outcome: "completed", requestId, imageSha256: sha256(bytes), chargeCents, usage: body.usage, responseModel: body.model ?? null};
 }
 
-// Retry policy. Only an explicit transient error answer from OpenAI itself (a
-// 429 rate limit or 500 that carries its request id) allows a new attempt (a
-// new dispatch key within the plan's attempt budget). A lost answer or a
-// gateway error (502, 503, 504) may follow a completed, billed generation and
+// Retry policy. Only an explicit rate-limit answer from OpenAI itself (a 429
+// whose code is rate_limit_exceeded or absent and that carries its request id)
+// allows a new attempt (a new dispatch key within the plan's attempt budget).
+// A lost answer, a 500 or a gateway error (502, 503, 504) may follow a completed, billed generation and
 // is never retried; quota, user and moderation errors need a changed request.
 export function classifyFailure({status, body, headers, transportError}) {
   if (transportError || status === undefined || status === null) return {decision: "uncertain-hold", retry: false, reason: "no answer: outcome and charge unknown"};
@@ -209,10 +209,11 @@ export function classifyFailure({status, body, headers, transportError}) {
   const code = body?.error?.code ?? body?.error?.type ?? "";
   if (code === "insufficient_quota" || code === "billing_hard_limit_reached") return {decision: "stop", retry: false, reason: "quota"};
   if (code === "moderation_blocked" || code === "image_generation_user_error") return {decision: "review", retry: false, reason: code};
-  if (status === 429 || status === 500) {
-    if (!header(headers, "x-request-id")) return {decision: "uncertain-hold", retry: false, reason: "transient " + status + " without a request id"};
-    return {decision: "new-attempt", retry: true, reason: "transient " + status};
+  if (status === 429 && (code === "" || code === "rate_limit_exceeded")) {
+    if (!header(headers, "x-request-id")) return {decision: "uncertain-hold", retry: false, reason: "transient 429 without a request id"};
+    return {decision: "new-attempt", retry: true, reason: "transient 429"};
   }
+  if (status === 500) return {decision: "uncertain-hold", retry: false, reason: "server error 500: outcome and charge unknown"};
   return {decision: "review", retry: false, reason: "status " + status};
 }
 

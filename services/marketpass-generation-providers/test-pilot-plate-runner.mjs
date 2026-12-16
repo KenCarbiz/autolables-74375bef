@@ -3,11 +3,12 @@ import http from "node:http";
 import path from "node:path";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {appendLogEntry, canonicalDigest, createPlateRunner, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
-import {createOpenAISend, createOpenAISendForTest} from "./openai-transport.mjs";
+import {appendLogEntry, canonicalDigest, createPlateRunner, deriveDispatchKeys, main, planDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
+import {createOpenAISend} from "./openai-transport.mjs";
+import {createOpenAISendForTest} from "./test-support/openai-loopback.mjs";
 
 const sharpSpec = process.env.ALX_SHARP_MODULE;
 if (!sharpSpec) { console.log("SKIPPED: ALX_SHARP_MODULE is not set; the plate runner test needs sharp to build and convert a real PNG."); process.exit(0); }
@@ -34,6 +35,14 @@ const refBytes = Buffer.from("authorized-architecture-reference-bytes-0123456789
 const refPath = path.join(tmp, "ref.bin");
 writeFileSync(refPath, refBytes);
 const registry = {[OEM]: {path: refPath, sha256: sha(refBytes)}};
+const TEST_MANIFEST = path.join(tmp, "manifest-with-authorized-reference.json");
+writeFileSync(TEST_MANIFEST, JSON.stringify({...JSON.parse(readFileSync(MANIFEST, "utf8")), authorized_references: {[OEM]: [sha(refBytes)]}}));
+const histRecords = ["hist-1", "hist-2", "hist-3"].map((x) => ({sha256: sha(x)}));
+const histBytes = (records) => Buffer.from(JSON.stringify({schema: "x", record_count: records.length, records}));
+const histPin = (bytes, n) => ({schema: "mp-artwork-repository-pin-v1", manifest_sha256: sha(bytes), expected_records: n});
+const HIST_PATH = path.join(tmp, "historical.json");
+writeFileSync(HIST_PATH, histBytes(histRecords));
+const HIST_PIN = histPin(histBytes(histRecords), 3);
 
 const raw = Buffer.alloc(1920 * 1440 * 3);
 for (let i = 0; i < raw.length; i++) raw[i] = (((i / 3 | 0) % 1920) * 255 / 1920 + (i % 3) * 40) & 255;
@@ -42,6 +51,7 @@ const usage = {input_tokens: 1200, output_tokens: 6000, input_tokens_details: {i
 const okBody = {model: MODEL, data: [{b64_json: Buffer.from(png).toString("base64")}], usage};
 
 let mode = "ok";
+const hugeUsage = {input_tokens: 0, output_tokens: 500000, input_tokens_details: {image_tokens: 0, text_tokens: 0}};
 const seen = [];
 const server = http.createServer((req, res) => {
   const chunks = [];
@@ -49,8 +59,12 @@ const server = http.createServer((req, res) => {
   req.on("end", () => {
     seen.push({url: req.url, body: JSON.parse(Buffer.concat(chunks).toString("utf8"))});
     if (mode === "hang") return;
+    if (mode === "quota") {
+      res.writeHead(429, {"content-type": "application/json", "x-request-id": "req_plate_" + seen.length});
+      return res.end(JSON.stringify({error: {code: "insufficient_quota"}}));
+    }
     res.writeHead(200, {"content-type": "application/json", "x-request-id": "req_plate_" + seen.length});
-    res.end(JSON.stringify(okBody));
+    res.end(JSON.stringify(mode === "overcharge" ? {...okBody, usage: hugeUsage} : mode === "nousage" ? {...okBody, usage: undefined} : okBody));
   });
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -62,12 +76,14 @@ const now = () => new Date(clock += 1000);
 let caseNo = 0;
 const fresh = (over = {}) => {
   const dir = path.join(work, "c" + ++caseNo);
-  const o = {oem: OEM, logPath: path.join(dir, "log.jsonl"), planPath, manifestPath: MANIFEST, promptsPath: PROMPTS, referenceRegistry: registry,
-    outDir: path.join(dir, "out"), send: testSend(), toLosslessWebp: sharpToLosslessWebp(sharp), now, readiness: () => ({ready: true, blockers: []}), ...over};
+  const o = {oem: OEM, logPath: path.join(dir, "log.jsonl"), planPath, manifestPath: TEST_MANIFEST, promptsPath: PROMPTS, referenceRegistry: registry,
+    outDir: path.join(dir, "out"), send: testSend(), toLosslessWebp: sharpToLosslessWebp(sharp), now, readiness: () => ({ready: true, blockers: []}),
+    historicalManifestPath: HIST_PATH, historicalPin: HIST_PIN, ...over};
   return {runner: createPlateRunner(o), o, dir};
 };
 const lines = (o) => readFileSync(o.logPath, "utf8").trimEnd().split("\n");
-const types = (runner) => runner.events().map((e) => e.event.type);
+const types = (runner) => runner.events().map((e) => e.event.type).filter((x) => x !== "genesis");
+const isMarker = (f) => /^dispatch-[a-f0-9]{64}\.started$/.test(f);
 const authorized = (over) => { const f = fresh(over); f.runner.record("authorize", "Ken"); return f; };
 
 try {
@@ -88,7 +104,7 @@ try {
     runner.record("emergency-stop", "Ken", {reason: "drill"});
     runner.record("resume", "Ken");
     runner.record("reconciled", "Ken", {day: "2027-01-05", findings: []});
-    assert.deepEqual(runner.verifyLog(), {ok: true, events: 4, head_sha256: runner.verifyLog().head_sha256});
+    assert.deepEqual(runner.verifyLog(), {ok: true, events: 5, head_sha256: runner.verifyLog().head_sha256});
     const good = lines(o);
     const check = (mutated, seq) => {
       writeFileSync(o.logPath, mutated.join("\n") + "\n");
@@ -96,10 +112,10 @@ try {
       assert.equal(r.ok, false); assert.equal(r.bad_seq, seq);
       assert.throws(() => runner.events(), /event log broken/);
     };
-    check(good.map((l, i) => i === 1 ? l.replace("Ken", "Eve") : l), 2);
-    check(good.map((l, i) => i === 1 ? JSON.stringify({...JSON.parse(l), actor: "Eve"}) : l), 2);
-    check([good[0], good[2], good[3]], 2);
-    check([good[0], good[2], good[1], good[3]], 2);
+    check(good.map((l, i) => i === 2 ? l.replace("Ken", "Eve") : l), 3);
+    check(good.map((l, i) => i === 2 ? JSON.stringify({...JSON.parse(l), actor: "Eve"}) : l), 3);
+    check([good[0], good[1], good[3], good[4]], 3);
+    check([good[0], good[1], good[3], good[2], good[4]], 3);
     check(good.slice(1), 1);
     check(["not json", ...good.slice(1)], 1);
     writeFileSync(o.logPath, good.join("\n") + "\n");
@@ -119,9 +135,9 @@ try {
     assert.throws(() => runner.record("authorize", "Ken", {item: CANARY}), /does not take item/);
     assert.throws(() => runner.record("attempt-resolved", "Ken", {dispatch_key: "nope", outcome: "uncertain"}), /no unresolved attempt/);
     assert.equal(runner.events().length, 0);
-    runner.record("certified", "Reviewer", {item: CANARY});
+    assert.throws(() => runner.record("certified", "Reviewer", {item: CANARY}), /image digest/);
     runner.record("reconciled", "Ken", {day: "2027-01-05", findings: ["daily-mismatch"]});
-    assert.deepEqual(types(runner), ["certified", "reconciled"]);
+    assert.deepEqual(types(runner), ["reconciled"]);
   });
 
   await t("send is refused when the controller says wait, and for vehicles; no HTTP either way", async () => {
@@ -159,8 +175,9 @@ try {
     assert.equal(req.body.images.length, 1);
     assert.equal(req.body.images[0].image_url, "data:image/png;base64," + refBytes.toString("base64"));
 
-    const files = readdirSync(o.outDir).sort();
+    const files = readdirSync(o.outDir).filter((f) => !isMarker(f)).sort();
     assert.equal(files.length, 3);
+    assert.equal(readdirSync(o.outDir).filter(isMarker).length, 1);
     const webp = readFileSync(path.join(o.outDir, r.webp_sha256 + ".webp"));
     const pngOut = readFileSync(path.join(o.outDir, r.provider_png_sha256 + ".png"));
     assert.equal(sha(webp), r.webp_sha256); assert.equal(sha(pngOut), r.provider_png_sha256); assert.equal(sha(pngOut), sha(png));
@@ -178,7 +195,7 @@ try {
     assert.ok(r.billed_cents > 0 && r.billed_cents * 2 <= 75);
 
     assert.deepEqual(types(runner), ["authorize", "attempt-started", "attempt"]);
-    const [, started, attempt] = runner.events().map((e) => e.event);
+    const [, , started, attempt] = runner.events().map((e) => e.event);
     assert.deepEqual([started.item, started.attempt, started.dispatch_key], [CANARY, 1, key]);
     assert.match(started.request_sha256, /^[a-f0-9]{64}$/);
     assert.deepEqual([attempt.type, attempt.item, attempt.outcome, attempt.billed_cents, attempt.day, attempt.request_id, attempt.provider_png_sha256, attempt.webp_sha256],
@@ -189,9 +206,10 @@ try {
     assert.equal(step.action, "wait"); assert.match(step.reason, /reviewer certification/);
     const afterNext = seen.length;
     await assert.rejects(runner.send(), /controller says wait: .*certification/);
-    runner.record("certified", "Reviewer", {item: CANARY});
+    assert.equal(attempt.image, r.webp_sha256);
+    runner.record("certified", "Reviewer", {item: CANARY, image: r.webp_sha256});
     await assert.rejects(runner.send(), /controller says wait: .*Ken's approval/);
-    runner.record("approved", "Ken", {item: CANARY});
+    runner.record("approved", "Ken", {item: CANARY, image: r.webp_sha256});
     assert.equal(seen.length, afterNext);
     const next = await runner.next();
     assert.deepEqual([next.action, next.item, next.attempt], ["send", ANGLED, 1]);
@@ -244,7 +262,7 @@ try {
     const r = await runner.send();
     assert.equal(fetches, 0); assert.equal(seen.length, before);
     assert.equal(r.outcome, "refused"); assert.equal(r.billed_cents, 0);
-    assert.equal(existsSync(o.outDir) ? readdirSync(o.outDir).length : 0, 0);
+    assert.equal(existsSync(o.outDir) ? readdirSync(o.outDir).filter((f) => !isMarker(f)).length : 0, 0);
     assert.deepEqual(types(runner), ["authorize", "attempt-started", "attempt"]);
     assert.equal(runner.events().at(-1).event.outcome, "refused");
     const step = await runner.next();
@@ -293,6 +311,183 @@ try {
     await assert.rejects(runner.send(), /model not ready for the pilot: .*tokens-per-image-unconfirmed/);
     assert.equal(runner.events().length, n0);
     assert.equal(seen.length, before);
+  });
+
+  await t("the plan digest and dispatch keys recompute exactly as the Python planner derives them, and authorize carries the plan digest", async () => {
+    assert.equal(planDigest(plan), plan.plan_sha256);
+    for (const it of plan.items) assert.deepEqual(deriveDispatchKeys(it), it.dispatch_keys);
+    const {runner} = fresh();
+    const e = runner.record("authorize", "Ken");
+    assert.equal(e.event.plan_sha256, plan.plan_sha256);
+    assert.deepEqual(runner.events()[0].event, {type: "genesis", oem: OEM, plan_sha256: plan.plan_sha256});
+    assert.equal(runner.events()[0].actor, "plate-runner");
+  });
+
+  await t("an untrusted plan is refused before any record or send, however consistent its own digest", async () => {
+    const before = seen.length;
+    const redigest = (p) => { const {plan_sha256, ...b} = p; return {...p, plan_sha256: canonicalDigest(b)}; };
+    const edit = (fn) => { const p = structuredClone(plan); fn(p); return p; };
+    const variants = {
+      digest: [edit((p) => { p.worst_case_cents += 1; }), /plan digest/],
+      authorizations: [redigest(edit((p) => { p.authorizations[0].max_total_cents += 1; })), /authorizations differ/],
+      keys: [redigest(edit((p) => { p.items[0].dispatch_keys[0] = "e".repeat(64); })), /dispatch keys do not derive/],
+      attempts: [redigest(edit((p) => { p.items[0].attempts_allowed = 99; })), /attempts_allowed/],
+      price: [redigest(edit((p) => { p.items[0].cents_per_attempt = 10; })), /price differs/],
+      cap: [redigest(edit((p) => { p.items[0].cents_per_attempt = 600; })), /price differs|per-attempt cap/],
+    };
+    for (const [name, [bad, re]] of Object.entries(variants)) {
+      const p = path.join(tmp, "plan-" + name + ".json");
+      writeFileSync(p, JSON.stringify(bad));
+      const {runner} = fresh({planPath: p});
+      assert.throws(() => runner.record("authorize", "Ken"), re, name);
+      assert.throws(() => runner.record("approved", "Ken", {item: CANARY, image: "a".repeat(64)}), re, name);
+      await assert.rejects(runner.send(), re, name);
+      assert.equal(runner.events().length, 0, name);
+    }
+    assert.equal(seen.length, before);
+  });
+
+  await t("send refuses when the latest authorization names another plan, or the log belongs to another plan or oem", async () => {
+    const before = seen.length;
+    const {runner, o} = authorized();
+    appendLogEntry(o.logPath, "Ken", {type: "authorize", plan_sha256: "f".repeat(64)}, now());
+    await assert.rejects(runner.send(), /latest authorization covers another plan/);
+    await assert.rejects(runner.next(), /latest authorization covers another plan/);
+    const g = fresh();
+    appendLogEntry(g.o.logPath, "plate-runner", {type: "genesis", oem: OEM, plan_sha256: "1".repeat(64)}, now());
+    await assert.rejects(g.runner.send(), /genesis names another/);
+    assert.throws(() => g.runner.record("resume", "Ken"), /genesis names another/);
+    const h = fresh();
+    appendLogEntry(h.o.logPath, "plate-runner", {type: "genesis", oem: "nissan", plan_sha256: plan.plan_sha256}, now());
+    assert.throws(() => h.runner.record("resume", "Ken"), /genesis names another/);
+    const noGenesis = fresh();
+    appendLogEntry(noGenesis.o.logPath, "Ken", {type: "authorize", plan_sha256: plan.plan_sha256}, now());
+    await assert.rejects(noGenesis.runner.send(), /no genesis/);
+    assert.equal(seen.length, before);
+  });
+
+  await t("decisions need the image of the latest accepted attempt, and the controller sees actors and images", async () => {
+    mode = "ok";
+    let captured;
+    const {runner} = authorized({controller: async (p, events, oem) => { captured = events; return (await import("./pilot-plate-runner.mjs")).pythonController()(p, events, oem); }});
+    assert.throws(() => runner.record("certified", "Reviewer", {item: CANARY, image: "a".repeat(64)}), /needs an accepted attempt/);
+    const r = await runner.send();
+    for (const type of ["certified", "approved", "rejected"]) {
+      assert.throws(() => runner.record(type, "Reviewer", {item: CANARY}), /image digest/);
+      assert.throws(() => runner.record(type, "Reviewer", {item: CANARY, image: "a".repeat(64)}), /not the latest accepted attempt/);
+    }
+    runner.record("certified", "Reviewer", {item: CANARY, image: r.webp_sha256});
+    await runner.next();
+    assert.deepEqual(captured.map((e) => [e.type, e.actor]), [["authorize", "Ken"], ["attempt", "plate-runner"], ["certified", "Reviewer"]]);
+    assert.equal(captured[1].image, r.webp_sha256);
+    assert.equal(captured[2].image, r.webp_sha256);
+  });
+
+  await t("a billed answer the provider layer refuses keeps its PNG and records the charge; no usage is uncertain", async () => {
+    mode = "overcharge";
+    const a = authorized();
+    const r = await a.runner.send();
+    mode = "ok";
+    assert.equal(r.outcome, "refused"); assert.ok(r.billed_cents > 500); assert.equal(r.provider_png_sha256, sha(png));
+    const files = readdirSync(a.o.outDir).filter((f) => !isMarker(f)).sort();
+    assert.deepEqual(files, [sha(png) + ".png", sha(png) + ".refused.json"].sort());
+    const ref = JSON.parse(readFileSync(path.join(a.o.outDir, sha(png) + ".refused.json"), "utf8"));
+    assert.equal(ref.billed_cents, r.billed_cents); assert.match(ref.request_id, /^req_plate_/); assert.deepEqual(ref.usage, hugeUsage); assert.match(ref.refusal, /charge-above-ceiling/);
+    assert.deepEqual([a.runner.events().at(-1).event.outcome, a.runner.events().at(-1).event.billed_cents], ["refused", r.billed_cents]);
+
+    mode = "nousage";
+    const b = authorized();
+    const u = await b.runner.send();
+    mode = "ok";
+    assert.equal(u.outcome, "uncertain"); assert.equal(u.billed_cents, null);
+    assert.ok(existsSync(path.join(b.o.outDir, sha(png) + ".png")));
+
+    const c = authorized({toLosslessWebp: async () => { throw new Error("sharp exploded"); }});
+    const w = await c.runner.send();
+    assert.equal(w.outcome, "refused"); assert.ok(w.billed_cents > 0);
+    assert.ok(existsSync(path.join(c.o.outDir, sha(png) + ".png")));
+    assert.match(w.detail, /webp-conversion-failed/);
+  });
+
+  await t("an unwritable output directory is refused before any log entry, marker or request", async () => {
+    const before = seen.length;
+    const blocker = path.join(tmp, "blocker-file");
+    writeFileSync(blocker, "x");
+    const {runner} = authorized({outDir: path.join(blocker, "out")});
+    await assert.rejects(runner.send(), /output directory is not writable/);
+    assert.deepEqual(types(runner), ["authorize"]);
+    assert.equal(seen.length, before);
+  });
+
+  await t("a dispatch marker survives a lost log: the same key cannot be sent twice from one output directory", async () => {
+    mode = "nousage";
+    const first = authorized();
+    await first.runner.send();
+    mode = "ok";
+    const before = seen.length;
+    const again = authorized({outDir: first.o.outDir});
+    await assert.rejects(again.runner.send(), /dispatch key already started in this output directory/);
+    assert.equal(seen.length, before);
+    assert.deepEqual(types(again.runner), ["authorize"]);
+  });
+
+  await t("references need manifest authorization and must not be historical artwork", async () => {
+    const before = seen.length;
+    const real = authorized({manifestPath: MANIFEST});
+    await assert.rejects(real.runner.send(), /not listed in manifest.authorized_references/);
+    const listed = (shas) => { const p = path.join(tmp, "m-" + shas.length + ".json"); writeFileSync(p, JSON.stringify({...JSON.parse(readFileSync(MANIFEST, "utf8")), authorized_references: {[OEM]: shas}})); return p; };
+    const other = authorized({manifestPath: listed(["2".repeat(64)])});
+    await assert.rejects(other.runner.send(), /not listed in manifest.authorized_references/);
+    const noHist = authorized({historicalManifestPath: undefined});
+    await assert.rejects(noHist.runner.send(), /historical artwork digests unavailable/);
+    const badPin = authorized({historicalPin: {...HIST_PIN, manifest_sha256: "3".repeat(64)}});
+    await assert.rejects(badPin.runner.send(), /historical artwork digests unavailable \(manifest-digest\)/);
+    const missing = authorized({historicalManifestPath: path.join(tmp, "nope.json")});
+    await assert.rejects(missing.runner.send(), /historical artwork digests unavailable/);
+    const withRef = histBytes([...histRecords, {sha256: sha(refBytes)}]);
+    const hp = path.join(tmp, "historical-with-ref.json");
+    writeFileSync(hp, withRef);
+    const hit = authorized({historicalManifestPath: hp, historicalPin: histPin(withRef, 4)});
+    await assert.rejects(hit.runner.send(), /reference is historical artwork/);
+    for (const f of [real, other, noHist, badPin, missing, hit]) assert.deepEqual(types(f.runner), ["authorize"]);
+    assert.equal(seen.length, before);
+  });
+
+  await t("the CLI requires an explicit --log", async () => {
+    for (const cmd of ["next", "record", "send", "verify-log"]) await assert.rejects(main([cmd, "--oem", OEM]), /--log is required/);
+  });
+
+  await t("a quota answer records the attempt as uncertain and an emergency stop by the system", async () => {
+    mode = "quota";
+    const {runner} = authorized();
+    const r = await runner.send();
+    mode = "ok";
+    assert.equal(r.outcome, "uncertain"); assert.equal(r.billed_cents, null);
+    const evs = runner.events();
+    assert.deepEqual(evs.slice(-2).map((e) => [e.actor, e.event.type]), [["plate-runner", "attempt"], ["system", "emergency-stop"]]);
+    assert.equal(evs.at(-1).event.reason, "provider quota or billing limit");
+    const step = await runner.next();
+    assert.equal(step.action, "stop"); assert.match(step.reason, /emergency stop/);
+  });
+
+  await t("an emergency stop recorded while another send holds the lock is not lost and blocks sends", async () => {
+    const before = seen.length;
+    const {runner, o} = authorized();
+    writeFileSync(o.logPath + ".lock", "other");
+    const pending = runner.record("emergency-stop", "Ken", {reason: "drill"});
+    assert.equal(pending.pending, true);
+    assert.ok(existsSync(o.logPath + ".STOP"));
+    assert.equal((await runner.next()).action, "stop");
+    unlinkSync(o.logPath + ".lock");
+    await assert.rejects(runner.send(), /controller says stop: emergency stop: drill/);
+    assert.ok(!existsSync(o.logPath + ".STOP"));
+    const last = runner.events().at(-1);
+    assert.deepEqual([last.actor, last.event.type, last.event.reason], ["Ken", "emergency-stop", "drill"]);
+    assert.equal(runner.verifyLog().ok, true);
+    assert.equal(seen.length, before);
+    const direct = authorized();
+    const e = direct.runner.record("emergency-stop", "Ken", {reason: "now"});
+    assert.equal(e.event.reason, "now"); assert.ok(!existsSync(direct.o.logPath + ".STOP"));
   });
 } finally {
   server.closeAllConnections();
