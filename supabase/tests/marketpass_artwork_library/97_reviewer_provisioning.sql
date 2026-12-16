@@ -177,7 +177,10 @@ BEGIN
  PERFORM pg_temp.ok((SELECT count(*)=2 AND count(*) FILTER (WHERE revoked_at IS NOT NULL AND revoke_reason='expired grant replaced')=1 FROM public.mp_reviewer_grants WHERE user_id=r4::uuid),
   'the lapsed grant is kept and closed, never deleted');
  PERFORM pg_temp.act(NULL);
- PERFORM pg_temp.ok(public.mp_reviewer_still_independent(r4::uuid) AND public.mp_artwork_approval_blocker(o2)='not-business-approved','the renewed grant restores independence');
+ PERFORM pg_temp.ok(public.mp_reviewer_still_independent(r4::uuid) AND public.mp_artwork_approval_blocker(o2)='certifier-no-longer-independent',
+  'the renewed grant restores independence but not a certification made under the lapsed grant');
+ PERFORM pg_temp.ok((SELECT c.grant_id IS NOT NULL AND g.revoke_reason='expired grant replaced' FROM public.mp_artwork_engineering_certifications c JOIN public.mp_reviewer_grants g ON g.id=c.grant_id WHERE c.output_id=o2),
+  'a certification records the grant it was made under');
 
  -- revocation
  PERFORM pg_temp.ok(public.mp_reviewer_still_independent(r1::uuid),'before revocation the certifier counts');
@@ -215,5 +218,80 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_qc_certify_control('tolerances',2,%L,repeat('2',64))$q$,repeat('0',64)),'42501','independent reviewer is required'),'a reviewer revoked at once cannot act');
  PERFORM pg_temp.act(NULL);
  PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_reviewer_grants WHERE user_id=r1::uuid)=2,'every grant stays in the record');
+
+ -- M10: a certification is bound to its grant; no later grant revives it
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker(o1)='certifier-no-longer-independent','the certification under the first revoked grant still does not count');
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker(o3)='not-business-approved','a certification under the live grant counts');
+ PERFORM pg_temp.ok((SELECT c.grant_id=(SELECT id FROM public.mp_reviewer_grants WHERE user_id=r1::uuid AND revoked_at IS NULL) FROM public.mp_artwork_engineering_certifications c WHERE c.output_id=o3),
+  'the certification names the grant it was made under');
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_revoke_reviewer(r1::uuid,'revoked again for the revival test');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker(o3)='certifier-no-longer-independent','revoking the grant stops its certification counting');
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_provision_reviewer(r1::uuid,'engagement renewed for oem evidence only',ARRAY['oem-evidence-review'],clock_timestamp()+interval '20 days');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(public.mp_reviewer_still_independent(r1::uuid) AND public.mp_artwork_approval_blocker(o1)='certifier-no-longer-independent'
+  AND public.mp_artwork_approval_blocker(o3)='certifier-no-longer-independent','re-provisioning with an unrelated scope does not revive old certifications');
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_revoke_reviewer(r1::uuid,'scope changed again');
+ PERFORM public.mp_provision_reviewer(r1::uuid,'engagement renewed with the artwork scope',sa,clock_timestamp()+interval '20 days');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(public.mp_reviewer_still_independent(r1::uuid) AND public.mp_artwork_approval_blocker(o1)='certifier-no-longer-independent'
+  AND public.mp_artwork_approval_blocker(o3)='certifier-no-longer-independent','re-provisioning with the artwork scope does not revive old certifications');
+ PERFORM pg_temp.act(r1);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_reviewer_certify_artwork(%L,repeat('8',64),'pass',1,1,%L,'again')$q$,o3,ans),'23505',''),'a certification is never rewritten, so re-certifying needs fresh artwork');
+ PERFORM pg_temp.act(NULL);
+ INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
+  state,lease_token,lease_until,worker_id,dispatch_key)
+ SELECT '97000000-0000-4000-8000-0000000000a4',authorization_id,'provisioning-job-4',repeat('d4',32),spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
+  state,gen_random_uuid(),lease_until,worker_id,'mpg:97000000-0000-4000-8000-0000000000a4'
+ FROM public.mp_generation_jobs WHERE id='72000000-0000-4000-8000-0000000000a1';
+ INSERT INTO public.mp_generation_outputs(id,job_id,slot_identity,spec,result_sha,storage_key,private,byte_count,width,height,configuration_sha,composition_sha,background_sha)
+ VALUES ('97000000-0000-4000-8000-0000000000f4','97000000-0000-4000-8000-0000000000a4',repeat('a9',32),'{}'::jsonb,repeat('e4',32),'mp-private/generation/'||repeat('e4',32)||'.webp',true,1000,1920,1280,repeat('a1',32),repeat('c9',32),repeat('b3',32));
+ PERFORM pg_temp.act(r1);
+ PERFORM pg_temp.ok(public.mp_reviewer_certify_artwork('97000000-0000-4000-8000-0000000000f4',repeat('9',64),'pass',1,1,ans,'certified afresh under the new grant')='certified','the reviewer certifies afresh under the new grant');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker('97000000-0000-4000-8000-0000000000f4')='not-business-approved','the fresh certification counts');
+ PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_artwork_engineering_certifications WHERE grant_id IS NULL)=0,'every certification records its grant');
+ PERFORM pg_temp.ok(public.mp_reviewer_certification_current(NULL,r1::uuid,'artwork-engineering-certification') IS FALSE,'a certification with no recorded grant never counts');
+
+ -- L3: scope on the review and the QC approval entry points
+ PERFORM pg_temp.act(r2);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_review(%L,'approved','approval by a reviewer without the artwork scope')$q$,o3),'42501','does not cover artwork-engineering-certification'),
+  'approving artwork needs the artwork scope');
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_qc_approve_control('tolerances',1,repeat('0',64))$q$,'42501','not authorized'),'a reviewer cannot make the owner approval of a QC control');
+ PERFORM pg_temp.act(r1);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_review(%L,'approved','scoped reviewer, no business approval')$q$,'97000000-0000-4000-8000-0000000000f4'),'55000','not-business-approved'),
+  'a reviewer with the artwork scope passes the scope check and meets the approval blockers');
+ PERFORM pg_temp.act(r3);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_review(%L,'approved','certifier without any current certification')$q$,o3),'55000','certifier-no-longer-independent'),
+  'a scoped reviewer cannot approve an output whose certification no longer counts');
+
+ -- QC control certification is bound to its grant too
+ PERFORM pg_temp.act(x);
+ PERFORM pg_temp.ok(public.mp_qc_propose_control('tolerances',pg_temp.tol(2,2.5,0.9),repeat('1',64),'tighter tolerances')=2,'a Super Admin proposes tolerances version 2');
+ PERFORM pg_temp.act(r2);
+ PERFORM public.mp_qc_certify_control('tolerances',2,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9)),repeat('2',64));
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok((SELECT c.certified_grant_id=(SELECT id FROM public.mp_reviewer_grants WHERE user_id=r2::uuid AND revoked_at IS NULL) FROM public.mp_qc_control_versions c WHERE kind='tolerances' AND version=2),
+  'a QC certification names the grant it was made under');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$UPDATE public.mp_qc_control_versions SET certified_grant_id=NULL WHERE kind='tolerances' AND version=2$q$),'42501','move forward'),
+  'the certifying grant cannot be rewritten');
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_revoke_reviewer(r2::uuid,'revoked after certifying');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_qc_approve_control('tolerances',2,%L)$q$,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9))),'42501','no longer an independent reviewer'),
+  'a QC control certified under a revoked grant cannot be approved');
+ PERFORM public.mp_provision_reviewer(r2::uuid,'qc reviewer renewed with the qc scope',sq,clock_timestamp()+interval '20 days');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_qc_approve_control('tolerances',2,%L)$q$,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9))),'42501','no longer an independent reviewer'),
+  'a new grant does not revive the earlier QC certification');
+ PERFORM pg_temp.ok(public.mp_qc_reject_control('tolerances',2,'certifier grant was revoked'),'the stale proposal is rejected');
+ PERFORM pg_temp.act(x);
+ PERFORM public.mp_qc_propose_control('tolerances',pg_temp.tol(2,2.5,0.9),repeat('1',64),'proposed again');
+ PERFORM pg_temp.act(r2);
+ PERFORM public.mp_qc_certify_control('tolerances',2,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9)),repeat('2',64));
+ PERFORM pg_temp.act(k);
+ PERFORM pg_temp.ok(public.mp_qc_approve_control('tolerances',2,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9)))='single-owner','recertified under the new grant, the control is approved');
 END $$;
 ROLLBACK;
