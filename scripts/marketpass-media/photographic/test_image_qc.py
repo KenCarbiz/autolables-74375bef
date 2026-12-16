@@ -21,6 +21,9 @@ from virtual_calibration_scene import vehicle_points  # noqa: E402
 W, H = 1920, 1280
 CAMERA = {"azimuth_deg": 50.0, "distance_m": 16.0, "camera_height_m": 1.24, "focal_mm": 70.0, "pitch_deg": 0.0, "shift_x": 0.0, "shift_y": 0.1}
 PAINT_RGB = (30, 80, 160)
+RIM_RATIO = 0.62
+RIM_RGB = (150, 150, 156)
+GLASS = (700, 640, 1100, 700)
 IDENTITY = {"oem": "infiniti", "model_year": 2027, "model": "QX60", "trim": "Luxe", "drivetrain": "AWD", "paint_code": "KH3", "roof_paint_code": None,
             "body_style": "suv", "powertrain_code": "VC-Turbo", "appearance_package_code": "AP1", "wheel_code": "W20",
             "oem_configuration_code": "CFG-001", "production_revision": "2027.0"}
@@ -86,25 +89,42 @@ class Fixture:
         xr = xf - v["length_m"]
         return [[xr, -v["width_m"] / 2, 0.25], [xf, v["width_m"] / 2, v["height_m"]]]
 
-    def vehicle_layer(self, paint, steer, wheel_dy, shift, tyre_rgb=(20, 20, 22)):
-        v, cam = self.veh, CAMERA
-        lo, hi = (np.array(p) for p in self.bbox_world())
-        corners = [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
-        body = G.project(cam, corners, W, H)
-        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        bmask = Image.new("L", (W, H), 0)
-        tmask = Image.new("L", (W, H), 0)
-        bd, td = ImageDraw.Draw(bmask), ImageDraw.Draw(tmask)
-        d.polygon([(x + shift[0], y + shift[1]) for x, y in hull(body)], fill=paint + (255,))
-        bd.polygon([(x + shift[0], y + shift[1]) for x, y in hull(body)], fill=255)
+    def tyre_polys(self, steer, wheel_dy, shift, rad):
+        cam, r = CAMERA, self.veh["tyre_radius_m"]
         for n in Q.WHEELS:
             c = np.array(self.pts[n + "_wheel_centre"])
-            poly = [(x + shift[0], y + wheel_dy.get(n, 0.0) + shift[1]) for x, y in C.wheel_ellipse(cam, c, v["tyre_radius_m"], steer[n], W, H)]
-            d.polygon(poly, fill=tuple(tyre_rgb) + (255,))
-            td.polygon(poly, fill=255)
-            bd.polygon(poly, fill=0)
-        return img, tmask, bmask
+            yield n, [(x + shift[0], y + wheel_dy.get(n, 0.0) + shift[1]) for x, y in C.wheel_ellipse(cam, c, r * rad, steer[n], W, H)]
+
+    def body_hull(self, shift=(0, 0)):
+        lo, hi = (np.array(p) for p in self.bbox_world())
+        corners = [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        return [(x + shift[0], y + shift[1]) for x, y in hull(G.project(CAMERA, corners, W, H))]
+
+    def reference_region(self):
+        m = Image.new("L", (W, H), 0)
+        d = ImageDraw.Draw(m)
+        d.polygon(self.body_hull(), fill=255)
+        for _, poly in self.tyre_polys(C.wheel_angles(15.0, self.veh), {}, (0, 0), 1.0):
+            d.polygon(poly, fill=0)
+        d.rectangle(GLASS, fill=0)
+        return m
+
+    def vehicle_layer(self, paint, steer, wheel_dy, shift, tyre_rgb=(20, 20, 22)):
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.polygon(self.body_hull(shift), fill=paint + (255,))
+        d.rectangle(tuple(v + shift[i % 2] for i, v in enumerate(GLASS)), fill=(200, 220, 240, 255))
+        if tyre_rgb == "shaded":
+            for t in np.linspace(0, 1, 12):
+                g = int(20 + 70 * t)
+                for _, poly in self.tyre_polys(steer, wheel_dy, shift, 1 - (1 - RIM_RATIO) * t):
+                    d.polygon(poly, fill=(g, g, g + 2, 255))
+        else:
+            for _, poly in self.tyre_polys(steer, wheel_dy, shift, 1.0):
+                d.polygon(poly, fill=tuple(tyre_rgb) + (255,))
+        for _, poly in self.tyre_polys(steer, wheel_dy, shift, RIM_RATIO):
+            d.polygon(poly, fill=RIM_RGB + (255,))
+        return img
 
     def shadow_layer(self, az_deg):
         cs = np.array(list(self.contacts().values()))
@@ -124,17 +144,17 @@ class Fixture:
         d.mkdir()
         steer = steer or C.wheel_angles(15.0, self.veh)
         plate_img = plate or self.plate
-        veh, tmask, bmask = self.vehicle_layer(paint, steer, wheel_dy or {}, shift, tyre_rgb)
+        veh = self.vehicle_layer(paint, steer, wheel_dy or {}, shift, tyre_rgb)
         sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if empty_shadow else self.shadow_layer(shadow_az)
         comp = Image.alpha_composite(Image.alpha_composite(plate_img.convert("RGBA"), sh), veh).convert("RGB")
         if composite_size:
             comp = comp.crop((0, 0) + composite_size)
         files = {r: d / f"{r}.png" for r in Q.LAYER_ROLES}
-        files["tyre_mask"] = d / "tyre_mask.png"
-        files["body_mask"] = d / "body_mask.png"
-        for r, im in (("plate", plate_img), ("vehicle_layer", veh), ("shadow_layer", sh), ("composite", comp), ("tyre_mask", tmask), ("body_mask", bmask)):
+        for r, im in (("plate", plate_img), ("vehicle_layer", veh), ("shadow_layer", sh), ("composite", comp)):
             im.save(files[r], compress_level=1)
         Image.new("RGB", (W, H), (200, 10, 10)).save(files["source"], compress_level=1)
+        region = d / "paint_region.png"
+        self.reference_region().save(region, compress_level=1)
         digests = {r: Q.sha256_file(p) for r, p in files.items()}
         a = np.asarray(veh)
         ys, xs = np.nonzero(a[..., 3] >= 128)
@@ -150,7 +170,8 @@ class Fixture:
             "expected_identity": dict(IDENTITY), "registered_identity": dict(IDENTITY),
             "spec": {
                 "native_width": W, "native_height": H, "camera": dict(CAMERA),
-                "vehicle": {k: self.veh[k] for k in ("wheelbase_m", "track_m", "tyre_radius_m", "height_m")},
+                "vehicle": dict({k: self.veh[k] for k in ("wheelbase_m", "track_m", "tyre_radius_m", "height_m")}, rim_ratio=RIM_RATIO),
+                "paint_region": {"path": str(region), "sha256": Q.sha256_file(region)},
                 "steering_deg": spec_steer, "contact_points_world": self.contacts(), "bbox_world": self.bbox_world(),
                 "plate": {"approved_sha256": digests["plate"], "building": {"kind": "receding", "points": {k: list(map(float, v)) for k, v in B.items()}}},
                 "lighting": {"sun_azimuth_deg": SUN_AZ, "sun_elevation_deg": SUN_EL, "vehicle_to_plate_luminance_ratio": lum_ratio or ratio},
@@ -323,10 +344,6 @@ class Paint(QCBase):
         c["paint_reference"]["evidence_sha256"] = Q.sha256_file(ev)
         self.only(Q.run_check(c, "paint"), "paint", "fail")
 
-    def test_missing_body_mask_holds(self):
-        c = self.case(); del c["files"]["body_mask"]
-        self.only(Q.run_check(c, "paint"), "paint", "hold")
-
     def test_phantom_black_matches_itself(self):
         c = self.fx.make(paint=(10, 10, 12), ref_paint=(10, 10, 12))
         self.only(Q.run_qc(c), "paint", "pass")
@@ -336,23 +353,6 @@ class Paint(QCBase):
         r = Q.run_check(c, "paint")
         self.only(r, "paint", "fail")
         self.assertGreater(r["measured"]["dL"], Q.PAINT_BLACK_DL_MAX)
-
-    def test_glass_and_trim_outside_body_mask_do_not_count(self):
-        c = self.case()
-        def punch(p):
-            with Image.open(p) as im:
-                m = im.copy()
-            ImageDraw.Draw(m).rectangle([700, 640, 1100, 700], fill=0)
-            m.save(p)
-        def glass(p):
-            with Image.open(p) as im:
-                v = im.copy()
-            ImageDraw.Draw(v).rectangle([700, 640, 1100, 700], fill=(200, 220, 240, 255))
-            v.save(p)
-        self.rewrite(c, "body_mask", punch)
-        self.rewrite(c, "vehicle_layer", glass)
-        self.only(Q.run_check(c, "paint"), "paint", "pass")
-
 
 class NonFinite(QCBase):
     def test_nan_luminance_reference_holds(self):
@@ -412,6 +412,32 @@ class CompositeLocal(QCBase):
         for size in (3, 20, 98):
             self.only(self.block(size), "composite_consistency", "fail")
 
+    def test_tint_24_on_70_block_fails(self):
+        c = self.case()
+        def tint(p):
+            with Image.open(p) as im:
+                a = np.asarray(im).astype(int)
+            a[700:770, 800:870] += 24
+            Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(p)
+        self.rewrite(c, "composite", tint)
+        self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", "fail")
+
+    def test_single_pixel_changed_by_three_fails_and_by_two_passes(self):
+        for delta, status in ((3, "fail"), (2, "pass")):
+            c = self.case()
+            def nudge(p, delta=delta):
+                with Image.open(p) as im:
+                    a = np.asarray(im).copy()
+                a[900, 900, 0] = a[900, 900, 0] - delta if a[900, 900, 0] >= delta else a[900, 900, 0] + delta
+                Image.fromarray(a).save(p)
+            self.rewrite(c, "composite", nudge)
+            self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", status)
+
+    def test_eight_magenta_pixels_fail(self):
+        c = self.case()
+        self.rewrite(c, "composite", lambda p: _paint_over(p, [(800, 700, 807, 700)], (255, 0, 255)))
+        self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", "fail")
+
     def test_tint_over_vehicle_region_fails(self):
         c = self.case()
         def tint(p):
@@ -434,48 +460,61 @@ class CompositeLocal(QCBase):
         self.only(Q.run_check(c, "composite_consistency"), "composite_consistency", "pass")
 
 
-class MaskBinding(QCBase):
-    def test_partial_body_mask_over_red_body_fails(self):
-        c = self.fx.make(paint=(200, 20, 20), ref_paint=(30, 80, 160))
-        def patch(p):
-            Image.new("L", (W, H), 0).save(p)
-        self.rewrite(c, "body_mask", patch)
-        def only_patch(p):
-            m = Image.new("L", (W, H), 0)
-            ImageDraw.Draw(m).rectangle([800, 700, 859, 759], fill=255)
-            m.save(p)
-        self.rewrite(c, "body_mask", only_patch)
-        def blue(p):
-            _paint_over(p, [(800, 700, 859, 759)], (30, 80, 160, 255))
-        self.rewrite(c, "vehicle_layer", blue)
-        r = Q.run_qc(c)
-        self.only(r, "mask_binding", "fail")
-        self.only(r, "paint", "fail")
-        self.assertNotEqual(r["overall"], "pass")
+def _region_pixels(fx_case):
+    with Image.open(fx_case["spec"]["paint_region"]["path"]) as im:
+        return np.asarray(im) >= 128
 
-    def test_tyres_repainted_in_body_colour_fail(self):
-        c = self.fx.make(tyre_rgb=PAINT_RGB)
-        r = Q.run_qc(c)
-        self.only(r, "mask_binding", "fail")
-        self.assertIn("tyre-dark", r["checks"]["mask_binding"]["reason"])
-        self.assertNotEqual(r["overall"], "pass")
 
-    def test_red_and_white_tyres_fail(self):
-        for rgb in ((200, 20, 20), (240, 240, 240)):
-            self.only(Q.run_check(self.fx.make(tyre_rgb=rgb), "mask_binding"), "mask_binding", "fail")
+class PaintRegion(QCBase):
+    def paint_pixels(self, c, frac, rgba):
+        region = _region_pixels(c)
+        ys, xs = np.nonzero(region)
+        sel = xs <= np.percentile(xs, frac * 100)
+        def go(p):
+            with Image.open(p) as im:
+                a = np.asarray(im).copy()
+            a[ys[sel], xs[sel]] = rgba
+            Image.fromarray(a).save(p)
+        self.rewrite(c, "vehicle_layer", go)
 
-    def test_tyre_mask_away_from_wheels_fails(self):
+    def test_wrong_coloured_door_fails_including_nine_percent(self):
+        for frac in (0.09, 0.2):
+            c = self.case(); self.paint_pixels(c, frac, (200, 20, 20, 255))
+            self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_three_percent_transparent_in_region_fails(self):
+        c = self.case(); self.paint_pixels(c, 0.03, (0, 0, 0, 0))
+        r = Q.run_check(c, "region_binding")
+        self.only(r, "region_binding", "fail")
+        self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_glass_outside_reference_region_ignored_and_inside_fails(self):
         c = self.case()
-        def move(p):
-            m = Image.new("L", (W, H), 0)
-            ImageDraw.Draw(m).rectangle([100, 100, 400, 300], fill=255)
-            m.save(p)
-        self.rewrite(c, "tyre_mask", move)
-        self.only(Q.run_check(c, "mask_binding"), "mask_binding", "fail")
+        self.assertFalse(_region_pixels(c)[650, 800])
+        self.only(Q.run_check(c, "paint"), "paint", "pass")
 
-    def test_phantom_black_passes_binding(self):
-        c = self.fx.make(paint=(10, 10, 12), ref_paint=(10, 10, 12))
-        self.only(Q.run_check(c, "mask_binding"), "mask_binding", "pass")
+    def test_missing_region_holds(self):
+        c = self.case(); del c["spec"]["paint_region"]
+        for n in ("paint", "lighting_shadow", "region_binding"):
+            self.only(Q.run_check(c, n), n, "hold")
+        c = self.case(); c["spec"]["paint_region"]["path"] = str(Path(self.tmp.name) / "none.png")
+        self.only(Q.run_check(c, "paint"), "paint", "hold")
+
+    def test_region_sha_mismatch_fails(self):
+        c = self.case(); c["spec"]["paint_region"]["sha256"] = "9" * 64
+        self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_region_wrong_mode_or_size_fails(self):
+        for im in (Image.new("RGB", (W, H), (255, 255, 255)), Image.new("L", (W - 1, H), 255)):
+            c = self.case(); ref = c["spec"]["paint_region"]
+            dst = Path(ref["path"]).with_name("alt_region.png"); im.save(dst)
+            ref["path"], ref["sha256"] = str(dst), Q.sha256_file(dst)
+            self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_output_cannot_supply_its_own_region(self):
+        c = self.case(); c["files"]["body_mask"] = c["spec"]["paint_region"]["path"]
+        c["spec"]["paint_region"]["sha256"] = "9" * 64
+        self.only(Q.run_check(c, "paint"), "paint", "fail")
 
 
 class SpecTypes(QCBase):
@@ -583,14 +622,43 @@ class SteeringGround(QCBase):
         self.only(Q.run_qc(c), "steering_ground_plane", "pass")
         self.assertEqual(Q.run_qc(c)["overall"], "pass")
 
-    def test_missing_tyre_mask_holds(self):
-        c = self.case(); del c["files"]["tyre_mask"]
-        self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "hold")
+    def test_shaded_tyre_passes_everything(self):
+        c = self.fx.make(tyre_rgb="shaded")
+        r = Q.run_qc(c)
+        self.assertEqual(r["overall"], "pass", {k: v for k, v in r["checks"].items() if v["status"] != "pass"})
 
-    def test_corrupt_tyre_mask_fails(self):
-        c = self.case()
-        self.rewrite(c, "tyre_mask", lambda p: p.write_bytes(b"junk"))
+    def test_shaded_tyre_on_black_paint_passes(self):
+        c = self.fx.make(paint=(10, 10, 12), ref_paint=(10, 10, 12), tyre_rgb="shaded")
+        self.assertEqual(Q.run_qc(c)["overall"], "pass")
+
+    def test_missing_rim_ratio_holds_and_out_of_range_holds(self):
+        c = self.case(); del c["spec"]["vehicle"]["rim_ratio"]
+        self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "hold")
+        for v in (0.4, 0.9, 1.2, 0.1):
+            c = self.case(); c["spec"]["vehicle"]["rim_ratio"] = v
+            self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "hold")
+
+    def test_no_tyre_structure_fails(self):
+        c = self.fx.make(tyre_rgb=RIM_RGB)
         self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "fail")
+
+    def test_red_and_white_tyres_fail_region_binding(self):
+        for rgb in ((200, 20, 20), (240, 240, 240)):
+            c = self.fx.make(tyre_rgb=rgb)
+            r = Q.run_qc(c)
+            self.only(r, "region_binding", "fail")
+            self.assertNotEqual(r["overall"], "pass")
+
+    def test_tyres_missing_from_layer_fail(self):
+        c = self.case()
+        def erase(p):
+            with Image.open(p) as im:
+                v = im.copy()
+            a = np.asarray(v).copy()
+            a[880:1100, 700:960, 3] = 0
+            Image.fromarray(a).save(p)
+        self.rewrite(c, "vehicle_layer", erase)
+        self.only(Q.run_check(c, "region_binding"), "region_binding", "fail")
 
     def test_straight_render_against_15_degree_spec_fails(self):
         r = Q.run_check(self.fx.make(steer=C.wheel_angles(0.0, self.fx.veh)), "steering_ground_plane")
@@ -824,12 +892,6 @@ class StorageLineage(QCBase):
         r = Q.run_check(c, "storage_lineage")
         self.only(r, "storage_lineage", "fail")
         self.assertIn("distinct", r["reason"])
-
-    def test_tyre_mask_digest_mismatch_fails_and_missing_holds(self):
-        c = self.case(); c["asset_digests"]["tyre_mask"] = "6" * 64
-        self.only(Q.run_check(c, "storage_lineage"), "storage_lineage", "fail")
-        del c["asset_digests"]["tyre_mask"]
-        self.only(Q.run_check(c, "storage_lineage"), "storage_lineage", "hold")
 
     def test_missing_source_file_holds(self):
         c = self.case(); del c["files"]["source"]
