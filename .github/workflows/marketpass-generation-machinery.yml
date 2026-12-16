@@ -109,6 +109,10 @@ jobs:
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
         run: node services/marketpass-generation-providers/test-openai-worker-port.mjs
+      - name: OpenAI transport and costs reader (loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-openai-transport.mjs
       - name: Background generation manifest
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
