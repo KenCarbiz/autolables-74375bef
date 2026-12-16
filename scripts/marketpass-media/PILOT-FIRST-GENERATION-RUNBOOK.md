@@ -93,7 +93,7 @@ Expected end state: the controller returns `done` with billed cents at or below 
 
 | # | Item | State |
 |---|---|---|
-| E1 | HTTPS transport for images and the read-only Costs API reader, tested against a local server | in progress |
+| E1 | HTTPS transport for images and the read-only Costs API reader, tested against a local server (`openai-transport.mjs`, `openai-costs.mjs`) | done; locked by `REAL_DISPATCH_ENABLED` |
 | E2a | Plate runner: an operator command that asks the controller for the next step, builds the request from the frozen prompt and the registered reference, sends it through the transport, verifies and stores the image, appends the event to a hash-chained log, and records plate provenance under the plate production authorization | next |
 | E2b | Vehicle queue binding: enqueue each admitted vehicle item as a generation job (`manifestRevision` carries the prompts version and digest prefix); the port's `compose` resolves the frozen prompt, prepared dispatch and reference bytes from the job; needs the registered configuration digest from P6 | after E2a |
 | E3 | Live provider change (P9) | ready to write after P1; held for authorization by design |
