@@ -35,17 +35,28 @@ export function registerMockProvider(input){
  return p;
 }
 // A refused answer may already be billed: keep its provider evidence in the
-// failure record (request id, image digest, usage-derived cents) ahead of the
-// message, inside the 256-character limit, so reconciliation can find it.
-export function failureNote(e){
+// failure record (request id, where the bytes were kept, usage-derived cents)
+// ahead of the message, inside the 256-character limit, so reconciliation can
+// find it. `kept` is the outcome of retaining the refused bytes: {key} or {error}.
+export function failureNote(e,kept){
  const ev=[];
- if(typeof e?.requestId==="string"&&e.requestId)ev.push("request "+e.requestId.slice(0,80));
- if(sha(e?.pngSha256))ev.push("png "+e.pngSha256);
+ if(typeof e?.requestId==="string"&&e.requestId)ev.push("request "+e.requestId.slice(0,64));
+ if(kept?.key)ev.push("kept "+kept.key);
+ else{
+  if(sha(e?.pngSha256))ev.push("png "+e.pngSha256);
+  if(kept?.error)ev.push("NOT KEPT: "+String(kept.error).slice(0,40));
+ }
  if(Number.isSafeInteger(e?.chargeCents))ev.push("cents "+e.chargeCents);
  const msg=String(e?.message??e);
  return ev.length?("["+ev.join("; ")+"] "+msg).slice(0,256):msg;
 }
 export const privateKeyFor=digest=>"mp-private/generation/"+digest+".webp";
+// Bytes the provider answered with but that were refused. Never an output: no
+// completion, lineage or review row refers to this key.
+export const refusedKeyFor=(digest,ext)=>"mp-private/generation/refused/"+digest+"."+ext;
+const KEPT_MAX_BYTES=64*1024*1024;
+const isPng=b=>b.length>8&&b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47;
+const hasBytes=b=>b instanceof Uint8Array&&b.length>0;
 const LINEAGE_KEYS=["backgroundSha","compositionSha","configurationSha","vehicleSourceSha"];
 
 // provider: {kind:"mock", generate({dispatchKey,spec,model},{signal}) -> {bytes,actualCents,receipt},
@@ -66,9 +77,30 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
  const one=rows=>Array.isArray(rows)&&rows.length===1?rows[0]:null;
  const fail=async(job,message,retryable,o)=>one(await run(GENERATION_SQL.FAIL,[job.job_id,job.lease_token,String(message).slice(0,256),retryable],o))?.outcome??"lease-lost";
 
+ // Refused bytes are stored privately (put, readback, digest check) before the
+ // job is failed. Never throws: a storage failure is reported in the note.
+ async function retain(bytes,o){
+  const digest=digestOf(bytes);
+  if(bytes.length>KEPT_MAX_BYTES)return {digest,error:"too large to keep"};
+  const key=refusedKeyFor(digest,isPng(bytes)?"png":"webp");
+  try{
+   const stored=await storage.put(key,bytes,{signal:o.signal});
+   const back=await storage.get(key,{signal:o.signal});
+   if(!stored||stored.private!==true||stored.sha256!==digest||stored.byteCount!==bytes.length)return {digest,error:"storage write not verified"};
+   if(!back||back.private!==true||!(back.bytes instanceof Uint8Array)||back.bytes.length!==bytes.length||digestOf(back.bytes)!==digest)return {digest,error:"storage readback not verified"};
+   return {digest,key};
+  }catch(e){return {digest,error:e?.message??e};}
+ }
+
  async function settle(job,r,o){
   // After a result exists the request was dispatched; without lookup a retry would pay again.
-  const sfail=(j,m,rt,oo)=>fail(j,m,rt&&provider.lookupSupported!==false,oo);
+  // A terminal refusal that holds image bytes keeps them first: they may be billed.
+  const sfail=async(j,m,rt,oo)=>{
+   const retry=rt&&provider.lookupSupported!==false;
+   if(retry||!hasBytes(r?.bytes))return fail(j,m,retry,oo);
+   const kept=await retain(r.bytes,oo);
+   return fail(j,failureNote({message:m,pngSha256:kept.digest,chargeCents:r.actualCents},kept),false,oo);
+  };
   if(!r||!(r.bytes instanceof Uint8Array)||r.bytes.length<1||!Number.isSafeInteger(r.actualCents)||r.actualCents<0||typeof r.receipt!=="string"||!r.receipt||r.receipt.length>256)
    return sfail(job,"provider returned an invalid result",provider.lookupSupported!==false,o);
   const digest=digestOf(r.bytes);
@@ -116,7 +148,15 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   if(!key)return Object.freeze({state:"not-dispatched",job:job.job_id});
   let result;
   try{result=await provider.generate(Object.freeze({dispatchKey:key,spec:job.spec,model:job.model}),{signal:o.signal});}
-  catch(e){return Object.freeze({state:await fail(job,failureNote(e),provider.lookupSupported===false?e?.retryable===true:e?.retryable!==false,o),job:job.job_id});}
+  catch(e){
+   const billed=hasBytes(e?.png);
+   // Without lookup, an answer that carried image bytes is never retried: it was billed.
+   const retryable=provider.lookupSupported===false?e?.retryable===true&&!billed:e?.retryable!==false;
+   // A refused answer that carried image bytes is kept before the job is failed.
+   if(retryable||!billed)return Object.freeze({state:await fail(job,failureNote(e),retryable,o),job:job.job_id});
+   const kept=await retain(e.png,o);
+   return Object.freeze({state:await fail(job,failureNote(e,kept),false,o),job:job.job_id});
+  }
   return Object.freeze({state:await settle(job,result,o),job:job.job_id,dispatchKey:key});
  }
  return Object.freeze({runOnce});
