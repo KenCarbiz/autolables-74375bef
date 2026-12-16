@@ -1,4 +1,4 @@
-import { connecticutWarrantyDraft } from "../../supabase/functions/_shared/factorySticker/lib/documents/connecticutWarrantyDraft";
+import { connecticutWarrantyDraft } from "./documents/connecticutWarrantyDraft";
 // ──────────────────────────────────────────────────────────────
 // 50-state dealer compliance engine
 //
