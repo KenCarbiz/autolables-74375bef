@@ -71,6 +71,12 @@ on:
       - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v1.json
       - scripts/marketpass-media/photographic/geometry.py
       - scripts/marketpass-media/photographic/compositions.py
+      - scripts/marketpass-media/photographic/emblem_compositor.py
+      - scripts/marketpass-media/photographic/test_emblem_compositor.py
+      - scripts/marketpass-media/photographic/emblem-tolerances-v1.json
+      - scripts/marketpass-media/photographic/emblem-compositing-spec-v1.json
+      - scripts/marketpass-media/photographic/oem-emblem-registry-v1.json
+      - scripts/marketpass-media/photographic/oem-emblem-registry-v1.schema.json
       - scripts/marketpass-media/oem_configuration_evidence.py
       - scripts/marketpass-media/test_oem_configuration_evidence.py
       - scripts/marketpass-media/import_oem_evidence.py
@@ -140,7 +146,7 @@ jobs:
         run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
-        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol
+        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol test_emblem_compositor
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
