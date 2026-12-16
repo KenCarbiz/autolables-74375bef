@@ -65,7 +65,17 @@ PAINT_BLACK_DL_MAX = 1.5
 COMPOSITE_MAX_ABS = 2
 REGION_TRANSPARENT_MAX = 0.02
 PAINT_OUTLIER_LAB = 20.0
-PAINT_OUTLIER_FRAC = 0.03
+# Far outliers split by kind. A specular highlight is lighter than the reference
+# and no more saturated, with the same hue or almost no chroma; reflections are
+# allowed over more of the body. Any other far outlier (a different hue, more
+# saturated or darker) is a paint defect and allowed only as noise. A desaturated
+# lighter panel (white on a coloured body) is indistinguishable from a highlight
+# here and is bounded only by PAINT_HIGHLIGHT_FRAC and the mean deltaE.
+PAINT_HIGHLIGHT_FRAC = 0.08
+PAINT_DEFECT_FRAC = 0.01
+PAINT_HIGHLIGHT_CHROMA_SLACK = 5.0
+PAINT_HIGHLIGHT_NEUTRAL_C = 12.0
+PAINT_HIGHLIGHT_HUE_DEG = 25.0
 TYRE_OPAQUE_MIN = 0.90
 TYRE_L_P25_CAP = 35.0
 TYRE_RIM_CONTRAST_MIN = 25.0
@@ -374,7 +384,9 @@ def _bind_masks(case, ctx):
     rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
     region = _paint_region(case, ctx, w, h)
     measured, bad = {}, []
-    transparent = float((rgba[..., 3][region] < ALPHA_OPAQUE).mean()) if region.any() else 1.0
+    # Same cutoff as the paint and luminance measurement: a translucent pixel is
+    # neither measured as paint nor allowed to hide inside the body region.
+    transparent = float((rgba[..., 3][region] < ALPHA_BODY).mean()) if region.any() else 1.0
     measured["region_transparent_fraction"] = transparent
     if not (region.any() and transparent <= REGION_TRANSPARENT_MAX):
         bad.append("vehicle layer is transparent inside the approved body region")
@@ -421,7 +433,7 @@ def check_identity(case, ctx):
 
 
 def check_paint(case, ctx):
-    tol = {"deltaE2000_max": PAINT_DE_MAX, "outlier_lab_distance": PAINT_OUTLIER_LAB, "outlier_fraction_max": PAINT_OUTLIER_FRAC, "reference_spread_max": PAINT_REF_SPREAD_MAX, "min_patches": PAINT_MIN_PATCHES,
+    tol = {"deltaE2000_max": PAINT_DE_MAX, "outlier_lab_distance": PAINT_OUTLIER_LAB, "highlight_fraction_max": PAINT_HIGHLIGHT_FRAC, "defect_fraction_max": PAINT_DEFECT_FRAC, "reference_spread_max": PAINT_REF_SPREAD_MAX, "min_patches": PAINT_MIN_PATCHES,
            "near_black_L": PAINT_BLACK_L, "near_black_dL_max": PAINT_BLACK_DL_MAX}
     ref = case.get("paint_reference")
     if not ref:
@@ -468,9 +480,17 @@ def check_paint(case, ctx):
     ref_lab = patches.mean(axis=0)
     de = ciede2000(ref_lab, lab)
     dl = abs(float(lab[0] - ref_lab[0]))
-    outliers = float((np.linalg.norm(pl - ref_lab, axis=1) > PAINT_OUTLIER_LAB).mean())
-    ok = (de <= PAINT_DE_MAX and (not ref_lab[0] < PAINT_BLACK_L or dl <= PAINT_BLACK_DL_MAX) and outliers <= PAINT_OUTLIER_FRAC)
-    return _res("pass" if ok else "fail", {"deltaE2000": de, "dL": dl, "outlier_fraction": outliers, "body_lab": lab, "reference_lab": ref_lab, "body_pixels": n}, tol,
+    far = np.linalg.norm(pl - ref_lab, axis=1) > PAINT_OUTLIER_LAB
+    chroma = np.hypot(pl[:, 1], pl[:, 2])
+    ref_c = float(np.hypot(ref_lab[1], ref_lab[2]))
+    hue_gap = np.degrees(np.abs((np.arctan2(pl[:, 2], pl[:, 1]) - math.atan2(ref_lab[2], ref_lab[1]) + math.pi) % (2 * math.pi) - math.pi))
+    highlight = (pl[:, 0] > ref_lab[0]) & (chroma <= ref_c + PAINT_HIGHLIGHT_CHROMA_SLACK) & \
+        ((chroma < PAINT_HIGHLIGHT_NEUTRAL_C) | (hue_gap <= PAINT_HIGHLIGHT_HUE_DEG))
+    hi_frac = float((far & highlight).mean())
+    defect_frac = float((far & ~highlight).mean())
+    ok = (de <= PAINT_DE_MAX and (not ref_lab[0] < PAINT_BLACK_L or dl <= PAINT_BLACK_DL_MAX)
+          and hi_frac <= PAINT_HIGHLIGHT_FRAC and defect_frac <= PAINT_DEFECT_FRAC)
+    return _res("pass" if ok else "fail", {"deltaE2000": de, "dL": dl, "highlight_fraction": hi_frac, "defect_fraction": defect_frac, "body_lab": lab, "reference_lab": ref_lab, "body_pixels": n}, tol,
                 "body paint matches the approved reference" if ok else "body paint differs from the approved reference")
 
 
@@ -539,7 +559,7 @@ def check_steering_ground(case, ctx):
     if bound_bad:
         return _res("fail", None, tol, "; ".join(bound_bad))
     lo, hi, step = STEER_GRID_DEG
-    out, bad = {}, []
+    out, bad, unmeasurable = {}, [], []
     for n in _visible(spec):
         g = wheels[n]
         win = _window(g["poly"], w, h, STEER_WINDOW_MARGIN_PX)
@@ -581,8 +601,10 @@ def check_steering_ground(case, ctx):
         outer, inner, band, disc = parts(est, dy)
         contrast = float(luma[disc].mean() - luma[band].mean()) if band.sum() > 50 and disc.sum() > 50 else -1e9
         if not contrast >= TYRE_RIM_CONTRAST_MIN:
+            # Dark alloys on black rubber leave no measurable rim: steering cannot
+            # be verified automatically, so this wheel holds for manual review.
             out[n] = {"contrast": contrast}
-            bad.append(f"{n}: no tyre-to-rim structure")
+            unmeasurable.append(f"{n}: no measurable tyre-to-rim contrast (dark rim); manual steering review")
             continue
         mid = (luma[disc].mean() + luma[band].mean()) / 2
         dark = outer & opq & (luma < mid)
@@ -601,8 +623,11 @@ def check_steering_ground(case, ctx):
             bad.append(f"{n}: tyre outline mismatch")
         if not (state == "grounded" and dm <= GROUND_M_TOL):
             bad.append(f"{n}: {state if state != 'grounded' else 'off the ground plane'}")
-    return _res("fail" if bad else "pass", out, tol,
-                "wheel geometry matches the spec steering and all contacts sit on the ground plane" if not bad else "; ".join(bad))
+    if bad:
+        return _res("fail", out, tol, "; ".join(bad + unmeasurable))
+    if unmeasurable:
+        return _res("hold", out, tol, "; ".join(unmeasurable))
+    return _res("pass", out, tol, "wheel geometry matches the spec steering and all contacts sit on the ground plane")
 
 
 def _vp_angles(cam, direction, pts, w, h):

@@ -511,6 +511,27 @@ class PaintRegion(QCBase):
             ref["path"], ref["sha256"] = str(dst), Q.sha256_file(dst)
             self.only(Q.run_check(c, "paint"), "paint", "fail")
 
+    def test_translucent_wrong_paint_cannot_hide_in_the_region(self):
+        for frac, alpha in ((0.05, 200), (0.3, 200), (0.4, 249)):
+            c = self.case(); self.paint_pixels(c, frac, (200, 20, 20, alpha))
+            self.only(Q.run_check(c, "region_binding"), "region_binding", "fail")
+            self.assertNotEqual(Q.run_qc(c)["overall"], "pass")
+
+    def test_small_panels_of_another_colour_fail(self):
+        for rgba in ((200, 20, 20, 255), (5, 5, 5, 255), (20, 160, 40, 255)):
+            c = self.case(); self.paint_pixels(c, 0.029, rgba)
+            r = Q.run_check(c, "paint")
+            self.only(r, "paint", "fail")
+            self.assertGreater(r["measured"]["defect_fraction"], Q.PAINT_DEFECT_FRAC)
+
+    def test_reflections_are_tolerated_up_to_the_highlight_limit(self):
+        c = self.case(); self.paint_pixels(c, 0.025, (235, 238, 245, 255))
+        r = Q.run_check(c, "paint")
+        self.only(r, "paint", "pass")
+        self.assertGreater(r["measured"]["highlight_fraction"], Q.PAINT_DEFECT_FRAC)
+        c = self.case(); self.paint_pixels(c, 0.10, (235, 238, 245, 255))
+        self.only(Q.run_check(c, "paint"), "paint", "fail")
+
     def test_output_cannot_supply_its_own_region(self):
         c = self.case(); c["files"]["body_mask"] = c["spec"]["paint_region"]["path"]
         c["spec"]["paint_region"]["sha256"] = "9" * 64
@@ -701,6 +722,21 @@ class SteeringGround(QCBase):
     def test_missing_steering_holds(self):
         c = self.case(); del c["spec"]["steering_deg"]
         self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "hold")
+
+
+class DarkRim(QCBase):
+    def test_dark_alloys_hold_steering_for_manual_review(self):
+        global RIM_RGB
+        saved = RIM_RGB
+        try:
+            RIM_RGB = (22, 22, 24)
+            c = self.fx.make()
+        finally:
+            RIM_RGB = saved
+        r = Q.run_check(c, "steering_ground_plane")
+        self.only(r, "steering_ground_plane", "hold")
+        self.assertIn("manual steering review", r["checks"]["steering_ground_plane"]["reason"] if "checks" in r else str(r))
+        self.assertNotEqual(Q.run_qc(c)["overall"], "pass")
 
 
 class BuildingPerspective(QCBase):
