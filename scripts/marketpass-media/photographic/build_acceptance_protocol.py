@@ -4,8 +4,8 @@ contributes under the pinned tolerance profile, what the independent reviewer
 inspects by eye, the evidence recorded, and who decides what.
 
 It adds no tolerance and changes none: every limit it cites is a named entry of
-the pinned image-qc-tolerances-v1.json, and the checklist wording stays the
-owner-approved version 1.
+the pinned image-qc-tolerances-v1.json, and the checklist keeps every owner-approved
+version 1 item and adds one in version 2.
 """
 import hashlib
 import inspect
@@ -18,7 +18,7 @@ import emblem_compositor
 import image_qc
 
 HERE = Path(__file__).resolve().parent
-CHECKLIST = HERE / "real-render-acceptance-checklist-v1.json"
+CHECKLIST = HERE / "real-render-acceptance-checklist-v2.json"
 TOLERANCES = HERE / "image-qc-tolerances-v1.json"
 OUT = HERE / "real-render-acceptance-protocol-v1.json"
 
@@ -36,6 +36,7 @@ MAP = {
     "reflections": ([], "full-resolution inspection of body panels and glass: reflections follow curvature, come from the scene, no copied building text"),
     "shadows": (["lighting_shadow"], "contact shadow under all four tyres; direction consistent with the approved sun"),
     "native-dimensions": (["native_dimensions_decode"], "none beyond the automated decode; the reviewer confirms the report"),
+    "no-generated-marks": ([], "full-resolution inspection of the whole vehicle: no emblem, badge, logo, lettering or number except the composited authorized artwork; the OEM emblem areas, including the wheel centre caps, are plain before compositing"),
     "composite-integrity": (["composite_consistency", "storage_lineage", "duplicate_historical"], "digests in the report equal the stored bytes; the image is not a copy of any historical artwork"),
 }
 
@@ -45,7 +46,7 @@ PROCESS = [
     {"step": 2, "who": "system", "action": "run image_qc.run_qc under the pinned tolerance profile (sha256 recorded in the report)",
      "stop_if": "overall is fail or hold; a hold is never treated as a pass"},
     {"step": 3, "who": "independent reviewer (active grant with artwork-engineering-certification)",
-     "action": "answer every checklist item pass or fail using the method below, against the original files; certify with mp_reviewer_certify_artwork, recording the QC report digest, tolerance version and checklist version 1",
+     "action": "answer every checklist item pass or fail using the method below, against the original files; certify with mp_reviewer_certify_artwork, recording the QC report digest, tolerance version and checklist version 2",
      "stop_if": "any item fails; the reviewer never edits the image or the tolerances"},
     {"step": 4, "who": "Ken (owner)", "action": "business decision with mp_owner_decide_artwork; only after step 3 and only for Inventory",
      "stop_if": "Ken rejects; MarketPASS and Customer Room stay blocked regardless"},
@@ -65,8 +66,8 @@ REJECTION = {"same_item_retry": "a failed image may be attempted again only with
 
 # Emblems and model lettering are composited from authorized OEM artwork
 # (emblem_compositor), so these items also need its checks to pass.
-EMBLEM_ITEMS = {"vehicle-identity", "equipment"}
-EMBLEM_CHECKS = ["emblem_artwork_authorized", "emblem_placement_plausible", "emblem_composite_integrity"]
+EMBLEM_ITEMS = {"vehicle-identity", "equipment", "no-generated-marks"}
+EMBLEM_CHECKS = ["emblem_artwork_authorized", "emblem_placement_plausible", "emblem_no_generated_marks", "emblem_composite_integrity"]
 
 DERIVED = {"RIM_RATIO_RANGE": ["RIM_RATIO_MIN", "RIM_RATIO_MAX"], "SHADOW_LEN_RATIO": ["SHADOW_LEN_RATIO_MIN", "SHADOW_LEN_RATIO_MAX"]}
 

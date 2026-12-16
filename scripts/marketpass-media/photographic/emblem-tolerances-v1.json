@@ -33,10 +33,13 @@
   {"name": "BOX_LIMITS", "value": {
     "length_m": [3.0, 7.0], "width_m": [1.5, 2.4], "height_m": [1.1, 2.4], "front_overhang_m": [0.5, 1.5], "wheelbase_m": [2.0, 4.0]
   }, "unit": "metres", "meaning": "Plausible range of each parametric vehicle box dimension; outside it the prior is refused"},
+  {"name": "NO_MARK_TILE_FRAC", "value": 0.5, "unit": "fraction of the shortest prior-region edge", "meaning": "Side of the half-overlapping tiles in which texture outside the placements is also measured against PLAIN_RESIDUAL_STD_MAX, so a small generated mark is not diluted by a large plain region"},
   {"name": "PRIOR_LOCATIONS", "value": {
     "front_grille_centre": {"face": "front", "kinds": ["emblem"], "y_frac": [-0.3, 0.3], "z_frac": [0.28, 0.62]},
     "liftgate_centre": {"face": "rear", "kinds": ["emblem"], "y_frac": [-0.18, 0.18], "z_frac": [0.5, 0.8]},
-    "liftgate_model_lettering": {"face": "rear", "kinds": ["lettering"], "y_frac": [-0.45, 0.45], "z_frac": [0.3, 0.55]}
-  }, "unit": "fractions of vehicle width and height on the face plane", "meaning": "Expected region of each emblem location on the vehicle box face; priors only, never a position of any real emblem"}
+    "liftgate_model_lettering": {"face": "rear", "kinds": ["lettering"], "y_frac": [-0.45, 0.45], "z_frac": [0.3, 0.55]},
+    "wheel_centre_front_left": {"face": "left", "kinds": ["emblem"], "x_frac": [0.455, 0.545], "z_frac": [0.14, 0.26]},
+    "wheel_centre_rear_left": {"face": "left", "kinds": ["emblem"], "x_frac": [-0.545, -0.455], "z_frac": [0.14, 0.26]}
+  }, "unit": "front, rear: fractions of vehicle width and height on the face plane; left: x_frac is a fraction of the wheelbase from its midpoint along the left side plane (front axle at +0.5), z_frac a fraction of the height", "meaning": "Expected region of each emblem location on the vehicle box face; priors only, never a position of any real emblem"}
  ]
 }
