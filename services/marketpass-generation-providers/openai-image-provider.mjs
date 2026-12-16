@@ -20,13 +20,14 @@ export const EVIDENCE = Object.freeze({
   sources: Object.freeze([
     "https://developers.openai.com/api/docs/guides/image-generation (sizes, quality values, formats, moderation, retries, request ids; 824 output tokens for one 2.6 example)",
     "https://developers.openai.com/api/reference/resources/images/methods/generate (model ids incl. dated 2.5 snapshots, custom sizes, quality scope, complexity, response echo fields, usage)",
+    "https://developers.openai.com/api/reference/resources/images/methods/edit (JSON images[] of image_url or file_id, at most 16; custom sizes for gpt-image-2 and the 2.5 models; xhigh and max for 2.5 only; omit input_fidelity for gpt-image-2)",
     "https://developers.openai.com/api/docs/pricing (standard: image input $8/M, image output $30/M, text input $5/M; a second half-price table, likely Batch; lists gpt-image-2.6-sunburst and -flare only)",
   ]),
   // Places where OpenAI's own pages disagree, read 2026-12-16. Each one keeps a
   // model out of the pilot until it is settled (pilotReadiness).
   conflicts: Object.freeze([
     "pricing page lists only gpt-image-2.6-sunburst and -flare; gpt-image-2.5 has no published rate there",
-    "API reference allows custom WIDTHxHEIGHT only for gpt-image-2 and the gpt-image-2.5 models; the guide also names 2.6",
+    "API reference (generate and edit) allows custom WIDTHxHEIGHT only for gpt-image-2 and the gpt-image-2.5 models; the guide also names 2.6",
     "API reference scopes quality xhigh and max to gpt-image-2.5 only; the guide says Sunburst and Flare support them",
   ]),
   unconfirmed: Object.freeze([
@@ -34,7 +35,6 @@ export const EVIDENCE = Object.freeze({
     "how the complexity setting (low, medium, high; default high) changes output tokens",
     "whether OpenAI honours an Idempotency-Key header on image requests (not in the image docs)",
     "transparent background support on the 2.5 and 2.6 models",
-    "maximum number of reference images on the edits endpoint",
     "whether failed or moderated requests are billed",
   ]),
 });
@@ -70,7 +70,7 @@ export function pilotReadiness(model) {
   return {ready: blockers.length === 0, blockers};
 }
 export const CAPABILITIES = Object.freeze({seed: false, idempotencyKey: false, requestLookupByKey: false,
-  requestIdHeader: "x-request-id", usageInResponse: true, referenceImages: true, outputFormats: ["png", "jpeg", "webp"]});
+  requestIdHeader: "x-request-id", usageInResponse: true, referenceImages: true, maxReferenceImages: 16, outputFormats: ["png", "jpeg", "webp"]});
 
 // Ceiling estimate only. 2.5 and 2.6 publish token rates, not per-image prices,
 // so the ceiling scales the most expensive gpt-image-2 high-quality rate per
@@ -126,7 +126,7 @@ export function buildRequest(prepared, {model, quality, prompt, references}) {
   if (!MODELS[model].qualities.includes(quality)) throw new RangeError("quality");
   if (prepared.body.model !== model) throw new RangeError("model differs from the prepared dispatch");
   if (typeof prompt !== "string" || prompt.length < 1 || prompt.length > 32000) throw new RangeError("prompt");
-  if (!Array.isArray(references) || references.length > 16) throw new RangeError("references");
+  if (!Array.isArray(references) || references.length > CAPABILITIES.maxReferenceImages) throw new RangeError("references");
   for (const r of references) {
     if (!r || !SHA.test(r.sha256 ?? "") || !REFERENCE_ROLES.has(r.role)) throw new RangeError("reference must be an approved, digest-pinned input; historical artwork is never a reference");
   }
