@@ -62,6 +62,12 @@ OEMS = ("infiniti", "hyundai")
 # committed file so the manifest digest, and through it the frozen prompts and
 # every plan, bind them. Empty until Ken supplies the evidence.
 STATE = HERE / "pilot-evidence-state-v1.json"
+# Every evidence digest in the state names a committed file here (<sha256> or
+# <sha256>.<ext>) whose bytes hash to it: the order guide page, the door-jamb
+# photo, the reviewer's grant record, OpenAI's confirmation, and so on.
+EVIDENCE_STORE = HERE / "evidence" / "pilot-state"
+# Holds that are the same for every item and may be cleared once for all ("*").
+WILDCARD_HOLDS = ("provider-model-not-ready", "staging-not-activated")
 # Holds the controller and the runner enforce at run time rather than through
 # evidence: Ken's authorization of the exact plan, and the approved plate a
 # vehicle is composed on.
@@ -73,8 +79,18 @@ def _prefix(hold):
     return hold.split(":", 1)[0]
 
 
-def load_state(state=None, *, allow_synthetic=False):
+def _evidence_present(digest, store):
+    import hashlib
+    store = Path(store)
+    for f in [store / digest] + sorted(store.glob(digest + ".*")):
+        if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest() == digest:
+            return True
+    return False
+
+
+def load_state(state=None, *, allow_synthetic=False, evidence_store=None):
     st = state if state is not None else json.loads(STATE.read_text())
+    store = evidence_store or EVIDENCE_STORE
     if set(st) != {"schema", "standing", "cleared", "registered_configurations", "authorized_references"} \
             or st["schema"] != "mp-pilot-evidence-state-v1":
         raise ValueError("evidence state shape")
@@ -84,9 +100,15 @@ def load_state(state=None, *, allow_synthetic=False):
             raise ValueError("cleared hold entry")
         if c["recorded_by"].startswith("synthetic") and not allow_synthetic:
             raise ValueError("synthetic evidence outside a test")
+        if c["item"] == "*" and c["hold"] not in WILDCARD_HOLDS:
+            raise ValueError("only " + ", ".join(WILDCARD_HOLDS) + " may be cleared for every item")
+        if not allow_synthetic and not _evidence_present(c["evidence_sha256"], store):
+            raise ValueError("cleared hold evidence is not in the evidence store: " + c["evidence_sha256"])
     for vin, sha in st["registered_configurations"].items():
         if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin) or not SHA_RE.fullmatch(str(sha)):
             raise ValueError("registered configuration entry")
+        if not allow_synthetic and not _evidence_present(sha, store):
+            raise ValueError("registered configuration record is not in the evidence store: " + sha)
     if set(st["authorized_references"]) != set(OEMS) or not all(isinstance(v, list) and all(SHA_RE.fullmatch(str(x)) for x in v)
                                                                  for v in st["authorized_references"].values()):
         raise ValueError("authorized references")
@@ -189,8 +211,8 @@ def vehicles():
     ]
 
 
-def build(state=None, *, allow_synthetic=False):
-    state = load_state(state, allow_synthetic=allow_synthetic)
+def build(state=None, *, allow_synthetic=False, evidence_store=None):
+    state = load_state(state, allow_synthetic=allow_synthetic, evidence_store=evidence_store)
     prep = json.loads(PREP.read_text())
     masters = {m["id"]: m for m in prep["5_master_specs"]}
     plate_items, plates = [], []
@@ -237,6 +259,13 @@ def build(state=None, *, allow_synthetic=False):
                 images[-1]["open_holds"] = open_holds(iid, images[-1]["holds"], state)
                 vehicle_items.append({"kind": "vehicle", "id": iid, "oem": v["oem"], "spec_sha256": spec_sha,
                                       "status": "held" if images[-1]["open_holds"] else "ready"})
+    holds_by_id = {i["id"]: {_prefix(h) for h in i["holds"]} for i in plates + images}
+    for c in state["cleared"]:
+        if c["item"] != "*" and c["hold"] not in holds_by_id.get(c["item"], set()):
+            raise ValueError(f"cleared hold {c['hold']} is not a hold of {c['item']}")
+    vins = {v["vin"] for v in vehicles()}
+    if not set(state["registered_configurations"]) <= vins:
+        raise ValueError("registered configuration for a VIN outside the pilot")
     price = {"provider": PRICE_ESTIMATE["provider"], "model": PRICE_ESTIMATE["model"],
              "source_sha256": canonical_digest(PRICE_ESTIMATE), "cents_per_attempt": PRICE_ESTIMATE["cents_per_attempt"]}
     strip = lambda items: [{k: v for k, v in i.items() if k != "oem"} for i in items]

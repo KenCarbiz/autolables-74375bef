@@ -37,6 +37,36 @@ class Verify(unittest.TestCase):
         partial_m, partial_p = synthetic_inputs(holds={"architecture-reference-missing"})
         self.assertIn("still has open holds", v.verify(partial_m, partial_p, sr.what_if_plan("infiniti"), "infiniti"))
 
+    def test_evidence_must_exist_and_clear_a_real_hold(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from pilot_generation_manifest import build
+        from pilot_test_state import synthetic_state
+        st = synthetic_state(items=["plate-infiniti-straight-on"], holds={"architecture-reference-missing"})
+        for c in st["cleared"]:
+            c["recorded_by"] = "Ken"
+        st["registered_configurations"] = {}
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError, "not in the evidence store"):
+                build(st, evidence_store=d)
+            proof = b"authorized IREDI elevation"
+            st["cleared"][0]["evidence_sha256"] = hashlib.sha256(proof).hexdigest()
+            Path(d, st["cleared"][0]["evidence_sha256"] + ".pdf").write_bytes(proof)
+            m = build(st, evidence_store=d)
+            plate = next(p for p in m["plates"] if p["id"] == "plate-infiniti-straight-on")
+            self.assertFalse(any(h.startswith("architecture-reference-missing") for h in plate["open_holds"]))
+            st["registered_configurations"] = {"5N1AL1F83VC332112": "cd" * 32}
+            with self.assertRaisesRegex(ValueError, "registered configuration record"):
+                build(st, evidence_store=d)
+            st["registered_configurations"] = {}
+            wild = dict(st["cleared"][0], item="*", hold="emblem-artwork-missing")
+            with self.assertRaisesRegex(ValueError, "may be cleared for every item"):
+                build(dict(st, cleared=st["cleared"] + [wild]), evidence_store=d)
+            wrong = dict(st["cleared"][0], item="plate-infiniti-straight-on", hold="emblem-artwork-missing")
+            with self.assertRaisesRegex(ValueError, "is not a hold of"):
+                build(dict(st, cleared=[wrong]), evidence_store=d)
+
     def test_synthetic_evidence_is_refused_outside_tests(self):
         from pilot_generation_manifest import build
         from pilot_test_state import synthetic_state

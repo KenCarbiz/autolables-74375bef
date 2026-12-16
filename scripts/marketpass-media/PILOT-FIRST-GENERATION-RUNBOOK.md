@@ -52,6 +52,8 @@ Holds clear only through `scripts/marketpass-media/pilot-evidence-state-v1.json`
 - `registered_configurations`: VIN to the registered configuration digest (P6); the runner takes a vehicle's configuration only from here;
 - `authorized_references`: per OEM, the architecture references the runner may send (P3).
 
+Every evidence digest and registered configuration digest must name a committed file in `scripts/marketpass-media/evidence/pilot-state/` (`<sha256>` or `<sha256>.<ext>`) whose bytes hash to it; a cleared hold must be a hold of the item it names, and only `provider-model-not-ready` and `staging-not-activated` may be cleared for every item (`"item": "*"`).
+
 The manifest lists each item's `open_holds`; an item enters a plan only with none open, and `verify_pilot_inputs.py` refuses any plan that admits an item with an open hold. The runtime holds (Ken's authorization of the exact plan, and the approved plate under a vehicle) are enforced by the controller and the runner. Synthetic evidence is refused outside tests.
 
 ## 3. Offline verification (run before every authorization request)
