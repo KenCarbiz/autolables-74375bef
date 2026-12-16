@@ -281,6 +281,42 @@ await test("an emergency stop linearizes with dispatch in both orders, keeps dis
  const [rev2]=await row("SELECT stop_revision FROM public.mp_generation_control");
  await asOwner("SELECT public.mp_generation_emergency_release("+rev2+",'second race certified')");
 });
+await test("a provider without lookup: a crash after dispatch is never generated again, never looked up, and ends failed non-retryable",async()=>{
+ const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","marketpass","mp-ref02-mobile",1280,960));
+ await onlyJob("hyundai","mp-ref02-mobile","MP-01");
+ const calls={generate:0,lookup:0};
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{calls.generate++;throw Error("must not generate again");},lookup:async()=>{calls.lookup++;return null;}});
+ const [job]=await row("SELECT id FROM public.mp_generation_jobs WHERE state='queued' AND oem='hyundai' AND spec->>'compositionCode'='MP-01' AND spec->>'deviceProfile'='mp-ref02-mobile' ORDER BY created_at DESC LIMIT 1");
+ await owner.raw("UPDATE public.mp_generation_jobs SET state='dispatched',attempt=1,dispatch_key='mpg:'||id::text,lease_token=gen_random_uuid(),lease_until=clock_timestamp()-interval '1 second' WHERE id='"+job+"';");
+ const [rec]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:nl,workerId:"w13"}),1);
+ assert.equal(rec.reconciled,true);assert.equal(rec.state,"failed");assert.equal(rec.job,job);
+ assert.equal(calls.generate,0);assert.equal(calls.lookup,0,"lookup is never called when the provider offers none");
+ assert.equal((await row("SELECT state FROM public.mp_generation_jobs WHERE id='"+job+"'"))[0],"failed");
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+job+"'"))[0],"0");
+ assert.equal((await w13Idle()),"idle","a failed job is not claimed again");
+});
+async function w13Idle(){return (await createGenerationWorker({decoder,execute,storage:shared.store,provider:mockProvider().provider,workerId:"w13b"}).runOnce(sig())).state;}
+await test("a provider without lookup: a generate error without an explicit retryable is not retried",async()=>{
+ const a=await authorize("ARRAY['infiniti']");await enqueue(a,spec("infiniti","inventory","inventory-oem-classic-4x3",1920,1440,"code-a"));
+ await onlyJob("infiniti","inventory-oem-classic-4x3","RI-03");
+ const calls={generate:0};
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{calls.generate++;throw Error("socket hang up");},lookup:async()=>{throw Error("never");}});
+ const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:nl,workerId:"w14"}),1);
+ assert.equal(r.state,"failed");assert.equal(calls.generate,1);
+ const [state,retryable]=await row("SELECT state,(SELECT count(*) FROM public.mp_generation_jobs WHERE id='"+r.job+"' AND next_attempt_at>clock_timestamp())::text FROM public.mp_generation_jobs WHERE id='"+r.job+"'");
+ assert.equal(state,"failed");assert.equal(retryable,"0");
+});
+await test("a provider without lookup retries only an explicit retryable:true, and refuses an invalid result without retry",async()=>{
+ const a=await authorize("ARRAY['volkswagen']");await enqueue(a,spec("volkswagen","inventory","inventory-oem-classic-4x3",1920,1440,"code-a"));
+ await onlyJob("volkswagen","inventory-oem-classic-4x3","RI-03");
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{throw Object.assign(Error("transient"),{retryable:true});},lookup:async()=>null});
+ const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:nl,workerId:"w15"}),1);
+ assert.equal(r.state,"queued");
+ await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id='"+r.job+"';");
+ const bad=registerMockProvider({lookupSupported:false,generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null});
+ const [r2]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:bad,workerId:"w16"}),1);
+ assert.equal(r2.state,"failed");
+});
 await test("the audit chain verifies after every worker path, as the server role",async()=>{
  const rows=await execute("SELECT public.mp_generation_audit_verify() AS ok",[],{signal:new AbortController().signal,statementTimeoutMs:3000});
  assert.equal(rows[0].ok,true);

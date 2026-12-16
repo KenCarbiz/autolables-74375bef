@@ -100,6 +100,10 @@ jobs:
         run: node services/marketpass-media-storage/test-generation-provider-adapter.mjs
       - name: OpenAI image provider evaluation profile (dispatch disabled)
         run: node services/marketpass-generation-providers/test-openai-image-provider.mjs
+      - name: OpenAI worker port (lossless WebP, no lookup, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-openai-worker-port.mjs
       - name: Background generation manifest
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import

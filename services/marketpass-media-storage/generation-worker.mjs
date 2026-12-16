@@ -25,9 +25,9 @@ export const GENERATION_SQL=Object.freeze({
  FAIL:"SELECT public.mp_generation_fail($1::uuid,$2::uuid,$3::text,$4::boolean) AS outcome"
 });
 const MOCK_PROVIDERS=new WeakSet();
-export function registerMockProvider({generate,lookup}){
- if(typeof generate!=="function"||typeof lookup!=="function")throw new TypeError("mock provider");
- const p=Object.freeze({kind:"mock",generate:(...a)=>generate(...a),lookup:(...a)=>lookup(...a)});
+export function registerMockProvider({generate,lookup,lookupSupported=true}){
+ if(typeof generate!=="function"||typeof lookup!=="function"||typeof lookupSupported!=="boolean")throw new TypeError("mock provider");
+ const p=Object.freeze({kind:"mock",lookupSupported,generate:(...a)=>generate(...a),lookup:(...a)=>lookup(...a)});
  MOCK_PROVIDERS.add(p);
  return p;
 }
@@ -54,7 +54,7 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
 
  async function settle(job,r,o){
   if(!r||!(r.bytes instanceof Uint8Array)||r.bytes.length<1||!Number.isSafeInteger(r.actualCents)||r.actualCents<0||typeof r.receipt!=="string"||!r.receipt||r.receipt.length>256)
-   return fail(job,"provider returned an invalid result",true,o);
+   return fail(job,"provider returned an invalid result",provider.lookupSupported!==false,o);
   const digest=digestOf(r.bytes);
   if(!sha(r.sha256)||r.sha256!==digest)return fail(job,"provider digest does not match the encoded bytes",false,o);
   // Limits and exact native geometry are enforced before any pixel is decoded.
@@ -90,6 +90,7 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   if(job.reconcile===true){
    // A prior worker may have been billed: ask the provider by the same key and
    // never generate again blind.
+   if(provider.lookupSupported===false)return Object.freeze({state:await fail(job,"outcome unknown: provider offers no lookup; held for daily reconciliation",false,o),job:job.job_id,reconciled:true});
    let found;
    try{found=await provider.lookup(job.dispatch_key,{signal:o.signal});}catch(e){return Object.freeze({state:await fail(job,"reconcile lookup failed: "+(e?.message??e),true,o),job:job.job_id,reconciled:true});}
    if(found)return Object.freeze({state:await settle(job,found,o),job:job.job_id,reconciled:true});
@@ -99,7 +100,7 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   if(!key)return Object.freeze({state:"not-dispatched",job:job.job_id});
   let result;
   try{result=await provider.generate(Object.freeze({dispatchKey:key,spec:job.spec,model:job.model}),{signal:o.signal});}
-  catch(e){return Object.freeze({state:await fail(job,e?.message??e,e?.retryable!==false,o),job:job.job_id});}
+  catch(e){return Object.freeze({state:await fail(job,e?.message??e,provider.lookupSupported===false?e?.retryable===true:e?.retryable!==false,o),job:job.job_id});}
   return Object.freeze({state:await settle(job,result,o),job:job.job_id,dispatchKey:key});
  }
  return Object.freeze({runOnce});
