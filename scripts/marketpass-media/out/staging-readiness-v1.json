@@ -1,0 +1,339 @@
+{
+ "drills": {
+  "hyundai": {
+   "cases": {
+    "canary-approved-continues": {
+     "expected": "send",
+     "got": "send",
+     "pass": true,
+     "step": {
+      "action": "send",
+      "attempt": 1,
+      "billed_cents": 30,
+      "canary": false,
+      "item": "plate-hyundai-angled"
+     }
+    },
+    "canary-awaiting-review": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 30,
+      "reason": "canary plate needs reviewer certification"
+     }
+    },
+    "canary-first": {
+     "expected": "send",
+     "got": "send",
+     "pass": true,
+     "step": {
+      "action": "send",
+      "attempt": 1,
+      "billed_cents": 0,
+      "canary": true,
+      "item": "plate-hyundai-straight-on"
+     }
+    },
+    "canary-over-half-price": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 40,
+      "reason": "canary billed 40 cents, above half the planning price (75)"
+     }
+    },
+    "canary-refused": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 12,
+      "reason": "canary answer refused"
+     }
+    },
+    "canary-uncertain-waits": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 0,
+      "reason": "uncertain attempt outcome on 2027-01-05: wait for the daily cost reconciliation"
+     }
+    },
+    "emergency-stop-holds": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "emergency stop: operator"
+     }
+    },
+    "happy-path": {
+     "expected": "done",
+     "got": "done",
+     "pass": true,
+     "step": {
+      "action": "done",
+      "billed_cents": 180,
+      "failed_items": []
+     }
+    },
+    "not-authorized": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 0,
+      "reason": "Ken has not authorized executing this batch"
+     }
+    },
+    "reconciliation-finding-stops": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "reconciliation findings: daily-mismatch"
+     }
+    },
+    "resume-after-clean-days": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 60,
+      "reason": "every plate of the batch approved or out of attempts before vehicles"
+     }
+    },
+    "resume-needs-clean-days": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 60,
+      "reason": "resume needs clean reconciliation for 2027-01-06"
+     }
+    },
+    "vehicles-wait-for-plates": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 60,
+      "reason": "every plate of the batch approved or out of attempts before vehicles"
+     }
+    }
+   },
+   "plan_label": "what-if: every item treated as ready; not an authorization",
+   "plan_sha256": "83dc631e96c21d31f335cef6df5f773f1c97c1e87e13cff873abd75a312482dc",
+   "share_cents": 3000
+  },
+  "infiniti": {
+   "cases": {
+    "canary-approved-continues": {
+     "expected": "send",
+     "got": "send",
+     "pass": true,
+     "step": {
+      "action": "send",
+      "attempt": 1,
+      "billed_cents": 30,
+      "canary": false,
+      "item": "plate-infiniti-angled"
+     }
+    },
+    "canary-awaiting-review": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 30,
+      "reason": "canary plate needs reviewer certification"
+     }
+    },
+    "canary-first": {
+     "expected": "send",
+     "got": "send",
+     "pass": true,
+     "step": {
+      "action": "send",
+      "attempt": 1,
+      "billed_cents": 0,
+      "canary": true,
+      "item": "plate-infiniti-straight-on"
+     }
+    },
+    "canary-over-half-price": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 40,
+      "reason": "canary billed 40 cents, above half the planning price (75)"
+     }
+    },
+    "canary-refused": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 12,
+      "reason": "canary answer refused"
+     }
+    },
+    "canary-uncertain-waits": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 0,
+      "reason": "uncertain attempt outcome on 2027-01-05: wait for the daily cost reconciliation"
+     }
+    },
+    "emergency-stop-holds": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "emergency stop: operator"
+     }
+    },
+    "happy-path": {
+     "expected": "done",
+     "got": "done",
+     "pass": true,
+     "step": {
+      "action": "done",
+      "billed_cents": 180,
+      "failed_items": []
+     }
+    },
+    "not-authorized": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 0,
+      "reason": "Ken has not authorized executing this batch"
+     }
+    },
+    "reconciliation-finding-stops": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "reconciliation findings: daily-mismatch"
+     }
+    },
+    "resume-after-clean-days": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 60,
+      "reason": "every plate of the batch approved or out of attempts before vehicles"
+     }
+    },
+    "resume-needs-clean-days": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 60,
+      "reason": "resume needs clean reconciliation for 2027-01-06"
+     }
+    },
+    "vehicles-wait-for-plates": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "step": {
+      "action": "wait",
+      "billed_cents": 60,
+      "reason": "every plate of the batch approved or out of attempts before vehicles"
+     }
+    }
+   },
+   "plan_label": "what-if: every item treated as ready; not an authorization",
+   "plan_sha256": "5e344e6a8f0c1aa04eba2043f2d99324fb1bfb108e32916f361f354b5100a66e",
+   "share_cents": 3000
+  }
+ },
+ "readiness_sha256": "918cdb4c26ef0414ad8472b6b38412ff818d80f6a451499f1c6429f4ee9c556d",
+ "schema": "mp-staging-readiness-v1",
+ "standing": "offline drills only: no provider call, no spend, no hosted change",
+ "suites": {
+  "billing_reconciliation": [
+   {
+    "command": "node services/marketpass-generation-providers/test-openai-image-provider.mjs",
+    "proves": "per-attempt usage pricing, ceiling refusal, daily bucket reconciliation and duplicate-day findings"
+   },
+   {
+    "command": "python -m unittest test_generation_batch_plan",
+    "proves": "batch plan reconciliation of settlements against dispatch keys"
+   },
+   {
+    "command": "bash scripts/test-marketpass-artwork-library.sh (20_provider_reconciliation, charge race)",
+    "proves": "single charge per dispatch under concurrency; settlement ledger"
+   }
+  ],
+  "emergency_stop": [
+   {
+    "command": "bash scripts/test-marketpass-generation-jobs.sh (20_generation_lifecycle)",
+    "proves": "emergency stop works while disabled and during a cost anomaly; state restored to disabled"
+   },
+   {
+    "command": "bash scripts/test-marketpass-artwork-library.sh (stop races)",
+    "proves": "a stop waits only for an in-flight record, never on authorization or budget rows"
+   }
+  ],
+  "recovery": [
+   {
+    "command": "bash scripts/test-marketpass-generation-jobs.sh (test-generation-worker-integration.mjs)",
+    "proves": "a crash after dispatch is never generated again; without provider lookup it is held for reconciliation"
+   },
+   {
+    "command": "node services/marketpass-generation-providers/test-openai-worker-port.mjs",
+    "proves": "lost or gateway answers are held, only transient answers with a request id are retried"
+   }
+  ],
+  "storage": [
+   {
+    "command": "bash scripts/test-marketpass-generation-jobs.sh (test-generation-worker-integration.mjs)",
+    "proves": "private write, readback by digest and identical re-decode before registration; WebP only"
+   },
+   {
+    "command": "node services/marketpass-media-storage/test-private-storage-adapter.mjs",
+    "proves": "private storage adapter refuses redirects, oversize and digest mismatches"
+   },
+   {
+    "command": "node services/marketpass-generation-providers/test-openai-worker-port.mjs",
+    "proves": "provider PNG converted to WebP only when the decoded pixels are identical"
+   }
+  ]
+ }
+}

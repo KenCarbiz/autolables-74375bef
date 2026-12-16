@@ -1,0 +1,38 @@
+"""The real-image acceptance protocol covers every checklist item, cites only
+pinned tolerances the checks really read, and keeps the reviewer before the owner."""
+import json
+import unittest
+
+import build_acceptance_protocol as bp
+import image_qc
+
+
+class Protocol(unittest.TestCase):
+    def setUp(self):
+        self.p = bp.build()
+
+    def test_committed_and_pinned(self):
+        self.assertEqual(json.loads(bp.OUT.read_text()), json.loads(json.dumps(self.p)))
+        self.assertEqual(self.p["tolerance_profile_sha256"], image_qc.PINNED_PROFILE_SHA256)
+        self.assertEqual(self.p["checklist_version"], 1)
+
+    def test_every_item_check_and_tolerance_is_covered(self):
+        checklist = json.loads(bp.CHECKLIST.read_text())
+        self.assertEqual([i["id"] for i in self.p["items"]], [i["id"] for i in checklist["items"]])
+        self.assertEqual(self.p["automated_checks_without_checklist_item"], [])
+        self.assertEqual(self.p["tolerances_not_cited"], [])
+        for i in self.p["items"]:
+            self.assertTrue(i["reviewer_method"])
+            if not i["automated_checks"]:
+                self.assertIn(i["id"], {"equipment", "reflections"})
+
+    def test_reviewer_before_owner_and_holds_never_pass(self):
+        who = [s["who"] for s in self.p["process"]]
+        self.assertLess(next(n for n, w in enumerate(who) if w.startswith("independent reviewer")),
+                        next(n for n, w in enumerate(who) if w.startswith("Ken")))
+        self.assertIn("a hold is never treated as a pass", self.p["process"][1]["stop_if"])
+        self.assertIn("lower a tolerance or skip a checklist item", self.p["rejection"]["never"])
+
+
+if __name__ == "__main__":
+    unittest.main()
