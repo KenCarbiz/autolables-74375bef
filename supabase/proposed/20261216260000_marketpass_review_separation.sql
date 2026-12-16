@@ -75,6 +75,7 @@ BEGIN
    IF e->>'name'=ANY(names) THEN RETURN 'duplicate tolerance '||(e->>'name'); END IF;
    names:=names||(e->>'name');
   END LOOP;
+  IF p_body ? 'fixed_parameters' AND jsonb_typeof(p_body->'fixed_parameters')<>'array' THEN RETURN 'fixed parameters'; END IF;
  ELSE
   IF p_body->>'schema' IS DISTINCT FROM 'mp-real-render-acceptance-checklist-v1' OR jsonb_typeof(p_body->'items')<>'array'
      OR jsonb_array_length(p_body->'items')=0 THEN RETURN 'checklist schema'; END IF;
@@ -107,6 +108,9 @@ BEGIN
    IF (o->>'direction'='max' AND (n->>'value')::numeric>(o->>'value')::numeric)
       OR (o->>'direction'='min' AND (n->>'value')::numeric<(o->>'value')::numeric) THEN RETURN 'weakens '||(o->>'name'); END IF;
   END LOOP;
+  -- Fixed parameters (search grids, mask levels, size limits) carry no
+  -- direction, so they never change between versions.
+  IF (p_new->'fixed_parameters') IS DISTINCT FROM (p_old->'fixed_parameters') THEN RETURN 'fixed parameters changed'; END IF;
  ELSE
   FOR o IN SELECT * FROM jsonb_array_elements(p_old->'items') LOOP
    SELECT x INTO n FROM jsonb_array_elements(p_new->'items') x WHERE x->>'id'=o->>'id';

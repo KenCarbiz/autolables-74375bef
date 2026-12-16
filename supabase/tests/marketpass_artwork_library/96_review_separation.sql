@@ -148,4 +148,11 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_review(%L,'approved','dual role')$q$,o1),'42501','business role'),
   'a reviewer holding a business role cannot finalize an approval');
 END $$;
+-- The repository's own tolerance profile and acceptance checklist load as valid version 1 bodies.
+\set tol_profile `cat scripts/marketpass-media/photographic/image-qc-tolerances-v1.json`
+\set acc_checklist `cat scripts/marketpass-media/photographic/real-render-acceptance-checklist-v1.json`
+SELECT pg_temp.ok(public.mp_qc_control_shape('tolerances',1,:'tol_profile'::jsonb) IS NULL,'the repository tolerance profile is a valid version 1');
+SELECT pg_temp.ok(public.mp_qc_control_shape('acceptance-checklist',1,:'acc_checklist'::jsonb) IS NULL,'the repository acceptance checklist is a valid version 1');
+SELECT pg_temp.ok(public.mp_qc_control_weakening('tolerances',:'tol_profile'::jsonb,
+  jsonb_set(:'tol_profile'::jsonb,'{fixed_parameters,0,value}','41')) LIKE 'fixed parameters%','fixed parameters cannot change between versions');
 ROLLBACK;
