@@ -156,6 +156,19 @@ export function pythonInputsVerifier({python = "python3", script = INPUT_VERIFIE
   };
 }
 
+// A plate entry equals the master (same size) or is it with equal bands
+// removed top and bottom (the 3:2 crop of the 4:3 master).
+export function sharpCropVerifier(sharp) {
+  return async (masterBytes, cropBytes) => {
+    const m = await sharp(masterBytes).ensureAlpha().raw().toBuffer({resolveWithObject: true});
+    const c = await sharp(cropBytes).ensureAlpha().raw().toBuffer({resolveWithObject: true});
+    const {width, height} = m.info;
+    if (c.info.width !== width || c.info.height > height || (height - c.info.height) % 2) return false;
+    const top = (height - c.info.height) / 2, row = width * 4;
+    return Buffer.compare(m.data.subarray(top * row, (top + c.info.height) * row), c.data) === 0;
+  };
+}
+
 export function sharpToLosslessWebp(sharp) {
   const rgbaSha = async (b) => sha256(await sharp(b).ensureAlpha().raw().toBuffer());
   return async (png) => {
@@ -187,6 +200,7 @@ export function loadVehicleRegistries({plates, configurations, compositions}) {
   const files = new Map();
   const reg = readJson(plates);
   for (const byRatio of Object.values(reg)) for (const e of Object.values(byRatio)) if (e && typeof e.path === "string" && SHA.test(e.sha256 ?? "")) files.set(e.sha256, path.resolve(dir, e.path));
+  // master entries name the approved plate image; ratio entries name it as derived_from
   return {plates: reg, configurations: readJson(configurations), compositions: compositions ? readJson(compositions) : compositionsFromMigration(),
     readReference: async (digest) => { if (!files.has(digest)) throw refusal("plate is not in the plates registry"); return new Uint8Array(readFileSync(files.get(digest))); }};
 }
@@ -196,7 +210,7 @@ const headerOf = (headers, name) => {
 };
 
 export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(),
-  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier(), vehicles}) {
+  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier(), vehicles, cropVerifier}) {
   if (typeof oem !== "string" || !/^[a-z0-9-]+$/.test(oem)) throw new TypeError("oem");
   if (typeof logPath !== "string" || !logPath) throw new TypeError("logPath");
   if (typeof controller !== "function") throw new TypeError("controller");
@@ -382,6 +396,28 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
     fsyncDirectory(dir);
   }
 
+  // The plate sent with a vehicle must be the straight-on plate this log
+  // approved. The registry names that approved image as its master, and the
+  // entry for the vehicle's ratio names the master as its source and equals it
+  // pixel for pixel (4:3) or its centred crop (3:2).
+  async function checkApprovedPlate(entries, ratio) {
+    const item = `plate-${oem}-straight-on`;
+    const last = entries.filter((e) => ["approved", "rejected"].includes(e.event.type) && e.event.item === item).at(-1);
+    if (!last || last.event.type !== "approved") throw refusal("the straight-on plate is not approved in this log");
+    const approved = last.event.image;
+    const master = vehicles.plates?.[oem]?.master;
+    if (master?.sha256 !== approved) throw refusal("the registry's master plate is not the approved straight-on plate");
+    const entry = vehicles.plates?.[oem]?.[ratio];
+    if (!entry || entry.derived_from !== approved) throw refusal(`the registry's ${ratio} plate does not derive from the approved straight-on plate`);
+    let same = false;
+    try {
+      const [m, c] = await Promise.all([vehicles.readReference(approved), vehicles.readReference(entry.sha256)]);
+      if (sha256(m) !== approved || sha256(c) !== entry.sha256) throw new Error("digest");
+      same = typeof cropVerifier === "function" && await cropVerifier(m, c) === true;
+    } catch { same = false; }
+    if (!same) throw refusal(`the registry's ${ratio} plate does not match the approved straight-on plate's pixels`);
+  }
+
   async function sendOne({signal} = {}) {
     if (typeof send !== "function" || typeof toLosslessWebp !== "function") throw new TypeError("send and toLosslessWebp are required");
     if (typeof outDir !== "string" || !outDir) throw refusal("an output directory is required");
@@ -447,6 +483,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         const configurationSha = owners[0];
         spec = bindVehicleItem({manifest, prompts, item: step.item, configurationSha});
         const ratio = /-(3x2|4x3)$/.exec(spec.deviceProfile)[1];
+        await checkApprovedPlate(entries, ratio);
         const compositionSha = vehicles.compositions?.[spec.compositionCode];
         lineage = {backgroundSha: vehicles.plates?.[oem]?.[ratio]?.sha256 ?? ZERO, compositionSha, configurationSha, vehicleSourceSha: item.spec.evidence_document_sha256};
         composer = createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, configurations: vehicles.configurations,
@@ -584,7 +621,8 @@ export async function main(argv, env = process.env) {
       ...(opts["timeout-ms"] !== undefined ? {timeoutMs: Number(opts["timeout-ms"])} : {})});
     const sharp = (await import(env.ALX_SHARP_MODULE)).default;
     const vehicles = opts.plates || opts.configurations ? loadVehicleRegistries({plates: opts.plates, configurations: opts.configurations, compositions: opts.compositions}) : undefined;
-    print(await createPlateRunner({...base, referenceRegistry: registry, vehicles, send: sendFn, toLosslessWebp: sharpToLosslessWebp(sharp)}).send());
+    print(await createPlateRunner({...base, referenceRegistry: registry, vehicles, send: sendFn, toLosslessWebp: sharpToLosslessWebp(sharp),
+      cropVerifier: sharpCropVerifier(sharp)}).send());
     return 0;
   }
   throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> --log <file> [--plan f] [--manifest f] [--prompts f] [--out dir] [--historical-manifest f] [--timeout-ms n] [--plates f --configurations f [--compositions f]]");

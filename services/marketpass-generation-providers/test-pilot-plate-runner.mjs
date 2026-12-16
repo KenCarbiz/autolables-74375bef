@@ -6,6 +6,7 @@ import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
+import {sharpCropVerifier} from "./pilot-plate-runner.mjs";
 import {appendLogEntry, canonicalDigest, compositionsFromMigration, createPlateRunner, loadVehicleRegistries, deriveDispatchKeys, main, planDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
 import {createOpenAISend} from "./openai-transport.mjs";
 import {createOpenAISendForTest} from "./test-support/openai-loopback.mjs";
@@ -470,7 +471,7 @@ try {
 
   const vfx = await syntheticPlates(sharp, JSON.parse(readFileSync(MANIFEST, "utf8")));
   const vconf = syntheticConfigurations(JSON.parse(readFileSync(MANIFEST, "utf8")));
-  const vehicleRegs = (over = {}) => ({plates: vfx.plates, configurations: vconf, compositions: compositionsFromMigration(), readReference: vfx.readReference, ...over});
+  const vehicleRegs = (over = {}) => ({plates: JSON.parse(JSON.stringify(vfx.plates)), configurations: vconf, compositions: compositionsFromMigration(), readReference: vfx.readReference, ...over});
   const approveItem = async (runner) => {
     const r = await runner.send();
     assert.equal(r.outcome, "accepted");
@@ -479,16 +480,34 @@ try {
     runner.record("approved", "Ken", {item: r.step.item, image: r.webp_sha256});
     return r;
   };
-  const withApprovedPlates = async (over = {}) => {
-    const f = authorized({vehicles: vehicleRegs(), ...over});
+  // After the plates are approved, register the approved straight-on image as
+  // the master and its exact PNG (4:3) and centred crop (3:2) as the references.
+  const registerApproved = async (f, regs, {skip3x2 = false} = {}) => {
+    const approved = f.runner.events().filter((e) => e.event.type === "approved" && e.event.item === CANARY).at(-1).event.image;
+    const master = new Uint8Array(readFileSync(path.join(f.o.outDir, approved + ".webp")));
+    const full = new Uint8Array(await sharp(master).png().toBuffer());
+    const meta = await sharp(master).metadata();
+    const crop = new Uint8Array(await sharp(master).extract({left: 0, top: 80, width: meta.width, height: meta.height - 160}).png().toBuffer());
+    const bytes = new Map([[approved, master], [sha(full), full], [sha(crop), crop]]);
+    regs.plates.infiniti = {master: {sha256: approved}, "4x3": {sha256: sha(full), derived_from: approved},
+      ...(skip3x2 ? {} : {"3x2": {sha256: sha(crop), derived_from: approved}})};
+    const prior = regs.readReference;
+    regs.readReference = async (d) => bytes.get(d) ?? prior(d);
+    return regs;
+  };
+  const withApprovedPlates = async (over = {}, opts = {}) => {
+    const regs = "vehicles" in over ? over.vehicles : vehicleRegs();
+    const f = authorized({vehicles: regs, cropVerifier: sharpCropVerifier(sharp), ...over, ...(regs ? {vehicles: regs} : {})});
     await approveItem(f.runner); await approveItem(f.runner);
+    if (regs && !opts.noRegister) await registerApproved(f, regs, opts);
+    f.regs = regs;
     return f;
   };
   const VEH = "vehicle-qx60-signature-3x2";
 
   await t("a vehicle send after both plates are approved goes through the controller, the same transport and the same log, and ends accepted with provenance", async () => {
     mode = "ok";
-    const {runner, o} = await withApprovedPlates();
+    const {runner, o, regs} = await withApprovedPlates();
     const step = await runner.next();
     assert.deepEqual([step.action, step.item, step.attempt, step.canary], ["send", VEH, 1, false]);
     const before = seen.length;
@@ -498,10 +517,10 @@ try {
     const req = seen[seen.length - 1];
     const frozen = JSON.parse(readFileSync(PROMPTS, "utf8")).items.find((i) => i.id === VEH);
     const m = JSON.parse(readFileSync(MANIFEST, "utf8")).vehicle_images.find((v) => v.id === VEH);
-    const plateSha = vfx.plates.infiniti["3x2"].sha256;
+    const plateSha = regs.plates.infiniti["3x2"].sha256;
     assert.equal(req.url, "/v1/images/edits"); assert.equal(req.body.prompt, frozen.prompt); assert.equal(req.body.size, "1920x1280");
     assert.equal(req.body.images.length, 1);
-    assert.equal(req.body.images[0].image_url, "data:image/png;base64," + Buffer.from(vfx.bytes.get(plateSha)).toString("base64"));
+    assert.equal(req.body.images[0].image_url, "data:image/png;base64," + Buffer.from(await regs.readReference(plateSha)).toString("base64"));
     const events = runner.events().map((e) => e.event);
     const started = events.filter((e) => e.type === "attempt-started").at(-1), attempt = events.at(-1);
     assert.deepEqual([started.item, started.attempt, attempt.type, attempt.item, attempt.outcome, attempt.webp_sha256, attempt.image], [VEH, 1, "attempt", VEH, "accepted", r.webp_sha256, r.webp_sha256]);
@@ -520,13 +539,28 @@ try {
 
   await t("a vehicle send is refused when the plates registry lacks the approved plate, before any log entry or request", async () => {
     const before = seen.length;
-    const lacking = {infiniti: {"4x3": vfx.plates.infiniti["4x3"]}, hyundai: vfx.plates.hyundai};
-    const {runner} = await withApprovedPlates({vehicles: vehicleRegs({plates: lacking})});
+    const {runner} = await withApprovedPlates({vehicles: vehicleRegs()}, {skip3x2: true});
     const n0 = runner.events().length, hold = seen.length;
-    await assert.rejects(runner.send(), /no approved plate for infiniti 3x2/);
+    await assert.rejects(runner.send(), /3x2 plate does not derive from the approved straight-on plate/);
     assert.equal(runner.events().length, n0); assert.equal(seen.length, hold);
-    const wrongBytes = await withApprovedPlates({vehicles: vehicleRegs({readReference: async () => new Uint8Array([1, 2, 3])})});
-    await assert.rejects(wrongBytes.runner.send(), /do not match the approved digest/);
+    const stale = await withApprovedPlates({vehicles: vehicleRegs()});
+    stale.regs.plates.infiniti.master = {sha256: "0".repeat(64)};
+    await assert.rejects(stale.runner.send(), /master plate is not the approved straight-on plate/);
+    const unregistered = await withApprovedPlates({vehicles: vehicleRegs()}, {noRegister: true});
+    await assert.rejects(unregistered.runner.send(), /master plate is not the approved straight-on plate/);
+    const wrongBytes = await withApprovedPlates({vehicles: vehicleRegs()});
+    wrongBytes.regs.readReference = async () => new Uint8Array([1, 2, 3]);
+    await assert.rejects(wrongBytes.runner.send(), /does not match the approved straight-on plate's pixels/);
+    const shifted = await withApprovedPlates({vehicles: vehicleRegs()});
+    const master = await shifted.regs.readReference(shifted.regs.plates.infiniti.master.sha256);
+    const meta = await sharp(master).metadata();
+    const off = new Uint8Array(await sharp(master).extract({left: 0, top: 80, width: meta.width, height: meta.height - 160}).linear(1, 1).png().toBuffer());
+    const prior = shifted.regs.readReference;
+    shifted.regs.plates.infiniti["3x2"] = {sha256: sha(off), derived_from: shifted.regs.plates.infiniti.master.sha256};
+    shifted.regs.readReference = async (d) => d === sha(off) ? off : prior(d);
+    const beforeShifted = seen.length;
+    await assert.rejects(shifted.runner.send(), /does not match the approved straight-on plate's pixels/);
+    assert.equal(seen.length, beforeShifted);
     assert.ok(before < hold);
   });
 
