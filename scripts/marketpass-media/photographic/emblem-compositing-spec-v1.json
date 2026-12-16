@@ -40,7 +40,7 @@
   }
  },
  "owner_directive": "OEM emblems and model lettering are applied only from authorized OEM artwork; the final vehicle accurately represents its factory configuration; distorted generated emblems are never relied on",
- "pilot_manifest_sha256": "4c8788bf0516f0702275414eb313d3f33ab929ba80279a97e7010b139be545bf",
+ "pilot_manifest_sha256": "20c38c36ff3ab8ee74afeb8b12ce3d88797013fe2c6cc9212233d82700f1c5e5",
  "pilot_poses": [
   {
    "canvas": [

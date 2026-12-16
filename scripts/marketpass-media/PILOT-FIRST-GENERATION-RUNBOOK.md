@@ -123,8 +123,10 @@ Residual items from the independent review (no open HIGH; recorded so they are n
 - `--plan` and `--log` are required on every runner command except verify-log; `--out` is required to send.
 - Reconciliation entries are recorded by the operator from `openai-costs.mjs` output, not yet produced by it directly.
 
+Emblems and model lettering (owner directive 2026-12-16): vehicle prompts ask for plain, unmarked emblem areas; authorized, licensed OEM artwork is composited by `photographic/emblem_compositor.py` after the reviewer marks each area, and the emblem checks join vehicle-identity and equipment in the acceptance protocol. Every vehicle item holds on `emblem-artwork-missing` until Ken supplies the authorized artwork and licence (registry `photographic/oem-emblem-registry-v1.json`, empty today). Plates are unaffected.
+
 ### Needs Ken (external evidence or authorization)
 
-P1 OpenAI confirmation · P2 OpenAI project and keys · P3 IREDI and GDSI references · P4 reviewer named · P6 order guides and the Tucson paint label · P8 hosted migrations · P9 live provider change · per-batch execution authorization.
+P1 OpenAI confirmation · P2 OpenAI project and keys · P3 IREDI and GDSI references · P4 reviewer named · P6 order guides and the Tucson paint label · authorized emblem and model lettering artwork with licence (vehicles only) · P8 hosted migrations · P9 live provider change · per-batch execution authorization.
 
 The INFINITI plates need only P1, P2, P3, P4, P5, P7, P8, P9 and the batch authorization. No Hyundai item holds them.

@@ -11,12 +11,19 @@
  },
  "checklist_sha256": "e2d85d27838627209c1f4dcefa40ec180dcf916c4b2b3d835d8d3d13f1b1149d",
  "checklist_version": 1,
+ "emblem_tolerance_profile_sha256": "1caa6604bc14fbc8afd6c767213400b0cc38ba57dc8a28d97c644a5ffe9e11ba",
+ "emblems": "brand emblems and model lettering are never accepted as generated; they are composited from authorized, licensed OEM artwork and pass the emblem checks",
  "items": [
   {
    "automated_checks": [
     "identity"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [
+    "emblem_artwork_authorized",
+    "emblem_placement_plausible",
+    "emblem_composite_integrity"
+   ],
    "evidence": "verified configuration record, OEM window sticker, OEM reference photos for the trim",
    "id": "vehicle-identity",
    "requirement": "The vehicle is the exact model, body style, trim and production revision of the verified configuration: grille, fascias, lighting signatures and badging match the trim and revision, and nothing from another trim or model year appears.",
@@ -28,6 +35,7 @@
     "paint"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "QC paint result, approved paint reference evidence file, side-by-side with OEM reference photo",
    "id": "paint-accuracy",
    "requirement": "Body paint matches the verified paint code under the approved lighting: hue, lightness and finish (solid, metallic, pearl, matte) agree with the approved paint reference patches, the QC paint check passes, and no panel differs in colour.",
@@ -59,6 +67,7 @@
     "region_binding"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "verified configuration roof paint code, OEM reference photo",
    "id": "roof-and-two-tone",
    "requirement": "Roof colour matches the configuration: single tone where no roof paint code is verified, and the exact roof colour and boundary where a factory two-tone code is verified.",
@@ -90,6 +99,7 @@
     "region_binding"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "verified wheel code, OEM wheel reference image, sticker wheel line",
    "id": "wheel-design",
    "requirement": "Wheel design, spoke count, finish and diameter match the verified wheel code for the trim; tyres are present, black, correctly proportioned and the same on every visible wheel.",
@@ -112,6 +122,7 @@
     "steering_ground_plane"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "QC steering and ground-plane result, spec steering angles",
    "id": "steering-pose",
    "requirement": "Front wheels are at the pose of the spec: straight for signature, outer wheel at 15 degrees with the inner wheel steeper by Ackermann for sport; rear wheels straight; every visible tyre touches the ground plane.",
@@ -132,6 +143,11 @@
   {
    "automated_checks": [],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [
+    "emblem_artwork_authorized",
+    "emblem_placement_plausible",
+    "emblem_composite_integrity"
+   ],
    "evidence": "verified configuration visible equipment list, OEM window sticker options",
    "id": "equipment",
    "requirement": "Exterior-visible equipment matches the verified configuration and no more: roof rails, sunroof glass, mirrors, splash guards, appearance package parts; no dealer accessories, plates, stickers, text or logos that are not authorized.",
@@ -143,6 +159,7 @@
     "camera_scale_placement"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "QC camera and placement result, certified camera targets revision",
    "id": "camera-geometry",
    "requirement": "Camera yaw, height, lens and framing match the certified camera targets: vehicle scale, placement and contact points are within the QC tolerances and the horizon agrees with the plate.",
@@ -159,6 +176,7 @@
     "building_perspective"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "approved plate digest, QC building perspective result, architecture reference",
    "id": "building-perspective",
    "requirement": "The background is the approved plate for this OEM, version and native profile; facade edges converge to the plate's vanishing points and no building element is distorted, duplicated or invented.",
@@ -173,6 +191,7 @@
   {
    "automated_checks": [],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "full-resolution inspection of body panels and glass",
    "id": "reflections",
    "requirement": "Reflections on paint and glass are physically plausible for the scene: they follow body curvature, come from the sky and the approved building, and show no foreign objects, people, text or other vehicles.",
@@ -184,6 +203,7 @@
     "lighting_shadow"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "QC lighting and shadow result, lighting profile",
    "id": "shadows",
    "requirement": "The vehicle shadow falls under the vehicle on the ground plane in the direction set by the approved sun azimuth and elevation, with contact shadows at every tyre, and agrees with the building's shadows.",
@@ -203,6 +223,7 @@
     "native_dimensions_decode"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "QC native dimensions and decode result, native profile",
    "id": "native-dimensions",
    "requirement": "The delivered file decodes completely at exactly the native canvas of its profile in the expected colour mode, with no resampling, cropping or letterboxing beyond the approved derivation.",
@@ -216,6 +237,7 @@
     "duplicate_historical"
    ],
    "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
    "evidence": "QC composite, storage lineage and duplicate results",
    "id": "composite-integrity",
    "requirement": "The composite equals its plate, shadow and vehicle layers recomposited, every asset digest matches its bytes, lineage names the approved plate and source, and the image is not a near-duplicate of historical artwork.",

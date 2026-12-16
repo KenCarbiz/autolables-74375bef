@@ -26,6 +26,13 @@ class Protocol(unittest.TestCase):
             if not i["automated_checks"]:
                 self.assertIn(i["id"], {"equipment", "reflections"})
 
+    def test_emblem_items_need_the_emblem_checks(self):
+        import emblem_compositor
+        for i in self.p["items"]:
+            self.assertEqual(bool(i["emblem_checks"]), i["id"] in ("vehicle-identity", "equipment"), i["id"])
+        self.assertEqual(self.p["emblem_tolerance_profile_sha256"], emblem_compositor.PINNED_PROFILE_SHA256)
+        self.assertEqual(bp.EMBLEM_CHECKS, [n for n, _ in emblem_compositor.CHECKS])
+
     def test_reviewer_before_owner_and_holds_never_pass(self):
         who = [s["who"] for s in self.p["process"]]
         self.assertLess(next(n for n, w in enumerate(who) if w.startswith("independent reviewer")),

@@ -14,6 +14,7 @@ import re
 import sys
 from pathlib import Path
 
+import emblem_compositor
 import image_qc
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +63,11 @@ REJECTION = {"same_item_retry": "a failed image may be attempted again only with
                        "use historical artwork as a reference", "promote an image to MarketPASS or Customer Room"]}
 
 
+# Emblems and model lettering are composited from authorized OEM artwork
+# (emblem_compositor), so these items also need its checks to pass.
+EMBLEM_ITEMS = {"vehicle-identity", "equipment"}
+EMBLEM_CHECKS = ["emblem_artwork_authorized", "emblem_placement_plausible", "emblem_composite_integrity"]
+
 DERIVED = {"RIM_RATIO_RANGE": ["RIM_RATIO_MIN", "RIM_RATIO_MAX"], "SHADOW_LEN_RATIO": ["SHADOW_LEN_RATIO_MIN", "SHADOW_LEN_RATIO_MAX"]}
 
 
@@ -97,12 +103,15 @@ def build():
         tols = sorted(set().union(*[tolerances_used(c, tol) for c in auto])) if auto else []
         items.append({"id": it["id"], "requirement": it["requirement"], "evidence": it["evidence"],
                       "automated_checks": auto, "tolerances": tols, "reviewer_method": eye,
+                      "emblem_checks": EMBLEM_CHECKS if it["id"] in EMBLEM_ITEMS else [],
                       "decision": "pass only if every listed automated check passed and the reviewer's inspection passes"})
     assert [i["id"] for i in items] == [i["id"] for i in checklist["items"]] and set(MAP) == {i["id"] for i in items}
     unmapped = sorted(checks - {c for a, _ in MAP.values() for c in a})
     covered = set().union(*[set(i["tolerances"]) for i in items])
     return {"schema": "mp-real-render-acceptance-protocol-v1", "checklist_version": checklist["version"],
             "checklist_sha256": sha_file(CHECKLIST), "tolerance_profile_sha256": image_qc.PINNED_PROFILE_SHA256,
+            "emblem_tolerance_profile_sha256": emblem_compositor.PINNED_PROFILE_SHA256,
+            "emblems": "brand emblems and model lettering are never accepted as generated; they are composited from authorized, licensed OEM artwork and pass the emblem checks",
             "process": PROCESS, "canary": CANARY, "items": items, "rejection": REJECTION,
             "automated_checks_without_checklist_item": unmapped,
             "tolerances_not_cited": sorted(tol - covered),

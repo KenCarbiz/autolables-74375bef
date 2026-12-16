@@ -21,6 +21,13 @@ OUT = HERE / "out" / "pilot-prompts-v1.json"
 VERSION = "pilot-prompts-v1"
 QUALITY = "high"
 
+# Identical to photographic/emblem_compositor.PROMPT_INSTRUCTION (tested):
+# emblems and model lettering are composited afterwards from authorized
+# artwork, never drawn by the generator.
+EMBLEM_INSTRUCTION = ("Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory "
+                      "positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized "
+                      "artwork is applied afterwards.")
+
 COMMON_RULES = ("Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, "
                 "letters, numbers, logos, badges added beyond what is described; no watermark; no border; "
                 "do not crop, pad or resample: fill the whole canvas.")
@@ -81,6 +88,7 @@ def vehicle_prompt(v, image):
         f"Wheels: {p['wheels']} as fitted to this trim at the factory.",
         "Body, lights, grille, trim and glass exactly as this model year and trim are built; nothing added, removed or restyled; "
         "no licence plate text, no dealer badge, no accessories that are not factory-visible.",
+        EMBLEM_INSTRUCTION,
         f"Pose: front three-quarter view showing the front and the driver (left) side, the vehicle body square to the building, with {pose}.",
         "Keep the attached dealership photograph unchanged apart from the vehicle, its contact shadow and its reflections; "
         "the vehicle stands on the same ground plane, lit by the same sun, with a soft contact shadow consistent with that sun.",

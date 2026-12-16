@@ -29,6 +29,7 @@
    "batch_holds": [
     "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
     "independent-review: reviewer confirms the transcription",
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
@@ -52,6 +53,7 @@
    "oem_specific_holds": [
     "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "independent-review: reviewer confirms the transcription",
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
     "paint-code-unverified (see paint_verification)",
@@ -221,6 +223,7 @@
    "batch_holds": [
     "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
     "independent-review: reviewer confirms the transcription",
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
@@ -243,6 +246,7 @@
    "oem_specific_holds": [
     "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "independent-review: reviewer confirms the transcription",
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
     "plate-not-yet-approved: plate-infiniti-straight-on",
@@ -388,7 +392,7 @@
    }
   }
  },
- "manifest_sha256": "6a6240fab8f3ee72a0a98d461f29d0239233317e8d1774e318a3eb59e000e2c9",
+ "manifest_sha256": "20c38c36ff3ab8ee74afeb8b12ce3d88797013fe2c6cc9212233d82700f1c5e5",
  "plan": {
   "authorizations": [
    {
@@ -722,6 +726,7 @@
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-infiniti-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -764,6 +769,7 @@
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-infiniti-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -806,6 +812,7 @@
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-infiniti-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -848,6 +855,7 @@
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-infiniti-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -891,6 +899,7 @@
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-hyundai-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -934,6 +943,7 @@
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-hyundai-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -977,6 +987,7 @@
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-hyundai-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
@@ -1020,6 +1031,7 @@
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
     "independent-review: reviewer confirms the transcription",
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
     "plate-not-yet-approved: plate-hyundai-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",

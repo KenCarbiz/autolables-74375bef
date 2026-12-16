@@ -192,6 +192,7 @@ def build():
                 images.append({"id": iid, "oem": v["oem"], "spec": spec, "spec_sha256": spec_sha,
                                "plate_reference": f"plate-{v['oem']}-straight-on",
                                "holds": v["holds"] + ["camera-calibration-uncertified: independent reviewer certifies the camera targets",
+                                                      "emblem-artwork-missing: authorized " + v["oem"].upper() + " emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
                                                       "plate-not-yet-approved: plate-" + v["oem"] + "-straight-on"] + COMMON_HOLDS})
                 vehicle_items.append({"kind": "vehicle", "id": iid, "oem": v["oem"], "spec_sha256": spec_sha, "status": "held"})
     price = {"provider": PRICE_ESTIMATE["provider"], "model": PRICE_ESTIMATE["model"],

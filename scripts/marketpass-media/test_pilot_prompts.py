@@ -41,6 +41,19 @@ class Prompts(unittest.TestCase):
             else:
                 self.assertIn("straight ahead", it["prompt"])
 
+    def test_vehicle_prompts_leave_emblems_plain_for_authorized_artwork(self):
+        import sys
+        sys.path.insert(0, str(pp.HERE / "photographic"))
+        import emblem_compositor
+        self.assertEqual(pp.EMBLEM_INSTRUCTION, emblem_compositor.PROMPT_INSTRUCTION)
+        for it in self.p["items"]:
+            self.assertEqual(pp.EMBLEM_INSTRUCTION in it["prompt"], it["kind"] == "vehicle", it["id"])
+        m = pp.build_manifest()
+        for img in m["vehicle_images"]:
+            self.assertTrue(any(h.startswith("emblem-artwork-missing") for h in img["holds"]), img["id"])
+        for plate in m["plates"]:
+            self.assertFalse(any(h.startswith("emblem-artwork-missing") for h in plate["holds"]), plate["id"])
+
     def test_plate_prompts_forbid_vehicles_and_signage(self):
         for it in (x for x in self.p["items"] if x["kind"] == "plate"):
             self.assertIn("no vehicles anywhere", it["prompt"])
