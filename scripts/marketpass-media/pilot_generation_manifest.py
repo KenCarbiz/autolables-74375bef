@@ -1,10 +1,16 @@
 """The owner-approved 12-image Inventory pilot: four background masters and
 eight vehicle images, planned against the $20 + $40 authorizations.
 
+The pilot runs as two independent batches, one per OEM, each with its own
+share of the approvals (half of each), its own holds and its own plan, so a
+hold that belongs to one OEM (the Tucson paint code, say) never delays the
+other. The two shares add up to the approvals, so both batches together stay
+inside $60.
+
 Preparation only. Every item is listed with what holds it; nothing is ready,
-so the plan admits nothing. A second, clearly labelled what-if plan treats all
-twelve as ready to show the worst case stays inside the ceilings at the
-estimated provider price. No provider is called and nothing is generated.
+so no plan admits anything. A clearly labelled what-if plan treats items as
+ready to show the worst case stays inside the ceilings at the estimated
+provider price. No provider is called and nothing is generated.
 """
 import json
 import sys
@@ -32,13 +38,58 @@ AUTHORIZATIONS = [
 # worst priced quality, the longest prompt and the reference counts below (the
 # provider test enforces this). Unconfirmed until the provider's calculator or a
 # zero-spend quote confirms it.
-PRICE_ESTIMATE = {"provider": "openai", "model": "gpt-image-2.5-sunburst",
+# Model candidates and what keeps each out of the pilot, mirroring pilotReadiness()
+# in openai-image-provider.mjs (the provider test enforces equality). The primary
+# is a dated snapshot so the model cannot change under an approved plan.
+MODEL_CANDIDATES = [
+    {"model": "gpt-image-2.5-sunburst-2026-09-08", "role": "primary",
+     "why": "custom 1920x1440 and 1920x1280 sizes documented in both the guide and the API reference; dated snapshot",
+     "readiness_blockers": ["price-not-on-official-pricing-page", "tokens-per-image-unconfirmed"]},
+    {"model": "gpt-image-2.6-sunburst", "role": "alternate",
+     "why": "published token rates; no dated snapshot listed and the API reference does not list custom sizes for it",
+     "readiness_blockers": ["no-dated-snapshot-pinned", "custom-size-support-conflicts-in-openai-docs", "tokens-per-image-unconfirmed"]},
+]
+PRICE_ESTIMATE = {"provider": "openai", "model": MODEL_CANDIDATES[0]["model"], "candidates": MODEL_CANDIDATES,
                   "cents_per_attempt": {"plate": 75, "vehicle": 80}, "basis": "estimate-unconfirmed",
                   "reference_policy": {"max_references_plate": 1, "max_references_vehicle": 2,
                                        "rule": "a plate takes at most its architecture reference; a vehicle at most its plate and one OEM reference"}}
 
+OEMS = ("infiniti", "hyundai")
+
+# Each batch runs in this order and stops at the first failed condition. The
+# canary is one plate attempt whose billed tokens are compared with the
+# per-attempt ceiling before anything else is sent.
+STAGES = [
+    {"stage": "canary", "sends": "one attempt of the straight-on plate",
+     "continue_only_if": ["the answer was accepted (completed, request id, PNG of the asked size)",
+                          "billed cents at or below half the per-attempt planning price",
+                          "the ledger entry reconciles with the provider usage in the answer"]},
+    {"stage": "plates", "sends": "remaining plate attempts within the batch's plate share",
+     "continue_only_if": ["the independent reviewer certifies each plate against its 4:3 spec and its 3:2 crop",
+                          "Ken approves each plate for production use"]},
+    {"stage": "vehicles", "sends": "vehicle images referencing only that batch's approved plates",
+     "continue_only_if": ["each image passes automated QC under the pinned profile",
+                          "the independent reviewer certifies it against the real-render acceptance checklist",
+                          "Ken approves it; it then becomes eligible for Inventory only"]},
+]
+
+
+def _share(auth, oem, parts=2):
+    a = dict(auth)
+    a["id"] = auth["id"] + "." + oem
+    for k in ("max_total_cents", "max_attempts_total", "max_items"):
+        assert auth[k] % parts == 0, k
+        a[k] = auth[k] // parts
+    return a
+
+
 POSES = {"signature": {"steering_outer_deg": 0.0, "steering_inner_deg": 0.0},
          "sport": {"steering_outer_deg": 15.0, "steering_inner_deg": None}}
+
+
+COMMON_HOLDS = ["provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+                "generation-execution-authorization: Ken separately authorizes executing this batch",
+                "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"]
 
 
 def _intake(path):
@@ -109,10 +160,8 @@ def build():
                                                           "horizon_residual_px": round(horizon_residual, 3),
                                                           "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use"},
                            "holds": ["architecture-reference-missing: authorized " + ("IREDI" if oem == "infiniti" else "GDSI")
-                                     + " elevation or signage reference for the rooftop",
-                                     "plate-production-authorization: owner authorizes the plate batch (approved ceiling $20)",
-                                     "provider-not-selected"]})
-            plate_items.append({"kind": "plate", "id": pid, "spec_sha256": spec_sha, "status": "held"})
+                                     + " elevation or signage reference for the rooftop"] + COMMON_HOLDS})
+            plate_items.append({"kind": "plate", "id": pid, "oem": oem, "spec_sha256": spec_sha, "status": "held"})
     vehicle_items, images = [], []
     for v in vehicles():
         for pose, steer in POSES.items():
@@ -129,22 +178,42 @@ def build():
                 iid = f"vehicle-{v['key']}-{pose}-{profile}"
                 spec_sha = canonical_digest(spec)
                 images.append({"id": iid, "oem": v["oem"], "spec": spec, "spec_sha256": spec_sha,
+                               "plate_reference": f"plate-{v['oem']}-straight-on",
                                "holds": v["holds"] + ["camera-calibration-uncertified: independent reviewer certifies the camera targets",
-                                                      "provider-not-selected"]})
-                vehicle_items.append({"kind": "vehicle", "id": iid, "spec_sha256": spec_sha, "status": "held"})
+                                                      "plate-not-yet-approved: plate-" + v["oem"] + "-straight-on"] + COMMON_HOLDS})
+                vehicle_items.append({"kind": "vehicle", "id": iid, "oem": v["oem"], "spec_sha256": spec_sha, "status": "held"})
     price = {"provider": PRICE_ESTIMATE["provider"], "model": PRICE_ESTIMATE["model"],
              "source_sha256": canonical_digest(PRICE_ESTIMATE), "cents_per_attempt": PRICE_ESTIMATE["cents_per_attempt"]}
-    actual = plan(plate_items + vehicle_items, AUTHORIZATIONS, price)
-    what_if = plan([dict(i, status="ready") for i in plate_items + vehicle_items], AUTHORIZATIONS, price)
-    body = {"schema": "mp-pilot-generation-manifest-v1", "approved_scope": "4 background masters ($20) + 8 vehicle images ($40) = $60",
+    strip = lambda items: [{k: v for k, v in i.items() if k != "oem"} for i in items]
+    every = plate_items + vehicle_items
+    actual = plan(strip(every), AUTHORIZATIONS, price)
+    what_if = plan(strip([dict(i, status="ready") for i in every]), AUTHORIZATIONS, price)
+    holds_of = {i["id"]: i["holds"] for i in plates + images}
+    batches = {}
+    for oem in OEMS:
+        mine = [i for i in every if i["oem"] == oem]
+        auths = [_share(a, oem) for a in AUTHORIZATIONS]
+        b_actual = plan(strip(mine), auths, price)
+        b_what_if = plan(strip([dict(i, status="ready") for i in mine]), auths, price)
+        batches[oem] = {"items": [i["id"] for i in mine], "authorizations": auths, "stages": STAGES,
+                        "independent_of": [o for o in OEMS if o != oem],
+                        "batch_holds": sorted({h for i in mine for h in holds_of[i["id"]]}),
+                        "oem_specific_holds": sorted({h for i in mine for h in holds_of[i["id"]]} - set(COMMON_HOLDS)),
+                        "plan": b_actual,
+                        "what_if_all_ready": {"label": "illustration only; not an authorization", "items": len(b_what_if["items"]),
+                                              "worst_case_cents": b_what_if["worst_case_cents"], "totals": b_what_if["totals"],
+                                              "plan_sha256": b_what_if["plan_sha256"]}}
+    body = {"schema": "mp-pilot-generation-manifest-v2", "approved_scope": "4 background masters ($20) + 8 vehicle images ($40) = $60",
             "standing": "preparation only: nothing generated, dispatched or spent; real dispatch disabled",
             "vehicles": vehicles(), "plates": plates, "vehicle_images": images,
-            "price_estimate": PRICE_ESTIMATE, "plan": actual,
+            "price_estimate": PRICE_ESTIMATE, "plan": actual, "batches": batches,
             "what_if_all_ready": {"label": "illustration only; not an authorization", "items": len(what_if["items"]),
                                   "worst_case_cents": what_if["worst_case_cents"], "totals": what_if["totals"],
                                   "plan_sha256": what_if["plan_sha256"]}}
     assert len(plates) == 4 and len(images) == 8 and actual["items"] == []
     assert what_if["worst_case_cents"] <= 6000 and len(what_if["items"]) == 12
+    assert all(b["plan"]["items"] == [] and len(b["what_if_all_ready"]["totals"]) == 2 for b in batches.values())
+    assert sum(b["what_if_all_ready"]["worst_case_cents"] for b in batches.values()) <= 6000
     return {**body, "manifest_sha256": canonical_digest(body)}
 
 

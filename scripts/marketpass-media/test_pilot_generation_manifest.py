@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from pilot_generation_manifest import OUT, build
+from pilot_generation_manifest import AUTHORIZATIONS, COMMON_HOLDS, OUT, build
 
 
 class Manifest(unittest.TestCase):
@@ -39,6 +39,45 @@ class Manifest(unittest.TestCase):
             d = p["derived_without_generation"]
             self.assertEqual((d["canvas"], d["crop_top_px"]), ([1920, 1280], 80))
             self.assertLess(d["horizon_residual_px"], 1.5)
+
+    def test_oem_batches_are_independent_and_partition_the_approvals(self):
+        b = self.m["batches"]
+        self.assertEqual(set(b), {"infiniti", "hyundai"})
+        ids = {i["id"]: i for i in self.m["plates"] + self.m["vehicle_images"]}
+        self.assertEqual(sorted(b["infiniti"]["items"] + b["hyundai"]["items"]), sorted(ids))
+        for oem, batch in b.items():
+            self.assertTrue(all(ids[i]["oem"] == oem for i in batch["items"]))
+            self.assertEqual(len(batch["items"]), 6)
+            self.assertEqual(batch["plan"]["items"], [])
+            self.assertFalse(batch["plan"]["dispatch_authorized"])
+            for kind, share in batch["what_if_all_ready"]["totals"].items():
+                self.assertLessEqual(share["worst_case_cents"], share["max_total_cents"])
+            for img in (ids[i] for i in batch["items"] if i.startswith("vehicle-")):
+                self.assertEqual(ids[img["plate_reference"]]["oem"], oem)
+        for a in AUTHORIZATIONS:
+            parts = [x for batch in b.values() for x in batch["authorizations"] if x["kind"] == a["kind"]]
+            for k in ("max_total_cents", "max_attempts_total", "max_items"):
+                self.assertEqual(sum(x[k] for x in parts), a[k])
+            for k in ("max_per_attempt_cents", "max_attempts_per_item"):
+                self.assertTrue(all(x[k] == a[k] for x in parts))
+        self.assertLessEqual(sum(batch["what_if_all_ready"]["worst_case_cents"] for batch in b.values()), 6000)
+
+    def test_hyundai_evidence_never_holds_the_infiniti_batch(self):
+        inf, hy = self.m["batches"]["infiniti"], self.m["batches"]["hyundai"]
+        for h in inf["batch_holds"]:
+            self.assertNotRegex(h, r"(?i)paint-code-unverified|tucson|hyundai|GDSI")
+        self.assertTrue(any(h.startswith("paint-code-unverified") for h in hy["oem_specific_holds"]))
+        self.assertFalse(any(h.startswith("paint-code-unverified") for h in inf["batch_holds"]))
+        self.assertEqual(set(inf["batch_holds"]) - set(inf["oem_specific_holds"]), set(COMMON_HOLDS))
+
+    def test_stages_start_with_a_single_canary_and_model_candidates_are_held(self):
+        for batch in self.m["batches"].values():
+            self.assertEqual([s["stage"] for s in batch["stages"]], ["canary", "plates", "vehicles"])
+        cands = self.m["price_estimate"]["candidates"]
+        self.assertEqual(cands[0]["role"], "primary")
+        self.assertRegex(cands[0]["model"], r"-\d{4}-\d{2}-\d{2}$")
+        self.assertTrue(all(c["readiness_blockers"] for c in cands))
+        self.assertEqual(self.m["price_estimate"]["model"], cands[0]["model"])
 
     def test_build_is_deterministic_and_matches_the_committed_output(self):
         self.assertEqual(build()["manifest_sha256"], self.m["manifest_sha256"])

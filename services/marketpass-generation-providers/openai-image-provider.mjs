@@ -18,14 +18,20 @@ export const PROVIDER = "openai";
 export const EVIDENCE = Object.freeze({
   retrieved: "2026-12-16",
   sources: Object.freeze([
-    "https://developers.openai.com/api/docs/guides/image-generation (sizes, formats, moderation, retries, request ids)",
-    "https://developers.openai.com/api/reference/cli/resources/images (custom WIDTHxHEIGHT sizes for gpt-image-2)",
-    "https://developers.openai.com/api/docs/pricing (token rates for 2.5 and 2.6: image input $8/M, image output $30/M, text input $5/M)",
-    "https://developers.openai.com/api/reference/resources/images/methods/generate (usage fields, b64_json)",
-    "https://www.developersdigest.tech/models/image-generation/openai (secondary: model status and token prices read from OpenAI pages 2026-10-18)",
+    "https://developers.openai.com/api/docs/guides/image-generation (sizes, quality values, formats, moderation, retries, request ids; 824 output tokens for one 2.6 example)",
+    "https://developers.openai.com/api/reference/resources/images/methods/generate (model ids incl. dated 2.5 snapshots, custom sizes, quality scope, complexity, response echo fields, usage)",
+    "https://developers.openai.com/api/docs/pricing (standard: image input $8/M, image output $30/M, text input $5/M; a second half-price table, likely Batch; lists gpt-image-2.6-sunburst and -flare only)",
+  ]),
+  // Places where OpenAI's own pages disagree, read 2026-12-16. Each one keeps a
+  // model out of the pilot until it is settled (pilotReadiness).
+  conflicts: Object.freeze([
+    "pricing page lists only gpt-image-2.6-sunburst and -flare; gpt-image-2.5 has no published rate there",
+    "API reference allows custom WIDTHxHEIGHT only for gpt-image-2 and the gpt-image-2.5 models; the guide also names 2.6",
+    "API reference scopes quality xhigh and max to gpt-image-2.5 only; the guide says Sunburst and Flare support them",
   ]),
   unconfirmed: Object.freeze([
-    "per-image price at 1920x1280 and 1920x1440 for gpt-image-2.5 and 2.6 (only token rates are published); the per-image proxy below comes from the deprecated gpt-image-2 table",
+    "output tokens per image at 1920x1280 and 1920x1440 for any priced quality (only token rates are published; the guide's calculator is not machine-readable); the per-image proxy below comes from the deprecated gpt-image-2 table",
+    "how the complexity setting (low, medium, high; default high) changes output tokens",
     "whether OpenAI honours an Idempotency-Key header on image requests (not in the image docs)",
     "transparent background support on the 2.5 and 2.6 models",
     "maximum number of reference images on the edits endpoint",
@@ -34,14 +40,35 @@ export const EVIDENCE = Object.freeze({
 });
 
 const CUSTOM = {multiple: 16, maxEdge: 3840, maxRatio: 3, minPixels: 655360, maxPixels: 8294400};
+const V25 = Object.freeze({...CUSTOM, status: "current", productionMaxPixels: 2560 * 1440,
+  note: "above 2560x1440 is experimental; editing precision", qualities: ["low", "medium", "high", "xhigh", "max"],
+  customSizesDocumented: "api-reference-and-guide", pricePublished: false});
 export const MODELS = Object.freeze({
-  "gpt-image-2.5-sunburst": Object.freeze({...CUSTOM, status: "current", productionMaxPixels: 2560 * 1440,
-    note: "above 2560x1440 is experimental; editing precision", qualities: ["low", "medium", "high", "xhigh", "max"]}),
+  "gpt-image-2.5-sunburst-2026-09-08": V25,
+  "gpt-image-2.5-sunburst": V25,
   "gpt-image-2.6-sunburst": Object.freeze({...CUSTOM, status: "current", productionMaxPixels: CUSTOM.maxPixels,
-    note: "complexity control and markup-guided edits", qualities: ["low", "medium", "high", "xhigh", "max"]}),
+    note: "complexity control and markup-guided edits", qualities: ["low", "medium", "high", "xhigh", "max"],
+    customSizesDocumented: "guide-only", pricePublished: true}),
   "gpt-image-2": Object.freeze({...CUSTOM, status: "deprecated", productionMaxPixels: CUSTOM.maxPixels,
-    note: "deprecated previous generation; its per-image table is only a price proxy", qualities: ["low", "medium", "high"]}),
+    note: "deprecated previous generation; its per-image table is only a price proxy", qualities: ["low", "medium", "high"],
+    customSizesDocumented: "api-reference-and-guide", pricePublished: false}),
 });
+
+// Whether a model can carry the paid pilot on OpenAI's own documentation. The
+// pilot uses custom sizes (1920x1440) and needs a published rate; a model whose
+// docs disagree on either is held until OpenAI confirms in writing. A dated
+// snapshot is required so the model cannot change under an approved plan.
+export function pilotReadiness(model) {
+  const m = MODELS[model];
+  if (!m) return {ready: false, blockers: ["unknown-model"]};
+  const blockers = [];
+  if (m.status !== "current") blockers.push("model-not-current");
+  if (!/-\d{4}-\d{2}-\d{2}$/.test(model)) blockers.push("no-dated-snapshot-pinned");
+  if (!m.pricePublished) blockers.push("price-not-on-official-pricing-page");
+  if (m.customSizesDocumented !== "api-reference-and-guide") blockers.push("custom-size-support-conflicts-in-openai-docs");
+  blockers.push("tokens-per-image-unconfirmed");
+  return {ready: blockers.length === 0, blockers};
+}
 export const CAPABILITIES = Object.freeze({seed: false, idempotencyKey: false, requestLookupByKey: false,
   requestIdHeader: "x-request-id", usageInResponse: true, referenceImages: true, outputFormats: ["png", "jpeg", "webp"]});
 
@@ -103,10 +130,12 @@ export function buildRequest(prepared, {model, quality, prompt, references}) {
   for (const r of references) {
     if (!r || !SHA.test(r.sha256 ?? "") || !REFERENCE_ROLES.has(r.role)) throw new RangeError("reference must be an approved, digest-pinned input; historical artwork is never a reference");
   }
+  // complexity is left at the model default (documented as high) until its
+  // effect on tokens is known; the identity records that choice.
   const fields = {model, prompt, size: width + "x" + height, quality, n: 1, output_format: "png", background: "opaque", moderation: "auto"};
   const request = {provider: PROVIDER, endpoint: references.length ? "/v1/images/edits" : "/v1/images/generations", fields,
     references: references.map((r) => ({role: r.role, sha256: r.sha256})), dispatchKey: prepared.idempotencyKey,
-    preparedRequestSha: prepared.requestSha, reproducible: false,
+    preparedRequestSha: prepared.requestSha, reproducible: false, complexity: "model-default",
     maxChargeCents: estimateMaxCents(model, width, height, references.length, quality, prompt.length)};
   if (!Number.isSafeInteger(prepared.body.maxChargeCents) || request.maxChargeCents > prepared.body.maxChargeCents)
     throw new RangeError("estimated ceiling exceeds the prepared dispatch ceiling");
@@ -158,10 +187,15 @@ export function parseResponse(request, {status, headers, body}) {
   const dims = pngSize(bytes);
   const [w, h] = request.fields.size.split("x").map(Number);
   if (!dims || dims.width !== w || dims.height !== h) return {accepted: false, outcome: "wrong-dimensions-or-format", requestId};
+  const echoed = {size: request.fields.size, quality: request.fields.quality, output_format: "png", background: "opaque"};
+  for (const [k, v] of Object.entries(echoed)) if (body[k] !== undefined && body[k] !== v) return {accepted: false, outcome: "parameters-changed-by-provider", requestId, field: k};
+  const want = request.fields.model;
+  if (body.model !== undefined && body.model !== want && !(new RegExp("^" + want.replace(/[.]/g, "\\.") + "-\\d{4}-\\d{2}-\\d{2}$")).test(body.model))
+    return {accepted: false, outcome: "model-changed-by-provider", requestId, responseModel: body.model};
   const chargeCents = costCentsFromUsage(request.fields.model, body.usage);
   if (chargeCents === null) return {accepted: false, outcome: "usage-missing-or-inconsistent", requestId, imageSha256: sha256(bytes)};
   if (chargeCents > request.maxChargeCents) return {accepted: false, outcome: "charge-above-ceiling", requestId, chargeCents};
-  return {accepted: true, outcome: "completed", requestId, imageSha256: sha256(bytes), chargeCents, usage: body.usage};
+  return {accepted: true, outcome: "completed", requestId, imageSha256: sha256(bytes), chargeCents, usage: body.usage, responseModel: body.model ?? null};
 }
 
 // Retry policy. Only an explicit transient error answer from OpenAI itself (a

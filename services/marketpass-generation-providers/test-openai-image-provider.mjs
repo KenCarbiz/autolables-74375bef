@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
   REAL_DISPATCH_ENABLED, CAPABILITIES, MODELS, buildRequest, checkSize, classifyFailure, costCentsFromUsage, dispatch,
-  estimateMaxCents, parseResponse, reconcileDaily,
+  estimateMaxCents, parseResponse, pilotReadiness, reconcileDaily,
 } from "./openai-image-provider.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 
@@ -113,6 +113,37 @@ test(() => {
   const padded = Array.from({length: 50}, () => ({day: "2026-12-22", chargeCents: 0}));
   assert.deepEqual(f(padded, [{day: "2026-12-22", usd: 0.5}]), ["daily-mismatch"]);
   assert.deepEqual(f([{day: "2026-12-23", chargeCents: 100}], [{day: "2026-12-23", usd: 0.99}, {day: "2026-12-23", usd: 0.99}]), ["duplicate-bucket-day", "daily-mismatch"]);
+});
+
+// Pilot readiness follows OpenAI's own documents: no model is ready while its
+// price, custom-size support or token count is unconfirmed, and the manifest's
+// candidates carry exactly these blockers.
+test(() => {
+  assert.deepEqual(pilotReadiness("gpt-image-2.5-sunburst-2026-09-08").blockers, ["price-not-on-official-pricing-page", "tokens-per-image-unconfirmed"]);
+  assert.ok(pilotReadiness("gpt-image-2.5-sunburst").blockers.includes("no-dated-snapshot-pinned"));
+  assert.ok(pilotReadiness("gpt-image-2.6-sunburst").blockers.includes("custom-size-support-conflicts-in-openai-docs"));
+  assert.ok(pilotReadiness("gpt-image-2").blockers.includes("model-not-current"));
+  assert.deepEqual(pilotReadiness("gpt-image-9"), {ready: false, blockers: ["unknown-model"]});
+  for (const m of Object.keys(MODELS)) assert.equal(pilotReadiness(m).ready, false);
+  const manifest = JSON.parse(readFileSync(new URL("../../scripts/marketpass-media/out/pilot-generation-manifest-v1.json", import.meta.url)));
+  assert.ok(manifest.price_estimate.candidates.length >= 1);
+  for (const c of manifest.price_estimate.candidates) assert.deepEqual(c.readiness_blockers, pilotReadiness(c.model).blockers, c.model);
+});
+
+// The answer must echo what was asked: a dated snapshot of the requested model
+// is accepted and recorded, any other model or changed parameter is not.
+test(() => {
+  const req = buildRequest(prep(), {model: "gpt-image-2.6-sunburst", quality: "high", prompt: "p", references: refs});
+  const usage = {input_tokens: 1000, output_tokens: 6000, input_tokens_details: {image_tokens: 900, text_tokens: 100}};
+  const answer = (extra) => parseResponse(req, {status: 200, headers: {"x-request-id": "r"}, body: {data: [{b64_json: png(1920, 1440)}], usage, ...extra}});
+  assert.equal(answer({model: "gpt-image-2.6-sunburst-2027-01-05"}).responseModel, "gpt-image-2.6-sunburst-2027-01-05");
+  assert.equal(answer({model: "gpt-image-2.6-sunburst", quality: "high", size: "1920x1440", output_format: "png", background: "opaque"}).accepted, true);
+  assert.equal(answer({model: "gpt-image-2.6-flare"}).outcome, "model-changed-by-provider");
+  assert.equal(answer({model: "gpt-image-2.6-sunburstX"}).outcome, "model-changed-by-provider");
+  for (const [k, v] of [["quality", "medium"], ["size", "1536x1024"], ["output_format", "jpeg"], ["background", "transparent"]])
+    assert.equal(answer({[k]: v}).outcome, "parameters-changed-by-provider", k);
+  assert.equal(req.complexity, "model-default");
+  assert.equal("complexity" in req.fields, false);
 });
 
 console.log(n + " OpenAI image provider evaluation cases passed");
