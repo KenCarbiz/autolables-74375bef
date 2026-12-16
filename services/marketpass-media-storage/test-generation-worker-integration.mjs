@@ -317,6 +317,21 @@ await test("a provider without lookup retries only an explicit retryable:true, a
  const [r2]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:bad,workerId:"w16"}),1);
  assert.equal(r2.state,"failed");
 });
+for(const [label,oem,code,profile,w,h,store] of [["a storage put failure","hyundai","code-a","inventory-oem-signature-3x2",1920,1280,privateStore({failWrites:1})],["a readback mismatch","nissan","code-b","inventory-oem-classic-4x3",1920,1440,privateStore({corruptReadback:true})]]){
+ await test("a provider without lookup: "+label+" after generate ends failed, never queued, and generate ran exactly once",async()=>{
+  const a=await authorize("ARRAY['"+oem+"']");await enqueue(a,spec(oem,"inventory",profile,w,h,code));
+  await onlyJob(oem,profile,CELLS.inventory[code][0]);
+  const calls={generate:0,lookup:0};
+  const nl=registerMockProvider({lookupSupported:false,generate:async({dispatchKey,spec})=>{calls.generate++;return {...await realBytes(spec.width,spec.height,dispatchKey),actualCents:4,receipt:"mock:"+dispatchKey};},lookup:async()=>{calls.lookup++;return null;}});
+  const [r]=await drain(createGenerationWorker({decoder,execute,storage:store.store,provider:nl,workerId:"w"+(20+cases)}),1);
+  assert.equal(r.state,"failed");assert.equal(calls.generate,1);assert.equal(calls.lookup,0);
+  assert.equal((await row("SELECT state FROM public.mp_generation_jobs WHERE id='"+r.job+"'"))[0],"failed");
+  assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id='"+r.job+"' AND state='queued';");
+  assert.equal((await createGenerationWorker({decoder,execute,storage:store.store,provider:nl,workerId:"w"+(60+cases)}).runOnce(sig())).state,"idle");
+  assert.equal(calls.generate,1);
+ });
+}
 await test("the audit chain verifies after every worker path, as the server role",async()=>{
  const rows=await execute("SELECT public.mp_generation_audit_verify() AS ok",[],{signal:new AbortController().signal,statementTimeoutMs:3000});
  assert.equal(rows[0].ok,true);

@@ -25,7 +25,10 @@ export const GENERATION_SQL=Object.freeze({
  FAIL:"SELECT public.mp_generation_fail($1::uuid,$2::uuid,$3::text,$4::boolean) AS outcome"
 });
 const MOCK_PROVIDERS=new WeakSet();
-export function registerMockProvider({generate,lookup,lookupSupported=true}){
+const OPENAI_PORT=Symbol.for("marketpass.openai-provider-port");
+export function registerMockProvider(input){
+ if(input?.[OPENAI_PORT]===true)throw Error("the OpenAI provider port is not a mock and cannot be registered here");
+ const {generate,lookup,lookupSupported=true}=input??{};
  if(typeof generate!=="function"||typeof lookup!=="function"||typeof lookupSupported!=="boolean")throw new TypeError("mock provider");
  const p=Object.freeze({kind:"mock",lookupSupported,generate:(...a)=>generate(...a),lookup:(...a)=>lookup(...a)});
  MOCK_PROVIDERS.add(p);
@@ -53,33 +56,35 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
  const fail=async(job,message,retryable,o)=>one(await run(GENERATION_SQL.FAIL,[job.job_id,job.lease_token,String(message).slice(0,256),retryable],o))?.outcome??"lease-lost";
 
  async function settle(job,r,o){
+  // After a result exists the request was dispatched; without lookup a retry would pay again.
+  const sfail=(j,m,rt,oo)=>fail(j,m,rt&&provider.lookupSupported!==false,oo);
   if(!r||!(r.bytes instanceof Uint8Array)||r.bytes.length<1||!Number.isSafeInteger(r.actualCents)||r.actualCents<0||typeof r.receipt!=="string"||!r.receipt||r.receipt.length>256)
-   return fail(job,"provider returned an invalid result",provider.lookupSupported!==false,o);
+   return sfail(job,"provider returned an invalid result",provider.lookupSupported!==false,o);
   const digest=digestOf(r.bytes);
-  if(!sha(r.sha256)||r.sha256!==digest)return fail(job,"provider digest does not match the encoded bytes",false,o);
+  if(!sha(r.sha256)||r.sha256!==digest)return sfail(job,"provider digest does not match the encoded bytes",false,o);
   // Limits and exact native geometry are enforced before any pixel is decoded.
   const pre=preflightImage(r.bytes,IMAGE_LIMITS);
-  if(!pre.ok)return fail(job,"result refused before decode: "+pre.reason,false,o);
-  if(pre.width!==job.spec?.width||pre.height!==job.spec?.height)return fail(job,"encoded canvas is not the native slot geometry",false,o);
+  if(!pre.ok)return sfail(job,"result refused before decode: "+pre.reason,false,o);
+  if(pre.width!==job.spec?.width||pre.height!==job.spec?.height)return sfail(job,"encoded canvas is not the native slot geometry",false,o);
   let img;
   try{img=await decoder.decode(r.bytes,{signal:o.signal,limits:IMAGE_LIMITS});}
-  catch(e){return fail(job,"result failed full decode: "+(e?.message??e),false,o);}
-  if(!decodedOk(img,job.spec))return fail(job,"decoded pixels are not the native slot",false,o);
+  catch(e){return sfail(job,"result failed full decode: "+(e?.message??e),false,o);}
+  if(!decodedOk(img,job.spec))return sfail(job,"decoded pixels are not the native slot",false,o);
   let lineage=one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage;
   if(typeof lineage==="string")lineage=JSON.parse(lineage);
   if(!lineage||JSON.stringify(Object.keys(lineage).sort())!==JSON.stringify(LINEAGE_KEYS)||!LINEAGE_KEYS.every(k=>sha(lineage[k])))
-   return fail(job,"job lineage unavailable",true,o);
+   return sfail(job,"job lineage unavailable",true,o);
   const key=privateKeyFor(digest);
   let stored,back;
   try{stored=await storage.put(key,r.bytes,{signal:o.signal});back=await storage.get(key,{signal:o.signal});}
-  catch(e){return fail(job,"private storage failed: "+(e?.message??e),true,o);}
-  if(!stored||stored.private!==true||stored.sha256!==digest||stored.byteCount!==r.bytes.length)return fail(job,"private storage write not verified",true,o);
+  catch(e){return sfail(job,"private storage failed: "+(e?.message??e),true,o);}
+  if(!stored||stored.private!==true||stored.sha256!==digest||stored.byteCount!==r.bytes.length)return sfail(job,"private storage write not verified",true,o);
   if(!back||back.private!==true||!(back.bytes instanceof Uint8Array)||back.bytes.length!==r.bytes.length||digestOf(back.bytes)!==digest)
-   return fail(job,"private storage readback not verified",true,o);
+   return sfail(job,"private storage readback not verified",true,o);
   let again;
   try{again=await decoder.decode(back.bytes,{signal:o.signal,limits:IMAGE_LIMITS});}
-  catch(e){return fail(job,"private storage readback failed decode: "+(e?.message??e),true,o);}
-  if(!decodedOk(again,job.spec)||again.rgbaSha256!==img.rgbaSha256)return fail(job,"private storage readback does not decode identically",true,o);
+  catch(e){return sfail(job,"private storage readback failed decode: "+(e?.message??e),true,o);}
+  if(!decodedOk(again,job.spec)||again.rgbaSha256!==img.rgbaSha256)return sfail(job,"private storage readback does not decode identically",true,o);
   return one(await run(GENERATION_SQL.COMPLETE,[job.job_id,job.lease_token,digest,r.actualCents,r.receipt,key,r.bytes.length,img.width,img.height,JSON.stringify(lineage)],o))?.outcome??"lease-lost";
  }
 

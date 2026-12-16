@@ -14,7 +14,8 @@ const unixOf = (day) => {
 };
 const failure = (message) => Object.assign(new Error(message), {transportError: true});
 
-function make({fetchImpl, baseUrl = DEFAULT_BASE_URL, adminKey, projectId, timeoutMs = 60000, limit = 31}, loopback) {
+// Internal builder shared with the test-support module.
+export function buildCostsReader({fetchImpl, baseUrl = DEFAULT_BASE_URL, adminKey, projectId, timeoutMs = 60000, limit = 31}, loopback) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl");
   if (typeof adminKey !== "string" || adminKey.length < 1) throw new TypeError("adminKey");
   if (typeof projectId !== "string" || projectId.length < 1) throw new TypeError("projectId");
@@ -52,6 +53,4 @@ function make({fetchImpl, baseUrl = DEFAULT_BASE_URL, adminKey, projectId, timeo
   return Object.freeze({readDailyBuckets});
 }
 
-export const createOpenAICostsReader = (opts) => make(opts ?? {}, false);
-// Test-only: restricted to http://127.0.0.1:<port>.
-export const createOpenAICostsReaderForTest = (opts) => make(opts ?? {}, true);
+export const createOpenAICostsReader = (opts) => buildCostsReader(opts ?? {}, false);
