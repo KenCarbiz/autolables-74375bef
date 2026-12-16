@@ -31,11 +31,11 @@ function billedImage(answer, model) {
 export function createOpenAIProviderPort({send, toLosslessWebp, compose}) {
   if (typeof send !== "function" || typeof toLosslessWebp !== "function" || typeof compose !== "function") throw new TypeError("openai provider port");
   async function generate({dispatchKey, spec, model}, {signal} = {}) {
-    const {prepared, quality, prompt, references} = await compose(spec);
+    const {prepared, quality, prompt, references, referenceBytes} = await compose(spec, {dispatchKey, model});
     if (!prepared || dispatchKey !== prepared.idempotencyKey) throw refuse("dispatch key differs from the prepared dispatch", false);
     const request = buildRequest(prepared, {model, quality, prompt, references});
     let answer;
-    try { answer = await send(request, {signal}); }
+    try { answer = await send(request, referenceBytes === undefined ? {signal} : {signal, references: referenceBytes}); }
     catch (e) { answer = {transportError: e ?? true}; }
     if (!answer || answer.transportError || answer.status !== 200) {
       const c = classifyFailure(answer && typeof answer === "object" ? answer : {transportError: true});

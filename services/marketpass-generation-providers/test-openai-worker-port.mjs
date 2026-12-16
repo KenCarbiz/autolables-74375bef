@@ -136,6 +136,19 @@ await t("a billed answer that is refused or fails conversion keeps its PNG, requ
   const noBytes = await rejected(async () => ok({data: []}));
   assert.equal(noBytes.png, undefined);
 });
+await t("compose receives the dispatch key and model, and reference bytes reach send keyed by digest", async () => {
+  const bytes = new Uint8Array([1, 2, 3]);
+  let composed, sentOpts;
+  const p = createOpenAIProviderPort({toLosslessWebp: realPort,
+    compose: async (s, ctx) => { composed = {s, ctx}; return {...(await compose()), referenceBytes: {[c64("e")]: bytes}}; },
+    send: async (req, opts) => { sentOpts = opts; return ok(); }});
+  await p.generate(job, sig);
+  assert.deepEqual(composed.ctx, {dispatchKey: KEY, model: MODEL}); assert.equal(composed.s, spec);
+  assert.equal(sentOpts.references[c64("e")], bytes); assert.equal(sentOpts.signal, sig.signal);
+  let plain;
+  await port(async (req, opts) => { plain = opts; return ok(); }).generate(job, sig);
+  assert.deepEqual(Object.keys(plain), ["signal"]);
+});
 await t("the port is marked non-enumerably", () => {
   const p = port(async () => ok());
   assert.deepEqual(Object.keys(p).sort(), ["generate", "lookup", "lookupSupported"]);

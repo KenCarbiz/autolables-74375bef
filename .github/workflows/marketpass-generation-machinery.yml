@@ -81,6 +81,8 @@ on:
       - scripts/marketpass-media/test_retail_master_registry.py
       - services/marketpass-media-storage/generation-provider-adapter.mjs
       - services/marketpass-media-storage/test-generation-provider-adapter.mjs
+      - services/marketpass-media-storage/generation-worker.mjs
+      - services/marketpass-media-storage/test-generation-worker-retention.mjs
       - .github/workflows/marketpass-generation-machinery.yml
 permissions:
   contents: read
@@ -123,6 +125,14 @@ jobs:
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
         run: node services/marketpass-generation-providers/test-pilot-plate-runner.mjs
+      - name: Vehicle job-queue binding (synthetic fixtures, loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-vehicle-job-binding.mjs
+      - name: Generation worker retention of refused provider bytes (mock storage)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-media-storage/test-generation-worker-retention.mjs
       - name: Background generation manifest
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
