@@ -105,6 +105,7 @@ Residual items from the independent review (no open HIGH; recorded so they are n
 - Before E2b, the worker must persist the bytes of a billed answer it refuses; today it keeps the request id, image digest and cents in the failure record.
 - Engineering certification is one immutable row per output: if the reviewer's grant lapses between certification and Ken's decision, that output cannot be approved and the image is generated again.
 - A crash between the dispatch marker and the `attempt-started` entry leaves a marker with no log entry; the runner then refuses that key (safe, no request was sent) and the operator clears it by hand after checking the provider usage.
+- `--plan` and `--log` are required on every runner command except verify-log; `--out` is required to send.
 - Reconciliation entries are recorded by the operator from `openai-costs.mjs` output, not yet produced by it directly.
 
 ### Needs Ken (external evidence or authorization)

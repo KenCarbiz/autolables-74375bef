@@ -464,6 +464,7 @@ try {
 
   await t("the CLI requires an explicit --log", async () => {
     for (const cmd of ["next", "record", "send", "verify-log"]) await assert.rejects(main([cmd, "--oem", OEM]), /--log is required/);
+    for (const cmd of ["next", "record", "send"]) await assert.rejects(main([cmd, "--oem", OEM, "--log", path.join(work, "cli.jsonl")]), /--plan is required/);
   });
 
   await t("a quota answer records the attempt as uncertain and an emergency stop by the system", async () => {

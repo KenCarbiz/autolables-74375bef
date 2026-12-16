@@ -13,6 +13,10 @@ from pathlib import Path
 # off sys.path; the helper it needs sits next to it in the repository.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generation_batch_plan import canonical_digest  # noqa: E402
+from pilot_generation_manifest import AUTHORIZATIONS, OEMS, _share  # noqa: E402
+
+# Owner approvals of 2026-12-15: plates $20 + vehicles $40 = $60 for the pilot.
+OWNER_CEILING_CENTS = 6000
 
 
 def verify(manifest, prompts, plan, oem):
@@ -27,6 +31,11 @@ def verify(manifest, prompts, plan, oem):
     batch = manifest.get("batches", {}).get(oem)
     if not batch:
         return "no batch for " + oem
+    if sum(a["max_total_cents"] for a in AUTHORIZATIONS) > OWNER_CEILING_CENTS:
+        return "approvals in the code exceed the owner's ceiling"
+    for o in OEMS:
+        if manifest["batches"].get(o, {}).get("authorizations") != [_share(a, o) for a in AUTHORIZATIONS]:
+            return f"batch authorizations for {o} are not the owner-approved shares"
     pl = {k: v for k, v in plan.items() if k != "plan_sha256"}
     if canonical_digest(pl) != plan.get("plan_sha256"):
         return "plan digest does not match its content"

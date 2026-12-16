@@ -54,6 +54,17 @@ class Verify(unittest.TestCase):
             sealed = plan if name == "digest" else resealed(plan)
             self.assertIsNotNone(self.bad(plan=sealed), name)
 
+    def test_inflated_authorizations_with_every_digest_recomputed_are_refused(self):
+        m = copy.deepcopy(self.m)
+        for b in m["batches"].values():
+            for a in b["authorizations"]:
+                a["max_total_cents"] *= 100
+        m["manifest_sha256"] = canonical_digest({k: x for k, x in m.items() if k != "manifest_sha256"})
+        p = copy.deepcopy(self.p)
+        p["manifest_sha256"] = m["manifest_sha256"]
+        p["prompts_sha256"] = canonical_digest({k: x for k, x in p.items() if k != "prompts_sha256"})
+        self.assertIn("owner-approved shares", self.bad(manifest=m, prompts=p))
+
     def test_manifest_and_prompts_tampering_is_refused(self):
         m = copy.deepcopy(self.m)
         m["authorized_references"]["infiniti"] = ["a" * 64]

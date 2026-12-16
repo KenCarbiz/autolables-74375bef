@@ -498,7 +498,7 @@ export async function main(argv, env = process.env) {
   const manifestPath = opts.manifest ?? path.join(media, "pilot-generation-manifest-v1.json");
   const promptsPath = opts.prompts ?? path.join(media, "pilot-prompts-v1.json");
   const historicalManifestPath = opts["historical-manifest"] ?? env.MARKETPASS_ORIGINALS_MANIFEST;
-  const base = {oem, logPath, planPath: opts.plan, manifestPath, promptsPath, outDir: opts.out ?? path.resolve("plate-runner-out"), historicalManifestPath};
+  const base = {oem, logPath, planPath: command === "verify-log" ? opts.plan : path.resolve(need("plan")), manifestPath, promptsPath, outDir: opts.out ? path.resolve(opts.out) : undefined, historicalManifestPath};
   const print = (v) => console.log(JSON.stringify(v));
 
   if (command === "verify-log") {
