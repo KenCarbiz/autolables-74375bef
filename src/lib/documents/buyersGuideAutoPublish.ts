@@ -6,12 +6,11 @@
 // drafts the row, and stores the answer in data_snapshot:
 //
 //   forced        — the operating state's statute leaves exactly one lawful
-//                   value (CT/MA/NY/NJ mileage-and-price ladders, and the
+//                   value (MA/NY/NJ mileage-and-price ladders, and the
 //                   implied-warranty states). Nothing for a human to decide.
 //   citation      — the box was selected by a named statute even where the
-//                   ladder did not force a dealer warranty (e.g. the CT
-//                   §42-221 age exemption puts a 7-model-year-old car back on
-//                   As-Is). Also determined by law.
+//                   ladder did not force a dealer warranty. Connecticut
+//                   drafts are held for review regardless of this basis.
 //   default_ftc_warranty
 //                 — the dealership's own configured position for cars the
 //                   statute does not decide. That is a dealer decision made
