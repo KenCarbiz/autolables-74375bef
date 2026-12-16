@@ -9,24 +9,31 @@ case keys:
   expected_identity, registered_identity   exact OEM identity (EXACT_IDENTITY keys)
   spec                                     approved composition spec:
     native_width, native_height, camera (geometry.py camera dict),
-    vehicle {wheelbase_m, track_m, tyre_radius_m, height_m}, steering_deg,
+    vehicle {wheelbase_m, track_m, tyre_radius_m, rim_ratio in (0.4, 0.9), height_m}, steering_deg,
+    paint_region {path, sha256}: the approved reference body-panel mask recorded when the
+    composition was certified (mode L, native size, >=128 is body panel; glass and trim are
+    outside it). It comes from the spec, never from the output being checked,
     contact_points_world {front_driver, front_passenger, rear_driver, rear_passenger},
     bbox_world [[x0,y0,z0],[x1,y1,z1]],
     visible_wheels (optional subset of the four wheels that are not occluded by the
     body or another wheel in the approved view; default all four),
     plate {approved_sha256, building {kind, points}},
     lighting {sun_azimuth_deg, sun_elevation_deg, vehicle_to_plate_luminance_ratio}
-  files                                    paths: source, plate, vehicle_layer, shadow_layer, composite,
-                                           plus tyre_mask and body_mask (L mode, native size, >=128 is
-                                           inside; required by the steering, paint and luminance checks,
-                                           optional extra digest roles in asset_digests)
+  files                                    paths: source, plate, vehicle_layer, shadow_layer, composite
   asset_digests                            ASSET_ROLES -> sha256
-  lineage                                  {plate_sha256, vehicle_layer_sha256}
+  lineage                                  {plate_sha256, vehicle_layer_sha256, source_sha256}
   paint_reference                          {patch_lab: >=2 [L,a,b], evidence_sha256, evidence_path} or None;
                                            the evidence file must hash to evidence_sha256 and its JSON
                                            "patch_lab" must equal patch_lab exactly
   historical_phashes                       16-hex perceptual hashes (optional prior_output_phashes,
                                            historical_sha256 exact digests)
+
+Tyres are located from geometry only: per visible wheel the tyre region is the projected
+ellipse minus the inner rim ellipse (spec.vehicle.rim_ratio). No tyre or body mask is accepted
+from the output.
+
+The source file is bound only by digest, size and lineage. Its derivation into the vehicle layer
+is certified by the background-removal step, outside this QC.
 
 World frame is the vehicle frame of geometry.py. Sun azimuth is measured like
 the camera azimuth (from +X toward +Y) and names the direction toward the sun;
@@ -55,19 +62,20 @@ PAINT_MIN_PIXELS = 2000
 PAINT_MIN_PATCHES = 2
 PAINT_BLACK_L = 15.0
 PAINT_BLACK_DL_MAX = 1.5
-COMPOSITE_MAD_MAX = 1.0
-COMPOSITE_P99_MAX = 8.0
-COMPOSITE_PX_TOL = 24
-COMPOSITE_BAD_PX_MAX = 8
-BODY_MASK_MIN_COVER = 0.90
-TYRE_MASK_INSIDE_MIN = 0.90
-TYRE_ANNULUS_COVER_MIN = 0.60
-TYRE_ANNULUS_INNER = 0.6
-TYRE_L_MARGIN = 8.0
-TYRE_L_CAP = 20.0
+COMPOSITE_MAX_ABS = 2
+REGION_TRANSPARENT_MAX = 0.02
+PAINT_OUTLIER_LAB = 20.0
+PAINT_OUTLIER_FRAC = 0.03
+TYRE_OPAQUE_MIN = 0.90
+TYRE_L_P25_CAP = 35.0
+TYRE_RIM_CONTRAST_MIN = 25.0
+RIM_RATIO_RANGE = (0.4, 0.9)
+STEER_WINDOW_MARGIN_PX = 40
+RIM_BAND_RATIO = 1.35
+CONTACT_BAND_PX = 30
 PAINT_PATCH_DISTINCT_MIN = 0.1
 FRAME_EXPANSION = 1.0
-STRING_LEAVES = {"approved_sha256", "kind"}
+STRING_LEAVES = {"approved_sha256", "kind", "path", "sha256"}
 MASK_THRESHOLD = 128
 ALPHA_OPAQUE = 128
 ALPHA_BODY = 250
@@ -96,8 +104,7 @@ LUM_REL_TOL = 0.30
 PHASH_HAMMING_MAX = 6
 MAX_PIXELS = 40_000_000
 MAX_BYTES = 50 * 1024 * 1024
-EXPECTED_MODES = {"composite": "RGB", "plate": "RGB", "vehicle_layer": "RGBA", "shadow_layer": "RGBA", "tyre_mask": "L", "body_mask": "L"}
-OPTIONAL_ROLES = ("tyre_mask", "body_mask")
+EXPECTED_MODES = {"composite": "RGB", "plate": "RGB", "vehicle_layer": "RGBA", "shadow_layer": "RGBA"}
 LAYER_ROLES = ("source", "plate", "vehicle_layer", "shadow_layer", "composite")
 WHEELS = ("front_driver", "front_passenger", "rear_driver", "rear_passenger")
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -313,20 +320,49 @@ def _layer_arrays(ctx, role, w, h):
     return arr
 
 
-def _mask(ctx, role, w, h):
-    arr = ctx.array(role, "L")
-    if arr.shape != (h, w):
-        raise Fail(f"{role} is {arr.shape[1]}x{arr.shape[0]}, not the native {w}x{h}")
-    return arr >= MASK_THRESHOLD
+def _paint_region(case, ctx, w, h):
+    if hasattr(ctx, "_region"):
+        return ctx._region
+    ref = _get(case, "spec", "paint_region")
+    path, sha = _get(ref, "path"), _get(ref, "sha256")
+    if not isinstance(path, str) or not isinstance(sha, str) or not SHA.fullmatch(sha) or not Path(path).is_file():
+        raise Missing("spec.paint_region")
+    if sha256_file(path) != sha:
+        raise Fail("paint region reference does not match its approved sha256")
+    try:
+        with Image.open(path) as im:
+            im.load()
+            mode, arr = im.mode, np.asarray(im)
+    except Exception as e:
+        raise Fail(f"paint region reference does not decode ({type(e).__name__})")
+    if mode != "L" or arr.shape != (h, w):
+        raise Fail("paint region reference must be a native-size mode L image")
+    ctx._region = arr >= MASK_THRESHOLD
+    return ctx._region
 
 
-def _body_mask(ctx, rgba, w, h):
-    return _mask(ctx, "body_mask", w, h) & (rgba[..., 3] >= ALPHA_BODY)
+def _body_mask(case, ctx, rgba, w, h):
+    return _paint_region(case, ctx, w, h) & (rgba[..., 3] >= ALPHA_BODY)
 
 
-def _tyre_mask(ctx, rgba, win, w, h):
+def _rim_ratio(spec):
+    rr = _get(spec, "vehicle", "rim_ratio")
+    if not (RIM_RATIO_RANGE[0] < rr < RIM_RATIO_RANGE[1]):
+        raise Missing("spec.vehicle.rim_ratio")
+    return rr
+
+
+def _luma(a):
+    a = a.astype(float)
+    return 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
+
+
+def _wheel_masks(cam, g, r, rim, win, angle, w, h, dy=0.0):
     x0, y0, x1, y1 = win
-    return (_mask(ctx, "tyre_mask", w, h) & (rgba[..., 3] >= ALPHA_OPAQUE))[y0:y1, x0:x1]
+    shape = (y1 - y0, x1 - x0)
+    def ell(rad):
+        return _raster(C.wheel_ellipse(cam, g["centre"], rad, angle, w, h), shape, (x0, y0 - dy))
+    return ell(r), ell(r * rim), ell(min(r, r * rim * RIM_BAND_RATIO))
 
 
 def _bind_masks(case, ctx):
@@ -334,58 +370,36 @@ def _bind_masks(case, ctx):
         return ctx._bound
     spec, cam, w, h = _spec_frame(case)
     wheels, r = _wheel_geometry(spec, cam, w, h)
+    rim = _rim_ratio(spec)
     rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
-    tyre = _mask(ctx, "tyre_mask", w, h)
-    body = _mask(ctx, "body_mask", w, h)
-    opaque = rgba[..., 3] >= ALPHA_BODY
-    union = np.zeros((h, w), bool)
-    wins = {}
-    for n, g in wheels.items():
-        win = _window(g["poly"], w, h)
-        x0, y0, x1, y1 = win
-        e = _raster(g["poly"], (y1 - y0, x1 - x0), (x0, y0))
-        union[y0:y1, x0:x1] |= e
-        wins[n] = (win, e)
+    region = _paint_region(case, ctx, w, h)
     measured, bad = {}, []
-    target = opaque & ~tyre & ~union
-    cover = float((body & target).sum() / max(1, target.sum()))
-    measured["body_mask_cover"] = cover
-    if not (target.sum() > 0 and cover >= BODY_MASK_MIN_COVER):
-        bad.append("body mask does not cover the vehicle body panels")
-    inside = float((tyre & union).sum() / max(1, tyre.sum()))
-    measured["tyre_mask_inside_ellipses"] = inside
-    if not (tyre.sum() > 0 and inside >= TYRE_MASK_INSIDE_MIN):
-        bad.append("tyre mask lies outside the projected wheel ellipses")
-    bm = body & opaque
-    if bm.sum() > 0:
-        body_l = float(srgb_to_lab(rgba[..., :3][bm][:: max(1, int(bm.sum()) // 100000)]).mean(axis=0)[0])
-    else:
-        body_l = float("nan")
-    measured["body_L"] = body_l
+    transparent = float((rgba[..., 3][region] < ALPHA_OPAQUE).mean()) if region.any() else 1.0
+    measured["region_transparent_fraction"] = transparent
+    if not (region.any() and transparent <= REGION_TRANSPARENT_MAX):
+        bad.append("vehicle layer is transparent inside the approved body region")
     for n in _visible(spec):
-        g = wheels[n]
-        win, e = wins[n]
+        win = _window(wheels[n]["poly"], w, h)
+        outer, inner, _ = _wheel_masks(cam, wheels[n], r, rim, win, wheels[n]["angle"], w, h)
         x0, y0, x1, y1 = win
-        inner = _raster(C.wheel_ellipse(cam, g["centre"], r * TYRE_ANNULUS_INNER, g["angle"], w, h), e.shape, (x0, y0))
-        ring = e & ~inner
-        t = tyre[y0:y1, x0:x1]
-        acover = float((t & ring).sum() / max(1, ring.sum()))
-        sel = t & e & (rgba[y0:y1, x0:x1, 3] >= ALPHA_OPAQUE)
-        tl = float(srgb_to_lab(rgba[y0:y1, x0:x1, :3][sel]).mean(axis=0)[0]) if sel.sum() else float("nan")
-        measured[n] = {"annulus_cover": acover, "tyre_L": tl}
-        if not acover >= TYRE_ANNULUS_COVER_MIN:
-            bad.append(f"{n}: tyre mask covers too little of the tyre annulus")
-        if not (tl <= body_l + TYRE_L_MARGIN and tl <= TYRE_L_CAP):
-            bad.append(f"{n}: tyre pixels are not tyre-dark")
+        ring = outer & ~inner
+        a = rgba[y0:y1, x0:x1]
+        opaque = float((a[..., 3][ring] >= ALPHA_OPAQUE).mean()) if ring.any() else 0.0
+        sel = ring & (a[..., 3] >= ALPHA_OPAQUE)
+        p25 = float(np.percentile(srgb_to_lab(a[..., :3][sel])[:, 0], 25)) if sel.any() else float("nan")
+        measured[n] = {"annulus_opaque": opaque, "annulus_L_p25": p25}
+        if not opaque >= TYRE_OPAQUE_MIN:
+            bad.append(f"{n}: tyre annulus is not present in the vehicle layer")
+        if not p25 <= TYRE_L_P25_CAP:
+            bad.append(f"{n}: tyre annulus is not tyre-dark")
     ctx._bound = (measured, bad)
     return ctx._bound
 
 
-def check_mask_binding(case, ctx):
-    tol = {"body_mask_cover_min": BODY_MASK_MIN_COVER, "tyre_inside_min": TYRE_MASK_INSIDE_MIN, "annulus_cover_min": TYRE_ANNULUS_COVER_MIN,
-           "tyre_L_cap": TYRE_L_CAP, "tyre_L_margin_over_body": TYRE_L_MARGIN}
+def check_region_binding(case, ctx):
+    tol = {"region_transparent_max": REGION_TRANSPARENT_MAX, "annulus_opaque_min": TYRE_OPAQUE_MIN, "annulus_L_p25_cap": TYRE_L_P25_CAP}
     measured, bad = _bind_masks(case, ctx)
-    return _res("fail" if bad else "pass", measured, tol, "body and tyre masks agree with the vehicle layer and wheel geometry" if not bad else "; ".join(bad))
+    return _res("fail" if bad else "pass", measured, tol, "body region and tyre annuli agree with the approved geometry" if not bad else "; ".join(bad))
 
 
 def _raster(poly, shape, offset):
@@ -407,7 +421,7 @@ def check_identity(case, ctx):
 
 
 def check_paint(case, ctx):
-    tol = {"deltaE2000_max": PAINT_DE_MAX, "reference_spread_max": PAINT_REF_SPREAD_MAX, "min_patches": PAINT_MIN_PATCHES,
+    tol = {"deltaE2000_max": PAINT_DE_MAX, "outlier_lab_distance": PAINT_OUTLIER_LAB, "outlier_fraction_max": PAINT_OUTLIER_FRAC, "reference_spread_max": PAINT_REF_SPREAD_MAX, "min_patches": PAINT_MIN_PATCHES,
            "near_black_L": PAINT_BLACK_L, "near_black_dL_max": PAINT_BLACK_DL_MAX}
     ref = case.get("paint_reference")
     if not ref:
@@ -443,18 +457,20 @@ def check_paint(case, ctx):
     _, bound_bad = _bind_masks(case, ctx)
     if bound_bad:
         return _res("fail", None, tol, "; ".join(bound_bad))
-    mask = _body_mask(ctx, rgba, w, h)
+    mask = _body_mask(case, ctx, rgba, w, h)
     n = int(mask.sum())
     if not n >= PAINT_MIN_PIXELS:
         return _res("fail", {"body_pixels": n}, tol, "vehicle layer has no measurable body-panel region")
     px = rgba[..., :3][mask]
     px = px[:: max(1, n // 200000)]
-    lab = srgb_to_lab(px).mean(axis=0)
+    pl = srgb_to_lab(px)
+    lab = pl.mean(axis=0)
     ref_lab = patches.mean(axis=0)
     de = ciede2000(ref_lab, lab)
     dl = abs(float(lab[0] - ref_lab[0]))
-    ok = de <= PAINT_DE_MAX and (not ref_lab[0] < PAINT_BLACK_L or dl <= PAINT_BLACK_DL_MAX)
-    return _res("pass" if ok else "fail", {"deltaE2000": de, "dL": dl, "body_lab": lab, "reference_lab": ref_lab, "body_pixels": n}, tol,
+    outliers = float((np.linalg.norm(pl - ref_lab, axis=1) > PAINT_OUTLIER_LAB).mean())
+    ok = (de <= PAINT_DE_MAX and (not ref_lab[0] < PAINT_BLACK_L or dl <= PAINT_BLACK_DL_MAX) and outliers <= PAINT_OUTLIER_FRAC)
+    return _res("pass" if ok else "fail", {"deltaE2000": de, "dL": dl, "outlier_fraction": outliers, "body_lab": lab, "reference_lab": ref_lab, "body_pixels": n}, tol,
                 "body paint matches the approved reference" if ok else "body paint differs from the approved reference")
 
 
@@ -501,9 +517,23 @@ def check_camera_placement(case, ctx):
 
 
 def check_steering_ground(case, ctx):
-    tol = {"steering_deg": STEER_TOL_DEG, "tyre_iou_min": STEER_IOU_MIN, "ground_px": GROUND_PX_TOL, "ground_m": GROUND_M_TOL}
+    """Steering from the observed tyre structure, with no supplied mask.
+
+    The lowest dark pixel near the spec contact gives a vertical offset (floating or sunk), which
+    is applied to the model before fitting so it is reported separately. For each candidate steer
+    angle the model rim ellipse (spec.vehicle.rim_ratio of the tyre) is compared with the observed
+    rim: pixels lighter than the midpoint of the rim-disc and tyre-band mean luma, inside the
+    candidate outer ellipse. The best angle is the minimum XOR count. The lighter rim inside the
+    darker tyre is visible whatever the body paint, and a sidewall gradient does not matter
+    because the threshold sits between rim and band means. The best angle must match the spec angle. The rim-disc to annulus-band luma contrast must reach TYRE_RIM_CONTRAST_MIN, and
+    the observed tyre (pixels in the fitted outer ellipse darker than the midpoint of rim and
+    band means) must reach STEER_IOU_MIN against the fitted annulus.
+    """
+    tol = {"steering_deg": STEER_TOL_DEG, "tyre_iou_min": STEER_IOU_MIN, "ground_px": GROUND_PX_TOL, "ground_m": GROUND_M_TOL,
+           "rim_contrast_min": TYRE_RIM_CONTRAST_MIN}
     spec, cam, w, h = _spec_frame(case)
     wheels, r = _wheel_geometry(spec, cam, w, h)
+    rim = _rim_ratio(spec)
     rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
     _, bound_bad = _bind_masks(case, ctx)
     if bound_bad:
@@ -512,29 +542,59 @@ def check_steering_ground(case, ctx):
     out, bad = {}, []
     for n in _visible(spec):
         g = wheels[n]
-        win = _window(g["poly"], w, h)
-        mask = _tyre_mask(ctx, rgba, win, w, h)
-        if not mask.sum() >= 50:
-            out[n] = {"tyre_pixels": int(mask.sum())}
-            bad.append(n + ": no tyre")
-            continue
-        ys, xs = np.nonzero(mask)
-        def fit(a):
-            poly = C.wheel_ellipse(cam, g["centre"], r, float(a), w, h)
-            m = _raster(poly, mask.shape, win[:2])
-            return int(np.logical_xor(m, mask).sum()), float(a), int((m & mask).sum()) / max(1, int((m | mask).sum()))
+        win = _window(g["poly"], w, h, STEER_WINDOW_MARGIN_PX)
+        x0, y0, x1, y1 = win
+        crop = rgba[y0:y1, x0:x1]
+        luma = _luma(crop[..., :3])
+        opq = crop[..., 3] >= ALPHA_OPAQUE
 
-        coarse = min(fit(a) for a in np.arange(lo, hi + 1e-9, STEER_COARSE_DEG))
-        best = min([coarse] + [fit(coarse[1] + k * step) for k in range(-int(STEER_COARSE_DEG / step), int(STEER_COARSE_DEG / step) + 1)])
-        est, iou = best[1], best[2]
-        yb = ys.max()
-        cx = xs[ys >= yb - 1].mean() + win[0] + 0.5
-        cy = yb + win[1] + 1.0
-        hit = G.ground_hit(cam, (cx, cy), w, h)
+        def parts(angle, dy):
+            outer, inner, band = _wheel_masks(cam, g, r, rim, win, angle, w, h, dy)
+            return outer, inner, band & ~inner & opq, inner & opq
+
+        def fit(a, dy):
+            outer, inner, _ = _wheel_masks(cam, g, r, rim, win, float(a), w, h, dy)
+            return -float(np.logical_xor(bright & outer, inner).sum()), float(a)
+
+        _, _, band0, disc0 = parts(g["angle"], 0.0)
+        if not (band0.sum() > 50 and disc0.sum() > 50):
+            out[n] = {"contrast": None}
+            bad.append(f"{n}: no tyre-to-rim structure")
+            continue
+        mid0 = (luma[band0].mean() + luma[disc0].mean()) / 2
+        dark0 = opq & (luma < mid0)
+        cxm = int(g["contact_px"][0] - x0)
+        cols = dark0[:, max(0, cxm - CONTACT_BAND_PX):cxm + CONTACT_BAND_PX]
+        rows = np.nonzero(cols.any(axis=1))[0]
+        if rows.size == 0:
+            out[n] = {"contrast": None}
+            bad.append(f"{n}: no tyre pixels found")
+            continue
+        cy = rows.max() + y0 + 1.0
         dy = cy - g["contact_px"][1]
+        _, _, band1, disc1 = parts(g["angle"], dy)
+        mid1 = (luma[band1].mean() + luma[disc1].mean()) / 2 if band1.sum() > 50 and disc1.sum() > 50 else mid0
+        bright = opq & (luma > mid1)
+        coarse = max(fit(a, dy) for a in np.arange(lo, hi + 1e-9, STEER_COARSE_DEG))
+        k = int(STEER_COARSE_DEG / step)
+        score, est = max([coarse] + [fit(coarse[1] + j * step, dy) for j in range(-k, k + 1)])
+        outer, inner, band, disc = parts(est, dy)
+        contrast = float(luma[disc].mean() - luma[band].mean()) if band.sum() > 50 and disc.sum() > 50 else -1e9
+        if not contrast >= TYRE_RIM_CONTRAST_MIN:
+            out[n] = {"contrast": contrast}
+            bad.append(f"{n}: no tyre-to-rim structure")
+            continue
+        mid = (luma[disc].mean() + luma[band].mean()) / 2
+        dark = outer & opq & (luma < mid)
+        ringm = outer & ~inner
+        iou = float((dark & ringm).sum() / max(1, (dark | ringm).sum()))
+        yb = int(rows.max())
+        sub = np.nonzero(dark0[yb - 1:yb + 1, max(0, cxm - CONTACT_BAND_PX):cxm + CONTACT_BAND_PX])
+        cx = sub[1].mean() + max(0, cxm - CONTACT_BAND_PX) + x0 + 0.5
+        hit = G.ground_hit(cam, (cx, cy), w, h)
         dm = float(np.linalg.norm(hit[:2] - g["contact_world"][:2])) if hit is not None else float("inf")
         state = "grounded" if abs(dy) <= GROUND_PX_TOL else "floating" if dy < 0 else "sunk"
-        out[n] = {"angle_deg": est, "expected_angle_deg": g["angle"], "tyre_iou": iou, "contact_dy_px": dy, "ground_error_m": dm, "ground_state": state}
+        out[n] = {"angle_deg": est, "expected_angle_deg": g["angle"], "tyre_iou": iou, "contrast": contrast, "rim_xor_px": -score, "contact_dy_px": dy, "ground_error_m": dm, "ground_state": state}
         if not abs(est - g["angle"]) <= STEER_TOL_DEG:
             bad.append(f"{n}: steering {est:.1f} deg vs {g['angle']:.1f} deg")
         if not iou >= STEER_IOU_MIN:
@@ -671,7 +731,7 @@ def check_lighting_shadow(case, ctx):
         bad.append("shadow offset direction contradicts the sun azimuth")
     elif not SHADOW_LEN_RATIO[0] <= ratio <= SHADOW_LEN_RATIO[1]:
         bad.append("shadow length contradicts the sun elevation")
-    body = _body_mask(ctx, veh, w, h)
+    body = _body_mask(case, ctx, veh, w, h)
     plate = ctx.array("plate", "RGB")
     if plate.shape[:2] != (h, w):
         raise Fail("plate is not the native size")
@@ -694,8 +754,7 @@ def check_dimensions_decode(case, ctx):
     spec, w, h = _native(case)
     tol["native"] = [w, h]
     out, bad = {}, []
-    extras = tuple(r for r in OPTIONAL_ROLES if r in (case.get("files") or {}))
-    for role in LAYER_ROLES + extras:
+    for role in LAYER_ROLES:
         ctx.path(role)
         try:
             img = ctx.image(role)
@@ -713,7 +772,7 @@ def check_dimensions_decode(case, ctx):
 
 
 def check_composite_consistency(case, ctx):
-    tol = {"mean_abs_diff_max": COMPOSITE_MAD_MAX, "p99_abs_diff_max": COMPOSITE_P99_MAX, "pixel_tol": COMPOSITE_PX_TOL, "pixels_over_tolerance_max": COMPOSITE_BAD_PX_MAX}
+    tol = {"max_abs_diff_per_channel": COMPOSITE_MAX_ABS}
     spec, w, h = _native(case)
     plate, shadow, vehicle = (ctx.array(r, "RGBA") for r in ("plate", "shadow_layer", "vehicle_layer"))
     comp = ctx.array("composite", "RGB")
@@ -721,19 +780,11 @@ def check_composite_consistency(case, ctx):
         if a.shape[:2] != (h, w):
             raise Fail(f"{name} is {a.shape[1]}x{a.shape[0]}, not the native {w}x{h}")
     stack = Image.alpha_composite(Image.alpha_composite(Image.fromarray(plate, "RGBA"), Image.fromarray(shadow, "RGBA")), Image.fromarray(vehicle, "RGBA"))
-    diff = np.abs(np.asarray(stack.convert("RGB"), np.int16) - comp.astype(np.int16)).max(axis=2)
-    mad, p99 = float(diff.mean()), float(np.percentile(diff, 99))
-    bad_px = int((diff > COMPOSITE_PX_TOL).sum())
-    ys, xs = np.nonzero(vehicle[..., 3] >= ALPHA_OPAQUE)
-    if xs.size:
-        loc = diff[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    else:
-        loc = diff
-    lmad, lp99 = float(loc.mean()), float(np.percentile(loc, 99))
-    ok = (mad <= COMPOSITE_MAD_MAX and p99 <= COMPOSITE_P99_MAX and lmad <= COMPOSITE_MAD_MAX and lp99 <= COMPOSITE_P99_MAX
-          and bad_px <= COMPOSITE_BAD_PX_MAX)
-    return _res("pass" if ok else "fail", {"mean_abs_diff": mad, "p99_abs_diff": p99, "vehicle_bbox_mean_abs_diff": lmad,
-                                           "vehicle_bbox_p99_abs_diff": lp99, "pixels_over_tolerance": bad_px}, tol,
+    diff = np.abs(np.asarray(stack.convert("RGB"), np.int16) - comp.astype(np.int16))
+    worst = int(diff.max())
+    over = int((diff.max(axis=2) > COMPOSITE_MAX_ABS).sum())
+    ok = worst <= COMPOSITE_MAX_ABS
+    return _res("pass" if ok else "fail", {"max_abs_diff": worst, "pixels_over_tolerance": over}, tol,
                 "composite equals plate, shadow and vehicle layers recomposited" if ok else "composite does not match its plate, shadow and vehicle layers")
 
 
@@ -779,10 +830,7 @@ def check_storage_lineage(case, ctx):
         bad.append("lineage source differs from the asset digest")
     if len({digests[r] for r in ASSET_ROLES}) != len(ASSET_ROLES):
         bad.append("asset role digests are not distinct")
-    roles = sorted(ASSET_ROLES) + [r for r in OPTIONAL_ROLES if r in (case.get("files") or {})]
-    for role in roles:
-        if role in OPTIONAL_ROLES and (not isinstance(digests.get(role), str) or not SHA.fullmatch(digests[role])):
-            raise Missing("asset_digests." + role)
+    for role in sorted(ASSET_ROLES):
         actual[role] = sha256_file(ctx.path(role))
         if actual[role] != digests[role]:
             bad.append(f"{role} bytes do not match the recorded digest")
@@ -802,7 +850,7 @@ CHECKS = (
     ("camera_scale_placement", check_camera_placement),
     ("steering_ground_plane", check_steering_ground),
     ("building_perspective", check_building_perspective),
-    ("mask_binding", check_mask_binding),
+    ("region_binding", check_region_binding),
     ("lighting_shadow", check_lighting_shadow),
     ("composite_consistency", check_composite_consistency),
     ("native_dimensions_decode", check_dimensions_decode),
