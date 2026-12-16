@@ -1,4 +1,4 @@
-import { connecticutWarrantyDraft } from "../_shared/factorySticker/lib/documents/connecticutWarrantyDraft.ts";
+import { canMarkConnecticutK208AsIs, connecticutWarrantyDraft } from "../_shared/factorySticker/lib/documents/connecticutWarrantyDraft.ts";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
@@ -760,12 +760,14 @@ Deno.serve(async (req) => {
         .eq("tenant_id", tenantId).eq("vin", vin).eq("status", "signed")
         .order("signed_at", { ascending: false }).limit(1).maybeSingle();
       const certInitial = ["A", "B", "C"].includes(String(si?.result_initial)) ? String(si!.result_initial) : "";
-      const initial = certInitial || (ct ? "" : effBox === "as-is" ? "B" : (effBox === "warranty" || effBox === "implied") ? "A" : "");
+      // K-208 is Connecticut-specific, regardless of a stale store address.
+      // Never initial an As-Is box from a warranty default or a guessed year.
+      const initial = certInitial === "A" || (certInitial && canMarkConnecticutK208AsIs(vf?.year)) ? certInitial : "";
       const tpl = await loadTemplate(admin, appBase, "k208-inspection.pdf");
       const bytes = await fillK208(tpl.bytes, vehicle, dealer, { initial, licenseeName: si?.licensee_name || "" });
       out.k208 = await fileForm(admin, tenantId, vin, listing.id as string, "k208", bytes, vehicle.year, {
         template_version: tpl.version, template_content_hash: tpl.contentHash, template_verified: tpl.verified, result_initial: initial,
-      }, ct);
+      }, true);
     }
     if (kinds.includes("window") && USED_CONDITIONS.includes(String(listing.condition || "used").toLowerCase())) {
       const mc = (listing.mc_attributes || {}) as Record<string, unknown>;

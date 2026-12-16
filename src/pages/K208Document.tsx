@@ -1,3 +1,4 @@
+import { canMarkConnecticutK208AsIs } from "@/lib/documents/connecticutWarrantyDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -36,12 +37,15 @@ export default function K208Document() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [filing, setFiling] = useState(false);
+  const [verifiedModelYear, setVerifiedModelYear] = useState<{ tenantId: string; vin: string; year: string } | null>(null);
+  const canMarkAsIs = verifiedModelYear?.tenantId === tenantId && verifiedModelYear?.vin === vin.toUpperCase()
+    && canMarkConnecticutK208AsIs(verifiedModelYear?.year);
   const formRef = useRef<HTMLDivElement>(null);
 
   // The dealer initials the A/B/C warranty result. Members may update the
   // inspection directly under RLS, so no extra RPC is needed.
   const setResult = async (code: "A" | "B" | "C") => {
-    if (!insp || !tenantId) return;
+    if (!insp || !tenantId || (code !== "A" && !canMarkAsIs)) return;
     const prev = insp.result_initial;
     setInsp({ ...insp, result_initial: code });
     const { error } = await sb().from("safety_inspections").update({ result_initial: code }).eq("id", insp.id);
@@ -72,12 +76,14 @@ export default function K208Document() {
     if (!tenantId || !vin) { setLoading(false); return; }
     (async () => {
       const v = vin.toUpperCase();
-      const [{ data: ins }, { data: lst }] = await Promise.all([
+      const [{ data: ins }, { data: lst }, { data: modelYear }] = await Promise.all([
         sb().from("safety_inspections").select("*").eq("tenant_id", tenantId).eq("vin", v).eq("status", "signed").order("signed_at", { ascending: false }).limit(1).maybeSingle(),
         sb().from("vehicle_listings").select("ymm, mileage, condition").eq("tenant_id", tenantId).eq("vin", v).maybeSingle(),
+        sb().from("vehicle_files").select("year").eq("tenant_id", tenantId).eq("vin", v).maybeSingle(),
       ]);
       setInsp((ins as Inspection) || null);
       setListing((lst as Listing) || null);
+      setVerifiedModelYear(modelYear?.year ? { tenantId, vin: v, year: String(modelYear.year) } : null);
       setLoading(false);
     })();
   }, [tenantId, vin]);
@@ -171,14 +177,15 @@ export default function K208Document() {
           <SectionTitle>Inspection Results &mdash; Dealer Must Initial A, B or C</SectionTitle>
           {K208_INSPECTION_RESULTS.map((res) => (
             <div key={res.code} className="flex gap-2 items-start py-0.5">
-              <button onClick={() => setResult(res.code as "A" | "B" | "C")} title={`Initial ${res.code}`}
+              <button onClick={() => setResult(res.code as "A" | "B" | "C")} disabled={res.code !== "A" && !canMarkAsIs}
+                title={res.code !== "A" && !canMarkAsIs ? "As Is requires a verified model year at least 10 calendar years old" : `Initial ${res.code}`}
                 className={`font-bold border border-black w-6 h-6 inline-grid place-items-center shrink-0 ${insp.result_initial === res.code ? "bg-slate-900 text-white print:bg-white print:text-black" : "hover:bg-muted print:hover:bg-white"}`}>
                 {insp.result_initial === res.code ? res.code : ""}
               </button>
               <span className="text-[11px]"><b>{res.code}.</b> {res.label}</span>
             </div>
           ))}
-          <p className="no-print text-[10px] text-muted-foreground mt-1">Tap A, B, or C to record the dealer's warranty determination.</p>
+          <p className="no-print text-[10px] text-muted-foreground mt-1">As Is requires a verified model year at least 10 calendar years old. It is never selected automatically.</p>
           <div className="text-[10px] text-muted-foreground mt-1">Vehicle shall be emissions compliant per 14-164c(n).</div>
         </div>
 

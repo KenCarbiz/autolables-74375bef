@@ -49,3 +49,63 @@ BEGIN
 END;
 $$;
 ROLLBACK;
+
+-- The new K-208 trigger is exercised on actual inserts, updates and publication.
+BEGIN;
+CREATE ROLE anon;
+CREATE ROLE authenticated;
+CREATE TABLE public.vehicle_listings (id uuid DEFAULT gen_random_uuid(), tenant_id uuid, vin text);
+CREATE TABLE public.vehicle_files (tenant_id uuid, vin text, year text);
+CREATE TABLE public.safety_inspections (tenant_id uuid, vin text, form_type text, result_initial text, status text, signed_at timestamptz, licensee_certified_at timestamptz, buyer_signed_at timestamptz, created_at timestamptz DEFAULT now());
+CREATE TABLE public.generated_documents (tenant_id uuid, vehicle_id uuid, document_type text, document_status text, data_snapshot jsonb);
+\ir ../supabase/migrations/20261216031100_k208_as_is_calendar_age.sql
+DO $$
+DECLARE
+  tenant_a uuid := gen_random_uuid();
+  tenant_b uuid := gen_random_uuid();
+  yr int := extract(year FROM now() AT TIME ZONE 'America/New_York');
+  v_id uuid := gen_random_uuid();
+  box text;
+  v_vin text;
+BEGIN
+  IF public.k208_as_is_calendar_age_ok('2017', DATE '2026-12-31')
+     OR NOT public.k208_as_is_calendar_age_ok('2017', DATE '2027-01-01')
+     OR public.k208_as_is_calendar_age_ok('2018', DATE '2027-01-01')
+     OR public.k208_as_is_calendar_age_ok(NULL, DATE '2027-01-01') THEN
+    RAISE EXCEPTION 'K-208 calendar cutoff drifted';
+  END IF;
+  INSERT INTO public.vehicle_files VALUES (tenant_a,'YOUNG',(yr-9)::text),
+    (tenant_b,'YOUNG',(yr-20)::text),(tenant_a,'OLD',(yr-10)::text),
+    (tenant_a,'CONFLICT',(yr-10)::text),(tenant_a,'CONFLICT',(yr-9)::text);
+  FOREACH box IN ARRAY ARRAY['B','C'] LOOP
+    FOREACH v_vin IN ARRAY ARRAY['YOUNG','MISSING','CONFLICT'] LOOP
+      BEGIN
+        INSERT INTO public.safety_inspections (tenant_id,vin,form_type,result_initial,status)
+        VALUES (tenant_a,v_vin,'CT-K208',box,'signed');
+        RAISE EXCEPTION 'Ineligible As-Is selection was saved';
+      EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> 'k208_as_is_requires_verified_model_year_at_least_ten_calendar_years' THEN RAISE; END IF;
+      END;
+    END LOOP;
+  END LOOP;
+  INSERT INTO public.safety_inspections (tenant_id,vin,form_type,result_initial,status)
+  VALUES (tenant_a,'OLD','CT-K208','B','signed'), (tenant_a,'YOUNG','CT-K208','A','signed'),
+         (tenant_a,'YOUNG','CT-K208',NULL,'signed');
+  BEGIN
+    UPDATE public.safety_inspections SET result_initial='B' WHERE tenant_id=tenant_a AND vin='YOUNG' AND result_initial='A';
+    RAISE EXCEPTION 'An ineligible As-Is edit was saved';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'k208_as_is_requires_verified_model_year_at_least_ten_calendar_years' THEN RAISE; END IF;
+  END;
+  INSERT INTO public.vehicle_listings VALUES (v_id,tenant_a,'YOUNG');
+  INSERT INTO public.generated_documents VALUES (tenant_a,v_id,'k208','draft','{"result_initial":"B"}');
+  BEGIN
+    UPDATE public.generated_documents SET document_status='published' WHERE vehicle_id=v_id;
+    RAISE EXCEPTION 'An ineligible As-Is PDF was published';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'k208_as_is_requires_verified_model_year_at_least_ten_calendar_years' THEN RAISE; END IF;
+  END;
+  UPDATE public.generated_documents SET document_status='published',data_snapshot='{"result_initial":"A"}' WHERE vehicle_id=v_id;
+END;
+$$;
+ROLLBACK;

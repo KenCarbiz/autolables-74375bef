@@ -21,3 +21,11 @@ export function connecticutWarrantyDraft(modelYear: unknown, asOf = new Date()) 
     const age = year - Number(raw);
     return Number(raw) >= 1900 && age >= -2 && age < 10 ? "statutory" : "review";
 }
+export function canMarkConnecticutK208AsIs(modelYear: unknown, asOf = new Date()): boolean {
+    const raw = String(modelYear ?? "").trim();
+    if (!/^\d{4}$/.test(raw)) {
+        return false;
+    }
+    const year = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(asOf));
+    return Number(raw) >= 1900 && year - Number(raw) >= 10;
+}
