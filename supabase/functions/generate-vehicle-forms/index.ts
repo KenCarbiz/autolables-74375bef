@@ -756,13 +756,18 @@ Deno.serve(async (req) => {
       // warranty), as-is → B (roadworthy, sold As-Is under §42-224). Never
       // auto-select C (not-roadworthy needs a human + noted defects).
       const { data: si } = await admin.from("safety_inspections")
-        .select("result_initial, licensee_name")
+        .select("result_initial, licensee_name, ymm")
         .eq("tenant_id", tenantId).eq("vin", vin).eq("status", "signed")
         .order("signed_at", { ascending: false }).limit(1).maybeSingle();
       const certInitial = ["A", "B", "C"].includes(String(si?.result_initial)) ? String(si!.result_initial) : "";
       // K-208 is Connecticut-specific, regardless of a stale store address.
       // Never initial an As-Is box from a warranty default or a guessed year.
-      const initial = certInitial === "A" || (certInitial && canMarkConnecticutK208AsIs(vf?.year)) ? certInitial : "";
+      const reportedYears = [si?.ymm, listing.ymm]
+        .map(ymm => String(ymm ?? "").trim().split(/\s+/)[0])
+        .filter(Boolean);
+      const verifiedYear = String(vf?.year ?? "").trim();
+      const canIssueAsIs = canMarkConnecticutK208AsIs(verifiedYear) && reportedYears.every(year => year === verifiedYear);
+      const initial = certInitial === "A" || (certInitial && canIssueAsIs) ? certInitial : "";
       const tpl = await loadTemplate(admin, appBase, "k208-inspection.pdf");
       const bytes = await fillK208(tpl.bytes, vehicle, dealer, { initial, licenseeName: si?.licensee_name || "" });
       out.k208 = await fileForm(admin, tenantId, vin, listing.id as string, "k208", bytes, vehicle.year, {
