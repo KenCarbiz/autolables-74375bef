@@ -55,7 +55,8 @@ export type BuyersGuideHoldCode =
   | "UNKNOWN_BOX"
   | "BOX_NOT_DETERMINED"
   | "WARRANTY_TERMS_MISSING"
-  | "HUMAN_REJECTED";
+  | "HUMAN_REJECTED"
+  | "CT_WARRANTY_REVIEW";
 
 export interface BuyersGuidePublishDecision {
   publish: boolean;
@@ -67,6 +68,7 @@ export interface BuyersGuidePublishDecision {
 }
 
 const HOLD_REASONS: Record<BuyersGuideHoldCode, string> = {
+    CT_WARRANTY_REVIEW: "Review the Connecticut warranty, sale date and eligibility before publishing. Auto-publish is held.",
   NOT_A_USED_VEHICLE:
     "The FTC Used Car Rule (16 CFR 455) governs used vehicles; a new vehicle has no Buyers Guide.",
   UNKNOWN_BOX:
@@ -95,6 +97,7 @@ export function evaluateBuyersGuideAutoPublish(
 ): BuyersGuidePublishDecision {
   const snap = snapshot ?? {};
   const holds: BuyersGuideHoldCode[] = [];
+    if (str(snap.operating_state) === "ct") holds.push("CT_WARRANTY_REVIEW");
   const box = isBuyersGuideBox(snap.box) ? snap.box : null;
 
   const forced = snap.forced === true || str(snap.forced) === "true";
