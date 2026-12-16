@@ -32,13 +32,27 @@ def _camera(c):
             f"from {c['yaw_deg_from_head_on']} degrees off head-on toward the vehicle's front-left corner.")
 
 
+OTHER_BRANDS = re.compile(r"(?i)\b(hyundai|infiniti|nissan|volkswagen|vw)\b")
+
+
+def _negatives(master):
+    # A negative that names another brand's design can steer the model toward
+    # it, so those entries become one generic instruction.
+    own = master["oem"]
+    keep = [r for r in master["architecture"]["reject"]
+            if not any(m.group(1).lower() not in (own, "vw" if own == "volkswagen" else own) for m in OTHER_BRANDS.finditer(r))]
+    if len(keep) < len(master["architecture"]["reject"]):
+        keep.append("any other manufacturer's facade design")
+    return keep
+
+
 def plate_prompt(master):
     a, l, b = master["architecture"], master["lighting"], master["building"]
     w, h = master["canvas"]
     return " ".join([
         f"Exterior photograph of a car dealership building of the {a['program']} retail design, {w}x{h} pixels.",
         "Match the architecture of the attached authorized reference exactly: " + "; ".join(a["must_include"]) + ".",
-        "Do not show: " + "; ".join(a["reject"]) + ".",
+        "Do not show: " + "; ".join(_negatives(master)) + ".",
         f"Building pose: {b['pose']}.",
         f"The sign zone is a flat blank fascia panel with no lettering or logo.",
         f"Horizon at {round(master['horizon_y_fraction'] * 100, 1)} percent of the image height from the top.",
@@ -75,9 +89,16 @@ def vehicle_prompt(v, image):
     ])
 
 
-# No prompt may carry a string that looks like an OEM code. These are the codes
-# printed on the two pilot documents plus the shapes such codes take.
-FORBIDDEN = re.compile(r"\b(84217|QBE|TC7AAL9AWDAS|S3B|NNB|E09|E10|C03|M92|B10|L11|S55|9417)\b|\b[A-Z][0-9]{2}\b")
+# No prompt may carry a string that looks like an OEM code: the codes printed
+# on the two pilot documents, any token mixing capitals and digits, and any
+# all-capital token, except the names below that the documents print as words.
+FORBIDDEN = re.compile(r"\b(84217|QBE|TC7AAL9AWDAS|S3B|NNB|E09|E10|C03|M92|B10|L11|S55|9417)\b")
+CODE_SHAPE = re.compile(r"\b(?=[A-Z0-9]*[A-Z])[A-Z0-9]{2,}\b")
+ALLOWED_CAPS = {"AWD", "INFINITI", "LUXE", "QX60", "IREDI", "GDSI"}
+
+
+def code_like(text):
+    return sorted({t for t in CODE_SHAPE.findall(text) if t not in ALLOWED_CAPS} | set(FORBIDDEN.findall(text)))
 
 
 def build():
@@ -103,7 +124,8 @@ def build():
         it["prompt_chars"] = len(it["prompt"])
         it["prompt_sha256"] = canonical_digest(it["prompt"])
         assert 1 <= it["prompt_chars"] <= 32000
-        assert not FORBIDDEN.search(it["prompt"]), it["id"]
+        assert not code_like(it["prompt"]), (it["id"], code_like(it["prompt"]))
+        assert not any(m.group(1).lower() not in (it["oem"],) for m in OTHER_BRANDS.finditer(it["prompt"])), it["id"]
     body = {"schema": "mp-pilot-prompts-v1", "version": VERSION, "manifest_sha256": manifest["manifest_sha256"],
             "standing": "frozen for review; no attempt may use a prompt whose digest differs from this file", "items": items}
     return {**body, "prompts_sha256": canonical_digest(body)}

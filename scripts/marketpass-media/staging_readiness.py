@@ -55,49 +55,81 @@ def what_if_plan(oem):
     return plan(mine, [_share(a, oem) for a in AUTHORIZATIONS], price)
 
 
-def _attempt(item, outcome, cents, day="2027-01-05"):
-    return {"type": "attempt", "item": item, "outcome": outcome, "billed_cents": cents, "day": day}
+IMG = {n: format(n, "064x") for n in range(1, 64)}
+
+
+def _attempt(item, outcome, cents, day="2027-01-05", image=None):
+    e = {"type": "attempt", "item": item, "outcome": outcome, "billed_cents": cents, "day": day}
+    if outcome == "accepted":
+        e["image"] = image or IMG[1]
+    return e
+
+
+def _decide(item, image, certifier="reviewer", approver="ken", decision="approved"):
+    return [{"type": "certified", "item": item, "image": image, "actor": certifier},
+            {"type": "approved" if decision == "approved" else "rejected", "item": item, "image": image, "actor": approver}]
+
+
+def _clean(day="2027-01-05", **kw):
+    return {"type": "reconciled", "day": day, "findings": [], **kw}
 
 
 def drills(oem):
     p = what_if_plan(oem)
-    c = f"plate-{oem}-straight-on"
-    auth = {"type": "authorize"}
-    ok_canary = [auth, _attempt(c, "accepted", 30), {"type": "reconciled", "day": "2027-01-05", "findings": []},
-                 {"type": "certified", "item": c}, {"type": "approved", "item": c}]
+    c, a = f"plate-{oem}-straight-on", f"plate-{oem}-angled"
+    auth = {"type": "authorize", "actor": "ken", "plan_sha256": p["plan_sha256"]}
+    ok_canary = [auth, _attempt(c, "accepted", 30, image=IMG[1]), _clean()] + _decide(c, IMG[1])
+    angled_ok = [_attempt(a, "accepted", 30, "2027-01-06", IMG[2]), _clean("2027-01-06")] + _decide(a, IMG[2])
     cases = {
-        "not-authorized": ([], "wait"),
-        "canary-first": ([auth], "send"),
-        "canary-over-half-price": ([auth, _attempt(c, "accepted", 40)], "stop"),
-        "canary-refused": ([auth, _attempt(c, "refused", 12)], "stop"),
-        "canary-uncertain-waits": ([auth, _attempt(c, "uncertain", None)], "wait"),
-        "canary-awaiting-review": ([auth, _attempt(c, "accepted", 30)], "wait"),
-        "canary-approved-continues": (ok_canary, "send"),
-        "reconciliation-finding-stops": (ok_canary + [{"type": "reconciled", "day": "2027-01-05", "findings": ["daily-mismatch"]}], "stop"),
-        "emergency-stop-holds": (ok_canary + [{"type": "emergency-stop", "reason": "operator"}], "stop"),
-        "resume-needs-clean-days": (ok_canary + [_attempt(f"plate-{oem}-angled", "accepted", 30, "2027-01-06"),
-                                                 {"type": "emergency-stop"}, {"type": "resume"}], "wait"),
-        "resume-after-clean-days": (ok_canary + [_attempt(f"plate-{oem}-angled", "accepted", 30, "2027-01-06"),
-                                                 {"type": "emergency-stop"}, {"type": "resume"},
-                                                 {"type": "reconciled", "day": "2027-01-06", "findings": []}], "wait"),
-        "vehicles-wait-for-plates": (ok_canary + [_attempt(f"plate-{oem}-angled", "accepted", 30, "2027-01-06"),
-                                                  {"type": "reconciled", "day": "2027-01-06", "findings": []}], "wait"),
+        "not-authorized": ([], "wait", "not authorized"),
+        "wrong-plan-authorized": ([dict(auth, plan_sha256="0" * 64)], "stop", "different plan"),
+        "invalid-event": ([auth, {"type": "attempt", "item": c, "outcome": "accepted", "billed_cents": -1, "day": "2027-01-05"}], "stop", "invalid event"),
+        "foreign-item": ([auth, _attempt(f"plate-{'hyundai' if oem == 'infiniti' else 'infiniti'}-straight-on", "accepted", 30)], "stop", "outside this batch"),
+        "canary-first": ([auth], "send", None),
+        "canary-over-half-price": ([auth, _attempt(c, "accepted", 40)], "stop", "above half"),
+        "canary-refused": ([auth, _attempt(c, "refused", 12)], "stop", "canary answer refused"),
+        "canary-uncertain-waits": ([auth, _attempt(c, "uncertain", None)], "wait", "daily cost reconciliation"),
+        "uncertain-needs-settled-cents": ([auth, _attempt(c, "uncertain", None), _clean()], "stop", "settled cents"),
+        "canary-day-unreconciled": ([auth, _attempt(c, "accepted", 30)], "wait", "canary day"),
+        "canary-awaiting-certification": ([auth, _attempt(c, "accepted", 30), _clean()], "wait", "(certification)"),
+        "approval-without-certification": ([auth, _attempt(c, "accepted", 30), _clean(),
+                                            {"type": "approved", "item": c, "image": IMG[1], "actor": "ken"}], "stop", "before certification"),
+        "approver-is-certifier": ([auth, _attempt(c, "accepted", 30), _clean()] + _decide(c, IMG[1], "ken", "ken"), "stop", "is its certifier"),
+        "decision-on-other-image": ([auth, _attempt(c, "accepted", 30), _clean(),
+                                     {"type": "certified", "item": c, "image": IMG[9], "actor": "reviewer"}], "stop", "not the latest accepted image"),
+        "approval-before-attempt": ([auth, {"type": "certified", "item": c, "image": IMG[1], "actor": "reviewer"}], "stop", "not the latest accepted image"),
+        "canary-approved-continues": (ok_canary, "send", None),
+        "reaccepted-image-waits-for-review": (ok_canary + [_attempt(a, "accepted", 30, "2027-01-06", IMG[2]), _clean("2027-01-06")]
+                                              + _decide(a, IMG[2], decision="rejected")
+                                              + [_attempt(a, "accepted", 30, "2027-01-07", IMG[3]), _clean("2027-01-07")], "wait", "review and decision pending"),
+        "reconciliation-finding-stops": (ok_canary + [{"type": "reconciled", "day": "2027-01-05", "findings": ["daily-mismatch"]}], "stop", "daily-mismatch"),
+        "emergency-stop-holds": (ok_canary + [{"type": "emergency-stop", "actor": "ken", "reason": "operator"}], "stop", "emergency stop"),
+        "stale-reconciliation-does-not-resume": (ok_canary + [_clean("2027-01-06"), _attempt(a, "accepted", 30, "2027-01-06", IMG[2]),
+                                                              {"type": "emergency-stop", "actor": "ken"}, {"type": "resume", "actor": "ken"}],
+                                                 "wait", "resume needs clean reconciliation"),
+        "resume-after-clean-days": (ok_canary + angled_ok + [{"type": "emergency-stop", "actor": "ken"}, {"type": "resume", "actor": "ken"}],
+                                    "send", None),
+        "vehicles-wait-for-plates": (ok_canary + [_attempt(a, "accepted", 30, "2027-01-06", IMG[2]), _clean("2027-01-06")], "wait", "pending"),
+        "plate-cap-enforced": ([auth, _attempt(c, "accepted", 30, image=IMG[1]), _clean()] + _decide(c, IMG[1])
+                               + [_attempt(a, "refused", 980, "2027-01-06")], "stop", "plate authorization"),
     }
     out = {}
-    for name, (events, expect) in cases.items():
+    for name, (events, expect, why) in cases.items():
         step = next_step(p, events, oem)
-        out[name] = {"expected": expect, "got": step["action"], "step": step, "pass": step["action"] == expect}
-    # A full happy path: every item approved at one attempt each stays inside the share.
+        ok = step["action"] == expect and (why is None or why in step.get("reason", ""))
+        out[name] = {"expected": expect, "reason_contains": why, "got": step["action"], "step": step, "pass": ok}
     ev = list(ok_canary)
+    day, img = 6, 10
     for _ in range(40):
         s = next_step(p, ev, oem)
         if s["action"] != "send":
             break
-        ev += [_attempt(s["item"], "accepted", 30), {"type": "reconciled", "day": "2027-01-05", "findings": []},
-               {"type": "certified", "item": s["item"]}, {"type": "approved", "item": s["item"]}]
+        d = f"2027-01-{day:02d}"
+        ev += [_attempt(s["item"], "accepted", 30, d, IMG[img]), _clean(d)] + _decide(s["item"], IMG[img])
+        day, img = day + 1, img + 1
     final = next_step(p, ev, oem)
     share = sum(t["max_total_cents"] for t in p["totals"].values())
-    out["happy-path"] = {"expected": "done", "got": final["action"], "step": final,
+    out["happy-path"] = {"expected": "done", "reason_contains": None, "got": final["action"], "step": final,
                          "pass": final["action"] == "done" and final["billed_cents"] <= share and not final["failed_items"]}
     return {"plan_label": "what-if: every item treated as ready; not an authorization", "plan_sha256": p["plan_sha256"],
             "share_cents": share, "cases": out}

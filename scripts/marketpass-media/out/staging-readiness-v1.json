@@ -2,10 +2,44 @@
  "drills": {
   "hyundai": {
    "cases": {
+    "approval-before-attempt": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "not the latest accepted image",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "event 1: certified names an image that is not the latest accepted image of plate-hyundai-straight-on"
+     }
+    },
+    "approval-without-certification": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "before certification",
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "event 3: approval of plate-hyundai-straight-on before certification"
+     }
+    },
+    "approver-is-certifier": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "is its certifier",
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "event 4: the approver of plate-hyundai-straight-on is its certifier"
+     }
+    },
     "canary-approved-continues": {
      "expected": "send",
      "got": "send",
      "pass": true,
+     "reason_contains": null,
      "step": {
       "action": "send",
       "attempt": 1,
@@ -14,20 +48,33 @@
       "item": "plate-hyundai-angled"
      }
     },
-    "canary-awaiting-review": {
+    "canary-awaiting-certification": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "(certification)",
      "step": {
       "action": "wait",
       "billed_cents": 30,
-      "reason": "canary plate needs reviewer certification"
+      "reason": "review and decision pending for plate-hyundai-straight-on (certification)"
+     }
+    },
+    "canary-day-unreconciled": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "reason_contains": "canary day",
+     "step": {
+      "action": "wait",
+      "billed_cents": 30,
+      "reason": "canary day 2027-01-05 needs a clean reconciliation recorded after it"
      }
     },
     "canary-first": {
      "expected": "send",
      "got": "send",
      "pass": true,
+     "reason_contains": null,
      "step": {
       "action": "send",
       "attempt": 1,
@@ -40,6 +87,7 @@
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "above half",
      "step": {
       "action": "stop",
       "billed_cents": 40,
@@ -50,6 +98,7 @@
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "canary answer refused",
      "step": {
       "action": "stop",
       "billed_cents": 12,
@@ -60,46 +109,106 @@
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "daily cost reconciliation",
      "step": {
       "action": "wait",
       "billed_cents": 0,
       "reason": "uncertain attempt outcome on 2027-01-05: wait for the daily cost reconciliation"
      }
     },
+    "decision-on-other-image": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "not the latest accepted image",
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "event 3: certified names an image that is not the latest accepted image of plate-hyundai-straight-on"
+     }
+    },
     "emergency-stop-holds": {
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "emergency stop",
      "step": {
       "action": "stop",
       "billed_cents": 30,
       "reason": "emergency stop: operator"
      }
     },
+    "foreign-item": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "outside this batch",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "invalid event 1: item outside this batch: plate-infiniti-straight-on"
+     }
+    },
     "happy-path": {
      "expected": "done",
      "got": "done",
      "pass": true,
+     "reason_contains": null,
      "step": {
       "action": "done",
       "billed_cents": 180,
       "failed_items": []
      }
     },
+    "invalid-event": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "invalid event",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "invalid event 1: a settled attempt needs non-negative billed cents"
+     }
+    },
     "not-authorized": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "not authorized",
      "step": {
       "action": "wait",
       "billed_cents": 0,
-      "reason": "Ken has not authorized executing this batch"
+      "reason": "Ken has not authorized executing this plan"
+     }
+    },
+    "plate-cap-enforced": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "plate authorization",
+     "step": {
+      "action": "stop",
+      "billed_cents": 1010,
+      "reason": "billed plate cents exceed the plate authorization"
+     }
+    },
+    "reaccepted-image-waits-for-review": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "reason_contains": "review and decision pending",
+     "step": {
+      "action": "wait",
+      "billed_cents": 90,
+      "reason": "review and decision pending for plate-hyundai-angled (certification)"
      }
     },
     "reconciliation-finding-stops": {
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "daily-mismatch",
      "step": {
       "action": "stop",
       "billed_cents": 30,
@@ -107,33 +216,60 @@
      }
     },
     "resume-after-clean-days": {
-     "expected": "wait",
-     "got": "wait",
+     "expected": "send",
+     "got": "send",
      "pass": true,
+     "reason_contains": null,
      "step": {
-      "action": "wait",
+      "action": "send",
+      "attempt": 1,
       "billed_cents": 60,
-      "reason": "every plate of the batch approved or out of attempts before vehicles"
+      "canary": false,
+      "item": "vehicle-tucson-signature-3x2"
      }
     },
-    "resume-needs-clean-days": {
+    "stale-reconciliation-does-not-resume": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "resume needs clean reconciliation",
      "step": {
       "action": "wait",
       "billed_cents": 60,
-      "reason": "resume needs clean reconciliation for 2027-01-06"
+      "reason": "resume needs clean reconciliation, recorded after the last attempt, for 2027-01-06"
+     }
+    },
+    "uncertain-needs-settled-cents": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "settled cents",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "reconciliation of 2027-01-05 must state the settled cents of its uncertain attempts"
      }
     },
     "vehicles-wait-for-plates": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "pending",
      "step": {
       "action": "wait",
       "billed_cents": 60,
-      "reason": "every plate of the batch approved or out of attempts before vehicles"
+      "reason": "review and decision pending for plate-hyundai-angled (certification)"
+     }
+    },
+    "wrong-plan-authorized": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "different plan",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "authorization is for a different plan"
      }
     }
    },
@@ -143,10 +279,44 @@
   },
   "infiniti": {
    "cases": {
+    "approval-before-attempt": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "not the latest accepted image",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "event 1: certified names an image that is not the latest accepted image of plate-infiniti-straight-on"
+     }
+    },
+    "approval-without-certification": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "before certification",
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "event 3: approval of plate-infiniti-straight-on before certification"
+     }
+    },
+    "approver-is-certifier": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "is its certifier",
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "event 4: the approver of plate-infiniti-straight-on is its certifier"
+     }
+    },
     "canary-approved-continues": {
      "expected": "send",
      "got": "send",
      "pass": true,
+     "reason_contains": null,
      "step": {
       "action": "send",
       "attempt": 1,
@@ -155,20 +325,33 @@
       "item": "plate-infiniti-angled"
      }
     },
-    "canary-awaiting-review": {
+    "canary-awaiting-certification": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "(certification)",
      "step": {
       "action": "wait",
       "billed_cents": 30,
-      "reason": "canary plate needs reviewer certification"
+      "reason": "review and decision pending for plate-infiniti-straight-on (certification)"
+     }
+    },
+    "canary-day-unreconciled": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "reason_contains": "canary day",
+     "step": {
+      "action": "wait",
+      "billed_cents": 30,
+      "reason": "canary day 2027-01-05 needs a clean reconciliation recorded after it"
      }
     },
     "canary-first": {
      "expected": "send",
      "got": "send",
      "pass": true,
+     "reason_contains": null,
      "step": {
       "action": "send",
       "attempt": 1,
@@ -181,6 +364,7 @@
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "above half",
      "step": {
       "action": "stop",
       "billed_cents": 40,
@@ -191,6 +375,7 @@
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "canary answer refused",
      "step": {
       "action": "stop",
       "billed_cents": 12,
@@ -201,46 +386,106 @@
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "daily cost reconciliation",
      "step": {
       "action": "wait",
       "billed_cents": 0,
       "reason": "uncertain attempt outcome on 2027-01-05: wait for the daily cost reconciliation"
      }
     },
+    "decision-on-other-image": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "not the latest accepted image",
+     "step": {
+      "action": "stop",
+      "billed_cents": 30,
+      "reason": "event 3: certified names an image that is not the latest accepted image of plate-infiniti-straight-on"
+     }
+    },
     "emergency-stop-holds": {
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "emergency stop",
      "step": {
       "action": "stop",
       "billed_cents": 30,
       "reason": "emergency stop: operator"
      }
     },
+    "foreign-item": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "outside this batch",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "invalid event 1: item outside this batch: plate-hyundai-straight-on"
+     }
+    },
     "happy-path": {
      "expected": "done",
      "got": "done",
      "pass": true,
+     "reason_contains": null,
      "step": {
       "action": "done",
       "billed_cents": 180,
       "failed_items": []
      }
     },
+    "invalid-event": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "invalid event",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "invalid event 1: a settled attempt needs non-negative billed cents"
+     }
+    },
     "not-authorized": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "not authorized",
      "step": {
       "action": "wait",
       "billed_cents": 0,
-      "reason": "Ken has not authorized executing this batch"
+      "reason": "Ken has not authorized executing this plan"
+     }
+    },
+    "plate-cap-enforced": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "plate authorization",
+     "step": {
+      "action": "stop",
+      "billed_cents": 1010,
+      "reason": "billed plate cents exceed the plate authorization"
+     }
+    },
+    "reaccepted-image-waits-for-review": {
+     "expected": "wait",
+     "got": "wait",
+     "pass": true,
+     "reason_contains": "review and decision pending",
+     "step": {
+      "action": "wait",
+      "billed_cents": 90,
+      "reason": "review and decision pending for plate-infiniti-angled (certification)"
      }
     },
     "reconciliation-finding-stops": {
      "expected": "stop",
      "got": "stop",
      "pass": true,
+     "reason_contains": "daily-mismatch",
      "step": {
       "action": "stop",
       "billed_cents": 30,
@@ -248,33 +493,60 @@
      }
     },
     "resume-after-clean-days": {
-     "expected": "wait",
-     "got": "wait",
+     "expected": "send",
+     "got": "send",
      "pass": true,
+     "reason_contains": null,
      "step": {
-      "action": "wait",
+      "action": "send",
+      "attempt": 1,
       "billed_cents": 60,
-      "reason": "every plate of the batch approved or out of attempts before vehicles"
+      "canary": false,
+      "item": "vehicle-qx60-signature-3x2"
      }
     },
-    "resume-needs-clean-days": {
+    "stale-reconciliation-does-not-resume": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "resume needs clean reconciliation",
      "step": {
       "action": "wait",
       "billed_cents": 60,
-      "reason": "resume needs clean reconciliation for 2027-01-06"
+      "reason": "resume needs clean reconciliation, recorded after the last attempt, for 2027-01-06"
+     }
+    },
+    "uncertain-needs-settled-cents": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "settled cents",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "reconciliation of 2027-01-05 must state the settled cents of its uncertain attempts"
      }
     },
     "vehicles-wait-for-plates": {
      "expected": "wait",
      "got": "wait",
      "pass": true,
+     "reason_contains": "pending",
      "step": {
       "action": "wait",
       "billed_cents": 60,
-      "reason": "every plate of the batch approved or out of attempts before vehicles"
+      "reason": "review and decision pending for plate-infiniti-angled (certification)"
+     }
+    },
+    "wrong-plan-authorized": {
+     "expected": "stop",
+     "got": "stop",
+     "pass": true,
+     "reason_contains": "different plan",
+     "step": {
+      "action": "stop",
+      "billed_cents": 0,
+      "reason": "authorization is for a different plan"
      }
     }
    },
@@ -283,7 +555,7 @@
    "share_cents": 3000
   }
  },
- "readiness_sha256": "918cdb4c26ef0414ad8472b6b38412ff818d80f6a451499f1c6429f4ee9c556d",
+ "readiness_sha256": "000b234902a15bd0266df98760676ba96e362bffc0e267c767847951ed9177fc",
  "schema": "mp-staging-readiness-v1",
  "standing": "offline drills only: no provider call, no spend, no hosted change",
  "suites": {

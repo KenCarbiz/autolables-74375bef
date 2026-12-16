@@ -20,7 +20,8 @@ class Prompts(unittest.TestCase):
     def test_no_codes_dealers_or_lettering_requests(self):
         for it in self.p["items"]:
             t = it["prompt"]
-            self.assertIsNone(pp.FORBIDDEN.search(t), it["id"])
+            self.assertEqual(pp.code_like(t), [], it["id"])
+            self.assertEqual({h.lower() for h in pp.OTHER_BRANDS.findall(t)} - {it["oem"]}, set(), it["id"])
             self.assertNotRegex(t, r"(?i)harte|old saybrook|hartford")
             self.assertIn("no text, letters, numbers, logos", t)
             self.assertLessEqual(it["prompt_chars"], 32000)
@@ -46,9 +47,18 @@ class Prompts(unittest.TestCase):
             self.assertIn("flat blank fascia panel", it["prompt"])
             self.assertIn("IREDI" if it["oem"] == "infiniti" else "GDSI", it["prompt"])
 
-    def test_forbidden_pattern_catches_codes(self):
-        for bad in ("paint S3B", "option E09", "model 84217", "code QBE", "TC7AAL9AWDAS", "9417"):
-            self.assertIsNotNone(pp.FORBIDDEN.search(bad), bad)
+    def test_code_check_catches_codes_and_code_shapes(self):
+        for bad in ("paint S3B", "option E09", "model 84217", "code QBE", "TC7AAL9AWDAS", "9417", "PH3", "QAB", "W6H", "NH731P"):
+            self.assertTrue(pp.code_like(bad), bad)
+        self.assertEqual(pp.code_like("2027 INFINITI QX60 LUXE AWD at 1920x1440"), [])
+
+    def test_negatives_never_name_another_brand(self):
+        import json
+        masters = {m["id"]: m for m in json.loads(pp.PREP.read_text())["5_master_specs"]}
+        for m in masters.values():
+            for r in pp._negatives(m):
+                for hit in pp.OTHER_BRANDS.findall(r):
+                    self.assertEqual(hit.lower(), m["oem"], r)
 
 
 if __name__ == "__main__":

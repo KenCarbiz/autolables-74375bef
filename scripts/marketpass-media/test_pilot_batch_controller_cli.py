@@ -33,16 +33,17 @@ class ControllerCli(unittest.TestCase):
         return json.loads(out.getvalue())
 
     def test_matches_next_step(self):
-        for events in ([], [{"type": "authorize"}]):
+        auth = {"type": "authorize", "actor": "ken", "plan_sha256": self.plan["plan_sha256"]}
+        for events in ([], [auth]):
             self.assertEqual(self.run_main(events), pbc.next_step(self.plan, events, "infiniti"))
 
     def test_waits_without_authorization_and_sends_canary_after(self):
         self.assertEqual(self.run_main([])["action"], "wait")
-        step = self.run_main([{"type": "authorize"}])
+        step = self.run_main([{"type": "authorize", "actor": "ken", "plan_sha256": self.plan["plan_sha256"]}])
         self.assertEqual((step["action"], step["item"], step["attempt"], step["canary"]), ("send", "plate-infiniti-straight-on", 1, True))
 
     def test_subprocess_exit_code_and_json(self):
-        (self.dir / "events.json").write_text(json.dumps({"events": [{"type": "authorize"}]}))
+        (self.dir / "events.json").write_text(json.dumps({"events": [{"type": "authorize", "actor": "ken", "plan_sha256": self.plan["plan_sha256"]}]}))
         r = subprocess.run([sys.executable, str(HERE / "pilot_batch_controller.py"), "--plan", str(self.dir / "plan.json"),
                             "--events", str(self.dir / "events.json"), "--oem", "infiniti"], capture_output=True, text=True, cwd=self.dir)
         self.assertEqual(r.returncode, 0, r.stderr)
