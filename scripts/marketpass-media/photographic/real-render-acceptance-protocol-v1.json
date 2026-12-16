@@ -9,9 +9,9 @@
   "applies_to": "the first attempt of each OEM batch (its straight-on plate)",
   "on_failure": "stop the batch; report the answer, the bill and the QC report; no further attempt without Ken's renewed authorization"
  },
- "checklist_sha256": "e2d85d27838627209c1f4dcefa40ec180dcf916c4b2b3d835d8d3d13f1b1149d",
- "checklist_version": 1,
- "emblem_tolerance_profile_sha256": "1caa6604bc14fbc8afd6c767213400b0cc38ba57dc8a28d97c644a5ffe9e11ba",
+ "checklist_sha256": "e2d9cad6453cc7b4f359c561265e8467e26661f356cb783032a5274bceba7b86",
+ "checklist_version": 2,
+ "emblem_tolerance_profile_sha256": "8dd48b3fd302482aa6cc8642f10dc0c3c949036235ce1b0480f14cea9e8b267c",
  "emblems": "brand emblems and model lettering are never accepted as generated; they are composited from authorized, licensed OEM artwork and pass the emblem checks",
  "items": [
   {
@@ -22,6 +22,7 @@
    "emblem_checks": [
     "emblem_artwork_authorized",
     "emblem_placement_plausible",
+    "emblem_no_generated_marks",
     "emblem_composite_integrity"
    ],
    "evidence": "verified configuration record, OEM window sticker, OEM reference photos for the trim",
@@ -146,6 +147,7 @@
    "emblem_checks": [
     "emblem_artwork_authorized",
     "emblem_placement_plausible",
+    "emblem_no_generated_marks",
     "emblem_composite_integrity"
    ],
    "evidence": "verified configuration visible equipment list, OEM window sticker options",
@@ -246,6 +248,21 @@
     "COMPOSITE_MAX_ABS",
     "PHASH_HAMMING_MAX"
    ]
+  },
+  {
+   "automated_checks": [],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [
+    "emblem_artwork_authorized",
+    "emblem_placement_plausible",
+    "emblem_no_generated_marks",
+    "emblem_composite_integrity"
+   ],
+   "evidence": "emblem_no_generated_marks result, emblem layer records, full-resolution inspection",
+   "id": "no-generated-marks",
+   "requirement": "No emblem, badge, logo, lettering or number appears anywhere on the vehicle unless it was composited from authorized OEM artwork; areas where the OEM places emblems are plain before compositing.",
+   "reviewer_method": "full-resolution inspection of the whole vehicle: no emblem, badge, logo, lettering or number except the composited authorized artwork; the OEM emblem areas, including the wheel centre caps, are plain before compositing",
+   "tolerances": []
   }
  ],
  "process": [
@@ -262,7 +279,7 @@
    "who": "system"
   },
   {
-   "action": "answer every checklist item pass or fail using the method below, against the original files; certify with mp_reviewer_certify_artwork, recording the QC report digest, tolerance version and checklist version 1",
+   "action": "answer every checklist item pass or fail using the method below, against the original files; certify with mp_reviewer_certify_artwork, recording the QC report digest, tolerance version and checklist version 2",
    "step": 3,
    "stop_if": "any item fails; the reviewer never edits the image or the tolerances",
    "who": "independent reviewer (active grant with artwork-engineering-certification)"

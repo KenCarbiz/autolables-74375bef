@@ -14,11 +14,19 @@ Placement record: {image_sha256, placements: [{artwork_id, location, quad: 4 [x,
 top-left, surface: {finish chrome|painted|black-gloss[, normal_hint [x, y, z] in the vehicle frame]},
 annotated_by}]}. image_sha256 is the digest of the generated image file bytes.
 
+Authorization is never taken from the case. The production path loads the committed oem-emblem-registry-v1.json and
+looks for licence evidence in evidence/emblem-licences/ (a file named by its sha256 whose bytes hash to it). Tests
+alone may pass the keyword-only arguments test_registry, test_evidence_dir and allow_synthetic to the check functions;
+a registry or allow_synthetic key in the case is ignored.
+
 case keys of the checks:
-  registry, artwork_bytes {id: PNG bytes}, on_date (YYYY-MM-DD), expected_registry_sha256 (optional pin),
-  allow_synthetic (tests only), placement_record, image_bytes, vehicle_image (pilot manifest entry: oem,
-  spec.camera, spec.canvas), vehicle_box {length_m, width_m, height_m, front_overhang_m, wheelbase_m},
+  artwork_bytes {id: PNG bytes}, on_date (YYYY-MM-DD), expected_registry_sha256 (optional pin),
+  placement_record, image_bytes, vehicle_image (pilot manifest entry: oem, spec.camera, spec.canvas),
+  vehicle_box {length_m, width_m, height_m, front_overhang_m, wheelbase_m},
   required_locations (optional; default the visible locations), composite_bytes, layer_records.
+
+Determinism: composition is pixel-exact on the pinned environment (PINNED_ENVIRONMENT: Pillow, zlib, numpy versions,
+recorded in the spec). The integrity check re-derives the pixels with the running environment and compares them.
 
 Tolerances live in emblem-tolerances-v1.json, pinned below; image-qc-tolerances-v1.json is untouched.
 """
@@ -42,13 +50,15 @@ from retail_scene_gate import OEM, SHA  # noqa: E402
 
 REVISION = "emblem-compositor-v1"
 PROFILE_PATH = HERE / "emblem-tolerances-v1.json"
-PINNED_PROFILE_SHA256 = "1caa6604bc14fbc8afd6c767213400b0cc38ba57dc8a28d97c644a5ffe9e11ba"
+PINNED_PROFILE_SHA256 = "8dd48b3fd302482aa6cc8642f10dc0c3c949036235ce1b0480f14cea9e8b267c"
 PROFILE_HOLD_REASON = "emblem-tolerance-profile-not-pinned"
 REGISTRY_PATH = HERE / "oem-emblem-registry-v1.json"
 REGISTRY_SCHEMA_PATH = HERE / "oem-emblem-registry-v1.schema.json"
 SPEC_PATH = HERE / "emblem-compositing-spec-v1.json"
 MANIFEST_PATH = HERE.parent / "out" / "pilot-generation-manifest-v1.json"
-CHECKLIST_PATH = HERE / "real-render-acceptance-checklist-v1.json"
+CHECKLIST_PATH = HERE / "real-render-acceptance-checklist-v2.json"
+EVIDENCE_DIR = HERE / "evidence" / "emblem-licences"
+PINNED_ENVIRONMENT = {"pillow": "11.3.0", "numpy": "2.2.6", "zlib_runtime": "1.3.1.zlib-ng"}
 
 PROMPT_INSTRUCTION = ("Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory "
                       "positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized "
@@ -120,6 +130,7 @@ PNG_COMPRESS_LEVEL = _tol("PNG_COMPRESS_LEVEL")
 FINISH_MODELS = _tol("FINISH_MODELS")
 BOX_LIMITS = _tol("BOX_LIMITS")
 PRIOR_LOCATIONS = _tol("PRIOR_LOCATIONS")
+NO_MARK_TILE_FRAC = _tol("NO_MARK_TILE_FRAC")
 
 
 def _constants_intact():
@@ -315,6 +326,8 @@ def _check_box(box):
 
 
 def _face(box, face):
+    if face == "left":
+        return box["width_m"] / 2, np.array([0.0, 1.0, 0.0])
     wb, fo, L = box["wheelbase_m"], box["front_overhang_m"], box["length_m"]
     x_front = wb / 2 + fo
     x_rear = x_front - L
@@ -329,16 +342,24 @@ def expected_region(vehicle_image, vehicle_box, location):
     spec = PRIOR_LOCATIONS[location]
     cam = vehicle_camera(vehicle_image)
     w, h = _canvas(vehicle_image)
-    x, normal = _face(box, spec["face"])
+    plane, normal = _face(box, spec["face"])
     _, _, c = G.camera_matrices(cam, w, h)
-    centre = np.array([x, 0.0, box["height_m"] / 2])
+    side = spec["face"] == "left"
+    z0, z1 = (f * box["height_m"] for f in spec["z_frac"])
+    if side:
+        x0, x1 = (f * box["wheelbase_m"] for f in spec["x_frac"])
+        centre = np.array([(x0 + x1) / 2, plane, box["height_m"] / 2])
+    else:
+        centre = np.array([plane, 0.0, box["height_m"] / 2])
     to_cam = c - centre
     cosv = float(normal @ to_cam / np.linalg.norm(to_cam))
     if cosv < PRIOR_MIN_VIEW_COS:
         return {"visible": False, "polygon": None, "view_cos": cosv}
-    y0, y1 = (f * box["width_m"] for f in spec["y_frac"])
-    z0, z1 = (f * box["height_m"] for f in spec["z_frac"])
-    pts = [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)]
+    if side:
+        pts = [(x0, plane, z0), (x1, plane, z0), (x1, plane, z1), (x0, plane, z1)]
+    else:
+        y0, y1 = (f * box["width_m"] for f in spec["y_frac"])
+        pts = [(plane, y0, z0), (plane, y1, z0), (plane, y1, z1), (plane, y0, z1)]
     uv = G.project(cam, pts, w, h)
     return {"visible": True, "polygon": _hull([tuple(p) for p in uv.tolist()]), "view_cos": cosv}
 
@@ -565,6 +586,89 @@ def plain_residual_std(img, quad):
     return float(np.std((L - smooth)[inner]))
 
 
+def _poly_distance(poly, X, Y):
+    """Signed distance to a convex polygon with positive shoelace area; positive inside."""
+    n = len(poly)
+    sd = None
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        e = b - a
+        d = (e[0] * (Y - a[1]) - e[1] * (X - a[0])) / math.hypot(*e)
+        sd = d if sd is None else np.minimum(sd, d)
+    return sd
+
+
+def region_residual_std(img, polygon, quads):
+    """Luminance texture left in a prior region after removing its smooth lighting, ignoring pixels covered by placed quads (dilated by the mask).
+    Returns (std over the whole region, largest std over half-overlapping tiles), so a small mark is not diluted by a large plain region."""
+    poly = np.array(polygon, float)
+    if len(poly) < 3:
+        raise Missing("prior region is degenerate")
+    h, w = img.shape[:2]
+    box = _bbox(poly, w, h, 2)
+    if box[2] <= box[0] or box[3] <= box[1]:
+        raise Missing("prior region lies outside the canvas")
+    X, Y = _grid(box)
+    wgt = _poly_distance(poly, X, Y) > 1.0
+    if wgt.sum() < 16:
+        raise Missing("prior region too small to assess")
+    for q in quads:
+        wgt &= ~(_signed_distance(q, X, Y) > -MASK_DILATE_PX)
+    if wgt.sum() < 16:
+        return 0.0, 0.0
+    wf = wgt.astype(np.float64)
+    L = _lum(img[box[1]:box[3], box[0]:box[2]].astype(np.float64))
+    r = max(1, int(round(SHADE_BLUR_FRAC * min(math.hypot(*(poly[(i + 1) % len(poly)] - poly[i])) for i in range(len(poly))))))
+    smooth = _box_blur(L * wf, r) / np.maximum(_box_blur(wf, r), 1e-9)
+    res = L - smooth
+    side = max(8, int(round(NO_MARK_TILE_FRAC * min(math.hypot(*(poly[(i + 1) % len(poly)] - poly[i])) for i in range(len(poly))))))
+    step = max(1, side // 2)
+    worst = 0.0
+    for y in range(0, max(1, res.shape[0] - side + step), step):
+        for x in range(0, max(1, res.shape[1] - side + step), step):
+            m = wgt[y:y + side, x:x + side]
+            if m.sum() >= side * side / 2:
+                worst = max(worst, float(np.std(res[y:y + side, x:x + side][m])))
+    return float(np.std(res[wgt])), worst
+
+
+def check_no_generated_marks(case, **_):
+    img_raw = _get(case, "image_bytes")
+    vehicle_image = _get(case, "vehicle_image")
+    box = _check_box(case.get("vehicle_box"))
+    record = case.get("placement_record")
+    if record is None:
+        raise Missing("placement_record")
+    try:
+        placements = _record_placements(record)
+    except Missing:
+        if isinstance(record, dict) and record.get("placements") == [] and isinstance(record.get("image_sha256"), str) and SHA.fullmatch(record["image_sha256"]):
+            placements = []
+        else:
+            raise
+    if _sha(img_raw) != record["image_sha256"]:
+        raise Fail("placement record belongs to a different image")
+    img = decode_image(img_raw)
+    w, h = _canvas(vehicle_image)
+    if img.shape[1] != w or img.shape[0] != h:
+        raise Fail("image size differs from the native canvas of the vehicle image")
+    quads = []
+    for p in placements:
+        q = _quad_array(p["quad"])
+        _check_quad_shape(q, w, h)
+        quads.append(q)
+    measured, bad = [], []
+    for loc in visible_locations(vehicle_image, box):
+        std, tile = region_residual_std(img, expected_region(vehicle_image, box, loc)["polygon"], quads)
+        measured.append({"location": loc, "plain_residual_std": std, "worst_tile_residual_std": tile})
+        if max(std, tile) > PLAIN_RESIDUAL_STD_MAX:
+            bad.append(f"{loc}: texture {max(std, tile):.1f} grey levels outside the placed areas")
+    if bad:
+        raise Fail("a mark was generated where none was placed: " + "; ".join(bad))
+    return _res("pass", measured, {"PLAIN_RESIDUAL_STD_MAX": PLAIN_RESIDUAL_STD_MAX, "NO_MARK_TILE_FRAC": NO_MARK_TILE_FRAC},
+                "every visible emblem area is plain outside the placed quads, so nothing was generated where none was composited")
+
+
 # Compositing ---------------------------------------------------------------
 
 def _warp_alpha_rgb(art, q, X, Y):
@@ -618,10 +722,23 @@ def composite_layer(img, art, quad, finish):
     return result, facts, (box, mask)
 
 
+def _webp_is_lossless(raw):
+    if raw[:4] != b"RIFF" or raw[8:12] != b"WEBP":
+        return False
+    kinds, pos = set(), 12
+    while pos + 8 <= len(raw):
+        size = int.from_bytes(raw[pos + 4:pos + 8], "little")
+        kinds.add(raw[pos:pos + 4])
+        pos += 8 + size + (size & 1)
+    return b"VP8L" in kinds and b"VP8 " not in kinds
+
+
 def decode_image(raw):
     with Image.open(io.BytesIO(raw)) as im:
         if im.format not in ("PNG", "WEBP") or im.mode != "RGB":
             raise Fail("generated image must be an RGB PNG or lossless WebP")
+        if im.format == "WEBP" and not _webp_is_lossless(raw):
+            raise Fail("lossy WebP is refused; only PNG or lossless WebP")
         im.load()
         return np.asarray(im, dtype=np.uint8).copy()
 
@@ -665,15 +782,27 @@ def _record_placements(record):
     return ps
 
 
-def _authorized(case):
-    """Registry entries and decoded artwork for every placement, or Missing/Fail."""
-    registry = _get(case, "registry")
+def evidence_present(evidence_dir, digest):
+    """True when the store holds a file named by the digest (optionally with an extension) whose bytes hash to it."""
+    d = Path(evidence_dir)
+    if not d.is_dir():
+        return False
+    for f in sorted(d.iterdir()):
+        if f.is_file() and (f.name == digest or f.name.startswith(digest + ".")) and _sha(f.read_bytes()) == digest:
+            return True
+    return False
+
+
+def _authorized(case, test_registry=None, test_evidence_dir=None, allow_synthetic=False):
+    """Registry entries and decoded artwork for every placement, or Missing/Fail. The registry is the committed one unless a test passes its own."""
+    registry = load_registry() if test_registry is None else test_registry
+    evidence_dir = EVIDENCE_DIR if test_evidence_dir is None else test_evidence_dir
     on_date = _get(case, "on_date")
     if _date(on_date) is None:
         raise Fail("on_date must be YYYY-MM-DD")
     oem = _get(case, "vehicle_image", "oem")
     placements = _record_placements(_get(case, "placement_record"))
-    reg = validate_registry(registry, on_date=None, allow_synthetic=bool(case.get("allow_synthetic")))
+    reg = validate_registry(registry, on_date=None, allow_synthetic=allow_synthetic)
     if not isinstance(registry, dict) or not isinstance(registry.get("entries"), list):
         raise Fail("registry shape")
     if not registry["entries"]:
@@ -697,12 +826,14 @@ def _authorized(case):
             raise Missing(f"{aid}: missing {', '.join(missing)}")
         if invalid:
             raise Fail(f"{aid}: " + "; ".join(invalid))
-        if e["text_or_mark"].startswith(SYNTHETIC_PREFIX) and not case.get("allow_synthetic"):
+        if e["text_or_mark"].startswith(SYNTHETIC_PREFIX) and not allow_synthetic:
             raise Fail(f"{aid}: synthetic artwork is not allowed in a production registry")
         if _date(e["licence"]["expires"]) < today:
             raise Fail(f"{aid}: licence expired {e['licence']['expires']}")
         if e["oem"] != oem:
             raise Fail(f"{aid}: artwork is for {e['oem']}, the vehicle is {oem}")
+        if not evidence_present(evidence_dir, e["licence"]["evidence_sha256"]):
+            raise Missing(f"{aid}: licence evidence {e['licence']['evidence_sha256'][:12]} is not in the evidence store or its bytes differ")
         raw = _get(case, "artwork_bytes").get(aid) if isinstance(case.get("artwork_bytes"), dict) else None
         if not isinstance(raw, bytes):
             raise Missing("artwork bytes for " + aid)
@@ -710,14 +841,18 @@ def _authorized(case):
             raise Fail(f"{aid}: artwork bytes do not match the registry digest")
         if aid not in out:
             out[aid] = (e, _decode_rgba(raw, e))
-            seen.append({"id": aid, "sha256": e["sha256"], "scope": e["licence"]["scope"], "expires": e["licence"]["expires"], "oem": e["oem"]})
+            seen.append({"id": aid, "sha256": e["sha256"], "scope": e["licence"]["scope"], "expires": e["licence"]["expires"], "oem": e["oem"],
+                         "licence_evidence_sha256": e["licence"]["evidence_sha256"]})
+    whole = validate_registry(registry, on_date=on_date, allow_synthetic=allow_synthetic)
+    if not whole["ok"]:
+        raise Fail("registry is not valid as a whole: " + "; ".join(whole["errors"][:5]))
     return placements, out, {"registry_sha256": reg["sha256"], "artworks": seen}
 
 
-def check_artwork_authorized(case):
-    _, _, measured = _authorized(case)
+def check_artwork_authorized(case, **kw):
+    _, _, measured = _authorized(case, **kw)
     return _res("pass", measured, {"scope": "inventory", "unexpired_on": case["on_date"], "digest": "registry sha256 of the artwork bytes"},
-                "every placed artwork is in the registry with a matching digest, inventory scope, an unexpired licence and the vehicle's OEM")
+                "the committed registry is valid as a whole and every placed artwork is in it with a matching digest, inventory scope, an unexpired licence with evidence in the store and the vehicle's OEM")
 
 
 def _normal_angle(hint, normal):
@@ -738,8 +873,8 @@ def _masks(quads, w, h):
     return union
 
 
-def check_placement_plausible(case):
-    placements, arts, _ = _authorized(case)
+def check_placement_plausible(case, **kw):
+    placements, arts, _ = _authorized(case, **kw)
     raw = _get(case, "image_bytes")
     vehicle_image = _get(case, "vehicle_image")
     box = _check_box(case.get("vehicle_box"))
@@ -851,8 +986,8 @@ def reprojection(original, composite, art, quad):
     return {"ncc": ncc, "mean_diff": mean_diff, "size": [wr, hr]}
 
 
-def check_composite_integrity(case):
-    placements, arts, _ = _authorized(case)
+def check_composite_integrity(case, **kw):
+    placements, arts, _ = _authorized(case, **kw)
     raw = _get(case, "image_bytes")
     comp_raw = _get(case, "composite_bytes")
     records = _get(case, "layer_records")
@@ -902,13 +1037,22 @@ def check_composite_integrity(case):
 CHECKS = (
     ("emblem_artwork_authorized", check_artwork_authorized),
     ("emblem_placement_plausible", check_placement_plausible),
+    ("emblem_no_generated_marks", check_no_generated_marks),
     ("emblem_composite_integrity", check_composite_integrity),
 )
+PRE_CHECKS = CHECKS[:3]
 
 
-def _run_one(fn, case):
+def environment_report():
+    import zlib
+    import PIL
+    live = {"pillow": PIL.__version__, "numpy": np.__version__, "zlib_runtime": getattr(zlib, "ZLIB_RUNTIME_VERSION", zlib.ZLIB_VERSION)}
+    return {"pinned": PINNED_ENVIRONMENT, "live": live, "matches": live == PINNED_ENVIRONMENT}
+
+
+def _run_one(fn, case, **kw):
     try:
-        res = fn(case)
+        res = fn(case, **kw)
     except Missing as e:
         res = _res("hold", None, None, "input or reference missing: " + str(e))
     except Fail as e:
@@ -930,18 +1074,19 @@ def _overall(checks):
     return overall, failing, holding
 
 
-def run_check(case, name):
+def run_check(case, name, *, test_registry=None, test_evidence_dir=None, allow_synthetic=False):
     if not _constants_intact():
         return _res("hold", None, None, PROFILE_HOLD_REASON)
-    return _run_one(dict(CHECKS)[name], case)
+    return _run_one(dict(CHECKS)[name], case, test_registry=test_registry, test_evidence_dir=test_evidence_dir, allow_synthetic=allow_synthetic)
 
 
-def run_emblem_qc(case):
+def run_emblem_qc(case, *, test_registry=None, test_evidence_dir=None, allow_synthetic=False):
     if not _constants_intact():
         return _unpinned_report()
-    checks = {name: _run_one(fn, case) for name, fn in CHECKS[:2]}
+    kw = {"test_registry": test_registry, "test_evidence_dir": test_evidence_dir, "allow_synthetic": allow_synthetic}
+    checks = {name: _run_one(fn, case, **kw) for name, fn in PRE_CHECKS}
     if all(c["status"] == "pass" for c in checks.values()) and "composite_bytes" in case:
-        checks["emblem_composite_integrity"] = _run_one(check_composite_integrity, case)
+        checks["emblem_composite_integrity"] = _run_one(check_composite_integrity, case, **kw)
     else:
         checks["emblem_composite_integrity"] = _res("hold", None, None, "input or reference missing: composite_bytes" if "composite_bytes" not in case
                                                     else "authorization or placement did not pass")
@@ -949,24 +1094,26 @@ def run_emblem_qc(case):
     return {"overall": overall, "checks": checks, "failing_checks": failing, "holding_checks": holding, "tolerance_profile": _tol_report()}
 
 
-def composite(case):
-    """Composite authorized artwork into the image. Nothing is produced unless authorization and placement pass and the result passes integrity."""
+def composite(case, *, test_registry=None, test_evidence_dir=None, allow_synthetic=False):
+    """Composite authorized artwork into the image. Nothing is produced unless authorization, placement and the no-generated-marks check pass and the result passes integrity."""
     if not _constants_intact():
         return {"overall": "hold", "reason": PROFILE_HOLD_REASON, "composite_png": None, "layers": None}
-    pre = {name: _run_one(fn, case) for name, fn in CHECKS[:2]}
+    kw = {"test_registry": test_registry, "test_evidence_dir": test_evidence_dir, "allow_synthetic": allow_synthetic}
+    pre = {name: _run_one(fn, case, **kw) for name, fn in PRE_CHECKS}
     if not all(c["status"] == "pass" for c in pre.values()):
         overall, failing, holding = _overall(pre)
         return {"overall": overall, "checks": pre, "failing_checks": failing, "holding_checks": holding, "composite_png": None, "layers": None}
-    placements, arts, _ = _authorized(case)
+    placements, arts, _ = _authorized(case, **kw)
     original = decode_image(case["image_bytes"])
     out, layers = render(original, placements, arts, case["placement_record"]["image_sha256"])
     png = encode_png(out)
     final = dict(case, composite_bytes=png, layer_records=layers)
-    checks = dict(pre, emblem_composite_integrity=_run_one(check_composite_integrity, final))
+    checks = dict(pre, emblem_composite_integrity=_run_one(check_composite_integrity, final, **kw))
     overall, failing, holding = _overall(checks)
     return {"overall": overall, "checks": checks, "failing_checks": failing, "holding_checks": holding,
             "composite_png": png if overall == "pass" else None, "composite_sha256": _sha(png) if overall == "pass" else None,
-            "layers": layers if overall == "pass" else None, "revision": REVISION, "tolerance_profile": _tol_report()}
+            "layers": layers if overall == "pass" else None, "revision": REVISION, "tolerance_profile": _tol_report(),
+            "environment": environment_report()}
 
 
 # Spec ----------------------------------------------------------------------
@@ -999,17 +1146,21 @@ def build_spec():
                      "schema_sha256": _sha(REGISTRY_SCHEMA_PATH.read_bytes()), "known_oems": sorted(OEM)},
         "pilot_manifest_sha256": manifest["manifest_sha256"],
         "acceptance_checklist": {"version": checklist["version"], "sha256": _sha(CHECKLIST_PATH.read_bytes()),
-                                 "serves": [{"id": k, "requirement": items[k]["requirement"]} for k in ("vehicle-identity", "equipment")]},
+                                 "serves": [{"id": k, "requirement": items[k]["requirement"]} for k in ("vehicle-identity", "equipment", "no-generated-marks")]},
+        "licence_evidence": {"store": "evidence/emblem-licences/", "rule": "a file named by licence.evidence_sha256 (optionally with an extension) whose bytes hash to it; absent or different bytes hold the placement"},
+        "authorization_source": "the committed oem-emblem-registry-v1.json only; a registry or synthetic flag in case data is ignored; test arguments exist only for tests",
+        "determinism": {"claim": "composition is pixel-exact on the pinned environment; the integrity check re-derives the pixels in the running environment and compares them",
+                        "pinned_environment": PINNED_ENVIRONMENT, "png_compress_level": PNG_COMPRESS_LEVEL},
         "procedure": [
             {"step": 1, "who": "system", "action": "generate the vehicle image with PROMPT_INSTRUCTION in its prompt, so emblem and lettering areas are plain",
              "stop_if": "the prompt lacks the instruction"},
             {"step": 2, "who": "independent reviewer (artwork-engineering-certification grant)",
              "action": "mark the four corners of every plain emblem and lettering area, clockwise from the top-left, and the surface finish; record annotated_by; the reviewer never paints or edits pixels",
              "stop_if": "an area shows drawn letters, marks or distorted shapes; the image is rejected, never retouched"},
-            {"step": 3, "who": "system", "action": "emblem_artwork_authorized: registry digest, licence scope inventory, unexpired on the run date, OEM equals the vehicle's",
+            {"step": 3, "who": "system", "action": "emblem_artwork_authorized: committed registry valid as a whole, artwork digest, licence scope inventory, unexpired on the run date, licence evidence present in the store, OEM equals the vehicle's",
              "stop_if": "any entry is missing, not authorized or its bytes differ; a hold is never a pass"},
-            {"step": 4, "who": "system", "action": "emblem_placement_plausible: expected region from the camera and the parametric box, convexity, aspect after perspective, plain area",
-             "stop_if": "any quad is refused or a required location has no placement"},
+            {"step": 4, "who": "system", "action": "emblem_placement_plausible: expected region from the camera and the parametric box, convexity, aspect after perspective, plain area; emblem_no_generated_marks: every visible prior region, including the wheel centres, is plain outside the placed quads",
+             "stop_if": "any quad is refused, a required location has no placement or a region outside the placements shows a generated mark"},
             {"step": 5, "who": "system", "action": "composite the authorized artwork by perspective warp with antialiased coverage and finish-dependent shading from the plain area; write only inside the dilated mask",
              "stop_if": "steps 3 or 4 did not pass"},
             {"step": 6, "who": "system", "action": "emblem_composite_integrity: outside pixels unchanged, composite re-derived exactly, reprojection matches the authorized artwork",
@@ -1022,7 +1173,7 @@ def build_spec():
         "locations": {k: {"face": v["face"], "kinds": v["kinds"]} for k, v in PRIOR_LOCATIONS.items()},
         "pilot_poses": poses,
         "rules": ["no fabricated OEM codes, artwork or model names", "only digest-pinned artwork with licence evidence is composited",
-                  "no historical MarketPASS artwork is an input", "composition is deterministic: same inputs give byte-identical output"],
+                  "no historical MarketPASS artwork is an input", "composition is pixel-exact on the pinned environment: same inputs give identical output there"],
     }
 
 
