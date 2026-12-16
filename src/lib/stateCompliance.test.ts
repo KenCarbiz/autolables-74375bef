@@ -229,6 +229,10 @@ describe("resolveBuyersGuideWarranty — per-state Buyers Guide front", () => {
     expect(resolveBuyersGuideWarranty("CT", { modelYear: 2024, asOf: new Date("2026-10-01T03:59:59Z") }).box)
       .toBe("implied");
   });
+  it("leaves New York’s price and mileage rules unchanged", () => {
+    expect(resolveBuyersGuideWarranty("NY", { price: 1000 }).box).toBe("as-is");
+    expect(resolveBuyersGuideWarranty("NY", { price: 20000, mileage: 20000 }).box).toBe("warranty");
+  });
 });
 
 describe("summarizeFindings", () => {

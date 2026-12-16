@@ -7,7 +7,7 @@ DECLARE
   v_listing_id uuid; v_condition text; v_price numeric; v_ymm text;
   v_year int; v_make text; v_model text; v_mileage int;
   v_existing uuid; v_settings jsonb; v_state text; v_default text;
-  v_price_n numeric := 0; v_miles_n int := 0; v_age int := 0;
+  v_price_n numeric := 0; v_miles_n int := 0;
   v_box text := 'as-is'; v_forced boolean := false;
   v_days int := 0; v_mi int := 0; v_pct int := 0; v_citation text := '';
   v_id uuid;
@@ -28,14 +28,13 @@ BEGIN
     WHERE tenant_id = p_tenant_id AND vehicle_id = v_listing_id AND document_type = 'buyers_guide' LIMIT 1;
   IF v_existing IS NOT NULL THEN RETURN v_existing; END IF;
 
-  SELECT nullif(regexp_replace(coalesce(year, ''), '[^0-9]', '', 'g'), '')::int,
-         make, model, mileage
-    INTO v_year, v_make, v_model, v_mileage
+  SELECT trim(year), make, model, mileage
+    INTO v_ct_model_year, v_make, v_model, v_mileage
     FROM public.vehicle_files WHERE tenant_id = p_tenant_id AND vin = v_vin LIMIT 1;
 
   v_price_n := COALESCE(v_price, 0);
   v_miles_n := COALESCE(v_mileage, 0);
-  v_age := CASE WHEN v_year IS NULL THEN 0 ELSE (date_part('year', current_date)::int - v_year) END;
+  v_year := CASE WHEN v_ct_model_year ~ '^[0-9]{4}$' THEN v_ct_model_year::int END;
 
   SELECT settings INTO v_settings FROM public.dealer_profiles WHERE tenant_id = p_tenant_id;
   v_state := upper(trim(coalesce(v_settings->>'doc_fee_state', v_settings->>'dealer_state', '')));
@@ -44,9 +43,7 @@ BEGIN
 
   CASE v_state
     WHEN 'CT' THEN
-      SELECT trim(year) INTO v_ct_model_year FROM public.vehicle_files
-        WHERE tenant_id = p_tenant_id AND vin = v_vin LIMIT 1;
-      v_year := CASE WHEN v_ct_model_year ~ '^[0-9]{4} := 'implied'; -- safe draft placeholder, not a determination
+      v_box := 'implied'; -- safe draft placeholder, not a determination
       v_citation := 'Conn. Gen. Stat. §42-221; PA 26-100';
       IF v_ct_date >= DATE '2026-10-01'
          AND coalesce(upper(trim(nullif(v_settings->>'dealer_state', ''))), 'CT') = 'CT'
