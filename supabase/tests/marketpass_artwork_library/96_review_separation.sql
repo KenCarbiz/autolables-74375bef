@@ -27,6 +27,10 @@ BEGIN
  PERFORM pg_temp.act(NULL);
  PERFORM public.mp_platform_designate_owner(k::uuid,'synthetic owner for the separation suite');
  PERFORM pg_temp.ok(public.mp_approval_mode()='single-owner','single-owner mode for the suite');
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_provision_reviewer(rv::uuid,'synthetic engineering reviewer for the separation suite',
+  ARRAY['artwork-engineering-certification','qc-control-certification'],clock_timestamp()+interval '30 days');
+ PERFORM pg_temp.act(NULL);
 
  -- QC tolerances: proposed, certified, approved, never weakened
  PERFORM pg_temp.act(rv);
