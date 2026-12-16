@@ -529,8 +529,15 @@ class PaintRegion(QCBase):
         r = Q.run_check(c, "paint")
         self.only(r, "paint", "pass")
         self.assertGreater(r["measured"]["highlight_fraction"], Q.PAINT_DEFECT_FRAC)
-        c = self.case(); self.paint_pixels(c, 0.10, (235, 238, 245, 255))
+        c = self.case(); self.paint_pixels(c, 0.06, (235, 238, 245, 255))
         self.only(Q.run_check(c, "paint"), "paint", "fail")
+
+    def test_lighter_same_hue_or_shifted_hue_panels_are_defects_not_highlights(self):
+        for rgba in ((90, 140, 220, 255), (110, 160, 235, 255), (150, 170, 250, 255), (180, 150, 230, 255)):
+            c = self.case(); self.paint_pixels(c, 0.079, rgba)
+            r = Q.run_check(c, "paint")
+            self.only(r, "paint", "fail")
+            self.assertGreater(r["measured"]["defect_fraction"], Q.PAINT_DEFECT_FRAC, rgba)
 
     def test_output_cannot_supply_its_own_region(self):
         c = self.case(); c["files"]["body_mask"] = c["spec"]["paint_region"]["path"]
@@ -722,6 +729,15 @@ class SteeringGround(QCBase):
     def test_missing_steering_holds(self):
         c = self.case(); del c["spec"]["steering_deg"]
         self.only(Q.run_check(c, "steering_ground_plane"), "steering_ground_plane", "hold")
+
+
+class FailNotHidden(QCBase):
+    def test_a_failing_check_fails_overall_even_when_another_holds(self):
+        c = self.case(); del c["spec"]["vehicle"]["rim_ratio"]
+        c["registered_identity"]["paint_code"] = "OTHER"
+        r = Q.run_qc(c)
+        self.assertTrue(r["holding_checks"] and r["failing_checks"])
+        self.assertEqual(r["overall"], "fail")
 
 
 class DarkRim(QCBase):
@@ -935,10 +951,10 @@ class StorageLineage(QCBase):
 
 
 class Overall(QCBase):
-    def test_hold_takes_precedence_and_failures_are_listed(self):
+    def test_failure_takes_precedence_over_hold_and_both_are_listed(self):
         c = self.case(); c["paint_reference"] = None; c["expected_identity"]["trim"] = "Other"
         r = Q.run_qc(c)
-        self.assertEqual(r["overall"], "hold")
+        self.assertEqual(r["overall"], "fail")
         self.assertEqual(r["holding_checks"], ["paint"])
         self.assertEqual(r["failing_checks"], ["identity"])
 

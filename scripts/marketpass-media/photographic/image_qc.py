@@ -1,6 +1,7 @@
 """Automated quality control for MarketPASS vehicle artwork; offline, no provider.
 
-run_qc(case) returns {"overall", "checks", "failing_checks", "holding_checks"}.
+run_qc(case) returns {"overall", "checks", "failing_checks", "holding_checks"}; overall is
+pass only when every check passes, fail when any check fails, and hold otherwise.
 Each check reports {status: pass|fail|hold, measured, tolerance, reason}. Overall
 is pass only when every check passes, hold when any input or reference is
 missing, otherwise fail. Missing or malformed evidence never passes.
@@ -66,14 +67,15 @@ COMPOSITE_MAX_ABS = 2
 REGION_TRANSPARENT_MAX = 0.02
 PAINT_OUTLIER_LAB = 20.0
 # Far outliers split by kind. A specular highlight is lighter than the reference
-# and no more saturated, with the same hue or almost no chroma; reflections are
-# allowed over more of the body. Any other far outlier (a different hue, more
-# saturated or darker) is a paint defect and allowed only as noise. A desaturated
-# lighter panel (white on a coloured body) is indistinguishable from a highlight
-# here and is bounded only by PAINT_HIGHLIGHT_FRAC and the mean deltaE.
-PAINT_HIGHLIGHT_FRAC = 0.08
+# and washed out toward white: near-neutral, or at most half the reference chroma
+# in the same hue. Any other far outlier (a lighter same-hue shade, a different
+# hue, more saturated or darker) is a paint defect and allowed only as noise. A
+# washed-out lighter panel (white or pale grey on a coloured body) is
+# indistinguishable from a highlight here and is bounded only by
+# PAINT_HIGHLIGHT_FRAC and the mean deltaE. Proposals; tune on certified renders.
+PAINT_HIGHLIGHT_FRAC = 0.05
 PAINT_DEFECT_FRAC = 0.01
-PAINT_HIGHLIGHT_CHROMA_SLACK = 5.0
+PAINT_HIGHLIGHT_CHROMA_RATIO = 0.5
 PAINT_HIGHLIGHT_NEUTRAL_C = 12.0
 PAINT_HIGHLIGHT_HUE_DEG = 25.0
 TYRE_OPAQUE_MIN = 0.90
@@ -484,8 +486,8 @@ def check_paint(case, ctx):
     chroma = np.hypot(pl[:, 1], pl[:, 2])
     ref_c = float(np.hypot(ref_lab[1], ref_lab[2]))
     hue_gap = np.degrees(np.abs((np.arctan2(pl[:, 2], pl[:, 1]) - math.atan2(ref_lab[2], ref_lab[1]) + math.pi) % (2 * math.pi) - math.pi))
-    highlight = (pl[:, 0] > ref_lab[0]) & (chroma <= ref_c + PAINT_HIGHLIGHT_CHROMA_SLACK) & \
-        ((chroma < PAINT_HIGHLIGHT_NEUTRAL_C) | (hue_gap <= PAINT_HIGHLIGHT_HUE_DEG))
+    highlight = (pl[:, 0] > ref_lab[0]) & ((chroma < PAINT_HIGHLIGHT_NEUTRAL_C) |
+                                          ((chroma <= PAINT_HIGHLIGHT_CHROMA_RATIO * ref_c) & (hue_gap <= PAINT_HIGHLIGHT_HUE_DEG)))
     hi_frac = float((far & highlight).mean())
     defect_frac = float((far & ~highlight).mean())
     ok = (de <= PAINT_DE_MAX and (not ref_lab[0] < PAINT_BLACK_L or dl <= PAINT_BLACK_DL_MAX)
@@ -920,5 +922,6 @@ def run_qc(case):
     checks = {name: _run_one(fn, case, ctx) for name, fn in CHECKS}
     failing = [n for n, c in checks.items() if c["status"] == "fail"]
     holding = [n for n, c in checks.items() if c["status"] not in ("pass", "fail")]
-    overall = "pass" if all(c["status"] == "pass" for c in checks.values()) else "hold" if holding else "fail"
+    # A failure is never hidden behind a hold: any failing check fails the output.
+    overall = "pass" if all(c["status"] == "pass" for c in checks.values()) else "fail" if failing else "hold"
     return {"overall": overall, "checks": checks, "failing_checks": failing, "holding_checks": holding}
