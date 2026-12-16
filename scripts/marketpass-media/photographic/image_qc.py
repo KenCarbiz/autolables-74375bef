@@ -57,6 +57,17 @@ PAINT_BLACK_L = 15.0
 PAINT_BLACK_DL_MAX = 1.5
 COMPOSITE_MAD_MAX = 1.0
 COMPOSITE_P99_MAX = 8.0
+COMPOSITE_PX_TOL = 24
+COMPOSITE_BAD_PX_MAX = 8
+BODY_MASK_MIN_COVER = 0.90
+TYRE_MASK_INSIDE_MIN = 0.90
+TYRE_ANNULUS_COVER_MIN = 0.60
+TYRE_ANNULUS_INNER = 0.6
+TYRE_L_MARGIN = 8.0
+TYRE_L_CAP = 20.0
+PAINT_PATCH_DISTINCT_MIN = 0.1
+FRAME_EXPANSION = 1.0
+STRING_LEAVES = {"approved_sha256", "kind"}
 MASK_THRESHOLD = 128
 ALPHA_OPAQUE = 128
 ALPHA_BODY = 250
@@ -231,18 +242,20 @@ def hamming(a, b):
     return bin(int(a, 16) ^ int(b, 16)).count("1")
 
 
-def _finite_walk(v, path):
-    if isinstance(v, bool):
-        return
-    if isinstance(v, (int, float, np.number)):
-        if not math.isfinite(v):
-            raise Missing("non-finite value at " + path)
-    elif isinstance(v, dict):
+def _finite_walk(v, path, key=None):
+    if isinstance(v, dict):
         for k, x in v.items():
-            _finite_walk(x, f"{path}.{k}")
+            _finite_walk(x, f"{path}.{k}", k)
     elif isinstance(v, (list, tuple)):
         for i, x in enumerate(v):
-            _finite_walk(x, f"{path}[{i}]")
+            _finite_walk(x, f"{path}[{i}]", key)
+    elif isinstance(v, str):
+        if key not in STRING_LEAVES and key != "visible_wheels":
+            raise Missing("string where a number is required at " + path)
+    elif isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise Missing("non-numeric value at " + path)
+    elif not math.isfinite(v):
+        raise Missing("non-finite value at " + path)
 
 
 def _native(case):
@@ -261,9 +274,9 @@ def _spec_frame(case):
 
 def _wheel_geometry(spec, cam, w, h):
     veh = _get(spec, "vehicle")
-    r = float(_get(veh, "tyre_radius_m"))
+    r = _get(veh, "tyre_radius_m")
     contacts = _get(spec, "contact_points_world")
-    angles = C.wheel_angles(float(_get(spec, "steering_deg")), veh)
+    angles = C.wheel_angles(_get(spec, "steering_deg"), veh)
     out = {}
     for n in WHEELS:
         c = np.array(_get(contacts, n), float)
@@ -280,6 +293,10 @@ def _visible(spec):
         return WHEELS
     if not isinstance(v, (list, tuple)) or not set(v) <= set(WHEELS) or len(set(v)) < 2:
         raise Missing("spec.visible_wheels (at least two wheels)")
+    if not (any(n.startswith("front") for n in v) and any(n.startswith("rear") for n in v)):
+        raise Missing("spec.visible_wheels (one front and one rear wheel required)")
+    if spec.get("steering_deg") != 0 and not {"front_driver", "front_passenger"} <= set(v):
+        raise Missing("spec.visible_wheels (both front wheels required for a steered spec)")
     return tuple(n for n in WHEELS if n in v)
 
 
@@ -310,6 +327,65 @@ def _body_mask(ctx, rgba, w, h):
 def _tyre_mask(ctx, rgba, win, w, h):
     x0, y0, x1, y1 = win
     return (_mask(ctx, "tyre_mask", w, h) & (rgba[..., 3] >= ALPHA_OPAQUE))[y0:y1, x0:x1]
+
+
+def _bind_masks(case, ctx):
+    if hasattr(ctx, "_bound"):
+        return ctx._bound
+    spec, cam, w, h = _spec_frame(case)
+    wheels, r = _wheel_geometry(spec, cam, w, h)
+    rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
+    tyre = _mask(ctx, "tyre_mask", w, h)
+    body = _mask(ctx, "body_mask", w, h)
+    opaque = rgba[..., 3] >= ALPHA_BODY
+    union = np.zeros((h, w), bool)
+    wins = {}
+    for n, g in wheels.items():
+        win = _window(g["poly"], w, h)
+        x0, y0, x1, y1 = win
+        e = _raster(g["poly"], (y1 - y0, x1 - x0), (x0, y0))
+        union[y0:y1, x0:x1] |= e
+        wins[n] = (win, e)
+    measured, bad = {}, []
+    target = opaque & ~tyre & ~union
+    cover = float((body & target).sum() / max(1, target.sum()))
+    measured["body_mask_cover"] = cover
+    if not (target.sum() > 0 and cover >= BODY_MASK_MIN_COVER):
+        bad.append("body mask does not cover the vehicle body panels")
+    inside = float((tyre & union).sum() / max(1, tyre.sum()))
+    measured["tyre_mask_inside_ellipses"] = inside
+    if not (tyre.sum() > 0 and inside >= TYRE_MASK_INSIDE_MIN):
+        bad.append("tyre mask lies outside the projected wheel ellipses")
+    bm = body & opaque
+    if bm.sum() > 0:
+        body_l = float(srgb_to_lab(rgba[..., :3][bm][:: max(1, int(bm.sum()) // 100000)]).mean(axis=0)[0])
+    else:
+        body_l = float("nan")
+    measured["body_L"] = body_l
+    for n in _visible(spec):
+        g = wheels[n]
+        win, e = wins[n]
+        x0, y0, x1, y1 = win
+        inner = _raster(C.wheel_ellipse(cam, g["centre"], r * TYRE_ANNULUS_INNER, g["angle"], w, h), e.shape, (x0, y0))
+        ring = e & ~inner
+        t = tyre[y0:y1, x0:x1]
+        acover = float((t & ring).sum() / max(1, ring.sum()))
+        sel = t & e & (rgba[y0:y1, x0:x1, 3] >= ALPHA_OPAQUE)
+        tl = float(srgb_to_lab(rgba[y0:y1, x0:x1, :3][sel]).mean(axis=0)[0]) if sel.sum() else float("nan")
+        measured[n] = {"annulus_cover": acover, "tyre_L": tl}
+        if not acover >= TYRE_ANNULUS_COVER_MIN:
+            bad.append(f"{n}: tyre mask covers too little of the tyre annulus")
+        if not (tl <= body_l + TYRE_L_MARGIN and tl <= TYRE_L_CAP):
+            bad.append(f"{n}: tyre pixels are not tyre-dark")
+    ctx._bound = (measured, bad)
+    return ctx._bound
+
+
+def check_mask_binding(case, ctx):
+    tol = {"body_mask_cover_min": BODY_MASK_MIN_COVER, "tyre_inside_min": TYRE_MASK_INSIDE_MIN, "annulus_cover_min": TYRE_ANNULUS_COVER_MIN,
+           "tyre_L_cap": TYRE_L_CAP, "tyre_L_margin_over_body": TYRE_L_MARGIN}
+    measured, bad = _bind_masks(case, ctx)
+    return _res("fail" if bad else "pass", measured, tol, "body and tyre masks agree with the vehicle layer and wheel geometry" if not bad else "; ".join(bad))
 
 
 def _raster(poly, shape, offset):
@@ -356,11 +432,17 @@ def check_paint(case, ctx):
         return _res("fail", None, tol, "paint evidence file has no readable patch_lab")
     if doc.shape != patches.shape or not np.array_equal(doc, patches):
         return _res("fail", None, tol, "paint evidence file patches differ from the supplied patch values")
-    spread = max(ciede2000(a, b) for a in patches for b in patches)
+    pair = [ciede2000(patches[i], patches[j]) for i in range(len(patches)) for j in range(i + 1, len(patches))]
+    if not min(pair) >= PAINT_PATCH_DISTINCT_MIN:
+        return _res("hold", {"min_pairwise_deltaE": min(pair)}, tol, "paint reference patches are not distinct")
+    spread = max(pair)
     if not spread <= PAINT_REF_SPREAD_MAX:
         return _res("hold", {"reference_spread": spread}, tol, "approved paint patches disagree with each other; reference unreliable")
     spec, cam, w, h = _spec_frame(case)
     rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
+    _, bound_bad = _bind_masks(case, ctx)
+    if bound_bad:
+        return _res("fail", None, tol, "; ".join(bound_bad))
     mask = _body_mask(ctx, rgba, w, h)
     n = int(mask.sum())
     if not n >= PAINT_MIN_PIXELS:
@@ -423,6 +505,9 @@ def check_steering_ground(case, ctx):
     spec, cam, w, h = _spec_frame(case)
     wheels, r = _wheel_geometry(spec, cam, w, h)
     rgba = _layer_arrays(ctx, "vehicle_layer", w, h)
+    _, bound_bad = _bind_masks(case, ctx)
+    if bound_bad:
+        return _res("fail", None, tol, "; ".join(bound_bad))
     lo, hi, step = STEER_GRID_DEG
     out, bad = {}, []
     for n in _visible(spec):
@@ -485,6 +570,10 @@ def check_building_perspective(case, ctx):
     if actual != approved:
         return _res("fail", {"plate_sha256": actual, "approved_sha256": approved}, tol, "plate is not the approved plate")
     pts3 = {k: np.array(v, float) for k, v in _get(building, "points").items()}
+    allpx = G.project(cam, list(pts3.values()), w, h)
+    if not (np.all(allpx[:, 0] >= -FRAME_EXPANSION * w) and np.all(allpx[:, 0] <= (1 + FRAME_EXPANSION) * w)
+            and np.all(allpx[:, 1] >= -FRAME_EXPANSION * h) and np.all(allpx[:, 1] <= (1 + FRAME_EXPANSION) * h)):
+        raise Missing("spec.plate.building points outside the expanded frame")
     quads = C.facade_quads(_get(building, "kind"), pts3)
     lum = ctx.array("plate", "L").astype(float)
     if lum.shape != (h, w):
@@ -534,11 +623,12 @@ def check_lighting_shadow(case, ctx):
            "under_vehicle_min": SHADOW_UNDER_MIN, "luminance_rel": LUM_REL_TOL}
     spec, cam, w, h = _spec_frame(case)
     light = _get(spec, "lighting")
-    az, el = math.radians(float(_get(light, "sun_azimuth_deg"))), math.radians(float(_get(light, "sun_elevation_deg")))
-    ref_ratio = float(_get(light, "vehicle_to_plate_luminance_ratio"))
-    if not (ref_ratio > 0 and 0 < el <= math.pi / 2):
+    az_d, el_d = _get(light, "sun_azimuth_deg"), _get(light, "sun_elevation_deg")
+    ref_ratio = _get(light, "vehicle_to_plate_luminance_ratio")
+    if not (ref_ratio > 0 and 0 <= az_d < 360 and 0 < el_d <= 90):
         raise Missing("spec.lighting reference out of range")
-    veh_h = float(_get(spec, "vehicle", "height_m"))
+    az, el = math.radians(az_d), math.radians(el_d)
+    veh_h = _get(spec, "vehicle", "height_m")
     wheels, _ = _wheel_geometry(spec, cam, w, h)
     veh = _layer_arrays(ctx, "vehicle_layer", w, h)
     sh = _layer_arrays(ctx, "shadow_layer", w, h)
@@ -623,7 +713,7 @@ def check_dimensions_decode(case, ctx):
 
 
 def check_composite_consistency(case, ctx):
-    tol = {"mean_abs_diff_max": COMPOSITE_MAD_MAX, "p99_abs_diff_max": COMPOSITE_P99_MAX}
+    tol = {"mean_abs_diff_max": COMPOSITE_MAD_MAX, "p99_abs_diff_max": COMPOSITE_P99_MAX, "pixel_tol": COMPOSITE_PX_TOL, "pixels_over_tolerance_max": COMPOSITE_BAD_PX_MAX}
     spec, w, h = _native(case)
     plate, shadow, vehicle = (ctx.array(r, "RGBA") for r in ("plate", "shadow_layer", "vehicle_layer"))
     comp = ctx.array("composite", "RGB")
@@ -633,8 +723,17 @@ def check_composite_consistency(case, ctx):
     stack = Image.alpha_composite(Image.alpha_composite(Image.fromarray(plate, "RGBA"), Image.fromarray(shadow, "RGBA")), Image.fromarray(vehicle, "RGBA"))
     diff = np.abs(np.asarray(stack.convert("RGB"), np.int16) - comp.astype(np.int16)).max(axis=2)
     mad, p99 = float(diff.mean()), float(np.percentile(diff, 99))
-    ok = mad <= COMPOSITE_MAD_MAX and p99 <= COMPOSITE_P99_MAX
-    return _res("pass" if ok else "fail", {"mean_abs_diff": mad, "p99_abs_diff": p99}, tol,
+    bad_px = int((diff > COMPOSITE_PX_TOL).sum())
+    ys, xs = np.nonzero(vehicle[..., 3] >= ALPHA_OPAQUE)
+    if xs.size:
+        loc = diff[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    else:
+        loc = diff
+    lmad, lp99 = float(loc.mean()), float(np.percentile(loc, 99))
+    ok = (mad <= COMPOSITE_MAD_MAX and p99 <= COMPOSITE_P99_MAX and lmad <= COMPOSITE_MAD_MAX and lp99 <= COMPOSITE_P99_MAX
+          and bad_px <= COMPOSITE_BAD_PX_MAX)
+    return _res("pass" if ok else "fail", {"mean_abs_diff": mad, "p99_abs_diff": p99, "vehicle_bbox_mean_abs_diff": lmad,
+                                           "vehicle_bbox_p99_abs_diff": lp99, "pixels_over_tolerance": bad_px}, tol,
                 "composite equals plate, shadow and vehicle layers recomposited" if ok else "composite does not match its plate, shadow and vehicle layers")
 
 
@@ -647,9 +746,12 @@ def check_duplicate_historical(case, ctx):
     allh = list(hist) + prior
     if not all(isinstance(x, str) and HEX64.fullmatch(x) for x in allh):
         return _res("hold", None, tol, "historical hash list malformed")
+    hs = case.get("historical_sha256")
+    if hs is not None and (not isinstance(hs, list) or not all(isinstance(x, str) and SHA.fullmatch(x) for x in hs)):
+        return _res("hold", None, tol, "historical_sha256 must be a list of lowercase sha256 strings")
     comp_path = ctx.path("composite")
     digest = sha256_file(comp_path)
-    if digest in set(case.get("historical_sha256") or []):
+    if digest in set(hs or []):
         return _res("fail", {"composite_sha256": digest}, tol, "composite is byte-identical to historical artwork")
     ph = phash(ctx.image("composite"))
     dist = min(hamming(ph, x) for x in allh)
@@ -667,7 +769,14 @@ def check_storage_lineage(case, ctx):
     if missing:
         raise Missing("asset_digests: " + ", ".join(missing))
     lp, lv = _get(lineage, "plate_sha256"), _get(lineage, "vehicle_layer_sha256")
+    ls = _get(lineage, "source_sha256")
+    spec, nw, nh = _native(case)
     actual, bad = {}, []
+    src = ctx.image("source")
+    if not (src.width >= nw and src.height >= nh):
+        bad.append("source is smaller than the native size")
+    if ls != digests["source"]:
+        bad.append("lineage source differs from the asset digest")
     if len({digests[r] for r in ASSET_ROLES}) != len(ASSET_ROLES):
         bad.append("asset role digests are not distinct")
     roles = sorted(ASSET_ROLES) + [r for r in OPTIONAL_ROLES if r in (case.get("files") or {})]
@@ -683,7 +792,7 @@ def check_storage_lineage(case, ctx):
         bad.append("lineage plate differs from the asset digest")
     if lv != digests["vehicle_layer"]:
         bad.append("lineage vehicle layer differs from the asset digest")
-    return _res("fail" if bad else "pass", {"file_sha256": actual, "lineage": {"plate_sha256": lp, "vehicle_layer_sha256": lv}}, tol,
+    return _res("fail" if bad else "pass", {"file_sha256": actual, "lineage": {"plate_sha256": lp, "vehicle_layer_sha256": lv, "source_sha256": ls}}, tol,
                 "digests match file bytes and lineage" if not bad else "; ".join(bad))
 
 
@@ -693,6 +802,7 @@ CHECKS = (
     ("camera_scale_placement", check_camera_placement),
     ("steering_ground_plane", check_steering_ground),
     ("building_perspective", check_building_perspective),
+    ("mask_binding", check_mask_binding),
     ("lighting_shadow", check_lighting_shadow),
     ("composite_consistency", check_composite_consistency),
     ("native_dimensions_decode", check_dimensions_decode),
