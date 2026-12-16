@@ -108,7 +108,9 @@ await t("a provider that changed the model or parameters is refused", async () =
   const e = await rejected(async () => ok({data: [{b64_json: Buffer.from(new Uint8Array(await sharp(Buffer.alloc(1920 * 1280 * 3, 7), {raw: {width: 1920, height: 1280, channels: 3}}).png().toBuffer())).toString("base64")}]}));
   assert.equal(e.retryable, false);
   const m = await rejected(async () => ok({model: "gpt-image-2"}));
-  assert.equal(m.retryable, false); assert.equal(m.reason, "model-changed");
+  assert.equal(m.retryable, false); assert.equal(m.reason, "model-changed-by-provider");
+  const dated = await port(async () => ok({model: MODEL + "-2027-01-05"})).generate(job, sig);
+  assert.equal(JSON.parse(dated.receipt).responseModel, MODEL + "-2027-01-05");
 });
 await t("only a mock registration wraps the port in the worker, and that wrapper keeps lookupSupported false", () => {
   const p = port(async () => ok());

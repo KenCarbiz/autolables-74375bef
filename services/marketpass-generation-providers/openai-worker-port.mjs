@@ -27,17 +27,18 @@ export function createOpenAIProviderPort({send, toLosslessWebp, compose}) {
     }
     const parsed = parseResponse(request, answer);
     if (!parsed.accepted) throw refuse("openai answer refused: " + parsed.outcome, false, {decision: "review", reason: parsed.outcome, requestId: parsed.requestId ?? null});
-    if (answer.body.model !== undefined && answer.body.model !== model) throw refuse("provider answered with a different model", false, {decision: "review", reason: "model-changed", requestId: parsed.requestId});
     const png = Buffer.from(answer.body.data[0].b64_json, "base64");
     if (sha256(png) !== parsed.imageSha256) throw refuse("provider image digest mismatch", false);
     const out = await toLosslessWebp(png);
     if (!out || !(out.webp instanceof Uint8Array) || out.webp.length < 1 || !SHA.test(out.pngRgbaSha256 ?? "") || out.pngRgbaSha256 !== out.webpRgbaSha256)
       throw refuse("webp conversion is not verified lossless", false);
     const bytes = out.webp;
-    const body = {provider: "openai", requestId: parsed.requestId, providerImageSha256: parsed.imageSha256, responseModel: answer.body.model ?? model, usage: parsed.usage};
-    let receipt = JSON.stringify(body);
-    if (receipt.length > 256) receipt = JSON.stringify({provider: "openai", requestId: parsed.requestId, providerImageSha256: parsed.imageSha256});
-    if (receipt.length > 256) receipt = JSON.stringify({requestId: parsed.requestId, providerImageSha256: parsed.imageSha256}).slice(0, 256);
+    const u = parsed.usage, d = u.input_tokens_details ?? {};
+    const core = {provider: "openai", requestId: parsed.requestId, providerImageSha256: parsed.imageSha256, responseModel: answer.body.model ?? model};
+    let receipt = JSON.stringify({...core, tokens: [u.output_tokens, d.image_tokens ?? 0, d.text_tokens ?? 0]});
+    if (receipt.length > 256) receipt = JSON.stringify(core);
+    if (receipt.length > 256) receipt = JSON.stringify({requestId: parsed.requestId, providerImageSha256: parsed.imageSha256});
+    if (receipt.length > 256) receipt = JSON.stringify({requestIdSha256: sha256(String(parsed.requestId)), providerImageSha256: parsed.imageSha256});
     return {bytes, sha256: sha256(bytes), actualCents: parsed.chargeCents, receipt};
   }
   async function lookup() { throw new Error("lookup unsupported"); }
