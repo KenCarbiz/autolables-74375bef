@@ -202,8 +202,11 @@ try {
       ["attempt", CANARY, "accepted", r.billed_cents, "2027-01-05", r.request_id, r.provider_png_sha256, r.webp_sha256]);
     assert.equal(runner.verifyLog().ok, true);
 
+    const pre = await runner.next();
+    assert.equal(pre.action, "wait"); assert.match(pre.reason, /canary day 2027-01-05 needs a clean reconciliation/);
+    runner.record("reconciled", "Ken", {day: "2027-01-05", findings: []});
     const step = await runner.next();
-    assert.equal(step.action, "wait"); assert.match(step.reason, /reviewer certification/);
+    assert.equal(step.action, "wait"); assert.match(step.reason, /\(certification\)/);
     const afterNext = seen.length;
     await assert.rejects(runner.send(), /controller says wait: .*certification/);
     assert.equal(attempt.image, r.webp_sha256);
@@ -249,7 +252,13 @@ try {
     assert.equal(after.unresolved_attempts, undefined);
     await assert.rejects(runner.send(), /controller says wait/);
     runner.record("reconciled", "Ken", {day: "2027-01-05", findings: []});
-    const resumed = await runner.next();
+    const unsettled = await runner.next();
+    assert.equal(unsettled.action, "stop"); assert.match(unsettled.reason, /must state the settled cents/);
+    const fresh2 = authorized();
+    appendLogEntry(fresh2.o.logPath, "plate-runner", {type: "attempt-started", item: CANARY, attempt: 1, dispatch_key: key, request_sha256: "a".repeat(64)}, now());
+    fresh2.runner.record("attempt-resolved", "Ken", {dispatch_key: key, outcome: "uncertain"});
+    fresh2.runner.record("reconciled", "Ken", {day: "2027-01-05", findings: [], settled_uncertain_cents: 0});
+    const resumed = await fresh2.runner.next();
     assert.deepEqual([resumed.action, resumed.item, resumed.attempt], ["send", CANARY, 2]);
     assert.equal(seen.length, before);
   });
