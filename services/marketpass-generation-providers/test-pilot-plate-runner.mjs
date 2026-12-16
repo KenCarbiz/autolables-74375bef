@@ -33,12 +33,14 @@ const plan = JSON.parse(execFileSync("python3", ["-c", "import json, staging_rea
   {cwd: MEDIA, encoding: "utf8"}));
 const planPath = path.join(tmp, "plan.json");
 writeFileSync(planPath, JSON.stringify(plan));
-const refBytes = Buffer.from("authorized-architecture-reference-bytes-0123456789");
+const refBytes = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("authorized-architecture-reference-bytes-0123456789")]);
 const refPath = path.join(tmp, "ref.bin");
 writeFileSync(refPath, refBytes);
 const registry = {[OEM]: {path: refPath, sha256: sha(refBytes)}};
 const TEST_MANIFEST = path.join(tmp, "manifest-with-authorized-reference.json");
-writeFileSync(TEST_MANIFEST, JSON.stringify({...JSON.parse(readFileSync(MANIFEST, "utf8")), authorized_references: {[OEM]: [sha(refBytes)]}}));
+const baseManifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
+writeFileSync(TEST_MANIFEST, JSON.stringify({...baseManifest, authorized_references: {[OEM]: [sha(refBytes)]},
+  registered_configurations: Object.fromEntries(Object.entries(syntheticConfigurations(baseManifest)).map(([d, vin]) => [vin, d]))}));
 const histRecords = ["hist-1", "hist-2", "hist-3"].map((x) => ({sha256: sha(x)}));
 const histBytes = (records) => Buffer.from(JSON.stringify({schema: "x", record_count: records.length, records}));
 const histPin = (bytes, n) => ({schema: "mp-artwork-repository-pin-v1", manifest_sha256: sha(bytes), expected_records: n});
@@ -570,12 +572,18 @@ try {
     const unknown = await withApprovedPlates({vehicles: vehicleRegs({configurations: without})});
     const none = await withApprovedPlates({vehicles: undefined});
     const n0 = unknown.runner.events().length, hold = seen.length;
-    await assert.rejects(unknown.runner.send(), /configuration for this vehicle is not registered/);
+    await assert.rejects(unknown.runner.send(), /configurations registry disagrees with the manifest/);
     assert.equal(unknown.runner.events().length, n0); assert.equal(seen.length, hold);
+    const unregisteredManifest = path.join(tmp, "manifest-without-configurations.json");
+    writeFileSync(unregisteredManifest, JSON.stringify({...JSON.parse(readFileSync(TEST_MANIFEST, "utf8")), registered_configurations: {}}));
+    const noReg = await withApprovedPlates({manifestPath: unregisteredManifest});
+    const holdNoReg = seen.length;
+    await assert.rejects(noReg.runner.send(), /not registered in the manifest/);
+    assert.equal(seen.length, holdNoReg);
     await assert.rejects(none.runner.send(), /vehicle items need the vehicle registries/);
     const notInPlan = authorized({vehicles: vehicleRegs(), controller: () => ({action: "send", item: "vehicle-qx60-signature-9x9", attempt: 1, canary: false})});
     await assert.rejects(notInPlan.runner.send(), /item is not in the batch plan/);
-    assert.equal(seen.length, hold);
+    assert.equal(seen.length, holdNoReg);
   });
 
   await t("the vehicle registries load from files: plates by relative path, configurations, and the migration's compositions by default", async () => {
@@ -631,10 +639,11 @@ try {
     const e = direct.runner.record("emergency-stop", "Ken", {reason: "now"});
     assert.equal(e.event.reason, "now"); assert.ok(!existsSync(direct.o.logPath + ".STOP"));
   });
-  await t("the real input verifier passes the committed files and refuses a resealed plan with inflated totals", async () => {
+  await t("the real input verifier refuses a plan whose items still hold, and a resealed plan with inflated totals", async () => {
     const {pythonInputsVerifier} = await import("./pilot-plate-runner.mjs");
     const verify = pythonInputsVerifier();
-    assert.deepEqual(verify({manifestPath: MANIFEST, promptsPath: PROMPTS, planPath, oem: OEM}), {ok: true, reason: null});
+    const committed = verify({manifestPath: MANIFEST, promptsPath: PROMPTS, planPath, oem: OEM});
+    assert.equal(committed.ok, false); assert.match(committed.reason, /still has open holds/);
     const inflated = JSON.parse(readFileSync(planPath, "utf8"));
     inflated.totals.plate.max_total_cents = 100000;
     const {plan_sha256, ...body} = inflated;

@@ -56,10 +56,13 @@ def verify(manifest, prompts, plan=None, oem=None):
             or plan["price"].get("cents_per_attempt") != price["cents_per_attempt"]:
         return "plan price differs from the manifest estimate"
     specs = {i["id"]: i["spec_sha256"] for i in manifest["plates"] + manifest["vehicle_images"]}
+    open_of = {i["id"]: i.get("open_holds") for i in manifest["plates"] + manifest["vehicle_images"]}
     counts = {}
     for it in plan["items"]:
         if it["id"] not in batch["items"] or specs.get(it["id"]) != it["spec_sha256"]:
             return f"plan item {it['id']} is not this batch's item with its specification"
+        if open_of.get(it["id"]) != []:
+            return f"plan item {it['id']} still has open holds: " + "; ".join(h.split(":", 1)[0] for h in open_of.get(it["id"]) or ["unknown"])
         a = auths.get(it["kind"])
         if not a or it["authorization_id"] != a["id"] or it["cents_per_attempt"] != price["cents_per_attempt"][it["kind"]] \
                 or not 1 <= it["attempts_allowed"] <= a["max_attempts_per_item"] or it["worst_case_cents"] != it["attempts_allowed"] * it["cents_per_attempt"]:

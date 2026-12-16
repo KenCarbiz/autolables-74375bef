@@ -392,7 +392,15 @@
    }
   }
  },
- "manifest_sha256": "20c38c36ff3ab8ee74afeb8b12ce3d88797013fe2c6cc9212233d82700f1c5e5",
+ "evidence_state": {
+  "cleared": [],
+  "rule": "an item enters a plan only when it has no open holds; runtime holds are enforced by the controller and the runner",
+  "runtime_holds": [
+   "generation-execution-authorization",
+   "plate-not-yet-approved"
+  ]
+ },
+ "manifest_sha256": "0d96d27545f955968b1ab3337ee2f22cfd565146e2de6c71844022f6a382b272",
  "plan": {
   "authorizations": [
    {
@@ -551,6 +559,13 @@
    ],
    "id": "plate-infiniti-straight-on",
    "oem": "infiniti",
+   "open_holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "spec_sha256": "9d8f8fdec8b66435102309b1e3be2a078db536a0348c45b12d955aa0cb40f411"
   },
   {
@@ -594,6 +609,13 @@
    ],
    "id": "plate-infiniti-angled",
    "oem": "infiniti",
+   "open_holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "spec_sha256": "40aab01cb649cc6559a2984490c382971c6a0e94b9e2a0697040d2bf4245dfa3"
   },
   {
@@ -637,6 +659,13 @@
    ],
    "id": "plate-hyundai-straight-on",
    "oem": "hyundai",
+   "open_holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "spec_sha256": "af4a8e3d6015523074a2ac75f54d02bfd80717ce28c3d48849090cfcd9d5f631"
   },
   {
@@ -680,6 +709,13 @@
    ],
    "id": "plate-hyundai-angled",
    "oem": "hyundai",
+   "open_holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "spec_sha256": "fe4ec17ba73075b6dd84e99ce1738bc724edb27980218d24d7584c4ad557afbe"
   }
  ],
@@ -718,6 +754,7 @@
    "rule": "a plate takes at most its architecture reference; a vehicle at most its plate and one OEM reference"
   }
  },
+ "registered_configurations": {},
  "schema": "mp-pilot-generation-manifest-v2",
  "standing": "preparation only: nothing generated, dispatched or spent; real dispatch disabled",
  "vehicle_images": [
@@ -734,6 +771,14 @@
    ],
    "id": "vehicle-qx60-signature-3x2",
    "oem": "infiniti",
+   "open_holds": [
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-infiniti-straight-on",
    "spec": {
     "camera": {
@@ -777,6 +822,14 @@
    ],
    "id": "vehicle-qx60-signature-4x3",
    "oem": "infiniti",
+   "open_holds": [
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-infiniti-straight-on",
    "spec": {
     "camera": {
@@ -820,6 +873,14 @@
    ],
    "id": "vehicle-qx60-sport-3x2",
    "oem": "infiniti",
+   "open_holds": [
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-infiniti-straight-on",
    "spec": {
     "camera": {
@@ -863,6 +924,14 @@
    ],
    "id": "vehicle-qx60-sport-4x3",
    "oem": "infiniti",
+   "open_holds": [
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-infiniti-straight-on",
    "spec": {
     "camera": {
@@ -907,6 +976,15 @@
    ],
    "id": "vehicle-tucson-signature-3x2",
    "oem": "hyundai",
+   "open_holds": [
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-hyundai-straight-on",
    "spec": {
     "camera": {
@@ -951,6 +1029,15 @@
    ],
    "id": "vehicle-tucson-signature-4x3",
    "oem": "hyundai",
+   "open_holds": [
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-hyundai-straight-on",
    "spec": {
     "camera": {
@@ -995,6 +1082,15 @@
    ],
    "id": "vehicle-tucson-sport-3x2",
    "oem": "hyundai",
+   "open_holds": [
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-hyundai-straight-on",
    "spec": {
     "camera": {
@@ -1039,6 +1135,15 @@
    ],
    "id": "vehicle-tucson-sport-4x3",
    "oem": "hyundai",
+   "open_holds": [
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
    "plate_reference": "plate-hyundai-straight-on",
    "spec": {
     "camera": {

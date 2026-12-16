@@ -1,5 +1,5 @@
 {
- "manifest_sha256": "20c38c36ff3ab8ee74afeb8b12ce3d88797013fe2c6cc9212233d82700f1c5e5",
+ "manifest_sha256": "0d96d27545f955968b1ab3337ee2f22cfd565146e2de6c71844022f6a382b272",
  "oems": {
   "hyundai": {
    "not_required": [
@@ -130,7 +130,7 @@
    ]
   }
  },
- "plate_pilot_sha256": "6e0882fa94b16c12fe6391240130a03a6b25190dea985e268429dd0766e754b7",
+ "plate_pilot_sha256": "76039d6d55c35e6d0a93df7577b9d726eb0f4c683a7ba09888a83cd10b2f4ffe",
  "priority": [
   "infiniti",
   "hyundai"

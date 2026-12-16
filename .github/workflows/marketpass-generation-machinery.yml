@@ -49,6 +49,8 @@ on:
       - scripts/marketpass-media/staging_readiness.py
       - scripts/marketpass-media/pilot_batch_controller.py
       - scripts/marketpass-media/verify_pilot_inputs.py
+      - scripts/marketpass-media/pilot-evidence-state-v1.json
+      - scripts/marketpass-media/pilot_test_state.py
       - scripts/marketpass-media/plate_pilot.py
       - scripts/marketpass-media/test_plate_pilot.py
       - scripts/marketpass-media/out/plate-pilot-v1.json

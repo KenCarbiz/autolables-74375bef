@@ -3,8 +3,10 @@ its plate items, the prerequisites that hold them and nothing else, and the
 batch plan that admits each plate once every one of its holds is cleared.
 
 No vehicle, order guide, paint code or other OEM's evidence can hold a plate:
-the test asserts it. Today nothing is cleared, so the plan admits nothing; the
-what-if shows the plan once the plate prerequisites clear.
+the test asserts it. A plate is admitted only when the committed evidence state
+(pilot-evidence-state-v1.json) leaves it no open holds; an operator cannot
+declare a hold cleared here. Today nothing is cleared, so the plan admits
+nothing; the what-if shows the plan once the plate prerequisites clear.
 """
 import json
 import sys
@@ -37,13 +39,13 @@ def prefix(hold):
     return hold.split(":", 1)[0]
 
 
-def plate_plan(oem, cleared, manifest=None):
-    """The OEM's plates-only plan: a plate is ready when all of its holds are cleared."""
+def plate_plan(oem, manifest=None, what_if=False):
+    """The OEM's plates-only plan from the manifest's open holds; what_if treats
+    every plate as ready, for illustration only."""
     m = manifest or build_manifest()
-    items = []
-    for p in (x for x in m["plates"] if x["oem"] == oem):
-        open_holds = [h for h in p["holds"] if prefix(h) not in cleared]
-        items.append({"kind": "plate", "id": p["id"], "spec_sha256": p["spec_sha256"], "status": "ready" if not open_holds else "held"})
+    items = [{"kind": "plate", "id": p["id"], "spec_sha256": p["spec_sha256"],
+              "status": "ready" if what_if or not p["open_holds"] else "held"}
+             for p in m["plates"] if p["oem"] == oem]
     return plan(items, [_share(a, oem) for a in AUTHORIZATIONS], _price())
 
 
@@ -51,8 +53,8 @@ def report(oem, manifest=None):
     m = manifest or build_manifest()
     plates = [p for p in m["plates"] if p["oem"] == oem]
     holds = sorted({prefix(h) for p in plates for h in p["holds"]})
-    actual = plate_plan(oem, set(), m)
-    what_if = plate_plan(oem, set(holds), m)
+    actual = plate_plan(oem, m)
+    what_if = plate_plan(oem, m, what_if=True)
     return {"oem": oem, "plates": [p["id"] for p in plates],
             "prerequisites": [{"hold": h, "clears_with": PREREQUISITES[h][0], "supplied_by": PREREQUISITES[h][1]} for h in holds],
             "not_required": ["vehicle configuration (order guides)", "paint codes", "vehicle prompts and emblem artwork",

@@ -109,8 +109,8 @@ def code_like(text):
     return sorted({t for t in CODE_SHAPE.findall(text) if t not in ALLOWED_CAPS} | set(FORBIDDEN.findall(text)))
 
 
-def build():
-    manifest = build_manifest()
+def build(manifest=None):
+    manifest = manifest or build_manifest()
     masters = {m["id"]: m for m in json.loads(PREP.read_text())["5_master_specs"]}
     vehicles = {v["vin"]: v for v in manifest["vehicles"]}
     items = []

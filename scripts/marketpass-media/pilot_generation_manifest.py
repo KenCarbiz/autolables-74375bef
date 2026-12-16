@@ -13,6 +13,7 @@ ready to show the worst case stays inside the ceilings at the estimated
 provider price. No provider is called and nothing is generated.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -56,10 +57,46 @@ PRICE_ESTIMATE = {"provider": "openai", "model": MODEL_CANDIDATES[0]["model"], "
 
 OEMS = ("infiniti", "hyundai")
 
-# Architecture references the plate runner may send, per OEM, by SHA-256. Empty
-# until Ken supplies the authorized IREDI and GDSI references (prerequisite P3);
-# held here so the manifest digest, and through it the frozen prompts, bind them.
-AUTHORIZED_REFERENCES = {"infiniti": [], "hyundai": []}
+# Evidence that clears holds, the registered configuration digest per VIN and
+# the architecture references the plate runner may send, all recorded in one
+# committed file so the manifest digest, and through it the frozen prompts and
+# every plan, bind them. Empty until Ken supplies the evidence.
+STATE = HERE / "pilot-evidence-state-v1.json"
+# Holds the controller and the runner enforce at run time rather than through
+# evidence: Ken's authorization of the exact plan, and the approved plate a
+# vehicle is composed on.
+RUNTIME_HOLDS = ("generation-execution-authorization", "plate-not-yet-approved")
+SHA_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def _prefix(hold):
+    return hold.split(":", 1)[0]
+
+
+def load_state(state=None, *, allow_synthetic=False):
+    st = state if state is not None else json.loads(STATE.read_text())
+    if set(st) != {"schema", "standing", "cleared", "registered_configurations", "authorized_references"} \
+            or st["schema"] != "mp-pilot-evidence-state-v1":
+        raise ValueError("evidence state shape")
+    for c in st["cleared"]:
+        if set(c) != {"item", "hold", "evidence_sha256", "recorded_by", "note"} or not SHA_RE.fullmatch(str(c["evidence_sha256"])) \
+                or not isinstance(c["recorded_by"], str) or not c["recorded_by"].strip() or c["hold"] in RUNTIME_HOLDS:
+            raise ValueError("cleared hold entry")
+        if c["recorded_by"].startswith("synthetic") and not allow_synthetic:
+            raise ValueError("synthetic evidence outside a test")
+    for vin, sha in st["registered_configurations"].items():
+        if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin) or not SHA_RE.fullmatch(str(sha)):
+            raise ValueError("registered configuration entry")
+    if set(st["authorized_references"]) != set(OEMS) or not all(isinstance(v, list) and all(SHA_RE.fullmatch(str(x)) for x in v)
+                                                                 for v in st["authorized_references"].values()):
+        raise ValueError("authorized references")
+    return st
+
+
+def open_holds(item_id, holds, state):
+    cleared = {(c["item"], c["hold"]) for c in state["cleared"]}
+    return [h for h in holds if _prefix(h) not in RUNTIME_HOLDS
+            and (item_id, _prefix(h)) not in cleared and ("*", _prefix(h)) not in cleared]
 
 # Each batch runs in this order and stops at the first failed condition. The
 # canary is one plate attempt whose billed tokens are compared with the
@@ -152,7 +189,8 @@ def vehicles():
     ]
 
 
-def build():
+def build(state=None, *, allow_synthetic=False):
+    state = load_state(state, allow_synthetic=allow_synthetic)
     prep = json.loads(PREP.read_text())
     masters = {m["id"]: m for m in prep["5_master_specs"]}
     plate_items, plates = [], []
@@ -173,7 +211,9 @@ def build():
                                                           "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use"},
                            "holds": ["architecture-reference-missing: authorized " + ("IREDI" if oem == "infiniti" else "GDSI")
                                      + " elevation or signage reference for the rooftop"] + PLATE_HOLDS + COMMON_HOLDS})
-            plate_items.append({"kind": "plate", "id": pid, "oem": oem, "spec_sha256": spec_sha, "status": "held"})
+            plates[-1]["open_holds"] = open_holds(pid, plates[-1]["holds"], state)
+            plate_items.append({"kind": "plate", "id": pid, "oem": oem, "spec_sha256": spec_sha,
+                                "status": "held" if plates[-1]["open_holds"] else "ready"})
     vehicle_items, images = [], []
     for v in vehicles():
         for pose, steer in POSES.items():
@@ -194,7 +234,9 @@ def build():
                                "holds": v["holds"] + ["camera-calibration-uncertified: independent reviewer certifies the camera targets",
                                                       "emblem-artwork-missing: authorized " + v["oem"].upper() + " emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
                                                       "plate-not-yet-approved: plate-" + v["oem"] + "-straight-on"] + COMMON_HOLDS})
-                vehicle_items.append({"kind": "vehicle", "id": iid, "oem": v["oem"], "spec_sha256": spec_sha, "status": "held"})
+                images[-1]["open_holds"] = open_holds(iid, images[-1]["holds"], state)
+                vehicle_items.append({"kind": "vehicle", "id": iid, "oem": v["oem"], "spec_sha256": spec_sha,
+                                      "status": "held" if images[-1]["open_holds"] else "ready"})
     price = {"provider": PRICE_ESTIMATE["provider"], "model": PRICE_ESTIMATE["model"],
              "source_sha256": canonical_digest(PRICE_ESTIMATE), "cents_per_attempt": PRICE_ESTIMATE["cents_per_attempt"]}
     strip = lambda items: [{k: v for k, v in i.items() if k != "oem"} for i in items]
@@ -220,13 +262,17 @@ def build():
             "standing": "preparation only: nothing generated, dispatched or spent; real dispatch disabled",
             "vehicles": vehicles(), "plates": plates, "vehicle_images": images,
             "price_estimate": PRICE_ESTIMATE, "plan": actual, "batches": batches,
-            "authorized_references": AUTHORIZED_REFERENCES,
+            "authorized_references": state["authorized_references"],
+            "registered_configurations": state["registered_configurations"],
+            "evidence_state": {"cleared": state["cleared"], "runtime_holds": list(RUNTIME_HOLDS),
+                               "rule": "an item enters a plan only when it has no open holds; runtime holds are enforced by the controller and the runner"},
             "what_if_all_ready": {"label": "illustration only; not an authorization", "items": len(what_if["items"]),
                                   "worst_case_cents": what_if["worst_case_cents"], "totals": what_if["totals"],
                                   "plan_sha256": what_if["plan_sha256"]}}
-    assert len(plates) == 4 and len(images) == 8 and actual["items"] == []
+    assert len(plates) == 4 and len(images) == 8
+    assert state["cleared"] or actual["items"] == []
     assert what_if["worst_case_cents"] <= 6000 and len(what_if["items"]) == 12
-    assert all(b["plan"]["items"] == [] and len(b["what_if_all_ready"]["totals"]) == 2 for b in batches.values())
+    assert all((state["cleared"] or b["plan"]["items"] == []) and len(b["what_if_all_ready"]["totals"]) == 2 for b in batches.values())
     assert sum(b["what_if_all_ready"]["worst_case_cents"] for b in batches.values()) <= 6000
     return {**body, "manifest_sha256": canonical_digest(body)}
 

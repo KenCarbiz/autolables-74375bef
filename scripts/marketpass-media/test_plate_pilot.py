@@ -9,6 +9,7 @@ import verify_pilot_inputs as v
 from pilot_batch_controller import next_step
 from pilot_generation_manifest import OUT as MANIFEST
 from pilot_prompts import OUT as PROMPTS
+from pilot_test_state import synthetic_inputs
 
 
 class PlatePilot(unittest.TestCase):
@@ -37,21 +38,31 @@ class PlatePilot(unittest.TestCase):
             self.assertLessEqual(rep["plan_when_prerequisites_clear"]["worst_case_cents"], 1000)
 
     def test_partial_clearance_admits_nothing(self):
-        holds = {p["hold"] for p in self.r["oems"]["infiniti"]["prerequisites"]}
+        holds = {p["hold"] for p in self.r["oems"]["infiniti"]["prerequisites"]} - set(pp_runtime())
+        plates = [i for i in self.r["oems"]["infiniti"]["plates"]]
         for h in holds:
-            self.assertEqual(pp.plate_plan("infiniti", holds - {h})["items"], [], h)
+            m, _ = synthetic_inputs(items=plates, holds=holds - {h})
+            self.assertEqual(pp.plate_plan("infiniti", m)["items"], [], h)
+        self.assertEqual(pp.plate_plan("infiniti")["items"], [])
 
     def test_plates_only_plan_verifies_and_runs_to_done(self):
-        m, pr = json.loads(MANIFEST.read_text()), json.loads(PROMPTS.read_text())
-        holds = {p["hold"] for p in self.r["oems"]["infiniti"]["prerequisites"]}
-        p = pp.plate_plan("infiniti", holds)
+        plates = self.r["oems"]["infiniti"]["plates"]
+        m, pr = synthetic_inputs(items=plates)
+        p = pp.plate_plan("infiniti", m)
+        self.assertEqual(sorted(i["id"] for i in p["items"]), sorted(plates))
         self.assertIsNone(v.verify(m, pr, p, "infiniti"))
+        self.assertIn("still has open holds", v.verify(m, pr, sr.what_if_plan("infiniti"), "infiniti"))
         c, a = "plate-infiniti-straight-on", "plate-infiniti-angled"
         ev = [{"type": "authorize", "actor": "ken", "plan_sha256": p["plan_sha256"]}, sr._attempt(c, "accepted", 30, image=sr.IMG[1]), sr._clean()]
         ev += sr._decide(c, sr.IMG[1])
         self.assertEqual(next_step(p, ev, "infiniti")["item"], a)
         ev += [sr._attempt(a, "accepted", 30, "2027-01-06", sr.IMG[2]), sr._clean("2027-01-06")] + sr._decide(a, sr.IMG[2])
         self.assertEqual(next_step(p, ev, "infiniti"), {"action": "done", "billed_cents": 60, "failed_items": []})
+
+
+def pp_runtime():
+    from pilot_generation_manifest import RUNTIME_HOLDS
+    return RUNTIME_HOLDS
 
 
 if __name__ == "__main__":

@@ -233,8 +233,8 @@
    "spec_sha256": "10a59e138388b7d4a76894c596f35605309f3138fac587ef2557786539b59784"
   }
  ],
- "manifest_sha256": "20c38c36ff3ab8ee74afeb8b12ce3d88797013fe2c6cc9212233d82700f1c5e5",
- "prompts_sha256": "5d4f24cec5881bc65eb75a5b98293e97d778dd6ce17697c798ed756104df46ee",
+ "manifest_sha256": "0d96d27545f955968b1ab3337ee2f22cfd565146e2de6c71844022f6a382b272",
+ "prompts_sha256": "34a7d4fabb5dac99787982820b140f622ce6ee99261cfc81cc38191cca9dc262",
  "schema": "mp-pilot-prompts-v1",
  "standing": "frozen for review; no attempt may use a prompt whose digest differs from this file",
  "version": "pilot-prompts-v1"

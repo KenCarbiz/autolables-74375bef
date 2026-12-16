@@ -204,6 +204,9 @@ export function loadVehicleRegistries({plates, configurations, compositions}) {
   return {plates: reg, configurations: readJson(configurations), compositions: compositions ? readJson(compositions) : compositionsFromMigration(),
     readReference: async (digest) => { if (!files.has(digest)) throw refusal("plate is not in the plates registry"); return new Uint8Array(readFileSync(files.get(digest))); }};
 }
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+// References go to the provider labelled image/png, so they must be PNG bytes.
+const isPng = (b) => b && b.length > 8 && PNG_MAGIC.every((x, i) => b[i] === x);
 const headerOf = (headers, name) => {
   const k = Object.keys(headers ?? {}).find((h) => h.toLowerCase() === name);
   return k === undefined ? null : headers[k];
@@ -413,6 +416,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
     try {
       const [m, c] = await Promise.all([vehicles.readReference(approved), vehicles.readReference(entry.sha256)]);
       if (sha256(m) !== approved || sha256(c) !== entry.sha256) throw new Error("digest");
+      if (!isPng(c)) throw new Error("reference is not a PNG");
       same = typeof cropVerifier === "function" && await cropVerifier(m, c) === true;
     } catch { same = false; }
     if (!same) throw refusal(`the registry's ${ratio} plate does not match the approved straight-on plate's pixels`);
@@ -463,6 +467,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         let refBytes;
         try { refBytes = new Uint8Array(readFileSync(ref.path)); } catch { throw refusal("registered reference is unreadable"); }
         if (sha256(refBytes) !== ref.sha256) throw refusal("reference bytes do not match their registered digest");
+        if (!isPng(refBytes)) throw refusal("the architecture reference must be a PNG");
         const authorizedRefs = manifest.authorized_references?.[oem];
         if (!Array.isArray(authorizedRefs) || !authorizedRefs.includes(ref.sha256)) throw refusal("reference is not listed in manifest.authorized_references for " + oem);
         const hist = loadHistorical();
@@ -478,9 +483,13 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       } else {
         const item = manifest.vehicle_images?.find((x) => x.id === step.item);
         if (!item || item.oem !== oem || item.spec_sha256 !== planItem.spec_sha256) throw refusal("manifest vehicle image does not match the plan item");
-        const owners = Object.entries(vehicles.configurations ?? {}).filter(([, vin]) => vin === item.spec?.vin).map(([digest]) => digest);
-        if (owners.length !== 1) throw refusal("configuration for this vehicle is not registered");
-        const configurationSha = owners[0];
+        // The configuration digest comes from the digest-verified manifest's
+        // evidence state, never from an operator file; a supplied registry
+        // must agree with it.
+        const configurationSha = manifest.registered_configurations?.[item.spec?.vin];
+        if (!SHA.test(configurationSha ?? "")) throw refusal("configuration for this vehicle is not registered in the manifest");
+        const owners = Object.entries(vehicles.configurations ?? {}).filter(([, vin]) => vin === item.spec.vin).map(([digest]) => digest);
+        if (owners.length !== 1 || owners[0] !== configurationSha) throw refusal("the configurations registry disagrees with the manifest's registered configuration");
         spec = bindVehicleItem({manifest, prompts, item: step.item, configurationSha});
         const ratio = /-(3x2|4x3)$/.exec(spec.deviceProfile)[1];
         await checkApprovedPlate(entries, ratio);

@@ -9,6 +9,7 @@ import verify_pilot_inputs as v
 from generation_batch_plan import canonical_digest
 from pilot_generation_manifest import OUT as MANIFEST
 from pilot_prompts import OUT as PROMPTS
+from pilot_test_state import synthetic_inputs
 
 
 def resealed(plan):
@@ -19,17 +20,28 @@ def resealed(plan):
 
 class Verify(unittest.TestCase):
     def setUp(self):
-        self.m = json.loads(MANIFEST.read_text())
-        self.p = json.loads(PROMPTS.read_text())
-        self.plan = sr.what_if_plan("infiniti")
+        self.m, self.p = synthetic_inputs()
+        self.plan = self.m["batches"]["infiniti"]["plan"]
 
     def bad(self, manifest=None, prompts=None, plan=None, oem="infiniti"):
         return v.verify(manifest or self.m, prompts or self.p, plan or self.plan, oem)
 
-    def test_committed_inputs_and_what_if_plans_verify(self):
+    def test_admitted_plans_verify_only_when_their_holds_are_cleared(self):
         for oem in ("infiniti", "hyundai"):
-            self.assertIsNone(v.verify(self.m, self.p, sr.what_if_plan(oem), oem))
-        self.assertEqual(self.m["authorized_references"], {"infiniti": [], "hyundai": []})
+            self.assertIsNone(v.verify(self.m, self.p, self.m["batches"][oem]["plan"], oem))
+        committed_m, committed_p = json.loads(MANIFEST.read_text()), json.loads(PROMPTS.read_text())
+        self.assertEqual(committed_m["authorized_references"], {"infiniti": [], "hyundai": []})
+        self.assertEqual(committed_m["registered_configurations"], {})
+        for oem in ("infiniti", "hyundai"):
+            self.assertIn("still has open holds", v.verify(committed_m, committed_p, sr.what_if_plan(oem), oem))
+        partial_m, partial_p = synthetic_inputs(holds={"architecture-reference-missing"})
+        self.assertIn("still has open holds", v.verify(partial_m, partial_p, sr.what_if_plan("infiniti"), "infiniti"))
+
+    def test_synthetic_evidence_is_refused_outside_tests(self):
+        from pilot_generation_manifest import build
+        from pilot_test_state import synthetic_state
+        with self.assertRaisesRegex(ValueError, "synthetic evidence outside a test"):
+            build(synthetic_state())
 
     def test_inflated_totals_with_a_recomputed_digest_are_refused(self):
         plan = copy.deepcopy(self.plan)

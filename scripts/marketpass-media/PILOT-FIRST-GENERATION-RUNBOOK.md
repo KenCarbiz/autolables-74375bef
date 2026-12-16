@@ -44,6 +44,16 @@ Each must be true before an authorization is requested. A batch needs only its o
 | P8 | Hosted staging: the 11 proposed migrations applied, generation mode left `disabled` | AUTHORIZATION | staging check query shows the migrations and mode `disabled` |
 | P9 | Live provider change: a reviewed commit that sets `REAL_DISPATCH_ENABLED` to true and adds the live provider registration, deployed to the worker only | AUTHORIZATION | code review by the independent reviewer; CI green |
 
+## 2a. Clearing holds: the evidence state
+
+Holds clear only through `scripts/marketpass-media/pilot-evidence-state-v1.json`, committed and bound into the manifest digest (and so into the prompts and every plan):
+
+- `cleared`: one entry per item and hold (`item` may be `*`), with the evidence SHA-256 and who recorded it;
+- `registered_configurations`: VIN to the registered configuration digest (P6); the runner takes a vehicle's configuration only from here;
+- `authorized_references`: per OEM, the architecture references the runner may send (P3).
+
+The manifest lists each item's `open_holds`; an item enters a plan only with none open, and `verify_pilot_inputs.py` refuses any plan that admits an item with an open hold. The runtime holds (Ken's authorization of the exact plan, and the approved plate under a vehicle) are enforced by the controller and the runner. Synthetic evidence is refused outside tests.
+
 ## 3. Offline verification (run before every authorization request)
 
 All commands are zero-cost and need no network.
