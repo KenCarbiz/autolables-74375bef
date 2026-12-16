@@ -40,12 +40,13 @@ CREATE TABLE IF NOT EXISTS public.mp_qc_control_versions (
  proposed_by uuid NOT NULL, proposed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  certified_by uuid, certified_at timestamptz, certification_evidence_sha256 text CHECK (certification_evidence_sha256 ~ '^[a-f0-9]{64}$'),
  approved_by uuid, approved_at timestamptz, approval_mode text CHECK (approval_mode IN ('single-owner','two-admin')),
- rejected_by uuid, rejected_at timestamptz,
+ rejected_by uuid, rejected_at timestamptz, rejected_reason text CHECK (rejected_reason IS NULL OR length(btrim(rejected_reason)) BETWEEN 3 AND 512),
  CHECK (certified_by IS NULL OR certified_by<>proposed_by),
  CHECK (approved_by IS NULL OR (approved_by<>certified_by AND approval_mode IS NOT NULL)),
  CHECK (status<>'certified' OR (certified_by IS NOT NULL AND certification_evidence_sha256 IS NOT NULL AND approved_by IS NULL)),
  CHECK (status<>'approved' OR (certified_by IS NOT NULL AND approved_by IS NOT NULL)),
- CHECK ((status='rejected')=(rejected_by IS NOT NULL))
+ CHECK ((status='rejected')=(rejected_by IS NOT NULL)),
+ CHECK ((rejected_by IS NULL)=(rejected_reason IS NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS mp_qc_control_one_version ON public.mp_qc_control_versions(kind,version) WHERE status<>'rejected';
 CREATE UNIQUE INDEX IF NOT EXISTS mp_qc_control_one_open ON public.mp_qc_control_versions(kind) WHERE status IN ('proposed','certified');
@@ -65,22 +66,32 @@ LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog AS $$
 DECLARE e jsonb; names text[]:='{}';
 BEGIN
  IF jsonb_typeof(p_body)<>'object' OR (p_body->>'version') IS DISTINCT FROM p_version::text THEN RETURN 'version mismatch'; END IF;
+ -- Only known keys: nothing that is not a threshold, a fixed parameter or a
+ -- checklist item can ride along in a version.
  IF p_kind='tolerances' THEN
+  IF EXISTS(SELECT 1 FROM jsonb_object_keys(p_body) k WHERE k NOT IN ('schema','version','provenance','tolerances','fixed_parameters'))
+     OR (p_body ? 'provenance' AND jsonb_typeof(p_body->'provenance')<>'string') THEN RETURN 'unknown tolerance profile key'; END IF;
+  IF p_body ? 'fixed_parameters' AND (jsonb_typeof(p_body->'fixed_parameters')<>'array' OR EXISTS(
+     SELECT 1 FROM jsonb_array_elements(p_body->'fixed_parameters') f WHERE jsonb_typeof(f)<>'object'
+      OR EXISTS(SELECT 1 FROM jsonb_object_keys(f) k WHERE k NOT IN ('name','value','unit','meaning')))) THEN RETURN 'fixed parameters'; END IF;
   IF p_body->>'schema' IS DISTINCT FROM 'mp-image-qc-tolerances-v1' OR jsonb_typeof(p_body->'tolerances')<>'array'
      OR jsonb_array_length(p_body->'tolerances')=0 THEN RETURN 'tolerance profile schema'; END IF;
   FOR e IN SELECT * FROM jsonb_array_elements(p_body->'tolerances') LOOP
-   IF jsonb_typeof(e)<>'object' OR jsonb_typeof(e->'name')<>'string' OR (e->>'name') !~ '^[A-Z][A-Z0-9_]{1,63}$'
+   IF jsonb_typeof(e)<>'object' OR EXISTS(SELECT 1 FROM jsonb_object_keys(e) k WHERE k NOT IN ('name','value','unit','direction','meaning')) THEN RETURN 'unknown tolerance key'; END IF;
+   IF jsonb_typeof(e->'name')<>'string' OR (e->>'name') !~ '^[A-Z][A-Z0-9_]{1,63}$'
       OR jsonb_typeof(e->'value')<>'number' OR jsonb_typeof(e->'unit')<>'string' OR (e->>'direction') NOT IN ('max','min')
       OR jsonb_typeof(e->'meaning')<>'string' OR length(e->>'meaning') NOT BETWEEN 3 AND 256 THEN RETURN 'tolerance entry'; END IF;
    IF e->>'name'=ANY(names) THEN RETURN 'duplicate tolerance '||(e->>'name'); END IF;
    names:=names||(e->>'name');
   END LOOP;
-  IF p_body ? 'fixed_parameters' AND jsonb_typeof(p_body->'fixed_parameters')<>'array' THEN RETURN 'fixed parameters'; END IF;
  ELSE
+  IF EXISTS(SELECT 1 FROM jsonb_object_keys(p_body) k WHERE k NOT IN ('schema','version','scope','items'))
+     OR (p_body ? 'scope' AND jsonb_typeof(p_body->'scope')<>'string') THEN RETURN 'unknown checklist key'; END IF;
   IF p_body->>'schema' IS DISTINCT FROM 'mp-real-render-acceptance-checklist-v1' OR jsonb_typeof(p_body->'items')<>'array'
      OR jsonb_array_length(p_body->'items')=0 THEN RETURN 'checklist schema'; END IF;
   FOR e IN SELECT * FROM jsonb_array_elements(p_body->'items') LOOP
-   IF jsonb_typeof(e)<>'object' OR (e->>'id') !~ '^[a-z0-9][a-z0-9-]{2,63}$' OR jsonb_typeof(e->'area')<>'string'
+   IF jsonb_typeof(e)<>'object' OR EXISTS(SELECT 1 FROM jsonb_object_keys(e) k WHERE k NOT IN ('id','area','requirement','evidence')) THEN RETURN 'unknown checklist item key'; END IF;
+   IF (e->>'id') !~ '^[a-z0-9][a-z0-9-]{2,63}$' OR jsonb_typeof(e->'area')<>'string'
       OR jsonb_typeof(e->'requirement')<>'string' OR length(e->>'requirement') NOT BETWEEN 10 AND 1024
       OR jsonb_typeof(e->'evidence')<>'string' THEN RETURN 'checklist item'; END IF;
    IF e->>'id'=ANY(names) THEN RETURN 'duplicate checklist item '||(e->>'id'); END IF;
@@ -104,7 +115,7 @@ BEGIN
    RETURN 'tolerance names changed'; END IF;
   FOR o IN SELECT * FROM jsonb_array_elements(p_old->'tolerances') LOOP
    SELECT x INTO n FROM jsonb_array_elements(p_new->'tolerances') x WHERE x->>'name'=o->>'name';
-   IF n->>'unit' IS DISTINCT FROM o->>'unit' OR n->>'direction' IS DISTINCT FROM o->>'direction' THEN RETURN 'unit or direction changed: '||(o->>'name'); END IF;
+   IF (n-'value') IS DISTINCT FROM (o-'value') THEN RETURN 'only the value of a tolerance may change: '||(o->>'name'); END IF;
    IF (o->>'direction'='max' AND (n->>'value')::numeric>(o->>'value')::numeric)
       OR (o->>'direction'='min' AND (n->>'value')::numeric<(o->>'value')::numeric) THEN RETURN 'weakens '||(o->>'name'); END IF;
   END LOOP;
@@ -112,6 +123,7 @@ BEGIN
   -- direction, so they never change between versions.
   IF (p_new->'fixed_parameters') IS DISTINCT FROM (p_old->'fixed_parameters') THEN RETURN 'fixed parameters changed'; END IF;
  ELSE
+  IF (p_new->'scope') IS DISTINCT FROM (p_old->'scope') THEN RETURN 'checklist scope changed'; END IF;
   FOR o IN SELECT * FROM jsonb_array_elements(p_old->'items') LOOP
    SELECT x INTO n FROM jsonb_array_elements(p_new->'items') x WHERE x->>'id'=o->>'id';
    IF n IS NULL THEN RETURN 'removes checklist item '||(o->>'id'); END IF;
@@ -131,8 +143,8 @@ BEGIN
   IF NEW.status<>'proposed' OR NEW.certified_by IS NOT NULL OR NEW.approved_by IS NOT NULL OR NEW.rejected_by IS NOT NULL THEN
    RAISE EXCEPTION 'a QC control version starts as a proposal' USING ERRCODE='42501'; END IF;
  ELSE
-  IF (to_jsonb(NEW)-'status'-'certified_by'-'certified_at'-'certification_evidence_sha256'-'approved_by'-'approved_at'-'approval_mode'-'rejected_by'-'rejected_at')
-     IS DISTINCT FROM (to_jsonb(OLD)-'status'-'certified_by'-'certified_at'-'certification_evidence_sha256'-'approved_by'-'approved_at'-'approval_mode'-'rejected_by'-'rejected_at')
+  IF (to_jsonb(NEW)-'status'-'certified_by'-'certified_at'-'certification_evidence_sha256'-'approved_by'-'approved_at'-'approval_mode'-'rejected_by'-'rejected_at'-'rejected_reason')
+     IS DISTINCT FROM (to_jsonb(OLD)-'status'-'certified_by'-'certified_at'-'certification_evidence_sha256'-'approved_by'-'approved_at'-'approval_mode'-'rejected_by'-'rejected_at'-'rejected_reason')
    OR NOT ((OLD.status='proposed' AND NEW.status IN ('certified','rejected')) OR (OLD.status='certified' AND NEW.status IN ('approved','rejected')))
    OR (OLD.certified_by IS NOT NULL AND (NEW.certified_by IS DISTINCT FROM OLD.certified_by OR NEW.certification_evidence_sha256 IS DISTINCT FROM OLD.certification_evidence_sha256)) THEN
    RAISE EXCEPTION 'QC control versions only move forward through their states' USING ERRCODE='42501'; END IF;
@@ -168,6 +180,23 @@ BEGIN
   RAISE EXCEPTION 'an engineering reviewer cannot hold a business role' USING ERRCODE='42501'; END IF;
  RETURN v;
 END $$;
+
+-- Independence is re-checked whenever a certification is relied on: a
+-- certifier who has since gained a business role or left the reviewers no
+-- longer counts.
+CREATE OR REPLACE FUNCTION public.mp_reviewer_still_independent(p_user uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT p_user IS NOT NULL AND EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=p_user)
+  AND public.has_role(p_user,'admin'::public.app_role) IS NOT TRUE AND p_user IS DISTINCT FROM public.mp_platform_owner()
+  AND NOT EXISTS(SELECT 1 FROM public.mp_generation_owners o WHERE o.user_id=p_user) $$;
+
+-- A business decision is relied on only while its maker still could make it
+-- under the policy now in force.
+CREATE OR REPLACE FUNCTION public.mp_business_decision_current(p_approver uuid,p_requested_by uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT public.has_role(p_approver,'admin'::public.app_role) IS TRUE AND CASE public.mp_approval_mode()
+  WHEN 'single-owner' THEN p_approver IS NOT DISTINCT FROM public.mp_platform_owner()
+  ELSE p_approver IS DISTINCT FROM p_requested_by END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_qc_propose_control(p_kind text,p_body jsonb,p_source_sha256 text,p_reason text) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -205,19 +234,35 @@ BEGIN
  IF c.body_sha256 IS DISTINCT FROM p_body_sha256 THEN RAISE EXCEPTION 'the approved body is not the certified body' USING ERRCODE='22023'; END IF;
  m:=public.mp_business_approval(c.proposed_by,v_actor);
  IF v_actor=c.certified_by THEN RAISE EXCEPTION 'the certifier cannot approve' USING ERRCODE='42501'; END IF;
+ IF NOT public.mp_reviewer_still_independent(c.certified_by) THEN RAISE EXCEPTION 'the certifier is no longer an independent reviewer' USING ERRCODE='42501'; END IF;
  UPDATE public.mp_qc_control_versions SET status='approved',approved_by=v_actor,approved_at=clock_timestamp(),approval_mode=m WHERE id=c.id;
  RETURN m;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.mp_qc_reject_control(p_kind text,p_version integer) RETURNS boolean
+-- Rejection stops an open version; it is recorded with its reason and maker.
+CREATE OR REPLACE FUNCTION public.mp_qc_reject_control(p_kind text,p_version integer,p_reason text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=(SELECT auth.uid());
 BEGIN
  IF v_actor IS NULL OR NOT (public.has_role(v_actor,'admin'::public.app_role) IS TRUE OR EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v_actor)) THEN
   RAISE EXCEPTION 'not authorized' USING ERRCODE='42501'; END IF;
- UPDATE public.mp_qc_control_versions SET status='rejected',rejected_by=v_actor,rejected_at=clock_timestamp()
+ IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 512 THEN RAISE EXCEPTION 'a rejection reason is required' USING ERRCODE='22023'; END IF;
+ UPDATE public.mp_qc_control_versions SET status='rejected',rejected_by=v_actor,rejected_at=clock_timestamp(),rejected_reason=btrim(p_reason)
   WHERE kind=p_kind AND version=p_version AND status IN ('proposed','certified');
  RETURN FOUND;
+END $$;
+
+-- What a reviewer or approver reads before naming its digest.
+CREATE OR REPLACE FUNCTION public.mp_qc_control_for_review(p_kind text,p_version integer) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=(SELECT auth.uid()); c public.mp_qc_control_versions;
+BEGIN
+ IF v_actor IS NULL OR NOT (public.has_role(v_actor,'admin'::public.app_role) IS TRUE OR EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v_actor)) THEN
+  RAISE EXCEPTION 'not authorized' USING ERRCODE='42501'; END IF;
+ SELECT * INTO c FROM public.mp_qc_control_versions WHERE kind=p_kind AND version=p_version AND status<>'rejected';
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ RETURN jsonb_build_object('kind',c.kind,'version',c.version,'status',c.status,'body',c.body,'bodySha256',c.body_sha256,'sourceSha256',c.source_sha256,
+  'reason',c.reason,'proposedBy',c.proposed_by,'certifiedBy',c.certified_by,'approvedBy',c.approved_by,'approvalMode',c.approval_mode);
 END $$;
 
 -- Engineering certification and business approval of one generated output.
@@ -270,6 +315,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_require_independent_reviewer(); o public.mp_generation_outputs; v_owner uuid;
  tol public.mp_qc_control_versions; chk public.mp_qc_control_versions; ids text[]; keys text[]; d text;
 BEGIN
+ PERFORM public.mp_generation_require_enabled();
  SELECT * INTO o FROM public.mp_generation_outputs WHERE id=p_output FOR UPDATE;
  IF NOT FOUND OR o.state<>'pending-review' THEN RAISE EXCEPTION 'output is not awaiting review' USING ERRCODE='55000'; END IF;
  SELECT a.owner_id INTO v_owner FROM public.mp_generation_jobs j JOIN public.mp_generation_authorizations a ON a.id=j.authorization_id WHERE j.id=o.job_id;
@@ -293,18 +339,46 @@ BEGIN
  RETURN d;
 END $$;
 
+-- Why an output may not become approved now, or NULL when it may: a
+-- certified engineering record made under the QC versions still in force by a
+-- reviewer who is still independent, and an approving business decision whose
+-- maker could still make it under the current policy and is not the certifier.
+CREATE OR REPLACE FUNCTION public.mp_artwork_approval_blocker(p_output uuid) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE c public.mp_artwork_engineering_certifications; b public.mp_artwork_business_approvals; v_owner uuid;
+BEGIN
+ SELECT * INTO c FROM public.mp_artwork_engineering_certifications WHERE output_id=p_output;
+ IF NOT FOUND OR c.decision<>'certified' THEN RETURN 'not-engineering-certified'; END IF;
+ IF c.tolerance_version IS DISTINCT FROM (public.mp_qc_active_control('tolerances')).version
+    OR c.checklist_version IS DISTINCT FROM (public.mp_qc_active_control('acceptance-checklist')).version THEN RETURN 'certified-under-superseded-qc-version'; END IF;
+ IF NOT public.mp_reviewer_still_independent(c.reviewer_id) THEN RETURN 'certifier-no-longer-independent'; END IF;
+ SELECT * INTO b FROM public.mp_artwork_business_approvals WHERE output_id=p_output;
+ IF NOT FOUND OR b.decision<>'approved' THEN RETURN 'not-business-approved'; END IF;
+ IF b.approver_id=c.reviewer_id THEN RETURN 'approver-is-certifier'; END IF;
+ SELECT a.owner_id INTO v_owner FROM public.mp_generation_outputs o JOIN public.mp_generation_jobs j ON j.id=o.job_id
+  JOIN public.mp_generation_authorizations a ON a.id=j.authorization_id WHERE o.id=p_output;
+ IF NOT public.mp_business_decision_current(b.approver_id,v_owner) THEN RETURN 'business-decision-not-current'; END IF;
+ RETURN NULL;
+END $$;
+
 -- The business decision on certified artwork: the owner under the single-owner
 -- policy, a second Super Admin under the two-admin policy. Never the certifier.
 CREATE OR REPLACE FUNCTION public.mp_owner_decide_artwork(p_output uuid,p_decision text,p_notes text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid:=public.mp_admin_require_super(); c public.mp_artwork_engineering_certifications; v_owner uuid; o public.mp_generation_outputs; m text;
 BEGIN
+ PERFORM public.mp_generation_require_enabled();
  IF p_decision NOT IN ('approved','rejected') THEN RAISE EXCEPTION 'decision is approved or rejected' USING ERRCODE='22023'; END IF;
  SELECT * INTO o FROM public.mp_generation_outputs WHERE id=p_output FOR UPDATE;
  IF NOT FOUND OR o.state<>'pending-review' THEN RAISE EXCEPTION 'output is not awaiting review' USING ERRCODE='55000'; END IF;
  SELECT * INTO c FROM public.mp_artwork_engineering_certifications WHERE output_id=p_output;
  IF NOT FOUND THEN RAISE EXCEPTION 'engineering certification comes first' USING ERRCODE='55000'; END IF;
  IF p_decision='approved' AND c.decision<>'certified' THEN RAISE EXCEPTION 'artwork that failed engineering certification cannot be approved' USING ERRCODE='55000'; END IF;
+ IF p_decision='approved' AND (c.tolerance_version IS DISTINCT FROM (public.mp_qc_active_control('tolerances')).version
+    OR c.checklist_version IS DISTINCT FROM (public.mp_qc_active_control('acceptance-checklist')).version) THEN
+  RAISE EXCEPTION 'the certification was made under superseded QC versions; recertify' USING ERRCODE='55000'; END IF;
+ IF p_decision='approved' AND NOT public.mp_reviewer_still_independent(c.reviewer_id) THEN
+  RAISE EXCEPTION 'the certifier is no longer an independent reviewer' USING ERRCODE='42501'; END IF;
  IF v_actor=c.reviewer_id THEN RAISE EXCEPTION 'the certifier cannot make the business decision' USING ERRCODE='42501'; END IF;
  SELECT a.owner_id INTO v_owner FROM public.mp_generation_jobs j JOIN public.mp_generation_authorizations a ON a.id=j.authorization_id WHERE j.id=o.job_id;
  m:=public.mp_business_approval(v_owner,v_actor);
@@ -325,26 +399,60 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
  IF p_decision='approved' THEN
   PERFORM public.mp_require_independent_reviewer();
-  IF NOT EXISTS(SELECT 1 FROM public.mp_artwork_engineering_certifications c JOIN public.mp_artwork_business_approvals b ON b.output_id=c.output_id
-     WHERE c.output_id=p_output AND c.decision='certified' AND b.decision='approved') THEN
-   RAISE EXCEPTION 'approval needs engineering certification and the business approval' USING ERRCODE='55000'; END IF;
+  IF public.mp_artwork_approval_blocker(p_output) IS NOT NULL THEN
+   RAISE EXCEPTION 'approval needs engineering certification and the business approval (%)',public.mp_artwork_approval_blocker(p_output) USING ERRCODE='55000'; END IF;
  END IF;
  RETURN public.mp_generation_review_core(p_output,p_decision,p_notes);
+END $$;
+
+-- Enforced on the table too, so no other function, a re-run of the lifecycle
+-- migration that restores the old review function, or a direct write by the
+-- table owner can approve an output without both current records.
+CREATE OR REPLACE FUNCTION public.mp_artwork_output_approval_gate() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE why text;
+BEGIN
+ IF NEW.state='approved' AND (TG_OP='INSERT' OR OLD.state IS DISTINCT FROM 'approved') THEN
+  why:=CASE WHEN TG_OP='INSERT' THEN 'not-engineering-certified' ELSE public.mp_artwork_approval_blocker(NEW.id) END;
+  IF why IS NOT NULL THEN RAISE EXCEPTION 'an output is approved only with current engineering certification and business approval (%)',why USING ERRCODE='42501'; END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_artwork_output_approval_gate ON public.mp_generation_outputs;
+CREATE TRIGGER mp_artwork_output_approval_gate BEFORE INSERT OR UPDATE OF state ON public.mp_generation_outputs
+ FOR EACH ROW EXECUTE FUNCTION public.mp_artwork_output_approval_gate();
+-- These guards fire in every session, replication-role replica included.
+ALTER TABLE public.mp_generation_outputs ENABLE ALWAYS TRIGGER mp_artwork_output_approval_gate;
+ALTER TABLE public.mp_qc_control_versions ENABLE ALWAYS TRIGGER mp_qc_control_guard;
+ALTER TABLE public.mp_qc_control_versions ENABLE ALWAYS TRIGGER mp_qc_control_no_truncate;
+ALTER TABLE public.mp_artwork_engineering_certifications ENABLE ALWAYS TRIGGER mp_artwork_certifications_immutable;
+ALTER TABLE public.mp_artwork_engineering_certifications ENABLE ALWAYS TRIGGER mp_artwork_certifications_no_truncate;
+ALTER TABLE public.mp_artwork_business_approvals ENABLE ALWAYS TRIGGER mp_artwork_approvals_immutable;
+ALTER TABLE public.mp_artwork_business_approvals ENABLE ALWAYS TRIGGER mp_artwork_approvals_no_truncate;
+DO $$ DECLARE r text; BEGIN
+ REVOKE ALL ON SEQUENCE public.mp_qc_control_versions_id_seq FROM PUBLIC;
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE 'REVOKE ALL ON SEQUENCE public.mp_qc_control_versions_id_seq FROM '||r; END IF;
+ END LOOP;
 END $$;
 
 SELECT public.mp_revoke_all_clients(s) FROM unnest(ARRAY[
  'public.mp_qc_body_sha(jsonb)','public.mp_qc_active_control(text)','public.mp_qc_control_shape(text,integer,jsonb)',
  'public.mp_qc_control_weakening(text,jsonb,jsonb)','public.mp_qc_control_guard()','public.mp_require_independent_reviewer()',
  'public.mp_qc_propose_control(text,jsonb,text,text)','public.mp_qc_certify_control(text,integer,text,text)',
- 'public.mp_qc_approve_control(text,integer,text)','public.mp_qc_reject_control(text,integer)',
+ 'public.mp_qc_approve_control(text,integer,text)','public.mp_qc_reject_control(text,integer,text)','public.mp_qc_control_for_review(text,integer)',
+ 'public.mp_reviewer_still_independent(uuid)','public.mp_business_decision_current(uuid,uuid)','public.mp_artwork_approval_blocker(uuid)',
+ 'public.mp_artwork_output_approval_gate()',
  'public.mp_reviewer_certify_artwork(uuid,text,text,integer,integer,jsonb,text)','public.mp_owner_decide_artwork(uuid,text,text)',
  'public.mp_generation_review(uuid,text,text)','public.mp_generation_review_core(uuid,text,text)']) s;
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
   GRANT EXECUTE ON FUNCTION public.mp_qc_propose_control(text,jsonb,text,text),public.mp_qc_certify_control(text,integer,text,text),
-   public.mp_qc_approve_control(text,integer,text),public.mp_qc_reject_control(text,integer),
+   public.mp_qc_approve_control(text,integer,text),public.mp_qc_reject_control(text,integer,text),public.mp_qc_control_for_review(text,integer),
    public.mp_reviewer_certify_artwork(uuid,text,text,integer,integer,jsonb,text),public.mp_owner_decide_artwork(uuid,text,text),
    public.mp_generation_review(uuid,text,text) TO authenticated;
  END IF;
 END $$;
+-- The helper only served this migration; it is not left behind.
+DROP FUNCTION IF EXISTS public.mp_revoke_all_clients(text);
 COMMIT;

@@ -74,7 +74,17 @@ BEGIN
   AND NOT has_function_privilege('authenticated','public.mp_require_independent_reviewer()','EXECUTE'),
   'clients reach the records only through the role-checked functions');
  PERFORM pg_temp.act(rv);
- PERFORM pg_temp.ok(public.mp_qc_reject_control('tolerances',2),'an open proposal can be rejected');
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_qc_reject_control('tolerances',2,'')$q$,'22023','reason'),'a rejection needs a reason');
+ PERFORM pg_temp.ok((public.mp_qc_control_for_review('tolerances',2)->>'bodySha256')=public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9)),'a reviewer reads the exact proposed body and digest');
+ PERFORM pg_temp.ok(public.mp_qc_reject_control('tolerances',2,'superseded by a later evaluation'),'an open proposal can be rejected with a reason');
+ PERFORM pg_temp.act(x);
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_qc_propose_control('tolerances',jsonb_set(pg_temp.tol(2,3,0.85),'{tolerances,0,meaning}','"reinterpreted meaning"'),repeat('1',64),'reword')$q$,
+  '42501','only the value'),'a tolerance cannot be redefined around the same value');
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_qc_propose_control('tolerances',jsonb_set(pg_temp.tol(2,3,0.85),'{tolerances,0,waived}','true'),repeat('1',64),'waive')$q$,
+  '22023','unknown tolerance key'),'unknown keys cannot ride along in a tolerance');
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_qc_propose_control('tolerances',pg_temp.tol(2,3,0.85)||'{"notes":"pass anyway"}',repeat('1',64),'smuggle')$q$,
+  '22023','unknown tolerance profile key'),'unknown top-level keys are refused');
+ PERFORM pg_temp.act(rv);
 
  -- acceptance checklist: items may be added, never removed or reworded
  PERFORM pg_temp.act(x);
@@ -93,7 +103,7 @@ BEGIN
  PERFORM pg_temp.ok(public.mp_qc_propose_control('acceptance-checklist',pg_temp.chk(2,ARRAY['paint-accuracy','vehicle-identity','wheel-design','shadows']),repeat('3',64),'add shadows')=2,
   'adding an item is accepted');
  PERFORM pg_temp.act(rv);
- PERFORM public.mp_qc_reject_control('acceptance-checklist',2);
+ PERFORM public.mp_qc_reject_control('acceptance-checklist',2,'not needed for the pilot');
 
  -- two synthetic outputs awaiting review, from fixture jobs owned by the fixture authorizer
  PERFORM pg_temp.act(NULL);
@@ -106,6 +116,13 @@ BEGIN
  SELECT o,j,repeat('a9',32),'{}'::jsonb,s,'mp-private/generation/'||s||'.webp',true,1000,1920,1280,repeat('a1',32),repeat('c9',32),repeat('b3',32)
  FROM (VALUES (o1,'72000000-0000-4000-8000-0000000000a1'::uuid,repeat('f1',32)),(o2,'96000000-0000-4000-8000-0000000000a2'::uuid,repeat('f2',32))) v(o,j,s);
  ans:=jsonb_build_object('paint-accuracy','pass','vehicle-identity','pass','wheel-design','pass');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$UPDATE public.mp_generation_outputs SET state='approved',reviewed_by=%L WHERE id=%L$q$,rv,o1),'42501','current engineering certification'),
+  'even the table owner cannot approve an output directly');
+ PERFORM pg_temp.act(rv);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_reviewer_certify_artwork(%L,repeat('5',64),'pass',1,1,%L,'while stopped')$q$,o1,ans),'42501','disabled'),
+  'nothing is certified while generation is disabled');
+ PERFORM pg_temp.act(NULL);
+ UPDATE public.mp_generation_control SET mode='mock' WHERE singleton;
 
  PERFORM pg_temp.act(k);
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_owner_decide_artwork(%L,'approved','looks right')$q$,o1),'55000','engineering certification comes first'),
@@ -147,6 +164,29 @@ BEGIN
  PERFORM pg_temp.act(ra);
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_review(%L,'approved','dual role')$q$,o1),'42501','business role'),
   'a reviewer holding a business role cannot finalize an approval');
+ -- reliance re-checks: a certifier who gains a business role, a superseded QC version, a changed policy
+ PERFORM pg_temp.act(NULL);
+ INSERT INTO public.mp_test_global_admins(id) VALUES (rv::uuid);
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker(o1)='certifier-no-longer-independent','a certifier later made a Super Admin no longer counts');
+ DELETE FROM public.mp_test_global_admins WHERE id=rv::uuid;
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker(o1) IS NULL,'with an independent certifier and the owner decision the output is ready');
+ PERFORM pg_temp.act(x);
+ PERFORM public.mp_qc_propose_control('tolerances',pg_temp.tol(2,2.5,0.9),repeat('1',64),'tighten');
+ PERFORM pg_temp.act(rv);
+ PERFORM public.mp_qc_certify_control('tolerances',2,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9)),repeat('2',64));
+ PERFORM pg_temp.act(k);
+ PERFORM public.mp_qc_approve_control('tolerances',2,public.mp_qc_body_sha(pg_temp.tol(2,2.5,0.9)));
+ PERFORM pg_temp.ok(public.mp_artwork_approval_blocker(o1)='certified-under-superseded-qc-version','tightened tolerances require recertification');
+ PERFORM pg_temp.act(rv);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_review(%L,'approved','stale')$q$,o1),'55000','superseded'),
+  'a stale certification cannot finalize an approval');
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.ok(pg_temp.raises($q$SET LOCAL session_replication_role=replica; DELETE FROM public.mp_qc_control_versions$q$,'42501','append-only'),
+  'the guard fires even with replication role replica');
+ RESET session_replication_role;
+ PERFORM pg_temp.ok(NOT has_function_privilege('authenticated','public.mp_artwork_approval_blocker(uuid)','EXECUTE')
+  AND to_regprocedure('public.mp_revoke_all_clients(text)') IS NULL
+  AND NOT has_sequence_privilege('authenticated','public.mp_qc_control_versions_id_seq','USAGE'),'internal helpers are not client-callable and the migration helper is gone');
 END $$;
 -- The repository's own tolerance profile and acceptance checklist load as valid version 1 bodies.
 \set tol_profile `cat scripts/marketpass-media/photographic/image-qc-tolerances-v1.json`
