@@ -176,7 +176,20 @@ const COVERED_SYSTEMS = [
   "Electrical — Alternator, voltage regulator, starter, ignition switch, and electronic ignition.",
 ];
 
-async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer): Promise<Uint8Array> {
+// Draft summaries of CT mechanical coverage; visually verify both languages
+// against the separate written dealer warranty before release.
+const CT_COVERAGE_EN = [
+  "Parts and labor needed to keep the vehicle",
+  "mechanically operational and sound.",
+  "See the written Connecticut dealer warranty.",
+];
+const CT_COVERAGE_ES = [
+  "Piezas y mano de obra necesarias para",
+  "que el vehículo funcione correctamente.",
+  "Consulte la garantía escrita de Connecticut.",
+];
+
+async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer, ctStatutory: boolean): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(tpl);
   const form = pdf.getForm();
   const implied = box === "implied";
@@ -195,7 +208,7 @@ async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number,
     setText(form, `${sub}.Parts[0]`, String(pct || 100));
     const term = days ? `${days} days${miles ? ` or ${miles.toLocaleString("en-US")} miles` : ""}, whichever occurs first` : "";
     setText(form, `${sub}.Duration1[0]`, term);
-    COVERED_SYSTEMS.forEach((sysLine, i) => setText(form, `${sub}.SystemsCovered${i + 1}[0]`, sysLine));
+    (ctStatutory ? CT_COVERAGE_EN : COVERED_SYSTEMS).forEach((sysLine, i) => setText(form, `${sub}.SystemsCovered${i + 1}[0]`, sysLine));
   } else {
     // As-Is or Implied Warranties Only: the top front box (same field, whose
     // export value is 'As Is' on both the As-Is and Implied fronts).
@@ -218,7 +231,7 @@ async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number,
 // artwork at measured coordinates (validated against the rendered form). Only
 // the blanks are drawn; the form itself is never altered. Pages: 0 As-Is front,
 // 1 Implied front, 2 back. Coordinates are PDF points, origin bottom-left.
-async function fillFtcEs(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer): Promise<Uint8Array> {
+async function fillFtcEs(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer, ctStatutory: boolean): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(tpl);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -246,7 +259,7 @@ async function fillFtcEs(tpl: ArrayBuffer, box: string, pct: number, days: numbe
     draw(front, String(pct || 100), 449, 458);
     const term = days ? `${days} días${miles ? ` o ${miles.toLocaleString("en-US")} millas` : ""}, lo que ocurra primero` : "";
     draw(front, term, 315, 384, 8);
-    ["Motor", "Transmisión", "Dirección", "Frenos", "Sistema eléctrico"].forEach((sys, i) => draw(front, sys, 83, 384 - i * 11, 8));
+    (ctStatutory ? CT_COVERAGE_ES : ["Motor", "Transmisión", "Dirección", "Frenos", "Sistema eléctrico"]).forEach((sys, i) => draw(front, sys, 83, 384 - i * 11, 8));
   } else {
     // As-Is ("COMO ESTÁ") or Implied ("SOLO GARANTÍAS IMPLÍCITAS") top box.
     draw(front, "X", 93, 577, 15, bold);
@@ -713,8 +726,8 @@ Deno.serve(async (req) => {
     if (kinds.includes("buyers_guide") && USED_CONDITIONS.includes(String(listing.condition || "used").toLowerCase())) {
       const tpl = await loadTemplate(admin, appBase, lang === "es" ? "ftc-buyers-guide-es.pdf" : "ftc-buyers-guide-en.pdf");
       const bytes = lang === "es"
-        ? await fillFtcEs(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer)
-        : await fillFtc(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer);
+        ? await fillFtcEs(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer, ctStatutory)
+        : await fillFtc(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer, ctStatutory);
       // The box the FORM was filled with, judged against the drafted snapshot
       // it came from. A manual `box` override in the request body is a human
       // choosing the box on this car, which is itself a determination.
@@ -752,7 +765,7 @@ Deno.serve(async (req) => {
       const bytes = await fillK208(tpl.bytes, vehicle, dealer, { initial, licenseeName: si?.licensee_name || "" });
       out.k208 = await fileForm(admin, tenantId, vin, listing.id as string, "k208", bytes, vehicle.year, {
         template_version: tpl.version, template_content_hash: tpl.contentHash, template_verified: tpl.verified, result_initial: initial,
-      });
+      }, ct);
     }
     if (kinds.includes("window") && USED_CONDITIONS.includes(String(listing.condition || "used").toLowerCase())) {
       const mc = (listing.mc_attributes || {}) as Record<string, unknown>;
