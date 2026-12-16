@@ -2,9 +2,9 @@
 
 run_qc(case) returns {"overall", "checks", "failing_checks", "holding_checks"}; overall is
 pass only when every check passes, fail when any check fails, and hold otherwise.
-Each check reports {status: pass|fail|hold, measured, tolerance, reason}. Overall
-is pass only when every check passes, hold when any input or reference is
-missing, otherwise fail. Missing or malformed evidence never passes.
+Each check reports {status: pass|fail|hold, measured, tolerance, reason}; a
+check holds when its input or reference is missing or malformed. Missing or
+malformed evidence never passes.
 
 case keys:
   expected_identity, registered_identity   exact OEM identity (EXACT_IDENTITY keys)
