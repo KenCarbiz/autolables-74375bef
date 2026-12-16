@@ -78,6 +78,21 @@ All commands run from the repository root through the plate runner, which asks t
 7. Next UTC day: read OpenAI's daily costs for the project and record the reconciliation: `$R record ... --type reconciled --actor "Ken" --day <YYYY-MM-DD> --findings '[]'`. Any finding stops the batch. Emergency stop and resume use `--type emergency-stop --reason "<why>"` and `--type resume`. If a `send` holds the log lock, the stop is written to `$LOG.STOP`, which `send` and `next` both honour, and is appended to the log as soon as the lock is free.
 8. Check the log at any time: `$R verify-log --oem <oem> --log $LOG [--head <saved head sha256>]` prints `OK` or the first bad sequence number. A removed last line is only caught by comparing against the saved head.
 
+## 4a. INFINITI background plates first (owner priority, 2026-12-16)
+
+The INFINITI plates run as a plates-only plan (`plate_pilot.py`, `out/plate-pilot-v1.json`): two plates, worst case $4.50, inside the INFINITI plate share of $10. A plate is admitted once all of its own holds clear, and only these hold it:
+
+| Hold | Cleared by |
+|---|---|
+| architecture-reference-missing | P3: the authorized IREDI elevation, recorded in the manifest's `authorized_references.infiniti` |
+| camera-calibration-uncertified | P5: reviewer certifies the camera targets |
+| reviewer-not-provisioned | P4: named reviewer with an active grant |
+| provider-model-not-ready | P1 and P2 |
+| staging-not-activated | P8 and P9 |
+| generation-execution-authorization | Ken authorizes the plates-only plan by its plan_sha256 |
+
+No order guide, paint code, vehicle prompt, emblem artwork or Hyundai evidence holds an INFINITI plate; `test_plate_pilot.py` enforces this. Build the admitted plan with `plate_plan("infiniti", cleared)` and run section 4 with it; the controller ends the batch with `done` after the two plates.
+
 ## 5. Stop conditions (enforced by `pilot_batch_controller.py`)
 
 - No execution authorization for the batch: nothing is sent.

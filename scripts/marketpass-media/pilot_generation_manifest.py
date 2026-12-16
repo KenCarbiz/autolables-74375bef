@@ -97,6 +97,13 @@ COMMON_HOLDS = ["provider-model-not-ready: OpenAI confirms the model's price, cu
                 "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"]
 
 
+# A plate is shot with exactly the vehicle camera and is certified by the
+# independent reviewer, so both precede its first attempt. Neither depends on
+# any vehicle or on the other OEM.
+PLATE_HOLDS = ["camera-calibration-uncertified: independent reviewer certifies the camera targets",
+               "reviewer-not-provisioned: a named independent reviewer holds an active grant"]
+
+
 def _intake(path):
     return json.loads(path.read_text())
 
@@ -165,7 +172,7 @@ def build():
                                                           "horizon_residual_px": round(horizon_residual, 3),
                                                           "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use"},
                            "holds": ["architecture-reference-missing: authorized " + ("IREDI" if oem == "infiniti" else "GDSI")
-                                     + " elevation or signage reference for the rooftop"] + COMMON_HOLDS})
+                                     + " elevation or signage reference for the rooftop"] + PLATE_HOLDS + COMMON_HOLDS})
             plate_items.append({"kind": "plate", "id": pid, "oem": oem, "spec_sha256": spec_sha, "status": "held"})
     vehicle_items, images = [], []
     for v in vehicles():

@@ -35,6 +35,7 @@
     "paint-code-unverified (see paint_verification)",
     "plate-not-yet-approved: plate-hyundai-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
    ],
    "independent_of": [
@@ -54,7 +55,8 @@
     "independent-review: reviewer confirms the transcription",
     "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
     "paint-code-unverified (see paint_verification)",
-    "plate-not-yet-approved: plate-hyundai-straight-on"
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant"
    ],
    "plan": {
     "authorizations": [
@@ -224,6 +226,7 @@
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
     "plate-not-yet-approved: plate-infiniti-straight-on",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
    ],
    "independent_of": [
@@ -242,7 +245,8 @@
     "camera-calibration-uncertified: independent reviewer certifies the camera targets",
     "independent-review: reviewer confirms the transcription",
     "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
-    "plate-not-yet-approved: plate-infiniti-straight-on"
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant"
    ],
    "plan": {
     "authorizations": [
@@ -384,7 +388,7 @@
    }
   }
  },
- "manifest_sha256": "4c8788bf0516f0702275414eb313d3f33ab929ba80279a97e7010b139be545bf",
+ "manifest_sha256": "6a6240fab8f3ee72a0a98d461f29d0239233317e8d1774e318a3eb59e000e2c9",
  "plan": {
   "authorizations": [
    {
@@ -535,6 +539,8 @@
    "generate": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
    "holds": [
     "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
@@ -576,6 +582,8 @@
    "generate": "infiniti-inventory-angled-inventory-oem-signature-4x3",
    "holds": [
     "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
@@ -617,6 +625,8 @@
    "generate": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
    "holds": [
     "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
@@ -658,6 +668,8 @@
    "generate": "hyundai-inventory-angled-inventory-oem-signature-4x3",
    "holds": [
     "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "generation-execution-authorization: Ken separately authorizes executing this batch",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
