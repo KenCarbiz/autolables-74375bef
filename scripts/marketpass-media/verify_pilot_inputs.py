@@ -19,7 +19,7 @@ from pilot_generation_manifest import AUTHORIZATIONS, OEMS, _share  # noqa: E402
 OWNER_CEILING_CENTS = 6000
 
 
-def verify(manifest, prompts, plan, oem):
+def verify(manifest, prompts, plan=None, oem=None):
     body = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
     if canonical_digest(body) != manifest.get("manifest_sha256"):
         return "manifest digest does not match its content"
@@ -28,14 +28,21 @@ def verify(manifest, prompts, plan, oem):
         return "prompts digest does not match its content"
     if prompts.get("manifest_sha256") != manifest["manifest_sha256"]:
         return "prompts were built from another manifest"
-    batch = manifest.get("batches", {}).get(oem)
-    if not batch:
-        return "no batch for " + oem
     if sum(a["max_total_cents"] for a in AUTHORIZATIONS) > OWNER_CEILING_CENTS:
         return "approvals in the code exceed the owner's ceiling"
     for o in OEMS:
-        if manifest["batches"].get(o, {}).get("authorizations") != [_share(a, o) for a in AUTHORIZATIONS]:
+        if manifest.get("batches", {}).get(o, {}).get("authorizations") != [_share(a, o) for a in AUTHORIZATIONS]:
             return f"batch authorizations for {o} are not the owner-approved shares"
+    for o in (OEMS if oem is None else (oem,)):
+        if not isinstance(manifest.get("authorized_references", {}).get(o), list):
+            return "manifest has no authorized reference list for " + o
+    if plan is None:
+        return None
+    if oem is None:
+        return "a plan needs its oem"
+    batch = manifest.get("batches", {}).get(oem)
+    if not batch:
+        return "no batch for " + oem
     pl = {k: v for k, v in plan.items() if k != "plan_sha256"}
     if canonical_digest(pl) != plan.get("plan_sha256"):
         return "plan digest does not match its content"
@@ -71,18 +78,18 @@ def verify(manifest, prompts, plan, oem):
             return f"plan for {kind} exceeds its authorization"
     if plan.get("worst_case_cents") != sum(t["worst_case_cents"] for t in plan["totals"].values()):
         return "plan worst case does not add up"
-    if not isinstance(manifest.get("authorized_references", {}).get(oem), list):
-        return "manifest has no authorized reference list for " + oem
     return None
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    for k in ("manifest", "prompts", "plan", "oem"):
+    for k in ("manifest", "prompts"):
         ap.add_argument("--" + k, required=True)
+    for k in ("plan", "oem"):
+        ap.add_argument("--" + k)
     a = ap.parse_args(argv)
     load = lambda p: json.load(open(p))
-    reason = verify(load(a.manifest), load(a.prompts), load(a.plan), a.oem)
+    reason = verify(load(a.manifest), load(a.prompts), load(a.plan) if a.plan else None, a.oem)
     print(json.dumps({"ok": reason is None, "reason": reason}))
     return 0 if reason is None else 1
 

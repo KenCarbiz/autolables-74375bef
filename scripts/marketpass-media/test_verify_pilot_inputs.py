@@ -78,3 +78,49 @@ class Verify(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerifyWithoutPlan(unittest.TestCase):
+    def setUp(self):
+        self.m = json.loads(MANIFEST.read_text())
+        self.p = json.loads(PROMPTS.read_text())
+
+    def test_committed_inputs_verify_without_a_plan_for_both_oems_or_none(self):
+        self.assertIsNone(v.verify(self.m, self.p))
+        for oem in ("infiniti", "hyundai"):
+            self.assertIsNone(v.verify(self.m, self.p, None, oem))
+
+    def test_plan_less_mode_still_checks_digests_link_shares_and_references(self):
+        m = copy.deepcopy(self.m)
+        m["price_estimate"]["model"] = "other"
+        self.assertIn("manifest digest", v.verify(m, self.p))
+        p = copy.deepcopy(self.p)
+        p["items"][0]["prompt"] += " x"
+        self.assertIn("prompts digest", v.verify(self.m, p))
+        p = copy.deepcopy(self.p)
+        p["manifest_sha256"] = "0" * 64
+        p["prompts_sha256"] = canonical_digest({k: x for k, x in p.items() if k != "prompts_sha256"})
+        self.assertIn("another manifest", v.verify(self.m, p))
+        m = copy.deepcopy(self.m)
+        for b in m["batches"].values():
+            b["authorizations"][0]["max_total_cents"] += 1
+        m["manifest_sha256"] = canonical_digest({k: x for k, x in m.items() if k != "manifest_sha256"})
+        p = copy.deepcopy(self.p)
+        p["manifest_sha256"] = m["manifest_sha256"]
+        p["prompts_sha256"] = canonical_digest({k: x for k, x in p.items() if k != "prompts_sha256"})
+        self.assertIn("owner-approved shares", v.verify(m, p))
+        m = copy.deepcopy(self.m)
+        del m["authorized_references"]["hyundai"]
+        m["manifest_sha256"] = canonical_digest({k: x for k, x in m.items() if k != "manifest_sha256"})
+        p = copy.deepcopy(self.p)
+        p["manifest_sha256"] = m["manifest_sha256"]
+        p["prompts_sha256"] = canonical_digest({k: x for k, x in p.items() if k != "prompts_sha256"})
+        self.assertIn("authorized reference list for hyundai", v.verify(m, p))
+
+    def test_a_plan_without_an_oem_is_refused_and_plan_checks_still_apply(self):
+        plan = sr.what_if_plan("infiniti")
+        self.assertIn("needs its oem", v.verify(self.m, self.p, plan))
+        plan = copy.deepcopy(plan)
+        plan["dispatch_authorized"] = True
+        plan["plan_sha256"] = canonical_digest({k: x for k, x in plan.items() if k != "plan_sha256"})
+        self.assertIn("dispatch", v.verify(self.m, self.p, plan, "infiniti"))

@@ -6,10 +6,20 @@
 // plates (approved plate digests) and readReference are passed in, and a
 // missing or mismatching input refuses. Real dispatch stays locked elsewhere.
 import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {readFileSync} from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 import {canonicalDigest} from "./pilot-plate-runner.mjs";
 
-export const REVISION_PREFIX = "pilot-prompts-v1.";
+// Registered revision of the native profiles (20261214110000 seed); a bound job
+// names it so the lifecycle admission gate finds its profile and slot. The
+// pilot prompts version is bound by approvedPromptsSha256 and the request digest.
+export const NATIVE_MANIFEST_REVISION = "2026-12-11-r2";
+export const POSE_CODES = Object.freeze({signature: "RI-01", sport: "RI-02"});
+const CODE_POSES = Object.freeze({"RI-01": "signature", "RI-02": "sport"});
+const VERIFIER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../scripts/marketpass-media/verify_pilot_inputs.py");
 export const SPEC_KEYS = Object.freeze(["backgroundVersion", "compositionCode", "configurationSha", "destination", "deviceProfile", "height", "manifestRevision", "oem", "width"]);
 const SHA = /^[a-f0-9]{64}$/;
 const PROFILE = /^inventory-oem-(classic|signature)-(3x2|4x3)$/;
@@ -19,10 +29,27 @@ const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const refuse = (message) => Object.assign(new Error(message), {name: "VehicleBindingRefusal", retryable: false});
 const own = (o, k) => o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
 
-export const revisionFor = (prompts) => {
-  if (!SHA.test(prompts?.prompts_sha256 ?? "")) throw refuse("prompts file has no digest");
-  return REVISION_PREFIX + prompts.prompts_sha256.slice(0, 32);
-};
+// Production verifier for the composer: the manifest and prompts digests are
+// Python canonical JSON (floats such as 0.0 do not survive a JS round trip), so
+// the Python that made them checks the files themselves, without a plan. The
+// objects handed to the composer must equal what was read from those files.
+export function pythonManifestPromptsVerifier({manifestPath, promptsPath, python = "python3", script = VERIFIER}) {
+  if (typeof manifestPath !== "string" || typeof promptsPath !== "string") throw new TypeError("manifestPath and promptsPath are required");
+  return ({manifest, prompts}) => {
+    let out;
+    try {
+      out = execFileSync(python, ["-I", script, "--manifest", manifestPath, "--prompts", promptsPath], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]});
+    } catch (e) { out = e.stdout ?? ""; }
+    let answer;
+    try { answer = JSON.parse(out); } catch { return {ok: false, reason: "input verifier gave no answer"}; }
+    if (answer?.ok !== true) return answer;
+    try {
+      if (canonicalDigest(JSON.parse(readFileSync(manifestPath, "utf8"))) !== canonicalDigest(manifest)
+        || canonicalDigest(JSON.parse(readFileSync(promptsPath, "utf8"))) !== canonicalDigest(prompts)) return {ok: false, reason: "inputs differ from the verified files"};
+    } catch { return {ok: false, reason: "verified files unreadable"}; }
+    return answer;
+  };
+}
 
 function vehicleItem(manifest, id) {
   if (!Array.isArray(manifest?.vehicle_images)) throw refuse("manifest has no vehicle images");
@@ -46,29 +73,40 @@ function checkItem(item) {
   return {width: w, height: h};
 }
 
-export function bindVehicleItem({manifest, prompts, item, configurationSha, destination = "inventory"}) {
+export function bindVehicleItem({manifest, prompts, item, configurationSha, destination = "inventory", manifestRevision = NATIVE_MANIFEST_REVISION}) {
   if (destination !== "inventory") throw refuse("only the inventory destination is bound");
   if (!SHA.test(configurationSha ?? "")) throw refuse("configurationSha must be a registered 64-hex digest");
   const id = typeof item === "string" ? item : item?.id;
   const found = vehicleItem(manifest, id);
   if (typeof item === "object" && item !== null && canonicalDigest(item) !== canonicalDigest(found)) throw refuse("item differs from the manifest's vehicle image");
   if (prompts?.manifest_sha256 !== manifest.manifest_sha256) throw refuse("prompts were built from another manifest");
+  if (typeof manifestRevision !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(manifestRevision)) throw refuse("manifest revision invalid");
   const {width, height} = checkItem(found);
   return Object.freeze({oem: found.oem, destination: "inventory", deviceProfile: found.spec.device_profile, width, height,
-    backgroundVersion: "straight-on", compositionCode: "pilot-" + found.spec.pose, configurationSha, manifestRevision: revisionFor(prompts)});
+    backgroundVersion: "straight-on", compositionCode: POSE_CODES[found.spec.pose], configurationSha, manifestRevision});
 }
 
 // verifyInputs({manifest, prompts}) -> {ok, reason}: the digests of the manifest
 // are Python canonical JSON, so the caller supplies the verifier that made them.
-export function createVehicleComposer({manifest, prompts, configurations, plates, readReference, verifyInputs}) {
+// approvedPromptsSha256: the prompts digest approved with the batch. compositions:
+// {RI-01, RI-02} -> composition_sha from mp_generation_composition_matrix, so the
+// prepared dispatch and the worker's lineage agree. The frozen prompt text is
+// bound through providerRequestSha (buildRequest includes it); the receipt is not
+// extended because the 256-character limit has no room for another digest.
+export function createVehicleComposer({manifest, prompts, approvedPromptsSha256, configurations, compositions, plates, readReference,
+  manifestPath, promptsPath, verifyInputs = manifestPath && promptsPath ? pythonManifestPromptsVerifier({manifestPath, promptsPath}) : undefined,
+  manifestRevision = NATIVE_MANIFEST_REVISION}) {
   if (typeof readReference !== "function" || typeof verifyInputs !== "function") throw new TypeError("readReference and verifyInputs are required");
+  if (!SHA.test(approvedPromptsSha256 ?? "")) throw new TypeError("approvedPromptsSha256 is required");
+  if (!compositions || typeof compositions !== "object" || !Object.values(POSE_CODES).every((c) => own(compositions, c) && SHA.test(compositions[c] ?? "")))
+    throw new TypeError("compositions must map RI-01 and RI-02 to their composition_sha");
   if (!configurations || typeof configurations !== "object" || !plates || typeof plates !== "object") throw new TypeError("configurations and plates are required");
+  if (prompts?.prompts_sha256 !== approvedPromptsSha256) throw refuse("prompts file is not the approved prompts digest");
   const checked = verifyInputs({manifest, prompts});
   if (checked?.ok !== true) throw refuse("manifest or prompts did not verify: " + (checked?.reason ?? "no answer"));
   const {prompts_sha256: declared, ...body} = prompts;
   if (canonicalDigest(body) !== declared) throw refuse("prompts file digest does not match its content");
   if (prompts.manifest_sha256 !== manifest.manifest_sha256) throw refuse("prompts were built from another manifest");
-  const revision = revisionFor(prompts);
   const model = manifest.price_estimate?.model;
   const cents = manifest.price_estimate?.cents_per_attempt?.vehicle;
   if (typeof model !== "string" || !Number.isSafeInteger(cents) || cents < 1) throw refuse("manifest has no vehicle price estimate");
@@ -78,9 +116,9 @@ export function createVehicleComposer({manifest, prompts, configurations, plates
     if (spec.destination !== "inventory") throw refuse("only the inventory destination is composed");
     if (spec.backgroundVersion !== "straight-on") throw refuse("background version is not straight-on");
     if (!SHA.test(spec.configurationSha ?? "")) throw refuse("configurationSha is not a digest");
-    if (spec.manifestRevision !== revision) throw refuse("job was bound to other prompts (manifestRevision does not match the prompts digest)");
-    const pose = /^pilot-(signature|sport)$/.exec(spec.compositionCode ?? "")?.[1];
-    if (!pose) throw refuse("composition code is not a pilot vehicle pose");
+    if (spec.manifestRevision !== manifestRevision) throw refuse("manifestRevision is not the registered native profile revision");
+    const pose = own(CODE_POSES, spec.compositionCode) ? CODE_POSES[spec.compositionCode] : undefined;
+    if (!pose) throw refuse("composition code is not RI-01 or RI-02");
     const profile = PROFILE.exec(spec.deviceProfile ?? "");
     if (!profile) throw refuse("device profile is not an inventory profile");
     if (jobModel !== undefined && jobModel !== model) throw refuse("job model differs from the manifest's model");
@@ -106,7 +144,7 @@ export function createVehicleComposer({manifest, prompts, configurations, plates
     try { bytes = await readReference(plate.sha256); } catch { throw refuse("approved plate is unreadable"); }
     if (!(bytes instanceof Uint8Array) || bytes.length < 1 || sha256(bytes) !== plate.sha256) throw refuse("plate bytes do not match the approved digest");
 
-    const prepared = prepareDispatch({dispatchKey, model, spec: {oem: spec.oem, configurationSha: spec.configurationSha, compositionSha: pItem.prompt_sha256,
+    const prepared = prepareDispatch({dispatchKey, model, spec: {oem: spec.oem, configurationSha: spec.configurationSha, compositionSha: compositions[spec.compositionCode],
       backgroundSha: plate.sha256, cameraFingerprint: canonicalDigest(item.spec.camera), deviceProfile: spec.deviceProfile, width, height, destination: "inventory"}},
     {provider: "openai", modelRevision: model, maxChargeCents: cents});
     return {prepared, quality: pItem.quality, prompt: pItem.prompt, references: [{role: "approved-plate", sha256: plate.sha256}],

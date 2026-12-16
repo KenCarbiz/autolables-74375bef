@@ -19,7 +19,7 @@ import {readFileSync} from "node:fs";
 import {createOpenAIProviderPort} from "../marketpass-generation-providers/openai-worker-port.mjs";
 import {sharpToLosslessWebp} from "../marketpass-generation-providers/pilot-plate-runner.mjs";
 import {createOpenAISendForTest,registerOpenAIPortForTest} from "../marketpass-generation-providers/test-support/openai-loopback.mjs";
-import {bindVehicleItem,createVehicleComposer,revisionFor} from "../marketpass-generation-providers/vehicle-job-binding.mjs";
+import {bindVehicleItem,createVehicleComposer} from "../marketpass-generation-providers/vehicle-job-binding.mjs";
 import {syntheticConfigurationSha,syntheticConfigurations,syntheticPlates} from "../marketpass-generation-providers/test-support/vehicle-binding-fixtures.mjs";
 
 const sharpSpec=process.env.ALX_SHARP_MODULE;
@@ -381,9 +381,11 @@ await test("when the refused bytes cannot be stored the job still fails non-retr
  assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
 });
 // Vehicle job-queue binding (E2b) on SYNTHETIC admission data: the order guides
-// that would register real configuration digests do not exist yet. The rows
-// below are scratch-only and removed afterwards.
-await test("a bound synthetic vehicle job is admitted, generated through the OpenAI port on a loopback server, and completes with lineage",async()=>{
+// that would register real configuration digests do not exist yet. The bound
+// spec uses the registered RI-01 code and native revision, so the real gate needs
+// only configuration evidence, the plate as the approved slot's background and
+// the openai price row; these scratch-only changes are reverted afterwards.
+await test("a bound synthetic vehicle job (RI-01) passes the real admission gate, is generated through the OpenAI port on a loopback server, and completes with lineage",async()=>{
  const root=new URL("../../",import.meta.url);
  const manifest=JSON.parse(readFileSync(new URL("scripts/marketpass-media/out/pilot-generation-manifest-v1.json",root),"utf8"));
  const prompts=JSON.parse(readFileSync(new URL("scripts/marketpass-media/out/pilot-prompts-v1.json",root),"utf8"));
@@ -394,7 +396,8 @@ await test("a bound synthetic vehicle job is admitted, generated through the Ope
  const bound=bindVehicleItem({manifest,prompts,item:item.id,configurationSha:cfg});
  const pItem=prompts.items.find(i=>i.id===item.id);
  const plate=fx.plates.hyundai["3x2"].sha256;
- const REV=bound.manifestRevision,PROFILE=bound.deviceProfile;
+ const PROFILE=bound.deviceProfile;
+ assert.equal(bound.compositionCode,"RI-01");
  const U1="7f000000-0000-4000-8000-000000000001",U2="7f000000-0000-4000-8000-000000000002";
  const png=new Uint8Array(await sharp(Buffer.alloc(1920*1280*3,90),{raw:{width:1920,height:1280,channels:3}}).png().toBuffer());
  const seen=[];
@@ -405,14 +408,14 @@ await test("a bound synthetic vehicle job is admitted, generated through the Ope
  try{
   await owner.raw("UPDATE public.mp_generation_price_book SET active=false WHERE active;");
   await owner.raw("INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,unit_pixels,active) VALUES('openai',"+lit(MODEL)+",'pilot-synthetic',4,4194304,true) ON CONFLICT DO NOTHING;");
-  await owner.raw("UPDATE public.mp_generation_native_profiles SET manifest_revision="+lit(REV)+" WHERE device_profile="+lit(PROFILE)+";");
-  await owner.raw("INSERT INTO public.mp_generation_composition_matrix(composition_code,family,destination,background_version,device_profile,camera_profile,wheels,composition_sha) VALUES('pilot-signature','retail-inventory','inventory','straight-on',"+lit(PROFILE)+",'ri-signature-straight','straight',"+lit(pItem.prompt_sha256)+");");
-  await owner.raw("INSERT INTO public.mp_generation_slots(manifest_revision,destination,background_version,composition_code,device_profile,width,height,composition_sha,background_sha,status,registered_by,approved_by,evidence_ref) VALUES("+lit(REV)+",'inventory','straight-on','pilot-signature',"+lit(PROFILE)+",1920,1280,"+lit(pItem.prompt_sha256)+","+lit(plate)+",'approved','"+U1+"','"+U2+"','synthetic scratch fixture');");
   await owner.raw("INSERT INTO public.mp_generation_configuration_evidence(configuration_sha,oem,model_year,model,catalog_sha256,source_kind,source_document_sha,registered_by) VALUES("+lit(cfg)+",'hyundai',2027,'synthetic-model',"+lit("f".repeat(64))+",'oem-window-sticker',"+lit(item.spec.evidence_document_sha256)+",'"+U1+"');");
+  await owner.raw("UPDATE public.mp_generation_slots SET background_sha="+lit(plate)+" WHERE composition_code='RI-01' AND device_profile="+lit(PROFILE)+";");
+  const compositions=Object.fromEntries((await owner.raw("SELECT composition_code||'|'||composition_sha FROM public.mp_generation_composition_matrix WHERE device_profile="+lit(PROFILE)+" AND composition_code IN ('RI-01','RI-02') ORDER BY 1;")).split("\n").map(l=>l.split("|")));
+  assert.equal(await owner.raw("SELECT public.mp_generation_spec_admissible('"+JSON.stringify(bound)+"'::jsonb);"),"ok","the real admission gate admits the bound spec");
   const a=await authorize("ARRAY['hyundai']");await enqueue(a,JSON.stringify(bound));
-  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND spec->>'compositionCode'<>'pilot-signature';");
+  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND NOT (spec->>'configurationSha'='"+cfg+"');");
   const send=createOpenAISendForTest({fetchImpl:fetch,baseUrl:"http://127.0.0.1:"+server.address().port+"/v1",apiKey:"sk-test-synthetic",enabled:true});
-  const compose=createVehicleComposer({manifest,prompts,configurations:syntheticConfigurations(manifest),plates:fx.plates,readReference:fx.readReference,verifyInputs:()=>({ok:true})});
+  const compose=createVehicleComposer({manifest,prompts,approvedPromptsSha256:prompts.prompts_sha256,compositions,configurations:syntheticConfigurations(manifest),plates:fx.plates,readReference:fx.readReference,verifyInputs:()=>({ok:true})});
   const port=createOpenAIProviderPort({send,toLosslessWebp:sharpToLosslessWebp(sharp),compose});
   const st=privateStore();
   const w=createGenerationWorker({decoder,execute,storage:st.store,provider:registerOpenAIPortForTest(port),workerId:"w-bound"});
@@ -421,16 +424,13 @@ await test("a bound synthetic vehicle job is admitted, generated through the Ope
   assert.equal(seen[0].prompt,pItem.prompt);assert.equal(seen[0].model,MODEL);assert.equal(seen[0].size,"1920x1280");
   assert.equal(seen[0].images[0].image_url,"data:image/png;base64,"+Buffer.from(fx.bytes.get(plate)).toString("base64"));
   const [oState,oSha,oComp,oBg,oSrc,oKey]=await row("SELECT state,result_sha,composition_sha,background_sha,vehicle_source_sha,storage_key FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'");
-  assert.equal(oState,"pending-review");assert.equal(oComp,pItem.prompt_sha256,"lineage carries the frozen prompt digest");
+  assert.equal(oState,"pending-review");assert.equal(oComp,compositions["RI-01"],"lineage carries the registered composition digest");
   assert.equal(oBg,plate,"lineage carries the approved plate digest");assert.equal(oSrc,item.spec.evidence_document_sha256);
   assert.equal(oKey,"mp-private/generation/"+oSha+".webp");assert.equal(st.objects.get(oKey)?.sha256,oSha);
   const meta=await sharp(Buffer.from(st.objects.get(oKey).bytes)).metadata();assert.deepEqual([meta.format,meta.width,meta.height],["webp",1920,1280]);
-  assert.equal(revisionFor(prompts),REV);
  }finally{
   await new Promise(r=>server.close(r));
-  await owner.raw("UPDATE public.mp_generation_native_profiles SET manifest_revision='2026-12-11-r2' WHERE device_profile="+lit(PROFILE)+";");
-  await owner.raw("DELETE FROM public.mp_generation_slots WHERE composition_code='pilot-signature';");
-  await owner.raw("DELETE FROM public.mp_generation_composition_matrix WHERE composition_code='pilot-signature';");
+  await owner.raw("UPDATE public.mp_generation_slots SET background_sha=encode(sha256(convert_to('synthetic-plate:RI-01:'||device_profile,'UTF8')),'hex') WHERE composition_code='RI-01' AND device_profile="+lit(PROFILE)+";");
   await owner.raw("DELETE FROM public.mp_generation_configuration_evidence WHERE configuration_sha="+lit(cfg)+";");
   await owner.raw("UPDATE public.mp_generation_price_book SET active=false WHERE active;");
   await owner.raw("UPDATE public.mp_generation_price_book SET active=true WHERE provider='mock' AND model='mock-1' AND revision='p1';");

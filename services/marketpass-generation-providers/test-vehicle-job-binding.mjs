@@ -9,7 +9,8 @@ import {execFileSync, spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {bindVehicleItem, createVehicleComposer, revisionFor, REVISION_PREFIX, SPEC_KEYS} from "./vehicle-job-binding.mjs";
+import {bindVehicleItem, createVehicleComposer, pythonManifestPromptsVerifier, NATIVE_MANIFEST_REVISION, POSE_CODES, SPEC_KEYS} from "./vehicle-job-binding.mjs";
+import {buildRequest} from "./openai-image-provider.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {canonicalDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
 import {createOpenAISendForTest, registerOpenAIPortForTest} from "./test-support/openai-loopback.mjs";
@@ -38,11 +39,14 @@ const PY = "import json,sys; sys.path.insert(0, sys.argv[1]); from generation_ba
   + "print(json.dumps({'ok':ok,'reason':None if ok else 'digest mismatch'}))";
 const pythonVerify = () => JSON.parse(execFileSync("python3", ["-I", "-c", PY, path.join(ROOT, "scripts/marketpass-media"), MANIFEST_PATH, PROMPTS_PATH], {encoding: "utf8"}));
 const verifyOk = () => ({ok: true});
+const MIGRATION = readFileSync(path.join(ROOT, "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql"), "utf8");
+const matrixSha = (code, profile) => new RegExp("\\('" + code + "','retail-inventory','inventory','straight-on','" + profile + "','[a-z-]+','[a-z]+','([a-f0-9]{64})'\\)").exec(MIGRATION)?.[1];
+const compositions = {"RI-01": matrixSha("RI-01", "inventory-oem-signature-3x2"), "RI-02": matrixSha("RI-02", "inventory-oem-signature-3x2")};
 
 const fx = await syntheticPlates(sharp, manifest);
 const configurations = syntheticConfigurations(manifest);
 const cfgOf = (vin) => syntheticConfigurationSha(vin);
-const compose = (over = {}) => createVehicleComposer({manifest, prompts, configurations, plates: fx.plates, readReference: fx.readReference, verifyInputs: verifyOk, ...over});
+const compose = (over = {}) => createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference, verifyInputs: verifyOk, ...over});
 const vehicles = manifest.vehicle_images;
 const bindAll = () => vehicles.map((v) => bindVehicleItem({manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin)}));
 const KEY = "mpg:71000000-0000-4000-8000-0000000000a1";
@@ -66,6 +70,15 @@ await t("the manifest and prompts verify with the Python that made them", () => 
   assert.equal(canonicalDigest(body), declared, "the JS canonical digest of the prompts equals the Python one");
   assert.equal(manifest.vehicle_images.length, 8);
 });
+await t("the registered revision and composition digests equal the lifecycle migration's values", () => {
+  assert.match(MIGRATION, new RegExp("\\('inventory-oem-signature-3x2','inventory','inventory-oem-signature',1920,1280,'" + NATIVE_MANIFEST_REVISION + "'"));
+  assert.match(MIGRATION, new RegExp("\\('inventory-oem-signature-4x3','inventory','inventory-oem-signature',1920,1440,'" + NATIVE_MANIFEST_REVISION + "'"));
+  assert.deepEqual(POSE_CODES, {signature: "RI-01", sport: "RI-02"});
+  assert.match(compositions["RI-01"], /^[a-f0-9]{64}$/); assert.match(compositions["RI-02"], /^[a-f0-9]{64}$/);
+  for (const code of ["RI-01", "RI-02"]) assert.equal(matrixSha(code, "inventory-oem-signature-4x3"), compositions[code]);
+  assert.match(MIGRATION, new RegExp("'RI-01','retail-inventory','inventory','straight-on','inventory-oem-signature-3x2','ri-signature-straight','straight'"));
+  assert.match(MIGRATION, new RegExp("'RI-02','retail-inventory','inventory','straight-on','inventory-oem-signature-3x2','ri-sport-turned','turned'"));
+});
 await t("every vehicle item binds to a job spec that satisfies the queue's validator rules", () => {
   const specs = bindAll();
   assert.equal(specs.length, 8);
@@ -76,9 +89,8 @@ await t("every vehicle item binds to a job spec that satisfies the queue's valid
     assert.equal(sqlRulesAccept(s), true, v.id);
     assert.equal(s.oem, v.oem); assert.equal(s.destination, "inventory"); assert.equal(s.deviceProfile, v.spec.device_profile);
     assert.deepEqual([s.width, s.height], v.spec.canvas); assert.equal(s.backgroundVersion, "straight-on");
-    assert.equal(s.compositionCode, "pilot-" + v.spec.pose); assert.equal(s.configurationSha, cfgOf(v.spec.vin));
-    assert.equal(s.manifestRevision, REVISION_PREFIX + prompts.prompts_sha256.slice(0, 32));
-    assert.equal(s.manifestRevision, revisionFor(prompts)); assert.ok(s.manifestRevision.length <= 64);
+    assert.equal(s.compositionCode, v.spec.pose === "signature" ? "RI-01" : "RI-02"); assert.equal(s.configurationSha, cfgOf(v.spec.vin));
+    assert.equal(s.manifestRevision, NATIVE_MANIFEST_REVISION);
     seen.add(JSON.stringify(s));
   }
   assert.equal(seen.size, 8, "no two items share a job identity");
@@ -119,7 +131,6 @@ await t("bindVehicleItem refuses what is not an inventory vehicle image with a r
   assert.throws(() => bindVehicleItem({...ok, item: undefined}), /item required/);
   assert.throws(() => bindVehicleItem({...ok, item: {...vehicles[0], oem: "nissan"}}), /differs from the manifest/);
   assert.throws(() => bindVehicleItem({...ok, prompts: {...prompts, manifest_sha256: "0".repeat(64)}}), /another manifest/);
-  assert.throws(() => bindVehicleItem({...ok, prompts: {...prompts, prompts_sha256: "zz"}}), /no digest/);
   const hold = (patch) => ({...manifest, vehicle_images: [{...vehicles[0], ...patch}, ...vehicles.slice(1)]});
   assert.throws(() => bindVehicleItem({...ok, manifest: hold({destination: "customer-room"})}), /inventory destination/);
   assert.throws(() => bindVehicleItem({...ok, manifest: hold({destination: "marketpass"})}), /inventory destination/);
@@ -140,7 +151,8 @@ await t("compose resolves the frozen prompt, the approved plate and the prepared
     assert.deepEqual(out.references, [{role: "approved-plate", sha256: plate}]);
     assert.deepEqual(Object.keys(out.referenceBytes), [plate]); assert.equal(sha(out.referenceBytes[plate]), plate);
     const b = out.prepared.body;
-    assert.equal(out.prepared.idempotencyKey, KEY); assert.equal(b.compositionSha, p.prompt_sha256); assert.equal(b.backgroundSha, plate);
+    assert.equal(out.prepared.idempotencyKey, KEY); assert.equal(b.compositionSha, compositions[spec.compositionCode]);
+    assert.equal(buildRequest(out.prepared, {model: MODEL, quality: out.quality, prompt: out.prompt, references: out.references}).fields.prompt, p.prompt); assert.equal(b.backgroundSha, plate);
     assert.equal(b.configurationSha, spec.configurationSha); assert.equal(b.cameraFingerprint, canonicalDigest(v.spec.camera));
     assert.equal(b.model, MODEL); assert.equal(b.maxChargeCents, price.cents_per_attempt.vehicle);
     assert.deepEqual([b.width, b.height, b.deviceProfile, b.oem], [...v.spec.canvas, v.spec.device_profile, v.oem]);
@@ -154,8 +166,9 @@ await t("compose refuses unknown or unregistered inputs", async () => {
   const refused = async (s, opts, re) => assert.rejects(c(s, opts ?? {dispatchKey: KEY, model: MODEL}), re);
   await refused({...spec, configurationSha: "9".repeat(64)}, undefined, /configuration digest is not registered/);
   await refused({...spec, configurationSha: "__proto__"}, undefined, /not a digest/);
-  await refused({...spec, manifestRevision: REVISION_PREFIX + "0".repeat(32)}, undefined, /other prompts/);
-  await refused({...spec, compositionCode: "RI-01"}, undefined, /pilot vehicle pose/);
+  await refused({...spec, manifestRevision: "pilot-prompts-v1." + "0".repeat(32)}, undefined, /native profile revision/);
+  await refused({...spec, compositionCode: "pilot-signature"}, undefined, /RI-01 or RI-02/);
+  await refused({...spec, compositionCode: "RI-03"}, undefined, /RI-01 or RI-02/);
   await refused({...spec, destination: "marketpass"}, undefined, /inventory destination/);
   await refused({...spec, destination: "customer-room"}, undefined, /inventory destination/);
   await refused({...spec, backgroundVersion: "angled"}, undefined, /straight-on/);
@@ -166,7 +179,7 @@ await t("compose refuses unknown or unregistered inputs", async () => {
   await refused(spec, {dispatchKey: KEY, model: "gpt-image-2"}, /model differs/);
   await refused(spec, {dispatchKey: "short"}, /dispatch key invalid/);
   await refused(spec, {}, /dispatch key invalid/);
-  await assert.rejects(createVehicleComposer({manifest, prompts, configurations: {...configurations, [cfgOf("5N1AL1F83VC332112")]: "SHORT"}, plates: fx.plates, readReference: fx.readReference, verifyInputs: verifyOk})(spec, {dispatchKey: KEY}), /no VIN/);
+  await assert.rejects(createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations: {...configurations, [cfgOf("5N1AL1F83VC332112")]: "SHORT"}, plates: fx.plates, readReference: fx.readReference, verifyInputs: verifyOk})(spec, {dispatchKey: KEY}), /no VIN/);
 });
 await t("compose refuses a missing approved plate and a plate whose bytes do not match", async () => {
   const spec = bindAll()[0];
@@ -187,17 +200,34 @@ await t("a prompts file whose digest, manifest link or frozen prompt was altered
   const tampered = JSON.parse(JSON.stringify(prompts));
   tampered.items.find((i) => i.id === vehicles[0].id).prompt += " extra";
   assert.throws(() => compose({prompts: tampered}), /prompts file digest does not match/);
+  assert.throws(() => compose({approvedPromptsSha256: "0".repeat(64)}), /not the approved prompts digest/);
+  const reseal = JSON.parse(JSON.stringify(prompts)); reseal.items[0].quality = "low";
+  const {prompts_sha256: _x, ...rb} = reseal; reseal.prompts_sha256 = canonicalDigest(rb);
+  assert.throws(() => compose({prompts: reseal}), /not the approved prompts digest/);
+  assert.throws(() => compose({approvedPromptsSha256: undefined}), /approvedPromptsSha256/);
+  assert.throws(() => compose({compositions: {"RI-01": compositions["RI-01"]}}), /compositions/);
+  assert.throws(() => compose({compositions: {"RI-01": "x", "RI-02": "y"}}), /compositions/);
   assert.throws(() => compose({prompts: {...prompts, manifest_sha256: "0".repeat(64)}}), /prompts file digest|another manifest/);
   // A coherent re-digested file with a prompt that no longer matches its own digest is refused per item.
   const redone = JSON.parse(JSON.stringify(tampered));
   const {prompts_sha256: _drop, ...body} = redone;
   redone.prompts_sha256 = canonicalDigest(body);
-  await assert.rejects(compose({prompts: redone})({...spec, manifestRevision: revisionFor(redone)}, {dispatchKey: KEY}), /frozen prompt digest mismatch/);
+  await assert.rejects(compose({prompts: redone, approvedPromptsSha256: redone.prompts_sha256})(spec, {dispatchKey: KEY}), /frozen prompt digest mismatch/);
   const wrongSpec = JSON.parse(JSON.stringify(prompts));
   wrongSpec.items.find((i) => i.id === vehicles[0].id).spec_sha256 = "0".repeat(64);
   const {prompts_sha256: _d2, ...b2} = wrongSpec;
   wrongSpec.prompts_sha256 = canonicalDigest(b2);
-  await assert.rejects(compose({prompts: wrongSpec})({...spec, manifestRevision: revisionFor(wrongSpec)}, {dispatchKey: KEY}), /different specifications/);
+  await assert.rejects(compose({prompts: wrongSpec, approvedPromptsSha256: wrongSpec.prompts_sha256})(spec, {dispatchKey: KEY}), /different specifications/);
+});
+await t("the production verifier runs the Python verifier on the files, without a plan, and is the default", async () => {
+  const real = pythonManifestPromptsVerifier({manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH});
+  assert.deepEqual(real({manifest, prompts}), {ok: true, reason: null});
+  assert.equal(real({manifest: {...manifest, standing: "x"}, prompts}).ok, false);
+  assert.equal(pythonManifestPromptsVerifier({manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH, python: "python3", script: "/nonexistent.py"})({manifest, prompts}).ok, false);
+  const c = createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference, manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH});
+  assert.ok((await c(bindAll()[0], {dispatchKey: KEY, model: MODEL})).prepared);
+  assert.throws(() => createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference}), TypeError);
+  assert.throws(() => createVehicleComposer({manifest: {...manifest, standing: "x"}, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference, manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH}), /did not verify/);
 });
 
 // End to end through the OpenAI port against a loopback server that answers
