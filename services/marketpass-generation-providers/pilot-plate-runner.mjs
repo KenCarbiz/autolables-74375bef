@@ -13,6 +13,7 @@ import {buildRequest, pilotReadiness} from "./openai-image-provider.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 import {loadHistoricalDigests} from "../marketpass-media-storage/historical-digest-gate.mjs";
+import {bindVehicleItem, createVehicleComposer} from "./vehicle-job-binding.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CONTROLLER = path.resolve(HERE, "../../scripts/marketpass-media/pilot_batch_controller.py");
@@ -163,14 +164,39 @@ export function sharpToLosslessWebp(sharp) {
   };
 }
 
+const LIFECYCLE_MIGRATION = path.resolve(HERE, "../../supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql");
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
+
+// RI-01 and RI-02 composition_sha as seeded in mp_generation_composition_matrix;
+// both inventory ratios must carry the same digest.
+export function compositionsFromMigration(text = readFileSync(LIFECYCLE_MIGRATION, "utf8")) {
+  const out = {};
+  for (const code of ["RI-01", "RI-02"]) {
+    const found = ["3x2", "4x3"].map((r) => new RegExp("\\('" + code + "','retail-inventory','inventory','straight-on','inventory-oem-signature-" + r + "','[a-z-]+','[a-z]+','([a-f0-9]{64})'\\)").exec(text)?.[1]);
+    if (!found[0] || found[0] !== found[1]) throw refusal("composition digest for " + code + " not found in the lifecycle migration");
+    out[code] = found[0];
+  }
+  return out;
+}
+
+// files: {plates, configurations, compositions} JSON paths. plates is
+// {oem: {"3x2"|"4x3": {sha256, path}}} with paths relative to the file.
+export function loadVehicleRegistries({plates, configurations, compositions}) {
+  if (!plates || !configurations) throw refusal("--plates and --configurations are required for vehicle items");
+  const dir = path.dirname(path.resolve(plates));
+  const files = new Map();
+  const reg = readJson(plates);
+  for (const byRatio of Object.values(reg)) for (const e of Object.values(byRatio)) if (e && typeof e.path === "string" && SHA.test(e.sha256 ?? "")) files.set(e.sha256, path.resolve(dir, e.path));
+  return {plates: reg, configurations: readJson(configurations), compositions: compositions ? readJson(compositions) : compositionsFromMigration(),
+    readReference: async (digest) => { if (!files.has(digest)) throw refusal("plate is not in the plates registry"); return new Uint8Array(readFileSync(files.get(digest))); }};
+}
 const headerOf = (headers, name) => {
   const k = Object.keys(headers ?? {}).find((h) => h.toLowerCase() === name);
   return k === undefined ? null : headers[k];
 };
 
 export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(),
-  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier()}) {
+  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier(), vehicles}) {
   if (typeof oem !== "string" || !/^[a-z0-9-]+$/.test(oem)) throw new TypeError("oem");
   if (typeof logPath !== "string" || !logPath) throw new TypeError("logPath");
   if (typeof controller !== "function") throw new TypeError("controller");
@@ -370,46 +396,68 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       if (step?.action !== "send") throw refusal(`controller says ${step?.action}: ${step?.reason ?? "no reason given"}`);
       const planItem = plan.items.find((i) => i.id === step.item);
       if (!planItem) throw refusal("item is not in the batch plan");
-      if (planItem.kind !== "plate") throw refusal("vehicle items are out of scope for the plate runner");
+      if (planItem.kind !== "plate" && planItem.kind !== "vehicle") throw refusal("unknown item kind " + planItem.kind);
+      if (planItem.kind === "vehicle" && !vehicles) throw refusal("vehicle items need the vehicle registries (--plates, --configurations)");
 
       const prompts = readJson(promptsPath);
       const {prompts_sha256: declared, ...body} = prompts;
       if (canonicalDigest(body) !== declared) throw refusal("prompts file digest does not match its content");
       if (prompts.manifest_sha256 !== manifest.manifest_sha256) throw refusal("prompts file was built from another manifest");
       const pItem = prompts.items.find((i) => i.id === step.item);
-      if (!pItem || pItem.oem !== oem || pItem.kind !== "plate") throw refusal("no frozen plate prompt for this item");
+      if (!pItem || pItem.oem !== oem || pItem.kind !== planItem.kind) throw refusal("no frozen " + planItem.kind + " prompt for this item");
       if (typeof pItem.prompt !== "string" || canonicalDigest(pItem.prompt) !== pItem.prompt_sha256) throw refusal("frozen prompt digest mismatch");
       if (pItem.spec_sha256 !== planItem.spec_sha256) throw refusal("prompt and plan describe different specifications");
-      const plate = manifest.plates?.find((p) => p.id === step.item);
-      if (!plate || plate.oem !== oem || plate.spec_sha256 !== planItem.spec_sha256) throw refusal("manifest plate does not match the plan item");
-      const masterSpecId = `${oem}-inventory-${plate.background_version}-${DEVICE_PROFILE}`;
-      if (plate.generate !== masterSpecId) throw refusal("plate is not the 4:3 inventory master");
-      const [width, height] = plate.canvas ?? [];
       const model = manifest.price_estimate?.model;
       if (typeof model !== "string" || plan.price?.model !== model) throw refusal("plan and manifest name different models");
       const ready = readiness(model);
       if (ready?.ready !== true) throw refusal("model not ready for the pilot: " + (ready?.blockers ?? ["unknown"]).join(", "));
-
-      const ref = referenceRegistry?.[oem];
-      if (!ref || typeof ref.path !== "string" || !SHA.test(ref.sha256 ?? "")) throw refusal("no authorized architecture reference registered for " + oem);
-      let refBytes;
-      try { refBytes = new Uint8Array(readFileSync(ref.path)); } catch { throw refusal("registered reference is unreadable"); }
-      if (sha256(refBytes) !== ref.sha256) throw refusal("reference bytes do not match their registered digest");
-      const authorizedRefs = manifest.authorized_references?.[oem];
-      if (!Array.isArray(authorizedRefs) || !authorizedRefs.includes(ref.sha256)) throw refusal("reference is not listed in manifest.authorized_references for " + oem);
-      const hist = loadHistorical();
-      if (hist.ok !== true) throw refusal("historical artwork digests unavailable (" + hist.reason + "): references refused");
-      if (hist.isHistorical(ref.sha256)) throw refusal("reference is historical artwork");
-
       const dispatchKey = planItem.dispatch_keys?.[step.attempt - 1];
       if (!Number.isSafeInteger(step.attempt) || step.attempt < 1 || typeof dispatchKey !== "string") throw refusal("no dispatch key for this attempt");
       if (entries.some((e) => e.event.dispatch_key === dispatchKey)) throw refusal("dispatch key already used");
 
-      const spec = {oem, configurationSha: plate.spec_sha256, compositionSha: pItem.prompt_sha256, backgroundSha: ref.sha256,
-        cameraFingerprint: canonicalDigest(plate.camera), deviceProfile: DEVICE_PROFILE, width, height, destination: "inventory"};
-      const prepared = prepareDispatch({dispatchKey, spec, model}, {provider: "openai", modelRevision: model, maxChargeCents: planItem.cents_per_attempt});
-      const references = [{role: "approved-oem-reference", sha256: ref.sha256}];
-      const request = buildRequest(prepared, {model, quality: pItem.quality, prompt: pItem.prompt, references});
+      let spec, prepared, references, request, referenceBytes, plate, masterSpecId, ref, lineage, composer;
+      if (planItem.kind === "plate") {
+        plate = manifest.plates?.find((p) => p.id === step.item);
+        if (!plate || plate.oem !== oem || plate.spec_sha256 !== planItem.spec_sha256) throw refusal("manifest plate does not match the plan item");
+        masterSpecId = `${oem}-inventory-${plate.background_version}-${DEVICE_PROFILE}`;
+        if (plate.generate !== masterSpecId) throw refusal("plate is not the 4:3 inventory master");
+        const [width, height] = plate.canvas ?? [];
+        ref = referenceRegistry?.[oem];
+        if (!ref || typeof ref.path !== "string" || !SHA.test(ref.sha256 ?? "")) throw refusal("no authorized architecture reference registered for " + oem);
+        let refBytes;
+        try { refBytes = new Uint8Array(readFileSync(ref.path)); } catch { throw refusal("registered reference is unreadable"); }
+        if (sha256(refBytes) !== ref.sha256) throw refusal("reference bytes do not match their registered digest");
+        const authorizedRefs = manifest.authorized_references?.[oem];
+        if (!Array.isArray(authorizedRefs) || !authorizedRefs.includes(ref.sha256)) throw refusal("reference is not listed in manifest.authorized_references for " + oem);
+        const hist = loadHistorical();
+        if (hist.ok !== true) throw refusal("historical artwork digests unavailable (" + hist.reason + "): references refused");
+        if (hist.isHistorical(ref.sha256)) throw refusal("reference is historical artwork");
+
+        spec = {oem, configurationSha: plate.spec_sha256, compositionSha: pItem.prompt_sha256, backgroundSha: ref.sha256,
+          cameraFingerprint: canonicalDigest(plate.camera), deviceProfile: DEVICE_PROFILE, width, height, destination: "inventory"};
+        prepared = prepareDispatch({dispatchKey, spec, model}, {provider: "openai", modelRevision: model, maxChargeCents: planItem.cents_per_attempt});
+        references = [{role: "approved-oem-reference", sha256: ref.sha256}];
+        request = buildRequest(prepared, {model, quality: pItem.quality, prompt: pItem.prompt, references});
+        referenceBytes = {[ref.sha256]: refBytes};
+      } else {
+        const item = manifest.vehicle_images?.find((x) => x.id === step.item);
+        if (!item || item.oem !== oem || item.spec_sha256 !== planItem.spec_sha256) throw refusal("manifest vehicle image does not match the plan item");
+        const owners = Object.entries(vehicles.configurations ?? {}).filter(([, vin]) => vin === item.spec?.vin).map(([digest]) => digest);
+        if (owners.length !== 1) throw refusal("configuration for this vehicle is not registered");
+        const configurationSha = owners[0];
+        spec = bindVehicleItem({manifest, prompts, item: step.item, configurationSha});
+        const ratio = /-(3x2|4x3)$/.exec(spec.deviceProfile)[1];
+        const compositionSha = vehicles.compositions?.[spec.compositionCode];
+        lineage = {backgroundSha: vehicles.plates?.[oem]?.[ratio]?.sha256 ?? ZERO, compositionSha, configurationSha, vehicleSourceSha: item.spec.evidence_document_sha256};
+        composer = createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, configurations: vehicles.configurations,
+          compositions: vehicles.compositions, plates: vehicles.plates, readReference: vehicles.readReference, verifyInputs: () => ({ok: true})});
+        const composed = await composer(spec, {dispatchKey, model, lineage});
+        prepared = composed.prepared;
+        references = composed.references;
+        referenceBytes = composed.referenceBytes;
+        ref = {sha256: references[0].sha256};
+        request = buildRequest(prepared, {model, quality: pItem.quality, prompt: pItem.prompt, references});
+      }
 
       ensureWritable(outDir);
       if (existsSync(stopPath)) throw refusal("emergency stop pending: " + stopPath);
@@ -418,9 +466,9 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       let answer = null, thrown = null;
       const port = createOpenAIProviderPort({
         toLosslessWebp,
-        compose: async () => ({prepared, quality: pItem.quality, prompt: pItem.prompt, references}),
+        compose: composer ? (s, o) => composer(s, o) : async () => ({prepared, quality: pItem.quality, prompt: pItem.prompt, references}),
         send: async (req, opts) => {
-          try { answer = await send(req, {...opts, references: {[ref.sha256]: refBytes}}); return answer; }
+          try { answer = await send(req, {...opts, references: referenceBytes}); return answer; }
           catch (e) { thrown = e; throw e; }
         },
       });
@@ -430,7 +478,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const day = () => now().toISOString().slice(0, 10);
       let result;
       try {
-        result = await port.generate({dispatchKey, spec, model}, {signal: abort});
+        result = await port.generate({dispatchKey, spec, model, lineage}, {signal: abort});
       } catch (e) {
         const preHttp = thrown && (thrown.transportError === false || thrown.message === GATE_MESSAGE);
         const stop = e.decision === "stop";
@@ -461,14 +509,17 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const base = path.join(outDir, result.sha256);
       writeFileSync(base + ".webp", result.bytes);
       writeFileSync(path.join(outDir, pngSha + ".png"), png);
-      const provenance = {
-        p_background_sha: result.sha256, p_source: "produced", p_authorization: null, p_oem: oem, p_device_profile: DEVICE_PROFILE,
-        p_background_version: plate.background_version, p_master_spec_id: masterSpecId, p_master_spec_sha256: plate.spec_sha256,
-        p_provider_receipt: result.receipt, p_charged_cents: result.actualCents, p_licence_evidence_sha256: null,
+      const common = {
+        p_provider_receipt: result.receipt, p_charged_cents: result.actualCents,
         item: step.item, attempt: step.attempt, dispatch_key: dispatchKey, request_sha256: request.providerRequestSha, request_id: requestId,
         model, prompt_sha256: pItem.prompt_sha256, reference_sha256: ref.sha256, provider_png_sha256: pngSha, webp_sha256: result.sha256,
         billed_cents: result.actualCents, generated_at: now().toISOString(),
       };
+      const provenance = planItem.kind === "plate" ? {
+        p_background_sha: result.sha256, p_source: "produced", p_authorization: null, p_oem: oem, p_device_profile: DEVICE_PROFILE,
+        p_background_version: plate.background_version, p_master_spec_id: masterSpecId, p_master_spec_sha256: plate.spec_sha256,
+        p_licence_evidence_sha256: null, ...common,
+      } : {kind: "vehicle", lineage, spec, ...common};
       writeFileSync(base + ".provenance.json", JSON.stringify(provenance, null, 1) + "\n");
       append("plate-runner", {type: "attempt", item: step.item, outcome: "accepted", billed_cents: result.actualCents, day: day(), dispatch_key: dispatchKey,
         request_id: requestId, provider_png_sha256: pngSha, webp_sha256: result.sha256, image: result.sha256}, plan);
@@ -532,10 +583,11 @@ export async function main(argv, env = process.env) {
     const sendFn = createOpenAISend({fetchImpl: fetch, apiKey: env.OPENAI_API_KEY, projectId: env.OPENAI_PROJECT_ID || undefined, enabled: true,
       ...(opts["timeout-ms"] !== undefined ? {timeoutMs: Number(opts["timeout-ms"])} : {})});
     const sharp = (await import(env.ALX_SHARP_MODULE)).default;
-    print(await createPlateRunner({...base, referenceRegistry: registry, send: sendFn, toLosslessWebp: sharpToLosslessWebp(sharp)}).send());
+    const vehicles = opts.plates || opts.configurations ? loadVehicleRegistries({plates: opts.plates, configurations: opts.configurations, compositions: opts.compositions}) : undefined;
+    print(await createPlateRunner({...base, referenceRegistry: registry, vehicles, send: sendFn, toLosslessWebp: sharpToLosslessWebp(sharp)}).send());
     return 0;
   }
-  throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> --log <file> [--plan f] [--manifest f] [--prompts f] [--out dir] [--historical-manifest f] [--timeout-ms n]");
+  throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> --log <file> [--plan f] [--manifest f] [--prompts f] [--out dir] [--historical-manifest f] [--timeout-ms n] [--plates f --configurations f [--compositions f]]");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

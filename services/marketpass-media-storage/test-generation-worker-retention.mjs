@@ -2,7 +2,7 @@
 // provider, in-memory private storage: no database, no network, no spend.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {createGenerationWorker, registerMockProvider, failureNote, refusedKeyFor} from "./generation-worker.mjs";
+import {createGenerationWorker, registerMockProvider, failureNote, refusedKeyFor, REFUSED_KEY_PREFIX} from "./generation-worker.mjs";
 import {loadSharpDecoder} from "./image-decoder.mjs";
 import {realWebp} from "./image-test-fixtures.mjs";
 
@@ -19,12 +19,14 @@ const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...
 let n = 0;
 const t = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error("FAILED " + name); throw e; } };
 
-function db() {
-  const log = {fails: [], completes: 0, lineage: 0};
+const LINEAGE = {backgroundSha: "a".repeat(64), compositionSha: "b".repeat(64), configurationSha: "c".repeat(64), vehicleSourceSha: "d".repeat(64)};
+function db(lineage = LINEAGE) {
+  const log = {fails: [], completes: 0, lineage: 0, dispatched: 0};
   const execute = async (sql, params) => {
     if (sql.includes("mp_generation_claim")) return [{job_id: JOB, lease_token: LEASE, dispatch_key: null, reconcile: false, attempt: 1, spec: SPEC, provider: "openai", model: "m", reserved_cents: 4}];
+    if (sql.includes("mark_dispatched")) log.dispatched++;
     if (sql.includes("mark_dispatched")) return [{dispatch_key: "mpg:" + JOB}];
-    if (sql.includes("job_lineage")) { log.lineage++; return [{lineage: {backgroundSha: "a".repeat(64), compositionSha: "b".repeat(64), configurationSha: "c".repeat(64), vehicleSourceSha: "d".repeat(64)}}]; }
+    if (sql.includes("job_lineage")) { log.lineage++; return [{lineage}]; }
     if (sql.includes("complete_private")) { log.completes++; return [{outcome: "succeeded"}]; }
     if (sql.includes("mp_generation_fail")) { log.fails.push({note: params[2], retryable: params[3]}); return [{outcome: params[3] ? "queued" : "failed"}]; }
     throw Error("unexpected sql");
@@ -38,8 +40,8 @@ function store({failPuts = 0, corrupt = false, lie = false} = {}) {
     async put(key, bytes) { calls.put.push(key); if (fails > 0) { fails--; throw Error("storage 503"); } objects.set(key, Uint8Array.from(bytes)); return {private: true, sha256: lie ? "0".repeat(64) : sh(bytes), byteCount: bytes.length}; },
     async get(key) { calls.get.push(key); const b = objects.get(key); if (!b) return null; const c = Uint8Array.from(b); if (corrupt) c[c.length - 1] ^= 1; return {private: true, bytes: c}; }}};
 }
-function run({generate, lookupSupported = false, storage = store()}) {
-  const d = db(), calls = {generate: 0};
+function run({generate, lookupSupported = false, storage = store(), lineage}) {
+  const d = db(lineage), calls = {generate: 0};
   const provider = registerMockProvider({lookupSupported, generate: async (...a) => { calls.generate++; return generate(...a); }, lookup: async () => null});
   const worker = createGenerationWorker({execute: d.execute, provider, storage: storage.store, decoder, workerId: "w-retain"});
   return {d, calls, storage, go: () => worker.runOnce({signal: new AbortController().signal})};
@@ -152,5 +154,25 @@ await t("failureNote keeps its earlier format without a kept outcome, and stays 
   assert.equal(failureNote({message: "plain"}), "plain");
   const long = failureNote({...e, requestId: "r".repeat(200), message: "x".repeat(400)}, {key: refusedKeyFor("a".repeat(64), "png")});
   assert.equal(long.length, 256); assert.ok(long.includes(refusedKeyFor("a".repeat(64), "png")));
+});
+await t("the database lineage is read before dispatch and handed to the provider", async () => {
+  let got;
+  const r = run({generate: async (job) => { got = job; return {bytes: good, sha256: sh(good), actualCents: 4, receipt: "r"}; }});
+  assert.equal((await r.go()).state, "succeeded");
+  assert.deepEqual(got.lineage, LINEAGE); assert.ok(Object.isFrozen(got.lineage));
+  assert.equal(r.d.log.lineage, 2, "once before dispatch, once in settle");
+});
+await t("unavailable or malformed lineage fails the job before dispatch and never calls generate", async () => {
+  for (const lineage of [null, "not json", {}, {...LINEAGE, extra: "e".repeat(64)}, {...LINEAGE, backgroundSha: "zz"}, {backgroundSha: LINEAGE.backgroundSha}]) {
+    const r = run({lineage, generate: async () => { throw Error("must not be called"); }});
+    const out = await r.go();
+    assert.equal(out.state, "failed"); assert.equal(r.calls.generate, 0); assert.equal(r.d.log.dispatched, 0); assert.equal(r.d.log.completes, 0);
+    assert.equal(r.d.log.fails.length, 1); assert.equal(r.d.log.fails[0].retryable, false); assert.match(r.d.log.fails[0].note, /lineage unavailable before dispatch/);
+    assert.equal(r.storage.objects.size, 0);
+  }
+});
+await t("the retained prefix is one constant and every refused key uses it", () => {
+  assert.equal(REFUSED_KEY_PREFIX, "mp-private/generation/refused/");
+  assert.ok(refusedKeyFor("a".repeat(64), "png").startsWith(REFUSED_KEY_PREFIX)); assert.ok(refusedKeyFor("a".repeat(64), "webp").startsWith(REFUSED_KEY_PREFIX));
 });
 console.log(n + " generation worker retention cases passed (mock storage, no database, no network)");

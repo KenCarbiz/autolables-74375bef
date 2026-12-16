@@ -30,8 +30,8 @@ function billedImage(answer, model) {
 
 export function createOpenAIProviderPort({send, toLosslessWebp, compose}) {
   if (typeof send !== "function" || typeof toLosslessWebp !== "function" || typeof compose !== "function") throw new TypeError("openai provider port");
-  async function generate({dispatchKey, spec, model}, {signal} = {}) {
-    const {prepared, quality, prompt, references, referenceBytes} = await compose(spec, {dispatchKey, model});
+  async function generate({dispatchKey, spec, model, lineage}, {signal} = {}) {
+    const {prepared, quality, prompt, references, referenceBytes} = await compose(spec, {dispatchKey, model, lineage});
     if (!prepared || dispatchKey !== prepared.idempotencyKey) throw refuse("dispatch key differs from the prepared dispatch", false);
     const request = buildRequest(prepared, {model, quality, prompt, references});
     let answer;
@@ -53,11 +53,11 @@ export function createOpenAIProviderPort({send, toLosslessWebp, compose}) {
       throw refuse("webp conversion is not verified lossless", false, {...kept, reason: "webp-not-verified-lossless"});
     const bytes = out.webp;
     const u = parsed.usage, d = u.input_tokens_details ?? {};
-    const core = {provider: "openai", requestId: parsed.requestId, providerImageSha256: parsed.imageSha256, responseModel: answer.body.model ?? model};
-    let receipt = JSON.stringify({...core, tokens: [u.output_tokens, d.image_tokens ?? 0, d.text_tokens ?? 0]});
-    if (receipt.length > 256) receipt = JSON.stringify(core);
-    if (receipt.length > 256) receipt = JSON.stringify({requestId: parsed.requestId, providerImageSha256: parsed.imageSha256});
-    if (receipt.length > 256) receipt = JSON.stringify({requestIdSha256: sha256(String(parsed.requestId)), providerImageSha256: parsed.imageSha256});
+    const rid = parsed.requestId;
+    const form = (id, model) => JSON.stringify({v: 2, rid: id, png: parsed.imageSha256, req: request.providerRequestSha, ...(model === undefined ? {} : {model})});
+    let receipt = form(rid, answer.body.model ?? model);
+    if (receipt.length > 256) receipt = form(rid);
+    if (receipt.length > 256) receipt = form(sha256(String(rid)));
     return {bytes, sha256: sha256(bytes), actualCents: parsed.chargeCents, receipt};
   }
   async function lookup() { throw new Error("lookup unsupported"); }

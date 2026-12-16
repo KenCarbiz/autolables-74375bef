@@ -198,7 +198,7 @@ try {
     assert.equal(JSON.parse(last().raw).images.length, 1);
     assert.equal(Buffer.from(out.bytes.subarray(8, 12)).toString("latin1"), "WEBP");
     assert.equal(await rgbaSha(out.bytes), await rgbaSha(png));
-    assert.equal(JSON.parse(out.receipt).requestId, "req_e2e");
+    assert.equal(JSON.parse(out.receipt).rid, "req_e2e");
     assert.ok(out.actualCents > 0);
     const gated = createOpenAIProviderPort({send: createOpenAISend({fetchImpl: fetch, apiKey: KEYSECRET, enabled: true}), toLosslessWebp, compose: async () => ({prepared, quality: "high", prompt: "x", references: []})});
     const before = seen.length;

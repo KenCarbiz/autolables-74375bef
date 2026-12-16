@@ -9,7 +9,7 @@ import {execFileSync, spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {bindVehicleItem, createVehicleComposer, pythonManifestPromptsVerifier, NATIVE_MANIFEST_REVISION, POSE_CODES, SPEC_KEYS} from "./vehicle-job-binding.mjs";
+import {bindVehicleItem, createVehicleComposer, enqueueGate, pythonManifestPromptsVerifier, NATIVE_MANIFEST_REVISION, POSE_CODES, SPEC_KEYS} from "./vehicle-job-binding.mjs";
 import {buildRequest} from "./openai-image-provider.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {canonicalDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
@@ -50,6 +50,12 @@ const compose = (over = {}) => createVehicleComposer({manifest, prompts, approve
 const vehicles = manifest.vehicle_images;
 const bindAll = () => vehicles.map((v) => bindVehicleItem({manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin)}));
 const KEY = "mpg:71000000-0000-4000-8000-0000000000a1";
+const lin = (spec) => {
+  const v = vehicles.find((x) => x.oem === spec.oem && x.spec.vin === configurations[spec.configurationSha] && x.spec.device_profile === spec.deviceProfile && POSE_CODES[x.spec.pose] === spec.compositionCode);
+  return {backgroundSha: fx.plates[v.oem][v.spec.device_profile.endsWith("3x2") ? "3x2" : "4x3"].sha256, compositionSha: compositions[spec.compositionCode],
+    configurationSha: spec.configurationSha, vehicleSourceSha: v.spec.evidence_document_sha256};
+};
+const ctx = (spec, over = {}) => { let lineage; try { lineage = lin(spec); } catch { lineage = undefined; } return {dispatchKey: KEY, model: MODEL, lineage, ...over}; };
 
 // Independent re-implementation of mp_generation_spec_valid's rules.
 function sqlRulesAccept(p) {
@@ -143,7 +149,7 @@ await t("compose resolves the frozen prompt, the approved plate and the prepared
   const price = manifest.price_estimate;
   for (const v of vehicles) {
     const spec = bindVehicleItem({manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin)});
-    const out = await c({...spec}, {dispatchKey: KEY, model: MODEL});
+    const out = await c({...spec}, ctx(spec));
     const p = prompts.items.find((i) => i.id === v.id);
     assert.equal(out.prompt, p.prompt); assert.equal(out.quality, p.quality);
     const ratio = v.spec.device_profile.endsWith("3x2") ? "3x2" : "4x3";
@@ -157,13 +163,13 @@ await t("compose resolves the frozen prompt, the approved plate and the prepared
     assert.equal(b.model, MODEL); assert.equal(b.maxChargeCents, price.cents_per_attempt.vehicle);
     assert.deepEqual([b.width, b.height, b.deviceProfile, b.oem], [...v.spec.canvas, v.spec.device_profile, v.oem]);
   }
-  const a = await c(bindAll()[0], {dispatchKey: KEY}), b = await c(bindAll()[1], {dispatchKey: KEY});
+  const a = await c(bindAll()[0], ctx(bindAll()[0])), b = await c(bindAll()[1], ctx(bindAll()[1]));
   assert.notEqual(a.references[0].sha256, b.references[0].sha256, "3:2 and 4:3 use different plates");
 });
 await t("compose refuses unknown or unregistered inputs", async () => {
   const c = compose();
   const spec = bindAll()[0];
-  const refused = async (s, opts, re) => assert.rejects(c(s, opts ?? {dispatchKey: KEY, model: MODEL}), re);
+  const refused = async (s, opts, re) => assert.rejects(c(s, opts ?? ctx(s)), re);
   await refused({...spec, configurationSha: "9".repeat(64)}, undefined, /configuration digest is not registered/);
   await refused({...spec, configurationSha: "__proto__"}, undefined, /not a digest/);
   await refused({...spec, manifestRevision: "pilot-prompts-v1." + "0".repeat(32)}, undefined, /native profile revision/);
@@ -176,21 +182,50 @@ await t("compose refuses unknown or unregistered inputs", async () => {
   await refused({...spec, width: 1920, height: 1440}, undefined, /canvas/);
   await refused({...spec, oem: "nissan"}, undefined, /no single vehicle image/);
   await refused({...spec, extra: 1}, undefined, /wrong shape/);
-  await refused(spec, {dispatchKey: KEY, model: "gpt-image-2"}, /model differs/);
-  await refused(spec, {dispatchKey: "short"}, /dispatch key invalid/);
-  await refused(spec, {}, /dispatch key invalid/);
+  await refused(spec, ctx(spec, {model: "gpt-image-2"}), /model differs/);
+  await refused(spec, ctx(spec, {dispatchKey: "short"}), /dispatch key invalid/);
+  await refused(spec, ctx(spec, {dispatchKey: undefined, model: undefined}), /dispatch key invalid/);
   await assert.rejects(createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations: {...configurations, [cfgOf("5N1AL1F83VC332112")]: "SHORT"}, plates: fx.plates, readReference: fx.readReference, verifyInputs: verifyOk})(spec, {dispatchKey: KEY}), /no VIN/);
 });
 await t("compose refuses a missing approved plate and a plate whose bytes do not match", async () => {
   const spec = bindAll()[0];
   const only43 = {infiniti: {"4x3": fx.plates.infiniti["4x3"]}, hyundai: fx.plates.hyundai};
-  await assert.rejects(compose({plates: only43})(spec, {dispatchKey: KEY}), /no approved plate for infiniti 3x2/);
-  await assert.rejects(compose({plates: {hyundai: fx.plates.hyundai}})(spec, {dispatchKey: KEY}), /no approved plate/);
-  await assert.rejects(compose({plates: {}})(spec, {dispatchKey: KEY}), /no approved plate/);
-  await assert.rejects(compose({plates: {infiniti: {"3x2": {sha256: "nope"}}}})(spec, {dispatchKey: KEY}), /no approved plate/);
-  await assert.rejects(compose({readReference: async () => new Uint8Array([1, 2, 3])})(spec, {dispatchKey: KEY}), /do not match the approved digest/);
-  await assert.rejects(compose({readReference: async () => undefined})(spec, {dispatchKey: KEY}), /do not match/);
-  await assert.rejects(compose({readReference: async () => { throw new Error("disk"); }})(spec, {dispatchKey: KEY}), /unreadable/);
+  await assert.rejects(compose({plates: only43})(spec, ctx(spec)), /no approved plate for infiniti 3x2/);
+  await assert.rejects(compose({plates: {hyundai: fx.plates.hyundai}})(spec, ctx(spec)), /no approved plate/);
+  await assert.rejects(compose({plates: {}})(spec, ctx(spec)), /no approved plate/);
+  await assert.rejects(compose({plates: {infiniti: {"3x2": {sha256: "nope"}}}})(spec, ctx(spec)), /no approved plate/);
+  await assert.rejects(compose({readReference: async () => new Uint8Array([1, 2, 3])})(spec, ctx(spec)), /do not match the approved digest/);
+  await assert.rejects(compose({readReference: async () => undefined})(spec, ctx(spec)), /do not match/);
+  await assert.rejects(compose({readReference: async () => { throw new Error("disk"); }})(spec, ctx(spec)), /unreadable/);
+});
+await t("compose requires the job lineage and refuses each field that differs from what it resolved", async () => {
+  const c = compose();
+  const spec = bindAll()[0];
+  const good = lin(spec);
+  assert.ok((await c(spec, ctx(spec))).prepared);
+  const other = "7".repeat(64);
+  const cases = {backgroundSha: /lineage background differs/, compositionSha: /lineage composition differs/, configurationSha: /lineage configuration differs/, vehicleSourceSha: /lineage vehicle source differs/};
+  for (const [k, re] of Object.entries(cases)) await assert.rejects(c(spec, ctx(spec, {lineage: {...good, [k]: other}})), (e) => e.retryable === false && re.test(e.message), k);
+  await assert.rejects(c(spec, ctx(spec, {lineage: {...good, vehicleSourceSha: undefined}})), /lineage vehicle source differs/);
+  for (const bad of [undefined, null, "x", 7]) await assert.rejects(c(spec, ctx(spec, {lineage: bad})), /job lineage is required/);
+  const swapped = bindAll()[1];
+  await assert.rejects(c(spec, ctx(spec, {lineage: lin(swapped)})), /lineage (background|composition|configuration|vehicle source) differs/);
+});
+await t("enqueueGate is true only for the controller's send of this exact vehicle item in the verified plan", () => {
+  const plan = {items: [{id: "plate-infiniti-straight-on", kind: "plate"}, {id: vehicles[0].id, kind: "vehicle"}, {id: vehicles[1].id, kind: "vehicle"}]};
+  const step = {action: "send", item: vehicles[0].id, attempt: 1, canary: false};
+  assert.equal(enqueueGate({plan, controllerStep: step, item: vehicles[0].id}), true);
+  assert.equal(enqueueGate({plan, controllerStep: step, item: vehicles[0]}), true);
+  assert.equal(enqueueGate({plan, controllerStep: step, item: vehicles[1].id}), false);
+  assert.equal(enqueueGate({plan, controllerStep: {...step, item: vehicles[2].id}, item: vehicles[2].id}), false, "not in the plan");
+  assert.equal(enqueueGate({plan, controllerStep: {action: "wait", reason: "x"}, item: vehicles[0].id}), false);
+  assert.equal(enqueueGate({plan, controllerStep: {action: "stop", item: vehicles[0].id}, item: vehicles[0].id}), false);
+  assert.equal(enqueueGate({plan, controllerStep: {action: "send", item: "plate-infiniti-straight-on"}, item: "plate-infiniti-straight-on"}), false, "plates are not queue jobs");
+  assert.equal(enqueueGate({plan, controllerStep: undefined, item: vehicles[0].id}), false);
+  assert.equal(enqueueGate({plan: undefined, controllerStep: step, item: vehicles[0].id}), false);
+  assert.equal(enqueueGate({plan: {items: [...plan.items, {id: vehicles[0].id, kind: "vehicle"}]}, controllerStep: step, item: vehicles[0].id}), false, "duplicate plan item");
+  assert.equal(enqueueGate({plan, controllerStep: step, item: undefined}), false);
+  assert.equal(enqueueGate({plan, controllerStep: step, item: ""}), false);
 });
 await t("a prompts file whose digest, manifest link or frozen prompt was altered is refused", async () => {
   const spec = bindAll()[0];
@@ -212,12 +247,12 @@ await t("a prompts file whose digest, manifest link or frozen prompt was altered
   const redone = JSON.parse(JSON.stringify(tampered));
   const {prompts_sha256: _drop, ...body} = redone;
   redone.prompts_sha256 = canonicalDigest(body);
-  await assert.rejects(compose({prompts: redone, approvedPromptsSha256: redone.prompts_sha256})(spec, {dispatchKey: KEY}), /frozen prompt digest mismatch/);
+  await assert.rejects(compose({prompts: redone, approvedPromptsSha256: redone.prompts_sha256})(spec, ctx(spec)), /frozen prompt digest mismatch/);
   const wrongSpec = JSON.parse(JSON.stringify(prompts));
   wrongSpec.items.find((i) => i.id === vehicles[0].id).spec_sha256 = "0".repeat(64);
   const {prompts_sha256: _d2, ...b2} = wrongSpec;
   wrongSpec.prompts_sha256 = canonicalDigest(b2);
-  await assert.rejects(compose({prompts: wrongSpec, approvedPromptsSha256: wrongSpec.prompts_sha256})(spec, {dispatchKey: KEY}), /different specifications/);
+  await assert.rejects(compose({prompts: wrongSpec, approvedPromptsSha256: wrongSpec.prompts_sha256})(spec, ctx(spec)), /different specifications/);
 });
 await t("the production verifier runs the Python verifier on the files, without a plan, and is the default", async () => {
   const real = pythonManifestPromptsVerifier({manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH});
@@ -225,7 +260,7 @@ await t("the production verifier runs the Python verifier on the files, without 
   assert.equal(real({manifest: {...manifest, standing: "x"}, prompts}).ok, false);
   assert.equal(pythonManifestPromptsVerifier({manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH, python: "python3", script: "/nonexistent.py"})({manifest, prompts}).ok, false);
   const c = createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference, manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH});
-  assert.ok((await c(bindAll()[0], {dispatchKey: KEY, model: MODEL})).prepared);
+  assert.ok((await c(bindAll()[0], ctx(bindAll()[0]))).prepared);
   assert.throws(() => createVehicleComposer({manifest, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference}), TypeError);
   assert.throws(() => createVehicleComposer({manifest: {...manifest, standing: "x"}, prompts, approvedPromptsSha256: prompts.prompts_sha256, compositions, configurations, plates: fx.plates, readReference: fx.readReference, manifestPath: MANIFEST_PATH, promptsPath: PROMPTS_PATH}), /did not verify/);
 });
@@ -259,7 +294,7 @@ try {
     for (const v of vehicles) {
       seen.length = 0;
       const spec = bindVehicleItem({manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin)});
-      const out = await port.generate({dispatchKey: KEY, spec, model: MODEL}, {signal: new AbortController().signal});
+      const out = await port.generate({dispatchKey: KEY, spec, model: MODEL, lineage: lin(spec)}, {signal: new AbortController().signal});
       assert.equal(seen.length, 1, v.id);
       const {url, body} = seen[0];
       const p = prompts.items.find((i) => i.id === v.id);
@@ -279,8 +314,29 @@ try {
     seen.length = 0;
     const p = createOpenAIProviderPort({send, toLosslessWebp: sharpToLosslessWebp(sharp), compose: compose({plates: {infiniti: {}, hyundai: {}}})});
     const spec = bindAll()[0];
-    await assert.rejects(p.generate({dispatchKey: KEY, spec, model: MODEL}, {signal: new AbortController().signal}), (e) => e.retryable === false && /no approved plate/.test(e.message));
+    await assert.rejects(p.generate({dispatchKey: KEY, spec, model: MODEL, lineage: lin(spec)}, {signal: new AbortController().signal}), (e) => e.retryable === false && /no approved plate/.test(e.message));
     assert.equal(seen.length, 0);
+  });
+  await t("end to end: each lineage mismatch refuses before any request reaches the transport", async () => {
+    const spec = bindAll()[0];
+    const good = lin(spec);
+    for (const k of ["backgroundSha", "compositionSha", "configurationSha", "vehicleSourceSha"]) {
+      seen.length = 0;
+      await assert.rejects(port.generate({dispatchKey: KEY, spec, model: MODEL, lineage: {...good, [k]: "7".repeat(64)}}, {signal: new AbortController().signal}), (e) => e.retryable === false && /lineage/.test(e.message), k);
+      assert.equal(seen.length, 0, k);
+    }
+    await assert.rejects(port.generate({dispatchKey: KEY, spec, model: MODEL}, {signal: new AbortController().signal}), /job lineage is required/);
+    assert.equal(seen.length, 0);
+  });
+  await t("end to end: the receipt records the provider request id, PNG digest and the request digest that binds the frozen prompt", async () => {
+    seen.length = 0;
+    const spec = bindAll()[0];
+    const out = await port.generate({dispatchKey: KEY, spec, model: MODEL, lineage: lin(spec)}, {signal: new AbortController().signal});
+    const c = await compose()(spec, ctx(spec));
+    const expectReq = buildRequest(c.prepared, {model: MODEL, quality: c.quality, prompt: c.prompt, references: c.references}).providerRequestSha;
+    const rc = JSON.parse(out.receipt);
+    assert.equal(rc.v, 2); assert.equal(rc.rid, "req_vehicle_1"); assert.equal(rc.req, expectReq); assert.match(rc.png, /^[a-f0-9]{64}$/);
+    assert.notEqual(buildRequest(c.prepared, {model: MODEL, quality: c.quality, prompt: c.prompt + " x", references: c.references}).providerRequestSha, expectReq, "the request digest binds the prompt");
   });
   await t("the port is wrapped for the worker only through the test registration", () => {
     assert.equal(registerOpenAIPortForTest(port).lookupSupported, false);

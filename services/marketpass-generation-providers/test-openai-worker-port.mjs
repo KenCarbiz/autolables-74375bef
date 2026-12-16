@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
-import {REAL_DISPATCH_ENABLED} from "./openai-image-provider.mjs";
+import {REAL_DISPATCH_ENABLED, buildRequest} from "./openai-image-provider.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 import {createGenerationWorker, registerMockProvider} from "../marketpass-media-storage/generation-worker.mjs";
 import {registerOpenAIPortForTest} from "./test-support/openai-loopback.mjs";
@@ -17,6 +17,7 @@ const spec = {oem: "infiniti", configurationSha: c64("a"), compositionSha: c64("
   deviceProfile: "inventory-oem-signature-4x3", width: 1920, height: 1440, destination: "inventory"};
 const prepared = prepareDispatch({dispatchKey: "plan-key-0000000001", spec, model: MODEL}, {provider: "openai", modelRevision: "2026-12-16", maxChargeCents: 500});
 const KEY = prepared.idempotencyKey;
+const REQ_SHA = buildRequest(prepared, {model: MODEL, quality: "high", prompt: "native canvas", references: [{role: "approved-plate", sha256: c64("e")}]}).providerRequestSha;
 const compose = async () => ({prepared, quality: "high", prompt: "native canvas", references: [{role: "approved-plate", sha256: c64("e")}]});
 
 const raw = Buffer.alloc(1920 * 1440 * 3);
@@ -53,15 +54,27 @@ await t("an accepted answer becomes verified lossless WebP bytes with digest, ce
   assert.ok(Number.isSafeInteger(r.actualCents) && r.actualCents > 0);
   assert.ok(r.receipt.length <= 256);
   const rc = JSON.parse(r.receipt);
-  assert.equal(rc.provider, "openai"); assert.equal(rc.requestId, "req_abc123"); assert.equal(rc.providerImageSha256, sha(png));
+  assert.deepEqual(rc, {v: 2, rid: "req_abc123", png: sha(png), req: REQ_SHA, model: MODEL});
 });
-await t("an oversized receipt keeps only the request id and the PNG digest", async () => {
+await t("the job lineage reaches compose", async () => {
+  let got;
+  const lineage = {backgroundSha: c64("1"), compositionSha: c64("2"), configurationSha: c64("3"), vehicleSourceSha: c64("4")};
+  await createOpenAIProviderPort({send: async () => ok(), toLosslessWebp: realPort, compose: async (s, o) => { got = o; return compose(); }}).generate({...job, lineage}, sig);
+  assert.deepEqual(got, {dispatchKey: KEY, model: MODEL, lineage});
+});
+await t("an oversized receipt drops the model, then hashes the request id, and never drops the PNG or request digest", async () => {
   const r = await port(async () => ok()).generate(job, sig);
   const long = ok(); long.headers = {"x-request-id": "req_" + "z".repeat(60)};
   const r2 = await port(async () => long).generate(job, sig);
   assert.ok(r2.receipt.length <= 256);
   const rc = JSON.parse(r2.receipt);
-  assert.equal(rc.requestId, "req_" + "z".repeat(60)); assert.equal(rc.providerImageSha256, sha(png));
+  assert.deepEqual(rc, {v: 2, rid: "req_" + "z".repeat(60), png: sha(png), req: REQ_SHA});
+  const huge = ok(); huge.headers = {"x-request-id": "req_" + "z".repeat(120)};
+  const r3 = JSON.parse((await port(async () => huge).generate(job, sig)).receipt);
+  assert.deepEqual(r3, {v: 2, rid: sha("req_" + "z".repeat(120)), png: sha(png), req: REQ_SHA});
+  const mid = ok({model: MODEL}); mid.headers = {"x-request-id": "r".repeat(70)};
+  const rm = (await port(async () => mid).generate(job, sig)).receipt;
+  assert.ok(rm.length <= 256); assert.deepEqual(Object.keys(JSON.parse(rm)), ["v", "rid", "png", "req"]); assert.equal(JSON.parse(rm).rid, "r".repeat(70));
   assert.ok(r.receipt.length > 0);
 });
 await t("a conversion that is not verified lossless is refused", async () => {
@@ -111,7 +124,7 @@ await t("a provider that changed the model or parameters is refused", async () =
   const m = await rejected(async () => ok({model: "gpt-image-2"}));
   assert.equal(m.retryable, false); assert.equal(m.reason, "model-changed-by-provider");
   const dated = await port(async () => ok({model: MODEL + "-2027-01-05"})).generate(job, sig);
-  assert.equal(JSON.parse(dated.receipt).responseModel, MODEL + "-2027-01-05");
+  assert.equal(JSON.parse(dated.receipt).model, MODEL + "-2027-01-05");
 });
 await t("only a mock registration wraps the port in the worker, and that wrapper keeps lookupSupported false", () => {
   const p = port(async () => ok());
@@ -143,7 +156,7 @@ await t("compose receives the dispatch key and model, and reference bytes reach 
     compose: async (s, ctx) => { composed = {s, ctx}; return {...(await compose()), referenceBytes: {[c64("e")]: bytes}}; },
     send: async (req, opts) => { sentOpts = opts; return ok(); }});
   await p.generate(job, sig);
-  assert.deepEqual(composed.ctx, {dispatchKey: KEY, model: MODEL}); assert.equal(composed.s, spec);
+  assert.deepEqual(composed.ctx, {dispatchKey: KEY, model: MODEL, lineage: undefined}); assert.equal(composed.s, spec);
   assert.equal(sentOpts.references[c64("e")], bytes); assert.equal(sentOpts.signal, sig.signal);
   let plain;
   await port(async (req, opts) => { plain = opts; return ok(); }).generate(job, sig);

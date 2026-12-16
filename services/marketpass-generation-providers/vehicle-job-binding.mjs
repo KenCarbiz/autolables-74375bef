@@ -91,8 +91,8 @@ export function bindVehicleItem({manifest, prompts, item, configurationSha, dest
 // approvedPromptsSha256: the prompts digest approved with the batch. compositions:
 // {RI-01, RI-02} -> composition_sha from mp_generation_composition_matrix, so the
 // prepared dispatch and the worker's lineage agree. The frozen prompt text is
-// bound through providerRequestSha (buildRequest includes it); the receipt is not
-// extended because the 256-character limit has no room for another digest.
+// bound through providerRequestSha (buildRequest includes it), which the port's
+// v2 receipt records. The job's database lineage must equal what is resolved here.
 export function createVehicleComposer({manifest, prompts, approvedPromptsSha256, configurations, compositions, plates, readReference,
   manifestPath, promptsPath, verifyInputs = manifestPath && promptsPath ? pythonManifestPromptsVerifier({manifestPath, promptsPath}) : undefined,
   manifestRevision = NATIVE_MANIFEST_REVISION}) {
@@ -111,7 +111,7 @@ export function createVehicleComposer({manifest, prompts, approvedPromptsSha256,
   const cents = manifest.price_estimate?.cents_per_attempt?.vehicle;
   if (typeof model !== "string" || !Number.isSafeInteger(cents) || cents < 1) throw refuse("manifest has no vehicle price estimate");
 
-  return async function compose(spec, {dispatchKey, model: jobModel} = {}) {
+  return async function compose(spec, {dispatchKey, model: jobModel, lineage} = {}) {
     if (!spec || typeof spec !== "object" || JSON.stringify(Object.keys(spec).sort()) !== JSON.stringify(SPEC_KEYS)) throw refuse("job spec has the wrong shape");
     if (spec.destination !== "inventory") throw refuse("only the inventory destination is composed");
     if (spec.backgroundVersion !== "straight-on") throw refuse("background version is not straight-on");
@@ -140,14 +140,32 @@ export function createVehicleComposer({manifest, prompts, approvedPromptsSha256,
     const ratio = profile[2];
     const plate = own(plates, spec.oem) && own(plates[spec.oem], ratio) ? plates[spec.oem][ratio] : undefined;
     if (!plate || !SHA.test(plate.sha256 ?? "")) throw refuse("no approved plate for " + spec.oem + " " + ratio);
+    const compositionSha = compositions[spec.compositionCode];
+    if (!lineage || typeof lineage !== "object") throw refuse("job lineage is required");
+    if (lineage.backgroundSha !== plate.sha256) throw refuse("lineage background differs from the approved plate");
+    if (lineage.compositionSha !== compositionSha) throw refuse("lineage composition differs from the registered composition");
+    if (lineage.configurationSha !== spec.configurationSha) throw refuse("lineage configuration differs from the job's");
+    if (!SHA.test(item.spec.evidence_document_sha256 ?? "") || lineage.vehicleSourceSha !== item.spec.evidence_document_sha256) throw refuse("lineage vehicle source differs from the manifest evidence document");
     let bytes;
     try { bytes = await readReference(plate.sha256); } catch { throw refuse("approved plate is unreadable"); }
     if (!(bytes instanceof Uint8Array) || bytes.length < 1 || sha256(bytes) !== plate.sha256) throw refuse("plate bytes do not match the approved digest");
 
-    const prepared = prepareDispatch({dispatchKey, model, spec: {oem: spec.oem, configurationSha: spec.configurationSha, compositionSha: compositions[spec.compositionCode],
+    const prepared = prepareDispatch({dispatchKey, model, spec: {oem: spec.oem, configurationSha: spec.configurationSha, compositionSha,
       backgroundSha: plate.sha256, cameraFingerprint: canonicalDigest(item.spec.camera), deviceProfile: spec.deviceProfile, width, height, destination: "inventory"}},
     {provider: "openai", modelRevision: model, maxChargeCents: cents});
     return {prepared, quality: pItem.quality, prompt: pItem.prompt, references: [{role: "approved-plate", sha256: plate.sha256}],
       referenceBytes: {[plate.sha256]: bytes}};
   };
+}
+
+// Guard for any use of the job queue in the pilot: true only when the batch
+// controller's step is a send of exactly this vehicle item and the item is a
+// vehicle of the verified plan. One job per controller send decision.
+export function enqueueGate({plan, controllerStep, item}) {
+  const id = typeof item === "string" ? item : item?.id;
+  if (typeof id !== "string" || !id) return false;
+  if (!controllerStep || controllerStep.action !== "send" || controllerStep.item !== id) return false;
+  if (!Array.isArray(plan?.items)) return false;
+  const matches = plan.items.filter((i) => i?.id === id);
+  return matches.length === 1 && matches[0].kind === "vehicle";
 }

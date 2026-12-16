@@ -50,14 +50,19 @@ export function failureNote(e,kept){
  const msg=String(e?.message??e);
  return ev.length?("["+ev.join("; ")+"] "+msg).slice(0,256):msg;
 }
+export const REFUSED_KEY_PREFIX="mp-private/generation/refused/";
 export const privateKeyFor=digest=>"mp-private/generation/"+digest+".webp";
 // Bytes the provider answered with but that were refused. Never an output: no
 // completion, lineage or review row refers to this key.
-export const refusedKeyFor=(digest,ext)=>"mp-private/generation/refused/"+digest+"."+ext;
+export const refusedKeyFor=(digest,ext)=>REFUSED_KEY_PREFIX+digest+"."+ext;
 const KEPT_MAX_BYTES=64*1024*1024;
 const isPng=b=>b.length>8&&b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47;
 const hasBytes=b=>b instanceof Uint8Array&&b.length>0;
 const LINEAGE_KEYS=["backgroundSha","compositionSha","configurationSha","vehicleSourceSha"];
+const parseLineage=l=>{
+ if(typeof l==="string"){try{l=JSON.parse(l);}catch{return null;}}
+ return l&&typeof l==="object"&&JSON.stringify(Object.keys(l).sort())===JSON.stringify(LINEAGE_KEYS)&&LINEAGE_KEYS.every(k=>sha(l[k]))?l:null;
+};
 
 // provider: {kind:"mock", generate({dispatchKey,spec,model},{signal}) -> {bytes,actualCents,receipt},
 //            lookup(dispatchKey,{signal}) -> same shape or null}
@@ -113,10 +118,8 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   try{img=await decoder.decode(r.bytes,{signal:o.signal,limits:IMAGE_LIMITS});}
   catch(e){return sfail(job,"result failed full decode: "+(e?.message??e),false,o);}
   if(!decodedOk(img,job.spec))return sfail(job,"decoded pixels are not the native slot",false,o);
-  let lineage=one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage;
-  if(typeof lineage==="string")lineage=JSON.parse(lineage);
-  if(!lineage||JSON.stringify(Object.keys(lineage).sort())!==JSON.stringify(LINEAGE_KEYS)||!LINEAGE_KEYS.every(k=>sha(lineage[k])))
-   return sfail(job,"job lineage unavailable",true,o);
+  const lineage=parseLineage(one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage);
+  if(!lineage)return sfail(job,"job lineage unavailable",true,o);
   const key=privateKeyFor(digest);
   let stored,back;
   try{stored=await storage.put(key,r.bytes,{signal:o.signal});back=await storage.get(key,{signal:o.signal});}
@@ -144,10 +147,14 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
    if(found)return Object.freeze({state:await settle(job,found,o),job:job.job_id,reconciled:true});
    return Object.freeze({state:await fail(job,"dispatch not found at provider",true,o),job:job.job_id,reconciled:true});
   }
+  // The database lineage is read before dispatch and handed to the provider so a
+  // composer can refuse a request that disagrees with it; no charge exists yet.
+  const dispatchLineage=parseLineage(one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage);
+  if(!dispatchLineage)return Object.freeze({state:await fail(job,"job lineage unavailable before dispatch",false,o),job:job.job_id});
   const key=one(await run(GENERATION_SQL.DISPATCH,[job.job_id,job.lease_token],o))?.dispatch_key;
   if(!key)return Object.freeze({state:"not-dispatched",job:job.job_id});
   let result;
-  try{result=await provider.generate(Object.freeze({dispatchKey:key,spec:job.spec,model:job.model}),{signal:o.signal});}
+  try{result=await provider.generate(Object.freeze({dispatchKey:key,spec:job.spec,model:job.model,lineage:Object.freeze({...dispatchLineage})}),{signal:o.signal});}
   catch(e){
    const billed=hasBytes(e?.png);
    // Without lookup, an answer that carried image bytes is never retried: it was billed.

@@ -3,12 +3,13 @@ import http from "node:http";
 import path from "node:path";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {appendLogEntry, canonicalDigest, createPlateRunner, deriveDispatchKeys, main, planDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
+import {appendLogEntry, canonicalDigest, compositionsFromMigration, createPlateRunner, loadVehicleRegistries, deriveDispatchKeys, main, planDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
 import {createOpenAISend} from "./openai-transport.mjs";
 import {createOpenAISendForTest} from "./test-support/openai-loopback.mjs";
+import {syntheticConfigurations, syntheticConfigurationSha, syntheticPlates} from "./test-support/vehicle-binding-fixtures.mjs";
 
 const sharpSpec = process.env.ALX_SHARP_MODULE;
 if (!sharpSpec) { console.log("SKIPPED: ALX_SHARP_MODULE is not set; the plate runner test needs sharp to build and convert a real PNG."); process.exit(0); }
@@ -48,6 +49,10 @@ const raw = Buffer.alloc(1920 * 1440 * 3);
 for (let i = 0; i < raw.length; i++) raw[i] = (((i / 3 | 0) % 1920) * 255 / 1920 + (i % 3) * 40) & 255;
 const png = new Uint8Array(await sharp(raw, {raw: {width: 1920, height: 1440, channels: 3}}).png().toBuffer());
 const usage = {input_tokens: 1200, output_tokens: 6000, input_tokens_details: {image_tokens: 1000, text_tokens: 200}};
+const raw32 = Buffer.alloc(1920 * 1280 * 3);
+for (let i = 0; i < raw32.length; i++) raw32[i] = (((i / 3 | 0) % 1920) * 255 / 1920 + (i % 3) * 20) & 255;
+const png32 = new Uint8Array(await sharp(raw32, {raw: {width: 1920, height: 1280, channels: 3}}).png().toBuffer());
+const bodyFor = (size) => ({model: MODEL, data: [{b64_json: Buffer.from(size === "1920x1280" ? png32 : png).toString("base64")}], usage});
 const okBody = {model: MODEL, data: [{b64_json: Buffer.from(png).toString("base64")}], usage};
 
 let mode = "ok";
@@ -57,14 +62,15 @@ const server = http.createServer((req, res) => {
   const chunks = [];
   req.on("data", (c) => chunks.push(c));
   req.on("end", () => {
-    seen.push({url: req.url, body: JSON.parse(Buffer.concat(chunks).toString("utf8"))});
+    const reqBody = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    seen.push({url: req.url, body: reqBody});
     if (mode === "hang") return;
     if (mode === "quota") {
       res.writeHead(429, {"content-type": "application/json", "x-request-id": "req_plate_" + seen.length});
       return res.end(JSON.stringify({error: {code: "insufficient_quota"}}));
     }
     res.writeHead(200, {"content-type": "application/json", "x-request-id": "req_plate_" + seen.length});
-    res.end(JSON.stringify(mode === "overcharge" ? {...okBody, usage: hugeUsage} : mode === "nousage" ? {...okBody, usage: undefined} : okBody));
+    res.end(JSON.stringify(mode === "overcharge" ? {...okBody, usage: hugeUsage} : mode === "nousage" ? {...okBody, usage: undefined} : bodyFor(reqBody.size)));
   });
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -145,7 +151,7 @@ try {
     const {runner} = fresh();
     await assert.rejects(runner.send(), /controller says wait: .*not authorized/);
     const {runner: veh} = authorized({controller: () => ({action: "send", item: "vehicle-qx60-signature-4x3", attempt: 1, canary: false})});
-    await assert.rejects(veh.send(), /vehicle items are out of scope/);
+    await assert.rejects(veh.send(), /vehicle items need the vehicle registries/);
     assert.equal(seen.length, before);
     assert.deepEqual(types(veh), ["authorize"]);
   });
@@ -460,6 +466,98 @@ try {
     await assert.rejects(hit.runner.send(), /reference is historical artwork/);
     for (const f of [real, other, noHist, badPin, missing, hit]) assert.deepEqual(types(f.runner), ["authorize"]);
     assert.equal(seen.length, before);
+  });
+
+  const vfx = await syntheticPlates(sharp, JSON.parse(readFileSync(MANIFEST, "utf8")));
+  const vconf = syntheticConfigurations(JSON.parse(readFileSync(MANIFEST, "utf8")));
+  const vehicleRegs = (over = {}) => ({plates: vfx.plates, configurations: vconf, compositions: compositionsFromMigration(), readReference: vfx.readReference, ...over});
+  const approveItem = async (runner) => {
+    const r = await runner.send();
+    assert.equal(r.outcome, "accepted");
+    runner.record("reconciled", "Ken", {day: "2027-01-05", findings: []});
+    runner.record("certified", "Reviewer", {item: r.step.item, image: r.webp_sha256});
+    runner.record("approved", "Ken", {item: r.step.item, image: r.webp_sha256});
+    return r;
+  };
+  const withApprovedPlates = async (over = {}) => {
+    const f = authorized({vehicles: vehicleRegs(), ...over});
+    await approveItem(f.runner); await approveItem(f.runner);
+    return f;
+  };
+  const VEH = "vehicle-qx60-signature-3x2";
+
+  await t("a vehicle send after both plates are approved goes through the controller, the same transport and the same log, and ends accepted with provenance", async () => {
+    mode = "ok";
+    const {runner, o} = await withApprovedPlates();
+    const step = await runner.next();
+    assert.deepEqual([step.action, step.item, step.attempt, step.canary], ["send", VEH, 1, false]);
+    const before = seen.length;
+    const r = await runner.send();
+    assert.equal(r.outcome, "accepted");
+    assert.equal(seen.length, before + 1);
+    const req = seen[seen.length - 1];
+    const frozen = JSON.parse(readFileSync(PROMPTS, "utf8")).items.find((i) => i.id === VEH);
+    const m = JSON.parse(readFileSync(MANIFEST, "utf8")).vehicle_images.find((v) => v.id === VEH);
+    const plateSha = vfx.plates.infiniti["3x2"].sha256;
+    assert.equal(req.url, "/v1/images/edits"); assert.equal(req.body.prompt, frozen.prompt); assert.equal(req.body.size, "1920x1280");
+    assert.equal(req.body.images.length, 1);
+    assert.equal(req.body.images[0].image_url, "data:image/png;base64," + Buffer.from(vfx.bytes.get(plateSha)).toString("base64"));
+    const events = runner.events().map((e) => e.event);
+    const started = events.filter((e) => e.type === "attempt-started").at(-1), attempt = events.at(-1);
+    assert.deepEqual([started.item, started.attempt, attempt.type, attempt.item, attempt.outcome, attempt.webp_sha256, attempt.image], [VEH, 1, "attempt", VEH, "accepted", r.webp_sha256, r.webp_sha256]);
+    const prov = JSON.parse(readFileSync(path.join(o.outDir, r.webp_sha256 + ".provenance.json"), "utf8"));
+    const cfg = syntheticConfigurationSha(m.spec.vin);
+    assert.deepEqual([prov.kind, prov.item, prov.attempt, prov.reference_sha256, prov.prompt_sha256, prov.webp_sha256, prov.request_sha256],
+      ["vehicle", VEH, 1, plateSha, frozen.prompt_sha256, r.webp_sha256, started.request_sha256]);
+    assert.deepEqual(prov.lineage, {backgroundSha: plateSha, compositionSha: compositionsFromMigration()["RI-01"], configurationSha: cfg, vehicleSourceSha: m.spec.evidence_document_sha256});
+    const rc = JSON.parse(prov.p_provider_receipt);
+    assert.deepEqual([rc.v, rc.rid, rc.png, rc.req], [2, r.request_id, r.provider_png_sha256, started.request_sha256]);
+    assert.ok(existsSync(path.join(o.outDir, r.provider_png_sha256 + ".png")));
+    assert.equal(runner.verifyLog().ok, true);
+    const after = await runner.next();
+    assert.equal(after.action, "wait"); assert.match(after.reason, /certification|reconciliation/);
+  });
+
+  await t("a vehicle send is refused when the plates registry lacks the approved plate, before any log entry or request", async () => {
+    const before = seen.length;
+    const lacking = {infiniti: {"4x3": vfx.plates.infiniti["4x3"]}, hyundai: vfx.plates.hyundai};
+    const {runner} = await withApprovedPlates({vehicles: vehicleRegs({plates: lacking})});
+    const n0 = runner.events().length, hold = seen.length;
+    await assert.rejects(runner.send(), /no approved plate for infiniti 3x2/);
+    assert.equal(runner.events().length, n0); assert.equal(seen.length, hold);
+    const wrongBytes = await withApprovedPlates({vehicles: vehicleRegs({readReference: async () => new Uint8Array([1, 2, 3])})});
+    await assert.rejects(wrongBytes.runner.send(), /do not match the approved digest/);
+    assert.ok(before < hold);
+  });
+
+  await t("a vehicle send is refused for an unknown configuration, a missing registry, and a plan that does not hold the vehicle", async () => {
+    const m = JSON.parse(readFileSync(MANIFEST, "utf8")).vehicle_images.find((v) => v.id === VEH);
+    const {[syntheticConfigurationSha(m.spec.vin)]: _drop, ...without} = vconf;
+    const unknown = await withApprovedPlates({vehicles: vehicleRegs({configurations: without})});
+    const none = await withApprovedPlates({vehicles: undefined});
+    const n0 = unknown.runner.events().length, hold = seen.length;
+    await assert.rejects(unknown.runner.send(), /configuration for this vehicle is not registered/);
+    assert.equal(unknown.runner.events().length, n0); assert.equal(seen.length, hold);
+    await assert.rejects(none.runner.send(), /vehicle items need the vehicle registries/);
+    const notInPlan = authorized({vehicles: vehicleRegs(), controller: () => ({action: "send", item: "vehicle-qx60-signature-9x9", attempt: 1, canary: false})});
+    await assert.rejects(notInPlan.runner.send(), /item is not in the batch plan/);
+    assert.equal(seen.length, hold);
+  });
+
+  await t("the vehicle registries load from files: plates by relative path, configurations, and the migration's compositions by default", async () => {
+    const dir = path.join(tmp, "registries");
+    const reg = {};
+    for (const [oem, byRatio] of Object.entries(vfx.plates)) {
+      reg[oem] = {};
+      for (const [ratio, {sha256: d}] of Object.entries(byRatio)) { mkdirSync(dir, {recursive: true}); writeFileSync(path.join(dir, d + ".png"), vfx.bytes.get(d)); reg[oem][ratio] = {sha256: d, path: d + ".png"}; }
+    }
+    writeFileSync(path.join(dir, "plates.json"), JSON.stringify(reg)); writeFileSync(path.join(dir, "configurations.json"), JSON.stringify(vconf));
+    const r = loadVehicleRegistries({plates: path.join(dir, "plates.json"), configurations: path.join(dir, "configurations.json")});
+    assert.deepEqual(r.compositions, compositionsFromMigration()); assert.deepEqual(r.configurations, vconf);
+    const d = vfx.plates.infiniti["3x2"].sha256;
+    assert.equal(sha(await r.readReference(d)), d);
+    await assert.rejects(r.readReference("0".repeat(64)), /not in the plates registry/);
+    assert.throws(() => loadVehicleRegistries({plates: path.join(dir, "plates.json")}), /--plates and --configurations/);
   });
 
   await t("the CLI requires an explicit --log", async () => {
