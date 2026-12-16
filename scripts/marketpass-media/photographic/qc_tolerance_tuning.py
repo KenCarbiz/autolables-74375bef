@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-from image_qc import canonical_profile_sha256  # noqa: E402
+from image_qc import PINNED_PROFILE_SHA256, canonical_profile_sha256  # noqa: E402
 
 SCHEMA = "mp-image-qc-tolerances-v1"
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -70,6 +70,9 @@ def _check_record(rec):
 
 
 def propose(current_profile, proposed_profile, change_record):
+    # Tightening is judged against the profile actually in force, never a supplied copy.
+    if canonical_profile_sha256(current_profile) != PINNED_PROFILE_SHA256:
+        raise Rejected("current profile is not the pinned profile")
     cur_t = _index(current_profile, "tolerances", "current")
     new_t = _index(proposed_profile, "tolerances", "proposed")
     cur_f = _index(current_profile, "fixed_parameters", "current")

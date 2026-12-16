@@ -53,8 +53,26 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+# What each stage actually exercises. "shipped" stages run the production
+# modules; "rehearsal-model" stages run small stand-ins written here, whose real
+# authority is the database (PG harness tests 95 and 96 for authorization,
+# certification and approval; 80 for destinations; 20 to 22 for the charge
+# ledger) or the storage adapter, so this rehearsal does not certify them.
+IMPLEMENTATION = {
+    "oem-evidence": "shipped: oem_configuration_evidence.resolve_identity",
+    "manifest-batch-plan": "shipped: generation_batch_plan.plan",
+    "owner-authorization": "rehearsal-model (authority: PG tests 95, 96)",
+    "mock-generation": "rehearsal-model (mock provider and ledger; authority: PG tests 20 to 22, provider adapter tests)",
+    "settlement": "shipped: generation_batch_plan.reconcile",
+    "quality-inspection": "shipped: photographic.image_qc.run_qc on synthetic fixtures",
+    "independent-review": "rehearsal-model (authority: PG test 96)",
+    "storage": "rehearsal-model (content-addressed temp store; authority: storage adapter tests)",
+    "destination-eligibility": "rehearsal-model (authority: PG test 80)",
+}
+
+
 def step(name, status, digests, detail):
-    return {"step": name, "status": status, "digests": digests, "detail": detail}
+    return {"step": name, "status": status, "implementation": IMPLEMENTATION[name], "digests": digests, "detail": detail}
 
 
 def validate_authorization(rec, batch):
@@ -348,9 +366,15 @@ def run():
         steps.append(s)
         s, table = stage_destinations(approved, defect_composite)
         steps.append(s)
-    summary = {"vehicles_generated": 8, "vehicles_passed_qc": 8, "defective_excluded": 1, "approved": len(approved),
-               "inventory_eligible": len(table["inventory"]["eligible"]), "marketpass_eligible": 0, "customer_room_eligible": 0,
-               "dispatch_authorized": batch["dispatch_authorized"], "real_spend_cents": 0}
+    summary = {"vehicles_generated": len(cases), "vehicles_passed_qc": sum(1 for r in reports.values() if r["overall"] == "pass"),
+               "defective_excluded": int(bad["overall"] != "pass"), "approved": len(approved),
+               "inventory_eligible": len(table["inventory"]["eligible"]),
+               "marketpass_eligible": len(table.get("marketpass", {}).get("eligible", [])),
+               "customer_room_eligible": len(table.get("customer-room", {}).get("eligible", [])),
+               "dispatch_authorized": batch["dispatch_authorized"], "real_spend_cents": 0,
+               "plan_admission": "every item marked ready for the rehearsal; the real pilot manifest admits none",
+               "shipped_stages": sorted(k for k, v in IMPLEMENTATION.items() if v.startswith("shipped")),
+               "rehearsal_model_stages": sorted(k for k, v in IMPLEMENTATION.items() if v.startswith("rehearsal-model"))}
     body = {"schema": SCHEMA, "steps": steps, "summary": summary}
     return {**body, "transcript_sha256": canonical_digest(body)}
 

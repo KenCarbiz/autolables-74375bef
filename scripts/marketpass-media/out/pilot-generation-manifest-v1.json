@@ -1,6 +1,6 @@
 {
  "approved_scope": "4 background masters ($20) + 8 vehicle images ($40) = $60",
- "manifest_sha256": "91ece63441e54bdf48f6a304a0af106da34acdfb1babe374e3c500e56d0270d2",
+ "manifest_sha256": "87f0cc605bc3772122eee43cd271624045ebb1107ece74402c0cd6b2998bccad",
  "plan": {
   "authorizations": [
    {
@@ -86,15 +86,15 @@
    }
   ],
   "items": [],
-  "plan_sha256": "9efd330c7a5bebd361123918aa289e459638042724edd54bedb47f27bbf4194a",
+  "plan_sha256": "3f19d3b557e4b2209f9d9cea0f0ec3155d138133cc417e0780562b5ccfe89ca8",
   "price": {
    "cents_per_attempt": {
-    "plate": 65,
-    "vehicle": 70
+    "plate": 75,
+    "vehicle": 80
    },
    "model": "gpt-image-2.5-sunburst",
    "provider": "openai",
-   "source_sha256": "bc571e133fc4e6790af936eefcdc9ee4958a4ac96e30280a1b5a9ff07ed22b8d"
+   "source_sha256": "13c7b92a4677f01e02da67a12e1f3bf4ebd5bd8a30b1c6bfb31fbc4e9ab08e13"
   },
   "schema": "mp-generation-batch-plan-v1",
   "totals": {
@@ -145,7 +145,7 @@
     "crop_top_px": 80,
     "horizon_residual_px": 1.054,
     "id": "infiniti-inventory-straight-on-inventory-oem-signature-3x2",
-    "rule": "centered crop of the approved master; certified separately at zero cost",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
     "spec_sha256": "5b0b76301fa539b6c3ea5b9f7aa4f00f9fa5506ce1b12e308c4d1ff2e2d2af2f"
    },
    "generate": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
@@ -185,7 +185,7 @@
     "crop_top_px": 80,
     "horizon_residual_px": 1.306,
     "id": "infiniti-inventory-angled-inventory-oem-signature-3x2",
-    "rule": "centered crop of the approved master; certified separately at zero cost",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
     "spec_sha256": "136e0d9459dcaac47209ef28ff0cd20902938cd52eb195e7bbc110d168b79f65"
    },
    "generate": "infiniti-inventory-angled-inventory-oem-signature-4x3",
@@ -225,7 +225,7 @@
     "crop_top_px": 80,
     "horizon_residual_px": 1.054,
     "id": "hyundai-inventory-straight-on-inventory-oem-signature-3x2",
-    "rule": "centered crop of the approved master; certified separately at zero cost",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
     "spec_sha256": "bc86067e5381258cd0d5156f0225931810d317c273da5a5888036cf272706a23"
    },
    "generate": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
@@ -265,7 +265,7 @@
     "crop_top_px": 80,
     "horizon_residual_px": 1.306,
     "id": "hyundai-inventory-angled-inventory-oem-signature-3x2",
-    "rule": "centered crop of the approved master; certified separately at zero cost",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
     "spec_sha256": "d75a70d11154c4b2950585b8f757ad387563c89f2a7c43c5eb45fd9c396e1871"
    },
    "generate": "hyundai-inventory-angled-inventory-oem-signature-4x3",
@@ -282,11 +282,16 @@
  "price_estimate": {
   "basis": "estimate-unconfirmed",
   "cents_per_attempt": {
-   "plate": 65,
-   "vehicle": 70
+   "plate": 75,
+   "vehicle": 80
   },
   "model": "gpt-image-2.5-sunburst",
-  "provider": "openai"
+  "provider": "openai",
+  "reference_policy": {
+   "max_references_plate": 1,
+   "max_references_vehicle": 2,
+   "rule": "a plate takes at most its architecture reference; a vehicle at most its plate and one OEM reference"
+  }
  },
  "schema": "mp-pilot-generation-manifest-v1",
  "standing": "preparation only: nothing generated, dispatched or spent; real dispatch disabled",
@@ -665,8 +670,14 @@
       "authority": "third-party VIN decode",
       "code": "S3B",
       "confidence": 0.83,
+      "interior": {
+       "code": "NNB",
+       "confidence": 0.77,
+       "name": "Black Leather"
+      },
       "name": "Phantom Black Pearl",
-      "source": "MarketCheck NeoVIN decode of 5NMJECDE8TH818500 (2026-12-16)"
+      "source": "MarketCheck NeoVIN decode of 5NMJECDE8TH818500 (2026-12-16)",
+      "standing": "supporting only; never sets a code"
      },
      {
       "authority": "research",
@@ -706,25 +717,25 @@
  "what_if_all_ready": {
   "items": 12,
   "label": "illustration only; not an authorization",
-  "plan_sha256": "12987eacd4ba994047b47b4e8fbae8f486ca80b6c24f0ec9e51dace6fd177e2c",
+  "plan_sha256": "b79f82f0867b431c579dafe8f25a19564349617c3b1536bb1ccf41d68c4140f1",
   "totals": {
    "plate": {
     "attempts": 12,
     "authorization_id": "pilot-plates-2026-12-15",
-    "expected_cents": 260,
+    "expected_cents": 300,
     "items": 4,
     "max_total_cents": 2000,
-    "worst_case_cents": 780
+    "worst_case_cents": 900
    },
    "vehicle": {
     "attempts": 24,
     "authorization_id": "pilot-vehicles-2026-12-15",
-    "expected_cents": 560,
+    "expected_cents": 640,
     "items": 8,
     "max_total_cents": 4000,
-    "worst_case_cents": 1680
+    "worst_case_cents": 1920
    }
   },
-  "worst_case_cents": 2460
+  "worst_case_cents": 2820
  }
 }

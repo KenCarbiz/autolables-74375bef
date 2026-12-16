@@ -27,11 +27,15 @@ AUTHORIZATIONS = [
      "max_attempts_per_item": 3, "max_attempts_total": 24, "max_items": 8},
 ]
 
-# Estimated per-attempt ceilings for OpenAI gpt-image-2.5-sunburst at high quality,
-# from openai_price_estimate() in services/marketpass-generation-providers; unconfirmed
-# until the provider's own calculator or a zero-spend quote confirms them.
+# Planning price per attempt: at or above estimateMaxCents() in
+# services/marketpass-generation-providers/openai-image-provider.mjs for the
+# worst priced quality, the longest prompt and the reference counts below (the
+# provider test enforces this). Unconfirmed until the provider's calculator or a
+# zero-spend quote confirms it.
 PRICE_ESTIMATE = {"provider": "openai", "model": "gpt-image-2.5-sunburst",
-                  "cents_per_attempt": {"plate": 65, "vehicle": 70}, "basis": "estimate-unconfirmed"}
+                  "cents_per_attempt": {"plate": 75, "vehicle": 80}, "basis": "estimate-unconfirmed",
+                  "reference_policy": {"max_references_plate": 1, "max_references_vehicle": 2,
+                                       "rule": "a plate takes at most its architecture reference; a vehicle at most its plate and one OEM reference"}}
 
 POSES = {"signature": {"steering_outer_deg": 0.0, "steering_inner_deg": 0.0},
          "sport": {"steering_outer_deg": 15.0, "steering_inner_deg": None}}
@@ -53,7 +57,8 @@ def vehicles():
                      "option_tokens": qx["derived_without_catalog"]["opt_tokens"],
                      "wheels": qx["transcription"]["standard_wheels"]},
          "sport_inner_deg": prep["qx60"]["inner_deg"],
-         "paint_verification": {"status": "printed-on-oem-sticker", "code": "QBE", "name_printed": "RADIANT WHITE",
+         "paint_verification": {"status": "printed-on-oem-sticker", "code": qx["derived_without_catalog"]["mdl_parts"]["paint_code_candidate"],
+                                "name_printed": qx["transcription"]["ext"],
                                 "discrepancies": ["premium paint option: sticker OPT carries E09 at $900; hosted provider decode lists E10 at $695; "
                                                   "research registry describes E09 as super-premium. Order guide decides."]},
          "holds": ["model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
@@ -67,8 +72,7 @@ def vehicles():
              "status": "unverified",
              "evidence": [
                  {"source": "OEM window sticker 5NMJECDE8TH818500", "authority": "oem-window-sticker", "code": None, "name": "PHANTOM BLACK"},
-                 {"source": "MarketCheck NeoVIN decode of 5NMJECDE8TH818500 (2026-12-16)", "authority": "third-party VIN decode",
-                  "code": "S3B", "name": "Phantom Black Pearl", "confidence": 0.83},
+                 tu["third_party_decodes"][0],
                  {"source": "owner Hyundai paint research list (2026-12-15)", "authority": "research", "code": "S3B",
                   "name": "Phantom Black", "scope": "researched 2027 Santa Fe, Santa Fe Hybrid and Santa Cruz only"},
                  {"source": "third-party paint catalogs (handoff and touch-up retailers)", "authority": "research",
@@ -103,7 +107,7 @@ def build():
                            "derived_without_generation": {"id": crop["id"], "canvas": crop["canvas"], "crop_top_px": top,
                                                           "spec_sha256": canonical_digest(crop),
                                                           "horizon_residual_px": round(horizon_residual, 3),
-                                                          "rule": "centered crop of the approved master; certified separately at zero cost"},
+                                                          "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use"},
                            "holds": ["architecture-reference-missing: authorized " + ("IREDI" if oem == "infiniti" else "GDSI")
                                      + " elevation or signage reference for the rooftop",
                                      "plate-production-authorization: owner authorizes the plate batch (approved ceiling $20)",

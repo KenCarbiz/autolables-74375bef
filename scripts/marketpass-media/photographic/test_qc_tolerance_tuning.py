@@ -39,6 +39,14 @@ class Profile(unittest.TestCase):
         r = Q.run_qc({})
         self.assertEqual(r["tolerance_profile"], {"version": 1, "sha256": Q.PINNED_PROFILE_SHA256})
 
+    def test_reassigned_constant_holds(self):
+        self.assertTrue(Q._constants_intact())
+        for name, value in (("PAINT_DE_MAX", 99.0), ("STEER_GRID_DEG", (-90.0, 90.0, 5.0))):
+            with mock.patch.object(Q, name, value):
+                self.assertEqual(Q.run_qc({})["overall"], "hold")
+                self.assertEqual(Q.run_check({}, "paint")["status"], "hold")
+        self.assertTrue(Q._constants_intact())
+
     def test_changed_bytes_hold(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "p.json"
@@ -75,6 +83,19 @@ class Propose(unittest.TestCase):
                 T.propose(CURRENT, variant(t["name"], looser), RECORD)
             stricter = t["value"] * 0.9 - 1 if t["direction"] == "max" else t["value"] * 1.1 + 1
             self.assertEqual(T.propose(CURRENT, variant(t["name"], stricter), RECORD)["diffs"][0]["name"], t["name"])
+
+    def test_current_must_be_the_pinned_profile(self):
+        forged = copy.deepcopy(CURRENT)
+        for t in forged["tolerances"]:
+            if t["name"] == "PAINT_DE_MAX":
+                t["value"] = 10.0
+        proposal = copy.deepcopy(forged)
+        proposal["version"] = 2
+        for t in proposal["tolerances"]:
+            if t["name"] == "PAINT_DE_MAX":
+                t["value"] = 8.0
+        with self.assertRaisesRegex(T.Rejected, "pinned"):
+            T.propose(forged, proposal, RECORD)
 
     def test_version_rules(self):
         for v in (1, 3, 0):

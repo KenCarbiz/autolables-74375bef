@@ -955,13 +955,23 @@ def _unpinned_report():
 
 
 def run_check(case, name):
-    if not _PROFILE["ok"]:
+    if not _PROFILE["ok"] or not _constants_intact():
         return _res("hold", None, None, PROFILE_HOLD_REASON)
     return _run_one(dict(CHECKS)[name], case, Context(case))
 
 
+def _constants_intact():
+    g = globals()
+    derived = {"RIM_RATIO_RANGE": (_V.get("RIM_RATIO_MIN"), _V.get("RIM_RATIO_MAX")),
+               "STEER_GRID_DEG": (_V.get("STEER_GRID_LO_DEG"), _V.get("STEER_GRID_HI_DEG"), _V.get("STEER_GRID_STEP_DEG")),
+               "SHADOW_LEN_RATIO": (_V.get("SHADOW_LEN_RATIO_MIN"), _V.get("SHADOW_LEN_RATIO_MAX"))}
+    return (all(g.get(name) == value for name, value in _V.items() if name in g)
+            and all(g.get(name) == value for name, value in derived.items()))
+
+
 def run_qc(case):
-    if not _PROFILE["ok"]:
+    # The pin covers the file at import and the bound constants at every run.
+    if not _PROFILE["ok"] or not _constants_intact():
         return _unpinned_report()
     ctx = Context(case)
     checks = {name: _run_one(fn, case, ctx) for name, fn in CHECKS}
