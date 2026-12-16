@@ -1,6 +1,6 @@
 """Automated quality control for MarketPASS vehicle artwork; offline, no provider.
 
-run_qc(case) returns {"overall", "checks", "failing_checks", "holding_checks"}; overall is
+run_qc(case) returns {"overall", "checks", "failing_checks", "holding_checks", "tolerance_profile"}; overall is
 pass only when every check passes, fail when any check fails, and hold otherwise.
 Each check reports {status: pass|fail|hold, measured, tolerance, reason}; a
 check holds when its input or reference is missing or malformed. Missing or
@@ -57,65 +57,102 @@ import geometry as G  # noqa: E402
 import compositions as C  # noqa: E402
 from retail_master_registry import ASSET_ROLES, exact_identity  # noqa: E402
 
-PAINT_DE_MAX = 3.0
-PAINT_REF_SPREAD_MAX = 3.0
-PAINT_MIN_PIXELS = 2000
-PAINT_MIN_PATCHES = 2
-PAINT_BLACK_L = 15.0
-PAINT_BLACK_DL_MAX = 1.5
-COMPOSITE_MAX_ABS = 2
-REGION_TRANSPARENT_MAX = 0.02
-PAINT_OUTLIER_LAB = 20.0
+PROFILE_PATH = HERE / "image-qc-tolerances-v1.json"
+# Canonical SHA-256 of the tolerance profile. Changing a tolerance means a new profile version
+# reviewed through qc_tolerance_tuning.propose and a deliberate edit of this constant.
+PINNED_PROFILE_SHA256 = "2602f6f59902391b9b13eaa137aca9053f70e80e9ea608b7f71418b21d8baed4"
+PROFILE_HOLD_REASON = "tolerance-profile-not-pinned"
+# Initial proposals, untuned; tightening only until certified renders. Values live in the profile.
+
+
+def canonical_profile_sha256(profile):
+    return hashlib.sha256(json.dumps(profile, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("utf-8")).hexdigest()
+
+
+def _load_tolerances(path=PROFILE_PATH):
+    try:
+        profile = json.loads(Path(path).read_text(encoding="utf-8"))
+        digest = canonical_profile_sha256(profile)
+        if digest != PINNED_PROFILE_SHA256:
+            return {"ok": False, "version": profile.get("version") if isinstance(profile, dict) else None, "sha256": digest, "values": {}}
+        values = {t["name"]: t["value"] for t in profile["tolerances"]}
+        values.update({t["name"]: t["value"] for t in profile["fixed_parameters"]})
+        return {"ok": True, "version": profile["version"], "sha256": digest, "values": values}
+    except Exception:
+        return {"ok": False, "version": None, "sha256": None, "values": {}}
+
+
+_PROFILE = _load_tolerances()
+_V = _PROFILE["values"]
+
+
+def _tol(name):
+    return _V.get(name)
+
+
+def _tol_report():
+    return {"version": _PROFILE["version"], "sha256": _PROFILE["sha256"]}
+
+
+PAINT_DE_MAX = _tol("PAINT_DE_MAX")
+PAINT_REF_SPREAD_MAX = _tol("PAINT_REF_SPREAD_MAX")
+PAINT_MIN_PIXELS = _tol("PAINT_MIN_PIXELS")
+PAINT_MIN_PATCHES = _tol("PAINT_MIN_PATCHES")
+PAINT_BLACK_L = _tol("PAINT_BLACK_L")
+PAINT_BLACK_DL_MAX = _tol("PAINT_BLACK_DL_MAX")
+COMPOSITE_MAX_ABS = _tol("COMPOSITE_MAX_ABS")
+REGION_TRANSPARENT_MAX = _tol("REGION_TRANSPARENT_MAX")
+PAINT_OUTLIER_LAB = _tol("PAINT_OUTLIER_LAB")
 # Far outliers split by kind. A specular highlight is lighter than the reference
 # and washed out toward white: near-neutral, or at most half the reference chroma
 # in the same hue. Any other far outlier (a lighter same-hue shade, a different
 # hue, more saturated or darker) is a paint defect and allowed only as noise. A
 # washed-out lighter panel (white or pale grey on a coloured body) is
 # indistinguishable from a highlight here and is bounded only by
-# PAINT_HIGHLIGHT_FRAC and the mean deltaE. Proposals; tune on certified renders.
-PAINT_HIGHLIGHT_FRAC = 0.05
-PAINT_DEFECT_FRAC = 0.01
-PAINT_HIGHLIGHT_CHROMA_RATIO = 0.5
-PAINT_HIGHLIGHT_NEUTRAL_C = 12.0
-PAINT_HIGHLIGHT_HUE_DEG = 25.0
-TYRE_OPAQUE_MIN = 0.90
-TYRE_L_P25_CAP = 35.0
-TYRE_RIM_CONTRAST_MIN = 25.0
-RIM_RATIO_RANGE = (0.4, 0.9)
-STEER_WINDOW_MARGIN_PX = 40
-RIM_BAND_RATIO = 1.35
-CONTACT_BAND_PX = 30
-PAINT_PATCH_DISTINCT_MIN = 0.1
-FRAME_EXPANSION = 1.0
+# PAINT_HIGHLIGHT_FRAC and the mean deltaE.
+PAINT_HIGHLIGHT_FRAC = _tol("PAINT_HIGHLIGHT_FRAC")
+PAINT_DEFECT_FRAC = _tol("PAINT_DEFECT_FRAC")
+PAINT_HIGHLIGHT_CHROMA_RATIO = _tol("PAINT_HIGHLIGHT_CHROMA_RATIO")
+PAINT_HIGHLIGHT_NEUTRAL_C = _tol("PAINT_HIGHLIGHT_NEUTRAL_C")
+PAINT_HIGHLIGHT_HUE_DEG = _tol("PAINT_HIGHLIGHT_HUE_DEG")
+TYRE_OPAQUE_MIN = _tol("TYRE_OPAQUE_MIN")
+TYRE_L_P25_CAP = _tol("TYRE_L_P25_CAP")
+TYRE_RIM_CONTRAST_MIN = _tol("TYRE_RIM_CONTRAST_MIN")
+RIM_RATIO_RANGE = (_tol("RIM_RATIO_MIN"), _tol("RIM_RATIO_MAX"))
+STEER_WINDOW_MARGIN_PX = _tol("STEER_WINDOW_MARGIN_PX")
+RIM_BAND_RATIO = _tol("RIM_BAND_RATIO")
+CONTACT_BAND_PX = _tol("CONTACT_BAND_PX")
+PAINT_PATCH_DISTINCT_MIN = _tol("PAINT_PATCH_DISTINCT_MIN")
+FRAME_EXPANSION = _tol("FRAME_EXPANSION")
 STRING_LEAVES = {"approved_sha256", "kind", "path", "sha256"}
-MASK_THRESHOLD = 128
-ALPHA_OPAQUE = 128
-ALPHA_BODY = 250
-WHEEL_WINDOW_MARGIN_PX = 12
-BBOX_TOL_PX = 4.0
-SCALE_TOL = 0.02
-CONTACT_Y_TOL_PX = 3.0
-CONTACT_X_TOL_PX = 12.0
-STEER_TOL_DEG = 2.0
-STEER_GRID_DEG = (-35.0, 35.0, 0.5)
-STEER_COARSE_DEG = 2.0
-STEER_IOU_MIN = 0.85
-GROUND_PX_TOL = 3.0
-GROUND_M_TOL = 0.15
-ANGLE_TOL_DEG = 4.0
-ORIENT_FRACTION_MIN = 0.75
-FAMILY_SHARE_MIN = 0.15
-EDGE_MAG_FRACTION = 0.25
-EDGE_MIN_PIXELS = 200
-FACADE_INSET = 0.9
-SHADOW_MIN_PX = 2000
-SHADOW_DIR_TOL_DEG = 35.0
-SHADOW_LEN_RATIO = (0.4, 2.5)
-SHADOW_UNDER_MIN = 0.6
-LUM_REL_TOL = 0.30
-PHASH_HAMMING_MAX = 6
-MAX_PIXELS = 40_000_000
-MAX_BYTES = 50 * 1024 * 1024
+MASK_THRESHOLD = _tol("MASK_THRESHOLD")
+ALPHA_OPAQUE = _tol("ALPHA_OPAQUE")
+ALPHA_BODY = _tol("ALPHA_BODY")
+WHEEL_WINDOW_MARGIN_PX = _tol("WHEEL_WINDOW_MARGIN_PX")
+BBOX_TOL_PX = _tol("BBOX_TOL_PX")
+SCALE_TOL = _tol("SCALE_TOL")
+CONTACT_Y_TOL_PX = _tol("CONTACT_Y_TOL_PX")
+CONTACT_X_TOL_PX = _tol("CONTACT_X_TOL_PX")
+STEER_TOL_DEG = _tol("STEER_TOL_DEG")
+STEER_GRID_DEG = (_tol("STEER_GRID_LO_DEG"), _tol("STEER_GRID_HI_DEG"), _tol("STEER_GRID_STEP_DEG"))
+STEER_COARSE_DEG = _tol("STEER_COARSE_DEG")
+STEER_IOU_MIN = _tol("STEER_IOU_MIN")
+GROUND_PX_TOL = _tol("GROUND_PX_TOL")
+GROUND_M_TOL = _tol("GROUND_M_TOL")
+ANGLE_TOL_DEG = _tol("ANGLE_TOL_DEG")
+ORIENT_FRACTION_MIN = _tol("ORIENT_FRACTION_MIN")
+FAMILY_SHARE_MIN = _tol("FAMILY_SHARE_MIN")
+EDGE_MAG_FRACTION = _tol("EDGE_MAG_FRACTION")
+EDGE_MIN_PIXELS = _tol("EDGE_MIN_PIXELS")
+FACADE_INSET = _tol("FACADE_INSET")
+SHADOW_MIN_PX = _tol("SHADOW_MIN_PX")
+SHADOW_DIR_TOL_DEG = _tol("SHADOW_DIR_TOL_DEG")
+SHADOW_LEN_RATIO = (_tol("SHADOW_LEN_RATIO_MIN"), _tol("SHADOW_LEN_RATIO_MAX"))
+SHADOW_UNDER_MIN = _tol("SHADOW_UNDER_MIN")
+LUM_REL_TOL = _tol("LUM_REL_TOL")
+PHASH_HAMMING_MAX = _tol("PHASH_HAMMING_MAX")
+MAX_PIXELS = _tol("MAX_PIXELS")
+MAX_BYTES = _tol("MAX_BYTES")
 EXPECTED_MODES = {"composite": "RGB", "plate": "RGB", "vehicle_layer": "RGBA", "shadow_layer": "RGBA"}
 LAYER_ROLES = ("source", "plate", "vehicle_layer", "shadow_layer", "composite")
 WHEELS = ("front_driver", "front_passenger", "rear_driver", "rear_passenger")
@@ -913,15 +950,23 @@ def _run_one(fn, case, ctx):
     return res
 
 
+def _unpinned_report():
+    return {"overall": "hold", "reason": PROFILE_HOLD_REASON, "checks": {}, "failing_checks": [], "holding_checks": [], "tolerance_profile": _tol_report()}
+
+
 def run_check(case, name):
+    if not _PROFILE["ok"]:
+        return _res("hold", None, None, PROFILE_HOLD_REASON)
     return _run_one(dict(CHECKS)[name], case, Context(case))
 
 
 def run_qc(case):
+    if not _PROFILE["ok"]:
+        return _unpinned_report()
     ctx = Context(case)
     checks = {name: _run_one(fn, case, ctx) for name, fn in CHECKS}
     failing = [n for n, c in checks.items() if c["status"] == "fail"]
     holding = [n for n, c in checks.items() if c["status"] not in ("pass", "fail")]
     # A failure is never hidden behind a hold: any failing check fails the output.
     overall = "pass" if all(c["status"] == "pass" for c in checks.values()) else "fail" if failing else "hold"
-    return {"overall": overall, "checks": checks, "failing_checks": failing, "holding_checks": holding}
+    return {"overall": overall, "checks": checks, "failing_checks": failing, "holding_checks": holding, "tolerance_profile": _tol_report()}

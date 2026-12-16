@@ -33,6 +33,8 @@ on:
       - scripts/marketpass-media/oem_sticker_decoder.py
       - scripts/marketpass-media/test_oem_sticker_decoder.py
       - scripts/marketpass-media/generation_batch_plan.py
+      - scripts/marketpass-media/pilot_rehearsal.py
+      - scripts/marketpass-media/test_pilot_rehearsal.py
       - scripts/marketpass-media/test_generation_batch_plan.py
       - scripts/marketpass-media/pilot_generation_manifest.py
       - scripts/marketpass-media/test_pilot_generation_manifest.py
@@ -40,6 +42,9 @@ on:
       - scripts/marketpass-media/evidence/**
       - services/marketpass-generation-providers/**
       - scripts/marketpass-media/photographic/image_qc.py
+      - scripts/marketpass-media/photographic/image-qc-tolerances-v1.json
+      - scripts/marketpass-media/photographic/qc_tolerance_tuning.py
+      - scripts/marketpass-media/photographic/test_qc_tolerance_tuning.py
       - scripts/marketpass-media/photographic/test_image_qc.py
       - scripts/marketpass-media/photographic/geometry.py
       - scripts/marketpass-media/photographic/compositions.py
@@ -87,10 +92,10 @@ jobs:
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
-        run: python -m unittest test_photographic_geometry test_image_qc
+        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
