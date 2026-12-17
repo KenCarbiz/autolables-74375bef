@@ -70,11 +70,11 @@ function VehicleTable({ rows, withAction, tight }: { rows: InventoryRow[]; withA
               <SelectCheck width={12} height={12} />
             </td>
             <td className={cell}>
-              <strong className="font-[650]">{row.vehicle}</strong>
+              <strong className="font-bold">{row.vehicle}</strong>
               <small className="mt-[1px] block text-[12px] text-[#596a80]">{row.detail}</small>
             </td>
             <td className={cell}>
-              <strong className="font-[650]">{row.stock}</strong>
+              <strong className="font-bold">{row.stock}</strong>
               <small className="mt-[1px] block text-[12px] text-[#596a80]">{row.vinTail}</small>
             </td>
             <td className={cell}>

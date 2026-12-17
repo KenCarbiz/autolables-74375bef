@@ -1,4 +1,7 @@
 import type { ReactElement } from "react";
+import "@fontsource/selawik/400.css";
+import "@fontsource/selawik/600.css";
+import "@fontsource/selawik/700.css";
 import { useParams } from "react-router-dom";
 import { AppRail } from "@/components/layout/AppRail";
 import { navSectionsForViewer } from "@/components/layout/adminNav";
@@ -35,7 +38,8 @@ const AUTOSPY_CAPS: StaffCapabilities = {
 };
 
 const RAIL_WIDTH = 229;
-const FONT_STACK = '"Segoe UI", system-ui, -apple-system, sans-serif';
+// The targets were drawn in Segoe UI; Selawik is its metric-compatible open stand-in where Segoe UI is absent.
+const FONT_STACK = '"Segoe UI", Selawik, Arial, sans-serif';
 
 function renderScreen(id: ScreenId): ReactElement {
   switch (id) {
@@ -73,7 +77,7 @@ function FixtureTopBar({ chrome }: { chrome: FixtureChromeView }) {
         </span>
         {chrome.rooftopName}
       </div>
-      <div className="rounded-[20px] border border-[#e4e9e3] bg-[#f6f6f3] px-[11px] py-[5px] text-[12px] font-[650] text-[#596a80]">
+      <div className="rounded-[20px] border border-[#e4e9e3] bg-[#f6f6f3] px-[11px] py-[5px] text-[12px] font-bold text-[#596a80]">
         {chrome.scenarioBadge}
       </div>
     </header>
