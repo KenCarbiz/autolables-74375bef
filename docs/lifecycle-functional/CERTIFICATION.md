@@ -1,0 +1,140 @@
+# Lifecycle functional integration: Increment E certification
+
+Date: Dec 17 2026. Certified commit: `729ad60` on main (PR #229 merge). Certification branch: `claude/lifecycle-increment-e`.
+
+Increment E only reads and tests. It writes nothing live, turns on no flag and deploys nothing.
+
+## 1. What is live today
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Read models and pilot-gated routes (Increment A) | Live. Dark until `lot_addendums_pilot` is on | PR #228, published Dec 17 |
+| Lot-label replacement tasks and their permission hardening | Applied by Ken Dec 17 | Live check: 2 helpers, 3 RPCs hardened, anon denied |
+| Handover RPC, marker guard, install proof review | Applied by Ken Dec 17 | Live check: 5 functions, 2 triggers, 4 columns, anon denied |
+| `notify-getready` failure rows | Deployed by Lovable Dec 17 from `729ad60` | Lovable deploy report |
+| Handover dialog, proof review, single authorization path | Published Dec 17 | Live bundle `index-Hy1KClqX.js`; `HandoverDialog` chunk calls `record_vehicle_handover` |
+| Crawler pause | Still paused | `crawl-advertised-prices` answers 503 `crawl_paused` |
+
+## 2. Pre-pilot runtime checks (Harte Auto Group, read-only, Dec 17 2026)
+
+| Check | Result | Consequence |
+| --- | --- | --- |
+| `vehicle_instance_isolation_rollout.enforced_at` | **Not set** | `vehicle_evidence_counts()` returns true for every episode. Evidence from a prior stay of a reacquired VIN still counts in the hosted gates (`installs_block_finalize`, `get_ready_installs_unverified`). The new UI read models filter by episode, but the server gates do not until isolation is enforced. **This blocks the live pilot.** |
+| `lot_addendums_pilot` | Off (unset) | The lifecycle routes and `/lot-addendums` stay dark |
+| `require_install_review` | Off (unset) | New install proofs keep self-verifying until it is turned on |
+| Active episodes without a lifecycle row | 238 of 484 | Their listing has no `vehicle_lifecycle` row, so the journey shows no step for those vehicles |
+| Vehicles `cleared_for_delivery` | 0 | Every handover is refused until K-208 clearance produces one |
+
+## 3. Permission matrix (actual capabilities and server checks)
+
+The client gate hides or disables the control. The server gate is what actually refuses the request, independent of the UI.
+
+| Operation | Client gate | Server gate | Roles allowed |
+| --- | --- | --- | --- |
+| View journey / desk | `can_view_inventory`, `can_view_print_queue` + pilot flag | RLS: accepted tenant member | Members with the capability |
+| Authorize Get Ready | `canDispatchGetReady` | `authorize_vehicle_for_get_ready` role list; `notify-getready` `MANAGER_ROLES` | owner, general_manager, gsm, admin, manager, sales_manager, used_car_manager, inventory_manager; platform admin |
+| Write `get_ready_authorized` / `lot_addendum_batch_printed` | `canDispatchGetReady` / `can_print` | `trg_lifecycle_marker_event_guard`: role, `actor_id = auth.uid()`, append-only | Same eight; platform admin; service role |
+| Print, open or confirm lot-label replacement | `can_print` | `lot_label_print_role` in all three RPCs | Same eight |
+| Verify or reject install proof | `can_approve_service_work` | `review_install_proof` role list | owner, general_manager, gsm, admin, manager, sales_manager, used_car_manager, service_manager |
+| Record vehicle handover | `can_manage_deals` | `record_vehicle_handover` via `vehicle_handover_role` | owner, general_manager, gsm, admin, manager, sales_manager, used_car_manager, finance |
+| Submit install evidence | `/install/:token` | `record_install_proof` (token-scoped, fail-closed, existing) | Assigned installer token |
+
+No lifecycle write is open to `third_party_vendor`, `detail`, `readonly` or `biller`. `src/lib/lifecycle/permissionParity.test.ts` pins each client capability to its server role list. Its 6 checks read the role lists straight from the SQL and the edge function, so drift on either side fails CI.
+
+## 4. Negative and isolation tests
+
+`supabase/tests/lifecycle_certification.sh` runs every suite on throwaway databases:
+
+| Suite | Checks | What it refuses |
+| --- | --- | --- |
+| lot_label_base | 17 | Cross-tenant, unaccepted member, prior episode, older version, replace before print, duplicate task, concurrent open |
+| lot_label_hardening | 8 + refusals | Salesperson / vendor confirm, newer live version, closed episode, anon execute |
+| vehicle_handover | 28 (16 refusals) | Anonymous, salesperson, unaccepted owner, other store, missing or oversized receipt, unsigned, superseded revision, v2 signature for v3, blocked clearance, clearance for another episode, closed episode, replay, anon execute, hosted signed-addendum guard (H0) |
+| lifecycle_marker_guard | 12 | Non-manager marker, forged `actor_id`, edit, delete or retype of a marker |
+| install_proof_review | 23 | Anonymous, vendor, wrong role, other store, reject without reason, decision reversal, invalid state; pending and rejected never clear a line |
+
+Result at `729ad60`: **88 PASS, 0 FAIL**.
+
+Not covered here, because these are existing paths outside the lifecycle changes: expired or replayed vendor tokens on `/install/:token`, and signature or photo retrieval by an unrelated account. The storage policies were reviewed in Increment A (anon policies dropped). Token expiry stays with the existing install-token suite.
+
+## 5. Visual certification
+
+The 11 fixtures were rendered from `729ad60` with `scripts/render-lifecycle-fixtures.cjs`, using fontconfig without the sandbox's Segoe UI to Inter alias, and scored with the handoff scorer. All 11 PNGs are **byte-identical** to the Increment A candidates in `docs/lifecycle-functional/candidates/`. Scores are in `increment-e-scores.json`.
+
+| Screen | Full | Work area | Vs recorded score |
+| --- | --- | --- | --- |
+| Workspace 01 Inventory Desk | 0.971839 | 0.972555 | equal |
+| Workspace 02 Showroom Header | 0.969614 | 0.973015 | equal |
+| Workspace 03 Print Workbench | 0.969111 | 0.969225 | equal |
+| Workspace 04 Installation Proof | 0.969381 | 0.967266 | equal |
+| Lifecycle 01 Intake | 0.968287 | 0.970503 | equal |
+| Lifecycle 02 Manager Authorization | 0.971102 | 0.974178 | +1.5e-5 / +2.0e-5 |
+| Lifecycle 03 Get Ready | 0.969665 | 0.972808 | +4.1e-5 / +4.8e-5 |
+| Lifecycle 04 Install Verification | 0.970623 | 0.972142 | +8.6e-5 / +6.4e-5 |
+| Lifecycle 05 Print and Replacement | 0.967358 | 0.970049 | +8.1e-5 / +8.2e-5 |
+| Lifecycle 06 Retail Clearance | 0.970958 | 0.972209 | +1.4e-4 / +1.2e-4 |
+| Lifecycle 07 Deal and Delivery | 0.970478 | 0.973446 | +1.3e-4 / +1.2e-4 |
+
+Every screen is above 0.96 in both regions and at or above its recorded floor (`docs/lifecycle-handoff/scores.json`). The brief's floor table is rounded to 4 places, and every raw score is at or above the unrounded recorded value. The build has no Selawik and no design-fixture route.
+
+## 6. Pilot scripts
+
+These run first on synthetic records (a seeded local or staging tenant), and only after separate approval with Harte staff on staging. Every step names the screen, the role, the server record it must produce, and what to measure.
+
+### Scenario A: new vehicle (synthetic "2027 INFINITI QX60, stock T100N")
+
+| # | Role | Screen | Action | Server proof |
+| --- | --- | --- | --- | --- |
+| A1 | Inventory | `/lifecycle/vehicle/:id/intake` | Confirm identity, rooftop and condition | `vehicle_lifecycle` = AWAITING_MANAGER_AUTHORIZATION; one active `vehicle_instances` row |
+| A2 | Sales / used-car manager | `/get-ready-command/:id` | Checklist, assign detail + vendor, authorize and dispatch | One `get_ready_authorized` (actor = manager); `authorized_at` set; `getready_dispatched` / `getready_dispatch_failed` rows share one `attempt_id` |
+| A3 | Detail / prep | Ready Board, `/ready/:token` | Start, block 15 min, resume, complete | `get_ready_tasks` start / complete; `get_ready_holds` placed / released |
+| A4 | Vendor | `/install/:token` | Photo + signature for an assigned catalog product | `install_proofs` row on the active episode; `pending` if `require_install_review` is on |
+| A5 | Service manager | Vehicle file, Compliance tab | Verify the proof (and on a second product, reject with a reason, resubmit, verify) | `review_state`, `reviewed_by`, `install_proof_verified/rejected` audit rows |
+| A6 | Lot / print | `/lot-addendums` then Print Center | Release, print, confirm the printed subset | `lot_addendum_batch_printed` (actor = printer); `printed_at` only on confirmed docs |
+| A7 | Lot / print | Print Center | If verified equipment changed the label after print: confirm replacement print, then physical replacement | One `lot_label_replacement_tasks` row, print then replaced |
+| A8 | Manager | `/lifecycle/vehicle/:id/retail-clearance` | Review the five checks | `vehicle_delivery_clearance` = cleared_for_delivery for this episode |
+| A9 | F&I | `/sign/:token` | Customer signs the current deal version | `addendum_signings.deal_version_id` = newest `deal_versions` |
+| A10 | Delivery (F&I or manager) | `/deals/:id`, Delivery tab | Record handover with receipt | `delivered_at`, `delivered_by = auth.uid()`, one `vehicle_handover_recorded` audit row; a replay changes nothing |
+
+### Scenario B: used / CPO vehicle (synthetic "2023 INFINITI QX50, stock U2041")
+
+| # | Role | Screen | Action | Server proof |
+| --- | --- | --- | --- | --- |
+| B1 | Inventory | Intake step | As A1, with a VIN that had a prior episode (reacquired) | New episode; prior evidence not counted (requires isolation enforced) |
+| B2 | Manager | `/get-ready-command/:id` | Authorize service K-208 + recon | As A2 |
+| B3 | Technician | `/service-inspection`, `/k208/:vin` | Inspection with findings | K208_IN_PROGRESS then SERVICE_FINDINGS_RECORDED |
+| B4 | Manager | Get Ready Command | Approve recon scope | WORK_AUTHORIZED |
+| B5 | Technician | `/k208/:vin` | Repair, reinspect, certify | REPAIR_VERIFICATION_REQUIRED then K208_FINALIZED |
+| B6 | Detail | Ready Board | Detail (cannot start before service clearance) | DETAIL_PENDING then DETAIL_IN_PROGRESS then done |
+| B7 | Vendor + service manager | As A4-A5 | Install evidence and review | As A4-A5 |
+| B8 | Office | Buyers Guide / addendum | Generate, print, confirm | As A6 |
+| B9 | Manager | Retail clearance | Five checks; change the price and confirm the clearance re-evaluates | Clearance recomputed; stale price blocks |
+| B10 | F&I | `/sign/:token` | Change the deal after signing; confirm re-consent is demanded, then re-sign | Handover refused `reconsent_required` until the new version is signed |
+| B11 | Delivery | Deal Delivery tab | Handover with receipt | As A10 |
+
+### Measurement sheet (one row per step, both the current workflow and the integrated one)
+
+| Step | Clicks | Screen changes | Active work (min) | Waiting (min) | Duplicate entries | Failed handoffs | Error recovery (min) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+Total lifecycle time comes from the server timestamps (A1 inventory entry to A10 `delivered_at`), not from a stopwatch. No improvement is claimed until both columns are measured.
+
+## 7. Remaining blockers and findings
+
+1. **Episode isolation is not enforced for Harte** (section 2). Required before any live pilot.
+2. **0 vehicles cleared for delivery live.** Handover is refused for every deal until the K-208 clearance flow produces `cleared_for_delivery`. Before the handover gate shipped, non-admin staff were already refused by the hosted signed-addendum guard.
+3. **238 of 484 active Harte episodes have no lifecycle row.** Those vehicles show no journey step. A backfill needs its own proposal and approval.
+4. **No durable phase-entry history.** Earlier phase entries show as Unknown (Increment A finding 8, unchanged).
+5. **`require_install_review` is off.** Proofs keep self-verifying until a dealer turns it on.
+
+## 8. Status by item (brief section 25)
+
+| Category | Items |
+| --- | --- |
+| Existing verified implementation | WS01/WS03 `/lot-addendums`; stageClock, dispatch, labelReplacement, retailDelivery rules; `record_install_proof`; `authorize_vehicle_for_get_ready` |
+| Newly implemented and locally certified | Read models for all 11 screens; journey and showroom routes; handover dialog (Saved Addendums, deal Delivery tab); install proof review UI; single authorization path; dispatch failure ledger; permission parity test |
+| Applied by Ken (live, verified) | Lot-label replacement tasks + hardening; handover RPC; marker guard; install proof review schema |
+| Deployed / published on Ken's OK | PR #228 and #229 frontend; `notify-getready` |
+| Awaiting isolated integration proof | Full scenario A/B run on a seeded tenant |
+| Awaiting authorized staging validation | Scenarios A and B with Harte staff; measurement sheet |
+| Awaiting owner approval | Enforce episode isolation for Harte; turn on `lot_addendums_pilot` for one rooftop; turn on `require_install_review`; lifecycle-row backfill proposal |
