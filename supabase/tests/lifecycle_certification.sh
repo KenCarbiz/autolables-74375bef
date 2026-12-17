@@ -21,4 +21,8 @@ run_files lot_label_hardening -f lot_label_replacement/00_stub.sql -f ../propose
 run_files vehicle_handover -f vehicle_handover/00_stub.sql -f vehicle_handover/10_behaviour.sql
 run_files lifecycle_marker_guard -f lifecycle_marker_guard/00_stub.sql -f lifecycle_marker_guard/10_behaviour.sql
 run_files install_proof_review -f install_proof_review/00_stub.sql -f install_proof_review/10_behaviour.sql
+out=$(bash harte_isolation_rollout/run.sh 2>&1); rc=$?
+n=$(grep -c "^ok  " <<<"$out")
+if [ $rc -ne 0 ] || [ "$n" -ne 6 ]; then fail=1; echo "FAIL harte_isolation_rollout"; grep "FAILED" <<<"$out" | head -5
+else echo "ok   harte_isolation_rollout: $n PASS"; fi
 exit $fail

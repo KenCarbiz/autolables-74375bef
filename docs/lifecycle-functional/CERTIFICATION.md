@@ -52,8 +52,9 @@ No lifecycle write is open to `third_party_vendor`, `detail`, `readonly` or `bil
 | vehicle_handover | 28 (16 refusals) | Anonymous, salesperson, unaccepted owner, other store, missing or oversized receipt, unsigned, superseded revision, v2 signature for v3, blocked clearance, clearance for another episode, closed episode, replay, anon execute, hosted signed-addendum guard (H0) |
 | lifecycle_marker_guard | 12 | Non-manager marker, forged `actor_id`, edit, delete or retype of a marker |
 | install_proof_review | 23 | Anonymous, vendor, wrong role, other store, reject without reason, decision reversal, invalid state; pending and rejected never clear a line |
+| harte_isolation_rollout | 6 | Dry runs write nothing; step 1 leaves other dealers and enforcement alone; link rollback refuses while enforced; any quarantine aborts step 1 whole; relax + rollback restore every link exactly |
 
-Result at `729ad60`: **88 PASS, 0 FAIL**.
+Result: **94 PASS, 0 FAIL** (88 at `729ad60` plus the 6 rollout checks).
 
 Not covered here, because these are existing paths outside the lifecycle changes: expired or replayed vendor tokens on `/install/:token`, and signature or photo retrieval by an unrelated account. The storage policies were reviewed in Increment A (anon policies dropped). Token expiry stays with the existing install-token suite.
 
@@ -121,7 +122,19 @@ Total lifecycle time comes from the server timestamps (A1 inventory entry to A10
 
 ## 7. Remaining blockers and findings
 
-1. **Episode isolation is not enforced for Harte** (section 2). Required before any live pilot.
+1. **Episode isolation is not enforced for Harte** (section 2). Required before any live pilot. The rollout runbook is in `supabase/proposed/ops/harte_isolation_*.sql` (precheck, link, enforce, verify, two rollbacks). Read-only dry run, Dec 17 2026, 120-day gap rule:
+
+   | Table | Link | Quarantine | No episode |
+   | --- | --- | --- | --- |
+   | addendum_signings | 3 | 0 | 0 |
+   | addendums | 3 | 0 | 0 |
+   | advertised_prices | 1,978 | 0 | 476 |
+   | get_ready_records | 248 | 0 | 56 |
+   | recon_estimates | 429 | 0 | 99 |
+   | safety_inspections | 246 | 0 | 50 |
+   | **Total** | **2,907** | **0** | **681** (577 VINs) |
+
+   The relink refuses to apply while 30 published listings (added Dec 12-16) have no custody episode. While isolation is off, a new listing does not open an episode (`vehicle_instance_on_listing_change` returns early), so this count grows daily until enforcement; step 1 opens them in the same transaction. Opening them fires `trg_get_ready_on_episode`, which links each VIN's existing Get Ready record (all 30 have one); for a backfill episode it only links and never resets the worklist. "No episode" rows belong to VINs with no listing (sold or gone) and stay unlinked; they never count once enforced. `trg_get_ready_on_episode` is already on the enforce switch's reviewed list (20261207050000).
 2. **0 vehicles cleared for delivery live.** Handover is refused for every deal until the K-208 clearance flow produces `cleared_for_delivery`. Before the handover gate shipped, non-admin staff were already refused by the hosted signed-addendum guard.
 3. **238 of 484 active Harte episodes have no lifecycle row.** Those vehicles show no journey step. A backfill needs its own proposal and approval.
 4. **No durable phase-entry history.** Earlier phase entries show as Unknown (Increment A finding 8, unchanged).
