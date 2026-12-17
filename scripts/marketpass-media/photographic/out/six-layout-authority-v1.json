@@ -1,0 +1,1158 @@
+{
+ "findings": [
+  {
+   "composition": "CR-01",
+   "detail": "cr-original-3x1",
+   "kind": "incorrect-native-dimensions",
+   "layout": "CR-G01"
+  },
+  {
+   "composition": "CR-02",
+   "detail": "cr-original-3x1",
+   "kind": "incorrect-native-dimensions",
+   "layout": "CR-G02"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "signature-straight geometry measured on a turned-wheel reference (tucson)",
+   "kind": "steering-measured-on-other-profile",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "specification measured for hyundai",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-02",
+   "detail": "specification measured for hyundai",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "signature-straight geometry measured on a turned-wheel reference (tucson)",
+   "kind": "steering-measured-on-other-profile",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "specification measured for hyundai",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-04",
+   "detail": "specification measured for hyundai",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G02"
+  },
+  {
+   "detail": "CR-01 and CR-02 share one reference image and one measurement",
+   "kind": "customer-room-layouts-not-independent",
+   "layout": "CR-G02"
+  },
+  {
+   "detail": "allowed as a measurement reference only; never a generation input or coverage",
+   "kind": "historical-artwork-as-measurement-reference"
+  },
+  {
+   "detail": [
+    "CR-G01"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "CR-G02",
+   "owner_direction": null
+  },
+  {
+   "detail": [
+    "CR-G02"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "CR-G01",
+   "owner_direction": null
+  },
+  {
+   "detail": [
+    "MP-G01"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "MP-G02",
+   "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera"
+  },
+  {
+   "detail": [
+    "MP-G02"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "MP-G01",
+   "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera"
+  }
+ ],
+ "generation_authorized": false,
+ "governing_contract_sha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
+ "layouts": [
+  {
+   "compositions": {
+    "MP-01": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.72
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.61
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "dusk"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66902
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "MP-02": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.72
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.61
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "dusk"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66902
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "right",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "destination": "marketpass",
+   "id": "MP-G01",
+   "lighting": "dusk",
+   "name": "MarketPASS cinematic dusk",
+   "production_authority": false,
+   "status": "held",
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered",
+     "right"
+    ]
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "MP-03": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.72
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.61
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66902
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "MP-04": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.72
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.61
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66902
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "right",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "destination": "marketpass",
+   "id": "MP-G02",
+   "lighting": "daylight",
+   "name": "MarketPASS daylight",
+   "production_authority": false,
+   "status": "held",
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered",
+     "right"
+    ]
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "RI-01": {
+     "camera_profile": "ri-signature-straight",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 4.7
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 0.0
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 1.24
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 175
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 16.89723
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 25.5
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-frontal",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "RI-02": {
+     "camera_profile": "ri-sport-turned",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 4.7
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 0.0
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 1.24
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 175
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 16.89723
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 25.5
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "note": "candidate only; nonzero steering needs verification",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 15
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-frontal",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "sport-turned"
+    }
+   },
+   "destination": "inventory",
+   "id": "RI-G01",
+   "lighting": "neutral-daylight",
+   "name": "Inventory frontal dealership",
+   "production_authority": false,
+   "status": "held",
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered"
+    ],
+    "sport-turned": [
+     "centered"
+    ]
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "RI-03": {
+     "camera_profile": "ri-signature-straight",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 5.29
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 18.63
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 1.24
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 182
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 16.5078
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 25.5
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-offangle",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "RI-04": {
+     "camera_profile": "ri-sport-turned",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 5.29
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 18.63
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 1.24
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 182
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 16.5078
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 25.5
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "note": "candidate only; nonzero steering needs verification",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 15
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-offangle",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "sport-turned"
+    }
+   },
+   "destination": "inventory",
+   "id": "RI-G02",
+   "lighting": "neutral-daylight",
+   "name": "Inventory off-angle dealership",
+   "production_authority": false,
+   "status": "held",
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered"
+    ],
+    "sport-turned": [
+     "centered"
+    ]
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "CR-01": {
+     "camera_profile": "cr-independent (held)",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 7.99
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 75.23
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.73
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 428.4
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "dusk"
+      },
+      "native_canvas_safe_areas": {
+       "class": "missing",
+       "note": "canvas is not a profile in the pinned native matrix",
+       "source": "spec.native_screen_profile",
+       "value": "cr-original-3x1"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 34.27688
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "reference-right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 28.3
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "reference-right",
+     "reference": {
+      "file": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+      "kind": "original approved artwork (pinned private repository)",
+      "measurement": "m-orig-cr-qx60-white-dealership",
+      "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "destination": "customer-room",
+   "id": "CR-G01",
+   "lighting": "dusk",
+   "name": "Customer Room first independent composition",
+   "production_authority": false,
+   "status": "held",
+   "vehicle_profiles": {},
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "missing",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "CR-02": {
+     "camera_profile": "cr-independent (held)",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 7.99
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 75.23
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.73
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 428.4
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "missing",
+       "note": "canvas is not a profile in the pinned native matrix",
+       "source": "spec.native_screen_profile",
+       "value": "cr-original-3x1"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 34.27688
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "reference-right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 28.3
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "reference-right",
+     "reference": {
+      "file": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+      "kind": "original approved artwork (pinned private repository)",
+      "measurement": "m-orig-cr-qx60-white-dealership",
+      "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "destination": "customer-room",
+   "id": "CR-G02",
+   "lighting": "daylight",
+   "name": "Customer Room second independent composition",
+   "production_authority": false,
+   "status": "held",
+   "vehicle_profiles": {},
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "missing",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  }
+ ],
+ "ledger_sha256": "6a5d199f535d8a70b19260158e5d40b8532c4c4c5b87aa69a05a95c0245c3df3",
+ "production_authority": false,
+ "schema": "mp-six-layout-photographic-authority-v1",
+ "standing": "derived ledger; nothing measured, certified, registered or generated"
+}
