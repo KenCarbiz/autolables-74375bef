@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { reviewStateOf } from "@/lib/lifecycle/installReview";
 import { useTenant } from "@/contexts/TenantContext";
 import { realTenantId } from "@/lib/tenant/realTenantId";
 import { loadScopedInventory, scopeFailureOf } from "@/lib/inventoryScope/primaryInventory";
@@ -109,11 +110,12 @@ export function useVehicleJourney(vehicleId: string | undefined, opts: { canView
         ? read(sb().from("get_ready_tasks").select("id, department, vehicle_instance_id, created_at, started_at, completed_at, due_at, superseded_at, waiting_on").eq("tenant_id", tenantId).eq("vehicle_instance_id", inst.id), (d) =>
           rows(d).map((r) => ({ id: String(r.id), department: String(r.department), vehicleInstanceId: str(r.vehicle_instance_id), createdAt: str(r.created_at), startedAt: str(r.started_at), completedAt: str(r.completed_at), dueAt: str(r.due_at), supersededAt: str(r.superseded_at), waitingOn: str(r.waiting_on) })))
         : Promise.resolve(okRead([])),
-      read(sb().from("install_proofs").select("id, product_id, product_name, vehicle_instance_id, installed_at, verified_at, created_at, photo_path, installer_signature_type, is_verified").eq("tenant_id", tenantId).eq("vehicle_vin", vin).order("created_at", { ascending: true }), (d) =>
+      read(sb().from("install_proofs").select("id, product_id, product_name, vehicle_instance_id, installed_at, verified_at, created_at, photo_path, installer_signature_type, is_verified, review_state, review_reason").eq("tenant_id", tenantId).eq("vehicle_vin", vin).order("created_at", { ascending: true }), (d) =>
         rows(d).map((r) => ({
           id: String(r.id), productId: str(r.product_id), productName: str(r.product_name) ?? "Unnamed product", vehicleInstanceId: str(r.vehicle_instance_id),
           installedAt: str(r.installed_at), verifiedAt: str(r.verified_at), createdAt: str(r.created_at),
           hasPhoto: !!str(r.photo_path), hasSignature: !!str(r.installer_signature_type) || r.is_verified === true,
+          reviewState: reviewStateOf(r.review_state), reviewReason: str(r.review_reason),
         }))),
       read(sb().from("generated_documents").select("id, document_type, document_status, version, printed_at").eq("tenant_id", tenantId).eq("vehicle_id", listing.id), (d) =>
         rows(d).map((r) => ({ id: String(r.id), type: str(r.document_type), status: str(r.document_status), version: typeof r.version === "number" ? r.version : null, printedAt: str(r.printed_at) }))),
@@ -127,10 +129,10 @@ export function useVehicleJourney(vehicleId: string | undefined, opts: { canView
         const r = one(d);
         return r ? { state: String(r.state), reasonCodes: Array.isArray(r.reason_codes) ? (r.reason_codes as string[]) : [], computedAt: str(r.computed_at), vehicleInstanceId: str(r.vehicle_instance_id) } : null;
       }),
-      read(sb().from("audit_log").select("details, created_at").eq("action", "getready_dispatched").eq("entity_type", "vehicle").eq("entity_id", vin).eq("store_id", tenantId).order("created_at", { ascending: true }), (d) =>
+      read(sb().from("audit_log").select("action, details, created_at").in("action", ["getready_dispatched", "getready_dispatch_failed"]).eq("entity_type", "vehicle").eq("entity_id", vin).eq("store_id", tenantId).order("created_at", { ascending: true }), (d) =>
         rows(d)
           .filter((r) => !since || String(r.created_at) >= since)
-          .map((r) => ({ dept: String((r.details as Row | null)?.dept ?? "unknown"), at: String(r.created_at) }))),
+          .map((r) => ({ dept: String((r.details as Row | null)?.dept ?? "unknown"), at: String(r.created_at), failed: r.action === "getready_dispatch_failed" }))),
     ]);
     const holds = tasks.ok && tasks.value.length
       ? await read(sb().from("get_ready_holds").select("task_id, placed_at, released_at, reason").eq("tenant_id", tenantId).in("task_id", tasks.value.map((t) => t.id)), (d) =>
