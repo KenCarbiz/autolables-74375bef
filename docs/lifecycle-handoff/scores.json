@@ -1,0 +1,83 @@
+{
+  "thresholdPerRegion": 0.96,
+  "pass": false,
+  "results": [
+    {
+      "target": "AutoLabels_Workspace_01_Inventory_Desk",
+      "mode": "core",
+      "full": 0.8913313388275835,
+      "workArea": 0.8435023115104553,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Workspace_02_Showroom_Header",
+      "mode": "showroom-overview variant",
+      "full": 0.882820651885841,
+      "workArea": 0.8569156904671162,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Workspace_03_Print_Workbench",
+      "mode": "core",
+      "full": 0.8861356918342296,
+      "workArea": 0.856122686666849,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Workspace_04_Installation_Proof",
+      "mode": "core",
+      "full": 0.9361905836571408,
+      "workArea": 0.9219309086076876,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_01_Intake",
+      "mode": "core",
+      "full": 0.9410614043263973,
+      "workArea": 0.927522929647653,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_02_Manager_Authorization",
+      "mode": "core",
+      "full": 0.9376465404803955,
+      "workArea": 0.9196636380899201,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_03_Get_Ready",
+      "mode": "core",
+      "full": 0.9302083305143671,
+      "workArea": 0.9126828998035073,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_04_Install_Verification",
+      "mode": "core",
+      "full": 0.9341933886800531,
+      "workArea": 0.9209334721450388,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_05_Print_and_Replacement",
+      "mode": "core",
+      "full": 0.9316106471665333,
+      "workArea": 0.913324804579579,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_06_Retail_Clearance",
+      "mode": "core",
+      "full": 0.9285907202806407,
+      "workArea": 0.9052960241292384,
+      "pass": false
+    },
+    {
+      "target": "AutoLabels_Lifecycle_07_Deal_and_Delivery",
+      "mode": "core",
+      "full": 0.9389534548304048,
+      "workArea": 0.9202034580581718,
+      "pass": false
+    }
+  ]
+}
