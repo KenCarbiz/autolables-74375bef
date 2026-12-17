@@ -11,6 +11,12 @@ Vehicle configurations are never expanded from catalog lists or provider
 decodes. Hosted provider-decoded VINs appear only as a labelled demand ceiling.
 Historical artwork never counts as coverage. Nothing is authorized, dispatched,
 written to storage or spent; the $60 pilot ceiling does not cover this.
+
+Completed coverage is computed, not asserted. A claimed output counts only when
+its VIN has a registered configuration backed by an OEM document, no open hold and
+a pinned model catalog; its layout is deliverable in a ledger that re-verifies; the
+output is generated (never historical, never a provider decode) and carries an
+independent approval. Every refused claim is listed with its reasons.
 """
 import argparse
 import json
@@ -20,6 +26,9 @@ from collections import Counter
 from pathlib import Path
 
 from oem_configuration_evidence import canonical_digest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "photographic"))
+import readiness_states as RS  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = "mp-infiniti-regeneration-requirement-v1"
@@ -41,7 +50,66 @@ VEHICLE_MASTERS = [
 ]
 
 
-def build(background, intakes, ledger, price, demand, model_scope):
+def verify_ledger(ledger):
+    """Re-derive the ledger's own claims. A forged status, edited requirement or stale digest is refused."""
+    why = []
+    body = {k: v for k, v in ledger.items() if k != "ledger_sha256"}
+    if canonical_digest(body) != ledger.get("ledger_sha256"):
+        why.append("ledger-digest-mismatch")
+    deliverable = set()
+    for L in ledger.get("layouts", []):
+        rd = L.get("readiness")
+        if not isinstance(rd, dict) or set(rd) != set(RS.STATES):
+            if L.get("status") == "certified":
+                why.append(f"{L.get('id')}:certified-without-readiness-states")
+            continue
+        prev, ok = True, True
+        for s in RS.STATES:
+            st = rd[s]
+            own = bool(st.get("requirements")) and all(r.get("met") is True for r in st["requirements"])
+            achieved = own and prev
+            if st.get("achieved") is not achieved:
+                why.append(f"{L.get('id')}:{s}:achieved-flag-disagrees-with-requirements")
+            prev = achieved
+            ok = ok and achieved
+        if L.get("status") == "certified" and not ok:
+            why.append(f"{L.get('id')}:certified-but-a-state-is-unmet")
+        if ok and L.get("status") == "certified":
+            deliverable.add(L["id"])
+    return (not why), why, ({} if why else deliverable)
+
+
+def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins):
+    """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout."""
+    accepted, refused, seen = {}, [], set()
+    for o in outputs or []:
+        why = []
+        vin, layout = o.get("vin"), o.get("layout")
+        if vin not in verified:
+            why.append("configuration-not-verified")
+        if vin in provider_only_vins:
+            why.append("provider-decoded-vin-is-not-oem-evidence")
+        if vin in verified and not catalog_pinned.get(vin):
+            why.append("model-catalog-not-pinned")
+        if o.get("kind") != "generated" or o.get("origin") == "historical" or o.get("sha256") in historical_digests:
+            why.append("historical-or-non-generated-asset")
+        if layout not in deliverable_layouts:
+            why.append("layout-not-deliverable")
+        rv = o.get("review") or {}
+        if rv.get("status") != "independently_approved" or not rv.get("reviewer"):
+            why.append("output-not-independently-approved")
+        if (vin, layout) in seen:
+            why.append("duplicate-claim")
+        seen.add((vin, layout))
+        if why:
+            refused.append({"vin": vin, "layout": layout, "reasons": sorted(set(why))})
+        else:
+            accepted.setdefault(vin, set()).add(layout)
+    complete = sorted(v for v, ls in accepted.items() if ls >= set(layout_ids))
+    return complete, {v: sorted(ls) for v, ls in sorted(accepted.items())}, refused
+
+
+def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None):
     base = [c for c in background["base"] if c["oem"] == "infiniti"]
     exp = [c for c in background["expansions"] if c["oem"] == "infiniti"]
     families = sorted({c["family"] for c in base})
@@ -66,11 +134,24 @@ def build(background, intakes, ledger, price, demand, model_scope):
         st = i.get("status") or {}
         vin = t.get("vin")
         model = (t.get("title") or "").split()[2] if t.get("title") else None
-        entry = {"vin": vin, "model": model, "document_sha256": i["document"]["sha256"], "title": t.get("title")}
-        if st.get("configuration_registered") is True and not st.get("holds"):
+        doc = i.get("document") or {}
+        entry = {"vin": vin, "model": model, "document_sha256": doc.get("sha256"), "title": t.get("title")}
+        oem_doc = str(doc.get("classification", "")).startswith("oem-") and bool(doc.get("sha256"))
+        pinned = any(m["oem"] == "infiniti" and m["model"] == model and m.get("catalog_sha256") for m in model_scope)
+        holds = list(st.get("holds") or [])
+        if not oem_doc:
+            holds.append("provider-decode-is-not-oem-evidence")
+        verified_ok = st.get("configuration_registered") is True and not holds
+        entry["readiness"] = RS.chain({
+            "planned": [RS.req("C1-oem-document-recorded", oem_doc)],
+            "generation_eligible": [RS.req("C2-registered-without-open-holds", verified_ok), RS.req("C3-model-catalog-pinned", pinned)],
+            "independently_approved": [RS.req("C4-independent-review-of-transcription", verified_ok and not any("independent-review" in h for h in holds))],
+            "deliverable": [RS.req("C5-approved-outputs-on-every-layout", False, "completed coverage is computed from approved outputs")]})
+        entry["catalog_pinned"] = pinned
+        if verified_ok:
             configs.append(entry)
         else:
-            pending.append({**entry, "holds": st.get("holds", ["not-registered"])})
+            pending.append({**entry, "holds": holds or ["not-registered"]})
 
     per_config = {
         "vehicle_masters": [m["id"] for m in VEHICLE_MASTERS if "held" not in m],
@@ -100,7 +181,12 @@ def build(background, intakes, ledger, price, demand, model_scope):
                    "vins": vins, "if_each_vin_were_a_distinct_verified_configuration": cost(vins)}
         ceiling["exceeds_pilot_ceiling"] = ceiling["if_each_vin_were_a_distinct_verified_configuration"]["cents"]["min"] > PILOT_CEILING_CENTS
 
-    layouts = {L["id"]: L["status"] for L in ledger["layouts"]}
+    ledger_ok, ledger_why, deliverable = verify_ledger(ledger)
+    layouts = {L["id"]: ("certified" if L["id"] in deliverable else "held") for L in ledger["layouts"]}
+    verified_vins = {c["vin"] for c in configs}
+    complete, accepted_by_vin, refused_claims = count_completed(
+        outputs, verified_vins, {c["vin"]: c["catalog_pinned"] for c in configs}, deliverable, [L["id"] for L in ledger["layouts"]],
+        set(historical_digests or ()), set(provider_only_vins or ()) - verified_vins)
     missing = []
     for m in model_scope:
         if m["oem"] == "infiniti" and m["catalog_sha256"] is None:
@@ -113,6 +199,9 @@ def build(background, intakes, ledger, price, demand, model_scope):
     for lid, st in layouts.items():
         if st != "certified":
             missing.append({"kind": "photographic-certification", "layout": lid})
+    for c in configs + pending:
+        if not c["catalog_pinned"]:
+            missing.append({"kind": "model-catalog-for-configuration", "vin": c["vin"], "model": c["model"]})
     if any(f["kind"] == "not-infiniti-geometry" for f in ledger["findings"]):
         missing.append({"kind": "infiniti-inventory-geometry", "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family"})
     missing.append({"kind": "emblem-licence", "detail": "authorized INFINITI emblem and model-lettering artwork for the approved compositing mechanism"})
@@ -120,7 +209,10 @@ def build(background, intakes, ledger, price, demand, model_scope):
 
     body = {"schema": SCHEMA, "oem": "infiniti", "models": MODELS,
             "sources": {"background_manifest_sha256": background["manifestSha256"], "ledger_sha256": ledger["ledger_sha256"]},
-            "completed_coverage": {"count": 0, "rule": "historical artwork, derivatives, backgrounds and cutouts never count"},
+            "completed_coverage": {"count": len(complete), "configurations": complete, "accepted_outputs_by_vin": accepted_by_vin,
+                                   "refused_claims": refused_claims, "ledger_verified": ledger_ok, "ledger_refusals": ledger_why,
+                                   "rule": "historical artwork, derivatives, backgrounds, cutouts, provider decodes and unapproved configurations never count; "
+                                           "a configuration is complete only with an independently approved generated output on every deliverable layout"},
             "background_masters": backgrounds,
             "native_cells_by_destination": dict(sorted(cells_by_dest.items())),
             "native_profiles_by_destination": profiles_by_dest,
@@ -153,11 +245,37 @@ def load():
     return bg, intakes, ledger, price, snap["by_model"].get("infiniti-2027-QX60"), scope
 
 
+def load_guards():
+    """Provider-decoded VINs and historical digests known in the repository; used only to refuse coverage claims."""
+    snap = json.loads((HERE / "photographic" / "hosted-oem-evidence-snapshot-2026-12-15.json").read_text())
+    vins = {c["vin"] for m in snap["by_model"].values() for c in m.get("pilot_candidates", [])}
+    reg = json.loads((HERE / "photographic" / "approved-visual-references-v1.json").read_text())
+    hist = {i["sha256"] for i in reg["original_photographic_references"]["items"]} | {r["sha256"] for r in reg["references"] if "historical" in r["role"]}
+    return vins, hist
+
+
+def rebuild_ledger_digest():
+    """The committed ledger must equal a fresh derivation from the specifications, or it is not trusted."""
+    sys.path.insert(0, str(HERE / "photographic"))
+    import six_layout_authority as S
+    specs, registry, native = S.load(None)
+    ev = S.load_evidence(registry)
+    docs = ev.pop("_documents")
+    lg = S.build(specs, registry, native, registry["governing_contract"]["sha256"], ev)
+    lg["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"])})
+    lg.pop("ledger_sha256", None)
+    return canonical_digest(lg)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(HERE / "out" / "infiniti-regeneration-requirement-v1.json"))
     a = ap.parse_args()
-    m = build(*load())
+    inputs = load()
+    if rebuild_ledger_digest() != inputs[2]["ledger_sha256"]:
+        sys.exit("committed six-layout ledger differs from a fresh derivation; regenerate it first")
+    vins, hist = load_guards()
+    m = build(*inputs, provider_only_vins=vins, historical_digests=hist)
     Path(a.out).write_text(json.dumps(m, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"verified_configurations": len(m["verified_configurations"]), "pending": len(m["pending_configurations"]),
                       "estimate_for_verified": m["estimate_for_verified"], "demand_ceiling": m["demand_ceiling"],

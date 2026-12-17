@@ -86,8 +86,13 @@
   }
  ],
  "completed_coverage": {
+  "accepted_outputs_by_vin": {},
+  "configurations": [],
   "count": 0,
-  "rule": "historical artwork, derivatives, backgrounds and cutouts never count"
+  "ledger_refusals": [],
+  "ledger_verified": true,
+  "refused_claims": [],
+  "rule": "historical artwork, derivatives, backgrounds, cutouts, provider decodes and unapproved configurations never count; a configuration is complete only with an independently approved generated output on every deliverable layout"
  },
  "demand_ceiling": {
   "basis": "hosted provider-decoded QX60 VINs (not OEM evidence; upper bound only, never configurations)",
@@ -129,7 +134,7 @@
   "marketpass/season": 40
  },
  "historical_artwork_eligible": false,
- "manifest_sha256": "f874e71f3d9690d4c77c9ae3672f287cd737163adaed0215397584b3a6ece9df",
+ "manifest_sha256": "194be1a0bbe5199bf2adb9d8d899ca6991974a500efa82dd38850be9a1f28804",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -188,6 +193,11 @@
    "layout": "CR-G02"
   },
   {
+   "kind": "model-catalog-for-configuration",
+   "model": "QX60",
+   "vin": "5N1AL1F83VC332112"
+  },
+  {
    "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family",
    "kind": "infiniti-inventory-geometry"
   },
@@ -233,12 +243,81 @@
  "paid_dispatch": false,
  "pending_configurations": [
   {
+   "catalog_pinned": false,
    "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
    "holds": [
     "model-catalog-missing: 2027 QX60 order guide needed to map 84217, E09, C03, L11, S55 and the wheel and powertrain codes",
     "independent-review: the technical reviewer checks this transcription against the document before registration"
    ],
    "model": "QX60",
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "completed coverage is computed from approved outputs",
+       "id": "C5-approved-outputs-on-every-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "C5-approved-outputs-on-every-layout",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "C2-registered-without-open-holds",
+       "met": false
+      },
+      {
+       "id": "C3-model-catalog-pinned",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "C2-registered-without-open-holds",
+      "C3-model-catalog-pinned"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "C4-independent-review-of-transcription",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "C4-independent-review-of-transcription",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "C1-oem-document-recorded",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "title": "2027 INFINITI QX60 LUXE AWD",
    "vin": "5N1AL1F83VC332112"
   }
@@ -289,7 +368,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "6a5d199f535d8a70b19260158e5d40b8532c4c4c5b87aa69a05a95c0245c3df3"
+  "ledger_sha256": "4e0d31768f6e9a3959cdce459bab4dd14a7a0acfc6882cbd919a2a2133f970b8"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [
