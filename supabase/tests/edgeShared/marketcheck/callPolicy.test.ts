@@ -155,7 +155,7 @@ describe("admitProviderCall honors the switch", () => {
 
   it("other providers are untouched by the MarketCheck switch", async () => {
     delete process.env.MARKETCHECK_MODE;
-    const rpc = vi.fn(async (fn: string) => fn === "provider_call_admit"
+    const rpc = vi.fn(async (fn: string) => fn === "provider_call_admit_v2"
       ? { data: [{ admitted: true, event_id: 3, reason: "admitted" }], error: null }
       : { data: null, error: null });
     const r = await admitProviderCall({ rpc }, { url: "https://api.firecrawl.dev/v2/scrape", caller: "crawl", provider: "firecrawl", product: "scrape" });
