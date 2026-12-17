@@ -11,7 +11,8 @@ export type GlyphName =
   | "labelSign"
   | "search"
   | "warning"
-  | "check";
+  | "check"
+  | "home";
 
 export type StatusTone = "ready" | "hold" | "info";
 
@@ -209,3 +210,65 @@ export type InstallVerificationView = LifecycleScreenView;
 export type PrintReplacementView = LifecycleScreenView;
 export type RetailClearanceView = LifecycleScreenView;
 export type DealDeliveryView = LifecycleScreenView;
+
+export interface PolishPill {
+  tone: "warn" | "ok" | "info";
+  label: string;
+}
+
+export interface PolishLine {
+  label: string;
+  value: string;
+  pill?: PolishPill;
+}
+
+export interface PolishStockView {
+  stock: string;
+  vinEnding: string;
+  rooftop: string;
+}
+
+export interface PolishTodayView {
+  title: string;
+  subtitle: string;
+  stats: { glyph: GlyphName; label: string; caption: string; value: string }[];
+  queueTitle: string;
+  columns: string[];
+  rows: { vehicle: string; stock: string; work: PolishPill; owner: string; waiting: string; action: { glyph: GlyphName; label: string } }[];
+}
+
+export interface PolishOverviewView {
+  title: string;
+  subtitle: string;
+  action: { glyph: GlyphName; label: string };
+  stock: PolishStockView;
+  steps: { label: string; current?: boolean }[];
+  key: { label: string; value: string }[];
+  changed: { title: string; pill: PolishPill; lines: PolishLine[]; note: string };
+  install: { title: string; caption: string; lines: PolishLine[]; link: string };
+}
+
+export interface PolishPrintReadyView {
+  title: string;
+  subtitle: string;
+  key: { label: string; value: string }[];
+  listTitle: string;
+  columns: string[];
+  rows: { name: string; vehicle?: string; version: string; pill: PolishPill; picked?: boolean }[];
+  previewTitle: string;
+  paper: { brand: string; kind: string; vehicle: string; lines: PolishLine[] };
+  queueNote: { heading: string; body: string };
+  printLabel: string;
+}
+
+export interface PolishPrintBlockedView {
+  title: string;
+  subtitle: string;
+  stock: PolishStockView;
+  listTitle: string;
+  columns: string[];
+  row: { name: string; visibility: string; version: string; pill: PolishPill };
+  note: { heading: string; body: string };
+  previewTitle: string;
+  empty: { heading: string; document: string; body: string; actionLabel: string };
+}

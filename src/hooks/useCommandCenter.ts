@@ -84,6 +84,7 @@ import { openPacketPrintSheet, type PacketPrintHandle } from "@/lib/commandCente
 import { fetchFiledDocumentAssets } from "@/hooks/useWindowSticker";
 import { freshFiledDocumentUrl } from "@/lib/filedDocumentUrl";
 import type { Tone } from "@/components/command/CommandPrimitives";
+import { canonicalStockNumber } from "@/lib/lifecycle/canonicalStock";
 
 // Data layer for the three command surfaces (VIN Command Center, Get Ready
 // Command, Documents & Print Center). Every read is tenant-scoped through
@@ -476,7 +477,16 @@ async function fetchVehicleRow(tenantId: string, vehicleId: string): Promise<Row
     .maybeSingle();
   if (error) throw new Error(error.message || "Could not read the vehicle");
   if (!data) throw new Error("Vehicle not found in this dealership.");
-  return data as Row;
+  const row = data as Row;
+  if (row.vin) {
+    const { data: file } = await sb().from("vehicle_files")
+      .select("stock_number")
+      .eq("tenant_id", tenantId)
+      .eq("vin", String(row.vin).toUpperCase())
+      .maybeSingle();
+    row.__file_stock = (file as Row | null)?.stock_number ?? null;
+  }
+  return row;
 }
 
 function toCommandVehicle(v: Row): CommandVehicle {
@@ -486,7 +496,11 @@ function toCommandVehicle(v: Row): CommandVehicle {
     vin: String(v.vin || ""),
     ymm: String(v.ymm || v.vin || "Vehicle"),
     trim: v.trim ?? null,
-    stockNumber: (mc.stock_no as string) || null,
+    stockNumber: canonicalStockNumber({
+      fileStock: v.__file_stock as string | null,
+      listingStock: v.stock_number as string | null,
+      marketStock: mc.stock_no as string | null,
+    }),
     condition: v.condition ?? null,
     heroImageUrl: v.hero_image_url ?? null,
     mileage: typeof v.mileage === "number" ? v.mileage : null,

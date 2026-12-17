@@ -11,6 +11,10 @@ import type {
   InventoryFilters,
   InventoryRow,
   PhaseView,
+  PolishOverviewView,
+  PolishPrintBlockedView,
+  PolishPrintReadyView,
+  PolishTodayView,
   PrintReplacementView,
   PrintWorkbenchView,
   RetailClearanceView,
@@ -31,6 +35,10 @@ export const SCREEN_IDS = [
   "AutoLabels_Lifecycle_05_Print_and_Replacement",
   "AutoLabels_Lifecycle_06_Retail_Clearance",
   "AutoLabels_Lifecycle_07_Deal_and_Delivery",
+  "AutoLabels_Polish_01_Today",
+  "AutoLabels_Polish_02_Vehicle_Overview",
+  "AutoLabels_Polish_03_Print_Ready",
+  "AutoLabels_Polish_04_Print_Blocked",
 ] as const;
 
 export type ScreenId = (typeof SCREEN_IDS)[number];
@@ -38,6 +46,8 @@ export type ScreenId = (typeof SCREEN_IDS)[number];
 const VEHICLES_PATH = "/inventory";
 const GET_READY_PATH = "/get-ready-command";
 const ROOFTOP = { rooftopInitials: "HI", rooftopName: "Harte INFINITI" } as const;
+const TODAY_PATH = "/dashboard";
+const POLISH_BADGE = "Proposed design \u00B7 sample data";
 const WORKFLOW_BADGE = "Workflow mockup \u00B7 illustrative times";
 
 export const CHROME: Record<ScreenId, FixtureChromeView> = {
@@ -52,6 +62,10 @@ export const CHROME: Record<ScreenId, FixtureChromeView> = {
   AutoLabels_Lifecycle_05_Print_and_Replacement: { ...ROOFTOP, scenarioBadge: WORKFLOW_BADGE, railPath: GET_READY_PATH },
   AutoLabels_Lifecycle_06_Retail_Clearance: { ...ROOFTOP, scenarioBadge: WORKFLOW_BADGE, railPath: GET_READY_PATH },
   AutoLabels_Lifecycle_07_Deal_and_Delivery: { ...ROOFTOP, scenarioBadge: WORKFLOW_BADGE, railPath: GET_READY_PATH },
+  AutoLabels_Polish_01_Today: { ...ROOFTOP, scenarioBadge: POLISH_BADGE, railPath: TODAY_PATH },
+  AutoLabels_Polish_02_Vehicle_Overview: { ...ROOFTOP, scenarioBadge: POLISH_BADGE, railPath: VEHICLES_PATH },
+  AutoLabels_Polish_03_Print_Ready: { ...ROOFTOP, scenarioBadge: POLISH_BADGE, railPath: VEHICLES_PATH },
+  AutoLabels_Polish_04_Print_Blocked: { ...ROOFTOP, scenarioBadge: POLISH_BADGE, railPath: VEHICLES_PATH },
 };
 
 const READY: StatusView = { tone: "ready", label: "Ready to print", glyph: "check" };
@@ -404,6 +418,120 @@ const DEAL_DELIVERY: DealDeliveryView = {
   handoff: { next: "Vehicle history", ctaLabel: "Confirm handover", ctaGlyph: "signature" },
 };
 
+const POLISH_STOCK = { stock: "4664N", vinEnding: "330815", rooftop: "Harte INFINITI" } as const;
+const POLISH_VEHICLE = "2027 INFINITI QX60 SPORT";
+const POLISH_EQUIPMENT = "Paint protection film";
+
+const POLISH_TODAY: PolishTodayView = {
+  title: "Today at Harte INFINITI",
+  subtitle: "See what\u2019s ready and who needs to act next.",
+  stats: [
+    { glyph: "printer", label: "Ready to print", caption: "Approved lot addendums", value: "3" },
+    { glyph: "cameraCheck", label: "Waiting on proof", caption: "Prep and installation", value: "2" },
+    { glyph: "dollar", label: "Price review", caption: "Desk manager", value: "1" },
+  ],
+  queueTitle: "Needs action",
+  columns: ["Vehicle / stock", "Work needed", "Owner", "Waiting", "Next action"],
+  rows: [
+    { vehicle: POLISH_VEHICLE, stock: "4664N", work: { tone: "warn", label: "Replace addendum" }, owner: "Lot team", waiting: "7 min", action: { glyph: "tag", label: "Review replacement \u2192" } },
+    { vehicle: "2026 INFINITI QX60 LUXE", stock: "IL21982", work: { tone: "warn", label: "Waiting on install proof" }, owner: "Prep team", waiting: "38 min", action: { glyph: "cameraCheck", label: "Open install proof \u2192" } },
+    { vehicle: "2027 INFINITI QX65 SPORT", stock: "4838N", work: { tone: "warn", label: "Price review" }, owner: "Desk manager", waiting: "21 min", action: { glyph: "dollar", label: "Review price \u2192" } },
+  ],
+};
+
+const POLISH_OVERVIEW: PolishOverviewView = {
+  title: POLISH_VEHICLE,
+  subtitle: "Vehicle overview \u00B7 Current inventory record",
+  action: { glyph: "tag", label: "Review replacement" },
+  stock: POLISH_STOCK,
+  steps: [
+    { label: "\u2713 Intake" },
+    { label: "\u2713 Authorized" },
+    { label: "\u2713 Get Ready" },
+    { label: "\u2713 Install verified" },
+    { label: "\u25CF Replace addendum", current: true },
+    { label: "Retail clearance" },
+    { label: "Delivery" },
+  ],
+  key: [
+    { label: "Owner", value: "Lot team" },
+    { label: "Entered this phase", value: "1:11 PM" },
+    { label: "Time in phase", value: "7 min" },
+    { label: "Delivery target", value: "Today \u00B7 4:00 PM" },
+  ],
+  changed: {
+    title: "What changed",
+    pill: { tone: "warn", label: "Replacement due" },
+    lines: [
+      { label: "New verified equipment", value: POLISH_EQUIPMENT },
+      { label: "Proof confirmed", value: "Today \u00B7 1:11 PM" },
+      { label: "Last confirmed print", value: "Version 1 \u00B7 11:07 AM" },
+      { label: "Next eligible label", value: "Version 2" },
+    ],
+    note: "Print the updated label, then confirm it\u2019s on the vehicle.",
+  },
+  install: {
+    title: "Installation verification",
+    caption: "Illustrative installation artwork",
+    lines: [
+      { label: "Vehicle evidence", value: "Photo and installer signature" },
+      { label: "Review status", value: "", pill: { tone: "ok", label: "Verified" } },
+    ],
+    link: "Open vehicle evidence \u2192",
+  },
+};
+
+const POLISH_PRINT_READY: PolishPrintReadyView = {
+  title: "Print Center",
+  subtitle: "Review the batch and print eligible addendums together.",
+  key: [
+    { label: "Selection", value: "5 vehicles" },
+    { label: "Ready now", value: "3 addendums" },
+    { label: "Needs attention", value: "2 vehicles" },
+    { label: "Paper", value: "4.5 \u00D7 11 label stock" },
+  ],
+  listTitle: "Selected addendums",
+  columns: ["Stock / document", "Version", "Status"],
+  rows: [
+    { name: "4664N \u00B7 Dealer addendum", vehicle: POLISH_VEHICLE, version: "v2", pill: { tone: "ok", label: "Ready to print" }, picked: true },
+    { name: "4810N \u00B7 Dealer addendum", vehicle: "2027 INFINITI QX65 LUXE", version: "v1", pill: { tone: "ok", label: "Ready to print" } },
+    { name: "4705N \u00B7 Dealer addendum", vehicle: "2027 INFINITI QX80 LUXE", version: "v1", pill: { tone: "ok", label: "Ready to print" } },
+    { name: "IL21982 \u00B7 Dealer addendum", version: "\u2014", pill: { tone: "warn", label: "Waiting on proof" } },
+    { name: "4838N \u00B7 Dealer addendum", version: "\u2014", pill: { tone: "warn", label: "Price review" } },
+  ],
+  previewTitle: "Label preview",
+  paper: {
+    brand: "HARTE INFINITI",
+    kind: "Dealer addendum \u00B7 label preview",
+    vehicle: POLISH_VEHICLE,
+    lines: [
+      { label: "Stock", value: "4664N" },
+      { label: "VIN ending", value: "330815" },
+      { label: "Verified equipment", value: POLISH_EQUIPMENT },
+      { label: "Label version", value: "v2" },
+    ],
+  },
+  queueNote: { heading: "2 vehicles stay in the work queue", body: "One is waiting on proof and one needs price review." },
+  printLabel: "Print 3 ready addendums",
+};
+
+const POLISH_PRINT_BLOCKED: PolishPrintBlockedView = {
+  title: "Print Center",
+  subtitle: "Vehicle documents and approval status",
+  stock: POLISH_STOCK,
+  listTitle: "Vehicle documents",
+  columns: ["Document", "Version", "Status"],
+  row: { name: "Factory Build Record", visibility: "Internal only", version: "v1", pill: { tone: "warn", label: "Pending approval" } },
+  note: { heading: "0 ready \u00B7 1 blocked", body: "Approval is required before this version can print." },
+  previewTitle: "Document preview",
+  empty: {
+    heading: "Awaiting approval",
+    document: "Factory Build Record \u00B7 version 1",
+    body: "The current version will be available to preview and print once approved.",
+    actionLabel: "Open approval details",
+  },
+};
+
 export const FIXTURES = {
   AutoLabels_Workspace_01_Inventory_Desk: INVENTORY_DESK,
   AutoLabels_Workspace_02_Showroom_Header: SHOWROOM_HEADER,
@@ -416,6 +544,10 @@ export const FIXTURES = {
   AutoLabels_Lifecycle_05_Print_and_Replacement: PRINT_REPLACEMENT,
   AutoLabels_Lifecycle_06_Retail_Clearance: RETAIL_CLEARANCE,
   AutoLabels_Lifecycle_07_Deal_and_Delivery: DEAL_DELIVERY,
+  AutoLabels_Polish_01_Today: POLISH_TODAY,
+  AutoLabels_Polish_02_Vehicle_Overview: POLISH_OVERVIEW,
+  AutoLabels_Polish_03_Print_Ready: POLISH_PRINT_READY,
+  AutoLabels_Polish_04_Print_Blocked: POLISH_PRINT_BLOCKED,
 } as const;
 
 export const isScreenId = (value: string | undefined): value is ScreenId => !!value && (SCREEN_IDS as readonly string[]).includes(value);
