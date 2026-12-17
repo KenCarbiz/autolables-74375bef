@@ -8,6 +8,7 @@ on:
       - chatgpt/marketpass-generation-admin-integrated-20261215
       - chatgpt/marketpass-final-consolidated-20261214
       - claude/marketpass-six-layout-authority-20261217
+      - claude/marketpass-photographic-closeout-20261217
   pull_request:
     paths:
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
@@ -33,6 +34,11 @@ on:
       - scripts/marketpass-media/test-background-generation-manifest.mjs
       - scripts/marketpass-media/vehicle_generation_manifest.py
       - scripts/marketpass-media/infiniti_regeneration_manifest.py
+      - scripts/marketpass-media/generation_queue_authority.py
+      - scripts/marketpass-media/test_generation_queue_authority.py
+      - scripts/marketpass-media/out/generation-queue-authority-v1.json
+      - scripts/marketpass-media/out/missing-reference-checklist-v1.json
+      - scripts/test-marketpass-generation-queue-authority.sh
       - scripts/marketpass-media/virtual_calibration_scene.py
       - scripts/marketpass-media/marketpass_virtual_scene.py
       - scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json
@@ -158,10 +164,10 @@ jobs:
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot test_generation_queue_authority
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
-        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol test_emblem_compositor test_six_layout_authority
+        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol test_emblem_compositor test_six_layout_authority test_readiness_states test_infiniti_inventory_calibration test_surface_acceptance test_marketpass_camera_standard test_customer_room_independence test_regeneration_integrity test_missing_reference_checklist
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
@@ -188,6 +194,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Single generation queue (mp_generation_* only; no mp_gen_* queue)
+        shell: bash
+        run: bash scripts/test-marketpass-generation-queue-authority.sh ${{ matrix.postgres }} > /dev/null
       - name: Library, storage integrity, provider reconciliation, charge race and Super Admin projection
         shell: bash
         run: bash scripts/test-marketpass-artwork-library.sh ${{ matrix.postgres }} | tee /tmp/lib.out && ! grep -q "ERROR\|FAILED" /tmp/lib.out
