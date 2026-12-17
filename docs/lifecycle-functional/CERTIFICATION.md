@@ -1,6 +1,6 @@
 # Lifecycle functional integration: Increment E certification
 
-Date: Dec 17 2026. Certified commit: `729ad60` on main (PR #229 merge). Certification branch: `claude/lifecycle-increment-e`.
+Date: Dec 17 2026. Certified commit: `0409757`, the certification branch with main at `057e3b8` merged in (includes #227 at `d4fee1a`). First certified at `729ad60` (PR #229 merge). Certification branch: `claude/lifecycle-increment-e`.
 
 Increment E only reads and tests. It writes nothing live, turns on no flag and deploys nothing.
 
@@ -54,29 +54,33 @@ No lifecycle write is open to `third_party_vendor`, `detail`, `readonly` or `bil
 | install_proof_review | 23 | Anonymous, vendor, wrong role, other store, reject without reason, decision reversal, invalid state; pending and rejected never clear a line |
 | harte_isolation_rollout | 6 | Dry runs write nothing; step 1 leaves other dealers and enforcement alone; link rollback refuses while enforced; any quarantine aborts step 1 whole; relax + rollback restore every link exactly |
 
-Result: **94 PASS, 0 FAIL** (88 at `729ad60` plus the 6 rollout checks).
+Result at `0409757`: **94 PASS, 0 FAIL** (88 lifecycle checks plus the 6 rollout checks). Frontend at `0409757`: typecheck clean; `bun run test` 798 files, 12,579 tests passed, 0 failed.
 
 Not covered here, because these are existing paths outside the lifecycle changes: expired or replayed vendor tokens on `/install/:token`, and signature or photo retrieval by an unrelated account. The storage policies were reviewed in Increment A (anon policies dropped). Token expiry stays with the existing install-token suite.
 
 ## 5. Visual certification
 
-The 11 fixtures were rendered from `729ad60` with `scripts/render-lifecycle-fixtures.cjs`, using fontconfig without the sandbox's Segoe UI to Inter alias, and scored with the handoff scorer. All 11 PNGs are **byte-identical** to the Increment A candidates in `docs/lifecycle-functional/candidates/`. Scores are in `increment-e-scores.json`.
+All 15 fixtures (the 11 lifecycle screens and the 4 polish screens from #227) were rendered from `0409757` with `scripts/render-lifecycle-fixtures.cjs`, using fontconfig without the sandbox's Segoe UI to Inter alias. The 11 were scored with the lifecycle handoff scorer and the 4 with the polish handoff scorer. Scores are in `increment-e-scores.json`.
 
 | Screen | Full | Work area | Vs recorded score |
 | --- | --- | --- | --- |
-| Workspace 01 Inventory Desk | 0.971839 | 0.972555 | equal |
-| Workspace 02 Showroom Header | 0.969614 | 0.973015 | equal |
-| Workspace 03 Print Workbench | 0.969111 | 0.969225 | equal |
-| Workspace 04 Installation Proof | 0.969381 | 0.967266 | equal |
-| Lifecycle 01 Intake | 0.968287 | 0.970503 | equal |
-| Lifecycle 02 Manager Authorization | 0.971102 | 0.974178 | +1.5e-5 / +2.0e-5 |
-| Lifecycle 03 Get Ready | 0.969665 | 0.972808 | +4.1e-5 / +4.8e-5 |
-| Lifecycle 04 Install Verification | 0.970623 | 0.972142 | +8.6e-5 / +6.4e-5 |
-| Lifecycle 05 Print and Replacement | 0.967358 | 0.970049 | +8.1e-5 / +8.2e-5 |
-| Lifecycle 06 Retail Clearance | 0.970958 | 0.972209 | +1.4e-4 / +1.2e-4 |
-| Lifecycle 07 Deal and Delivery | 0.970478 | 0.973446 | +1.3e-4 / +1.2e-4 |
+| Workspace 01 Inventory Desk | 0.971839 | 0.972555 | equal to recorded |
+| Workspace 02 Showroom Header | 0.969614 | 0.973015 | equal to recorded |
+| Workspace 03 Print Workbench | 0.969111 | 0.969225 | equal to recorded |
+| Workspace 04 Installation Proof | 0.969381 | 0.967266 | equal to recorded |
+| Lifecycle 01 Intake | 0.968287 | 0.970503 | equal to recorded |
+| Lifecycle 02 Manager Authorization | 0.971087 | 0.974159 | equal to recorded |
+| Lifecycle 03 Get Ready | 0.969624 | 0.972759 | equal to recorded |
+| Lifecycle 04 Install Verification | 0.970537 | 0.972078 | equal to recorded |
+| Lifecycle 05 Print and Replacement | 0.967277 | 0.969967 | equal to recorded |
+| Lifecycle 06 Retail Clearance | 0.970821 | 0.972085 | equal to recorded |
+| Lifecycle 07 Deal and Delivery | 0.970349 | 0.973329 | equal to recorded |
+| Polish 01 Today | 0.970821 | 0.973455 | #227 evidence: equal |
+| Polish 02 Vehicle Overview | 0.971656 | 0.975452 | #227 evidence: equal |
+| Polish 03 Print Ready | 0.975707 | 0.979404 | #227 evidence: equal |
+| Polish 04 Print Blocked | 0.979835 | 0.985635 | #227 evidence: equal |
 
-Every screen is above 0.96 in both regions and at or above its recorded floor (`docs/lifecycle-handoff/scores.json`). The brief's floor table is rounded to 4 places, and every raw score is at or above the unrounded recorded value. The build has no Selawik and no design-fixture route.
+All 15 are above 0.96 in both regions. The 11 lifecycle scores equal the recorded floors in `docs/lifecycle-handoff/scores.json` to full precision. At `729ad60` six of them were up to 1.4e-4 above their floor; the #227 merge brought those six renders back to the recorded baseline, so they are no longer byte-identical to `docs/lifecycle-functional/candidates/` but sit exactly on the floor. The 4 polish scores equal the #227 evidence. The build has no Selawik and no design-fixture route.
 
 ## 6. Pilot scripts
 
