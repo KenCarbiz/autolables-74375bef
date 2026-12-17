@@ -98,21 +98,22 @@ def requirements(scope=None, catalogs=(), today=None):
     scope = load_scope() if scope is None else scope
     pinned = {canonical_digest(c) for c in catalogs}
     out = []
-    for (oem, year, model), entry in sorted(scope.items()):
+    for (oem, year, model, revision), entry in sorted(scope.items()):
         needs = []
         if entry["catalog_sha256"] is None:
             needs.append("model code catalog transcribed from the " + oem.upper() + " order guide or dealer data feed for "
-                         + str(year) + " " + model + ": trims, paint and roof paint codes, wheel codes, appearance packages, "
+                         + str(year) + " " + model + " (production revision " + revision + "): trims, paint and roof paint codes, wheel codes, appearance packages, "
                          "body style, powertrain and drivetrain codes, OEM configuration codes, exterior-visible versus "
                          "non-exterior equipment codes, and the WMI list printed in that document")
             needs.append("the catalog source document itself (for its SHA-256), the reviewer and review dates")
         elif entry["catalog_sha256"] not in pinned:
             needs.append("the reviewed catalog file whose canonical SHA-256 is pinned in scope (" + entry["catalog_sha256"] + ")")
         needs.append("per-VIN window stickers (or OEM build records) for every vehicle to generate")
-        out.append({"oem": oem, "model_year": year, "model": model, "status": entry["status"], "needs": needs})
+        out.append({"oem": oem, "model_year": year, "model": model, "production_revision": revision,
+                    "status": entry["status"], "needs": needs})
     for oem in OEMS:
         if not any(r["oem"] == oem for r in out):
-            out.append({"oem": oem, "model_year": None, "model": None, "status": "no-model-in-scope",
+            out.append({"oem": oem, "model_year": None, "model": None, "production_revision": None, "status": "no-model-in-scope",
                         "needs": ["which " + oem.upper() + " models and model years are in the initial program"]})
     return out
 

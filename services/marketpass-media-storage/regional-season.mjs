@@ -11,7 +11,7 @@ export function selectRegionalBackground(s){
  const digest=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
  const seasons=["spring","summer","fall","winter","master"];
  const allowedProfiles=["wide-16x9","compact-4x3","landscape-4x3","landscape-3x2","square-1x1","ultrawide-3440x1440"];
- if(!s||!uuid(s.tenant)||!uuid(s.store)||s.enabled!==true||s.entitled!==true||!["signature-v1","retail-inventory-v1","retail-marketing-v1"].includes(s.family)||!allowedProfiles.includes(s.profile)||!["daylight","dusk"].includes(s.lighting)||!token(s.geometry)||!Array.isArray(s.assets)||s.assets.length>10000)return hold("invalid-or-disabled");
+ if(!s||!uuid(s.tenant)||!uuid(s.store)||!["infiniti","hyundai","nissan","volkswagen"].includes(s.oem)||!["inventory","marketpass","customer-room"].includes(s.destination)||s.enabled!==true||s.entitled!==true||!["signature-v1","retail-inventory-v1","retail-marketing-v1"].includes(s.family)||!allowedProfiles.includes(s.profile)||!["daylight","dusk"].includes(s.lighting)||!token(s.geometry)||!Array.isArray(s.assets)||s.assets.length>10000)return hold("invalid-or-disabled");
  if(s.family!=="signature-v1"&&s.lighting!=="daylight")return hold("retail-daylight-required");
  const c=s.climate;
  const known=!!(c&&c.tenant===s.tenant&&c.store===s.store&&c.current===true&&c.verified===true&&token(c.region)&&REGIONS.has(c.region)&&token(c.revision)&&token(c.evidenceRef)&&token(c.locationRevision)&&c.locationRevision===s.locationRevision&&Array.isArray(c.months)&&c.months.length===12&&c.months.every(m=>m&&seasons.includes(m.season)&&typeof m.snowAllowed==="boolean"&&["snow-free","snow"].includes(m.preferred)&&(m.preferred!=="snow"||m.snowAllowed)));
@@ -19,7 +19,9 @@ export function selectRegionalBackground(s){
  const months=known?c.months.map(m=>snowOk?m:{...m,snowAllowed:false,preferred:"snow-free"}):null;
  let month=null,day=null,year=null;
  if(known){try{if(typeof s.asOf!=="string"||new Date(s.asOf).toISOString()!==s.asOf||typeof c.timeZone!=="string"||c.timeZone.length>128)return hold("invalid-clock");const p=new Intl.DateTimeFormat("en-US",{timeZone:c.timeZone,year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date(s.asOf));const get=k=>Number(p.find(x=>x.type===k)?.value);month=get("month");day=get("day");year=get("year");if(!Number.isInteger(month)||month<1||month>12)return hold("invalid-calendar")}catch{return hold("invalid-clock-or-timezone")}}
- const eligible=a=>a&&(a.scene!=="snow"||(known&&a.region===c.region&&snowOk))&&a.tenant===s.tenant&&a.current===true&&a.approved===true&&a.rightsCurrent===true&&a.family===s.family&&a.profile===s.profile&&a.lighting===s.lighting&&a.geometry===s.geometry&&uuid(a.id)&&digest(a.sha);
+ // Rights must still be held at the moment the selection applies; no future rights are assumed.
+ const rightsCover=a=>typeof a.rightsUntil==="string"&&typeof s.asOf==="string"&&Number.isFinite(Date.parse(a.rightsUntil))&&Date.parse(a.rightsUntil)>Date.parse(s.asOf);
+ const eligible=a=>a&&(a.scene!=="snow"||(known&&a.region===c.region&&snowOk))&&a.tenant===s.tenant&&a.oem===s.oem&&a.destination===s.destination&&(s.destination!=="inventory"||a.season==="master")&&a.current===true&&a.approved===true&&a.rightsCurrent===true&&rightsCover(a)&&a.family===s.family&&a.profile===s.profile&&a.lighting===s.lighting&&a.geometry===s.geometry&&uuid(a.id)&&digest(a.sha);
  const assets=s.assets.filter(eligible);
  function choose(rule,override){
    const tiers=[];

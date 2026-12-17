@@ -9,16 +9,20 @@ on:
       - chatgpt/marketpass-final-consolidated-20261214
   pull_request:
     paths:
-      - supabase/proposed/20261215180000_marketpass_artwork_library.sql
-      - supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql
-      - supabase/proposed/20261215200000_marketpass_camera_design_authority.sql
-      - supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
       - supabase/proposed/20261215225000_marketpass_approval_policy.sql
       - supabase/proposed/20261215230000_marketpass_destination_activation.sql
       - supabase/proposed/20261215240000_marketpass_plate_production_authority.sql
       - supabase/proposed/20261215250000_marketpass_charge_settlement.sql
       - scripts/marketpass-media/photographic/**
+      - supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql
+      - supabase/proposed/20261215180000_marketpass_artwork_library.sql
+      - supabase/proposed/20261216260000_marketpass_review_separation.sql
+      - supabase/tests/marketpass_artwork_library/**
+      - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v1.json
+      - supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql
+      - supabase/proposed/20261215200000_marketpass_camera_design_authority.sql
+      - supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql
       - scripts/marketpass-media/admin-generation-projection-v1.schema.json
       - supabase/tests/marketpass_artwork_library/**
       - scripts/test-marketpass-artwork-library.sh
@@ -38,8 +42,66 @@ on:
       - scripts/marketpass-media/calibration-pilot-qx65-v1.json
       - scripts/marketpass-media/test_virtual_calibration_scene.py
       - scripts/marketpass-media/test_vehicle_generation_manifest.py
+      - scripts/marketpass-media/oem_sticker_decoder.py
+      - scripts/marketpass-media/test_oem_sticker_decoder.py
+      - scripts/marketpass-media/generation_batch_plan.py
+      - scripts/marketpass-media/pilot_rehearsal.py
+      - scripts/marketpass-media/test_pilot_rehearsal.py
+      - scripts/marketpass-media/test_generation_batch_plan.py
+      - scripts/marketpass-media/pilot_generation_manifest.py
+      - scripts/marketpass-media/test_pilot_generation_manifest.py
+      - scripts/marketpass-media/out/pilot-generation-manifest-v1.json
+      - scripts/marketpass-media/evidence/**
+      - scripts/marketpass-media/validate_pilot_evidence.py
+      - scripts/marketpass-media/test_validate_pilot_evidence.py
+      - scripts/marketpass-media/out/pilot-evidence-validation-v1.json
+      - scripts/marketpass-media/staging_readiness.py
+      - scripts/marketpass-media/pilot_batch_controller.py
+      - scripts/marketpass-media/verify_pilot_inputs.py
+      - scripts/marketpass-media/pilot-evidence-state-v1.json
+      - scripts/marketpass-media/pilot_test_state.py
+      - scripts/marketpass-media/plate_pilot.py
+      - scripts/marketpass-media/test_plate_pilot.py
+      - scripts/marketpass-media/out/plate-pilot-v1.json
+      - scripts/marketpass-media/test_verify_pilot_inputs.py
+      - scripts/marketpass-media/test_pilot_batch_controller_cli.py
+      - scripts/marketpass-media/test_staging_readiness.py
+      - scripts/marketpass-media/out/staging-readiness-v1.json
+      - scripts/marketpass-media/pilot_prompts.py
+      - scripts/marketpass-media/test_pilot_prompts.py
+      - scripts/marketpass-media/out/pilot-prompts-v1.json
+      - services/marketpass-generation-providers/**
+      - scripts/marketpass-media/photographic/image_qc.py
+      - scripts/marketpass-media/photographic/image-qc-tolerances-v1.json
+      - scripts/marketpass-media/photographic/qc_tolerance_tuning.py
+      - scripts/marketpass-media/photographic/test_qc_tolerance_tuning.py
+      - scripts/marketpass-media/photographic/test_image_qc.py
+      - scripts/marketpass-media/photographic/build_acceptance_protocol.py
+      - scripts/marketpass-media/photographic/test_acceptance_protocol.py
+      - scripts/marketpass-media/photographic/real-render-acceptance-protocol-v1.json
+      - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v1.json
+      - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v2.json
+      - scripts/marketpass-media/photographic/geometry.py
+      - scripts/marketpass-media/photographic/compositions.py
+      - scripts/marketpass-media/photographic/emblem_compositor.py
+      - scripts/marketpass-media/photographic/test_emblem_compositor.py
+      - scripts/marketpass-media/photographic/emblem-tolerances-v1.json
+      - scripts/marketpass-media/photographic/emblem-compositing-spec-v1.json
+      - scripts/marketpass-media/photographic/oem-emblem-registry-v1.json
+      - scripts/marketpass-media/photographic/oem-emblem-registry-v1.schema.json
+      - scripts/marketpass-media/photographic/evidence/emblem-licences/.gitkeep
+      - scripts/marketpass-media/oem_configuration_evidence.py
+      - scripts/marketpass-media/test_oem_configuration_evidence.py
+      - scripts/marketpass-media/import_oem_evidence.py
+      - scripts/marketpass-media/test_import_oem_evidence.py
+      - scripts/marketpass-media/oem-configuration-scope-v1.json
+      - scripts/marketpass-media/oem-model-code-candidates-v1.json
+      - scripts/marketpass-media/retail_master_registry.py
+      - scripts/marketpass-media/test_retail_master_registry.py
       - services/marketpass-media-storage/generation-provider-adapter.mjs
       - services/marketpass-media-storage/test-generation-provider-adapter.mjs
+      - services/marketpass-media-storage/generation-worker.mjs
+      - services/marketpass-media-storage/test-generation-worker-retention.mjs
       - .github/workflows/marketpass-generation-machinery.yml
 permissions:
   contents: read
@@ -68,14 +130,36 @@ jobs:
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
         run: node services/marketpass-media-storage/test-generation-provider-adapter.mjs
+      - name: OpenAI image provider evaluation profile (dispatch disabled)
+        run: node services/marketpass-generation-providers/test-openai-image-provider.mjs
+      - name: OpenAI worker port (lossless WebP, no lookup, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-openai-worker-port.mjs
+      - name: OpenAI transport and costs reader (loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-openai-transport.mjs
+      - name: Pilot plate runner (loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-pilot-plate-runner.mjs
+      - name: Vehicle job-queue binding (synthetic fixtures, loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-vehicle-job-binding.mjs
+      - name: Generation worker retention of refused provider bytes (mock storage)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-media-storage/test-generation-worker-retention.mjs
       - name: Background generation manifest
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
-        run: python -m unittest test_photographic_geometry
+        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol test_emblem_compositor
   library:
     name: Artwork library on PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
