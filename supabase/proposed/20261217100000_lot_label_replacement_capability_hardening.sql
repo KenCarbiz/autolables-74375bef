@@ -132,9 +132,14 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END; $$;
 
-REVOKE EXECUTE ON FUNCTION public.open_lot_label_replacement(uuid, text, integer, text) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.confirm_lot_label_replacement_print(uuid, uuid, text) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.confirm_lot_label_replaced(uuid) FROM PUBLIC;
+-- Supabase's default privileges grant EXECUTE to anon directly (live check
+-- 2026-12-17 showed anon on confirm_lot_label_replaced), so revoke it by name too.
+REVOKE EXECUTE ON FUNCTION public.open_lot_label_replacement(uuid, text, integer, text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.confirm_lot_label_replacement_print(uuid, uuid, text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.confirm_lot_label_replaced(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.lot_label_print_role(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.lot_label_episode_active(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.lot_label_member(uuid) FROM anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.open_lot_label_replacement(uuid, text, integer, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_lot_label_replacement_print(uuid, uuid, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_lot_label_replaced(uuid) TO authenticated;
