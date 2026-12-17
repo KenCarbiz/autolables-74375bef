@@ -1,4 +1,10 @@
 {
+ "evidence_sources": {
+  "framework": "7201a1cad9aeced892632bf68a44be0171736d16499110f350bddac11e6f198b",
+  "inventory_framework_sha256": "36e6bec02d8f7d27fce8184c33b768883a0b2a4bf66698140c526d59d5ad2b33",
+  "surface": "a5777a3083f262dc991759851f28c34710bbd443494edda52e47860dbe99992e",
+  "surface_acceptance_spec_sha256": "441074f45cfa7885a119d50a322265025d1eb95ad89a62fab9b607b0742993c3"
+ },
  "findings": [
   {
    "composition": "CR-01",
@@ -88,6 +94,26 @@
    "kind": "geometry-shared-with-other-layout",
    "layout": "MP-G01",
    "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera"
+  },
+  {
+   "detail": [
+    "filename",
+    "sha256",
+    "measurement-record"
+   ],
+   "kind": "customer-room-reference-not-distinct",
+   "layout": "CR-G01",
+   "rule": "CR-G01 and CR-G02 each need their own original file, SHA-256 and measurement record"
+  },
+  {
+   "detail": [
+    "filename",
+    "sha256",
+    "measurement-record"
+   ],
+   "kind": "customer-room-reference-not-distinct",
+   "layout": "CR-G02",
+   "rule": "CR-G01 and CR-G02 each need their own original file, SHA-256 and measurement record"
   }
  ],
  "generation_authorized": false,
@@ -273,11 +299,248 @@
     }
    },
    "destination": "marketpass",
+   "held_at": "generation_eligible",
    "id": "MP-G01",
    "lighting": "dusk",
    "name": "MarketPASS cinematic dusk",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
    "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "id": "D3-no-blocking-finding",
+       "met": true
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "id": "G7-approved-original-reference-not-illustration",
+       "met": false
+      },
+      {
+       "id": "G8-single-standardized-marketpass-camera",
+       "met": true
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-approved-original-reference-not-illustration"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
    "vehicle_profiles": {
     "signature-straight": [
      "centered",
@@ -480,11 +743,248 @@
     }
    },
    "destination": "marketpass",
+   "held_at": "generation_eligible",
    "id": "MP-G02",
    "lighting": "daylight",
    "name": "MarketPASS daylight",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
    "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "id": "D3-no-blocking-finding",
+       "met": true
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "id": "G7-approved-original-reference-not-illustration",
+       "met": false
+      },
+      {
+       "id": "G8-single-standardized-marketpass-camera",
+       "met": true
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-approved-original-reference-not-illustration"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
    "vehicle_profiles": {
     "signature-straight": [
      "centered",
@@ -686,11 +1186,258 @@
     }
    },
    "destination": "inventory",
+   "held_at": "generation_eligible",
    "id": "RI-G01",
    "lighting": "neutral-daylight",
    "name": "Inventory frontal dealership",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
    "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "not-infiniti-geometry,steering-measured-on-other-profile",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": false
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": false
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "id": "G7-approved-original-reference-not-illustration",
+       "met": false
+      },
+      {
+       "detail": "unmet slots: inv-infiniti-frontal-signature-straight,inv-infiniti-frontal-sport-turned",
+       "id": "G8-infiniti-inventory-calibration-slots-reviewed",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G3-geometry-measured-for-this-oem",
+      "G4-steering-measured-on-matching-profile",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-approved-original-reference-not-illustration",
+      "G8-infiniti-inventory-calibration-slots-reviewed"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
    "vehicle_profiles": {
     "signature-straight": [
      "centered"
@@ -895,11 +1642,258 @@
     }
    },
    "destination": "inventory",
+   "held_at": "generation_eligible",
    "id": "RI-G02",
    "lighting": "neutral-daylight",
    "name": "Inventory off-angle dealership",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
    "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "not-infiniti-geometry,steering-measured-on-other-profile",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": false
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": false
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "id": "G7-approved-original-reference-not-illustration",
+       "met": false
+      },
+      {
+       "detail": "unmet slots: inv-infiniti-off-angle-signature-straight,inv-infiniti-off-angle-sport-turned",
+       "id": "G8-infiniti-inventory-calibration-slots-reviewed",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G3-geometry-measured-for-this-oem",
+      "G4-steering-measured-on-matching-profile",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-approved-original-reference-not-illustration",
+      "G8-infiniti-inventory-calibration-slots-reviewed"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
    "vehicle_profiles": {
     "signature-straight": [
      "centered"
@@ -1015,11 +2009,260 @@
     }
    },
    "destination": "customer-room",
+   "held_at": "generation_eligible",
    "id": "CR-G01",
    "lighting": "dusk",
    "name": "Customer Room first independent composition",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
    "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": false
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "id": "G7-approved-original-reference-not-illustration",
+       "met": true
+      },
+      {
+       "detail": "file, SHA-256 and measurement record must each differ from the other Customer Room layout",
+       "id": "G8-distinct-original-reference-evidence",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G2-native-dimensions-pinned",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G8-distinct-original-reference-evidence"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      },
+      {
+       "id": "A4-own-reference-and-measurement-not-shared",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "A4-own-reference-and-measurement-not-shared",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G8-distinct-original-reference-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
    "vehicle_profiles": {},
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
@@ -1128,11 +2371,260 @@
     }
    },
    "destination": "customer-room",
+   "held_at": "generation_eligible",
    "id": "CR-G02",
    "lighting": "daylight",
    "name": "Customer Room second independent composition",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
    "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "customer-room-layouts-not-independent,customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": false
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "id": "G7-approved-original-reference-not-illustration",
+       "met": true
+      },
+      {
+       "detail": "file, SHA-256 and measurement record must each differ from the other Customer Room layout",
+       "id": "G8-distinct-original-reference-evidence",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G2-native-dimensions-pinned",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G8-distinct-original-reference-evidence"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      },
+      {
+       "id": "A4-own-reference-and-measurement-not-shared",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "A4-own-reference-and-measurement-not-shared",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
    "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G8-distinct-original-reference-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
    "vehicle_profiles": {},
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
@@ -1151,8 +2643,37 @@
    }
   }
  ],
- "ledger_sha256": "6a5d199f535d8a70b19260158e5d40b8532c4c4c5b87aa69a05a95c0245c3df3",
+ "ledger_sha256": "4e0d31768f6e9a3959cdce459bab4dd14a7a0acfc6882cbd919a2a2133f970b8",
+ "marketpass_camera": {
+  "bound": [
+   "MP-01",
+   "MP-02",
+   "MP-03",
+   "MP-04"
+  ],
+  "divergences": [],
+  "lighting_profiles": [
+   "daylight",
+   "dusk"
+  ],
+  "standard": {
+   "digest": "ff6b2366611b4216d63e4229ca4ae5a6924beb2f0dabe725451fbaddb399bdd8",
+   "id": "mp-locked-straight",
+   "reference_composition": "MP-01"
+  },
+  "uniform": true
+ },
  "production_authority": false,
  "schema": "mp-six-layout-photographic-authority-v1",
- "standing": "derived ledger; nothing measured, certified, registered or generated"
+ "standing": "derived ledger; nothing measured, certified, registered or generated",
+ "terminology": {
+  "chain": "deliverable needs independently_approved, which needs generation_eligible, which needs planned",
+  "rule": "each state is evaluated on its own requirements; no state is implied by another state's label or by a recorded approval",
+  "states": [
+   "planned",
+   "generation_eligible",
+   "independently_approved",
+   "deliverable"
+  ]
+ }
 }

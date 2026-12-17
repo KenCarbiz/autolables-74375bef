@@ -15,11 +15,21 @@ Production authority needs verified-physical or independently-certified, except
 native canvas dimensions, which are authoritative only when they equal the
 pinned, reviewed native screen-profile matrix. A value that equals a number
 printed on an illustration is flagged so it is never mistaken for a measurement.
+
+Readiness is four separate states per layout (see readiness_states.py): planned,
+generation_eligible, independently_approved and deliverable. Each has its own
+requirements; a state is achieved only when its own requirements and the
+preceding state are both achieved. A layout is held until deliverable.
 """
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import marketpass_camera_standard as MC  # noqa: E402
+import readiness_states as RS  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = "mp-six-layout-photographic-authority-v1"
@@ -79,9 +89,9 @@ def classify(spec, native, illustrated):
 
     def top(base):
         if _certified(spec, "6_independently_approved_photographic_composition"):
-            return _cls("independently-certified", "evidence.6")
+            return _cls("independently-certified", "evidence.6", base.get("value"))
         if _certified(spec, "5_verified_physical_measurement"):
-            return _cls("verified-physical", "evidence.5")
+            return _cls("verified-physical", "evidence.5", base.get("value"))
         return base
 
     def flag(e, key):
@@ -108,13 +118,13 @@ def classify(spec, native, illustrated):
     out["wheel_steering"] = top(flag(_cls("proposed-design", "evidence.3.steering_candidate_deg", steer,
                                           "candidate only; nonzero steering needs verification" if steer else None),
                                      ("wheel_steer_deg",))) if steer is not None else _cls("missing", None)
-    out["vehicle_placement"] = _cls("visual-direction", "spec.vehicle_placement", spec.get("vehicle_placement"),
-                                    "owner composition choice 2026-12-11; anchors are image-space proposals")
+    out["vehicle_placement"] = top(_cls("visual-direction", "spec.vehicle_placement", spec.get("vehicle_placement"),
+                                        "owner composition choice 2026-12-11; anchors are image-space proposals"))
     out["horizon_vanishing_points"] = top(_cls("image-space-estimate", "evidence.2.horizon_y_px", meas.get("horizon_y_px"),
                                                meas.get("method"))) if meas.get("horizon_y_px") is not None else _cls("missing", None)
     out["ground_plane_geometry"] = _cls("proposed-design", "spec.ground_plane", None, spec.get("ground_plane"))
     out["shadows_reflections"] = _cls("missing", None, None, "no shadow, reflection or contact-shadow evidence in any spec")
-    out["lighting_seasonal"] = _cls("visual-direction", "spec.lighting_profile", spec.get("lighting_profile"), spec.get("seasonal_profile"))
+    out["lighting_seasonal"] = top(_cls("visual-direction", "spec.lighting_profile", spec.get("lighting_profile"), spec.get("seasonal_profile")))
 
     prof = native.get(spec.get("native_screen_profile"))
     canvas = list(spec.get("canvas") or [])
@@ -127,7 +137,9 @@ def classify(spec, native, illustrated):
     return out
 
 
-def build(specs, registry, native_profiles, contract_sha256):
+def build(specs, registry, native_profiles, contract_sha256, evidence=None):
+    """evidence (optional): surface (per layout), framework (per layout), delivery. Absent evidence is unmet, never assumed."""
+    evidence = dict(evidence or {})
     native = {p["id"]: p for p in native_profiles}
     meas = {m["id"]: m for m in registry["measurements"] + registry["original_measurements"]}
     layouts, findings = [], []
@@ -145,6 +157,9 @@ def build(specs, registry, native_profiles, contract_sha256):
             ref = s["evidence"]["1_original_approved_visual_reference"]
             m = meas.get(ref.get("measurement_id"), {})
             params = classify(s, native, m.get("illustrated_values") or {})
+            if ((evidence.get("surface") or {}).get(L["id"]) or {}).get("certified") is True:
+                for k in ("shadows_reflections", "ground_plane_geometry"):
+                    params[k] = _cls("verified-physical", "shadow-reflection-ground-acceptance certified_measurement")
             profile = "sport-turned" if str(s.get("steering_profile", "")).startswith("sport") else "signature-straight"
             steer = params["wheel_steering"].get("value")
             if profile == "sport-turned" and not steer:
@@ -180,6 +195,20 @@ def build(specs, registry, native_profiles, contract_sha256):
     if len(cr) == 2 and (cr[0]["reference"]["sha256"] == cr[1]["reference"]["sha256"] or cr[0]["reference"]["measurement"] == cr[1]["reference"]["measurement"]):
         findings.append({"layout": "CR-G02", "kind": "customer-room-layouts-not-independent",
                          "detail": "CR-01 and CR-02 share one reference image and one measurement"})
+    if len(cr) == 2:
+        mrec = lambda c: canonical_digest({k: v for k, v in meas.get(c["reference"]["measurement"], {}).items() if k not in ("id", "reference")})
+        shared = [n for n, same in (("filename", cr[0]["reference"]["file"] == cr[1]["reference"]["file"]),
+                                    ("sha256", cr[0]["reference"]["sha256"] == cr[1]["reference"]["sha256"]),
+                                    ("measurement-record", cr[0]["reference"]["measurement"] == cr[1]["reference"]["measurement"] or mrec(cr[0]) == mrec(cr[1]))) if same]
+        if shared:
+            for lid in ("CR-G01", "CR-G02"):
+                findings.append({"layout": lid, "kind": "customer-room-reference-not-distinct", "detail": shared,
+                                 "rule": "CR-G01 and CR-G02 each need their own original file, SHA-256 and measurement record"})
+    cam = MC.check(specs)
+    owner_of = {c: L["id"] for L in layouts for c in L["compositions"]}
+    for d in cam["divergences"]:
+        for c in ([d["composition"]] if "composition" in d else d.get("compositions", [])):
+            findings.append({"layout": owner_of.get(c), "composition": c, "kind": "marketpass-camera-divergence", "detail": {k: v for k, v in d.items() if k not in ("composition", "compositions")}})
     if any("historical" in L["compositions"][c]["reference"]["kind"] or L["compositions"][c]["reference"]["file"].startswith("originals/")
            for L in layouts for c in L["compositions"]):
         findings.append({"kind": "historical-artwork-as-measurement-reference",
@@ -193,9 +222,28 @@ def build(specs, registry, native_profiles, contract_sha256):
         if sharing:
             findings.append({"layout": L["id"], "kind": "geometry-shared-with-other-layout", "detail": sharing,
                              "owner_direction": next((c["owner_direction"] for c in L["compositions"].values() if c["owner_direction"]), None)})
+    findings = sorted(findings, key=lambda f: json.dumps(f, sort_keys=True))
+    ev = {**evidence, "camera": cam}
+    digests = {}
+    for L in layouts:
+        digests[L["id"]] = {specs[c]["evidence"]["6_independently_approved_photographic_composition"]["evidence_sha256"] for c in L["compositions"]
+                            if c in specs and _certified(specs[c], "6_independently_approved_photographic_composition")}
+    ev["other_layout_approval_digests"] = digests
+    for L in layouts:
+        reqs = RS.layout_requirements(next(x for x in LAYOUTS if x["id"] == L["id"]), specs, findings, L["weakest_class_by_parameter"], ev)
+        L["readiness"] = RS.chain(reqs)
+        L["parameter_readiness"] = {k: RS.parameter_state(c) for k, c in L["weakest_class_by_parameter"].items()}
+        L["status"] = "certified" if L["production_authority"] and L["readiness"]["deliverable"]["achieved"] else "held"
+        first = next((s for s in RS.STATES if not L["readiness"][s]["achieved"]), None)
+        L["held_at"] = first
+        L["unmet"] = {s: L["readiness"][s]["unmet"] for s in RS.STATES if not L["readiness"][s]["achieved"]}
     body = {"schema": SCHEMA, "governing_contract_sha256": contract_sha256, "layouts": layouts,
-            "findings": sorted(findings, key=lambda f: json.dumps(f, sort_keys=True)),
-            "production_authority": False if not all(L["production_authority"] for L in layouts) else True,
+            "terminology": {"states": RS.STATES, "chain": "deliverable needs independently_approved, which needs generation_eligible, which needs planned",
+                            "rule": "each state is evaluated on its own requirements; no state is implied by another state's label or by a recorded approval"},
+            "marketpass_camera": cam,
+            "evidence_sources": {k: canonical_digest(v) for k, v in sorted(evidence.items())},
+            "findings": findings,
+            "production_authority": all(L["status"] == "certified" for L in layouts),
             "generation_authorized": False, "standing": "derived ledger; nothing measured, certified, registered or generated"}
     body["ledger_sha256"] = canonical_digest(body)
     return body
@@ -209,13 +257,28 @@ def load(native_path):
     return specs, registry, native
 
 
+def load_evidence(registry):
+    """Surface acceptance and INFINITI Inventory framework, evaluated from their committed files."""
+    import infiniti_inventory_calibration as F
+    import surface_acceptance as SA
+    surface_doc = json.loads((HERE / "shadow-reflection-ground-acceptance-v1.json").read_text())
+    fw_doc = json.loads((HERE / "infiniti-inventory-calibration-framework-v1.json").read_text())
+    illus = frozenset(r["sha256"] for r in registry["references"] if r["file"].lower().endswith(".png"))
+    return {"surface": SA.evaluate(surface_doc, illus), "framework": F.evaluate(fw_doc)[0], "_documents": {"surface": surface_doc, "framework": fw_doc}}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--native", help="native screen-profile manifest (default: pinned r2 copy)")
     ap.add_argument("--out", default=str(HERE / "out" / "six-layout-authority-v1.json"))
     a = ap.parse_args()
     specs, registry, native = load(a.native)
-    ledger = build(specs, registry, native, registry["governing_contract"]["sha256"])
+    evidence = load_evidence(registry)
+    docs = evidence.pop("_documents")
+    ledger = build(specs, registry, native, registry["governing_contract"]["sha256"], evidence)
+    ledger["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"])})
+    ledger.pop("ledger_sha256", None)
+    ledger["ledger_sha256"] = canonical_digest(ledger)
     Path(a.out).write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"layouts": {L["id"]: L["status"] for L in ledger["layouts"]}, "findings": len(ledger["findings"]),
                       "production_authority": ledger["production_authority"], "ledger_sha256": ledger["ledger_sha256"]}))
