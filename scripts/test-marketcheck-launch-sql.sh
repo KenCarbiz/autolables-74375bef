@@ -31,4 +31,5 @@ $P -d "$DB" -f supabase/tests/marketcheck_launch/10_launch.sql
 TEST_DB="$DB" bash scripts/test-marketcheck-launch-concurrency.sh
 $P -d "$DB" -f supabase/tests/marketcheck_launch/20_deploy_package.sql
 $P -d "$DB" -f supabase/tests/marketcheck_launch/30_baseline_no_syndication.sql
+$P -d "$DB" -f supabase/tests/marketcheck_launch/40_reserve_contract_floor.sql
 echo "MARKETCHECK LAUNCH SQL TESTS PASSED"

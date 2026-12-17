@@ -8,6 +8,10 @@ on:
       - 'supabase/tests/autospy/**'
       - 'scripts/test-autospy-sql.sh'
       - 'scripts/test-autospy-competitor-reserve.sh'
+      - 'scripts/test-autospy-syndication-economics.sh'
+      - 'supabase/proposed/autospy_v2_syndication_economics*.sql'
+      - 'supabase/proposed/autospy_v2_baseline_advance.sql'
+      - 'supabase/tests/autospy_economics/**'
       - 'drizzle/migrations/0007_marketcheck_pilot_coordinator.sql'
       - 'supabase/functions/_shared/providerBudget.ts'
       - 'supabase/functions/_shared/marketcheck/callPolicy.ts'
@@ -48,8 +52,16 @@ jobs:
         run: bash scripts/test-autospy-sql.sh
       - name: AutoSpy competitor reservation is atomic over the account coordinator
         run: TEST_DB=autospy_reserve_test bash scripts/test-autospy-competitor-reserve.sh
+      - name: Apply proposed syndication economics (contract rate, verified rooftop ids, page ledger) in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_economics/fixture_owner_evidence.sql
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - name: Combined offline collector, current evidence and VIN projection
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/combined_v2_fixture.ts
+      - name: Syndication economics, concurrency race and rollback (fresh scratch database)
+        run: TEST_DB=autospy_economics_test bash scripts/test-autospy-syndication-economics.sh

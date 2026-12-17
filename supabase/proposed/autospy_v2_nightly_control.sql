@@ -128,7 +128,7 @@ BEGIN
  SELECT * INTO b FROM public.autospy_v2_budget WHERE tenant_id=w.tenant_id AND rooftop_id=w.rooftop_id
   AND month_start=date_trunc('month',at_time AT TIME ZONE 'UTC')::date;
  IF NOT FOUND OR NOT b.enabled OR b.reserved_microusd>b.limit_microusd
- OR (coalesce(p_require_headroom,true) AND b.limit_microusd-b.reserved_microusd<100000)
+ OR (coalesce(p_require_headroom,true) AND b.limit_microusd-b.reserved_microusd<1000000)
  THEN RETURN jsonb_build_object('ok',false,'reason','budget_unavailable'); END IF;
  RETURN jsonb_build_object('ok',true,'tenantId',w.tenant_id,'storeId',s.id,'selected',n,'dealerIds',ids,
   'fingerprint',md5((jsonb_build_object('watchlistId',w.id,'createdAt',w.created_at,'tenant',w.tenant_id,

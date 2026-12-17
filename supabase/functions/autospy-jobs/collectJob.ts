@@ -17,6 +17,7 @@ import { buildMorningReport, localDateIn, type DealerRunStatus } from "./lib/rep
 import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
 import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
+import { collectionArchitecture } from "./lib/scopedCollectionV2.ts";
 import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
 import type { PriceChange } from "./lib/contracts.ts";
@@ -50,7 +51,10 @@ const PROVIDER = (Deno.env.get("AUTOSPY_PROVIDER") || "").trim().toLowerCase();
 
 export async function runCollect(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
-  if (!on("AUTOSPY_COLLECTION_ENABLED") || !on("AUTOSPY_RELEASE_ENABLED")) return json(200, { skipped: "collection_disabled" });
+  const architecture = collectionArchitecture(k => Deno.env.get(k));
+  if (architecture !== "v1") {
+    return json(200, { skipped: architecture === "v2" ? "v2_preferred" : architecture === "conflict" ? "collection_architecture_conflict" : "collection_disabled" });
+  }
   if (PROVIDER !== "fixture" && PROVIDER !== "marketcheck") return json(200, { skipped: "provider_not_selected" });
   if (PROVIDER === "marketcheck" && !MC_KEY) return json(200, { skipped: "provider_not_configured" });
   const admin = adminClient();

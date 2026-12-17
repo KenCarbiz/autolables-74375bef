@@ -27,13 +27,14 @@ DO \$\$ BEGIN IF to_regclass('public.autospy_competitor_tiers') IS NOT NULL THEN
 for f in supabase/tests/autospy_accountability/foundation.sql supabase/tests/autospy_accountability/ledger_foundation.sql \
   supabase/proposed/autospy_accountability_authority.sql supabase/proposed/autospy_oem_runtime_certification.sql \
   supabase/proposed/autospy_live_inventory_bridge.sql supabase/proposed/autospy_live_dashboard_lease.sql \
-  supabase/proposed/autospy_v2_baseline_advance.sql supabase/proposed/autospy_own_price_receipt_admission.sql \
+  supabase/proposed/autospy_v2_baseline_advance.sql supabase/proposed/autospy_v2_syndication_economics.sql supabase/proposed/autospy_own_price_receipt_admission.sql \
   supabase/proposed/autospy_management_grant_lifecycle.sql supabase/proposed/autospy_management_auth_uid.sql supabase/proposed/autospy_v2_nightly_control.sql \
   supabase/proposed/autospy_morning_reports_v2.sql \
   supabase/proposed/autospy_morning_inbox_v2.sql supabase/tests/autospy/existing_dealer_feed_stub.sql \
   supabase/proposed/autospy_existing_dealer_readiness_read.sql; do
   $P -f "$f" >/dev/null 2>&1 || { echo "install failed: $f" >&2; $P -f "$f" 2>&1 | grep -v NOTICE | tail -3 >&2; exit 1; }
 done
+$P -f supabase/tests/autospy_economics/fixture_owner_evidence.sql >/dev/null
 $P -At -f supabase/proposed/autospy_runtime_preflight.sql | python3 -c 'import json,sys; c=json.load(sys.stdin)["checks"]; sys.exit(0 if not c["sandbox_exec_readable_autospy_relations"]["ok"] and not c["sandbox_exec_writable_autospy_tables"]["ok"] else 1)' \
   || { echo "preflight did not refuse sandbox_exec access before the owner-run revoke" >&2; exit 1; }
 [ "$($P -At -f supabase/manual/autospy_sandbox_exec_revoke.sql | tail -1)" = "0|0" ] || { echo "owner-run sandbox_exec revoke left access" >&2; exit 1; }
