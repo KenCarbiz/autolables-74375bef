@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -83,6 +83,21 @@ export default function LotAddendums() {
   }, [rooftopId]);
 
   const byId = useMemo(() => new Map((rows || []).map((r) => [r.candidate.id, r])), [rows]);
+
+  const [params, setParams] = useSearchParams();
+  const handoff = params.get("review");
+  useEffect(() => {
+    if (!handoff || !rows || !rooftopId) return;
+    const asked = [...new Set(handoff.split(",").map((s) => s.trim()).filter(Boolean))];
+    const inScope = asked.filter((id) => byId.has(id));
+    const dropped = asked.length - inScope.length;
+    if (dropped) toast.warning(`${dropped} selected vehicle${dropped === 1 ? " is" : "s are"} not in this rooftop's active inventory and ${dropped === 1 ? "was" : "were"} left out.`);
+    if (inScope.length) {
+      setSelection((s) => selectMany(s.rooftopId === rooftopId ? s : emptySelection(rooftopId), inScope));
+      setReviewIds(inScope);
+    }
+    setParams((p) => { const n = new URLSearchParams(p); n.delete("review"); return n; }, { replace: true });
+  }, [handoff, rows, rooftopId, byId, setParams]);
   const filtered = useMemo(() => {
     const base = (rows || []).filter((r) => {
       const used = /used|certified/i.test(r.detail);

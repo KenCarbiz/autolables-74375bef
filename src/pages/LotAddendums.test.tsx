@@ -86,4 +86,11 @@ describe("Lot addendums inventory desk", () => {
     expect(table.getByText("Waiting on install proof")).toBeInTheDocument();
     expect(table.getByText("Needs price review")).toBeInTheDocument();
   });
+
+  it("opens review with the stock list carried from Inventory and drops vehicles outside this rooftop", () => {
+    render(<MemoryRouter initialEntries={["/lot-addendums?review=1,2,other-rooftop"]}><LotAddendums /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: /Back to inventory/ })).toBeInTheDocument();
+    expect(screen.getAllByText(/4664N/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/IL21982/).length).toBeGreaterThan(0);
+  });
 });

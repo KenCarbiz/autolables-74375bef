@@ -413,6 +413,7 @@ export default function ReadyBoard() {
                   ["Recon", !reconNeeds.has(r.vin)],
                 ];
                 const open = stations.find(([, done]) => !done);
+                const remaining = stations.filter(([, done]) => !done).map(([name]) => name);
                 const stage = open ? open[0] : recallReview.has(r.vin) ? "Recall review" : "All stations clear";
                 const { enteredAt: since } = openStationEnteredAt(
                   stations.map(([name, done]) => ({ name, done, completedAt: signedAt.get(`${name}|${r.vin}`) ?? null })),
@@ -457,8 +458,20 @@ export default function ReadyBoard() {
                         </button>
                       ) : bucketOf(r) === "ready" && r.deal_processed_at ? (
                         <StatusText tone="success">Filed</StatusText>
+                      ) : bucketOf(r) === "acceptance" ? (
+                        <span className="inline-flex items-center gap-3">
+                          <button type="button" className="text-[14px] font-medium text-adm-ink hover:underline" onClick={() => navigate(`/get-ready-command/${r.id}`)}>Open {open ? open[0] : "get-ready"} task</button>
+                          <button type="button" aria-disabled="true" className="cursor-not-allowed text-[13px] text-adm-muted"
+                            title={`Authorize and dispatch needs a manager with approval rights.${remaining.length ? ` Still open: ${remaining.join(", ")}.` : ""}`}
+                            onClick={(e) => e.preventDefault()}>
+                            Authorize and dispatch
+                          </button>
+                        </span>
                       ) : (
-                        <button type="button" className="text-[14px] font-medium text-adm-ink hover:underline" onClick={() => navigate(`/vehicle-file/${r.id}?tab=getready`)}>Open get-ready</button>
+                        <button type="button" className="text-[14px] font-medium text-adm-ink hover:underline" onClick={() => navigate(`/get-ready-command/${r.id}`)}>Open {open ? open[0] : "get-ready"} task</button>
+                      )}
+                      {!primary && remaining.length > 0 && (
+                        <div className="text-[12px] text-adm-muted">Waiting on {remaining.join(", ")}</div>
                       )}
                     </Td>
                     <Td className="whitespace-nowrap text-adm-muted">{owners.get(r.vin) || "Unassigned"}</Td>
