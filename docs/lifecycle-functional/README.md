@@ -180,3 +180,17 @@ Ken chose server-side fixes first. Nothing here is applied or deployed. The thre
 3. Apply `20261217130000_install_proof_review.sql` (adds four columns, a trigger and an RPC; inert until a dealer turns on `require_install_review`).
 4. Deploy `notify-getready` (adds failure rows; sends nothing new).
 5. Merge the branch. The Command change runs on the live Get Ready Command for every dealer: after a successful dispatch it moves `vehicle_lifecycle` to authorized and inserts in-app `vehicle_released_to_service` notices for service staff, as Manager Intake already does.
+
+## 11. Increments C and D: screens wired to the server actions (Dec 17 2026)
+
+Ken applied the three Increment B SQL files on Dec 17 (verified live: 5 functions, 2 triggers, 4 install_proofs columns, anon denied). This branch now uses them. It is not merged, and nothing is deployed.
+
+- **Saved Addendums, Signed tab.** "Mark Delivered" opens a receipt dialog and calls `record_vehicle_handover`. The browser no longer writes `addendums` or `vehicle_files`. Each server refusal is shown as plain text, for example "not cleared for delivery yet" or "must re-sign the current version". (`src/lib/lifecycle/handover.ts`, `src/components/deals/HandoverDialog.tsx`)
+- **Deal detail, Delivery tab.** "Record handover" uses the same dialog. It shows for signed, undelivered deals and the `can_manage_deals` roles. The journey's delivery handoff already opens this page.
+- **Vehicle file, Compliance tab, installer proofs.** Each proof shows Verified, Waiting for review, or Rejected with its reason. The `can_approve_service_work` roles get Verify, and Reject with a required reason, through `review_install_proof`. The copy now says "Submitted by" the installer, not "Verified by".
+- **Lifecycle journey.** Install verification shows pending and rejected proofs and never shows them as verified. A resubmission replaces a rejected proof for the same product.
+- **Not changed.** No file under `src/components/lifecycle`, the fixtures, `scripts/` or `docs/lifecycle-handoff/` changed.
+
+**Checks.** Typecheck is clean. `bun run test`: 795 files, 12,560 passed, 34 skipped. The build passes, with no Selawik and no design-fixture route in `dist`.
+
+**Behavior change when merged.** Every delivery now needs `cleared_for_delivery`, and live has 0 such vehicles today. Signed deals will stay in "Signed" until the K-208 clearance flow clears them. Today non-admin staff are already refused by the signed-addendum guard.

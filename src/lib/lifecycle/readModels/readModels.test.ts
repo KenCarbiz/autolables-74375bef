@@ -285,3 +285,22 @@ describe("dispatch record", () => {
     expect(lines(view([fail, { dept: "detail", at: "2026-12-16T13:55:00Z", failed: false }]))).toEqual(["Sent 8:55 AM"]);
   });
 });
+
+describe("install proof review in the journey", () => {
+  const base = { productId: "prod-1", productName: "Paint protection", vehicleInstanceId: INST, installedAt: "2026-12-16T14:00:00Z", createdAt: "2026-12-16T14:05:00Z", hasPhoto: true, hasSignature: true };
+  const status = (proofs: Parameters<typeof okRead>[0]) =>
+    buildInstallVerificationView(facts({ proofs: okRead(proofs as never) })).primary.items.filter((i) => i.kind === "task").map((i) => (i as { status: { label: string } }).status.label);
+
+  it("pending and rejected proofs never read as verified", () => {
+    expect(status([{ ...base, id: "p1", verifiedAt: null, reviewState: "pending" }])).toEqual(["Waiting for review"]);
+    expect(status([{ ...base, id: "p1", verifiedAt: null, reviewState: "rejected", reviewReason: "Wrong VIN" }])).toEqual(["Rejected: Wrong VIN"]);
+  });
+
+  it("a resubmission replaces a rejected proof for the same product", () => {
+    const proofs = [
+      { ...base, id: "p1", verifiedAt: null, reviewState: "rejected" as const, reviewReason: "Blurry" },
+      { ...base, id: "p2", verifiedAt: null, reviewState: "pending" as const },
+    ];
+    expect(currentProofs(facts({ proofs: okRead(proofs) }))?.map((p) => p.id)).toEqual(["p2"]);
+  });
+});

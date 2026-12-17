@@ -295,7 +295,11 @@ export function buildInstallVerificationView(f: JourneyFacts): LifecycleScreenVi
       glyph: "cameraCheck",
       title: p.productName,
       detail: `${p.hasPhoto ? "Photo" : "No photo"} \u00B7 ${p.hasSignature ? "signed" : "no signature"} \u00B7 installed ${time(f, p.installedAt)} (installer reported)`,
-      status: p.verifiedAt && p.hasPhoto && p.hasSignature ? done(`Verified ${time(f, p.verifiedAt)}`) : hold("Not verified"),
+      status: p.reviewState === "rejected"
+        ? hold(p.reviewReason ? `Rejected: ${p.reviewReason}` : "Rejected")
+        : p.reviewState === "pending"
+          ? hold("Waiting for review")
+          : p.verifiedAt && p.hasPhoto && p.hasSignature ? done(`Verified ${time(f, p.verifiedAt)}`) : hold("Not verified"),
     });
   }
   const excluded = f.proofs.ok && proofs ? f.proofs.value.length - proofs.length : 0;

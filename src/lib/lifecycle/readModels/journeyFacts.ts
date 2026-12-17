@@ -78,6 +78,9 @@ export interface ProofFact {
   createdAt: string | null;
   hasPhoto: boolean;
   hasSignature: boolean;
+  /** Server review state; rows from before the review column read "verified". */
+  reviewState?: "pending" | "verified" | "rejected";
+  reviewReason?: string | null;
 }
 
 export interface DocumentFact {
@@ -153,15 +156,17 @@ export function currentProofs(f: JourneyFacts): ProofFact[] | null {
   if (!f.proofs.ok || !f.instance.ok) return null;
   const inst = f.instance.value?.id;
   if (!inst) return null;
-  const seen = new Set<string>();
-  const out: ProofFact[] = [];
+  // First proof per product counts; a rejected proof gives way to a later
+  // submission for the same product, and stays shown only when nothing replaced it.
+  const chosen = new Map<string, ProofFact>();
   for (const p of f.proofs.value) {
     if (p.vehicleInstanceId !== inst || !p.productId) continue;
-    if (seen.has(p.productId)) continue;
-    seen.add(p.productId);
-    out.push(p);
+    const had = chosen.get(p.productId);
+    if (!had || had.reviewState === "rejected") {
+      chosen.set(p.productId, p);
+    }
   }
-  return out;
+  return [...chosen.values()];
 }
 
 const RETIRED = new Set(["archived", "superseded", "void", "voided", "retired", "rejected"]);
