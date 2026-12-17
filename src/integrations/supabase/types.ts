@@ -11247,6 +11247,93 @@ export type Database = {
           },
         ]
       }
+      lot_label_replacement_tasks: {
+        Row: {
+          id: string
+          opened_at: string
+          opened_by: string | null
+          owner_role: string
+          print_confirmed_at: string | null
+          print_confirmed_by: string | null
+          print_document_id: string | null
+          reason: string
+          replaced_at: string | null
+          replaced_by: string | null
+          target_fingerprint: string
+          target_version: number
+          tenant_id: string
+          updated_at: string
+          vehicle_id: string
+          vehicle_instance_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          owner_role?: string
+          print_confirmed_at?: string | null
+          print_confirmed_by?: string | null
+          print_document_id?: string | null
+          reason: string
+          replaced_at?: string | null
+          replaced_by?: string | null
+          target_fingerprint: string
+          target_version: number
+          tenant_id: string
+          updated_at?: string
+          vehicle_id: string
+          vehicle_instance_id: string
+        }
+        Update: {
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          owner_role?: string
+          print_confirmed_at?: string | null
+          print_confirmed_by?: string | null
+          print_document_id?: string | null
+          reason?: string
+          replaced_at?: string | null
+          replaced_by?: string | null
+          target_fingerprint?: string
+          target_version?: number
+          tenant_id?: string
+          updated_at?: string
+          vehicle_id?: string
+          vehicle_instance_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_label_replacement_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_label_replacement_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_label_replacement_tasks_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_label_replacement_tasks_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_cohort_snapshots: {
         Row: {
           algorithm_version: string
@@ -23612,6 +23699,15 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: boolean
       }
+      confirm_lot_label_replaced: { Args: { p_task_id: string }; Returns: Json }
+      confirm_lot_label_replacement_print: {
+        Args: {
+          p_document_id: string
+          p_fingerprint: string
+          p_task_id: string
+        }
+        Returns: Json
+      }
       create_draft_addendum: {
         Args: { p_tenant_id: string; p_vin: string }
         Returns: string
@@ -24905,6 +25001,7 @@ export type Database = {
         }
         Returns: string
       }
+      lot_label_member: { Args: { p_tenant: string }; Returns: boolean }
       mark_addendum_executed: {
         Args: { _addendum_id: string }
         Returns: undefined
@@ -26341,6 +26438,15 @@ export type Database = {
         Returns: number
       }
       oem_make_from_ymm: { Args: { _ymm: string }; Returns: string }
+      open_lot_label_replacement: {
+        Args: {
+          p_fingerprint: string
+          p_reason: string
+          p_target_version: number
+          p_vehicle_id: string
+        }
+        Returns: Json
+      }
       operating_metrics: { Args: { p_tenant_id: string }; Returns: Json }
       override_addendum_price: {
         Args: { _addendum_id: string; _reason: string }
