@@ -19,7 +19,49 @@ import type {
   ShowroomHeaderView,
 } from "./types";
 
-function FilterBar({ filters, hideStatus = false }: { filters: InventoryFilters; hideStatus?: boolean }) {
+/**
+ * Production wiring for the inventory desks. Fixtures pass nothing and render
+ * the approved static markup; live routes pass handlers and real state.
+ */
+export interface DeskInteraction {
+  query: string;
+  onQuery(next: string): void;
+  condition: { value: string; options: { value: string; label: string }[]; onChange(next: string): void };
+  status: { value: string; options: { value: string; label: string }[]; onChange(next: string): void };
+  isSelected(id: string): boolean;
+  onToggle(id: string): void;
+  pageAllSelected: boolean;
+  onTogglePage(next: boolean): void;
+  onRowAction(id: string): void;
+  onClear(): void;
+  onReview(): void;
+  /** Shown instead of the table: loading, empty, failed or unauthorized. */
+  placeholder?: { tone: "info" | "alert"; title: string; detail?: string } | null;
+}
+
+const SELECT = "rounded-[8px] border border-[#d3dad4] bg-white px-[13px] py-[8px] text-[15px] font-bold max-lg:min-h-11";
+
+function FilterSelect({ id, label, control }: { id: string; label: string; control: DeskInteraction["condition"] }) {
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>{label}</label>
+      <select id={id} value={control.value} onChange={(e) => control.onChange(e.target.value)} className={SELECT}>
+        {control.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </>
+  );
+}
+
+function FilterBar({ filters, hideStatus = false, live }: { filters: InventoryFilters; hideStatus?: boolean; live?: DeskInteraction }) {
+  if (live) {
+    return (
+      <div className="flex flex-wrap gap-[9px] border-b border-[#e4e9e3] px-[13px] py-[12px]">
+        <SearchField placeholder={filters.searchPlaceholder} value={live.query} onChange={live.onQuery} />
+        <FilterSelect id="desk-condition" label="Condition" control={live.condition} />
+        {!hideStatus && <FilterSelect id="desk-status" label="Status" control={live.status} />}
+      </div>
+    );
+  }
   return (
     <div className="flex gap-[9px] border-b border-[#e4e9e3] px-[13px] py-[12px]">
       <SearchField placeholder={filters.searchPlaceholder} />
@@ -29,7 +71,7 @@ function FilterBar({ filters, hideStatus = false }: { filters: InventoryFilters;
   );
 }
 
-function SelectionBar({ selection, className }: { selection: SelectionSummary; className?: string }) {
+function SelectionBar({ selection, className, live }: { selection: SelectionSummary; className?: string; live?: DeskInteraction }) {
   return (
     <div className={cn("flex items-center justify-between bg-[#eaf0ff] px-[13px] py-[10px]", className)}>
       <div>
@@ -37,8 +79,8 @@ function SelectionBar({ selection, className }: { selection: SelectionSummary; c
         <small className="mt-[1px] block text-[12px] text-[#596a80]">{selection.breakdown}</small>
       </div>
       <div className="flex gap-[8px]">
-        <ActionButton>{selection.clearLabel}</ActionButton>
-        <ActionButton variant="primary" glyph="tag">
+        <ActionButton onClick={live?.onClear}>{selection.clearLabel}</ActionButton>
+        <ActionButton variant="primary" glyph="tag" onClick={live?.onReview}>
           {selection.reviewLabel}
         </ActionButton>
       </div>
@@ -48,14 +90,26 @@ function SelectionBar({ selection, className }: { selection: SelectionSummary; c
 
 const TH = "bg-[#f6f6f3] px-[12px] py-[10px] text-[11px] font-bold uppercase tracking-[0.5px] text-[#596a80]";
 
-function VehicleTable({ rows, withAction, tight }: { rows: InventoryRow[]; withAction: boolean; tight?: boolean }) {
+function VehicleTable({ rows, withAction, tight, live }: { rows: InventoryRow[]; withAction: boolean; tight?: boolean; live?: DeskInteraction }) {
+  if (live?.placeholder) {
+    return (
+      <div role={live.placeholder.tone === "alert" ? "alert" : "status"} aria-live="polite" className="px-4 py-6 text-[15px]">
+        <strong className="block">{live.placeholder.title}</strong>
+        {live.placeholder.detail && <span className="text-[#596a80]">{live.placeholder.detail}</span>}
+      </div>
+    );
+  }
   const cell = cn("border-b border-[#e4e9e3] px-[12px]", tight ? "py-[8px]" : "py-[10px]");
   return (
     <table aria-label="Selected vehicles" className="w-full border-collapse text-left">
       <thead>
         <tr>
           <th scope="col" className={cn(TH, "w-[48px] pl-[15px]")}>
-            <SelectCheck width={13} height={12} />
+            {live ? (
+              <SelectCheck width={13} height={12} label="Select this page" checked={live.pageAllSelected} onChange={live.onTogglePage} />
+            ) : (
+              <SelectCheck width={13} height={12} />
+            )}
           </th>
           <th scope="col" className={TH}>Vehicle</th>
           <th scope="col" className={TH}>Stock / VIN</th>
@@ -67,7 +121,11 @@ function VehicleTable({ rows, withAction, tight }: { rows: InventoryRow[]; withA
         {rows.map((row) => (
           <tr key={row.id} className={cn(row.current && "bg-[#eaf0ff]")}>
             <td className={cn(cell, "w-[48px] pl-[15px]")}>
-              <SelectCheck width={12} height={12} />
+              {live ? (
+                <SelectCheck width={12} height={12} checked={live.isSelected(row.id)} label={`Select ${row.stock} ${row.vehicle}`} onChange={() => live.onToggle(row.id)} />
+              ) : (
+                <SelectCheck width={12} height={12} />
+              )}
             </td>
             <td className={cell}>
               <strong className="font-bold">{row.vehicle}</strong>
@@ -82,7 +140,7 @@ function VehicleTable({ rows, withAction, tight }: { rows: InventoryRow[]; withA
             </td>
             {withAction && (
               <td className={cell}>
-                <RowAction glyph={row.action.glyph}>{row.action.label}</RowAction>
+                <RowAction glyph={row.action.glyph} onClick={live ? () => live.onRowAction(row.id) : undefined}>{row.action.label}</RowAction>
               </td>
             )}
           </tr>
@@ -101,21 +159,21 @@ function TableFooter({ left, right }: { left: string; right: string }) {
   );
 }
 
-export function InventoryDeskScreen({ view }: { view: InventoryDeskView }) {
+export function InventoryDeskScreen({ view, live }: { view: InventoryDeskView; live?: DeskInteraction }) {
   return (
     <div className="px-[28px] pb-[25px] pt-[25px]">
       <PageTitle title={view.title} subtitle={view.subtitle} glyph="car" />
       <Card aria-label="Inventory desk">
-        <FilterBar filters={view.filters} />
-        <SelectionBar selection={view.selection} className="border-b border-[#d6dfeb]" />
-        <VehicleTable rows={view.rows} withAction />
+        <FilterBar filters={view.filters} live={live} />
+        <SelectionBar selection={view.selection} className="border-b border-[#d6dfeb]" live={live} />
+        <VehicleTable rows={view.rows} withAction live={live} />
         <TableFooter left={view.footerLeft} right={view.footerRight} />
       </Card>
     </div>
   );
 }
 
-export function ShowroomHeaderScreen({ view }: { view: ShowroomHeaderView }) {
+export function ShowroomHeaderScreen({ view, live }: { view: ShowroomHeaderView; live?: DeskInteraction }) {
   return (
     <div className="px-[28px] pb-[25px] pt-[25px]">
       <PageTitle title={view.title} subtitle={view.subtitle} glyph="car" photo={{ photo: "showroom", height: 152 }} />
@@ -135,9 +193,9 @@ export function ShowroomHeaderScreen({ view }: { view: ShowroomHeaderView }) {
         ))}
       </div>
       <Card aria-label="Showroom inventory">
-        <FilterBar filters={view.filters} />
-        <VehicleTable rows={view.rows} withAction tight />
-        <SelectionBar selection={view.selection} className="border-t border-[#d6dfeb]" />
+        <FilterBar filters={view.filters} live={live} />
+        <VehicleTable rows={view.rows} withAction tight live={live} />
+        <SelectionBar selection={view.selection} className="border-t border-[#d6dfeb]" live={live} />
       </Card>
     </div>
   );

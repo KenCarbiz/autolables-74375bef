@@ -402,7 +402,21 @@ export function PageTitle({
   );
 }
 
-export function PhaseStepper({ phases }: { phases: PhaseView[] }) {
+function PhaseMark({ number, done, active }: { number: number; done: boolean; active: boolean }) {
+  return (
+    <span
+      className={cn(
+        "grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full text-[11px]",
+        active ? "bg-[#2457d6] text-white" : done ? "bg-[#eaf0ff]" : "bg-[#f6f6f3]",
+      )}
+    >
+      {done ? "\u2713" : number}
+      {done && <span className="sr-only">Completed</span>}
+    </span>
+  );
+}
+
+export function PhaseStepper({ phases, onSelect }: { phases: PhaseView[]; onSelect?: (phase: PhaseView) => void }) {
   return (
     <ol aria-label="Vehicle journey" className="m-0 mb-[12px] grid list-none grid-cols-7 gap-[5px] p-0">
       {phases.map((phase) => {
@@ -418,16 +432,21 @@ export function PhaseStepper({ phases }: { phases: PhaseView[] }) {
               done ? "text-[#1d46ae]" : !active && "text-[#596a80]",
             )}
           >
-            <span
-              className={cn(
-                "grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full text-[11px]",
-                active ? "bg-[#2457d6] text-white" : done ? "bg-[#eaf0ff]" : "bg-[#f6f6f3]",
-              )}
-            >
-              {done ? "\u2713" : phase.number}
-              {done && <span className="sr-only">Completed</span>}
-            </span>
-            <strong>{phase.label}</strong>
+            {onSelect ? (
+              <button
+                type="button"
+                onClick={() => onSelect(phase)}
+                className="flex min-w-0 flex-1 items-center gap-[5px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457d6] max-lg:min-h-11"
+              >
+                <PhaseMark number={phase.number} done={done} active={active} />
+                <strong>{phase.label}</strong>
+              </button>
+            ) : (
+              <>
+                <PhaseMark number={phase.number} done={done} active={active} />
+                <strong>{phase.label}</strong>
+              </>
+            )}
           </li>
         );
       })}
@@ -457,16 +476,21 @@ export function BlockHead({ glyph, title }: { glyph: GlyphName; title: string })
   );
 }
 
-export function NextHandoff({ handoff }: { handoff: HandoffView }) {
+export function NextHandoff({ handoff, onNavigate }: { handoff: HandoffView; onNavigate?: (to: string) => void }) {
+  const blocked = !!handoff.blockedReason;
   return (
     <div className="mt-[12px] flex items-center justify-between rounded-[10px] bg-[#0b2041] py-[8px] pl-[13px] pr-[11px] text-white">
       <span>
         <small className="block text-[12px] text-[#d6e2fd]">Next handoff</small>
         <strong>{handoff.next}</strong>
+        {blocked && <small className="block text-[12px] text-[#ffd98a]" role="status">{handoff.blockedReason}</small>}
       </span>
       <button
         type="button"
-        className="flex items-center gap-[7px] rounded-[8px] bg-[#2457d6] px-[11px] py-[6px] text-[15px] font-bold leading-[1.42] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-lg:min-h-11"
+        disabled={blocked || undefined}
+        aria-disabled={blocked || undefined}
+        onClick={onNavigate && handoff.to && !blocked ? () => onNavigate(handoff.to as string) : undefined}
+        className="flex items-center gap-[7px] rounded-[8px] bg-[#2457d6] px-[11px] py-[6px] text-[15px] font-bold leading-[1.42] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 max-lg:min-h-11"
       >
         <span className="grid h-[24px] w-[24px] shrink-0 place-items-center">
           <Glyph name={handoff.ctaGlyph} width={19} />

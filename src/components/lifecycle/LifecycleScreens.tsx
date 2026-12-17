@@ -17,6 +17,7 @@ import type {
   IntakeView,
   LifecycleBlock,
   LifecycleScreenView,
+  PhaseView,
   PrintReplacementView,
   RetailClearanceView,
 } from "./types";
@@ -92,7 +93,14 @@ function Block({ block }: { block: LifecycleBlock }) {
   );
 }
 
-export function LifecycleScreen({ view }: { view: LifecycleScreenView }) {
+export interface LifecycleScreenProps {
+  /** Production only: follows the handoff CTA. Fixtures render without it. */
+  onNavigate?: (to: string) => void;
+  /** Production only: opens another step of the same vehicle. */
+  onSelectPhase?: (phase: PhaseView) => void;
+}
+
+export function LifecycleScreen({ view, onNavigate, onSelectPhase }: { view: LifecycleScreenView } & LifecycleScreenProps) {
   return (
     <div className="px-[28px] pb-[25px] pt-[19px]">
       <PageTitle
@@ -103,21 +111,21 @@ export function LifecycleScreen({ view }: { view: LifecycleScreenView }) {
         photo={view.photo}
         compact
       />
-      <PhaseStepper phases={view.phases} />
+      <PhaseStepper phases={view.phases} onSelect={onSelectPhase} />
       <FactStrip facts={view.facts} />
       <div className="grid grid-cols-[1.32fr_1fr] items-start gap-[13px]">
         <Block block={view.primary} />
         <Block block={view.secondary} />
       </div>
-      <NextHandoff handoff={view.handoff} />
+      <NextHandoff handoff={view.handoff} onNavigate={onNavigate} />
     </div>
   );
 }
 
-export const IntakeScreen = ({ view }: { view: IntakeView }) => <LifecycleScreen view={view} />;
-export const ManagerAuthorizationScreen = ({ view }: { view: AuthorizationView }) => <LifecycleScreen view={view} />;
-export const GetReadyScreen = ({ view }: { view: GetReadyView }) => <LifecycleScreen view={view} />;
-export const InstallVerificationScreen = ({ view }: { view: InstallVerificationView }) => <LifecycleScreen view={view} />;
-export const PrintReplacementScreen = ({ view }: { view: PrintReplacementView }) => <LifecycleScreen view={view} />;
-export const RetailClearanceScreen = ({ view }: { view: RetailClearanceView }) => <LifecycleScreen view={view} />;
-export const DealDeliveryScreen = ({ view }: { view: DealDeliveryView }) => <LifecycleScreen view={view} />;
+export const IntakeScreen = ({ view, onNavigate }: { view: IntakeView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
+export const ManagerAuthorizationScreen = ({ view, onNavigate }: { view: AuthorizationView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
+export const GetReadyScreen = ({ view, onNavigate }: { view: GetReadyView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
+export const InstallVerificationScreen = ({ view, onNavigate }: { view: InstallVerificationView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
+export const PrintReplacementScreen = ({ view, onNavigate }: { view: PrintReplacementView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
+export const RetailClearanceScreen = ({ view, onNavigate }: { view: RetailClearanceView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
+export const DealDeliveryScreen = ({ view, onNavigate }: { view: DealDeliveryView } & LifecycleScreenProps) => <LifecycleScreen view={view} onNavigate={onNavigate} />;
