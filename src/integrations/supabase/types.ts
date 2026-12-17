@@ -9092,6 +9092,10 @@ export type Database = {
           photo_path: string | null
           product_id: string | null
           product_name: string | null
+          review_reason: string | null
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           server_ip: string | null
           server_ip_source: string | null
           source: string | null
@@ -9116,6 +9120,10 @@ export type Database = {
           photo_path?: string | null
           product_id?: string | null
           product_name?: string | null
+          review_reason?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           server_ip?: string | null
           server_ip_source?: string | null
           source?: string | null
@@ -9139,6 +9147,10 @@ export type Database = {
           photo_path?: string | null
           product_id?: string | null
           product_name?: string | null
+          review_reason?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           server_ip?: string | null
           server_ip_source?: string | null
           source?: string | null
@@ -25373,7 +25385,12 @@ export type Database = {
         }
         Returns: string
       }
+      lot_label_episode_active: {
+        Args: { p_instance: string }
+        Returns: boolean
+      }
       lot_label_member: { Args: { p_tenant: string }; Returns: boolean }
+      lot_label_print_role: { Args: { p_tenant: string }; Returns: boolean }
       mark_addendum_executed: {
         Args: { _addendum_id: string }
         Returns: undefined
@@ -27426,6 +27443,10 @@ export type Database = {
         Args: { _addendum_id: string; _channel?: string; _details?: Json }
         Returns: undefined
       }
+      record_vehicle_handover: {
+        Args: { p_addendum_id: string; p_receipt_ref: string }
+        Returns: Json
+      }
       release_service_lock: { Args: { _key: string }; Returns: undefined }
       remove_tenant_member: {
         Args: { p_member_id: string }
@@ -27485,6 +27506,10 @@ export type Database = {
       restore_verified_equipment: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      review_install_proof: {
+        Args: { p_decision: string; p_proof_id: string; p_reason?: string }
+        Returns: Json
       }
       run_equipment_proof_sweep: {
         Args: Record<PropertyKey, never>
@@ -27915,6 +27940,7 @@ export type Database = {
         Args: { p_instance: string; p_tenant: string; p_vin: string }
         Returns: boolean
       }
+      vehicle_handover_role: { Args: { p_tenant: string }; Returns: boolean }
       vehicle_history_apply_identity_correction: {
         Args: { p_id: string }
         Returns: Json
