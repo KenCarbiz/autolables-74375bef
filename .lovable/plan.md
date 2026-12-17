@@ -1,79 +1,108 @@
-# RooftopOS bidirectional adapters — audit and implementation plan
+# AutoLabels production release preflight: lot-label replacement
 
-Read-only step. Nothing has been edited, migrated, deployed or called. Commit audited: `24fdaac0`.
+Read-only plan. Nothing in it has been executed, and nothing in it is approved.
 
-## 1. What already exists (source evidence)
+## 1. What production actually looks like today (checked this turn)
 
-| Area | Status | Where |
-|---|---|---|
-| Vehicle rows | Inventory-keyed: `vehicle_listings` unique on `(tenant_id, vin)`. VIN is acting as an inventory key, not a global identity | `vehicle_listings`, `autocurb-sync` upsert |
-| Duplicate/alias handling | Exists (aliases, dedupe batches/previews/operations) | `drizzle/migrations/0014_inventory_duplicate_reconciliation.sql:304` |
-| Lifecycle | 22-state machine per listing, `UNIQUE(tenant_id, vehicle_id)` — one lifecycle per listing, no episodes | `supabase/migrations/20260726220000_vehicle_lifecycle_foundation.sql:29` |
-| Provenance | `vehicle_source_records`, `vehicle_facts`, `vehicle_fact_conflicts`, `vehicle_ingest_ledger`, `factAuthority` precedence | `20260727120000_vehicle_truth_layer.sql:72`, `20260729010000_vehicle_ingest_ledger.sql:28`, `_shared/factorySticker/lib/vehicleTruth/precedence.ts` |
-| Per-store snapshots | Transactional apply with shrink guard and completeness hold | `inventory_apply_store_snapshot` (0012, 0016) |
-| Change history | `vehicle_change_history`, `vehicle_value_history`, `vehicle_work_events` | `20260705000000_prep_work_events.sql:6` |
-| AutoCurb inbound | Signed HMAC vehicle push to draft listing; no revision, no dedupe key, no appraisal/acquisition type | `supabase/functions/autocurb-sync/index.ts` |
-| AutoCurb outbound | One-shot dealer notify (HMAC) | `supabase/functions/notify-autocurb` |
-| AutoFilm outbound | Pull-only list/detail feed, shared secret, `detail_version` content hash, cursor paging | `supabase/functions/autofilm-feed/index.ts` |
-| AutoFilm inbound | None — no receiver for inspections, measurements or service completion | — |
-| AutoFrame | None — no photo metadata contract | — |
-| Trade-ins | `trade_in_records` (tenant-scoped) | `20260419030000_leads_and_trade_ins.sql:73` |
-| Outbox / inbox / event envelope | None | — |
-| Episodes across sales | None — a resold VIN reuses or collides with the same listing row | — |
-| Store registry | Only proposed, not applied | `supabase/proposed/20261108000000_canonical_store_registry.sql` |
-| Fail-closed provider budget | Only proposed | `supabase/proposed/20261106000000_provider_budget_fail_closed.sql` |
-| RooftopOS spine PR#36, lifecycle PR#46 | Not mirrored here. No branch or commit found; must be reviewed on GitHub before step 2 | — |
+| Item | Finding |
+|---|---|
+| Repository main | `d4fee1a7` (merge of PR #227), clean tree. PR #224 = `1a416095`, PR #225 = `9831f69e`, both in main. Later on main: #226, #228 (`c6c80c37`), #229 (`729ad606`), #227. |
+| Recorded migrations | Journal ends at `0088_marketcheck_baseline_no_syndication`. The database history holds 90 rows, newest 2026-12-17 04:37 UTC, which matches `0088`. No pending entry. |
+| Base lot-label SQL (blob `75c7139e`, 8,911 bytes) | **Already live.** It was applied in this project as `0085_lot_label_replacement_tasks` (commit `e1d4600b`), byte-identical to the proposed file. "Do not apply as-is" arrives after the fact. |
+| Hardening SQL (`20261217100000_..._capability_hardening.sql`, blob `aa513cb6`) | **Appears live but is not recorded.** `lot_label_print_role` and `lot_label_episode_active` exist; the three actions call the print-role check, check the active episode, and print confirmation checks `printed_at`. No journal entry exists for it, so it was run outside the migration record. Byte equality with the file is not yet confirmed. |
+| Who can call the three actions | Signed-in users and the backend only; signed-out callers cannot. The helper functions are backend-only. |
+| Reading the task table | Row security is on; any accepted member of the dealership can read every task in that dealership (no rooftop limit). |
+| Table shape | 16 columns, one row per open task, updated in place. No history table, no triggers. |
+| Screens that call the three actions | **None.** No file under `src` or `supabase/functions` calls them, and the live site's code does not contain them either. |
+| Live website | autolabels.io serves `index-CE4aNAUs.js`. It contains none of `open_lot_label_replacement`, `record_vehicle_handover`, `review_install_proof`, so it predates the handover wiring in `7b396150` (#229). `crawl-advertised-prices` answers 503. |
+| Edge functions changed on main since `e1d4600b` | `notify-getready` (deployed from `729ad606`), `files-inventory-worker` and `marketcheck-specs` plus the shared budget files (deployed from `a3f675cf`). **Not deployed from this chat:** `autofilm-feed` (hero config, #117) and the MarketPASS page-view files inside the factory-sticker bundle (#111, #192). |
+| Unapplied SQL sitting in the repository | AutoSpy accountability, AutoSpy studio, `autospy_v2_nightly_control`, `autospy_runtime_preflight`, crawl fee treatment, and everything under `supabase/manual`. None belongs to this release. |
 
-Not verified: deployed versions of `autocurb-sync` and `autofilm-feed`; live row counts; whether Passport 2.0 read models (isolated in `src/lib/intelligence/*`) are planned to consume projections.
+## 2. What I could not verify from here
 
-## 2. Target design (minimum)
+- The exact commit the live website was published from. The only marker in the repository (`_agent-publish`) points at `a539259d` from 7 December, 469 commits behind main; I cannot confirm it is the publish source.
+- The exact revision each deployed edge function is running.
+- Whether the live function bodies are byte-identical to the hardening file.
+- Where the `lot_addendums_pilot` switch is stored and its current value per dealership (the lifecycle routes in `src/App.tsx` name it as their gate).
+- Whether the staging project is isolated from this database, and whether Claude's code is certified. Both are owned elsewhere.
+- No dealership rows were read. Whether the task table holds any rows is unknown; it was empty when `0085` was applied.
 
-```text
-global_vehicles (vin PK-like, immutable)
-   └─ vehicle_episodes (vehicle, tenant, rooftop/store, opened_at, closed_at, close_reason)
-        └─ vehicle_listings.episode_id  (inventory row stays as is)
-outbox_events ──bounded dispatcher──> partner (staging no-op during pilot)
-partner ──signed POST──> inbox_events ──bounded projector──> projections
-```
+## 3. Review findings against the live state
 
-**Envelope (one type, versioned)**
-`event_id uuid, schema "rooftop.v1", type, source_app, tenant_id, store_id, vin, episode_id, source_revision bigint, occurred_at, emitted_at, idempotency_key, payload (typed per type, no customer PII), payload_sha256`.
+| Reviewer finding | Status in the live database |
+|---|---|
+| Any member can mutate regardless of capability | Closed by the hardening (print-capable roles only) |
+| Print and placement do not recheck the active episode | Closed |
+| Concurrent open silently dropped | Closed (loser updates the winning task) |
+| No rooftop assignment check on the three actions | **Open** |
+| Reading is dealership-wide, not rooftop-scoped | **Open** |
+| Open accepts a client reason, version and fingerprint with no server evidence | **Open** |
+| Print confirmation does not check the document's own type or stored fingerprint | **Open** (it checks dealership, vehicle, version, `printed_at`, and that no newer addendum exists) |
+| Placement confirmation takes only a task id | **Open** |
+| `greatest(target_version, p_target_version)` can pair a new fingerprint with an older caller's version | **Open** |
+| Reopening after a completed task | **Open** |
+| Rollback drops the table and its history | **Open** (base rollback, blob `c5375cfa`) |
+| No immutable history | **Open** (rows are overwritten; print fields are cleared on update) |
+| Tests stub the schema; no capability, rooftop or true concurrency test | **Open** |
 
-**Outbound types**: `inventory.upserted`, `price.changed` (fee-inclusive totals from existing `buildPassportSaleCard` arithmetic, never recomputed), `status.changed`, `passport.published` (slug + identity only).
-**Inbound types**: `autofilm.inspection_verified`, `autofilm.service_completed`, `autocurb.appraisal_recorded`, `autocurb.acquisition_recorded`, `autoframe.photo_approved` (metadata + URL, no binary).
+Exposure today is limited because no screen calls the actions, but a signed-in manager could call them directly.
 
-**Rules**
-- VIN anchors `global_vehicles`; inventory stays keyed per episode. Sold/closed episodes and their Passport slugs are kept read-only; service updates after sale attach to the vehicle and the closed episode, never reopen inventory.
-- Monotonic `source_revision` per (source_app, tenant, vin): older or equal revisions are recorded as `stale` and not projected.
-- Cross-target order: lifecycle transitions validated against the existing 22-state machine plus an episode rule (no `acquisition` after a newer `sold` without opening a new episode).
-- Dedupe: unique `(source_app, idempotency_key)` on inbox; unique `(event_id)` on outbox.
-- Auth fail-closed: per-partner HMAC-SHA256 over raw body + timestamp (5-min window), key id header, tenant derived only from an admin-approved partner-tenant binding (same pattern as Files.com), never from the body. Missing secret, binding or switch → 401/503 with no write.
-- Switches default off: per partner, per direction, per tenant. Dispatcher has a `staging_noop` mode that marks events "would_send" without network.
-- No production provider calls (MarketCheck cap stays 0); adapters never trigger enrichment.
+## 4. Hard stops
 
-## 3. Implementation tasks (each needs separate approval)
+The release does not proceed if any of these is true:
 
-1. Review PR#36/#46 on GitHub; reconcile naming with this design. Dependency for all below.
-2. Migration A (additive): `global_vehicles`, `vehicle_episodes`, nullable `vehicle_listings.episode_id`, backfill function (dry-run first, report-only).
-3. Migration B: `rooftop_partner_bindings`, `rooftop_adapter_switches`, `outbox_events`, `inbox_events`, `inbox_dead_letters`; RLS per CLAUDE.md pattern; service_role-only writes.
-4. Shared `_shared/rooftop/envelope.ts`: zod schemas, canonical JSON, HMAC sign/verify, revision comparator. Pure, unit-tested.
-5. Outbox producers: SQL triggers on listing price/status/publish that insert envelopes only when the tenant switch is on.
-6. `rooftop-dispatch` edge function: claims ≤N rows with `FOR UPDATE SKIP LOCKED`, exponential backoff, max attempts → dead letter; staging no-op default.
-7. `rooftop-inbox` edge function: verify, bind tenant, dedupe, store; returns 202. No projection inline.
-8. `rooftop-project` function: bounded batches into evidence tables (inspection measurements → `vehicle_facts` with provenance; appraisals → `trade_in_records`; photos → metadata table). Passport reads only verified projections.
-9. Reconcile job: compare outbox high-water revision vs partner ack; report drift, no auto-fix.
-10. Platform-admin UI: switches, queue depth, dead letters, replay one event, monthly cost estimate.
-11. Retrofit `autocurb-sync` and `autofilm-feed` behind the envelope later; keep current contracts until partners migrate.
+1. Staging is not confirmed isolated from this database.
+2. Claude's corrected SQL and screens are not certified on staging, with a commit and file hash.
+3. The live function bodies differ from what main records (drift not reconciled).
+4. The release revision contains edge-function or SQL changes outside this feature that the owner has not approved by name.
+5. The pilot switch is on for any dealership before sign-off.
 
-## 4. Tests and benchmarks
+## 5. Corrected proposal to coordinate with Claude
 
-- Unit: signature (valid, tampered, expired, wrong key id), revision ordering, dedupe, envelope PII denylist, episode rules (resold VIN keeps old Passport).
-- SQL (`supabase/tests/rooftop/*`): RLS cross-tenant denial, switch-off writes nothing, stale revision ignored, replay idempotent.
-- Integration in staging no-op: 10k events dispatched with zero network calls.
-- Benchmarks: inbox accept p95 < 150 ms; projector ≥ 500 events/min per worker; claim query uses index only at 1M rows; queue backpressure stops claims above configured depth.
+One additive file, no drops, no renames, no table rewrite:
 
-## 5. Cost and control notes
+- **Rooftop**: the three actions and the read policy require the caller to be assigned to the vehicle episode's store, using the existing store-assignment source. Decision needed from Ken: do dealership-level owners and general managers see all rooftops?
+- **Server evidence on open**: the server derives target version and fingerprint from the newest live addendum document for the vehicle; the client sends only the vehicle, a reason from a fixed list, and the fingerprint it saw, which must match or the call returns `stale_version`. Remove `greatest(...)`.
+- **Print confirmation**: the document must be an addendum, belong to the task's episode, and carry the stored fingerprint; the caller's fingerprint is compared, never stored.
+- **Placement confirmation**: add expected document id, version and fingerprint as required inputs. Because the signature changes, ship it as a new function name and stop granting the old one, leaving the old function in place.
+- **Reopen**: open returns `already_current` when the newest completed task for the episode already has the current fingerprint.
+- **Immutable history**: new append-only `lot_label_replacement_task_events` table (who, what, before and after, when), written by the actions, with update and delete blocked by trigger, read under the same rooftop rule.
+- **Safe rollback**: restores the previous function bodies and grants only. It never drops the task or event tables.
+- **Tests**: run against the real schema snapshot, covering each role, wrong rooftop, closed episode, stale fingerprint, and two real concurrent sessions.
 
-- Bounded batch size and cron cadence cap function invocations; switches off means zero cost.
-- No paid provider calls anywhere in the adapter path.
-- Rollout: sandbox acceptance → one tenant, inbound only → outbound staging no-op → live outbound, each with owner sign-off.
+## 6. Release sequence (each step needs its own approval)
+
+1. Reconcile: read-only comparison of live function bodies against the hardening file; then record the hardening in the migration history as a re-runnable no-change migration so history and database agree.
+2. Claude delivers the corrected file on main with commit, SHA-256 and byte size; staging certification attached.
+3. Preflight (read-only): main revision and clean tree, file hash, journal has no pending entry, objects named by the file exist or are absent as expected, pilot switch off everywhere, crawler still paused, no schedule added.
+4. Apply the corrected migration, byte for byte, as one migration. Read back grants, policies and trigger.
+5. Edge functions: none are required by this feature. Deploy nothing unless Claude's change names one; `autofilm-feed` and the factory-sticker bundle stay out unless approved by name.
+6. Publish the website from one named commit. This ships everything on main up to that commit, including the lifecycle screens from #224, #225, #228, #229 and the MarketPASS and AutoSpy screen changes since the last publish. The pilot switch stays off.
+7. After publish: confirm the live bundle changed, `crawl-advertised-prices` still answers 503, the pilot switch is still off, and no dealership row changed.
+
+## 7. Backup and rollback
+
+- Before step 4: note the time for point-in-time recovery, and save the current definitions of the three actions and their grants as the rollback file.
+- Database rollback: restore the saved bodies and grants. Tables and history stay.
+- Website rollback: republish the previous commit (must be identified first, see section 2).
+- Replace the base rollback file (blob `c5375cfa`) so it can no longer drop the task table.
+
+## 8. Owner approvals requested (separate, none assumed)
+
+| # | Action | Target | Revision | Impact |
+|---|---|---|---|---|
+| A | Read-only body comparison and switch check | Production database, schema and settings only | main `d4fee1a7` | None |
+| B | Record the already-live hardening in migration history | Production database | Hardening file, blob `aa513cb6`, exact commit to be named | No behaviour change if step A shows identical bodies |
+| C | Apply the corrected lot-label migration | Production database | Commit and SHA-256 from Claude, after staging sign-off | Tightens who can act; adds history table; no data rewritten |
+| D | Deploy any edge function | Named function only | Named commit | Only if Claude's change requires it; otherwise not requested |
+| E | Publish the website | autolabels.io | One named commit | Ships all screen changes on main up to it; pilot switch off |
+
+Interim option for Ken to consider under its own approval: withdraw the signed-in grant on the three actions until C lands. Nothing calls them today, so no screen is affected.
+
+## Technical details
+
+- Live grants: `open_lot_label_replacement`, `confirm_lot_label_replacement_print`, `confirm_lot_label_replaced` = `authenticated`, `service_role`; `lot_label_member`, `lot_label_print_role`, `lot_label_episode_active` = `service_role` only. All `SECURITY DEFINER`, owner `postgres`.
+- Policy `lot_label_replacement_read`: `tenant_id IN (SELECT tenant_id FROM tenant_members WHERE user_id = (SELECT auth.uid()) AND accepted_at IS NOT NULL)`.
+- Hardened roles: owner, general_manager, gsm, admin, manager, sales_manager, used_car_manager, inventory_manager, via `tenant_role_in`.
+- Existing tests: `supabase/tests/lot_label_replacement`, `lifecycle_marker_guard`, `vehicle_handover`.
+- No interface change is part of this plan: the eleven design scores, AppRail, palette and icons are untouched.
