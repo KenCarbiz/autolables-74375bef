@@ -16,6 +16,12 @@ import {
   PrintReplacementScreen,
   RetailClearanceScreen,
 } from "@/components/lifecycle/LifecycleScreens";
+import {
+  PolishOverviewScreen,
+  PolishPrintBlockedScreen,
+  PolishPrintReadyScreen,
+  PolishTodayScreen,
+} from "@/components/lifecycle/PolishScreens";
 import type { FixtureChromeView } from "@/components/lifecycle/types";
 import { AUTOSPY_SCHEMA, type StaffCapabilities } from "@/lib/autospy/contracts";
 import { CHROME, FIXTURES, isScreenId, SCREEN_IDS, type ScreenId } from "./fixtures";
@@ -65,6 +71,14 @@ function renderScreen(id: ScreenId): ReactElement {
       return <RetailClearanceScreen view={FIXTURES[id]} />;
     case "AutoLabels_Lifecycle_07_Deal_and_Delivery":
       return <DealDeliveryScreen view={FIXTURES[id]} />;
+    case "AutoLabels_Polish_01_Today":
+      return <PolishTodayScreen view={FIXTURES[id]} />;
+    case "AutoLabels_Polish_02_Vehicle_Overview":
+      return <PolishOverviewScreen view={FIXTURES[id]} />;
+    case "AutoLabels_Polish_03_Print_Ready":
+      return <PolishPrintReadyScreen view={FIXTURES[id]} />;
+    case "AutoLabels_Polish_04_Print_Blocked":
+      return <PolishPrintBlockedScreen view={FIXTURES[id]} />;
   }
 }
 

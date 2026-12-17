@@ -105,6 +105,7 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
     </>
   ),
   check: <path d="m5 12 4 4 10-10" />,
+  home: <path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" />,
 };
 
 interface GlyphProps {

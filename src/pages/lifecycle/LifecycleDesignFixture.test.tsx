@@ -43,6 +43,37 @@ describe("LifecycleDesignFixture", () => {
     expect(screen.getByText("Signed")).toBeTruthy();
   });
 
+  it("renders the polish today queue with labeled scopes and next actions", () => {
+    renderScreen("AutoLabels_Polish_01_Today");
+    expect(screen.getByRole("heading", { level: 1, name: "Today at Harte INFINITI" })).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Needs action" });
+    expect(within(table).getAllByRole("row")).toHaveLength(4);
+    expect(within(table).getByText("Review replacement \u2192")).toBeTruthy();
+  });
+
+  it("renders the polish vehicle overview with the phase journey", () => {
+    renderScreen("AutoLabels_Polish_02_Vehicle_Overview");
+    const steps = within(screen.getByRole("list", { name: "Vehicle journey" })).getAllByRole("listitem");
+    expect(steps).toHaveLength(7);
+    expect(steps[4].getAttribute("aria-current")).toBe("step");
+    expect(screen.getByText("Illustrative installation artwork")).toBeTruthy();
+  });
+
+  it("separates ready from held addendums in the polish print batch", () => {
+    renderScreen("AutoLabels_Polish_03_Print_Ready");
+    const table = screen.getByRole("table", { name: "Selected addendums" });
+    expect(within(table).getAllByText("Ready to print")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Print 3 ready addendums" })).toBeTruthy();
+  });
+
+  it("shows the blocked document state without a print action", () => {
+    renderScreen("AutoLabels_Polish_04_Print_Blocked");
+    expect(screen.getByText("Pending approval")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Awaiting approval" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open approval details" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Print/ })).toBeNull();
+  });
+
   it("names unknown screens instead of crashing", () => {
     renderScreen("nope");
     expect(screen.getByText("Unknown lifecycle fixture.")).toBeTruthy();
