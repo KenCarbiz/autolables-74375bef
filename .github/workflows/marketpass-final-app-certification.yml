@@ -3,8 +3,10 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
       - chatgpt/marketpass-admin-consolidation-20261215
       - chatgpt/marketpass-admin-artwork-readiness-20261215
+      - chatgpt/marketpass-admin-generation-evidence-20261215
       - chatgpt/marketpass-admin-native-coverage-20261215
       - chatgpt/marketpass-admin-artwork-library-20261215
       - chatgpt/marketpass-admin-generation-operations-20261215

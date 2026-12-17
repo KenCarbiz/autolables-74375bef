@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
       - chatgpt/marketpass-admin-consolidation-20261215
       - chatgpt/marketpass-admin-artwork-readiness-20261215
       - chatgpt/customer-room-gateway-consolidation-20261215

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createHash} from "node:crypto";
-import {createGenerationWorker} from "./generation-worker.mjs";
+import {createGenerationWorker,registerMockProvider} from "./generation-worker.mjs";
 import {loadSharpDecoder,createSharpDecoder,preflightImage,IMAGE_LIMITS} from "./image-decoder.mjs";
 import {realWebp,realPng,animatedWebp} from "./image-test-fixtures.mjs";
 
@@ -29,7 +29,7 @@ function harness({decoder:dec=decoder,provider,store}){
  const worker=createGenerationWorker({execute,provider,storage:store,decoder:dec,workerId:"w"});
  return {calls,run:()=>worker.runOnce({signal:new AbortController().signal})};
 }
-const prov=(bytes,over={})=>({kind:"mock",async generate(){return {bytes,sha256:sh(bytes),actualCents:1,receipt:"r",...over};},async lookup(){return null;}});
+const prov=(bytes,over={})=>registerMockProvider({async generate(){return {bytes,sha256:sh(bytes),actualCents:1,receipt:"r",...over};},async lookup(){return null;}});
 function memStore({mutate}={}){
  const m=new Map();
  return {m,store:{kind:"private",async put(k,b){m.set(k,Uint8Array.from(b));return {private:true,sha256:sh(b),byteCount:b.length};},
@@ -51,7 +51,8 @@ test("a truncated body with a valid header is refused",async()=>{
  const b=Buffer.from(cut);b.writeUInt32LE(b.length-8,4);b.writeUInt32LE(b.length-20,16);
  const bytes=new Uint8Array(b);
  const s=memStore(),h=harness({provider:prov(bytes),store:s.store});
- assert.equal((await h.run()).state,"failed");assert.ok(!ran(h));assert.equal(s.m.size,0);
+ assert.equal((await h.run()).state,"failed");assert.ok(!ran(h));
+ assert.deepEqual([...s.m], [[`mp-private/generation/refused/${sh(bytes)}.webp`, bytes]]);
  assert.equal(preflightImage(bytes).ok,true,"header and framing alone accept it");
 });
 test("corrupted bytes are refused by the decoder or, where they still decode, by the digest",async()=>{
@@ -60,7 +61,8 @@ test("corrupted bytes are refused by the decoder or, where they still decode, by
  const early=Uint8Array.from(full);for(let i=30;i<60;i++)early[i]^=0xff;
  await assert.rejects(decoder.decode(early),/./);
  const s=memStore(),h=harness({provider:prov(early,{sha256:sh(early)}),store:s.store});
- assert.equal((await h.run()).state,"failed");assert.ok(!ran(h));assert.equal(s.m.size,0);
+ assert.equal((await h.run()).state,"failed");assert.ok(!ran(h));
+ assert.deepEqual([...s.m], [[`mp-private/generation/refused/${sh(early)}.webp`, early]]);
  // Damage deep in entropy-coded data can decode to wrong pixels; the SHA-256 of the
  // delivered bytes is what binds them, so the provider's digest of the original fails.
  const mid=Uint8Array.from(full);for(let i=0;i<16;i++)mid[Math.floor(full.length*0.5)+i]^=0xff;

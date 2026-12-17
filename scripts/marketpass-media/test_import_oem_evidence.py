@@ -113,7 +113,7 @@ class Required(unittest.TestCase):
     def test_scope_carries_no_codes(self):
         raw = json.loads((Path(__file__).with_name("oem-configuration-scope-v1.json")).read_text())
         self.assertTrue(all(m["catalog_sha256"] is None for m in raw["models"]))
-        self.assertEqual(set(raw["models"][0]), {"oem", "model_year", "model", "catalog_sha256", "status"})
+        self.assertEqual(set(raw["models"][0]), {"oem", "model_year", "model", "production_revision", "catalog_sha256", "status"})
 
 
 if __name__ == "__main__":

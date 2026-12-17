@@ -10,10 +10,17 @@ import assert from "node:assert/strict";
 import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createTransactionalSqlExecutor} from "./server-authority-ports.mjs";
-import {createGenerationWorker} from "./generation-worker.mjs";
+import {createGenerationWorker,registerMockProvider} from "./generation-worker.mjs";
 import {inspectWebp} from "./webp-inspect.mjs";
 import {loadSharpDecoder} from "./image-decoder.mjs";
 import {realWebp} from "./image-test-fixtures.mjs";
+import http from "node:http";
+import {readFileSync} from "node:fs";
+import {createOpenAIProviderPort} from "../marketpass-generation-providers/openai-worker-port.mjs";
+import {sharpToLosslessWebp} from "../marketpass-generation-providers/pilot-plate-runner.mjs";
+import {createOpenAISendForTest,registerOpenAIPortForTest} from "../marketpass-generation-providers/test-support/openai-loopback.mjs";
+import {bindVehicleItem,createVehicleComposer} from "../marketpass-generation-providers/vehicle-job-binding.mjs";
+import {syntheticConfigurationSha,syntheticConfigurations,syntheticPlates} from "../marketpass-generation-providers/test-support/vehicle-binding-fixtures.mjs";
 
 const sharpSpec=process.env.ALX_SHARP_MODULE;
 if(!sharpSpec){console.error("ERROR: ALX_SHARP_MODULE is required for full image decoding");process.exit(1);}
@@ -97,13 +104,13 @@ const spec=(oem,dest,profile,w,h,code="code-a")=>JSON.stringify({oem,destination
  deviceProfile:profile,width:w,height:h,configurationSha:"c".repeat(64),manifestRevision:"2026-12-11-r2"});
 function mockProvider({failFirst=0,crashAfterGenerate=false,cost=4}={}){
  const calls={generate:[],lookup:[]};const done=new Map();let fails=failFirst;
- return {calls,done,provider:{kind:"mock",
+ return {calls,done,provider:registerMockProvider({
   async generate({dispatchKey,spec}){calls.generate.push(dispatchKey);
    if(fails>0){fails--;const e=Error("mock 503");e.retryable=true;throw e;}
    const r={...await realBytes(spec.width,spec.height,dispatchKey),actualCents:cost,receipt:"mock:"+dispatchKey};done.set(dispatchKey,r);
    if(crashAfterGenerate)throw Object.assign(Error("worker crashed after provider accepted"),{crash:true});
    return r;},
-  async lookup(key){calls.lookup.push(key);return done.get(key)??null;}}};
+  async lookup(key){calls.lookup.push(key);return done.get(key)??null;}})};
 }
 // Private storage fake: records each object with its digest, never public.
 function privateStore({failWrites=0,lie=false,corruptReadback=false}={}){
@@ -135,6 +142,7 @@ await test("the worker refuses any provider that is not a mock, and any storage 
  assert.throws(()=>createGenerationWorker({decoder,execute,provider:mockProvider().provider,storage:{kind:"public",put(){},get(){}},workerId:"w"}),/private storage/);
  assert.throws(()=>createGenerationWorker({decoder,execute,provider:mockProvider().provider,workerId:"w"}),/private storage/);
  assert.throws(()=>createGenerationWorker({decoder,execute,storage:shared.store,provider:{kind:"live",generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
+ assert.throws(()=>createGenerationWorker({decoder,execute,storage:shared.store,provider:{kind:"mock",generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
  assert.throws(()=>createGenerationWorker({decoder,execute,storage:shared.store,provider:{generate(){},lookup(){}},workerId:"w"}),/locked in this build/);
 });
 await test("a queued job is leased, dispatched under a write-ahead key, generated once and settled",async()=>{
@@ -167,7 +175,7 @@ await test("a worker crash after the provider accepted is reconciled by lookup, 
  // The crash surfaced as a provider error; simulate the process dying before it
  // could record anything by restoring the dispatched lease and expiring it.
  await owner.raw("UPDATE public.mp_generation_jobs SET state='dispatched',lease_token=gen_random_uuid(),lease_until=clock_timestamp()-interval '1 second',next_attempt_at=clock_timestamp() WHERE id='"+crashed.job+"';");
- const m2={kind:"mock",generate:async()=>{throw Error("must not generate again")},lookup:m.provider.lookup};
+ const m2=registerMockProvider({generate:async()=>{throw Error("must not generate again")},lookup:m.provider.lookup});
  const w2=createGenerationWorker({decoder,execute,storage:shared.store,provider:m2,workerId:"w4"});
  const [rec]=await drain(w2,1);
  assert.equal(rec.reconciled,true);assert.equal(rec.state,"succeeded");assert.equal(m.calls.generate.length,1);assert.equal(m.calls.lookup.length,1);
@@ -192,7 +200,7 @@ await test("two workers never take the same job",async()=>{
 await test("an invalid provider result is never recorded as success",async()=>{
  const a=await authorize("ARRAY['infiniti']");await enqueue(a,spec("infiniti","inventory","inventory-oem-classic-4x3",1920,1440,"code-z"));
  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND spec->>'compositionCode'<>'RI-01';");
- const bad={kind:"mock",generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null};
+ const bad=registerMockProvider({generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null});
  const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:bad,workerId:"w6"}),1);
  assert.equal(r.state,"queued");
 });
@@ -215,7 +223,7 @@ async function onlyJob(oem,profile,code){
 await test("a result whose encoded canvas is not the native slot geometry fails without registration",async()=>{
  const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","inventory","inventory-oem-signature-3x2",1920,1280,"code-b"));
  await onlyJob("hyundai","inventory-oem-signature-3x2","RI-04");
- const wrong={kind:"mock",generate:async({dispatchKey})=>({...await realBytes(1920,1080,dispatchKey),width:1920,height:1280,actualCents:4,receipt:"r"}),lookup:async()=>null};
+ const wrong=registerMockProvider({generate:async({dispatchKey})=>({...await realBytes(1920,1080,dispatchKey),width:1920,height:1280,actualCents:4,receipt:"r"}),lookup:async()=>null});
  const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:wrong,workerId:"w10"}),1);
  assert.equal(r.state,"failed","reported 1920x1280 is ignored; the bytes encode 1920x1080");
  assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
@@ -223,7 +231,7 @@ await test("a result whose encoded canvas is not the native slot geometry fails 
 await test("bytes that are not a valid WebP fail without registration",async()=>{
  const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","marketpass","mp-ref02-tablet",1600,1200,"code-z"));
  await onlyJob("hyundai","mp-ref02-tablet","MP-03");
- const png={kind:"mock",generate:async()=>({bytes:Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)]),sha256:sh(Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)])),actualCents:4,receipt:"r"}),lookup:async()=>null};
+ const png=registerMockProvider({generate:async()=>({bytes:Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)]),sha256:sh(Uint8Array.from([137,80,78,71,13,10,26,10,...new Array(40).fill(0)])),actualCents:4,receipt:"r"}),lookup:async()=>null});
  const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:png,workerId:"w11"}),1);
  assert.equal(r.state,"failed");
  const good=await realWebp(sharp,1600,1200,1);const truncated=good.slice(0,good.length-2);
@@ -279,6 +287,154 @@ await test("an emergency stop linearizes with dispatch in both orders, keeps dis
  assert.equal((await row("SELECT state FROM public.mp_generation_jobs WHERE id='"+j4+"'"))[0],"queued","nothing reached the provider");
  const [rev2]=await row("SELECT stop_revision FROM public.mp_generation_control");
  await asOwner("SELECT public.mp_generation_emergency_release("+rev2+",'second race certified')");
+});
+await test("a provider without lookup: a crash after dispatch is never generated again, never looked up, and ends failed non-retryable",async()=>{
+ const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","marketpass","mp-ref02-mobile",1280,960));
+ await onlyJob("hyundai","mp-ref02-mobile","MP-01");
+ const calls={generate:0,lookup:0};
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{calls.generate++;throw Error("must not generate again");},lookup:async()=>{calls.lookup++;return null;}});
+ const [job]=await row("SELECT id FROM public.mp_generation_jobs WHERE state='queued' AND oem='hyundai' AND spec->>'compositionCode'='MP-01' AND spec->>'deviceProfile'='mp-ref02-mobile' ORDER BY created_at DESC LIMIT 1");
+ await owner.raw("UPDATE public.mp_generation_jobs SET state='dispatched',attempt=1,dispatch_key='mpg:'||id::text,lease_token=gen_random_uuid(),lease_until=clock_timestamp()-interval '1 second' WHERE id='"+job+"';");
+ const [rec]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:nl,workerId:"w13"}),1);
+ assert.equal(rec.reconciled,true);assert.equal(rec.state,"failed");assert.equal(rec.job,job);
+ assert.equal(calls.generate,0);assert.equal(calls.lookup,0,"lookup is never called when the provider offers none");
+ assert.equal((await row("SELECT state FROM public.mp_generation_jobs WHERE id='"+job+"'"))[0],"failed");
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+job+"'"))[0],"0");
+ assert.equal((await w13Idle()),"idle","a failed job is not claimed again");
+});
+async function w13Idle(){return (await createGenerationWorker({decoder,execute,storage:shared.store,provider:mockProvider().provider,workerId:"w13b"}).runOnce(sig())).state;}
+await test("a provider without lookup: a generate error without an explicit retryable is not retried",async()=>{
+ const a=await authorize("ARRAY['infiniti']");await enqueue(a,spec("infiniti","inventory","inventory-oem-classic-4x3",1920,1440,"code-a"));
+ await onlyJob("infiniti","inventory-oem-classic-4x3","RI-03");
+ const calls={generate:0};
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{calls.generate++;throw Error("socket hang up");},lookup:async()=>{throw Error("never");}});
+ const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:nl,workerId:"w14"}),1);
+ assert.equal(r.state,"failed");assert.equal(calls.generate,1);
+ const [state,retryable]=await row("SELECT state,(SELECT count(*) FROM public.mp_generation_jobs WHERE id='"+r.job+"' AND next_attempt_at>clock_timestamp())::text FROM public.mp_generation_jobs WHERE id='"+r.job+"'");
+ assert.equal(state,"failed");assert.equal(retryable,"0");
+});
+await test("a provider without lookup retries only an explicit retryable:true, and refuses an invalid result without retry",async()=>{
+ const a=await authorize("ARRAY['volkswagen']");await enqueue(a,spec("volkswagen","inventory","inventory-oem-classic-4x3",1920,1440,"code-a"));
+ await onlyJob("volkswagen","inventory-oem-classic-4x3","RI-03");
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{throw Object.assign(Error("transient"),{retryable:true});},lookup:async()=>null});
+ const [r]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:nl,workerId:"w15"}),1);
+ assert.equal(r.state,"queued");
+ await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id='"+r.job+"';");
+ const bad=registerMockProvider({lookupSupported:false,generate:async()=>({resultSha:"not-a-digest",actualCents:4,receipt:"x"}),lookup:async()=>null});
+ const [r2]=await drain(createGenerationWorker({decoder,execute,storage:shared.store,provider:bad,workerId:"w16"}),1);
+ assert.equal(r2.state,"failed");
+});
+for(const [label,oem,code,profile,w,h,store] of [["a storage put failure","hyundai","code-a","inventory-oem-signature-3x2",1920,1280,privateStore({failWrites:1})],["a readback mismatch","nissan","code-b","inventory-oem-classic-4x3",1920,1440,privateStore({corruptReadback:true})]]){
+ await test("a provider without lookup: "+label+" after generate ends failed, never queued, and generate ran exactly once",async()=>{
+  const a=await authorize("ARRAY['"+oem+"']");await enqueue(a,spec(oem,"inventory",profile,w,h,code));
+  await onlyJob(oem,profile,CELLS.inventory[code][0]);
+  const calls={generate:0,lookup:0};
+  const nl=registerMockProvider({lookupSupported:false,generate:async({dispatchKey,spec})=>{calls.generate++;return {...await realBytes(spec.width,spec.height,dispatchKey),actualCents:4,receipt:"mock:"+dispatchKey};},lookup:async()=>{calls.lookup++;return null;}});
+  const [r]=await drain(createGenerationWorker({decoder,execute,storage:store.store,provider:nl,workerId:"w"+(20+cases)}),1);
+  assert.equal(r.state,"failed");assert.equal(calls.generate,1);assert.equal(calls.lookup,0);
+  assert.equal((await row("SELECT state FROM public.mp_generation_jobs WHERE id='"+r.job+"'"))[0],"failed");
+  assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id='"+r.job+"' AND state='queued';");
+  assert.equal((await createGenerationWorker({decoder,execute,storage:store.store,provider:nl,workerId:"w"+(60+cases)}).runOnce(sig())).state,"idle");
+  assert.equal(calls.generate,1);
+ });
+}
+const billedError=(png,over={})=>Object.assign(Error("openai answer refused: charge-above-ceiling"),{retryable:false,png:Buffer.from(png),pngSha256:sh(png),requestId:"req_billed_int",usage:{output_tokens:9},chargeCents:77,...over});
+const lastError=async job=>(await owner.raw("SELECT last_error FROM public.mp_generation_jobs WHERE id='"+job+"';"));
+await test("a billed refusal without lookup stores its bytes privately, fails non-retryable, generates once and registers nothing",async()=>{
+ const a=await authorize("ARRAY['nissan']");await enqueue(a,spec("nissan","inventory","inventory-oem-classic-3x2",1920,1280,"code-b"));
+ await onlyJob("nissan","inventory-oem-classic-3x2","RI-04");
+ const png=Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,...new Array(80).fill(5)]);
+ const calls={generate:0,lookup:0};const st=privateStore();
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{calls.generate++;throw billedError(png);},lookup:async()=>{calls.lookup++;return null;}});
+ const w=createGenerationWorker({decoder,execute,storage:st.store,provider:nl,workerId:"w-bill-1"});
+ const [r]=await drain(w,1);
+ assert.equal(r.state,"failed");assert.equal(calls.generate,1);assert.equal(calls.lookup,0);
+ const key="mp-private/generation/refused/"+sh(png)+".png";
+ assert.deepEqual([...st.objects.keys()],[key]);assert.equal(st.objects.get(key).sha256,sh(png));
+ const note=await lastError(r.job);
+ assert.ok(note.includes(key),"the failure record names the kept bytes");assert.match(note,/request req_billed_int/);assert.match(note,/cents 77/);
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+ assert.equal((await w.runOnce(sig())).state,"idle");assert.equal(calls.generate,1,"never generated again");
+});
+await test("a settle refusal that holds bytes (wrong canvas) is kept privately before the job fails",async()=>{
+ const a=await authorize("ARRAY['volkswagen']");await enqueue(a,spec("volkswagen","inventory","inventory-oem-classic-3x2",1920,1280,"code-b"));
+ await onlyJob("volkswagen","inventory-oem-classic-3x2","RI-04");
+ const wrongBytes=(await realBytes(1920,1080,"refused-canvas")).bytes;const st=privateStore();
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>({bytes:wrongBytes,sha256:sh(wrongBytes),actualCents:4,receipt:"r"}),lookup:async()=>null});
+ const [r]=await drain(createGenerationWorker({decoder,execute,storage:st.store,provider:nl,workerId:"w-bill-2"}),1);
+ assert.equal(r.state,"failed");
+ const key="mp-private/generation/refused/"+sh(wrongBytes)+".webp";
+ assert.deepEqual([...st.objects.keys()],[key]);
+ assert.ok((await lastError(r.job)).includes(key));
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+});
+await test("when the refused bytes cannot be stored the job still fails non-retryable with the evidence in its record",async()=>{
+ const a=await authorize("ARRAY['hyundai']");await enqueue(a,spec("hyundai","inventory","inventory-oem-signature-4x3",1920,1440,"code-a"));
+ await onlyJob("hyundai","inventory-oem-signature-4x3","RI-03");
+ const png=Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,...new Array(80).fill(6)]);const st=privateStore({failWrites:1});const calls={generate:0};
+ const nl=registerMockProvider({lookupSupported:false,generate:async()=>{calls.generate++;throw billedError(png);},lookup:async()=>null});
+ const [r]=await drain(createGenerationWorker({decoder,execute,storage:st.store,provider:nl,workerId:"w-bill-3"}),1);
+ assert.equal(r.state,"failed");assert.equal(calls.generate,1);assert.equal(st.objects.size,0);
+ const note=await lastError(r.job);
+ assert.match(note,/NOT KEPT/);assert.ok(note.includes("png "+sh(png)));assert.match(note,/request req_billed_int/);
+ assert.equal((await row("SELECT count(*) FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'"))[0],"0");
+});
+// Vehicle job-queue binding (E2b) on SYNTHETIC admission data: the order guides
+// that would register real configuration digests do not exist yet. The bound
+// spec uses the registered RI-01 code and native revision, so the real gate needs
+// only configuration evidence, the plate as the approved slot's background and
+// the openai price row; these scratch-only changes are reverted afterwards.
+await test("a bound synthetic vehicle job (RI-01) passes the real admission gate, is generated through the OpenAI port on a loopback server, and completes with lineage",async()=>{
+ const root=new URL("../../",import.meta.url);
+ const manifest=JSON.parse(readFileSync(new URL("scripts/marketpass-media/out/pilot-generation-manifest-v1.json",root),"utf8"));
+ const prompts=JSON.parse(readFileSync(new URL("scripts/marketpass-media/out/pilot-prompts-v1.json",root),"utf8"));
+ const MODEL=manifest.price_estimate.model;
+ const item=manifest.vehicle_images.find(v=>v.id==="vehicle-tucson-signature-3x2");
+ const fx=await syntheticPlates(sharp,manifest);
+ const cfg=syntheticConfigurationSha(item.spec.vin);
+ const bound=bindVehicleItem({manifest,prompts,item:item.id,configurationSha:cfg});
+ const pItem=prompts.items.find(i=>i.id===item.id);
+ const plate=fx.plates.hyundai["3x2"].sha256;
+ const PROFILE=bound.deviceProfile;
+ assert.equal(bound.compositionCode,"RI-01");
+ const U1="7f000000-0000-4000-8000-000000000001",U2="7f000000-0000-4000-8000-000000000002";
+ const png=new Uint8Array(await sharp(Buffer.alloc(1920*1280*3,90),{raw:{width:1920,height:1280,channels:3}}).png().toBuffer());
+ const seen=[];
+ const server=http.createServer((req,res)=>{const c=[];req.on("data",d=>c.push(d));req.on("end",()=>{seen.push(JSON.parse(Buffer.concat(c).toString("utf8")));
+  res.writeHead(200,{"content-type":"application/json","x-request-id":"req_bound_int"});
+  res.end(JSON.stringify({model:MODEL,data:[{b64_json:Buffer.from(png).toString("base64")}],usage:{input_tokens:1200,output_tokens:1000,input_tokens_details:{image_tokens:1000,text_tokens:200}}}));});});
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));
+ try{
+  await owner.raw("UPDATE public.mp_generation_price_book SET active=false WHERE active;");
+  await owner.raw("INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,unit_pixels,active) VALUES('openai',"+lit(MODEL)+",'pilot-synthetic',4,4194304,true) ON CONFLICT DO NOTHING;");
+  await owner.raw("INSERT INTO public.mp_generation_configuration_evidence(configuration_sha,oem,model_year,model,catalog_sha256,source_kind,source_document_sha,registered_by) VALUES("+lit(cfg)+",'hyundai',2027,'synthetic-model',"+lit("f".repeat(64))+",'oem-window-sticker',"+lit(item.spec.evidence_document_sha256)+",'"+U1+"');");
+  await owner.raw("UPDATE public.mp_generation_slots SET background_sha="+lit(plate)+" WHERE composition_code='RI-01' AND device_profile="+lit(PROFILE)+";");
+  const compositions=Object.fromEntries((await owner.raw("SELECT composition_code||'|'||composition_sha FROM public.mp_generation_composition_matrix WHERE device_profile="+lit(PROFILE)+" AND composition_code IN ('RI-01','RI-02') ORDER BY 1;")).split("\n").map(l=>l.split("|")));
+  assert.equal(await owner.raw("SELECT public.mp_generation_spec_admissible('"+JSON.stringify(bound)+"'::jsonb);"),"ok","the real admission gate admits the bound spec");
+  const a=await authorize("ARRAY['hyundai']");await enqueue(a,JSON.stringify(bound));
+  await owner.raw("UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE state='queued' AND NOT (spec->>'configurationSha'='"+cfg+"');");
+  const send=createOpenAISendForTest({fetchImpl:fetch,baseUrl:"http://127.0.0.1:"+server.address().port+"/v1",apiKey:"sk-test-synthetic",enabled:true});
+  const compose=createVehicleComposer({manifest,prompts,approvedPromptsSha256:prompts.prompts_sha256,compositions,configurations:syntheticConfigurations(manifest),plates:fx.plates,readReference:fx.readReference,verifyInputs:()=>({ok:true})});
+  const port=createOpenAIProviderPort({send,toLosslessWebp:sharpToLosslessWebp(sharp),compose});
+  const st=privateStore();
+  const w=createGenerationWorker({decoder,execute,storage:st.store,provider:registerOpenAIPortForTest(port),workerId:"w-bound"});
+  const [r]=await drain(w,1);
+  assert.equal(r.state,"succeeded");assert.equal(seen.length,1,"one request reached the loopback server");
+  assert.equal(seen[0].prompt,pItem.prompt);assert.equal(seen[0].model,MODEL);assert.equal(seen[0].size,"1920x1280");
+  assert.equal(seen[0].images[0].image_url,"data:image/png;base64,"+Buffer.from(fx.bytes.get(plate)).toString("base64"));
+  const [oState,oSha,oComp,oBg,oSrc,oKey]=await row("SELECT state,result_sha,composition_sha,background_sha,vehicle_source_sha,storage_key FROM public.mp_generation_outputs WHERE job_id='"+r.job+"'");
+  assert.equal(oState,"pending-review");assert.equal(oComp,compositions["RI-01"],"lineage carries the registered composition digest");
+  assert.equal(oBg,plate,"lineage carries the approved plate digest");assert.equal(oSrc,item.spec.evidence_document_sha256);
+  assert.equal(oKey,"mp-private/generation/"+oSha+".webp");assert.equal(st.objects.get(oKey)?.sha256,oSha);
+  const meta=await sharp(Buffer.from(st.objects.get(oKey).bytes)).metadata();assert.deepEqual([meta.format,meta.width,meta.height],["webp",1920,1280]);
+ }finally{
+  await new Promise(r=>server.close(r));
+  await owner.raw("UPDATE public.mp_generation_slots SET background_sha=encode(sha256(convert_to('synthetic-plate:RI-01:'||device_profile,'UTF8')),'hex') WHERE composition_code='RI-01' AND device_profile="+lit(PROFILE)+";");
+  await owner.raw("DELETE FROM public.mp_generation_configuration_evidence WHERE configuration_sha="+lit(cfg)+";");
+  await owner.raw("UPDATE public.mp_generation_price_book SET active=false WHERE active;");
+  await owner.raw("UPDATE public.mp_generation_price_book SET active=true WHERE provider='mock' AND model='mock-1' AND revision='p1';");
+ }
 });
 await test("the audit chain verifies after every worker path, as the server role",async()=>{
  const rows=await execute("SELECT public.mp_generation_audit_verify() AS ok",[],{signal:new AbortController().signal,statementTimeoutMs:3000});

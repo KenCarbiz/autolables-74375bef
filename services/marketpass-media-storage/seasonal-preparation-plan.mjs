@@ -4,8 +4,8 @@ import {planRegionalLibrary} from "./regional-library-plan.mjs";
 const DAY=86400000;
 const rev=v=>typeof v==="string"&&/^(0|[1-9][0-9]{0,18})$/.test(v)&&BigInt(v)<=9223372036854775807n;
 const keys=["platformRevision","rooftopRevision","preferenceRevision"];
-const equalSlot=(a,b)=>a&&b&&["tenant","geometry","family","profile","lighting","region","season","scene"].every(k=>a[k]===b[k]);
-const scope=r=>({tenant:r.tenant,store:r.store,geometry:r.geometry,family:r.family,profile:r.profile,lighting:r.lighting});
+const equalSlot=(a,b)=>a&&b&&["tenant","oem","destination","geometry","family","profile","lighting","region","season","scene"].every(k=>a[k]===b[k]);
+const scope=r=>({tenant:r.tenant,store:r.store,oem:r.oem,destination:r.destination,geometry:r.geometry,family:r.family,profile:r.profile,lighting:r.lighting});
 const monthReader=zone=>{
  const fmt=new Intl.DateTimeFormat("en-US",{timeZone:zone,calendar:"gregory",numberingSystem:"latn",year:"numeric",month:"numeric"});
  return ms=>{const parts=fmt.formatToParts(new Date(ms));return Number(parts.find(x=>x.type==="year").value)*12+Number(parts.find(x=>x.type==="month").value)-1;};
@@ -32,6 +32,7 @@ export function planSeasonalPreparation({requests,assets,asOf,horizonDays=30}={}
   const current=present.requests[i],s=scope(r);
   const skip=reason=>skipped.push({...s,reason});
   if(current.state==="not-eligible"||current.state==="climate-review-required"){skip(current.state);continue;}
+  if(r.destination==="inventory"){skip("destination-has-no-seasonal-variants");continue;}
   if(r.seasonMode!=="automatic"||r.seasonalAllowed!==true||r.geographicAllowed!==true){skip("automatic-seasonal-disabled");continue;}
   if(!current.climateRevision||!r.climate||!current.activeSlot){skip("climate-unverified");continue;}
   if(!keys.every(k=>rev(r[k]))){skip("control-revisions-unverified");continue;}
