@@ -24,7 +24,7 @@ function ProofHeading({ glyph, title, caption }: { glyph: GlyphName; title: stri
 const ROW = "flex gap-[11px] border-b border-[#e4e9e3] px-[15px] py-[13px] last:border-b-0";
 const SMALL = "mt-[3px] block text-[12.5px] text-[#596a80]";
 
-export function InstallationProofScreen({ view }: { view: InstallationProofView }) {
+export function InstallationProofScreen({ view, onSubmit }: { view: InstallationProofView; onSubmit?: () => void }) {
   return (
     <div className="px-[28px] pb-[25px] pt-[25px]">
       <PageTitle title={view.title} subtitle={view.subtitle} glyph="cameraCheck" photo={{ photo: "install", height: 158 }} />
@@ -49,7 +49,7 @@ export function InstallationProofScreen({ view }: { view: InstallationProofView 
           ))}
           <div className="flex items-center justify-between gap-[10px] bg-[#f6f6f3] px-[15px] py-[12px]">
             <span className="text-[12px] text-[#596a80]">{view.installedAt}</span>
-            <ActionButton variant="primary" glyph="checkCircle">
+            <ActionButton variant="primary" glyph="checkCircle" onClick={onSubmit}>
               {view.submitLabel}
             </ActionButton>
           </div>

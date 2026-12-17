@@ -184,6 +184,10 @@ export interface HandoffView {
   next: string;
   ctaLabel: string;
   ctaGlyph: GlyphName;
+  /** Production only: where the CTA goes. Fixtures leave it unset. */
+  to?: string;
+  /** Production only: why the CTA cannot act yet, shown instead of an inert button. */
+  blockedReason?: string;
 }
 
 export interface LifecycleScreenView {

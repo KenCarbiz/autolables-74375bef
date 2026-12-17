@@ -117,6 +117,8 @@ const ServiceSettings = lazy(() => import("./pages/ServiceSettings"));
 const ReadyBoard = lazy(() => import("./pages/ReadyBoard"));
 const PrintQueue = lazy(() => import("./pages/PrintQueue"));
 const LotAddendums = lazy(() => import("./pages/LotAddendums"));
+const VehicleJourney = lazy(() => import("./pages/lifecycle/live/VehicleJourney"));
+const ShowroomDesk = lazy(() => import("./pages/lifecycle/live/ShowroomDesk"));
 const K208Document = lazy(() => import("./pages/K208Document"));
 const CreateHub = lazy(() => import("./pages/CreateHub"));
 const SigningLookup = lazy(() => import("./pages/SigningLookup"));
@@ -475,6 +477,10 @@ const App = () => (
                         <Route path="/ready-board" element={<ReadyBoard />} />
                         <Route path="/print-queue" element={<PrintQueue />} />
                         <Route path="/lot-addendums" element={<LotAddendums />} />
+                        {/* Pilot-gated (lot_addendums_pilot) live lifecycle views; read-only, actions open the existing workflow screens. */}
+                        <Route path="/lifecycle/showroom" element={<ShowroomDesk />} />
+                        <Route path="/lifecycle/vehicle/:vehicleId" element={<VehicleJourney />} />
+                        <Route path="/lifecycle/vehicle/:vehicleId/:step" element={<VehicleJourney />} />
                         <Route path="/k208/:vin" element={<K208Document />} />
                         <Route path="/service-inspection" element={<ServiceInspection />} />
                         <Route path="/service-inspection/:qrToken" element={<ServiceInspection />} />
