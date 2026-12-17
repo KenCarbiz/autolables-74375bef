@@ -64,6 +64,8 @@ export interface HoldFact {
 export interface DispatchFact {
   dept: string;
   at: string;
+  /** Absent on rows written before notify-getready recorded failures. */
+  failed?: boolean;
 }
 
 export interface ProofFact {

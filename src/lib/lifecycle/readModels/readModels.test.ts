@@ -5,6 +5,7 @@ import type { AddendumStatus } from "../lotAddendums";
 import { deskCounts, deskRow, filterDesk, selectionSummary, showroomMetrics } from "./inventoryDesk";
 import { currentPhase, currentProofs, episodeReplacement, failedRead, okRead, type JourneyFacts } from "./journeyFacts";
 import {
+  buildAuthorizationView,
   buildDealDeliveryView,
   buildGetReadyView,
   buildInstallVerificationView,
@@ -272,5 +273,15 @@ describe("retail clearance and delivery", () => {
     expect(handoverBlocker("cleared", "unsigned", deal)).toBe("Required paperwork is unsigned.");
     expect(handoverBlocker("cleared", "current", undefined)).toBe("The deal could not be read.");
     expect(handoverBlocker("cleared", "current", deal)).toBeNull();
+  });
+});
+
+describe("dispatch record", () => {
+  it("shows a server-recorded failure as failed, and a later success wins", () => {
+    const fail = { dept: "detail", at: "2026-12-16T13:50:00Z", failed: true };
+    const view = (d: typeof fail[]) => buildAuthorizationView(facts({ dispatches: okRead(d) }));
+    const lines = (v: ReturnType<typeof view>) => (v.secondary?.items ?? []).filter((i) => i.kind === "fact").map((i) => (i as { value: string }).value);
+    expect(lines(view([fail]))).toEqual(["Failed 8:50 AM, not reached"]);
+    expect(lines(view([fail, { dept: "detail", at: "2026-12-16T13:55:00Z", failed: false }]))).toEqual(["Sent 8:55 AM"]);
   });
 });

@@ -127,10 +127,10 @@ export function useVehicleJourney(vehicleId: string | undefined, opts: { canView
         const r = one(d);
         return r ? { state: String(r.state), reasonCodes: Array.isArray(r.reason_codes) ? (r.reason_codes as string[]) : [], computedAt: str(r.computed_at), vehicleInstanceId: str(r.vehicle_instance_id) } : null;
       }),
-      read(sb().from("audit_log").select("details, created_at").eq("action", "getready_dispatched").eq("entity_type", "vehicle").eq("entity_id", vin).eq("store_id", tenantId).order("created_at", { ascending: true }), (d) =>
+      read(sb().from("audit_log").select("action, details, created_at").in("action", ["getready_dispatched", "getready_dispatch_failed"]).eq("entity_type", "vehicle").eq("entity_id", vin).eq("store_id", tenantId).order("created_at", { ascending: true }), (d) =>
         rows(d)
           .filter((r) => !since || String(r.created_at) >= since)
-          .map((r) => ({ dept: String((r.details as Row | null)?.dept ?? "unknown"), at: String(r.created_at) }))),
+          .map((r) => ({ dept: String((r.details as Row | null)?.dept ?? "unknown"), at: String(r.created_at), failed: r.action === "getready_dispatch_failed" }))),
     ]);
     const holds = tasks.ok && tasks.value.length
       ? await read(sb().from("get_ready_holds").select("task_id, placed_at, released_at, reason").eq("tenant_id", tenantId).in("task_id", tasks.value.map((t) => t.id)), (d) =>

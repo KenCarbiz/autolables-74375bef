@@ -52,11 +52,12 @@ const gdoc = (over: MockRow): MockRow => ({
   ...over,
 });
 
-const seed = (opts: { docs?: MockRow[]; errors?: Record<string, string> } = {}) => {
+const seed = (opts: { docs?: MockRow[]; errors?: Record<string, string>; rpcResults?: Record<string, { data?: unknown; error?: unknown }>; notify?: unknown } = {}) => {
   db = createCommandDb({
     errors: opts.errors,
+    rpcResults: opts.rpcResults ?? { authorize_vehicle_for_get_ready: { data: { ok: true, state: "SERVICE_UNASSIGNED" } } },
     invokeResults: {
-      "notify-getready": { data: { ok: true, dispatched: [{ dept: "detail", ok: true }] } },
+      "notify-getready": { data: opts.notify ?? { ok: true, dispatched: [{ dept: "detail", ok: true }] } },
     },
     tables: {
       vehicle_listings: [{
@@ -269,5 +270,53 @@ describe("B4 — delivery target and priority are loaded and editable", () => {
     expect((await view.result.current.setDeliveryTarget(null)).ok).toBe(false);
     expect((await view.result.current.setPriority("high")).ok).toBe(false);
     expect(db.updates.filter((u) => u.table === "get_ready_records")).toEqual([]);
+  });
+});
+
+describe("one authorization path: the stored lifecycle moves through the server RPC", () => {
+  const lifecycleCalls = () => db.rpcs.filter((r) => r.fn === "authorize_vehicle_for_get_ready");
+
+  it("calls authorize_vehicle_for_get_ready once, after the dispatch, for this vehicle", async () => {
+    const view = await mount();
+    const res = await view.result.current.authorizeAndDispatch();
+    expect(res.ok).toBe(true);
+    expect(lifecycleCalls()).toEqual([{ fn: "authorize_vehicle_for_get_ready", args: { p_vehicle_id: VEHICLE_ID, p_note: null } }]);
+    expect(res.outcome?.lifecycle).toBe("moved");
+  });
+
+  it("treats an already-authorized or past-the-gate vehicle as unchanged, not a failure", async () => {
+    seed({ rpcResults: { authorize_vehicle_for_get_ready: { data: { ok: false, reason: "already_authorized" } } } });
+    const view = await mount();
+    const res = await view.result.current.authorizeAndDispatch();
+    expect(res.ok).toBe(true);
+    expect(res.outcome?.lifecycle).toBe("unchanged");
+  });
+
+  it("treats a vehicle with no lifecycle row as unchanged", async () => {
+    seed({ rpcResults: { authorize_vehicle_for_get_ready: { error: { message: "lifecycle row not found" } } } });
+    const view = await mount();
+    const res = await view.result.current.authorizeAndDispatch();
+    expect(res.ok).toBe(true);
+    expect(res.outcome?.lifecycle).toBe("unchanged");
+  });
+
+  it("reports a server role refusal and never retries it", async () => {
+    seed({ rpcResults: { authorize_vehicle_for_get_ready: { error: { message: "not_authorized" } } } });
+    const view = await mount();
+    const res = await view.result.current.authorizeAndDispatch();
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/lifecycle could not be moved to authorized \(your role cannot authorize Get Ready\)/);
+    expect(res.error).toMatch(/Do not authorize again/);
+    expect(res.outcome?.lifecycle).toBe("failed");
+    expect(res.outcome?.recorded).toBe(true);
+    expect(lifecycleCalls()).toHaveLength(1);
+  });
+
+  it("is not called when the dispatch itself was rejected", async () => {
+    seed({ notify: { ok: false, error: "no_recipient" } });
+    const view = await mount();
+    const res = await view.result.current.authorizeAndDispatch();
+    expect(res.ok).toBe(false);
+    expect(lifecycleCalls()).toEqual([]);
   });
 });

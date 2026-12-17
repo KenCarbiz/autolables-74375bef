@@ -154,3 +154,29 @@ Candidates are in `candidates/` and the scorer report is in `scores.json`.
 1. Apply `20261217100000_lot_label_replacement_capability_hardening.sql` to the live database, the same way the base migration was applied. The rollback file is included.
 2. Choose whether Increment B starts with the server-side fixes (delivery handover RPC, single authorization path, role-checked lifecycle events) or with UI wiring.
 3. Choose whether to merge this branch. Every new route stays dark until `lot_addendums_pilot` is on.
+
+## 10. Increment B: server-side fixes (Dec 17 2026)
+
+Ken chose server-side fixes first. Nothing here is applied or deployed. The three SQL files sit in `supabase/proposed/` with rollbacks, and each one ran against a scratch PostgreSQL 16 with stand-ins copied from the hosted schema (read Dec 17 2026).
+
+| Finding (section 6) | Change | Proof |
+| --- | --- | --- |
+| 2. Delivery is a client UPDATE | `20261217110000_record_vehicle_handover.sql`: `record_vehicle_handover(addendum, receipt)`. Needs a deal role (the `can_manage_deals` roles), a customer-signed newest revision with no pending re-consent, a customer signing on the newest `deal_versions` row when one exists, the active episode, `cleared_for_delivery` for that episode and a 1-200 character receipt. Stamps `delivered_by = auth.uid()`, marks only that tenant's vehicle file, writes one audit row. A replay returns `replayed` and changes nothing. | `supabase/tests/vehicle_handover/run.sh`: 28 PASS (16 refusals, 12 checks), rollback included |
+| 3. Marker events need no role | `20261217120000_lifecycle_marker_event_guard.sql`: a trigger on `document_lifecycle_events`. `get_ready_authorized` and `lot_addendum_batch_printed` need one of the eight dispatch/print roles, `actor_id` must be the caller, and the two are append-only for clients. Other events are untouched. Service role and platform admins pass. | `supabase/tests/lifecycle_marker_guard/run.sh`: 12 PASS |
+| 4. Two authorization paths | `useCommandCenter.authorizeAndDispatch` now calls `authorize_vehicle_for_get_ready` after a confirmed dispatch. Already authorized, past the gate, or no lifecycle row read as "unchanged". A server refusal is reported ("Do not authorize again") and never retried. Uses an RPC that is already live. | 5 new tests in `useCommandCenter.authorizationEffects.test.tsx` |
+| 5. Installs auto-verified | `20261217130000_install_proof_review.sql`: `review_state` / `reviewed_by` / `reviewed_at` / `review_reason`, existing rows read `verified`. With the new dealer setting `require_install_review` on (off by default), new proofs land pending with `is_verified = false`. `review_install_proof(proof, verify or reject, reason)` for the `can_approve_service_work` roles; reject needs a reason; decisions are final. | `supabase/tests/install_proof_review/run.sh`: 23 PASS |
+| 7. Failed dispatch leaves no record | `notify-getready` writes `getready_dispatch_failed` for a failed send, and both row kinds carry one `attempt_id` per call. The journey reads both and shows "Failed 8:50 AM, not reached". The Command's re-dispatch check still reads only `getready_dispatched`. | `notifyGetReadySource.test.ts` (2), readModels test (1) |
+
+**New live finding.** The hosted `block_signed_addendum_update` trigger refuses any update to a signed addendum unless the caller is a platform admin. So the "Mark delivered" button in Saved Addendums fails today for every dealer user on a signed addendum. Live data: 2 signed addendums, 1 delivered, 0 `deal_versions` rows, 0 vehicles `cleared_for_delivery`. The handover RPC uses the same `app.allow_lifecycle_update` bypass the signing RPCs use, and the test reproduces the hosted refusal (H0).
+
+**Consequence to decide before wiring.** With 0 vehicles cleared for delivery live, a gated handover refuses every delivery until the K-208 clearance flow produces `cleared_for_delivery`. Saved Addendums is not rewired in this increment, so nothing changes until Ken approves the SQL and the wiring.
+
+**Checks at branch head.** Typecheck clean. `bun run test`: 792 files, 12,548 passed, 34 skipped. Build passes, with no Selawik and no design-fixture route in `dist`. No file under `src/components/lifecycle`, `src/pages/lifecycle/fixtures.ts`, `scripts/` or `docs/lifecycle-handoff/` changed, so the 11 certified screens render from identical code.
+
+**Needs Ken's approval, each separately**
+
+1. Apply `20261217110000_record_vehicle_handover.sql` (adds two functions, changes no data).
+2. Apply `20261217120000_lifecycle_marker_event_guard.sql` (adds a trigger; 0 marker rows exist live).
+3. Apply `20261217130000_install_proof_review.sql` (adds four columns, a trigger and an RPC; inert until a dealer turns on `require_install_review`).
+4. Deploy `notify-getready` (adds failure rows; sends nothing new).
+5. Merge the branch. The Command change runs on the live Get Ready Command for every dealer: after a successful dispatch it moves `vehicle_lifecycle` to authorized and inserts in-app `vehicle_released_to_service` notices for service staff, as Manager Intake already does.

@@ -198,13 +198,13 @@ export function buildAuthorizationView(f: JourneyFacts): LifecycleScreenView {
   const targets: DispatchTarget[] = [...new Set([...(tasks ?? []).map((t) => t.department), ...(f.dispatches.ok ? f.dispatches.value.map((d) => d.dept) : [])])]
     .map((d) => ({ key: d, name: deptLabel(d), kind: d === "vendor" ? "vendor" : "dept" }));
   const ledger = f.dispatches.ok
-    ? dispatchLedger(targets, f.dispatches.value.map((d) => ({ targetKey: d.dept, status: "dispatched" as const, occurredAt: d.at })))
+    ? dispatchLedger(targets, f.dispatches.value.map((d) => ({ targetKey: d.dept, status: d.failed ? "failed" as const : "dispatched" as const, occurredAt: d.at })))
     : null;
   const secondary: BlockItem[] = ledger === null
     ? [{ kind: "notice", title: "Dispatch record could not be read", body: "Outstanding assignments are not shown as sent." }]
     : ledger.length === 0
       ? [{ kind: "fact", label: "Dispatch", value: "Nothing dispatched yet" }]
-      : ledger.map((r) => ({ kind: "fact" as const, label: r.target.name, value: r.outcome === "dispatched" ? `Sent ${time(f, r.lastAt)}` : "Not sent" }));
+      : ledger.map((r) => ({ kind: "fact" as const, label: r.target.name, value: r.outcome === "dispatched" ? `Sent ${time(f, r.lastAt)}` : r.outcome === "failed" ? `Failed ${time(f, r.lastAt)}, not reached` : "Not sent" }));
   secondary.push({ kind: "notice", title: "One authorization", body: "A failed or missing dispatch stays listed for follow-up and never reverses the manager's authorization." });
 
   const s = lifecycleState(f);
