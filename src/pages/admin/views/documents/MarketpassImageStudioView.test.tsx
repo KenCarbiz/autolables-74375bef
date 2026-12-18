@@ -48,6 +48,22 @@ describe("MarketPASS Image Studio", () => {
     expect(screen.queryByRole("button", { name: /publish|generate|approve/i })).toBeNull();
   });
 
+  it("shows six planned versions and separate Customer Room canvases without changing dealer settings", async () => {
+    const f = show("mp-image-studio");
+    await ready();
+    const section = within(card("New artwork program"));
+    for (const label of ["Frontal OEM building — daylight", "Angled OEM building — daylight", "Angled dealership — cinematic dusk", "Angled dealership — daylight", "Premium hero — daylight", "Premium hero — cinematic dusk"]) {
+      expect(section.getByText(label)).toBeInTheDocument();
+    }
+    expect(section.getByText("780 × 576")).toBeInTheDocument();
+    expect(section.getByText("1920 × 382")).toBeInTheDocument();
+    expect(section.getByRole("status")).toHaveTextContent("remain locked");
+    expect(section.getByText(/Previously generated artwork is excluded/)).toBeInTheDocument();
+    expect(section.queryByRole("button")).toBeNull();
+    expect(section.queryByRole("radio")).toBeNull();
+    expect(saves(f)).toHaveLength(0);
+  });
+
   it("verified New England climate shows only the reviewed snow months", async () => {
     show("mp-image-studio");
     await ready();
