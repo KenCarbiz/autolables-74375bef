@@ -24,7 +24,7 @@ class CurrentStateTests(unittest.TestCase):
         self.assertEqual((r1["reference"], r1["sha256"], r1["measurement_id"]), (r2["reference"], r2["sha256"], r2["measurement_id"]))
         for lid in ("CR-G01", "CR-G02"):
             f = next(x for x in lg["findings"] if x.get("layout") == lid and x["kind"] == "customer-room-reference-not-distinct")
-            self.assertEqual(f["detail"], ["filename", "sha256", "measurement-record"])
+            self.assertEqual(f["detail"], ["filename", "sha256", "registry-id", "measurement-record"])
         by = {L["id"]: L for L in lg["layouts"]}
         self.assertIn("G8-distinct-original-reference-evidence", by["CR-G02"]["unmet"]["generation_eligible"])
         self.assertIn("A4-own-reference-and-measurement-not-shared", by["CR-G02"]["unmet"]["independently_approved"])

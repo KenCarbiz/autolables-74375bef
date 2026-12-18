@@ -52,6 +52,16 @@ def required(layout):
     return ids
 
 
+def canonical_required():
+    """Required parameter ids per layout, derived in code from the six layout definitions, never from the document."""
+    import six_layout_authority as S
+    return {L["id"]: [pid for _, pid in required(L)] for L in S.LAYOUTS}
+
+
+def norm(s):
+    return " ".join(str(s or "").casefold().split())
+
+
 def _numbers(spec):
     a = spec.get("anchors_normalized") or {}
     return {"horizon_norm": a.get("horizon_norm"), "ground_plane_definition": spec.get("ground_plane"),
@@ -75,8 +85,12 @@ def build(layouts, specs):
                  "source": "spec.ground_plane" if aspect == "ground_plane" else "layout lighting profile",
                  "measurement_required": {"what": MEASURER[aspect], "from": "an approved original reference for this layout", "by": "named measurer; separate independent reviewer"}}
             if pid == "horizon_at_camera_eye_level":
-                e["proposed_value"] = nums["horizon_norm"]
-                e["proposed_value_source"] = f"out/{L['compositions'][0]}.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)"
+                if L["destination"] == "inventory":
+                    e["proposed_value"] = None
+                    e["proposed_value_source"] = "Hyundai pilot; not reused"
+                else:
+                    e["proposed_value"] = nums["horizon_norm"]
+                    e["proposed_value_source"] = f"out/{L['compositions'][0]}.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)"
             if pid == "ground_plane_shared_by_vehicle_and_building":
                 e["proposed_value"] = nums["ground_plane_definition"]
                 e["proposed_value_source"] = f"out/{L['compositions'][0]}.spec.json ground_plane"
@@ -111,10 +125,10 @@ def validate_certified(entry, required_ids, illustration_digests=frozenset()):
         why.append("reference-is-an-annotated-illustration-not-an-original")
     if not str(entry.get("measurer") or "").strip():
         why.append("measurer-missing")
-    rv = str(entry.get("independent_reviewer") or "").strip()
+    rv = norm(entry.get("independent_reviewer"))
     if not rv:
         why.append("independent-reviewer-missing")
-    elif rv == str(entry.get("measurer") or "").strip():
+    elif rv == norm(entry.get("measurer")):
         why.append("reviewer-is-the-measurer")
     if not _valid_date(entry.get("date")):
         why.append("date-missing-or-not-iso")
@@ -124,10 +138,16 @@ def validate_certified(entry, required_ids, illustration_digests=frozenset()):
 
 
 def evaluate(spec, illustration_digests=frozenset()):
-    """Per layout: which required parameters are certified. Proposed entries never count."""
+    """Per layout: which required parameters are certified. Proposed entries never count.
+
+    The required ids come from canonical_required(); a document that edits, drops or adds a layout or a
+    required parameter cannot make a layout certifiable."""
     res = {}
-    for lid, body in (spec.get("layouts") or {}).items():
-        req_ids = set(body.get("required_parameters") or [])
+    canon = canonical_required()
+    docs = spec.get("layouts") or {}
+    for lid, ids in canon.items():
+        body = docs.get(lid) or {}
+        req_ids = set(ids)
         accepted, refused = set(), []
         for e in body.get("certified_measurement") or []:
             why = validate_certified(e, req_ids, illustration_digests)
@@ -136,7 +156,9 @@ def evaluate(spec, illustration_digests=frozenset()):
             else:
                 accepted.add(e["id"])
         unmet = sorted(req_ids - accepted)
-        res[lid] = {"certified": bool(req_ids) and not unmet, "unmet": unmet, "refused": refused,
+        mismatch = sorted(set(body.get("required_parameters") or []) ^ req_ids)
+        res[lid] = {"certified": not unmet and not mismatch and lid in docs, "unmet": unmet, "refused": refused,
+                    "required_set_differs_from_code": mismatch,
                     "proposed_entries_counted": 0, "certified_entries": len(accepted)}
     return res
 
@@ -147,12 +169,15 @@ def validate_spec(spec):
     if spec.get("schema") != SCHEMA:
         bad.append("schema")
     lay = spec.get("layouts") or {}
-    if sorted(lay) != sorted(LAYOUT_IDS):
+    canon = canonical_required()
+    if sorted(lay) != sorted(LAYOUT_IDS) or sorted(canon) != sorted(LAYOUT_IDS):
         bad.append("layouts-not-the-six")
     for lid, body in lay.items():
         ids = set(body.get("required_parameters") or [])
         if not ids:
             bad.append(f"{lid}:no-required-parameters")
+        if lid in canon and ids != set(canon[lid]):
+            bad.append(f"{lid}:required-parameters-differ-from-code")
         got = {e.get("id") for e in body.get("proposed") or []}
         if got != ids:
             bad.append(f"{lid}:proposed-does-not-cover-required")

@@ -17,7 +17,7 @@ def good(sl, name, status="independently_reviewed", value=None, **pv):
     steer = sl["wheel_steering"]
     v = value if value is not None else (0 if name == "front_wheel_steer_deg" and steer == "straight" else (17.5 if name == "front_wheel_steer_deg" else 1.234))
     prov = {"oem": "infiniti", "slot": sl["id"], "original_reference_filename": "originals/inventory-signature/infiniti/x.webp",
-            "original_reference_sha256": "a" * 64, "measurer": "alice", "independent_reviewer": "bob", "date": "2026-12-20",
+            "original_reference_sha256": __import__("hashlib").sha256(sl["id"].encode()).hexdigest(), "measurer": "alice", "independent_reviewer": "bob", "date": "2026-12-20",
             "rationale": "r", "source": "s"}
     prov.update(pv)
     return {"status": status, "value": v, "provenance": prov}
@@ -121,7 +121,7 @@ class SlotRuleTests(unittest.TestCase):
 
     def test_a_value_copied_from_another_slot_is_rejected(self):
         e = good(self.turned, "camera_height_m", slot=self.straight["id"])
-        self.assertIn("value-copied-from-another-slot", F.refuse(self.turned, "camera_height_m", e, HY))
+        self.assertIn("provenance-slot-missing-or-another-slot", F.refuse(self.turned, "camera_height_m", e, HY))
 
     def test_status_requirements(self):
         s = self.straight
@@ -152,6 +152,49 @@ class SlotRuleTests(unittest.TestCase):
         per_layout, _ = F.evaluate(fw, HY)
         self.assertFalse(per_layout["RI-G01"]["independently_reviewed"])
         self.assertTrue(per_layout["RI-G02"]["independently_reviewed"])
+
+
+class ReviewFixTests(unittest.TestCase):
+    def setUp(self):
+        self.fw = F.build()
+        self.s0 = self.fw["slots"][0]
+
+    def test_deleting_sport_slots_cannot_pass(self):
+        fw = filled(F.build())
+        fw["slots"] = [s for s in fw["slots"] if s["vehicle_profile"] != "sport-turned"]
+        per_layout, _ = F.evaluate(fw, HY)
+        self.assertFalse(any(v["independently_reviewed"] for v in per_layout.values()))
+        self.assertTrue(F.slot_set_problems(fw))
+
+    def test_missing_provenance_slot_is_refused(self):
+        e = good(self.s0, "camera_height_m")
+        del e["provenance"]["slot"]
+        self.assertIn("provenance-slot-missing-or-another-slot", F.refuse(self.s0, "camera_height_m", e, HY))
+
+    def test_blocked_reference_digest_is_refused(self):
+        e = good(self.s0, "camera_height_m")
+        d = e["provenance"]["original_reference_sha256"]
+        self.assertIn("reference-is-an-illustration-historical-or-hyundai-digest", F.refuse(self.s0, "camera_height_m", e, HY, frozenset({d})))
+
+    def test_reference_digest_reused_across_slots_refused(self):
+        fw = filled(F.build())
+        for s in fw["slots"]:
+            for p in s["parameters"].values():
+                p["provenance"]["original_reference_sha256"] = "c" * 64
+        per_layout, _ = F.evaluate(fw, HY)
+        self.assertFalse(any(v["independently_reviewed"] for v in per_layout.values()))
+
+    def test_every_parameter_is_checked_against_hyundai_within_tolerance(self):
+        for name, vals in HY.items():
+            v = sorted(vals)[0]
+            e = good(self.s0, name, value=v + 0.0004)
+            if name == "front_wheel_steer_deg":
+                continue
+            self.assertIn("equals-hyundai-pilot-value-without-attestation", F.refuse(self.s0, name, e, HY), name)
+
+    def test_reviewer_comparison_is_case_and_space_insensitive(self):
+        e = good(self.s0, "camera_height_m", independent_reviewer=" ALICE ")
+        self.assertIn("reviewer-is-the-measurer", F.refuse(self.s0, "camera_height_m", e, HY))
 
 
 if __name__ == "__main__":

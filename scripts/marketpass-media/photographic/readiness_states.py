@@ -59,6 +59,13 @@ def _cert(spec, n):
     return rec if isinstance(rec, dict) and SHA.fullmatch(str(rec.get("evidence_sha256", ""))) and rec.get("reviewed_by") else None
 
 
+CR_KINDS = {"customer-room-layouts-not-independent", "customer-room-reference-not-distinct", "customer-room-reference-not-registry-pinned"}
+
+
+def norm(s):
+    return " ".join(str(s or "").casefold().split())
+
+
 def layout_requirements(L, specs, findings, weakest, evidence):
     """Requirements per state for one layout. evidence supplies surface, framework, camera, delivery; None means absent."""
     ev = evidence or {}
@@ -82,17 +89,17 @@ def layout_requirements(L, specs, findings, weakest, evidence):
     elig = [
         req("G1-every-photographic-parameter-at-production-authority", not below, "below production authority: " + ",".join(below) if below else None),
         req("G2-native-dimensions-pinned", "incorrect-native-dimensions" not in kinds),
-        req("G3-geometry-measured-for-this-oem", "not-infiniti-geometry" not in kinds),
+        req("G3-geometry-measured-for-this-oem", not ({"not-infiniti-geometry", "inventory-geometry-not-from-reviewed-framework"} & kinds)),
         req("G4-steering-measured-on-matching-profile", "steering-measured-on-other-profile" not in kinds),
         req("G5-shadow-reflection-ground-plane-certified", surface.get("certified") is True,
             None if surface.get("certified") is True else "unmet: " + ",".join(surface.get("unmet", ["no acceptance record"]))),
         req("G6-destination-isolation", "inherited-marketpass-geometry" not in kinds),
-        req("G7-approved-original-reference-not-illustration", present and all(
-            "illustration" not in sp[c]["evidence"]["1_original_approved_visual_reference"].get("kind", "illustration") for c in comps)),
+        req("G7-approved-original-reference-not-illustration", present and "reference-is-registry-illustration" not in kinds,
+            "the reference digest must not be an annotated illustration pinned in the registry"),
     ]
     if L["destination"] == "customer-room":
         elig.append(req("G8-distinct-original-reference-evidence",
-                        not ({"customer-room-layouts-not-independent", "customer-room-reference-not-distinct"} & kinds),
+                        not (CR_KINDS & kinds),
                         "file, SHA-256 and measurement record must each differ from the other Customer Room layout"))
     if L["destination"] == "inventory":
         ok = bool(fw) and fw.get("independently_reviewed") is True
@@ -106,7 +113,7 @@ def layout_requirements(L, specs, findings, weakest, evidence):
     certs5 = {c: _cert(sp[c], "5_verified_physical_measurement") if sp[c] else None for c in comps}
     approved_all = present and all(certs6.values())
     separate = approved_all and all(
-        certs5[c] and certs5[c].get("reviewed_by") != certs6[c].get("reviewed_by") and certs5[c].get("measured_by") != certs6[c].get("reviewed_by")
+        certs5[c] and norm(certs5[c].get("reviewed_by")) != norm(certs6[c].get("reviewed_by")) and norm(certs5[c].get("measured_by")) != norm(certs6[c].get("reviewed_by"))
         for c in comps)
     others = {x for M in ev.get("other_layout_approval_digests", {}).items() if M[0] != L["id"] for x in M[1]}
     mine_d = {certs6[c]["evidence_sha256"] for c in comps if certs6[c]}
@@ -117,7 +124,7 @@ def layout_requirements(L, specs, findings, weakest, evidence):
     ]
     if L["destination"] == "customer-room":
         approval.append(req("A4-own-reference-and-measurement-not-shared",
-                            not ({"customer-room-layouts-not-independent", "customer-room-reference-not-distinct"} & kinds)))
+                            not (CR_KINDS & kinds)))
     delivery = ev.get("delivery") or {}
     blocking = sorted({f["kind"] for f in mine if f["kind"] not in INFORMATIONAL and not (f["kind"] == "geometry-shared-with-other-layout" and f.get("owner_direction"))})
     deliver = [

@@ -33,16 +33,18 @@ for f in supabase/proposed/2026121[56]*_marketpass_*.sql; do "${P[@]}" -f "$f" >
 Q() { "${P[@]}" -At -c "$1"; }
 [ "$(Q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and c.relname ~ '^mp_gen_[a-z]' and c.relname !~ '^mp_generation_'")" = 0 ] || { echo "ERROR a second queue table set (mp_gen_*) exists"; exit 1; }
 [ "$(Q "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname ~ '^mp_gen_[a-z]' and p.proname !~ '^mp_generation_'")" = 0 ] || { echo "ERROR a second queue function set (mp_gen_*) exists"; exit 1; }
-LEASING="$(Q "select string_agg(distinct table_name, ',' order by table_name) from information_schema.columns where table_schema='public' and table_name like 'mp\\_%' and column_name in ('lease_token','lease_until')")"
+# Every public table, whatever its name, that carries a lease column; the allow-list is explicit.
 # mp_media_jobs is the older per-vehicle media-processing job table (20261210115500); it is not an artwork generation queue.
-[ "$LEASING" = "mp_generation_jobs,mp_media_jobs" ] || { echo "ERROR leasing tables: $LEASING"; exit 1; }
+LEASING="$(Q "select coalesce(string_agg(distinct table_name, ',' order by table_name), '') from information_schema.columns where table_schema='public' and column_name in ('lease_token','lease_until')")"
+ALLOWED_LEASING="mp_generation_jobs,mp_media_jobs"
+[ "$LEASING" = "$ALLOWED_LEASING" ] || { echo "ERROR leasing tables: $LEASING (allowed: $ALLOWED_LEASING)"; exit 1; }
 for fn in mp_generation_enqueue mp_generation_claim mp_generation_mark_dispatched mp_generation_complete mp_generation_complete_private mp_generation_fail mp_generation_cancel; do
   [ "$(Q "select count(*) from pg_proc where pronamespace='public'::regnamespace and proname='$fn'")" -ge 1 ] || { echo "ERROR missing $fn"; exit 1; }
 done
 "${P[@]}" -At -c "select json_build_object('server', current_setting('server_version'),
  'generation_tables', (select json_agg(c.relname order by c.relname) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname like 'mp\\_generation\\_%'),
  'generation_functions', (select json_agg(distinct p.proname order by p.proname) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'mp\\_generation\\_%'),
- 'tables_that_lease_work', (select json_agg(distinct table_name order by table_name) from information_schema.columns where table_schema='public' and column_name='lease_token'),
+ 'tables_that_lease_work', (select json_agg(distinct table_name order by table_name) from information_schema.columns where table_schema='public' and column_name in ('lease_token','lease_until')),
  'mp_gen_underscore_tables', (select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname ~ '^mp_gen_[a-z]' and c.relname !~ '^mp_generation_'),
  'mp_gen_underscore_functions', (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname ~ '^mp_gen_[a-z]' and p.proname !~ '^mp_generation_'),
  'job_columns', (select json_agg(column_name order by ordinal_position) from information_schema.columns where table_schema='public' and table_name='mp_generation_jobs'))"

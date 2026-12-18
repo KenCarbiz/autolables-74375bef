@@ -671,8 +671,8 @@
       "from": "an approved original reference for this layout",
       "what": "Measure horizon height, contact points and texture recession on the original reference."
      },
-     "proposed_value": 0.4934,
-     "proposed_value_source": "out/RI-01.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
+     "proposed_value": null,
+     "proposed_value_source": "Hyundai pilot; not reused",
      "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
      "source": "spec.ground_plane"
     },
@@ -825,8 +825,8 @@
       "from": "an approved original reference for this layout",
       "what": "Measure horizon height, contact points and texture recession on the original reference."
      },
-     "proposed_value": 0.4918,
-     "proposed_value_source": "out/RI-03.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
+     "proposed_value": null,
+     "proposed_value_source": "Hyundai pilot; not reused",
      "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
      "source": "spec.ground_plane"
     },

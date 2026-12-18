@@ -17,6 +17,7 @@ CONTRACT = REG["governing_contract"]["sha256"]
 VIN = "5N1AL1F83VC332112"
 BG, INTAKES, REAL_LEDGER, PRICE, DEMAND, SCOPE = R.load()
 PROVIDER_VINS, HISTORICAL = R.load_guards()
+REAL_FRESH = R.rederive_ledger()
 
 
 def good_ledger():
@@ -41,7 +42,7 @@ def scope_with_catalog():
 
 def out(layout, vin=VIN, **over):
     o = {"vin": vin, "layout": layout, "kind": "generated", "sha256": hashlib.sha256((vin + layout).encode()).hexdigest(),
-         "review": {"status": "independently_approved", "reviewer": "independent"}}
+         "generated_by": "generator-worker", "review": {"status": "independently_approved", "reviewer": "independent"}}
     o.update(over)
     return o
 
@@ -49,7 +50,7 @@ def out(layout, vin=VIN, **over):
 def calc(ledger=None, intakes=None, scope=None, outputs=None, **kw):
     return R.build(copy.deepcopy(BG), intakes if intakes is not None else copy.deepcopy(INTAKES), ledger or copy.deepcopy(REAL_LEDGER),
                    PRICE, DEMAND, scope if scope is not None else copy.deepcopy(SCOPE), outputs=outputs, provider_only_vins=kw.get("pv", PROVIDER_VINS),
-                   historical_digests=kw.get("hist", HISTORICAL))["completed_coverage"]
+                   historical_digests=kw.get("hist", HISTORICAL), fresh_ledger=kw.get("fresh", REAL_FRESH))["completed_coverage"]
 
 
 ALL_OUT = [out(l) for l in A.ALL]
@@ -57,7 +58,7 @@ ALL_OUT = [out(l) for l in A.ALL]
 
 class PositiveControlTests(unittest.TestCase):
     def test_a_consistent_synthetic_record_does_count_so_the_counter_is_not_a_constant(self):
-        c = calc(good_ledger(), registered(INTAKES), scope_with_catalog(), ALL_OUT)
+        c = calc(good_ledger(), registered(INTAKES), scope_with_catalog(), ALL_OUT, fresh=good_ledger())
         self.assertEqual((c["count"], c["configurations"], c["refused_claims"]), (1, [VIN], []))
 
     def test_real_repository_state_counts_zero(self):
@@ -69,6 +70,7 @@ class RefusalTests(unittest.TestCase):
     def count(self, outputs, **kw):
         base = dict(ledger=good_ledger(), intakes=registered(INTAKES), scope=scope_with_catalog())
         base.update(kw)
+        base.setdefault("fresh", base["ledger"])
         return calc(outputs=outputs, **base)
 
     def reasons(self, c):
@@ -163,9 +165,61 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(set(m["six_layouts"].values()), {"held"})
 
 
+class ReviewFixTests(RefusalTests):
+    __test__ = True
+    def test_all_green_forged_ledger_with_consistent_flags_is_refused_without_a_matching_fresh_derivation(self):
+        lg = copy.deepcopy(REAL_LEDGER)
+        for L in lg["layouts"]:
+            for st in L["readiness"].values():
+                for r in st["requirements"]:
+                    r["met"] = True
+                st["achieved"], st["requirements_met"] = True, True
+            L["status"] = "certified"
+        lg["ledger_sha256"] = R.canonical_digest({k: v for k, v in lg.items() if k != "ledger_sha256"})
+        ok, why, deliverable = R.verify_ledger(lg)
+        self.assertFalse(ok)
+        c = calc(lg, registered(INTAKES), scope_with_catalog(), ALL_OUT)
+        self.assertEqual(c["count"], 0)
+        self.assertTrue(any(r.startswith("ledger-differs-from-fresh-derivation") for r in c["ledger_refusals"]))
+        ok, why, _ = R.verify_ledger(lg, REAL_FRESH)
+        self.assertFalse(ok)
+
+    def test_without_a_fresh_derivation_nothing_counts(self):
+        c = self.count(ALL_OUT, fresh=None)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("ledger-not-rederived", c["ledger_refusals"])
+
+    def test_digest_forms_are_normalised_or_refused(self):
+        h = sorted(HISTORICAL)[0]
+        others = [out(l) for l in A.ALL if l != "MP-G01"]
+        for bad in (h.upper(), " " + h + " "):
+            c = self.count([out("MP-G01", sha256=bad)] + others)
+            self.assertEqual(c["count"], 0)
+            self.assertIn("historical-or-non-generated-asset", self.reasons(c))
+            self.assertIn("output-sha256-missing-or-not-lowercase-64-hex", self.reasons(c))
+        c = self.count([{k: v for k, v in out("MP-G01").items() if k != "sha256"}] + others)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("output-sha256-missing-or-not-lowercase-64-hex", self.reasons(c))
+
+    def test_one_digest_claimed_for_every_layout_never_counts(self):
+        c = self.count([out(l, sha256="b" * 64) for l in A.ALL])
+        self.assertEqual(c["count"], 0)
+        self.assertIn("output-sha256-reused-across-claims", self.reasons(c))
+
+    def test_reviewer_must_differ_from_the_generator(self):
+        others = [out(l) for l in A.ALL if l != "MP-G01"]
+        for gen in ("independent", " INDEPENDENT ", None, ""):
+            o = out("MP-G01")
+            o["generated_by"] = gen
+            c = self.count([o] + others)
+            self.assertEqual(c["count"], 0, gen)
+            self.assertTrue(self.reasons(c) & {"reviewer-is-the-generator", "generator-not-recorded"})
+
+
 class FailClosedTests(unittest.TestCase):
     def test_committed_ledger_matches_a_fresh_derivation(self):
         self.assertEqual(R.rebuild_ledger_digest(), REAL_LEDGER["ledger_sha256"])
+        self.assertEqual(R.verify_ledger(REAL_LEDGER, REAL_FRESH)[0], True)
 
     def test_committed_outputs_report_zero_coverage_and_no_authorization(self):
         m = json.loads((HERE.parent / "out" / "infiniti-regeneration-requirement-v1.json").read_text())

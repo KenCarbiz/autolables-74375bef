@@ -1,9 +1,9 @@
 {
  "evidence_sources": {
-  "framework": "7201a1cad9aeced892632bf68a44be0171736d16499110f350bddac11e6f198b",
+  "framework": "6f27fd04ad958186bef2a4f60a8cc1e79005c06ffe040efb43eddc506bf7dfbd",
   "inventory_framework_sha256": "36e6bec02d8f7d27fce8184c33b768883a0b2a4bf66698140c526d59d5ad2b33",
-  "surface": "a5777a3083f262dc991759851f28c34710bbd443494edda52e47860dbe99992e",
-  "surface_acceptance_spec_sha256": "441074f45cfa7885a119d50a322265025d1eb95ad89a62fab9b607b0742993c3"
+  "surface": "e705e4f7598c57cf529f4a4ac1a372224d76ab0d5522024ac7a4a074b2034028",
+  "surface_acceptance_spec_sha256": "4c14aa92d96a47fc15339125770513dcd24cb0a61e3146b1ea0b20391e29b7d7"
  },
  "findings": [
   {
@@ -19,6 +19,30 @@
    "layout": "CR-G02"
   },
   {
+   "composition": "MP-01",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G01"
+  },
+  {
+   "composition": "MP-02",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G01"
+  },
+  {
+   "composition": "MP-03",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G02"
+  },
+  {
+   "composition": "MP-04",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G02"
+  },
+  {
    "composition": "RI-01",
    "detail": "signature-straight geometry measured on a turned-wheel reference (tucson)",
    "kind": "steering-measured-on-other-profile",
@@ -26,8 +50,32 @@
   },
   {
    "composition": "RI-01",
+   "detail": "slot inv-infiniti-frontal-signature-straight is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-01",
    "detail": "specification measured for hyundai",
    "kind": "not-infiniti-geometry",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-02",
+   "detail": "slot inv-infiniti-frontal-sport-turned is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
    "layout": "RI-G01"
   },
   {
@@ -37,9 +85,27 @@
    "layout": "RI-G01"
   },
   {
+   "composition": "RI-02",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-02",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,front_wheel_steer_deg,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G01"
+  },
+  {
    "composition": "RI-03",
    "detail": "signature-straight geometry measured on a turned-wheel reference (tucson)",
    "kind": "steering-measured-on-other-profile",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "slot inv-infiniti-off-angle-signature-straight is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
    "layout": "RI-G02"
   },
   {
@@ -49,8 +115,38 @@
    "layout": "RI-G02"
   },
   {
+   "composition": "RI-03",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-04",
+   "detail": "slot inv-infiniti-off-angle-sport-turned is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
+   "layout": "RI-G02"
+  },
+  {
    "composition": "RI-04",
    "detail": "specification measured for hyundai",
+   "kind": "not-infiniti-geometry",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-04",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-04",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,front_wheel_steer_deg,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
    "kind": "not-infiniti-geometry",
    "layout": "RI-G02"
   },
@@ -99,6 +195,7 @@
    "detail": [
     "filename",
     "sha256",
+    "registry-id",
     "measurement-record"
    ],
    "kind": "customer-room-reference-not-distinct",
@@ -109,6 +206,7 @@
    "detail": [
     "filename",
     "sha256",
+    "registry-id",
     "measurement-record"
    ],
    "kind": "customer-room-reference-not-distinct",
@@ -412,14 +510,16 @@
        "met": false
       },
       {
+       "detail": "reference-is-registry-illustration",
        "id": "D3-no-blocking-finding",
-       "met": true
+       "met": false
       }
      ],
      "requirements_met": false,
      "unmet": [
       "D1-reviewed-generated-output-exists",
       "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
       "prerequisite:independently_approved"
      ]
     },
@@ -455,6 +555,7 @@
        "met": true
       },
       {
+       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
        "id": "G7-approved-original-reference-not-illustration",
        "met": false
       },
@@ -527,6 +628,7 @@
     "deliverable": [
      "D1-reviewed-generated-output-exists",
      "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
      "prerequisite:independently_approved"
     ],
     "generation_eligible": [
@@ -856,14 +958,16 @@
        "met": false
       },
       {
+       "detail": "reference-is-registry-illustration",
        "id": "D3-no-blocking-finding",
-       "met": true
+       "met": false
       }
      ],
      "requirements_met": false,
      "unmet": [
       "D1-reviewed-generated-output-exists",
       "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
       "prerequisite:independently_approved"
      ]
     },
@@ -899,6 +1003,7 @@
        "met": true
       },
       {
+       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
        "id": "G7-approved-original-reference-not-illustration",
        "met": false
       },
@@ -971,6 +1076,7 @@
     "deliverable": [
      "D1-reviewed-generated-output-exists",
      "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
      "prerequisite:independently_approved"
     ],
     "generation_eligible": [
@@ -1299,7 +1405,7 @@
        "met": false
       },
       {
-       "detail": "not-infiniti-geometry,steering-measured-on-other-profile",
+       "detail": "inventory-geometry-not-from-reviewed-framework,not-infiniti-geometry,reference-is-registry-illustration,steering-measured-on-other-profile",
        "id": "D3-no-blocking-finding",
        "met": false
       }
@@ -1344,6 +1450,7 @@
        "met": true
       },
       {
+       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
        "id": "G7-approved-original-reference-not-illustration",
        "met": false
       },
@@ -1755,7 +1862,7 @@
        "met": false
       },
       {
-       "detail": "not-infiniti-geometry,steering-measured-on-other-profile",
+       "detail": "inventory-geometry-not-from-reviewed-framework,not-infiniti-geometry,reference-is-registry-illustration,steering-measured-on-other-profile",
        "id": "D3-no-blocking-finding",
        "met": false
       }
@@ -1800,6 +1907,7 @@
        "met": true
       },
       {
+       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
        "id": "G7-approved-original-reference-not-illustration",
        "met": false
       },
@@ -2167,6 +2275,7 @@
        "met": true
       },
       {
+       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
        "id": "G7-approved-original-reference-not-illustration",
        "met": true
       },
@@ -2529,6 +2638,7 @@
        "met": true
       },
       {
+       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
        "id": "G7-approved-original-reference-not-illustration",
        "met": true
       },
@@ -2643,7 +2753,7 @@
    }
   }
  ],
- "ledger_sha256": "4e0d31768f6e9a3959cdce459bab4dd14a7a0acfc6882cbd919a2a2133f970b8",
+ "ledger_sha256": "276245f0cd29e54f47ec9d2cd3ee73a2958f71298e82a6d4594c7354194d06a2",
  "marketpass_camera": {
   "bound": [
    "MP-01",

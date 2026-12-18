@@ -134,7 +134,7 @@
   "marketpass/season": 40
  },
  "historical_artwork_eligible": false,
- "manifest_sha256": "194be1a0bbe5199bf2adb9d8d899ca6991974a500efa82dd38850be9a1f28804",
+ "manifest_sha256": "b62c9cb03f1f960f54a643a4bd4a4f64fdd07ec77dd90d884dbb95bc5d10e905",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -368,7 +368,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "4e0d31768f6e9a3959cdce459bab4dd14a7a0acfc6882cbd919a2a2133f970b8"
+  "ledger_sha256": "276245f0cd29e54f47ec9d2cd3ee73a2958f71298e82a6d4594c7354194d06a2"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [

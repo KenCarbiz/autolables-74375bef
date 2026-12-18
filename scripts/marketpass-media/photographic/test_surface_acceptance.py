@@ -53,8 +53,30 @@ class SpecTests(unittest.TestCase):
     def test_numeric_proposals_come_from_existing_specifications_only(self):
         for lid, body in DOC["layouts"].items():
             for e in body["proposed"]:
-                if "proposed_value" in e:
+                if e.get("proposed_value") is not None:
                     self.assertIn("spec.json", e["proposed_value_source"], (lid, e["id"]))
+
+    def test_inventory_horizon_is_not_copied_from_the_hyundai_pilot(self):
+        for lid in ("RI-G01", "RI-G02"):
+            e = next(x for x in DOC["layouts"][lid]["proposed"] if x["id"] == "horizon_at_camera_eye_level")
+            self.assertIsNone(e["proposed_value"])
+            self.assertEqual(e["proposed_value_source"], "Hyundai pilot; not reused")
+
+    def test_a_document_that_drops_required_parameters_cannot_certify(self):
+        d = certified_doc()
+        d["layouts"]["MP-G01"]["required_parameters"] = d["layouts"]["MP-G01"]["required_parameters"][:1]
+        d["layouts"]["MP-G01"]["certified_measurement"] = d["layouts"]["MP-G01"]["certified_measurement"][:1]
+        self.assertFalse(SA.evaluate(d, ILLUS)["MP-G01"]["certified"])
+        self.assertTrue(SA.validate_spec(d))
+
+    def test_a_document_missing_a_layout_cannot_certify_it(self):
+        d = certified_doc()
+        del d["layouts"]["CR-G02"]
+        self.assertFalse(SA.evaluate(d, ILLUS)["CR-G02"]["certified"])
+
+    def test_reviewer_equal_to_measurer_ignoring_case_and_space_is_refused(self):
+        why = SA.validate_certified(cert("x", measurer="Alice", independent_reviewer="  alice "), {"x"}, ILLUS)
+        self.assertIn("reviewer-is-the-measurer", why)
 
     def test_proposed_entries_carry_no_certification_fields(self):
         d = copy.deepcopy(DOC)

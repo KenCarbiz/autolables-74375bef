@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import infiniti_inventory_calibration as F  # noqa: E402
 import marketpass_camera_standard as MC  # noqa: E402
 import readiness_states as RS  # noqa: E402
 
@@ -137,11 +138,34 @@ def classify(spec, native, illustrated):
     return out
 
 
+def registry_digests(registry):
+    """(illustration digests, pinned digest -> registry id) from the registry; digests normalised to lowercase."""
+    illus = {r["sha256"].lower() for r in registry["references"] if r["file"].lower().endswith(".png")}
+    pinned = {r["sha256"].lower(): r["id"] for r in registry["references"]}
+    pinned.update({i["sha256"].lower(): i["id"] for i in registry["original_photographic_references"]["items"]})
+    return illus, pinned
+
+
+def spec_geometry(spec):
+    """The Inventory geometry numbers a specification carries, named as the framework parameters."""
+    e = spec["evidence"]
+    d3, rep_ = e.get("3_proposed_design_specification") or {}, e.get("4_reproduced_virtual_scene_parameter") or {}
+    return {"camera_height_m": d3.get("camera_height_m"), "vehicle_yaw_deg": d3.get("vehicle_yaw_deg"), "lens_equivalent_mm": d3.get("lens_equivalent_mm"),
+            "front_wheel_steer_deg": d3.get("steering_candidate_deg"), "camera_distance_m": (rep_.get("camera") or {}).get("distance_m"),
+            "horizon_y_norm": (spec.get("anchors_normalized") or {}).get("horizon_norm")}
+
+
+def _points(m):
+    return canonical_digest({k: m.get(k) for k in ("vehicle_points", "building_points", "horizon_y")})
+
+
 def build(specs, registry, native_profiles, contract_sha256, evidence=None):
     """evidence (optional): surface (per layout), framework (per layout), delivery. Absent evidence is unmet, never assumed."""
     evidence = dict(evidence or {})
     native = {p["id"]: p for p in native_profiles}
     meas = {m["id"]: m for m in registry["measurements"] + registry["original_measurements"]}
+    illus, pinned = registry_digests(registry)
+    hyundai = F.hyundai_pilot_values()
     layouts, findings = [], []
     for L in LAYOUTS:
         comps = {}
@@ -179,6 +203,25 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                 findings.append({"layout": L["id"], "composition": cid, "kind": "inherited-marketpass-geometry"})
             if s.get("oem") != "infiniti":
                 findings.append({"layout": L["id"], "composition": cid, "kind": "not-infiniti-geometry", "detail": f"specification measured for {s.get('oem')}"})
+            if str(ref.get("sha256", "")).strip().lower() in illus:
+                findings.append({"layout": L["id"], "composition": cid, "kind": "reference-is-registry-illustration",
+                                 "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph"})
+            if L["destination"] == "inventory":
+                vals = spec_geometry(s)
+                hits = sorted(n for n, v in vals.items() if isinstance(v, (int, float)) and v != 0
+                              and any(abs(v - h) <= F.HYUNDAI_TOLERANCE for h in hyundai.get(n, ())))
+                if hits:
+                    findings.append({"layout": L["id"], "composition": cid, "kind": "not-infiniti-geometry", "detail": "values equal the Hyundai pilot: " + ",".join(hits)})
+                slot = f"inv-infiniti-{'frontal' if L['id'] == 'RI-G01' else 'off-angle'}-{profile}"
+                fwv = (((evidence.get("framework") or {}).get(L["id"]) or {}).get("values") or {}).get(slot)
+                if fwv is None:
+                    findings.append({"layout": L["id"], "composition": cid, "kind": "inventory-geometry-not-from-reviewed-framework",
+                                     "detail": f"slot {slot} is not independently reviewed"})
+                else:
+                    off = sorted(n for n, v in vals.items() if not isinstance(v, (int, float)) or not isinstance(fwv.get(n), (int, float)) or abs(v - fwv[n]) > 1e-9)
+                    if off:
+                        findings.append({"layout": L["id"], "composition": cid, "kind": "inventory-geometry-not-from-reviewed-framework",
+                                         "detail": f"specification differs from reviewed slot {slot}: " + ",".join(off)})
             comps[cid] = {"camera_profile": s.get("camera_profile_id"), "reference": {"file": ref["reference"], "sha256": ref["sha256"],
                           "kind": ref["kind"], "measurement": ref.get("measurement_id")}, "steering_profile": profile,
                           "placement": s.get("vehicle_placement"), "parameters": params,
@@ -191,15 +234,24 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                         "production_authority": production, "status": "held" if not production else "certified"})
 
     # Customer Room layouts must be independent of each other and of MarketPASS.
-    cr = [c for L in layouts if L["destination"] == "customer-room" for c in L["compositions"].values()]
-    if len(cr) == 2 and (cr[0]["reference"]["sha256"] == cr[1]["reference"]["sha256"] or cr[0]["reference"]["measurement"] == cr[1]["reference"]["measurement"]):
-        findings.append({"layout": "CR-G02", "kind": "customer-room-layouts-not-independent",
-                         "detail": "CR-01 and CR-02 share one reference image and one measurement"})
+    crl = [L for L in layouts if L["destination"] == "customer-room"]
+    cr = [c for L in crl for c in L["compositions"].values()]
+    for L in crl:
+        for c in L["compositions"].values():
+            if str(c["reference"]["sha256"]).strip().lower() not in pinned:
+                findings.append({"layout": L["id"], "kind": "customer-room-reference-not-registry-pinned",
+                                 "detail": "the Customer Room reference digest is not pinned in the registry"})
     if len(cr) == 2:
-        mrec = lambda c: canonical_digest({k: v for k, v in meas.get(c["reference"]["measurement"], {}).items() if k not in ("id", "reference")})
+        d = [str(c["reference"]["sha256"]).strip().lower() for c in cr]
+        pid = [pinned.get(x) for x in d]
+        mp = [meas.get(c["reference"]["measurement"], {}) for c in cr]
         shared = [n for n, same in (("filename", cr[0]["reference"]["file"] == cr[1]["reference"]["file"]),
-                                    ("sha256", cr[0]["reference"]["sha256"] == cr[1]["reference"]["sha256"]),
-                                    ("measurement-record", cr[0]["reference"]["measurement"] == cr[1]["reference"]["measurement"] or mrec(cr[0]) == mrec(cr[1]))) if same]
+                                    ("sha256", d[0] == d[1]),
+                                    ("registry-id", pid[0] is not None and pid[0] == pid[1]),
+                                    ("measurement-record", cr[0]["reference"]["measurement"] == cr[1]["reference"]["measurement"] or _points(mp[0]) == _points(mp[1]))) if same]
+        if d[0] == d[1] or cr[0]["reference"]["measurement"] == cr[1]["reference"]["measurement"]:
+            findings.append({"layout": "CR-G02", "kind": "customer-room-layouts-not-independent",
+                             "detail": "CR-01 and CR-02 share one reference image and one measurement"})
         if shared:
             for lid in ("CR-G01", "CR-G02"):
                 findings.append({"layout": lid, "kind": "customer-room-reference-not-distinct", "detail": shared,
@@ -258,13 +310,32 @@ def load(native_path):
 
 
 def load_evidence(registry):
-    """Surface acceptance and INFINITI Inventory framework, evaluated from their committed files."""
-    import infiniti_inventory_calibration as F
+    """Surface acceptance and INFINITI Inventory framework, evaluated from their committed files.
+
+    Both documents are validated first and the required sets are taken from code, so an edited document is refused."""
     import surface_acceptance as SA
     surface_doc = json.loads((HERE / "shadow-reflection-ground-acceptance-v1.json").read_text())
     fw_doc = json.loads((HERE / "infiniti-inventory-calibration-framework-v1.json").read_text())
-    illus = frozenset(r["sha256"] for r in registry["references"] if r["file"].lower().endswith(".png"))
-    return {"surface": SA.evaluate(surface_doc, illus), "framework": F.evaluate(fw_doc)[0], "_documents": {"surface": surface_doc, "framework": fw_doc}}
+    problems = SA.validate_spec(surface_doc) + F.slot_set_problems(fw_doc)
+    if problems:
+        raise ValueError("evidence documents are invalid: " + "; ".join(problems))
+    illus, pinned = registry_digests(registry)
+    blocked = frozenset(illus | {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]}
+                        | {r["sha256"].lower() for r in registry["references"] if "hyundai" in (r["file"] + r["role"]).lower() or "historical" in r["role"]})
+    return {"surface": SA.evaluate(surface_doc, frozenset(illus)), "framework": F.evaluate(fw_doc, blocked_digests=blocked)[0],
+            "_documents": {"surface": surface_doc, "framework": fw_doc}}
+
+
+def derive_ledger(native_path=None):
+    """Re-derive the whole ledger from the committed specifications, registry and evidence documents."""
+    specs, registry, native = load(native_path)
+    evidence = load_evidence(registry)
+    docs = evidence.pop("_documents")
+    ledger = build(specs, registry, native, registry["governing_contract"]["sha256"], evidence)
+    ledger["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"])})
+    ledger.pop("ledger_sha256", None)
+    ledger["ledger_sha256"] = canonical_digest(ledger)
+    return ledger
 
 
 def main():
@@ -272,13 +343,7 @@ def main():
     ap.add_argument("--native", help="native screen-profile manifest (default: pinned r2 copy)")
     ap.add_argument("--out", default=str(HERE / "out" / "six-layout-authority-v1.json"))
     a = ap.parse_args()
-    specs, registry, native = load(a.native)
-    evidence = load_evidence(registry)
-    docs = evidence.pop("_documents")
-    ledger = build(specs, registry, native, registry["governing_contract"]["sha256"], evidence)
-    ledger["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"])})
-    ledger.pop("ledger_sha256", None)
-    ledger["ledger_sha256"] = canonical_digest(ledger)
+    ledger = derive_ledger(a.native)
     Path(a.out).write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"layouts": {L["id"]: L["status"] for L in ledger["layouts"]}, "findings": len(ledger["findings"]),
                       "production_authority": ledger["production_authority"], "ledger_sha256": ledger["ledger_sha256"]}))

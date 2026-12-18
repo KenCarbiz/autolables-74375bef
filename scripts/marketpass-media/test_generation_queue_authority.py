@@ -74,5 +74,26 @@ class EvidenceFileTests(unittest.TestCase):
         self.assertIn("no queue, table or function added", json.loads(EVIDENCE.read_text())["standing"])
 
 
+class GuardAndWorkflowTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[2]
+
+    def test_guard_checks_every_public_table_with_a_lease_column_against_an_explicit_allow_list(self):
+        t = (self.ROOT / "scripts" / "test-marketpass-generation-queue-authority.sh").read_text()
+        self.assertNotIn("like 'mp\\_%' and column_name", t)
+        self.assertIn("column_name in ('lease_token','lease_until')", t)
+        self.assertIn('ALLOWED_LEASING="mp_generation_jobs,mp_media_jobs"', t)
+
+    def test_workflow_does_not_hide_queue_step_output_or_let_it_skip_the_library_step(self):
+        w = (self.ROOT / ".github" / "workflows" / "marketpass-generation-machinery.yml").read_text()
+        step = w[w.index("Single generation queue (mp_generation_*"):w.index("Library, storage integrity")]
+        self.assertNotIn("/dev/null", step)
+        lib = w[w.index("Library, storage integrity"):]
+        self.assertIn("if: always()", lib.split("run:")[0])
+
+    def test_committed_evidence_leasing_tables_are_the_allow_list(self):
+        for v in json.loads(EVIDENCE.read_text())["database_evidence"].values():
+            self.assertEqual(sorted(v["tables_that_lease_work"]), ["mp_generation_jobs", "mp_media_jobs"])
+
+
 if __name__ == "__main__":
     unittest.main()

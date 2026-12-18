@@ -20,6 +20,7 @@ independent approval. Every refused claim is listed with its reasons.
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -50,9 +51,24 @@ VEHICLE_MASTERS = [
 ]
 
 
-def verify_ledger(ledger):
-    """Re-derive the ledger's own claims. A forged status, edited requirement or stale digest is refused."""
+def _norm(x):
+    return " ".join(str(x or "").casefold().split())
+
+
+SHA64 = re.compile(r"[0-9a-f]{64}")
+
+
+def verify_ledger(ledger, fresh=None):
+    """Check the ledger against itself and against a fresh derivation from the specifications and evidence.
+
+    Internal consistency alone is not trusted: a ledger whose requirements are all edited to met, with the flags and
+    digest recomputed, is consistent. It is accepted only when it equals `fresh`; without `fresh` it is never accepted."""
     why = []
+    if fresh is None:
+        why.append("ledger-not-rederived")
+    elif json.loads(json.dumps(ledger, sort_keys=True)) != json.loads(json.dumps(fresh, sort_keys=True)):
+        differing = sorted(L.get("id") for L in ledger.get("layouts", []) if L not in fresh.get("layouts", []))
+        why.append("ledger-differs-from-fresh-derivation:" + ",".join(map(str, differing)))
     body = {k: v for k, v in ledger.items() if k != "ledger_sha256"}
     if canonical_digest(body) != ledger.get("ledger_sha256"):
         why.append("ledger-digest-mismatch")
@@ -80,24 +96,39 @@ def verify_ledger(ledger):
 
 
 def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins):
-    """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout."""
+    """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout.
+
+    Digests must be raw lowercase 64-hex and are compared to historical digests after normalisation. A digest may back
+    one (vin, layout) only, and the generating party must differ from the reviewer."""
+    hist = {_norm(h) for h in historical_digests}
+    outputs = list(outputs or [])
+    uses = Counter(o.get("sha256") for o in outputs if isinstance(o.get("sha256"), str))
     accepted, refused, seen = {}, [], set()
-    for o in outputs or []:
+    for o in outputs:
         why = []
         vin, layout = o.get("vin"), o.get("layout")
+        raw = o.get("sha256")
         if vin not in verified:
             why.append("configuration-not-verified")
         if vin in provider_only_vins:
             why.append("provider-decoded-vin-is-not-oem-evidence")
         if vin in verified and not catalog_pinned.get(vin):
             why.append("model-catalog-not-pinned")
-        if o.get("kind") != "generated" or o.get("origin") == "historical" or o.get("sha256") in historical_digests:
+        if not isinstance(raw, str) or not SHA64.fullmatch(raw):
+            why.append("output-sha256-missing-or-not-lowercase-64-hex")
+        elif uses[raw] > 1:
+            why.append("output-sha256-reused-across-claims")
+        if o.get("kind") != "generated" or o.get("origin") == "historical" or _norm(raw) in hist:
             why.append("historical-or-non-generated-asset")
         if layout not in deliverable_layouts:
             why.append("layout-not-deliverable")
         rv = o.get("review") or {}
-        if rv.get("status") != "independently_approved" or not rv.get("reviewer"):
+        if rv.get("status") != "independently_approved" or not _norm(rv.get("reviewer")):
             why.append("output-not-independently-approved")
+        elif not _norm(o.get("generated_by")):
+            why.append("generator-not-recorded")
+        elif _norm(o.get("generated_by")) == _norm(rv.get("reviewer")):
+            why.append("reviewer-is-the-generator")
         if (vin, layout) in seen:
             why.append("duplicate-claim")
         seen.add((vin, layout))
@@ -109,7 +140,7 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
     return complete, {v: sorted(ls) for v, ls in sorted(accepted.items())}, refused
 
 
-def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None):
+def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None, fresh_ledger=None):
     base = [c for c in background["base"] if c["oem"] == "infiniti"]
     exp = [c for c in background["expansions"] if c["oem"] == "infiniti"]
     families = sorted({c["family"] for c in base})
@@ -181,7 +212,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
                    "vins": vins, "if_each_vin_were_a_distinct_verified_configuration": cost(vins)}
         ceiling["exceeds_pilot_ceiling"] = ceiling["if_each_vin_were_a_distinct_verified_configuration"]["cents"]["min"] > PILOT_CEILING_CENTS
 
-    ledger_ok, ledger_why, deliverable = verify_ledger(ledger)
+    ledger_ok, ledger_why, deliverable = verify_ledger(ledger, fresh_ledger)
     layouts = {L["id"]: ("certified" if L["id"] in deliverable else "held") for L in ledger["layouts"]}
     verified_vins = {c["vin"] for c in configs}
     complete, accepted_by_vin, refused_claims = count_completed(
@@ -254,17 +285,15 @@ def load_guards():
     return vins, hist
 
 
-def rebuild_ledger_digest():
-    """The committed ledger must equal a fresh derivation from the specifications, or it is not trusted."""
+def rederive_ledger():
     sys.path.insert(0, str(HERE / "photographic"))
     import six_layout_authority as S
-    specs, registry, native = S.load(None)
-    ev = S.load_evidence(registry)
-    docs = ev.pop("_documents")
-    lg = S.build(specs, registry, native, registry["governing_contract"]["sha256"], ev)
-    lg["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"])})
-    lg.pop("ledger_sha256", None)
-    return canonical_digest(lg)
+    return S.derive_ledger()
+
+
+def rebuild_ledger_digest():
+    """The committed ledger must equal a fresh derivation from the specifications, or it is not trusted."""
+    return rederive_ledger()["ledger_sha256"]
 
 
 def main():
@@ -272,10 +301,11 @@ def main():
     ap.add_argument("--out", default=str(HERE / "out" / "infiniti-regeneration-requirement-v1.json"))
     a = ap.parse_args()
     inputs = load()
-    if rebuild_ledger_digest() != inputs[2]["ledger_sha256"]:
+    fresh = rederive_ledger()
+    if fresh["ledger_sha256"] != inputs[2]["ledger_sha256"]:
         sys.exit("committed six-layout ledger differs from a fresh derivation; regenerate it first")
     vins, hist = load_guards()
-    m = build(*inputs, provider_only_vins=vins, historical_digests=hist)
+    m = build(*inputs, provider_only_vins=vins, historical_digests=hist, fresh_ledger=fresh)
     Path(a.out).write_text(json.dumps(m, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"verified_configurations": len(m["verified_configurations"]), "pending": len(m["pending_configurations"]),
                       "estimate_for_verified": m["estimate_for_verified"], "demand_ceiling": m["demand_ceiling"],

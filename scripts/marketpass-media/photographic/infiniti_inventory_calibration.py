@@ -81,25 +81,67 @@ def _strings(o):
         yield o
 
 
+# A value within this absolute distance of a Hyundai pilot number for the same parameter is treated as that number.
+HYUNDAI_TOLERANCE = 1e-3
+
+
+def _flat(v):
+    if isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _flat(x)
+    elif isinstance(v, (int, float)) and not isinstance(v, bool):
+        yield float(v)
+
+
 def hyundai_pilot_values():
-    """Numbers in the Hyundai-measured Inventory specifications, by parameter alias, used to flag silent reuse."""
+    """Every number in the Hyundai-measured Inventory specifications, by framework parameter, used to flag silent reuse."""
     out = {}
+
+    def add(name, v):
+        for x in _flat(v):
+            if x != 0:
+                out.setdefault(name, set()).add(x)
     for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
         p = HERE / "out" / f"{cid}.spec.json"
         if not p.exists():
             continue
-        e = json.loads(p.read_text())["evidence"]
-        d3, cam = e["3_proposed_design_specification"], e["4_reproduced_virtual_scene_parameter"]["camera"]
+        sp = json.loads(p.read_text())
+        e = sp["evidence"]
+        d3, rep_ = e["3_proposed_design_specification"], e["4_reproduced_virtual_scene_parameter"]
+        cam, fit, proof = rep_["camera"], rep_.get("building_fit") or {}, rep_.get("measured_on_proof") or {}
         for k, name in (("camera_height_m", "camera_height_m"), ("vehicle_yaw_deg", "vehicle_yaw_deg"), ("lens_equivalent_mm", "lens_equivalent_mm"),
                         ("steering_candidate_deg", "front_wheel_steer_deg")):
-            if d3.get(k) not in (None, 0):
-                out.setdefault(name, set()).add(float(d3[k]))
-        if cam.get("distance_m"):
-            out.setdefault("camera_distance_m", set()).add(float(cam["distance_m"]))
+            add(name, d3.get(k))
+        add("camera_distance_m", cam.get("distance_m"))
+        add("horizon_y_norm", (sp.get("anchors_normalized") or {}).get("horizon_norm"))
+        add("vehicle_anchor_norm", (sp.get("anchors_normalized") or {}).get("vehicle_centre_norm"))
+        add("vehicle_width_norm", proof.get("vehicle_width_norm"))
+        add("facade_perspective_deg", fit.get("facade_yaw_deg_to_image_plane"))
+        add("facade_vanishing_points_px", fit.get("vanishing_point_px") or proof.get("vanishing_point_px"))
     return out
 
 
-def refuse(slot, name, entry, hyundai=None):
+def norm(s):
+    return " ".join(str(s or "").casefold().split())
+
+
+def slot_set_problems(fw):
+    """The slot set is derived in code; a document that drops, adds or alters a slot is refused."""
+    want = {s["id"]: s for s in build()["slots"]}
+    got = [s.get("id") for s in fw.get("slots") or []]
+    bad = []
+    if sorted(got) != sorted(want):
+        bad.append("slot-set-differs-from-the-framework: " + ",".join(sorted(set(want) ^ set(got))))
+    for s in fw.get("slots") or []:
+        w = want.get(s.get("id"))
+        if w and any(s.get(k) != w[k] for k in ("layout", "background", "vehicle_profile", "wheel_steering", "native_family")):
+            bad.append(f"{s['id']}:slot-attributes-altered")
+        if w and set(s.get("parameters") or {}) != set(PARAMETERS):
+            bad.append(f"{s['id']}:parameter-set-altered")
+    return bad
+
+
+def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset()):
     """Reasons a slot parameter entry is refused; empty means it is acceptable for its status."""
     why = []
     st = entry.get("status")
@@ -119,8 +161,8 @@ def refuse(slot, name, entry, hyundai=None):
         why.append("hyundai-provenance")
     if str(pv.get("oem", "infiniti")).lower() != "infiniti":
         why.append("provenance-oem-is-not-infiniti")
-    if pv.get("slot", slot["id"]) != slot["id"]:
-        why.append("value-copied-from-another-slot")
+    if pv.get("slot") != slot["id"]:
+        why.append("provenance-slot-missing-or-another-slot")
     if entry.get("value") in (None, ""):
         why.append("value-missing")
     if name == "front_wheel_steer_deg" and entry.get("value") is not None:
@@ -141,39 +183,61 @@ def refuse(slot, name, entry, hyundai=None):
         datetime.date.fromisoformat(str(pv.get("date")))
     except ValueError:
         why.append("date-required")
+    if str(pv.get("original_reference_sha256") or "") in blocked_digests:
+        why.append("reference-is-an-illustration-historical-or-hyundai-digest")
     hv = (hyundai or {}).get(name, set())
-    try:
-        if entry.get("value") is not None and float(entry["value"]) in hv and pv.get("attests_not_derived_from_hyundai") is not True:
-            why.append("equals-hyundai-pilot-value-without-attestation")
-    except (TypeError, ValueError):
-        pass
+    if entry.get("value") is not None and pv.get("attests_not_derived_from_hyundai") is not True \
+            and any(abs(x - h) <= HYUNDAI_TOLERANCE for x in _flat(entry["value"]) for h in hv):
+        why.append("equals-hyundai-pilot-value-without-attestation")
     if st == "independently_reviewed":
-        rv = str(pv.get("independent_reviewer") or "").strip()
+        rv = norm(pv.get("independent_reviewer"))
         if not rv:
             why.append("independent-reviewer-required")
-        elif rv == str(pv.get("measurer") or "").strip():
+        elif rv == norm(pv.get("measurer")):
             why.append("reviewer-is-the-measurer")
     return why
 
 
-def evaluate(fw, hyundai=None):
-    """Per Inventory layout: whether all its slots are independently reviewed, and what is not."""
+def evaluate(fw, hyundai=None, blocked_digests=frozenset()):
+    """Per Inventory layout: whether all its canonical slots are independently reviewed, and what is not.
+
+    The required slots come from build(), not from the document. Each reference digest may serve one slot only."""
     hyundai = hyundai_pilot_values() if hyundai is None else hyundai
-    per_layout, slots_out = {}, {}
-    for s in fw["slots"]:
+    problems = slot_set_problems(fw)
+    canon = build()["slots"]
+    have = {s.get("id"): s for s in fw.get("slots") or []}
+    per_layout = {L: {"independently_reviewed": not problems, "unreviewed": [], "problems": list(problems), "values": {}} for L in BACKGROUNDS.values()}
+    slots_out, seen = {}, {}
+    for c in canon:
+        s = have.get(c["id"]) or c
         refused, unreviewed = {}, []
         for name in PARAMETERS:
-            e = (s["parameters"] or {}).get(name) or {"status": "missing"}
-            why = refuse(s, name, e, hyundai)
+            e = (s.get("parameters") or {}).get(name) or {"status": "missing"}
+            why = refuse(c, name, e, hyundai, blocked_digests)
+            d = str((e.get("provenance") or {}).get("original_reference_sha256") or "")
+            if d and e.get("status") not in ("missing", None):
+                seen.setdefault(d, set()).add(c["id"])
             if why:
                 refused[name] = why
             if why or e.get("status") != "independently_reviewed":
                 unreviewed.append(name)
-        slots_out[s["id"]] = {"complete": not unreviewed, "unreviewed_parameters": unreviewed, "refused": refused}
-        L = per_layout.setdefault(s["layout"], {"independently_reviewed": True, "unreviewed": []})
-        if unreviewed:
+        slots_out[c["id"]] = {"complete": not unreviewed, "unreviewed_parameters": unreviewed, "refused": refused}
+    for d, ids in seen.items():
+        if len(ids) > 1:
+            for i in ids:
+                slots_out[i]["complete"] = False
+                slots_out[i]["refused"]["_reference"] = ["reference-digest-reused-across-slots"]
+    for c in canon:
+        L = per_layout[c["layout"]]
+        r = slots_out[c["id"]]
+        if not r["complete"]:
             L["independently_reviewed"] = False
-            L["unreviewed"].append(s["id"])
+            L["unreviewed"].append(c["id"])
+        elif L["independently_reviewed"] or not problems:
+            L["values"][c["id"]] = {n: ((have.get(c["id"]) or c)["parameters"][n]["value"]) for n in PARAMETERS}
+    for L in per_layout.values():
+        if not L["independently_reviewed"]:
+            L["values"] = {}
     return per_layout, slots_out
 
 
