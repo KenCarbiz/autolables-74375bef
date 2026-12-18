@@ -153,7 +153,7 @@
    },
    "building_fit": {
     "kind": "receding",
-    "rms_px": 1.8000967841789075,
+    "rms_px": 1.800097,
     "facade_yaw_deg_to_image_plane": 75.23,
     "facade_yaw_deg_vehicle_frame": 223.07,
     "projected_roofline_deg": 9.06,
@@ -201,10 +201,10 @@
     "vehicle_width_norm": 0.2341,
     "vehicle_height_norm": 0.3222,
     "sky_norm": 0.221,
-    "sky_norm_unrounded": 0.22104022351,
+    "sky_norm_unrounded": 0.221036926,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
-     "value": 0.22104022351,
+     "value": 0.221036926,
      "threshold": 0.18,
      "passes": true,
      "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
@@ -278,7 +278,7 @@
   "6_independently_approved_photographic_composition": null
  },
  "evidence_sha256": {
-  "proof_png": "1752a9209189b269c66604d1cb1187a920b373aacabf4870eeba0ed5098100bf"
+  "proof_png": "2a21a9a1ff27d831ec96026a2b168d5eb076ab309b5954c3441cc3077466b6c6"
  },
  "independent_reviewer": null,
  "approval_status": "not-approved",

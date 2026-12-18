@@ -23,7 +23,7 @@
   "vehicle_bbox_norm": [
    0.421,
    0.4988,
-   0.859,
+   0.8591,
    0.8304
   ],
   "vehicle_centre_norm": [
@@ -138,7 +138,7 @@
     "pitch_deg": 0.0,
     "distance_m": 20.66421,
     "shift_x": 0.14894,
-    "shift_y": 0.21217
+    "shift_y": 0.21216
    },
    "building_fit": {
     "kind": "receding",
@@ -312,14 +312,14 @@
       "facade_width_fixed": false,
       "far_roof_x_norm": 0.2632,
       "solution_residuals": {
-       "near_roof_x_norm": -0.0,
+       "near_roof_x_norm": 0.0,
        "far_roof_x_norm": 0.0,
        "roofline_deg": 0.0,
        "near_height_over_tyre": 0.0
       },
       "projected_roofline_deg": 15.051,
-      "facade_yaw_to_image_plane_deg": 70.39,
-      "facade_direction_vehicle_frame_deg": 237.61,
+      "facade_yaw_to_image_plane_deg": 70.4,
+      "facade_direction_vehicle_frame_deg": 237.6,
       "facade_width_m": 65.79,
       "camera_to_near_corner_m": 30.35,
       "camera_to_far_end_m": 93.28,
@@ -450,9 +450,9 @@
       "facade_width_fixed": false,
       "far_roof_x_norm": 0.2632,
       "solution_residuals": {
-       "near_roof_x_norm": -0.0,
-       "far_roof_x_norm": -0.0,
-       "roofline_deg": -0.0,
+       "near_roof_x_norm": 0.0,
+       "far_roof_x_norm": 0.0,
+       "roofline_deg": 0.0,
        "near_height_over_tyre": 0.0
       },
       "projected_roofline_deg": 15.051,
@@ -589,8 +589,8 @@
       "far_roof_x_norm": 0.2632,
       "solution_residuals": {
        "near_roof_x_norm": 0.0,
-       "far_roof_x_norm": -0.0,
-       "roofline_deg": -0.0,
+       "far_roof_x_norm": 0.0,
+       "roofline_deg": 0.0,
        "near_height_over_tyre": 0.0
       },
       "projected_roofline_deg": 15.051,
@@ -864,9 +864,9 @@
       "facade_width_fixed": false,
       "far_roof_x_norm": 0.2632,
       "solution_residuals": {
-       "near_roof_x_norm": -0.0,
-       "far_roof_x_norm": -0.0,
-       "roofline_deg": -0.0,
+       "near_roof_x_norm": 0.0,
+       "far_roof_x_norm": 0.0,
+       "roofline_deg": 0.0,
        "near_height_over_tyre": 0.0
       },
       "projected_roofline_deg": 15.051,
@@ -1003,7 +1003,7 @@
     "vehicle_bbox_norm": [
      0.421,
      0.4988,
-     0.859,
+     0.8591,
      0.8304
     ],
     "vehicle_centre_norm": [
@@ -1029,10 +1029,10 @@
     "vehicle_width_norm": 0.4381,
     "vehicle_height_norm": 0.3316,
     "sky_norm": 0.185,
-    "sky_norm_unrounded": 0.185,
+    "sky_norm_unrounded": 0.184996032,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
-     "value": 0.185,
+     "value": 0.184996032,
      "threshold": 0.18,
      "passes": true,
      "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
@@ -1051,7 +1051,7 @@
       822.0
      ],
      "front_passenger": [
-      954.9,
+      955.0,
       819.2
      ],
      "rear_driver": [
@@ -1069,12 +1069,12 @@
       896.9
      ],
      "front_passenger": [
-      954.9,
+      955.0,
       890.2
      ],
      "rear_driver": [
       1520.0,
-      883.2
+      883.1
      ],
      "rear_passenger": [
       1283.3,
@@ -1112,7 +1112,7 @@
   "6_independently_approved_photographic_composition": null
  },
  "evidence_sha256": {
-  "proof_png": "dfd33d891c9705de59f5f6e33321e5d3336b26666a5767092f9ecd8b5c75e9f3"
+  "proof_png": "f373f09e77e4051714082ba4717648835028b9a8f21d18003d4c2f57a74d3ee5"
  },
  "independent_reviewer": null,
  "approval_status": "not-approved",

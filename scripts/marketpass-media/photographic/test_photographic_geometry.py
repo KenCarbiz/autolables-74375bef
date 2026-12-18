@@ -437,6 +437,20 @@ PINNED_RENDERER = {"PIL": "11.3.0", "numpy": "2.2.6"}
 class ProofDigestReproduction(unittest.TestCase):
     """Every proof digest, and every specification that carries one, recomputes from a fresh build under the pinned renderer."""
 
+    def test_rendering_inputs_are_platform_stable(self):
+        import compositions as CO
+        import geometry as G
+        self.assertEqual(CO._q(0.1234567), round(0.1234567 * CO.Q) / CO.Q)
+        self.assertEqual(CO._plain_text("roofline -0.0 deg, +0.00, -0.5, 10-0"), "roofline 0.0 deg, 0.00, -0.5, 10-0")
+        self.assertEqual(CO._plain({"a": -0.0, "b": [-0.0, "x"]}), {"a": 0.0, "b": [0.0, "x"]})
+        self.assertEqual(str(CO._plain(-0.0)), "0.0")
+        sc = CO.scene_for(next(c for c in CO.COMPOSITIONS if c["id"] == "MP-03"), G.load_refs())
+        for k, v in sc["camera"].items():
+            if isinstance(v, float):
+                self.assertEqual(v, round(v, 5), k)
+        near = [(0.0, 0.0), (10.0, 1e-9), (20.0, 0.0), (10.0, 5.0)]
+        self.assertEqual(CO._hull([tuple(p) for p in CO._q(near)]), CO._hull([tuple(p) for p in CO._q([(x, -y) if y < 1e-6 else (x, y) for x, y in near])]))
+
     def test_committed_proof_digests_and_specs_recompute(self):
         import shutil
         import PIL

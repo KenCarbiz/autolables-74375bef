@@ -179,7 +179,7 @@
    "what_if_all_ready": {
     "items": 6,
     "label": "illustration only; not an authorization",
-    "plan_sha256": "83dc631e96c21d31f335cef6df5f773f1c97c1e87e13cff873abd75a312482dc",
+    "plan_sha256": "35d6732e8411c4ec97e0cece780f25c7beace21a14c592cbb9136ec00b9118a7",
     "totals": {
      "plate": {
       "attempts": 6,
@@ -373,7 +373,7 @@
    "what_if_all_ready": {
     "items": 6,
     "label": "illustration only; not an authorization",
-    "plan_sha256": "5e344e6a8f0c1aa04eba2043f2d99324fb1bfb108e32916f361f354b5100a66e",
+    "plan_sha256": "165e9fdf159fb67b2915a9031711283e9ff67bebc593655b6b31332034e68d0c",
     "totals": {
      "plate": {
       "attempts": 6,
@@ -404,7 +404,7 @@
    "plate-not-yet-approved"
   ]
  },
- "manifest_sha256": "649937d1c45b7795a6a82f663fea59e4a0bba63bf58edf62b98e741d46ce1ef0",
+ "manifest_sha256": "cebe1426f8e1e485d1667f29d18563d146d182a16b97ee695910de41af04700a",
  "plan": {
   "authorizations": [
    {
@@ -550,7 +550,7 @@
     "horizon_residual_px": 1.054,
     "id": "infiniti-inventory-straight-on-inventory-oem-signature-3x2",
     "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
-    "spec_sha256": "5b0b76301fa539b6c3ea5b9f7aa4f00f9fa5506ce1b12e308c4d1ff2e2d2af2f"
+    "spec_sha256": "c2d8590a2e50216f64015d2311001bef392d308715b5bf5fc5bc518326d8ccb8"
    },
    "generate": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
    "holds": [
@@ -570,7 +570,7 @@
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
    ],
-   "spec_sha256": "9d8f8fdec8b66435102309b1e3be2a078db536a0348c45b12d955aa0cb40f411"
+   "spec_sha256": "9bbcc6fb3f921d3f0307b2034c60951b3842f953de147d5987e7fc1f6fa3e041"
   },
   {
    "background_version": "angled",
@@ -600,7 +600,7 @@
     "horizon_residual_px": 1.306,
     "id": "infiniti-inventory-angled-inventory-oem-signature-3x2",
     "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
-    "spec_sha256": "136e0d9459dcaac47209ef28ff0cd20902938cd52eb195e7bbc110d168b79f65"
+    "spec_sha256": "60cce22b352ec02e0435ba6da1f7708c86524692d0bac290f170b12f6bf95ac8"
    },
    "generate": "infiniti-inventory-angled-inventory-oem-signature-4x3",
    "holds": [
@@ -620,7 +620,7 @@
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
    ],
-   "spec_sha256": "40aab01cb649cc6559a2984490c382971c6a0e94b9e2a0697040d2bf4245dfa3"
+   "spec_sha256": "07b9b25280b0c731bb6a0be354f96b65a65cfc363ff4a04f691da57c60c3cdcb"
   },
   {
    "background_version": "straight-on",
@@ -650,7 +650,7 @@
     "horizon_residual_px": 1.054,
     "id": "hyundai-inventory-straight-on-inventory-oem-signature-3x2",
     "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
-    "spec_sha256": "bc86067e5381258cd0d5156f0225931810d317c273da5a5888036cf272706a23"
+    "spec_sha256": "7b40f2cfb6b98241ef4f6f51e782945d0b2dfc4cc6e3ac3b93af9903395c3db3"
    },
    "generate": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
    "holds": [
@@ -670,7 +670,7 @@
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
    ],
-   "spec_sha256": "af4a8e3d6015523074a2ac75f54d02bfd80717ce28c3d48849090cfcd9d5f631"
+   "spec_sha256": "07ba583431ac582a718dbf54e78d49ea47f9f8513d4359629ca5918ed0ab39d3"
   },
   {
    "background_version": "angled",
@@ -700,7 +700,7 @@
     "horizon_residual_px": 1.306,
     "id": "hyundai-inventory-angled-inventory-oem-signature-3x2",
     "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
-    "spec_sha256": "d75a70d11154c4b2950585b8f757ad387563c89f2a7c43c5eb45fd9c396e1871"
+    "spec_sha256": "7a2a8e77a0290aa36aa6fd8b15caf38106a4934e9477c051134f37d0991057b3"
    },
    "generate": "hyundai-inventory-angled-inventory-oem-signature-4x3",
    "holds": [
@@ -720,7 +720,7 @@
     "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
     "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
    ],
-   "spec_sha256": "fe4ec17ba73075b6dd84e99ce1738bc724edb27980218d24d7584c4ad557afbe"
+   "spec_sha256": "0d18091804381d7e792e0407f6ceaae7a3456dfd4c085eae21502e26dc114191"
   }
  ],
  "price_estimate": {
@@ -1349,7 +1349,7 @@
  "what_if_all_ready": {
   "items": 12,
   "label": "illustration only; not an authorization",
-  "plan_sha256": "6392e9419c69792fd74a99b9ba676082fdbe2f10cf4538e130c080c9386ef8ac",
+  "plan_sha256": "0504fcdbc4c07b1590276d5c785b3d96df374686ff609ad29dd742be3b084e33",
   "totals": {
    "plate": {
     "attempts": 12,

@@ -285,7 +285,7 @@
     }
    },
    "plan_label": "what-if: every item treated as ready; not an authorization",
-   "plan_sha256": "83dc631e96c21d31f335cef6df5f773f1c97c1e87e13cff873abd75a312482dc",
+   "plan_sha256": "35d6732e8411c4ec97e0cece780f25c7beace21a14c592cbb9136ec00b9118a7",
    "share_cents": 3000
   },
   "infiniti": {
@@ -573,11 +573,11 @@
     }
    },
    "plan_label": "what-if: every item treated as ready; not an authorization",
-   "plan_sha256": "5e344e6a8f0c1aa04eba2043f2d99324fb1bfb108e32916f361f354b5100a66e",
+   "plan_sha256": "165e9fdf159fb67b2915a9031711283e9ff67bebc593655b6b31332034e68d0c",
    "share_cents": 3000
   }
  },
- "readiness_sha256": "f6a3ab9a50177d21896d867ee9e4e2345b822fca68799169c6cf6f893a72d507",
+ "readiness_sha256": "9ff2bc203a2e763741611d7b88c09c15f07cc460355a7e245148580aec77747f",
  "schema": "mp-staging-readiness-v1",
  "standing": "offline drills only: no provider call, no spend, no hosted change",
  "suites": {
