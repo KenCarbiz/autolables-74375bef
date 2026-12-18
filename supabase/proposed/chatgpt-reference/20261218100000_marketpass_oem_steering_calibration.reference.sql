@@ -5,7 +5,7 @@
 -- Contract: scripts/marketpass-media/out/chatgpt-handoff-contract-v1.json (oem_steering_calibration_authority).
 -- Requires: 20261211105100 (mp_admin_require_super), 20261214100000 (mp_generation_owners),
 -- 20261216270000 (mp_reviewer_grants, mp_reviewer_active_grant, mp_reviewer_still_independent).
--- Scratch-tested on PostgreSQL 16 and 17 by scripts/test-marketpass-steering-calibration-reference.sh.
+-- Scratch-tested on PostgreSQL 16 and 17 by scripts/test-marketpass-chatgpt-reference-sql.sh.
 DO $$ BEGIN
  IF to_regprocedure('public.mp_admin_require_super()') IS NULL OR to_regclass('public.mp_generation_owners') IS NULL
     OR to_regprocedure('public.mp_reviewer_active_grant(uuid,text)') IS NULL OR to_regprocedure('public.mp_reviewer_still_independent(uuid)') IS NULL THEN

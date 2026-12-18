@@ -233,7 +233,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "faa2394a608396bc92e4b968a8879ed8461cebddf93011557e722b75d2662494",
+ "contract_sha256": "09a1a2487a9ae6af54472ec960cee73c5c483dbb2c8716a66df56ac840f7169b",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {
@@ -297,7 +297,45 @@
     "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13"
    }
   },
-  "requirement": "C9-customer-room-per-layout-camera-profile-in-sql"
+  "reference_objects": {
+   "base_renamed_to": "public.mp_photo_design_validate_cr_base(text,text,jsonb)",
+   "camera_profiles": [
+    "cr-g01-dusk",
+    "cr-g02-daylight"
+   ],
+   "table": "public.mp_customer_room_camera_targets",
+   "wrapped_function": "public.mp_photo_design_validate(text,text,jsonb)"
+  },
+  "reference_sql": {
+   "file": "supabase/proposed/chatgpt-reference/20261218110000_marketpass_customer_room_camera_profiles.reference.sql",
+   "sha256": "65adb6fa795fac8377b991c6ec0d9866ab1dd58220e6e2b70b1dcae4669b99a9"
+  },
+  "requirement": "C9-customer-room-per-layout-camera-profile-in-sql",
+  "scratch_tests": {
+   "postgres": [
+    16,
+    17
+   ],
+   "runner": "scripts/test-marketpass-chatgpt-reference-sql.sh",
+   "sql": "supabase/tests/marketpass_customer_room_reference/10_reference.sql"
+  },
+  "status": "reference for ChatGPT adoption; ChatGPT owns",
+  "suites_to_update_on_adoption": [
+   {
+    "file": "supabase/tests/marketpass_artwork_library/60_photographic_design_authority.sql",
+    "lines": [
+     90,
+     250
+    ]
+   },
+   {
+    "file": "supabase/tests/marketpass_artwork_library/70_authority_payloads_e2e.sql",
+    "lines": [
+     48,
+     49
+    ]
+   }
+  ]
  },
  "generation_authorized": false,
  "integration": {
@@ -366,7 +404,7 @@
   "readiness_requirement": "C10-oem-scoped-steering-calibration-authority",
   "reference_sql": {
    "file": "supabase/proposed/chatgpt-reference/20261218100000_marketpass_oem_steering_calibration.reference.sql",
-   "sha256": "bc87e5ad3c0bd6a55a4e75246c5f8888942dd1338029ee50c4b06de2a7b7258b"
+   "sha256": "991cb328cec3fcbb42f40db00300b389127550e223aa99bf8f92c4a9fe63c00d"
   },
   "rules": [
    "one row per (oem, vehicle_configuration_sha256, photographic_profile, calibration_revision); values write-once",
@@ -387,7 +425,7 @@
     16,
     17
    ],
-   "runner": "scripts/test-marketpass-steering-calibration-reference.sh",
+   "runner": "scripts/test-marketpass-chatgpt-reference-sql.sh",
    "sql": "supabase/tests/marketpass_steering_reference/10_reference.sql"
   },
   "status": "reference for ChatGPT adoption; ChatGPT owns",

@@ -26,7 +26,10 @@ BASE_PR, STACK = 199, [{"pr": 232, "branch": "claude/marketpass-six-layout-autho
                        {"pr": 233, "branch": "claude/marketpass-photographic-closeout-20261217"}]
 STEERING_REF = REPO / "supabase" / "proposed" / "chatgpt-reference" / "20261218100000_marketpass_oem_steering_calibration.reference.sql"
 STEERING_TEST = REPO / "supabase" / "tests" / "marketpass_steering_reference" / "10_reference.sql"
-STEERING_RUNNER = REPO / "scripts" / "test-marketpass-steering-calibration-reference.sh"
+STEERING_RUNNER = REPO / "scripts" / "test-marketpass-chatgpt-reference-sql.sh"
+CR_REF = REPO / "supabase" / "proposed" / "chatgpt-reference" / "20261218110000_marketpass_customer_room_camera_profiles.reference.sql"
+CR_TEST = REPO / "supabase" / "tests" / "marketpass_customer_room_reference" / "10_reference.sql"
+LIBRARY_TESTS = REPO / "supabase" / "tests" / "marketpass_artwork_library"
 PHOTO_SQL = REPO / "supabase" / "proposed" / "20261215220000_marketpass_photographic_design_authority.sql"
 SUITE95 = REPO / "supabase" / "tests" / "marketpass_artwork_library" / "95_single_owner_policy.sql"
 RUNNERS = ["scripts/test-marketpass-artwork-library.sh", "scripts/test-marketpass-media-contracts.sh"]
@@ -119,7 +122,20 @@ def customer_room_contract():
         profiles[pid] = {"layout": lid, "composition": cid, "lighting": t["lighting"], "class": DT.CLASS, "source": DT.SOURCE,
                          "design_targets": {k: t[k] for k in ("camera_height_m", "focal_mm", "vehicle_yaw_deg", "pitch_deg", "roll_deg",
                                                               "vehicle_frame_width_pct", "vehicle_frame_width_tolerance_pct", "vehicle_frame_width_profile")}}
+    suites = []
+    for f in sorted(LIBRARY_TESTS.glob("*.sql")):
+        hits = [i + 1 for i, line in enumerate(f.read_text().splitlines()) if "cr-independent" in line]
+        if hits:
+            suites.append({"file": rel(f), "lines": hits})
+    crsql = CR_REF.read_text()
     return {"requirement": "C9-customer-room-per-layout-camera-profile-in-sql", "owner": "chatgpt",
+            "status": "reference for ChatGPT adoption; ChatGPT owns",
+            "reference_sql": {"file": rel(CR_REF), "sha256": sha256_file(CR_REF)},
+            "scratch_tests": {"sql": rel(CR_TEST), "runner": rel(STEERING_RUNNER), "postgres": [16, 17]},
+            "reference_objects": {"camera_profiles": sorted(set(re.findall(r"\('(cr-g0[12]-[a-z]+)','cinematic'", crsql))),
+                                  "table": "public.mp_customer_room_camera_targets", "wrapped_function": "public.mp_photo_design_validate(text,text,jsonb)",
+                                  "base_renamed_to": "public.mp_photo_design_validate_cr_base(text,text,jsonb)"},
+            "suites_to_update_on_adoption": suites,
             "profiles": profiles, "pitch_convention": DT.PITCH_CONVENTION,
             "camera_dependency": {"CR-01": "cr-g01-dusk", "CR-02": "cr-g02-daylight",
                                   "rules": ["each Customer Room composition binds to its own layout camera profile; never mp-locked-straight or an Inventory profile",
@@ -213,8 +229,14 @@ def markdown(c):
                  f"{t['pitch_deg']} | {t['roll_deg']} | {t['vehicle_frame_width_pct']}% +/-{t['vehicle_frame_width_tolerance_pct']} ({t['vehicle_frame_width_profile']}) |")
     L += ["", f"Class: {DT.CLASS} (design targets, not measurements). Pitch: {cr['pitch_convention']['rule']}.", ""]
     L += [f"- {r}" for r in cr["camera_dependency"]["rules"]]
-    L += ["", f"Current SQL `{cr['current_sql']['file']}` requires `cr-independent` at lines {cr['current_sql']['lines_requiring_cr_independent']}. "
+    L += ["", f"Status: {cr['status']}. Reference SQL `{cr['reference_sql']['file']}` (sha256 `{cr['reference_sql']['sha256']}`), scratch tests "
+          f"`{cr['scratch_tests']['sql']}` through `{cr['scratch_tests']['runner']}` on PostgreSQL 16 and 17. It adds the profiles "
+          f"{', '.join('`' + x + '`' for x in cr['reference_objects']['camera_profiles'])} (uncalibrated), the write-once table `{cr['reference_objects']['table']}`, "
+          f"and wraps `{cr['reference_objects']['wrapped_function']}` (base renamed to `{cr['reference_objects']['base_renamed_to']}`).", "",
+          f"Current SQL `{cr['current_sql']['file']}` requires `cr-independent` at lines {cr['current_sql']['lines_requiring_cr_independent']}. "
           f"Change: {cr['current_sql']['change']}.", "",
+          "Suites that propose Customer Room compositions with `cr-independent` and must move to the per-layout profiles on adoption: "
+          + "; ".join(f"`{x['file']}` lines {x['lines']}" for x in cr["suites_to_update_on_adoption"]) + ".", "",
           "## (c) Suite 95 thirty-day intervals", "",
           f"`{q['file']}` lines {q['thirty_day_interval_lines']}. Conflict: {q['conflict']}. Required: {q['required_change']}. Proof: {q['proof']}.", "",
           "## (d) Additive edits to the two base runner scripts", ""]

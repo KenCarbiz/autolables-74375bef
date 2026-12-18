@@ -60,6 +60,24 @@ class HandoffContract(unittest.TestCase):
         for n in cr["current_sql"]["lines_requiring_cr_independent"]:
             self.assertIn("cr-independent", sql[n - 1])
 
+    def test_customer_room_reference_sql_carries_the_owner_targets_and_is_not_adopted(self):
+        cr = self.committed["customer_room_camera_profiles"]
+        self.assertEqual(cr["status"], "reference for ChatGPT adoption; ChatGPT owns")
+        sql = H.CR_REF.read_text()
+        self.assertIn(GR.REFERENCE_MARKER, sql.lower())
+        self.assertEqual(H.CR_REF.parent.name, "chatgpt-reference")
+        self.assertEqual(cr["reference_sql"]["sha256"], H.sha256_file(H.CR_REF))
+        rows = re.findall(r"\('(cr-g0[12]-[a-z]+)','(CR-G0[12])','(CR-0[12])','([a-z]+)',([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+),'cr-mobile'", sql)
+        self.assertEqual(len(rows), 2)
+        for pid, lid, cid, light, h, f, yaw, pitch, roll, w, tol in rows:
+            t = DT.TARGETS[lid]
+            self.assertEqual((pid, cid, light), ({"CR-G01": "cr-g01-dusk", "CR-G02": "cr-g02-daylight"}[lid], cr["profiles"][pid]["composition"], t["lighting"]))
+            self.assertEqual(tuple(map(float, (h, f, yaw, pitch, roll, w, tol))),
+                             (t["camera_height_m"], t["focal_mm"], t["vehicle_yaw_deg"], t["pitch_deg"], t["roll_deg"],
+                              t["vehicle_frame_width_pct"], t["vehicle_frame_width_tolerance_pct"]))
+        self.assertFalse(GR.sql_has_cr_profiles(), "C9 stays open until ChatGPT adopts the profiles in its own migration")
+        self.assertNotIn("cr-g01-dusk", H.PHOTO_SQL.read_text())
+
     def test_suite_95_lines_hold_thirty_day_windows(self):
         q = self.committed["suite_95_thirty_day_intervals"]
         lines = H.SUITE95.read_text().splitlines()

@@ -141,7 +141,8 @@ on:
       - scripts/marketpass-media/out/chatgpt-handoff-v1.md
       - supabase/proposed/chatgpt-reference/**
       - supabase/tests/marketpass_steering_reference/**
-      - scripts/test-marketpass-steering-calibration-reference.sh
+      - supabase/tests/marketpass_customer_room_reference/**
+      - scripts/test-marketpass-chatgpt-reference-sql.sh
       - scripts/marketpass-media/commissioning_dry_run.py
       - scripts/marketpass-media/test_commissioning_dry_run.py
       - scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md
@@ -256,10 +257,10 @@ jobs:
         if: always()
         shell: bash
         run: bash scripts/test-marketpass-generation-policy.sh ${{ matrix.postgres }}
-      - name: OEM steering calibration authority (reference for ChatGPT adoption)
+      - name: ChatGPT reference SQL (C10 steering authority, C9 Customer Room camera profiles)
         if: always()
         shell: bash
-        run: bash scripts/test-marketpass-steering-calibration-reference.sh ${{ matrix.postgres }}
+        run: bash scripts/test-marketpass-chatgpt-reference-sql.sh ${{ matrix.postgres }}
       - name: Library suites on top of the policy hardening (documented suite 95 conflict asserted)
         if: always()
         shell: bash
