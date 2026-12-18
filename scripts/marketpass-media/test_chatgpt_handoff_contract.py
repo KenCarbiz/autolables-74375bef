@@ -1,0 +1,81 @@
+"""The ChatGPT handoff contract is derived from the repository and refused when stale."""
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "photographic"))
+import chatgpt_handoff_contract as H  # noqa: E402
+import customer_room_design_targets as DT  # noqa: E402
+import generation_readiness_report as GR  # noqa: E402
+
+
+class HandoffContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.committed = json.loads(H.OUT_JSON.read_text())
+
+    def test_committed_contract_is_a_fresh_derivation(self):
+        if H.base_available():
+            fresh = H.build()
+            self.assertEqual(self.committed, json.loads(json.dumps(fresh)))
+            self.assertEqual(H.OUT_MD.read_text(), H.markdown(fresh))
+        else:
+            # A shallow checkout has no base commit to diff against; every other section is still re-derived.
+            for k, fn in (("oem_steering_calibration_authority", H.steering_contract), ("customer_room_camera_profiles", H.customer_room_contract),
+                          ("suite_95_thirty_day_intervals", H.suite95_contract)):
+                self.assertEqual(self.committed[k], json.loads(json.dumps(fn())), k)
+            self.assertEqual(self.committed["backend_interfaces"]["files"], json.loads(json.dumps(H.interfaces())))
+        for r in self.committed["base_runner_edits"]:
+            self.assertEqual(r["head_file_sha256"], H.sha256_file(H.REPO / r["file"]), r["file"])
+        body = {k: v for k, v in self.committed.items() if k != "contract_sha256"}
+        self.assertEqual(self.committed["contract_sha256"], H.canonical_digest(body))
+
+    def test_steering_reference_is_chatgpt_owned_and_never_counts_as_adopted(self):
+        s = self.committed["oem_steering_calibration_authority"]
+        self.assertEqual(s["status"], "reference for ChatGPT adoption; ChatGPT owns")
+        sql = H.STEERING_REF.read_text()
+        self.assertIn(GR.REFERENCE_MARKER, sql.lower())
+        self.assertEqual(H.STEERING_REF.parent.name, "chatgpt-reference")
+        self.assertEqual(set(s["scope_columns"]), set(GR.STEERING_SCOPE))
+        self.assertTrue(s["global_list_unchanged"])
+        self.assertFalse(GR.sql_steering_scoped())
+        self.assertNotRegex(H.PHOTO_SQL.read_text(), r"NOT IN \([^)]*18")
+        self.assertTrue(GR.steering_tables(sql))
+
+    def test_customer_room_profiles_are_the_owner_targets_and_never_the_marketpass_camera(self):
+        cr = self.committed["customer_room_camera_profiles"]
+        self.assertEqual(sorted(cr["profiles"]), ["cr-g01-dusk", "cr-g02-daylight"])
+        for pid, p in cr["profiles"].items():
+            t = DT.TARGETS[p["layout"]]
+            for k, v in p["design_targets"].items():
+                self.assertEqual(v, t[k], (pid, k))
+            self.assertNotEqual((t["camera_height_m"], t["focal_mm"], t["vehicle_yaw_deg"]), (0.65, 70.0, 38.0))
+        self.assertEqual(cr["camera_dependency"]["CR-01"], "cr-g01-dusk")
+        self.assertEqual(cr["camera_dependency"]["CR-02"], "cr-g02-daylight")
+        sql = H.PHOTO_SQL.read_text().splitlines()
+        for n in cr["current_sql"]["lines_requiring_cr_independent"]:
+            self.assertIn("cr-independent", sql[n - 1])
+
+    def test_suite_95_lines_hold_thirty_day_windows(self):
+        q = self.committed["suite_95_thirty_day_intervals"]
+        lines = H.SUITE95.read_text().splitlines()
+        self.assertTrue(q["thirty_day_interval_lines"])
+        for n in q["thirty_day_interval_lines"]:
+            self.assertTrue(re.search(r"interval '+30 days'+", lines[n - 1]), n)
+
+    def test_interfaces_name_real_files_with_their_current_digests(self):
+        for f in self.committed["backend_interfaces"]["files"]:
+            p = H.REPO / f["file"]
+            self.assertEqual(f["file_sha256"], H.sha256_file(p), f["file"])
+            doc = json.loads(p.read_text())
+            if f["digest_field"]:
+                self.assertEqual(f["embedded_digest"], doc[f["digest_field"]], f["file"])
+        self.assertFalse(self.committed["generation_authorized"])
+
+
+if __name__ == "__main__":
+    unittest.main()

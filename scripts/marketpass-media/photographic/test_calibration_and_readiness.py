@@ -564,6 +564,11 @@ class ReadinessReport(unittest.TestCase):
             self.assertTrue(GR.sql_steering_scoped(d))
         finally:
             shutil.rmtree(d, ignore_errors=True)
+        ref = sorted((VC.REPO / "supabase" / "proposed" / "chatgpt-reference").glob("*.sql"))
+        self.assertTrue(ref, "the reference steering SQL for ChatGPT adoption is present")
+        for f in ref:
+            self.assertTrue(GR.steering_tables(f.read_text()))
+            self.assertIn(GR.REFERENCE_MARKER, f.read_text().lower())
 
     def test_every_blocker_names_its_evidence_and_owner(self):
         r = GR.build()

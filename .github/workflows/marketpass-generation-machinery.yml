@@ -135,6 +135,16 @@ on:
       - scripts/marketpass-media/artwork-repository-pin.json
       - scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json
       - scripts/marketpass-media/provider-price-evidence-v1.json
+      - scripts/marketpass-media/chatgpt_handoff_contract.py
+      - scripts/marketpass-media/test_chatgpt_handoff_contract.py
+      - scripts/marketpass-media/out/chatgpt-handoff-contract-v1.json
+      - scripts/marketpass-media/out/chatgpt-handoff-v1.md
+      - supabase/proposed/chatgpt-reference/**
+      - supabase/tests/marketpass_steering_reference/**
+      - scripts/test-marketpass-steering-calibration-reference.sh
+      - scripts/marketpass-media/commissioning_dry_run.py
+      - scripts/marketpass-media/test_commissioning_dry_run.py
+      - scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md
       - services/marketpass-media-storage/destination-delivery.mjs
       - services/marketpass-media-storage/test-destination-delivery.mjs
       - .github/workflows/marketpass-generation-machinery.yml
@@ -201,7 +211,7 @@ jobs:
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot test_generation_queue_authority test_generation_queue_safeguard_comparison
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot test_generation_queue_authority test_generation_queue_safeguard_comparison test_chatgpt_handoff_contract test_commissioning_dry_run
       - name: Photographic composition geometry tests
         working-directory: scripts/marketpass-media/photographic
         run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol test_emblem_compositor test_six_layout_authority test_readiness_states test_infiniti_inventory_calibration test_surface_acceptance test_marketpass_camera_standard test_customer_room_independence test_regeneration_integrity test_missing_reference_checklist test_review_fixes test_authenticate_references test_reconcile_annotations test_visual_authority test_identity_fingerprint_lineage test_customer_room_design_targets test_closeout_round3 test_calibration_and_readiness
@@ -246,6 +256,10 @@ jobs:
         if: always()
         shell: bash
         run: bash scripts/test-marketpass-generation-policy.sh ${{ matrix.postgres }}
+      - name: OEM steering calibration authority (reference for ChatGPT adoption)
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-steering-calibration-reference.sh ${{ matrix.postgres }}
       - name: Library suites on top of the policy hardening (documented suite 95 conflict asserted)
         if: always()
         shell: bash
