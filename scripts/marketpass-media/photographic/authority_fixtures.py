@@ -91,6 +91,7 @@ def full(specs, registry, layouts=ALL):
                     dict(SYNTHETIC_RI, front_wheel_steer_deg=SYNTHETIC_STEER[steer])
             if lid.startswith("CR"):
                 sp["canvas"], sp["native_screen_profile"] = [1920, 1080], "mp-ref02-desktop"
+                sp["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]["distance_m"] = 9.99
                 registry["original_measurements"].append({"id": "synthetic-" + cid, "steering": "straight", "vehicle": "synthetic", "illustrated_values": {},
                                                           "vehicle_points": {"front": [len(cid), 7]}, "horizon_y": 100 + len(registry["original_measurements"])})
                 ref["measurement_id"] = "synthetic-" + cid

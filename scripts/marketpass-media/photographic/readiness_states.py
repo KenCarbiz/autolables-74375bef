@@ -117,7 +117,7 @@ def layout_requirements(L, specs, findings, weakest, evidence):
         req("G4-steering-measured-on-matching-profile", "steering-measured-on-other-profile" not in kinds),
         req("G5-shadow-reflection-ground-plane-certified", surface.get("certified") is True,
             None if surface.get("certified") is True else "unmet: " + ",".join(surface.get("unmet", ["no acceptance record"]))),
-        req("G6-destination-isolation", not ({"inherited-marketpass-geometry", "customer-room-design-target-inherits-marketpass-camera"} & kinds)),
+        req("G6-destination-isolation", not ({"inherited-marketpass-geometry", "customer-room-design-target-inherits-marketpass-camera", "customer-room-spec-not-owner-target"} & kinds)),
         req("G7-primary-reference-is-a-pinned-non-historical-original", present and not (REFERENCE_KINDS & kinds),
             "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork"),
     ]
@@ -151,7 +151,8 @@ def layout_requirements(L, specs, findings, weakest, evidence):
     mine_d = {certs6[c]["evidence_sha256"] for c in comps if certs6[c]}
     parties = ID.separated([roles.get("generator_id"), roles.get("owner_approval_id")], accounts) and all(
         certs6[c] and ID.separated([roles["generator_id"], certs6[c]["reviewed_by_id"], roles["owner_approval_id"]], accounts)
-        and (not certs5[c] or certs5[c]["measured_by_id"] not in (roles["generator_id"], roles["owner_approval_id"])) for c in comps) if present else False
+        and (not certs5[c] or not ({certs5[c]["measured_by_id"], certs5[c]["reviewed_by_id"]} & {roles["generator_id"], roles["owner_approval_id"]}))
+        for c in comps) if present else False
     approval = [
         req("A1-recorded-approval-with-digest-and-reviewer-per-composition", approved_all),
         req("A5-generator-reviewer-owner-three-distinct-registered-accounts", bool(parties),

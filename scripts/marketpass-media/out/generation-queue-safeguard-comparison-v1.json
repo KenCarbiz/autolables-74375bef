@@ -2,8 +2,8 @@
  "authoritative": "mp_generation_* (#197 with #217 and #221)",
  "counts": {
   "different-design": 5,
-  "preserved": 15,
-  "stronger": 9
+  "preserved": 14,
+  "stronger": 11
  },
  "different_design_noted": [
   "emergency-stop-engage",
@@ -43,7 +43,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 190
+    "line": 222
    },
    "safeguard": "Any authorized role may engage the emergency stop",
    "status": "different-design"
@@ -84,7 +84,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 25
+    "line": 33
    },
    "safeguard": "Authorization window is short",
    "status": "preserved"
@@ -160,7 +160,7 @@
   },
   {
    "id": "historical-lineage-refusal",
-   "note": "flat lineage in SQL; transitive lineage is enforced by scripts/marketpass-media/photographic/lineage.py for coverage",
+   "note": "flat lineage in the migrations; the proposed hardening (20261217100000) records result-to-parent edges at completion and makes mp_generation_digest_excluded transitive, so review approval refuses an output whose ancestry reaches an excluded or historical digest at any depth; also enforced in lineage.py for coverage and in the worker and delivery lineage gates",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
     "lines": "251"
@@ -170,7 +170,7 @@
     "line": 502
    },
    "safeguard": "Historical artwork in an output lineage is refused at completion",
-   "status": "preserved"
+   "status": "stronger"
   },
   {
    "id": "private-output-key",
@@ -344,7 +344,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 63
+    "line": 71
    },
    "safeguard": "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork",
    "status": "different-design"
@@ -358,7 +358,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 141
+    "line": 159
    },
    "safeguard": "A completion after the lease expired is refused",
    "status": "preserved"
@@ -372,10 +372,24 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 172
+    "line": 204
    },
    "safeguard": "Actual cost above the reservation is refused",
    "status": "different-design"
+  },
+  {
+   "id": "owner-revocation",
+   "note": "#196 set revoked_at by authorization id; #197 revokes with an expected revision (no lost update), a required reason and an audit event, and returns the reservation",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "152-157"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 205
+   },
+   "safeguard": "The owner can revoke an authorization",
+   "status": "stronger"
   },
   {
    "id": "output-lineage-matches-job",
@@ -423,6 +437,15 @@
  "standing": "comparison only; nothing ported, applied, merged or closed",
  "verdict": {
   "closed_by_this_script": false,
+  "condition": "the preserved-or-stronger verdict holds only once supabase/proposed/20261217100000 is promoted; against the migrations alone the authorization window is looser (30 days) and the used/CPO policy, expired-lease completion refusal, reservation-bound output and transitive lineage are absent",
+  "depends_on_unpromoted_proposed_sql": [
+   "actual-cost-above-reservation",
+   "authorization-window",
+   "emergency-stop-engage",
+   "historical-lineage-refusal",
+   "lease-expiry-at-completion",
+   "used-cpo-source-policy"
+  ],
   "every_unique_safeguard_preserved_or_stronger": true,
   "recommendation": "close #196 without merging and keep its branch; the two safeguards that #197 lacked are ported as proposed SQL (supabase/proposed/20261217100000), not applied anywhere, and the migrations stay unchanged until promotion",
   "unresolved": [

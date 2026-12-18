@@ -203,6 +203,24 @@
     "status": "unresolved",
     "tolerance": 0.01
    },
+   "facade_height_m": {
+    "proposed": 6.8,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Facade Height ~6.8 m (22.3 ft)",
+      "tile": "whole",
+      "used": true,
+      "value": 6.8
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.25
+   },
    "facade_yaw_deg": {
     "conflicting_values": [
      10,
@@ -253,6 +271,15 @@
       "kind": "printed",
       "layout": "CR-G01",
       "printed": "Facade 38.0",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Facade Angle 38.0 (camera yaw; building recedes to left)",
       "tile": "whole",
       "used": true,
       "value": 38.0
@@ -315,11 +342,74 @@
       "tile": "whole",
       "used": true,
       "value": 70
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets Focal Length (35 mm eq.) 70 mm",
+      "tile": "whole",
+      "used": true,
+      "value": 70
      }
     ],
     "spread": 20,
     "status": "unresolved",
     "tolerance": 1
+   },
+   "focal_point_x_norm": {
+    "proposed": 0.5,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.5
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
+   },
+   "focal_point_y_norm": {
+    "proposed": 0.56,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.56
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.56
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
    },
    "horizon_y_norm": {
     "conflicting_values": [
@@ -403,6 +493,7 @@
    "pitch_deg": {
     "conflicting_values": [
      -0.5,
+     0.0,
      0.4,
      0.6
     ],
@@ -444,6 +535,24 @@
       "tile": "CR-G02",
       "used": false,
       "value": -0.5
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera (Proposed Targets) Pitch 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets Pitch (Tilt) 0.0 (+-0.2)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
      }
     ],
     "spread": 1.1,
@@ -488,6 +597,24 @@
       "printed": "Roll: 0.0",
       "tile": "CR-G02",
       "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera (Proposed Targets) Roll 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets Roll 0.0 (+-0.2)",
+      "tile": "whole",
+      "used": true,
       "value": 0.0
      }
     ],
@@ -704,6 +831,24 @@
       "tile": "CR-G02",
       "used": false,
       "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera (Proposed Targets) Azimuth (Yaw) 38.0",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets View Angle (Yaw) 38.0 (+-0.5)",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
      }
     ],
     "spread": 14.0,
@@ -760,6 +905,15 @@
       "tile": "RI-G02",
       "used": false,
       "value": 7.6
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Camera Distance (D) 16.2 m (52.9 ft)",
+      "tile": "whole",
+      "used": false,
+      "value": 16.2
      }
     ],
     "status": "excluded",
@@ -804,10 +958,36 @@
       "tile": "RI-G02",
       "used": false,
       "value": 0.65
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Camera Height (H) 0.65 m (2.13 ft)",
+      "tile": "whole",
+      "used": false,
+      "value": 0.65
      }
     ],
     "status": "excluded",
     "tolerance": 0.01
+   },
+   "facade_height_m": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Building Height (visible facade) ~6.8 m",
+      "tile": "whole",
+      "used": false,
+      "value": 6.8
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.25
    },
    "facade_yaw_deg": {
     "proposed": null,
@@ -846,6 +1026,15 @@
       "layout": "RI-G02",
       "printed": "Building yaw: 38.0",
       "tile": "RI-G02",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Facade Angle 38.0 (vehicle azimuth)",
+      "tile": "whole",
       "used": false,
       "value": 38.0
      }
@@ -892,10 +1081,71 @@
       "tile": "RI-G02",
       "used": false,
       "value": 70
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Lens (35 mm equiv.) 70 mm",
+      "tile": "whole",
+      "used": false,
+      "value": 70
      }
     ],
     "status": "excluded",
     "tolerance": 1
+   },
+   "focal_point_x_norm": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.5
+     }
+    ],
+    "status": "excluded",
+    "tolerance": null
+   },
+   "focal_point_y_norm": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.57
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.57
+     }
+    ],
+    "status": "excluded",
+    "tolerance": null
    },
    "horizon_y_norm": {
     "proposed": null,
@@ -1007,6 +1257,15 @@
       "tile": "RI-G02",
       "used": false,
       "value": 0.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Pitch 0.0",
+      "tile": "whole",
+      "used": false,
+      "value": 0.0
      }
     ],
     "status": "excluded",
@@ -1049,6 +1308,15 @@
       "layout": "RI-G02",
       "printed": "Roll: 0.0",
       "tile": "RI-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roll 0.0 (level)",
+      "tile": "whole",
       "used": false,
       "value": 0.0
      }
@@ -1147,6 +1415,15 @@
       "tile": "RI-G02",
       "used": false,
       "value": 22
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Visible Sky (main) >= 22.7% (actual: 29.4%)",
+      "tile": "whole",
+      "used": false,
+      "value": 29.4
      }
     ],
     "status": "excluded",
@@ -1242,6 +1519,15 @@
       "layout": "RI-G02",
       "printed": "Yaw (vehicle): 38.0",
       "tile": "RI-G02",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Vehicle Angle (Azimuth) 38.0 (driver-side, nose left)",
+      "tile": "whole",
       "used": false,
       "value": 38.0
      }
@@ -1576,6 +1862,60 @@
     "spread": 0,
     "status": "agreed-within-tolerance",
     "tolerance": 1
+   },
+   "focal_point_x_norm": {
+    "proposed": 0.5,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.5
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
+   },
+   "focal_point_y_norm": {
+    "proposed": 0.58,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.58
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.58
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
    },
    "horizon_y_norm": {
     "conflicting_values": [

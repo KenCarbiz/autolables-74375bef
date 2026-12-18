@@ -46,8 +46,10 @@ ROWS = [
     ("idempotent-enqueue", "Duplicate enqueue is refused", "38", F1, r"identity_sha text NOT NULL UNIQUE", "preserved", "also UNIQUE (authorization_id, idempotency_key)"),
     ("historical-seed-refusal", "Historical artwork cannot seed generation", "133-134,193", F2, r"mp_generation_digest_excluded\(s\.background_sha\)", "preserved",
      "#197 pins a 716-record exclusion set via mp_generation_import_exclusions"),
-    ("historical-lineage-refusal", "Historical artwork in an output lineage is refused at completion", "251", F2, r"jsonb_each_text\(p_lineage\)", "preserved",
-     "flat lineage in SQL; transitive lineage is enforced by scripts/marketpass-media/photographic/lineage.py for coverage"),
+    ("historical-lineage-refusal", "Historical artwork in an output lineage is refused at completion", "251", F2, r"jsonb_each_text\(p_lineage\)", "stronger",
+     "flat lineage in the migrations; the proposed hardening (20261217100000) records result-to-parent edges at completion and makes mp_generation_digest_excluded "
+     "transitive, so review approval refuses an output whose ancestry reaches an excluded or historical digest at any depth; also enforced in lineage.py for coverage "
+     "and in the worker and delivery lineage gates"),
     ("private-output-key", "Outputs live under a private object key", "253", F2, r"mp-private/generation/", "different-design",
      "#196 keyed by tenant and digest; #197 keys by digest alone (content-addressed, one object per digest)"),
     ("hash-chained-audit", "Append-only hash-chained audit", "100-128", F1, r"FUNCTION public\.mp_generation_audit_verify", "preserved", "plus mp_generation_reject_mutation"),
@@ -72,6 +74,8 @@ ROWS = [
      "ported as proposed SQL into mp_generation_complete; the reconcile path leases the job again with a new token"),
     ("actual-cost-above-reservation", "Actual cost above the reservation is refused", "249", HARD, r"cost-exceeds-reservation", "different-design",
      "#196 raised and lost the result; #197 settles the real spend, freezes the authorization and budget, and (proposed SQL) registers the output as rejected, so the charge is never lost"),
+    ("owner-revocation", "The owner can revoke an authorization", "152-157", F1, r"FUNCTION public\.mp_generation_revoke\(", "stronger",
+     "#196 set revoked_at by authorization id; #197 revokes with an expected revision (no lost update), a required reason and an audit event, and returns the reservation"),
     ("output-lineage-matches-job", "Output lineage must match the job", "252", F2, r"WHEN req IS DISTINCT FROM p_lineage", "preserved", None),
     ("authorization-bound-to-owner", "A job runs only under the authorization of its owner", "217", F1, r"authorization not found for this owner", "preserved",
      "checked at enqueue and re-checked before spend at claim"),
@@ -109,6 +113,8 @@ def build():
            "verdict": {"every_unique_safeguard_preserved_or_stronger": not any(r["status"] in ("missing", "looser") for r in rows),
                        "unresolved": unresolved,
                        "recommendation": "close #196 without merging and keep its branch; the two safeguards that #197 lacked are ported as proposed SQL (supabase/proposed/20261217100000), not applied anywhere, and the migrations stay unchanged until promotion",
+                       "depends_on_unpromoted_proposed_sql": sorted(r["id"] for r in rows if (r.get("p197") or {}).get("file") == HARD or "proposed" in r.get("note", "")),
+                       "condition": "the preserved-or-stronger verdict holds only once supabase/proposed/20261217100000 is promoted; against the migrations alone the authorization window is looser (30 days) and the used/CPO policy, expired-lease completion refusal, reservation-bound output and transitive lineage are absent",
                        "closed_by_this_script": False},
            "standing": "comparison only; nothing ported, applied, merged or closed"}
     return doc

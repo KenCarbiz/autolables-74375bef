@@ -220,14 +220,15 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
             ref = s["evidence"]["1_original_approved_visual_reference"]
             m = meas.get(ref.get("measurement_id"), {})
             params = classify(s, native, m.get("illustrated_values") or {}, accounts, blocked)
+            if ((evidence.get("surface") or {}).get(L["id"]) or {}).get("certified") is True:
+                for k in ("shadows_reflections", "ground_plane_geometry"):
+                    params[k] = _cls("verified-physical", "shadow-reflection-ground-acceptance certified_measurement")
+            # The historical cap is applied last, after every promotion, so no later upgrade can lift it.
             if str(ref.get("sha256", "")).strip().lower() in hist and not calibration_valid(s, accounts, blocked, frozenset(pinned)):
                 # The cap applies after any promotion: a certification recorded on historical artwork cannot lift an estimate.
                 for k in PARAMETERS:
                     if k != "native_canvas_safe_areas" and CLASSES.index(params[k]["class"]) > CLASSES.index("image-space-estimate"):
                         params[k] = dict(params[k], **{"class": "image-space-estimate", "capped_by": "historical-artwork-is-secondary-measurement-evidence"})
-            if ((evidence.get("surface") or {}).get(L["id"]) or {}).get("certified") is True:
-                for k in ("shadows_reflections", "ground_plane_geometry"):
-                    params[k] = _cls("verified-physical", "shadow-reflection-ground-acceptance certified_measurement")
             profile = "sport-turned" if str(s.get("steering_profile", "")).startswith("sport") else "signature-straight"
             steer = params["wheel_steering"].get("value")
             if profile == "sport-turned" and steer is not None and not steer:
@@ -259,7 +260,7 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                                  "detail": "the primary reference digest is not pinned in the reference registry"})
             if L["destination"] == "inventory":
                 vals = spec_geometry(s)
-                hits = sorted(n for n, v in vals.items() if any(x != 0 and any(abs(x - h) <= F.HYUNDAI_TOLERANCE for h in hyundai.get(n, ()))
+                hits = sorted(n for n, v in vals.items() if any(F.hyundai_match(n, x, hyundai) is not None
                                                                 for x in F._flat(v)))
                 if hits or s.get("oem") != "infiniti":
                     for k in BORROWABLE:
@@ -337,6 +338,10 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                                            "visual authority is the dusk sheet"})
     import customer_room_design_targets as DT
     mpcam = DT.marketpass_camera(next((s_ for s_ in specs.values() if s_.get("destination") == "marketpass"), {}))
+    for cid in sorted(DT.COMPOSITION):
+        if cid in specs:
+            for prob in DT.spec_problems(cid, specs[cid], mpcam):
+                findings.append({"layout": DT.COMPOSITION[cid], "composition": cid, "kind": "customer-room-spec-not-owner-target", "detail": prob})
     for prob in DT.problems(DT.TARGETS, mpcam):
         for lid in ([prob.split(":")[0]] if prob.split(":")[0] in DT.TARGETS else sorted(DT.TARGETS)):
             findings.append({"layout": lid, "kind": "customer-room-design-target-inherits-marketpass-camera", "detail": prob})
@@ -408,13 +413,14 @@ def load_evidence(registry):
     if problems:
         raise ValueError("evidence documents are invalid: " + "; ".join(problems))
     illus, pinned = registry_digests(registry)
-    blocked = frozenset(illus | {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]}
+    blocked = frozenset(illus | set(load_full_historical()) | {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]}
                         | {r["sha256"].lower() for r in registry["references"] if "hyundai" in (r["file"] + r["role"]).lower() or "historical" in r["role"]})
     ann, reg, auth, fps = VA.load()
     accounts = ID.load_accounts()
+    roles = ID.load_roles()
     nonblocked_pinned = frozenset(pinned) - blocked
-    return {"surface": SA.evaluate(surface_doc, frozenset(illus), accounts, nonblocked_pinned),
-            "framework": F.evaluate(fw_doc, blocked_digests=blocked, accounts=accounts, pinned=nonblocked_pinned)[0],
+    return {"surface": SA.evaluate(surface_doc, frozenset(illus), accounts, nonblocked_pinned, roles),
+            "framework": F.evaluate(fw_doc, blocked_digests=blocked, accounts=accounts, pinned=nonblocked_pinned, roles=roles)[0],
             "visual": VA.evaluate(ann, reg, auth, fps), "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
             "_documents": {"surface": surface_doc, "framework": fw_doc, "annotations": ann, "fingerprints": fps}}
 

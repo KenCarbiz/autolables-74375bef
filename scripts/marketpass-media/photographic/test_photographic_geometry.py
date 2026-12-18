@@ -134,10 +134,11 @@ class HorizonAndAuthority(unittest.TestCase):
         self.assertTrue(mpb["submittable"])  # constrained reconstruction is within every comparison range
         self.assertTrue(5 <= mpb["spec"]["heightM"] <= 9)
         self.assertGreater(mpb["spec"]["projectedRooflineDeg"], 0)
-        for s_ in p["steering"]:
+        pilot_steering = p["_hyundai_pilot"]["steering"]
+        for s_ in pilot_steering:
             self.assertEqual(s_["spec"]["rearDeg"], 0)
             self.assertAlmostEqual(s_["spec"]["innerDeg"], AP.ackermann_inner(s_["spec"]["outerDeg"], s_["spec"]["wheelbaseM"], s_["spec"]["trackM"]), places=3)
-        self.assertEqual([s_["spec"]["outerDeg"] for s_ in p["steering"] if s_["lead"]], [15])
+        self.assertEqual([s_["spec"]["outerDeg"] for s_ in pilot_steering if s_["lead"]], [15])
         for c in p["compositions"]:
             if c["subject"].startswith("CR-"):
                 self.assertFalse(c["certifiable"])
@@ -197,7 +198,9 @@ class FinalDirective(unittest.TestCase):
         self.assertEqual(hs, sorted(hs, reverse=True))  # lower horizon row -> lower camera
         self.assertIn("not a verified measurement", c["closest_reproduction"]["standing"])
         cr = json.loads((HERE / "out" / "CR-01.spec.json").read_text())
-        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
+        # Third review M4: the comparison on the originals is history; the specification follows the owner design target.
+        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], 1.25)
+        self.assertNotEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
         self.assertLess(cr["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]["vehicle_width_norm"], 0.3)
 
 

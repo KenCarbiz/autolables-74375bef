@@ -101,8 +101,24 @@ def verify_ledger(ledger, fresh=None):
     return (not why), why, ({} if why else deliverable)
 
 
+CALIBRATION_ONLY = frozenset({"calibration-only", "virtual-calibration", "private-calibration-candidate"})
+
+
+def historical_fingerprint_coverage(historical_fingerprints, hist):
+    """(fingerprints to compare against, number of pinned historical digests that have a complete fingerprint).
+
+    Only a mapping keyed by historical digest can show coverage; a bare list compares but covers nothing."""
+    keys = ("canonical_pixel_sha256", "dhash64")
+    ok = lambda f: isinstance(f, dict) and all(isinstance(f.get(k), str) and f[k] for k in keys)
+    if isinstance(historical_fingerprints, dict):
+        fps = {_norm(k): f for k, f in historical_fingerprints.items() if ok(f)}
+        return list(fps.values()), len(set(fps) & hist)
+    return [f for f in (historical_fingerprints or ()) if ok(f)], 0
+
+
 def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins,
-                    accounts=frozenset(), lineage_graph=None, historical_fingerprints=(), stored=None, historical_required=0):
+                    accounts=frozenset(), lineage_graph=None, historical_fingerprints=(), stored=None, historical_required=0,
+                    historical_fingerprints_required=0):
     """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout.
 
     Digests must be raw lowercase 64-hex and are compared to historical digests after normalisation. A digest may back
@@ -112,19 +128,30 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
     Lineage must be recorded and must not reach historical artwork at any depth.
 
     stored maps an output digest to its server record (fingerprint, kind, origin). Fingerprints, kind and origin are read from
-    that record, never from the claim; a claim that disagrees with its record, or has none, is refused."""
+    that record, never from the claim; a claim that disagrees with its record, or has none, is refused.
+
+    historical_fingerprints maps each pinned historical digest to its fingerprint computed from the stored bytes. Coverage is
+    complete only when every one of historical_fingerprints_required digests has one; otherwise nothing counts (fail closed),
+    because a re-encoded historical picture could not be recognised. A calibration-only output never counts."""
     hist = {_norm(h) for h in historical_digests}
     outputs = list(outputs or [])
     uses = Counter(o.get("sha256") for o in outputs if isinstance(o.get("sha256"), str))
     stored = stored if isinstance(stored, dict) else None
     rec_of = lambda o: (stored or {}).get(o.get("sha256")) if isinstance(o.get("sha256"), str) else None
     fps = [(rec_of(o) or {}).get("fingerprint") for o in outputs]
-    hist_fps = list(historical_fingerprints)
+    hist_fps, covered = historical_fingerprint_coverage(historical_fingerprints, hist)
+    # The supplied set must contain the whole pinned set (count and set digest verified by load_full_historical), not just match its size.
+    try:
+        pinned_ok = historical_required <= 0 or load_full_historical() <= hist
+    except ValueError:
+        pinned_ok = False
     accepted, refused, seen = {}, [], set()
     for o in outputs:
         why = []
-        if len(hist) < historical_required:
+        if len(hist) < historical_required or not pinned_ok:
             why.append("historical-digest-set-incomplete")
+        if covered < historical_fingerprints_required:
+            why.append("historical-fingerprint-coverage-incomplete")
         vin, layout = o.get("vin"), o.get("layout")
         raw = o.get("sha256")
         if vin not in verified:
@@ -145,6 +172,9 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
             why.append("claim-disagrees-with-server-record")
         if rec.get("kind") != "generated" or rec.get("origin") == "historical" or _norm(raw) in hist:
             why.append("historical-or-non-generated-asset")
+        flagged = ("calibration_only" in rec and rec["calibration_only"] is not False) or o.get("calibration_only") is True
+        if flagged or CALIBRATION_ONLY & {rec.get("purpose"), rec.get("origin"), o.get("purpose"), o.get("origin")}:
+            why.append("calibration-only-output-never-counts")
         if layout not in deliverable_layouts:
             why.append("layout-not-deliverable")
         rv = o.get("review") or {}
@@ -184,7 +214,7 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
 
 
 def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None, fresh_ledger=None,
-          accounts=None, lineage_graph=None, historical_fingerprints=(), stored=None):
+          accounts=None, lineage_graph=None, historical_fingerprints=None, stored=None, historical_fingerprints_required=None):
     base = [c for c in background["base"] if c["oem"] == "infiniti"]
     exp = [c for c in background["expansions"] if c["oem"] == "infiniti"]
     families = sorted({c["family"] for c in base})
@@ -259,11 +289,16 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
     ledger_ok, ledger_why, deliverable = verify_ledger(ledger, fresh_ledger)
     layouts = {L["id"]: ("certified" if L["id"] in deliverable else "held") for L in ledger["layouts"]}
     verified_vins = {c["vin"] for c in configs}
+    pinned_records = json.loads((HERE / "artwork-repository-pin.json").read_text())["expected_records"]
+    if historical_fingerprints is None:
+        historical_fingerprints = load_historical_fingerprints()
+    fp_required = pinned_records if historical_fingerprints_required is None else historical_fingerprints_required
     complete, accepted_by_vin, refused_claims = count_completed(
         outputs, verified_vins, {c["vin"]: c["catalog_pinned"] for c in configs}, deliverable, [L["id"] for L in ledger["layouts"]],
         set(historical_digests or ()), set(provider_only_vins or ()) - verified_vins,
         frozenset(ID.load_accounts() if accounts is None else accounts), lineage_graph, historical_fingerprints, stored,
-        json.loads((HERE / "artwork-repository-pin.json").read_text())["expected_records"])
+        pinned_records, fp_required)
+    fp_covered = historical_fingerprint_coverage(historical_fingerprints, {_norm(h) for h in (historical_digests or ())})[1]
     missing = []
     for m in model_scope:
         if m["oem"] == "infiniti" and m["catalog_sha256"] is None:
@@ -279,7 +314,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
     for c in configs + pending:
         if not c["catalog_pinned"]:
             missing.append({"kind": "model-catalog-for-configuration", "vin": c["vin"], "model": c["model"]})
-    if any(f["kind"] == "not-infiniti-geometry" for f in ledger["findings"]):
+    if any(f["kind"] in ("not-infiniti-geometry", "inventory-geometry-not-from-reviewed-framework") for f in ledger["findings"]):
         missing.append({"kind": "infiniti-inventory-geometry", "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family"})
     for L in ledger["layouts"]:
         v = L.get("visual_authority") or {}
@@ -291,6 +326,9 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
                         "detail": "the bound references are annotated design illustrations; an original photograph or measured scene is needed for measurement and surface certification"})
     missing.append({"kind": "emblem-licence", "detail": "authorized INFINITI emblem and model-lettering artwork for the approved compositing mechanism"})
     missing.append({"kind": "provider-price-confirmation", "detail": price.get("basis")})
+    if fp_covered < fp_required:
+        missing.append({"kind": "historical-fingerprint-coverage", "detail": f"{fp_covered} of {fp_required} historical assets fingerprinted from stored bytes; "
+                        "the private artwork repository is needed and some bytes were never received; coverage fails closed"})
 
     pin = json.loads((HERE / "artwork-repository-pin.json").read_text())
     cells = {b["family"]: b["native_cells"] for b in backgrounds}
@@ -311,7 +349,10 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
                 "coverage": "computed from approved outputs only; never asserted"},
             "historical_assets": {"repository": pin["repository"], "commit": pin["commit"], "manifest_sha256": pin["manifest_sha256"], "records": pin["expected_records"],
                                   "uploaded_remote_verified": pin["uploaded_remote_verified"], "held_bytes_not_received": pin["held_bytes_not_received"],
-                                  "approved": pin["approved"], "production_eligible": pin["production_eligible"], "preserved": True, "eligible_for_coverage": False},
+                                  "approved": pin["approved"], "production_eligible": pin["production_eligible"], "preserved": True, "eligible_for_coverage": False,
+                                  "fingerprint_coverage": {"required": fp_required, "computed": fp_covered, "complete": fp_covered >= fp_required,
+                                                           "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; "
+                                                                   "while any is missing, coverage fails closed"}},
             "sources": {"background_manifest_sha256": background["manifestSha256"], "ledger_sha256": ledger["ledger_sha256"]},
             "completed_coverage": {"count": len(complete), "configurations": complete, "accepted_outputs_by_vin": accepted_by_vin,
                                    "refused_claims": refused_claims, "ledger_verified": ledger_ok, "ledger_refusals": ledger_why,
@@ -349,7 +390,7 @@ def load():
     return bg, intakes, ledger, price, snap["by_model"].get("infiniti-2027-QX60"), scope
 
 
-from historical_set import HISTORICAL_SET_SHA, load_full_historical  # noqa: E402
+from historical_set import HISTORICAL_SET_SHA, load_full_historical, load_historical_fingerprints  # noqa: E402
 
 
 def load_guards():

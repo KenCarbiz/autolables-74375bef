@@ -3,7 +3,7 @@
   "accounts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "framework": "6f27fd04ad958186bef2a4f60a8cc1e79005c06ffe040efb43eddc506bf7dfbd",
   "inventory_framework_sha256": "5c732078c6780e25b6165e9c6651d08f65835e49e3bf8c045553a35235c09c1b",
-  "reference_annotations_sha256": "c92f6edce9ec83bac0e6920db68a1f3f2b2a52e0da239f8800098d4ec1df1881",
+  "reference_annotations_sha256": "70f2725aa2f8ba18793fd2009cb4d0f7f65bc38768a38213b46d68b8e7764107",
   "reference_fingerprints_sha256": "95f2831fdeac3549aa87c98dc46c15f2ae3e186ed12649f171ff6b1be5fa0192",
   "roles": "6cf3642fd7b7b8a84765398969e6e1c2159849d7e9396d744ffb1a011ced2728",
   "surface": "e705e4f7598c57cf529f4a4ac1a372224d76ab0d5522024ac7a4a074b2034028",
@@ -2055,7 +2055,7 @@
   {
    "compositions": {
     "CR-01": {
-     "camera_profile": "cr-independent (held)",
+     "camera_profile": "cr-g01-dusk",
      "owner_direction": null,
      "parameters": {
       "architectural_proportions": {
@@ -2076,7 +2076,7 @@
        "class": "image-space-estimate",
        "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
        "source": "evidence.3.camera_height_m",
-       "value": 0.73
+       "value": 1.25
       },
       "ground_plane_geometry": {
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
@@ -2094,7 +2094,7 @@
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
        "class": "image-space-estimate",
        "source": "evidence.3.lens_equivalent_mm",
-       "value": 70
+       "value": 55.0
       },
       "lighting_seasonal": {
        "class": "visual-direction",
@@ -2114,11 +2114,8 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
-       "class": "image-space-estimate",
-       "note": "scale from third-party published vehicle dimensions, not OEM data",
-       "source": "evidence.4.camera.distance_m",
-       "value": 34.27688
+       "class": "missing",
+       "source": null
       },
       "vehicle_placement": {
        "class": "visual-direction",
@@ -2130,7 +2127,7 @@
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
        "class": "image-space-estimate",
        "source": "evidence.3.vehicle_yaw_deg",
-       "value": 28.3
+       "value": 30.0
       },
       "wheel_steering": {
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
@@ -2239,7 +2236,7 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "vehicle_placement": {
      "deliverable": false,
@@ -2475,7 +2472,7 @@
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "missing",
     "shadows_reflections": "missing",
-    "vehicle_distance_scale": "image-space-estimate",
+    "vehicle_distance_scale": "missing",
     "vehicle_placement": "visual-direction",
     "vehicle_yaw_pitch_orientation": "image-space-estimate",
     "wheel_steering": "image-space-estimate"
@@ -2484,7 +2481,7 @@
   {
    "compositions": {
     "CR-02": {
-     "camera_profile": "cr-independent (held)",
+     "camera_profile": "cr-g02-daylight",
      "owner_direction": null,
      "parameters": {
       "architectural_proportions": {
@@ -2505,7 +2502,7 @@
        "class": "image-space-estimate",
        "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
        "source": "evidence.3.camera_height_m",
-       "value": 0.73
+       "value": 1.15
       },
       "ground_plane_geometry": {
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
@@ -2523,7 +2520,7 @@
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
        "class": "image-space-estimate",
        "source": "evidence.3.lens_equivalent_mm",
-       "value": 70
+       "value": 50.0
       },
       "lighting_seasonal": {
        "class": "visual-direction",
@@ -2543,11 +2540,8 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
-       "class": "image-space-estimate",
-       "note": "scale from third-party published vehicle dimensions, not OEM data",
-       "source": "evidence.4.camera.distance_m",
-       "value": 34.27688
+       "class": "missing",
+       "source": null
       },
       "vehicle_placement": {
        "class": "visual-direction",
@@ -2559,7 +2553,7 @@
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
        "class": "image-space-estimate",
        "source": "evidence.3.vehicle_yaw_deg",
-       "value": 28.3
+       "value": 24.0
       },
       "wheel_steering": {
        "capped_by": "historical-artwork-is-secondary-measurement-evidence",
@@ -2668,7 +2662,7 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "vehicle_placement": {
      "deliverable": false,
@@ -2895,14 +2889,14 @@
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "missing",
     "shadows_reflections": "missing",
-    "vehicle_distance_scale": "image-space-estimate",
+    "vehicle_distance_scale": "missing",
     "vehicle_placement": "visual-direction",
     "vehicle_yaw_pitch_orientation": "image-space-estimate",
     "wheel_steering": "image-space-estimate"
    }
   }
  ],
- "ledger_sha256": "df35e37fde1fa9c4920813fd8fc53db89d388a0e42a4da7c4cd71e9bd8b48263",
+ "ledger_sha256": "0e5fb558c5815058a13544d2f6b27347d3a194e425009aaeaee972fde4c9f7b4",
  "marketpass_camera": {
   "bound": [
    "MP-01",

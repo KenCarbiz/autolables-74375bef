@@ -24,17 +24,22 @@ def norm(d):
     return str(d or "").strip().lower()
 
 
-def _root_attested(rec, allow_synthetic):
-    """A parentless record is a clean root only with its own server-side attestation, never by a bare label."""
+def _root_attested(rec, d, allow_synthetic, registry=None, receipts=None):
+    """A parentless record is a clean root only with its own server-side attestation, never by a bare label.
+
+    An owner-supplied reference must carry a registry pin equal to the node itself and, when the pinned registry digests are
+    supplied, appear in them; a provider generation must carry a receipt digest that, when the server receipts are supplied,
+    is one of them."""
     origin = rec.get("origin")
     if origin == "original-provider-generation":
-        return bool(SHA.fullmatch(str(rec.get("provider_receipt_sha256", ""))))
+        r = norm(rec.get("provider_receipt_sha256"))
+        return bool(SHA.fullmatch(r)) and (receipts is None or r in {norm(x) for x in receipts})
     if origin == "owner-supplied-reference":
-        return bool(rec.get("registry_id")) and bool(SHA.fullmatch(str(rec.get("registry_sha256", ""))))
+        return bool(rec.get("registry_id")) and norm(rec.get("registry_sha256")) == d and (registry is None or d in {norm(x) for x in registry})
     return origin == "synthetic-test" and allow_synthetic
 
 
-def refusal(root, graph, historical, allow_synthetic=False):
+def refusal(root, graph, historical, allow_synthetic=False, registry=None, receipts=None):
     """Return a reason string if root (a digest) is not provably free of historical lineage, else None.
 
     The graph must be built from server records. A parentless record needs its provider receipt digest or its registry pin;
@@ -58,7 +63,7 @@ def refusal(root, graph, historical, allow_synthetic=False):
         if rec.get("origin") == "historical" or rec.get("kind") == "historical":
             return "lineage-reaches-historical-artwork:" + "->".join(p[:12] for p in path)
         ps = parents(rec)
-        if not ps and not _root_attested(rec, allow_synthetic):
+        if not ps and not _root_attested(rec, d, allow_synthetic, registry, receipts):
             return "lineage-not-recorded:" + d[:12]
         for p in ps:
             if norm(p) in path:

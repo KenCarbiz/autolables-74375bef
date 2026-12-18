@@ -109,7 +109,7 @@ def _valid_date(s):
         return False
 
 
-def validate_certified(entry, required_ids, illustration_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
+def validate_certified(entry, required_ids, illustration_digests=frozenset(), accounts=frozenset(), pinned=frozenset(), roles=None):
     """Return the list of reasons this certified_measurement entry is refused; empty means accepted."""
     why = []
     if not isinstance(entry, dict):
@@ -134,6 +134,8 @@ def validate_certified(entry, required_ids, illustration_digests=frozenset(), ac
         why.append("reviewer-account-id-missing-or-unregistered")
     elif rid == mid:
         why.append("reviewer-is-the-measurer")
+    if {mid, rid} & party_ids(roles):
+        why.append("measurer-or-reviewer-is-the-generator-or-owner")
     if not str(entry.get("measurer") or "").strip():
         why.append("measurer-missing")
     rv = norm(entry.get("independent_reviewer"))
@@ -148,7 +150,12 @@ def validate_certified(entry, required_ids, illustration_digests=frozenset(), ac
     return why
 
 
-def evaluate(spec, illustration_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
+def party_ids(roles):
+    """Registered generator and owner-approval account ids; neither may measure or review the evidence it relies on."""
+    return {v for v in ((roles or {}).get("generator_id"), (roles or {}).get("owner_approval_id")) if ID.is_account_id(v)}
+
+
+def evaluate(spec, illustration_digests=frozenset(), accounts=frozenset(), pinned=frozenset(), roles=None):
     """Per layout: which required parameters are certified. Proposed entries never count.
 
     The required ids come from canonical_required(); a document that edits, drops or adds a layout or a
@@ -161,7 +168,7 @@ def evaluate(spec, illustration_digests=frozenset(), accounts=frozenset(), pinne
         req_ids = set(ids)
         accepted, refused = set(), []
         for e in body.get("certified_measurement") or []:
-            why = validate_certified(e, req_ids, illustration_digests, accounts, pinned)
+            why = validate_certified(e, req_ids, illustration_digests, accounts, pinned, roles)
             if why:
                 refused.append({"id": (e or {}).get("id") if isinstance(e, dict) else None, "reasons": why})
             else:

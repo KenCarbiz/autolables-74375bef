@@ -56,7 +56,7 @@ def out(layout, vin=VIN, **over):
 
 
 def graph_for(outputs):
-    g = {REF: {"origin": "owner-supplied-reference", "registry_id": "ref-test", "registry_sha256": "7" * 64}}
+    g = {REF: {"origin": "owner-supplied-reference", "registry_id": "ref-test", "registry_sha256": REF}}
     for o in outputs or []:
         if isinstance(o.get("sha256"), str):
             g[o["sha256"].strip().lower()] = {"origin": "original-provider-generation", "derived_from": [REF], "provider_receipt_sha256": "6" * 64}
@@ -69,11 +69,21 @@ def stored_for(outputs):
             for o in outputs or [] if isinstance(o.get("sha256"), str)}
 
 
+def full_historical_fingerprints():
+    """Synthetic: one fingerprint per pinned historical digest, so the positive control has complete coverage."""
+    import historical_set as HS
+    return {h: {"file_sha256": h, "canonical_pixel_sha256": hashlib.sha256(("hpx" + h).encode()).hexdigest(),
+                "dhash64": hashlib.sha256(("hdh" + h).encode()).hexdigest()[:16]} for h in HS.load_full_historical()}
+
+
+FULL_HIST_FPS = full_historical_fingerprints()
+
+
 def calc(ledger=None, intakes=None, scope=None, outputs=None, **kw):
     return R.build(copy.deepcopy(BG), intakes if intakes is not None else copy.deepcopy(INTAKES), ledger or copy.deepcopy(REAL_LEDGER),
                    PRICE, DEMAND, scope if scope is not None else copy.deepcopy(SCOPE), outputs=outputs, provider_only_vins=kw.get("pv", PROVIDER_VINS),
                    historical_digests=kw.get("hist", HISTORICAL), fresh_ledger=kw.get("fresh", REAL_FRESH), accounts=kw.get("accounts", ACCOUNTS),
-                   lineage_graph=kw.get("graph", graph_for(outputs)), historical_fingerprints=kw.get("hist_fps", ()),
+                   lineage_graph=kw.get("graph", graph_for(outputs)), historical_fingerprints=kw.get("hist_fps", FULL_HIST_FPS),
                    stored=kw.get("stored", stored_for(outputs)))["completed_coverage"]
 
 

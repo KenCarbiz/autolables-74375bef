@@ -127,9 +127,11 @@ class HistoricalSecondary(unittest.TestCase):
     def test_historical_references_cap_reproduced_values_at_image_space_estimate(self):
         for lid in ("CR-G01", "CR-G02"):
             p = BY[lid]["compositions"]["CR-01" if lid == "CR-G01" else "CR-02"]["parameters"]
-            for k in ("building_perspective_angle", "vehicle_distance_scale"):
-                self.assertEqual(p[k]["class"], "image-space-estimate", (lid, k))
-                self.assertEqual(p[k]["capped_by"], "historical-artwork-is-secondary-measurement-evidence")
+            k = "building_perspective_angle"
+            self.assertEqual(p[k]["class"], "image-space-estimate", (lid, k))
+            self.assertEqual(p[k]["capped_by"], "historical-artwork-is-secondary-measurement-evidence")
+            # Third review M4 removed the superseded fitted Customer Room camera, so its distance is missing, never above the cap.
+            self.assertEqual(p["vehicle_distance_scale"]["class"], "missing", lid)
 
     def test_an_authoritative_calibration_record_lifts_the_cap(self):
         specs = copy.deepcopy(SPECS)

@@ -342,7 +342,7 @@ def architecture_validation(refs):
         "infiniti_inventory_originals": "none; the INFINITI MarketPASS originals show a different (MarketPASS) building and are not reused for Inventory",
         "public_dimensioned_elevations": "Rockwall SP2022-003 elevation sheet covers only the oil-change building; two other municipal packets were unreachable"},
         "signage_scale_check": {}}
-    proposals = {b["subject"]: b["spec"] for b in json.loads((HERE / "out" / "authority-proposals-v1.json").read_text())["buildings"]}
+    proposals = {b["subject"]: b["spec"] for b in json.loads((HERE / "out" / "hyundai-pilot" / "authority-proposals-hyundai-pilot-v1.json").read_text())["buildings"]}
     for ref, comp, subject in (("ri-frontal", "RI-01", "hyundai-inventory-frontal"), ("ri-offangle", "RI-03", "hyundai-inventory-off-angle")):
         m = EMBLEM_MARKS[ref]
         implied = m["facade_height_px_at_emblem"] / m["emblem_height_px"] * EMBLEM_MARKS["real_dimension"]["value_m"]

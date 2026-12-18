@@ -458,6 +458,9 @@ def build(out_dir):
             pilot = IS.pilot_of(s)
             (out / "hyundai-pilot" / f"{s['composition_id']}.hyundai-pilot.spec.json").write_text(json.dumps(pilot, indent=1) + "\n")
             s = IS.scrub(pilot)
+        if s["composition_id"] in ("CR-01", "CR-02"):
+            import customer_room_design_targets as DT
+            s = DT.scope_spec(s["composition_id"], s)
         (out / f"{s['composition_id']}.spec.json").write_text(json.dumps(s, indent=1) + "\n")
     _sheet(out, [c["id"] for c in COMPOSITIONS])
     proofs["ten-composition-sheet.png"] = hashlib.sha256((out / "ten-composition-sheet.png").read_bytes()).hexdigest()

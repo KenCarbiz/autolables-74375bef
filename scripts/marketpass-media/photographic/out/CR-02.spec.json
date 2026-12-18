@@ -4,7 +4,7 @@
  "composition_id": "CR-02",
  "destination": "customer-room",
  "oem": "infiniti",
- "camera_profile_id": "cr-independent (held)",
+ "camera_profile_id": "cr-g02-daylight",
  "camera_revision": null,
  "building_profile_id": "customer-room:infiniti",
  "building_revision": null,
@@ -127,24 +127,27 @@
    "method": "marked by eye; estimate"
   },
   "3_proposed_design_specification": {
-   "vehicle_yaw_deg": 28.3,
-   "camera_height_m": 0.73,
-   "lens_equivalent_mm": 70,
-   "roll_deg": 0,
-   "pitch_deg": 0,
+   "vehicle_yaw_deg": 24.0,
+   "camera_height_m": 1.15,
+   "lens_equivalent_mm": 50.0,
+   "roll_deg": 0.0,
+   "pitch_deg": 0.4,
    "steering_candidate_deg": 0,
-   "status": "owner candidate 0.73 m (closest reproduction of the QX60/QX80 originals with the concurrency-tested facade horizon; 0.82 m wins only under an assumed common row 420) for owner approval; independent Customer Room authority; height paired with 70 mm; not a measurement",
+   "vehicle_frame_width_pct": 70.0,
+   "vehicle_frame_width_tolerance_pct": 5.0,
+   "class": "visual-design-target",
+   "status": "visual-design-target: owner direction 2026-12-17 20:01; not a measurement and not authorization to generate",
    "steering_candidates_deg": []
   },
   "4_reproduced_virtual_scene_parameter": {
    "camera": {
-    "azimuth_deg": 28.3,
-    "camera_height_m": 0.73,
-    "focal_mm": 70.0,
-    "pitch_deg": 0.0,
-    "distance_m": 34.27688,
-    "shift_x": 0.22421,
-    "shift_y": 0.09154
+    "azimuth_deg": null,
+    "camera_height_m": null,
+    "focal_mm": null,
+    "pitch_deg": null,
+    "distance_m": null,
+    "shift_x": null,
+    "shift_y": null
    },
    "building_fit": {
     "kind": "receding",
@@ -250,7 +253,8 @@
      "outer": 0.0,
      "inner": 0.0
     }
-   }
+   },
+   "note": "the superseded 0.73 m / 70 mm Customer Room fit is removed; no reproduction of the owner target exists yet"
   },
   "validation_against_originals": {
    "owner_pairing": {
@@ -281,6 +285,7 @@
   "G4 photographic reference approval",
   "G5 calibration",
   "G6 native visual acceptance",
-  "customer-room-held"
+  "customer-room-held",
+  "reproduction-of-owner-target-pending"
  ]
 }

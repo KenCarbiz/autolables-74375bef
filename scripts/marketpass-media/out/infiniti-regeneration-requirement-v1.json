@@ -138,6 +138,12 @@
   "approved": 0,
   "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
   "eligible_for_coverage": false,
+  "fingerprint_coverage": {
+   "complete": false,
+   "computed": 0,
+   "required": 716,
+   "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; while any is missing, coverage fails closed"
+  },
   "held_bytes_not_received": 210,
   "manifest_sha256": "d834862b5547f037cbfa046bd56b12c74397b93de985de7770dfe70f8b57cea0",
   "preserved": true,
@@ -428,7 +434,7 @@
    }
   }
  ],
- "manifest_sha256": "a8cb76ce48f1476046e4436eb40aad88028bc21c0e74ef37876b800110864511",
+ "manifest_sha256": "a0d2648111bb44610a1cdfeb76d42df9e6f627b73b580838aff08fb538a7c515",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -492,6 +498,10 @@
    "vin": "5N1AL1F83VC332112"
   },
   {
+   "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family",
+   "kind": "infiniti-inventory-geometry"
+  },
+  {
    "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
    "kind": "infiniti-visual-reference",
    "layout": "RI-G01"
@@ -518,6 +528,10 @@
   {
    "detail": "estimate-unconfirmed",
    "kind": "provider-price-confirmation"
+  },
+  {
+   "detail": "0 of 716 historical assets fingerprinted from stored bytes; the private artwork repository is needed and some bytes were never received; coverage fails closed",
+   "kind": "historical-fingerprint-coverage"
   }
  ],
  "models": [
@@ -693,7 +707,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "df35e37fde1fa9c4920813fd8fc53db89d388a0e42a4da7c4cd71e9bd8b48263"
+  "ledger_sha256": "0e5fb558c5815058a13544d2f6b27347d3a194e425009aaeaee972fde4c9f7b4"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [

@@ -90,6 +90,17 @@ def _strings(o):
 
 # A value within this absolute distance of a Hyundai pilot number for the same parameter is treated as that number.
 HYUNDAI_TOLERANCE = 1e-3
+# A value this close to a Hyundai pilot value counts as reused (near copies included), by parameter unit.
+HYUNDAI_MATCH = {"camera_height_m": 0.005, "vehicle_yaw_deg": 0.5, "lens_equivalent_mm": 1.0, "camera_distance_m": 0.05, "horizon_y_norm": 0.005,
+                 "vehicle_anchor_norm": 0.005, "vehicle_width_norm": 0.005, "facade_vanishing_points_px": 2.0, "front_wheel_steer_deg": 0.5,
+                 "facade_perspective_deg": 0.5}
+HYUNDAI_PILOT_FILES = ("RI-01", "RI-02", "RI-03", "RI-04")
+
+
+def hyundai_match(name, x, hyundai):
+    """The Hyundai pilot value x matches (within the parameter tolerance), or None."""
+    tol = max(HYUNDAI_TOLERANCE, HYUNDAI_MATCH.get(name, HYUNDAI_TOLERANCE))
+    return next((h for h in sorted(hyundai.get(name, ())) if x != 0 and abs(x - h) <= tol), None)
 
 
 def _flat(v):
@@ -108,11 +119,13 @@ def hyundai_pilot_values():
         for x in _flat(v):
             if x != 0:
                 out.setdefault(name, set()).add(x)
-    for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+    for cid in HYUNDAI_PILOT_FILES:
         p = HERE / "out" / "hyundai-pilot" / f"{cid}.hyundai-pilot.spec.json"
         if not p.exists():
-            continue
+            raise FileNotFoundError("Hyundai pilot specification missing; reuse cannot be checked: " + str(p.relative_to(HERE)))
         sp = json.loads(p.read_text())
+        if sp.get("oem") != "hyundai":
+            raise ValueError("Hyundai pilot specification is not marked oem hyundai: " + p.name)
         e = sp["evidence"]
         d3, rep_ = e["3_proposed_design_specification"], e["4_reproduced_virtual_scene_parameter"]
         cam, fit, proof = rep_["camera"], rep_.get("building_fit") or {}, rep_.get("measured_on_proof") or {}
@@ -148,9 +161,12 @@ def slot_set_problems(fw):
     return bad
 
 
-def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
-    """Reasons a slot parameter entry is refused; empty means it is acceptable for its status."""
+def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset(), accounts=frozenset(), pinned=frozenset(), roles=None):
+    """Reasons a slot parameter entry is refused; empty means it is acceptable for its status.
+
+    roles: the registry generator and owner-approval ids; neither may measure or review a slot."""
     why = []
+    parties = {v for v in ((roles or {}).get("generator_id"), (roles or {}).get("owner_approval_id")) if ID.is_account_id(v)}
     st = entry.get("status")
     if st not in STATUSES:
         return ["unknown-status"]
@@ -204,7 +220,7 @@ def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset(), account
     hv = (hyundai or {}).get(name, set())
     try:
         flat = _flat(entry["value"]) if entry.get("value") is not None else []
-        if any(abs(x - h) <= HYUNDAI_TOLERANCE for x in flat for h in hv):
+        if any(hyundai_match(name, x, hyundai or {}) is not None for x in flat):
             why.append("equals-hyundai-pilot-value")
     except (TypeError, ValueError):
         why.append("value-not-numeric")
@@ -219,10 +235,14 @@ def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset(), account
             why.append("reviewer-account-id-missing-or-unregistered")
         elif rid == mid:
             why.append("reviewer-is-the-measurer")
+        if rid in parties:
+            why.append("reviewer-is-the-generator-or-owner")
+    if mid in parties:
+        why.append("measurer-is-the-generator-or-owner")
     return why
 
 
-def evaluate(fw, hyundai=None, blocked_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
+def evaluate(fw, hyundai=None, blocked_digests=frozenset(), accounts=frozenset(), pinned=frozenset(), roles=None):
     """Per Inventory layout: whether all its canonical slots are independently reviewed, and what is not.
 
     The required slots come from build(), not from the document. Each reference digest may serve one slot only."""
@@ -237,7 +257,7 @@ def evaluate(fw, hyundai=None, blocked_digests=frozenset(), accounts=frozenset()
         refused, unreviewed = {}, []
         for name in PARAMETERS:
             e = (s.get("parameters") or {}).get(name) or {"status": "missing"}
-            why = refuse(c, name, e, hyundai, blocked_digests, accounts, pinned)
+            why = refuse(c, name, e, hyundai, blocked_digests, accounts, pinned, roles)
             d = str((e.get("provenance") or {}).get("original_reference_sha256") or "")
             if d and e.get("status") not in ("missing", None):
                 seen.setdefault(d, set()).add(c["id"])

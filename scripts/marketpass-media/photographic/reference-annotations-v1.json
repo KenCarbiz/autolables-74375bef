@@ -1535,7 +1535,7 @@
    "kind": "printed",
    "layout": "CR-G01",
    "parameter": "vanishing_points_px",
-   "printed": "VP-L -1864, VP-R +3412 (row not read)",
+   "printed": "VP-L X -1864 px (off-frame), Y 0.5579 H; VP-R X +3412 px (off-frame), Y 0.5579 H",
    "tile": "whole",
    "value": [
     [
@@ -1546,7 +1546,8 @@
      3412,
      null
     ]
-   ]
+   ],
+   "y_norm": 0.5579
   },
   {
    "image": "ref-inventory-blueprint",
@@ -1561,6 +1562,276 @@
      1050
     ]
    ]
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Camera (Proposed Targets) Azimuth (Yaw) 38.0",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "pitch_deg",
+   "printed": "Camera (Proposed Targets) Pitch 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roll_deg",
+   "printed": "Camera (Proposed Targets) Roll 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_height_m",
+   "printed": "Facade Height ~6.8 m (22.3 ft)",
+   "tile": "whole",
+   "value": 6.8
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Approved Geometry Targets View Angle (Yaw) 38.0 (+-0.5)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_mm",
+   "printed": "Approved Geometry Targets Focal Length (35 mm eq.) 70 mm",
+   "tile": "whole",
+   "value": 70
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "pitch_deg",
+   "printed": "Approved Geometry Targets Pitch (Tilt) 0.0 (+-0.2)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roll_deg",
+   "printed": "Approved Geometry Targets Roll 0.0 (+-0.2)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Angle 38.0 (camera yaw; building recedes to left)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_height_m",
+   "printed": "Camera Height (H) 0.65 m (2.13 ft)",
+   "tile": "whole",
+   "value": 0.65
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_distance_m",
+   "printed": "Camera Distance (D) 16.2 m (52.9 ft)",
+   "tile": "whole",
+   "value": 16.2
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Angle (Azimuth) 38.0 (driver-side, nose left)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_mm",
+   "printed": "Lens (35 mm equiv.) 70 mm",
+   "tile": "whole",
+   "value": 70
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll 0.0 (level)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Angle 38.0 (vehicle azimuth)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "facade_height_m",
+   "printed": "Building Height (visible facade) ~6.8 m",
+   "tile": "whole",
+   "value": 6.8
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "sky_pct",
+   "printed": "Visible Sky (main) >= 22.7% (actual: 29.4%)",
+   "tile": "whole",
+   "value": 29.4
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G01",
+   "value": 0.58
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G02",
+   "value": 0.58
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G01",
+   "value": 0.56
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G02",
+   "value": 0.56
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G01",
+   "value": 0.57
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G02",
+   "value": 0.57
   }
  ],
  "images": {
@@ -1784,7 +2055,7 @@
    "title": "MarketPASS Architectural Geometry Calibration - Default Angled Dealership, Signature (Dusk)"
   }
  },
- "revision": "2026-12-17-r1",
+ "revision": "2026-12-17-r2",
  "schema": "mp-reference-annotations-v1",
  "standing": "hand-transcribed from visual inspection of the authenticated images; printed text is approximate; every value is an illustrated proposal or design target, none is a physical measurement",
  "visual_authority": {
