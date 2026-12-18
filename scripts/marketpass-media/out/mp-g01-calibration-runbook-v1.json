@@ -20,9 +20,9 @@
     "owner": "ken"
    },
    {
-    "blocking": "gpt-image-2.5-sunburst-2026-09-08 refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet and the virtual calibration is recomputed for it",
-    "description": "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is pinned at mp-ref02-desktop [1920, 1080]",
-    "id": "calibration-canvas",
+    "blocking": "the active MP-G01 records are on mp-ref02-desktop; the proposed mp-ref02-desktop-hidpi records stay alongside them, inactive, until the owner adopts them",
+    "description": "the active MP-G01 calibration records are on the selected canvas: the owner adopts the proposed records, and the V6 reproduction and V7 authorization name their digests",
+    "id": "calibration-canvas-records-active",
     "owner": "ken"
    },
    {
@@ -87,7 +87,7 @@
     "accounts",
     "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
     "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
-    "calibration-canvas",
+    "calibration-canvas-records-active",
     "live-provider-change",
     "mp-g01-prompt-accepted",
     "owner-authorization",
@@ -590,6 +590,7 @@
  ],
  "plan": {
   "canvas": {
+   "active_records": "the virtual records above stay the active MP-G01 calibration records until the owner adopts the proposed ones",
    "compatible_native_profiles": [
     "mp-ref02-desktop-hidpi",
     "mp-ref02-mobile",
@@ -609,8 +610,47 @@
     ]
    },
    "decision": "the owner chooses a native MP-G01 profile that the selected model accepts exactly, and the virtual calibration is recomputed for it; nothing is generated larger and cropped or rescaled; a profile only another model accepts needs that model",
+   "owner_canvas_selection": {
+    "canvas": [
+     2560,
+     1440
+    ],
+    "is_not": [
+     "V7-owner-authorization-for-a-private-calibration-candidate",
+     "spend-authorization",
+     "prompt-acceptance",
+     "independent-certification",
+     "destination-approval",
+     "production-transformation",
+     "generation-authorization",
+     "activation"
+    ],
+    "model": "gpt-image-2.5-sunburst-2026-09-08",
+    "profile": "mp-ref02-desktop-hidpi",
+    "scope": "private-calibration-engineering-only",
+    "source": {
+     "author": "KenCarbiz",
+     "comment_id": 7851920582,
+     "created_at": "2026-12-18T20:04:05Z",
+     "pr": 235,
+     "url": "https://github.com/KenCarbiz/autolables-74375bef/pull/235#issuecomment-7851920582"
+    },
+    "valid": true
+   },
+   "proposed_calibration_canvas": [
+    2560,
+    1440
+   ],
+   "proposed_calibration_profile": "mp-ref02-desktop-hidpi",
+   "proposed_record_sha256": [
+    "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
+    "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+   ],
+   "proposed_records_active": false,
+   "provider_accepts_proposed_canvas": true,
    "provider_accepts_virtual_canvas": false,
    "selected_model": "gpt-image-2.5-sunburst-2026-09-08",
+   "transformation": "none",
    "virtual_calibration_canvas": [
     1920,
     1080
@@ -728,6 +768,27 @@
    "description": "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is pinned at mp-ref02-desktop [1920, 1080]",
    "evidence": "gpt-image-2.5-sunburst-2026-09-08 refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet and the virtual calibration is recomputed for it",
    "id": "calibration-canvas",
+   "met": true,
+   "owner": "ken"
+  },
+  {
+   "description": "the owner selected the MP-G01 private calibration canvas (a scoped record: not V7, spend authorization, prompt acceptance, independent certification or a production transformation)",
+   "evidence": "no scoped owner canvas selection in out/calibration-canvas-authority-v1.json",
+   "id": "calibration-canvas-owner-selection",
+   "met": true,
+   "owner": "ken"
+  },
+  {
+   "description": "the proposed MP-G01 records on the selected canvas are recomputed from the authoritative scene: reprojection passes, normalized geometry equals the desktop records, owner targets met, destination isolation clean (calibration_canvas_authority.py)",
+   "evidence": "the proposed calibration canvas records are missing or fail their engineering checks",
+   "id": "calibration-canvas-engineering",
+   "met": true,
+   "owner": "claude"
+  },
+  {
+   "description": "the active MP-G01 calibration records are on the selected canvas: the owner adopts the proposed records, and the V6 reproduction and V7 authorization name their digests",
+   "evidence": "the active MP-G01 records are on mp-ref02-desktop; the proposed mp-ref02-desktop-hidpi records stay alongside them, inactive, until the owner adopts them",
+   "id": "calibration-canvas-records-active",
    "met": false,
    "owner": "ken"
   },

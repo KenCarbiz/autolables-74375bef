@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE / "photographic"))
 import identity as ID  # noqa: E402
 sys.path.insert(0, str(HERE))
 import account_requirements as AR  # noqa: E402
+import calibration_canvas_authority as CA  # noqa: E402
 import mp_g01_calibration_runbook as RB  # noqa: E402
 
 REFUSED = 3
@@ -100,10 +101,13 @@ def load_state(log_path=None):
     adapter = (REPO / "services" / "marketpass-media-storage" / "generation-provider-adapter.mjs").read_text()
     pilot = _json(HERE / "out" / "pilot-generation-manifest-v1.json")
     model = pilot["price_estimate"]["model"]
+    calibration = _json(HERE / "out" / "virtual-layout-calibration-v1.json")
+    authority = CA.load() if CA.OUT.exists() else {}
+    selection = ((authority.get("authorities") or {}).get("records") or {}).get("owner_canvas_selection")
     return {
         "readiness": _json(HERE / "out" / "generation-readiness-report-v1.json"),
         "ledger": _json(HERE / "photographic" / "out" / "six-layout-authority-v1.json"),
-        "calibration": _json(HERE / "out" / "virtual-layout-calibration-v1.json"),
+        "calibration": calibration,
         "regeneration": _json(HERE / "out" / "infiniti-regeneration-requirement-v1.json"),
         "evidence_state": _json(HERE / "pilot-evidence-state-v1.json"),
         "plate_pilot": _json(HERE / "out" / "plate-pilot-v1.json"),
@@ -116,7 +120,10 @@ def load_state(log_path=None):
         "calibration_runner_scope": False,
         "logs": {"calibration": load_log(log_path)}, "owner_spend_authorization": None,
         "account_check": AR.validate(scope="first_image"), "account_check_full": AR.validate(scope="full_catalog"),
-        "calibration_plan": RB.load_plan(), "calibration_canvas_choice": None, "mp_g01_prompt_accepted": False,
+        "calibration_plan": RB.load_plan(), "mp_g01_prompt_accepted": False,
+        "calibration_canvas_selection": selection, "calibration_canvas_choice": selection["profile"] if CA.selection_valid(selection) else None,
+        "calibration_canvas_engineering": bool((authority.get("engineering") or {}).get("complete")),
+        "calibration_records_profile": sorted({r["canvas"]["profile"] for r in calibration["layouts"][CALIBRATION_LAYOUT]["records"]}),
     }
 
 
@@ -203,6 +210,19 @@ def steps(s):
                                       f"({', '.join(cp['canvas']['virtual_canvas_violations_by_model'].get(s['provider_model'], ['no compatibility record']))}); "
                                       f"the owner chooses one of {', '.join(cp['canvas']['compatible_native_profiles_by_model'].get(s['provider_model'], []))} "
                                       "and the virtual calibration is recomputed for it"),
+                                  pre("calibration-canvas-owner-selection", "the owner selected the MP-G01 private calibration canvas (a scoped record: "
+                                      "not V7, spend authorization, prompt acceptance, independent certification or a production transformation)", "ken",
+                                      CA.selection_valid(s["calibration_canvas_selection"]),
+                                      "no scoped owner canvas selection in out/calibration-canvas-authority-v1.json"),
+                                  pre("calibration-canvas-engineering", "the proposed MP-G01 records on the selected canvas are recomputed from the authoritative "
+                                      "scene: reprojection passes, normalized geometry equals the desktop records, owner targets met, destination isolation clean "
+                                      "(calibration_canvas_authority.py)", "claude", s["calibration_canvas_engineering"],
+                                      "the proposed calibration canvas records are missing or fail their engineering checks"),
+                                  pre("calibration-canvas-records-active", "the active MP-G01 calibration records are on the selected canvas: the owner adopts the "
+                                      "proposed records, and the V6 reproduction and V7 authorization name their digests", "ken",
+                                      choice is not None and s["calibration_records_profile"] == [choice],
+                                      f"the active MP-G01 records are on {', '.join(s['calibration_records_profile'])}; the proposed {choice} records stay "
+                                      "alongside them, inactive, until the owner adopts them"),
                                   pre("mp-g01-prompt-accepted", "the owner accepts the frozen MP-G01 calibration prompt built from the approved design", "ken",
                                       s["mp_g01_prompt_accepted"], "no accepted MP-G01 calibration prompt"),
                                   pre("runner-scope", "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",

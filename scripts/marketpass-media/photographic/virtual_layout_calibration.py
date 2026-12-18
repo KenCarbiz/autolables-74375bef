@@ -128,6 +128,13 @@ def canvas(lid):
     return {"width": w, "height": h, "profile": spec.get("native_screen_profile"), "pinned": bool(prof and [prof["width"], prof["height"]] == [w, h])}
 
 
+def pinned_canvas(profile_id):
+    """A pinned native profile's exact canvas from native-screen-profiles-r2.pinned.json; raises for any other id."""
+    pinned = {p["id"]: p for p in json.loads((HERE.parent / "native-screen-profiles-r2.pinned.json").read_text())["profiles"]}
+    p = pinned[profile_id]
+    return {"width": p["width"], "height": p["height"], "profile": p["id"], "pinned": True}
+
+
 def scale_vehicle(oem_dir=None):
     # The scene is built on the document's dimensions once its bytes and values check out; the transcription review is
     # a separate gate requirement (V5), so an unreviewed intake changes the scene but never makes it eligible.
@@ -765,7 +772,7 @@ def _registered(i, accounts):
     return ID.is_account_id(i) and i in accounts
 
 
-def calibration_render_eligible(lid, records, review=None, authorization=None, accounts=None, roles=None, isolation=None, oem_dir=None):
+def calibration_render_eligible(lid, records, review=None, authorization=None, accounts=None, roles=None, isolation=None, oem_dir=None, canvas_profile=None):
     """Gate for a PRIVATE calibration candidate render of one layout's virtual scene. Never a production state.
 
     Requires, each on its own evidence: the deterministic scene recomputes to its digests; every gating reprojection check
@@ -773,7 +780,10 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
     proposal needs an owner decision); OEM dimensions come from the pinned intake that this gate loads and checks itself, and
     the scene was built with them; the virtual geometry was reproduced by a registered active reviewer who is neither the
     generator (the scene author) nor the owner; and the registry owner authorized this layout's scene digests for a private
-    calibration candidate. Identities come from the registry roles, never from the caller's records."""
+    calibration candidate. Identities come from the registry roles, never from the caller's records. canvas_profile names a
+    pinned native profile the records were computed on (the layout's specification canvas when absent); its size is read
+    from the pinned matrix, never from the caller."""
+    override = pinned_canvas(canvas_profile) if canvas_profile else None
     accounts = frozenset(ID.load_accounts() if accounts is None else accounts)
     roles = ID.load_roles() if roles is None else roles
     author, owner = roles.get("generator_id"), roles.get("owner_approval_id")
@@ -789,7 +799,7 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
     fresh_ok = True
     for r in records:
         try:
-            fresh = scene(r["layout"], r["placement"], r["vehicle_profile"], oem_dir=oem_dir)
+            fresh = scene(r["layout"], r["placement"], r["vehicle_profile"], canvas_override=override, oem_dir=oem_dir)
         except Exception:
             fresh = None
         fresh_ok = fresh_ok and fresh is not None and fresh == r

@@ -48,6 +48,7 @@ def all_met(state):
     for k in ("account_check", "account_check_full"):
         s[k] = dict(s[k], satisfied=True, roles={}, separation=[])
     s["calibration_canvas_choice"] = s["calibration_plan"]["canvas"]["compatible_native_profiles"][0]
+    s["calibration_records_profile"] = [s["calibration_canvas_choice"]]
     s["mp_g01_prompt_accepted"] = True
     s["price_evidence"]["status"] = "confirmed by OpenAI in writing"
     s["evidence_state"]["cleared"] = [{"hold": h, "item": "*", "evidence_sha256": "a" * 64} for h in ("provider-model-not-ready", "staging-not-activated")]
@@ -73,8 +74,10 @@ class DryRun(unittest.TestCase):
             for p in x["preconditions"]:
                 self.assertIn(p["owner"], ("claude", "chatgpt", "external-evidence", "ken"))
         s1 = set(r["steps"][0]["unmet"])
-        self.assertTrue({"calibration-gate", "calibration-V5-oem-dimensions-from-pinned-evidence", "calibration-canvas", "mp-g01-prompt-accepted",
+        self.assertTrue({"calibration-gate", "calibration-V5-oem-dimensions-from-pinned-evidence", "calibration-canvas-records-active", "mp-g01-prompt-accepted",
                          "accounts", "provider-price", "provider-project", "staging", "live-provider-change", "owner-authorization", "runner-scope"} <= s1, s1)
+        self.assertFalse({"calibration-canvas", "calibration-canvas-owner-selection", "calibration-canvas-engineering"} & s1,
+                         "the owner's scoped Option A selection and the HiDPI engineering are recorded; the records are not yet active")
         self.assertNotIn("calibration-plan", s1, "the calibration-only plan is prepared")
         self.assertNotIn("historical-fingerprints", s1, "all 716 historical digests are fingerprinted from digest-matched bytes")
         self.assertIn("customer-room-sql-profiles", r["steps"][4]["unmet"])
@@ -140,7 +143,7 @@ class DryRun(unittest.TestCase):
         for x in b["first_image"] + b["full_catalog_additional"]:
             self.assertIn(x["owner"], ("claude", "chatgpt", "external-evidence", "ken"))
             self.assertTrue(x["blocking"], x["id"])
-        self.assertIn("calibration-canvas", b["first_image_by_owner"]["ken"])
+        self.assertIn("calibration-canvas-records-active", b["first_image_by_owner"]["ken"])
         self.assertIn("calibration-V5-oem-dimensions-from-pinned-evidence", b["first_image_by_owner"]["external-evidence"])
         self.assertIn("C2-verified-configuration-per-model", b["full_catalog_additional_by_owner"]["external-evidence"])
         self.assertIn("C7-master-visual-authority-sheet", b["full_catalog_additional_by_owner"]["chatgpt"])

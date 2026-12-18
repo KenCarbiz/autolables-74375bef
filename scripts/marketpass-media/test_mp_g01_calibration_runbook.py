@@ -70,7 +70,7 @@ class Runbook(unittest.TestCase):
         self.assertTrue(b["refused"])
         self.assertFalse(b["dispatched"])
         ids = {x["id"] for x in b["blockers"]["first_image"]}
-        self.assertTrue({"calibration-canvas", "accounts", "owner-authorization", "calibration-V5-oem-dimensions-from-pinned-evidence"} <= ids)
+        self.assertTrue({"calibration-canvas-records-active", "accounts", "owner-authorization", "calibration-V5-oem-dimensions-from-pinned-evidence"} <= ids)
         self.assertTrue(b["commands"] and b["expected_checks"] and b["stop_conditions"])
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

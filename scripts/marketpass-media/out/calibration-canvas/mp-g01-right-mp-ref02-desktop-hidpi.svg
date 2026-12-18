@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+<rect x="0" y="0" width="2560" height="1440" fill="#1b1f27"/>
+<line x1="0.000" y1="803.520" x2="2560.000" y2="803.520" stroke="#6fa8dc" stroke-width="2"/>
+<line x1="796.208" y1="548.054" x2="2670.173" y2="460.800" stroke="#c9a66b" stroke-width="2"/>
+<line x1="796.208" y1="827.413" x2="2670.173" y2="835.573" stroke="#c9a66b" stroke-width="2"/>
+<line x1="796.208" y1="827.413" x2="796.208" y2="548.054" stroke="#c9a66b" stroke-width="2"/>
+<line x1="2670.173" y1="835.573" x2="2670.173" y2="460.800" stroke="#c9a66b" stroke-width="2"/>
+<rect x="921.600" y="395.669" width="1433.600" height="630.675" fill="none" stroke="#e6e6e6" stroke-width="2"/>
+<circle cx="1604.107" cy="1026.344" r="5" fill="#93c47d"/>
+<circle cx="1181.138" cy="1011.371" r="5" fill="#93c47d"/>
+<circle cx="2143.517" cy="996.036" r="5" fill="#93c47d"/>
+<circle cx="1743.104" cy="984.756" r="5" fill="#93c47d"/>
+<text x="16" y="32" fill="#e6e6e6" font-family="monospace" font-size="20">SYNTHETIC SCHEMATIC - VIRTUAL GEOMETRY - NOT ARTWORK - MP-G01 right mp-ref02-desktop-hidpi 2560x1440</text>
+</svg>

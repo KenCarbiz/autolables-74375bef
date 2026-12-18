@@ -14,6 +14,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import calibration_canvas_authority as CA  # noqa: E402
 OUT = HERE / "out" / "mp-g01-calibration-runbook-v1.json"
 LAYOUT = "MP-G01"
 MAX_ATTEMPTS = 3
@@ -28,8 +30,10 @@ def _sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def plan(ledger, calibration, canvas, regeneration, pilot, price):
-    """The calibration-only plan for MP-G01 from committed design and evidence; raises if the design is not there."""
+def plan(ledger, calibration, canvas, regeneration, pilot, price, authority=None):
+    """The calibration-only plan for MP-G01 from committed design and evidence; raises if the design is not there. authority is
+    the proposed calibration canvas authority (calibration_canvas_authority.py): the owner's scoped canvas selection and the
+    proposed records on that canvas, kept apart from the active records."""
     L = next(x for x in ledger["layouts"] if x["id"] == LAYOUT)
     cal = calibration["layouts"][LAYOUT]
     recs = cal["records"]
@@ -44,6 +48,9 @@ def plan(ledger, calibration, canvas, regeneration, pilot, price):
     by_model = canvas["by_layout"][LAYOUT]["compatible_profiles_by_model"]
     if selected not in by_model:
         raise ValueError("the selected model has no canvas compatibility record")
+    sel = CA.OWNER_CANVAS_SELECTION
+    chosen = next((c for c in cells if c["profile"] == sel["profile"]), None)
+    proposed = (authority or {}).get("authorities", {}).get("virtual_calibration_canvas") or {}
     comp = L["compositions"]["MP-01"]
     p = comp["parameters"]
     return {
@@ -61,7 +68,14 @@ def plan(ledger, calibration, canvas, regeneration, pilot, price):
                    "virtual_canvas_violations_by_model": {m: v["violations"] for m, v in pinned["models"].items()},
                    "compatible_native_profiles": by_model[selected], "compatible_native_profiles_by_model": by_model,
                    "decision": "the owner chooses a native MP-G01 profile that the selected model accepts exactly, and the virtual calibration is "
-                               "recomputed for it; nothing is generated larger and cropped or rescaled; a profile only another model accepts needs that model"},
+                               "recomputed for it; nothing is generated larger and cropped or rescaled; a profile only another model accepts needs that model",
+                   "owner_canvas_selection": {"profile": sel["profile"], "canvas": sel["canvas"], "model": sel["model"], "scope": sel["scope"],
+                                              "source": sel["source"], "valid": CA.selection_valid(sel), "is_not": sel["is_not"]},
+                   "proposed_calibration_profile": sel["profile"], "proposed_calibration_canvas": chosen["canvas"] if chosen else None,
+                   "provider_accepts_proposed_canvas": bool(chosen and chosen["models"][selected]["ok"]),
+                   "proposed_record_sha256": proposed.get("record_sha256"), "proposed_records_active": False,
+                   "active_records": "the virtual records above stay the active MP-G01 calibration records until the owner adopts the proposed ones",
+                   "transformation": CA.TRANSFORMATION},
         "model": {"candidates": [c["model"] for c in pilot["price_estimate"]["candidates"]],
                   "dated_snapshot_available": "gpt-image-2.5-sunburst-2026-09-08 only",
                   "pinning_risk": price["second_retrieval"]["pinning_risk"]},
@@ -76,7 +90,8 @@ def plan(ledger, calibration, canvas, regeneration, pilot, price):
 def load_plan():
     return plan(_json(HERE / "photographic" / "out" / "six-layout-authority-v1.json"), _json(HERE / "out" / "virtual-layout-calibration-v1.json"),
                 _json(HERE / "out" / "provider-canvas-compatibility-v1.json"), _json(HERE / "out" / "infiniti-regeneration-requirement-v1.json"),
-                _json(HERE / "out" / "pilot-generation-manifest-v1.json"), _json(HERE / "provider-price-evidence-v1.json"))
+                _json(HERE / "out" / "pilot-generation-manifest-v1.json"), _json(HERE / "provider-price-evidence-v1.json"),
+                _json(CA.OUT) if CA.OUT.exists() else None)
 
 
 def build(report=None):
