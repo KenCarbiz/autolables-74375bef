@@ -24,6 +24,7 @@ preceding state are both achieved. A layout is held until deliverable.
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -32,6 +33,7 @@ import identity as ID  # noqa: E402
 import infiniti_inventory_calibration as F  # noqa: E402
 import marketpass_camera_standard as MC  # noqa: E402
 import readiness_states as RS  # noqa: E402
+from historical_set import load_full_historical  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = "mp-six-layout-photographic-authority-v1"
@@ -76,16 +78,27 @@ def _cls(name, source, value=None, note=None):
     return e
 
 
-def _certified(spec, n):
-    """Classes 5 and 6 count only as a record with an evidence digest and a reviewer account id (never a display name)."""
+def _certified(spec, n, accounts=frozenset(), blocked=frozenset()):
+    """Classes 5 and 6 count only as a record with a pinned-looking evidence digest that is not historical or an illustration,
+    and reviewer (and measurer) ids that are registered account ids. A display name is never evidence."""
     rec = spec["evidence"].get(n)
-    ok = isinstance(rec, dict) and len(str(rec.get("evidence_sha256", ""))) == 64 and bool(rec.get("reviewed_by")) and ID.is_account_id(rec.get("reviewed_by_id"))
+    ok = isinstance(rec, dict) and bool(re.fullmatch(r"[0-9a-f]{64}", str(rec.get("evidence_sha256", "")))) \
+        and str(rec["evidence_sha256"]) not in blocked and bool(rec.get("reviewed_by")) \
+        and ID.is_account_id(rec.get("reviewed_by_id")) and rec["reviewed_by_id"] in accounts
     if ok and n.startswith("5_"):
-        ok = ID.is_account_id(rec.get("measured_by_id"))
+        ok = ID.is_account_id(rec.get("measured_by_id")) and rec["measured_by_id"] in accounts and rec["measured_by_id"] != rec["reviewed_by_id"]
     return ok
 
 
-def classify(spec, native, illustrated):
+def calibration_valid(spec, accounts, blocked, pinned):
+    """An authoritative calibration lifts the historical estimate cap only as a pinned, non-historical record by a registered calibrator."""
+    rec = (spec["evidence"].get("authoritative_calibration") or {})
+    d = str(rec.get("evidence_sha256", ""))
+    return bool(re.fullmatch(r"[0-9a-f]{64}", d)) and d in pinned and d not in blocked and ID.is_account_id(rec.get("calibrated_by_id")) \
+        and rec["calibrated_by_id"] in accounts
+
+
+def classify(spec, native, illustrated, accounts=frozenset(), blocked=frozenset()):
     ev = spec["evidence"]
     prop, rep = ev.get("3_proposed_design_specification") or {}, ev.get("4_reproduced_virtual_scene_parameter") or {}
     cam, bfit = rep.get("camera") or {}, rep.get("building_fit") or {}
@@ -93,9 +106,9 @@ def classify(spec, native, illustrated):
     out = {}
 
     def top(base):
-        if _certified(spec, "6_independently_approved_photographic_composition"):
+        if _certified(spec, "6_independently_approved_photographic_composition", accounts, blocked):
             return _cls("independently-certified", "evidence.6", base.get("value"))
-        if _certified(spec, "5_verified_physical_measurement"):
+        if _certified(spec, "5_verified_physical_measurement", accounts, blocked):
             return _cls("verified-physical", "evidence.5", base.get("value"))
         return base
 
@@ -155,7 +168,7 @@ BORROWABLE = ("camera_height_position", "vehicle_yaw_pitch_orientation", "lens_f
 
 
 def historical_digests(registry):
-    return {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]} | \
+    return set(load_full_historical()) | {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]} | \
         {r["sha256"].lower() for r in registry["references"] if "historical" in r["role"]}
 
 
@@ -165,7 +178,17 @@ def spec_geometry(spec):
     d3, rep_ = e.get("3_proposed_design_specification") or {}, e.get("4_reproduced_virtual_scene_parameter") or {}
     return {"camera_height_m": d3.get("camera_height_m"), "vehicle_yaw_deg": d3.get("vehicle_yaw_deg"), "lens_equivalent_mm": d3.get("lens_equivalent_mm"),
             "front_wheel_steer_deg": d3.get("steering_candidate_deg"), "camera_distance_m": (rep_.get("camera") or {}).get("distance_m"),
-            "horizon_y_norm": (spec.get("anchors_normalized") or {}).get("horizon_norm")}
+            "horizon_y_norm": (spec.get("anchors_normalized") or {}).get("horizon_norm"),
+            "vehicle_anchor_norm": (spec.get("anchors_normalized") or {}).get("vehicle_centre_norm"),
+            "vehicle_width_norm": (rep_.get("measured_on_proof") or {}).get("vehicle_width_norm"),
+            "facade_perspective_deg": (rep_.get("building_fit") or {}).get("facade_yaw_deg_to_image_plane"),
+            "facade_vanishing_points_px": (rep_.get("building_fit") or {}).get("vanishing_point_px")}
+
+
+def _same(a, b):
+    """Numbers or lists of numbers equal within 1e-9; anything else (missing, non-numeric) is different."""
+    fa, fb = list(F._flat(a)), list(F._flat(b))
+    return bool(fa) and len(fa) == len(fb) and all(abs(x - y) <= 1e-9 for x, y in zip(fa, fb))
 
 
 def _points(m):
@@ -179,6 +202,9 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
     meas = {m["id"]: m for m in registry["measurements"] + registry["original_measurements"]}
     illus, pinned = registry_digests(registry)
     hyundai = F.hyundai_pilot_values()
+    accounts = frozenset(evidence.get("accounts") or ())
+    hist = historical_digests(registry)
+    blocked = frozenset(illus | hist)
     layouts, findings = [], []
     for L in LAYOUTS:
         comps = {}
@@ -193,10 +219,11 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                 findings.append({"layout": L["id"], "composition": cid, "kind": "wrong-background-family", "detail": s.get("lighting_profile")})
             ref = s["evidence"]["1_original_approved_visual_reference"]
             m = meas.get(ref.get("measurement_id"), {})
-            params = classify(s, native, m.get("illustrated_values") or {})
-            if str(ref.get("sha256", "")).strip().lower() in historical_digests(registry) and not (s["evidence"].get("authoritative_calibration") or {}).get("evidence_sha256"):
-                for k in ("building_perspective_angle", "vehicle_distance_scale", "horizon_vanishing_points"):
-                    if CLASSES.index(params[k]["class"]) > CLASSES.index("image-space-estimate") and params[k]["class"] not in PRODUCTION:
+            params = classify(s, native, m.get("illustrated_values") or {}, accounts, blocked)
+            if str(ref.get("sha256", "")).strip().lower() in hist and not calibration_valid(s, accounts, blocked, frozenset(pinned)):
+                # The cap applies after any promotion: a certification recorded on historical artwork cannot lift an estimate.
+                for k in PARAMETERS:
+                    if k != "native_canvas_safe_areas" and CLASSES.index(params[k]["class"]) > CLASSES.index("image-space-estimate"):
                         params[k] = dict(params[k], **{"class": "image-space-estimate", "capped_by": "historical-artwork-is-secondary-measurement-evidence"})
             if ((evidence.get("surface") or {}).get(L["id"]) or {}).get("certified") is True:
                 for k in ("shadows_reflections", "ground_plane_geometry"):
@@ -220,13 +247,20 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                 findings.append({"layout": L["id"], "composition": cid, "kind": "inherited-marketpass-geometry"})
             if s.get("oem") != "infiniti":
                 findings.append({"layout": L["id"], "composition": cid, "kind": "not-infiniti-geometry", "detail": f"specification measured for {s.get('oem')}"})
-            if str(ref.get("sha256", "")).strip().lower() in illus:
+            rd = str(ref.get("sha256", "")).strip().lower()
+            if rd in illus:
                 findings.append({"layout": L["id"], "composition": cid, "kind": "reference-is-registry-illustration",
                                  "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph"})
+            elif rd in hist:
+                findings.append({"layout": L["id"], "composition": cid, "kind": "reference-is-historical-artwork",
+                                 "detail": "historical artwork is secondary, measurement-only evidence and can never be the primary reference"})
+            elif rd not in pinned:
+                findings.append({"layout": L["id"], "composition": cid, "kind": "reference-not-a-pinned-original",
+                                 "detail": "the primary reference digest is not pinned in the reference registry"})
             if L["destination"] == "inventory":
                 vals = spec_geometry(s)
-                hits = sorted(n for n, v in vals.items() if isinstance(v, (int, float)) and v != 0
-                              and any(abs(v - h) <= F.HYUNDAI_TOLERANCE for h in hyundai.get(n, ())))
+                hits = sorted(n for n, v in vals.items() if any(x != 0 and any(abs(x - h) <= F.HYUNDAI_TOLERANCE for h in hyundai.get(n, ()))
+                                                                for x in F._flat(v)))
                 if hits or s.get("oem") != "infiniti":
                     for k in BORROWABLE:
                         params[k] = _cls("missing", None, None, "Hyundai pilot; not reused")
@@ -238,7 +272,7 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                     findings.append({"layout": L["id"], "composition": cid, "kind": "inventory-geometry-not-from-reviewed-framework",
                                      "detail": f"slot {slot} is not independently reviewed"})
                 else:
-                    off = sorted(n for n, v in vals.items() if not isinstance(v, (int, float)) or not isinstance(fwv.get(n), (int, float)) or abs(v - fwv[n]) > 1e-9)
+                    off = sorted(n for n, v in vals.items() if not _same(v, fwv.get(n)))
                     if off:
                         findings.append({"layout": L["id"], "composition": cid, "kind": "inventory-geometry-not-from-reviewed-framework",
                                          "detail": f"specification differs from reviewed slot {slot}: " + ",".join(off)})
@@ -314,11 +348,11 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
             findings.append({"layout": L["id"], "kind": "geometry-shared-with-other-layout", "detail": sharing,
                              "owner_direction": next((c["owner_direction"] for c in L["compositions"].values() if c["owner_direction"]), None)})
     findings = sorted(findings, key=lambda f: json.dumps(f, sort_keys=True))
-    ev = {**evidence, "camera": cam}
+    ev = {**evidence, "camera": cam, "blocked_digests": sorted(blocked)}
     digests = {}
     for L in layouts:
         digests[L["id"]] = {specs[c]["evidence"]["6_independently_approved_photographic_composition"]["evidence_sha256"] for c in L["compositions"]
-                            if c in specs and _certified(specs[c], "6_independently_approved_photographic_composition")}
+                            if c in specs and _certified(specs[c], "6_independently_approved_photographic_composition", accounts, blocked)}
     ev["other_layout_approval_digests"] = digests
     for L in layouts:
         reqs = RS.layout_requirements(next(x for x in LAYOUTS if x["id"] == L["id"]), specs, findings, L["weakest_class_by_parameter"], ev)
@@ -366,8 +400,11 @@ def load_evidence(registry):
     blocked = frozenset(illus | {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]}
                         | {r["sha256"].lower() for r in registry["references"] if "hyundai" in (r["file"] + r["role"]).lower() or "historical" in r["role"]})
     ann, reg, auth, fps = VA.load()
-    return {"surface": SA.evaluate(surface_doc, frozenset(illus)), "framework": F.evaluate(fw_doc, blocked_digests=blocked)[0],
-            "visual": VA.evaluate(ann, reg, auth, fps), "accounts": sorted(ID.load_accounts()),
+    accounts = ID.load_accounts()
+    nonblocked_pinned = frozenset(pinned) - blocked
+    return {"surface": SA.evaluate(surface_doc, frozenset(illus), accounts, nonblocked_pinned),
+            "framework": F.evaluate(fw_doc, blocked_digests=blocked, accounts=accounts, pinned=nonblocked_pinned)[0],
+            "visual": VA.evaluate(ann, reg, auth, fps), "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
             "_documents": {"surface": surface_doc, "framework": fw_doc, "annotations": ann, "fingerprints": fps}}
 
 

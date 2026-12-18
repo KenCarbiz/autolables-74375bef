@@ -24,8 +24,21 @@ def norm(d):
     return str(d or "").strip().lower()
 
 
-def refusal(root, graph, historical):
-    """Return a reason string if root (a digest) is not provably free of historical lineage, else None."""
+def _root_attested(rec, allow_synthetic):
+    """A parentless record is a clean root only with its own server-side attestation, never by a bare label."""
+    origin = rec.get("origin")
+    if origin == "original-provider-generation":
+        return bool(SHA.fullmatch(str(rec.get("provider_receipt_sha256", ""))))
+    if origin == "owner-supplied-reference":
+        return bool(rec.get("registry_id")) and bool(SHA.fullmatch(str(rec.get("registry_sha256", ""))))
+    return origin == "synthetic-test" and allow_synthetic
+
+
+def refusal(root, graph, historical, allow_synthetic=False):
+    """Return a reason string if root (a digest) is not provably free of historical lineage, else None.
+
+    The graph must be built from server records. A parentless record needs its provider receipt digest or its registry pin;
+    the synthetic-test origin is accepted only when a test passes allow_synthetic."""
     hist = {norm(h) for h in historical}
     seen, stack = set(), [(norm(root), [norm(root)])]
     while stack:
@@ -45,7 +58,7 @@ def refusal(root, graph, historical):
         if rec.get("origin") == "historical" or rec.get("kind") == "historical":
             return "lineage-reaches-historical-artwork:" + "->".join(p[:12] for p in path)
         ps = parents(rec)
-        if not ps and rec.get("origin") not in ("original-provider-generation", "owner-supplied-reference", "synthetic-test"):
+        if not ps and not _root_attested(rec, allow_synthetic):
             return "lineage-not-recorded:" + d[:12]
         for p in ps:
             if norm(p) in path:

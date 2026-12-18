@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import identity as ID  # noqa: E402
 SCHEMA = "mp-infiniti-inventory-calibration-framework-v1"
 SHA = re.compile(r"[0-9a-f]{64}")
 BACKGROUNDS = {"frontal": "RI-G01", "off-angle": "RI-G02"}
@@ -146,7 +148,7 @@ def slot_set_problems(fw):
     return bad
 
 
-def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset()):
+def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
     """Reasons a slot parameter entry is refused; empty means it is acceptable for its status."""
     why = []
     st = entry.get("status")
@@ -171,7 +173,10 @@ def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset()):
     if entry.get("value") in (None, ""):
         why.append("value-missing")
     if name == "front_wheel_steer_deg" and entry.get("value") is not None:
-        v = float(entry["value"])
+        try:
+            v = float(entry["value"])
+        except (TypeError, ValueError):
+            return why + ["steering-value-not-numeric"]
         if slot["wheel_steering"] == "straight" and v != 0:
             why.append("steering-on-straight-wheel-slot")
         if slot["wheel_steering"] == "turned" and v == 0:
@@ -188,22 +193,36 @@ def refuse(slot, name, entry, hyundai=None, blocked_digests=frozenset()):
         datetime.date.fromisoformat(str(pv.get("date")))
     except ValueError:
         why.append("date-required")
-    if str(pv.get("original_reference_sha256") or "") in blocked_digests:
+    d = str(pv.get("original_reference_sha256") or "")
+    if d in blocked_digests:
         why.append("reference-is-an-illustration-historical-or-hyundai-digest")
+    elif SHA.fullmatch(d) and d not in pinned:
+        why.append("reference-digest-not-a-pinned-original")
+    mid = pv.get("measurer_id")
+    if not (ID.is_account_id(mid) and mid in accounts):
+        why.append("measurer-account-id-missing-or-unregistered")
     hv = (hyundai or {}).get(name, set())
-    if entry.get("value") is not None and pv.get("attests_not_derived_from_hyundai") is not True \
-            and any(abs(x - h) <= HYUNDAI_TOLERANCE for x in _flat(entry["value"]) for h in hv):
-        why.append("equals-hyundai-pilot-value-without-attestation")
+    try:
+        flat = _flat(entry["value"]) if entry.get("value") is not None else []
+        if any(abs(x - h) <= HYUNDAI_TOLERANCE for x in flat for h in hv):
+            why.append("equals-hyundai-pilot-value")
+    except (TypeError, ValueError):
+        why.append("value-not-numeric")
     if st == "independently_reviewed":
         rv = norm(pv.get("independent_reviewer"))
+        rid = pv.get("independent_reviewer_id")
         if not rv:
             why.append("independent-reviewer-required")
         elif rv == norm(pv.get("measurer")):
             why.append("reviewer-is-the-measurer")
+        if not (ID.is_account_id(rid) and rid in accounts):
+            why.append("reviewer-account-id-missing-or-unregistered")
+        elif rid == mid:
+            why.append("reviewer-is-the-measurer")
     return why
 
 
-def evaluate(fw, hyundai=None, blocked_digests=frozenset()):
+def evaluate(fw, hyundai=None, blocked_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
     """Per Inventory layout: whether all its canonical slots are independently reviewed, and what is not.
 
     The required slots come from build(), not from the document. Each reference digest may serve one slot only."""
@@ -218,7 +237,7 @@ def evaluate(fw, hyundai=None, blocked_digests=frozenset()):
         refused, unreviewed = {}, []
         for name in PARAMETERS:
             e = (s.get("parameters") or {}).get(name) or {"status": "missing"}
-            why = refuse(c, name, e, hyundai, blocked_digests)
+            why = refuse(c, name, e, hyundai, blocked_digests, accounts, pinned)
             d = str((e.get("provenance") or {}).get("original_reference_sha256") or "")
             if d and e.get("status") not in ("missing", None):
                 seen.setdefault(d, set()).add(c["id"])

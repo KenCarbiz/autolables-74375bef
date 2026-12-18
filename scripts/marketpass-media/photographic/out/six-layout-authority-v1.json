@@ -5,6 +5,7 @@
   "inventory_framework_sha256": "5c732078c6780e25b6165e9c6651d08f65835e49e3bf8c045553a35235c09c1b",
   "reference_annotations_sha256": "322ac7ac5f0ad71faf402dfa37a871fea3ef48ac47d50da57a864039d89b3279",
   "reference_fingerprints_sha256": "7e3c9adefc06e2e2659f7a70a9643962cadd8eaed46a1b65ce0c1c41cae93c34",
+  "roles": "6cf3642fd7b7b8a84765398969e6e1c2159849d7e9396d744ffb1a011ced2728",
   "surface": "e705e4f7598c57cf529f4a4ac1a372224d76ab0d5522024ac7a4a074b2034028",
   "surface_acceptance_spec_sha256": "4c14aa92d96a47fc15339125770513dcd24cb0a61e3146b1ea0b20391e29b7d7",
   "visual": "16c278f200d43e57faf077627c7e62889b80177f3b45e5b1df23a4401838ab4b"
@@ -17,9 +18,21 @@
    "layout": "CR-G01"
   },
   {
+   "composition": "CR-01",
+   "detail": "historical artwork is secondary, measurement-only evidence and can never be the primary reference",
+   "kind": "reference-is-historical-artwork",
+   "layout": "CR-G01"
+  },
+  {
    "composition": "CR-02",
    "detail": "cr-original-3x1",
    "kind": "incorrect-native-dimensions",
+   "layout": "CR-G02"
+  },
+  {
+   "composition": "CR-02",
+   "detail": "historical artwork is secondary, measurement-only evidence and can never be the primary reference",
+   "kind": "reference-is-historical-artwork",
    "layout": "CR-G02"
   },
   {
@@ -72,7 +85,7 @@
   },
   {
    "composition": "RI-01",
-   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,horizon_y_norm,lens_equivalent_mm,vehicle_anchor_norm,vehicle_width_norm,vehicle_yaw_deg",
    "kind": "not-infiniti-geometry",
    "layout": "RI-G01"
   },
@@ -96,7 +109,7 @@
   },
   {
    "composition": "RI-02",
-   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,front_wheel_steer_deg,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,front_wheel_steer_deg,horizon_y_norm,lens_equivalent_mm,vehicle_anchor_norm,vehicle_width_norm,vehicle_yaw_deg",
    "kind": "not-infiniti-geometry",
    "layout": "RI-G01"
   },
@@ -126,7 +139,7 @@
   },
   {
    "composition": "RI-03",
-   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,facade_perspective_deg,facade_vanishing_points_px,horizon_y_norm,lens_equivalent_mm,vehicle_anchor_norm,vehicle_width_norm,vehicle_yaw_deg",
    "kind": "not-infiniti-geometry",
    "layout": "RI-G02"
   },
@@ -150,7 +163,7 @@
   },
   {
    "composition": "RI-04",
-   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,front_wheel_steer_deg,horizon_y_norm,lens_equivalent_mm,vehicle_yaw_deg",
+   "detail": "values equal the Hyundai pilot: camera_distance_m,camera_height_m,facade_perspective_deg,facade_vanishing_points_px,front_wheel_steer_deg,horizon_y_norm,lens_equivalent_mm,vehicle_anchor_norm,vehicle_width_norm,vehicle_yaw_deg",
    "kind": "not-infiniti-geometry",
    "layout": "RI-G02"
   },
@@ -511,6 +524,7 @@
      "prerequisite_achieved": false,
      "requirements": [
       {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
        "id": "D1-reviewed-generated-output-exists",
        "met": false
       },
@@ -564,8 +578,8 @@
        "met": true
       },
       {
-       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
-       "id": "G7-approved-original-reference-not-illustration",
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
        "met": false
       },
       {
@@ -581,7 +595,7 @@
      "unmet": [
       "G1-every-photographic-parameter-at-production-authority",
       "G5-shadow-reflection-ground-plane-certified",
-      "G7-approved-original-reference-not-illustration"
+      "G7-primary-reference-is-a-pinned-non-historical-original"
      ]
     },
     "independently_approved": {
@@ -591,6 +605,11 @@
      "requirements": [
       {
        "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
        "met": false
       },
       {
@@ -605,6 +624,7 @@
      "requirements_met": false,
      "unmet": [
       "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
       "A2-approver-separate-from-measurer",
       "A3-approval-evidence-not-shared-with-another-layout",
       "prerequisite:generation_eligible"
@@ -624,7 +644,7 @@
        "met": true
       },
       {
-       "id": "P3-original-reference-recorded",
+       "id": "P3-original-reference-recorded-and-pinned",
        "met": true
       },
       {
@@ -647,10 +667,11 @@
     "generation_eligible": [
      "G1-every-photographic-parameter-at-production-authority",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration"
+     "G7-primary-reference-is-a-pinned-non-historical-original"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -980,6 +1001,7 @@
      "prerequisite_achieved": false,
      "requirements": [
       {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
        "id": "D1-reviewed-generated-output-exists",
        "met": false
       },
@@ -1033,8 +1055,8 @@
        "met": true
       },
       {
-       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
-       "id": "G7-approved-original-reference-not-illustration",
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
        "met": false
       },
       {
@@ -1050,7 +1072,7 @@
      "unmet": [
       "G1-every-photographic-parameter-at-production-authority",
       "G5-shadow-reflection-ground-plane-certified",
-      "G7-approved-original-reference-not-illustration"
+      "G7-primary-reference-is-a-pinned-non-historical-original"
      ]
     },
     "independently_approved": {
@@ -1060,6 +1082,11 @@
      "requirements": [
       {
        "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
        "met": false
       },
       {
@@ -1074,6 +1101,7 @@
      "requirements_met": false,
      "unmet": [
       "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
       "A2-approver-separate-from-measurer",
       "A3-approval-evidence-not-shared-with-another-layout",
       "prerequisite:generation_eligible"
@@ -1093,7 +1121,7 @@
        "met": true
       },
       {
-       "id": "P3-original-reference-recorded",
+       "id": "P3-original-reference-recorded-and-pinned",
        "met": true
       },
       {
@@ -1116,10 +1144,11 @@
     "generation_eligible": [
      "G1-every-photographic-parameter-at-production-authority",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration"
+     "G7-primary-reference-is-a-pinned-non-historical-original"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -1436,6 +1465,7 @@
      "prerequisite_achieved": false,
      "requirements": [
       {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
        "id": "D1-reviewed-generated-output-exists",
        "met": false
       },
@@ -1489,8 +1519,8 @@
        "met": true
       },
       {
-       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
-       "id": "G7-approved-original-reference-not-illustration",
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
        "met": false
       },
       {
@@ -1510,7 +1540,7 @@
       "G3-geometry-measured-for-this-oem",
       "G4-steering-measured-on-matching-profile",
       "G5-shadow-reflection-ground-plane-certified",
-      "G7-approved-original-reference-not-illustration",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
       "G9-authenticated-infiniti-visual-authority-bound",
       "G8-infiniti-inventory-calibration-slots-reviewed"
      ]
@@ -1525,6 +1555,11 @@
        "met": false
       },
       {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
        "id": "A2-approver-separate-from-measurer",
        "met": false
       },
@@ -1536,6 +1571,7 @@
      "requirements_met": false,
      "unmet": [
       "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
       "A2-approver-separate-from-measurer",
       "A3-approval-evidence-not-shared-with-another-layout",
       "prerequisite:generation_eligible"
@@ -1555,7 +1591,7 @@
        "met": true
       },
       {
-       "id": "P3-original-reference-recorded",
+       "id": "P3-original-reference-recorded-and-pinned",
        "met": true
       },
       {
@@ -1580,12 +1616,13 @@
      "G3-geometry-measured-for-this-oem",
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -1896,6 +1933,7 @@
      "prerequisite_achieved": false,
      "requirements": [
       {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
        "id": "D1-reviewed-generated-output-exists",
        "met": false
       },
@@ -1949,8 +1987,8 @@
        "met": true
       },
       {
-       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
-       "id": "G7-approved-original-reference-not-illustration",
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
        "met": false
       },
       {
@@ -1970,7 +2008,7 @@
       "G3-geometry-measured-for-this-oem",
       "G4-steering-measured-on-matching-profile",
       "G5-shadow-reflection-ground-plane-certified",
-      "G7-approved-original-reference-not-illustration",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
       "G9-authenticated-infiniti-visual-authority-bound",
       "G8-infiniti-inventory-calibration-slots-reviewed"
      ]
@@ -1985,6 +2023,11 @@
        "met": false
       },
       {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
        "id": "A2-approver-separate-from-measurer",
        "met": false
       },
@@ -1996,6 +2039,7 @@
      "requirements_met": false,
      "unmet": [
       "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
       "A2-approver-separate-from-measurer",
       "A3-approval-evidence-not-shared-with-another-layout",
       "prerequisite:generation_eligible"
@@ -2015,7 +2059,7 @@
        "met": true
       },
       {
-       "id": "P3-original-reference-recorded",
+       "id": "P3-original-reference-recorded-and-pinned",
        "met": true
       },
       {
@@ -2040,12 +2084,13 @@
      "G3-geometry-measured-for-this-oem",
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -2103,13 +2148,15 @@
        "value": 75.23
       },
       "camera_height_position": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
        "source": "evidence.3.camera_height_m",
        "value": 0.73
       },
       "ground_plane_geometry": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
        "source": "spec.ground_plane"
       },
@@ -2120,7 +2167,8 @@
        "value": 428.4
       },
       "lens_focal_length": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "source": "evidence.3.lens_equivalent_mm",
        "value": 70
       },
@@ -2155,12 +2203,14 @@
        "value": "reference-right"
       },
       "vehicle_yaw_pitch_orientation": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "source": "evidence.3.vehicle_yaw_deg",
        "value": 28.3
       },
       "wheel_steering": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "source": "evidence.3.steering_candidate_deg",
        "value": 0
       }
@@ -2281,6 +2331,7 @@
      "prerequisite_achieved": false,
      "requirements": [
       {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
        "id": "D1-reviewed-generated-output-exists",
        "met": false
       },
@@ -2289,7 +2340,7 @@
        "met": false
       },
       {
-       "detail": "customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions",
+       "detail": "customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions,reference-is-historical-artwork",
        "id": "D3-no-blocking-finding",
        "met": false
       }
@@ -2334,9 +2385,9 @@
        "met": true
       },
       {
-       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
-       "id": "G7-approved-original-reference-not-illustration",
-       "met": true
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
       },
       {
        "id": "G9-authenticated-infiniti-visual-authority-bound",
@@ -2358,6 +2409,7 @@
       "G1-every-photographic-parameter-at-production-authority",
       "G2-native-dimensions-pinned",
       "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
       "G10-distinct-measurement-evidence"
      ]
     },
@@ -2368,6 +2420,11 @@
      "requirements": [
       {
        "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
        "met": false
       },
       {
@@ -2386,6 +2443,7 @@
      "requirements_met": false,
      "unmet": [
       "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
       "A2-approver-separate-from-measurer",
       "A3-approval-evidence-not-shared-with-another-layout",
       "A4-own-reference-and-measurement-not-shared",
@@ -2406,7 +2464,7 @@
        "met": true
       },
       {
-       "id": "P3-original-reference-recorded",
+       "id": "P3-original-reference-recorded-and-pinned",
        "met": true
       },
       {
@@ -2430,10 +2488,12 @@
      "G1-every-photographic-parameter-at-production-authority",
      "G2-native-dimensions-pinned",
      "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "A4-own-reference-and-measurement-not-shared",
@@ -2462,17 +2522,17 @@
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
     "building_perspective_angle": "image-space-estimate",
-    "camera_height_position": "proposed-design",
-    "ground_plane_geometry": "proposed-design",
+    "camera_height_position": "image-space-estimate",
+    "ground_plane_geometry": "image-space-estimate",
     "horizon_vanishing_points": "image-space-estimate",
-    "lens_focal_length": "proposed-design",
+    "lens_focal_length": "image-space-estimate",
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "missing",
     "shadows_reflections": "missing",
     "vehicle_distance_scale": "image-space-estimate",
     "vehicle_placement": "visual-direction",
-    "vehicle_yaw_pitch_orientation": "proposed-design",
-    "wheel_steering": "proposed-design"
+    "vehicle_yaw_pitch_orientation": "image-space-estimate",
+    "wheel_steering": "image-space-estimate"
    }
   },
   {
@@ -2495,13 +2555,15 @@
        "value": 75.23
       },
       "camera_height_position": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
        "source": "evidence.3.camera_height_m",
        "value": 0.73
       },
       "ground_plane_geometry": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
        "source": "spec.ground_plane"
       },
@@ -2512,7 +2574,8 @@
        "value": 428.4
       },
       "lens_focal_length": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "source": "evidence.3.lens_equivalent_mm",
        "value": 70
       },
@@ -2547,12 +2610,14 @@
        "value": "reference-right"
       },
       "vehicle_yaw_pitch_orientation": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "source": "evidence.3.vehicle_yaw_deg",
        "value": 28.3
       },
       "wheel_steering": {
-       "class": "proposed-design",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "source": "evidence.3.steering_candidate_deg",
        "value": 0
       }
@@ -2673,6 +2738,7 @@
      "prerequisite_achieved": false,
      "requirements": [
       {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
        "id": "D1-reviewed-generated-output-exists",
        "met": false
       },
@@ -2681,7 +2747,7 @@
        "met": false
       },
       {
-       "detail": "customer-room-layouts-not-independent,customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions",
+       "detail": "customer-room-layouts-not-independent,customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions,reference-is-historical-artwork",
        "id": "D3-no-blocking-finding",
        "met": false
       }
@@ -2726,9 +2792,9 @@
        "met": true
       },
       {
-       "detail": "the reference digest must not be an annotated illustration pinned in the registry",
-       "id": "G7-approved-original-reference-not-illustration",
-       "met": true
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
       },
       {
        "id": "G9-authenticated-infiniti-visual-authority-bound",
@@ -2750,6 +2816,7 @@
       "G1-every-photographic-parameter-at-production-authority",
       "G2-native-dimensions-pinned",
       "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
       "G10-distinct-measurement-evidence"
      ]
     },
@@ -2760,6 +2827,11 @@
      "requirements": [
       {
        "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
        "met": false
       },
       {
@@ -2778,6 +2850,7 @@
      "requirements_met": false,
      "unmet": [
       "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
       "A2-approver-separate-from-measurer",
       "A3-approval-evidence-not-shared-with-another-layout",
       "A4-own-reference-and-measurement-not-shared",
@@ -2798,7 +2871,7 @@
        "met": true
       },
       {
-       "id": "P3-original-reference-recorded",
+       "id": "P3-original-reference-recorded-and-pinned",
        "met": true
       },
       {
@@ -2822,10 +2895,12 @@
      "G1-every-photographic-parameter-at-production-authority",
      "G2-native-dimensions-pinned",
      "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "A4-own-reference-and-measurement-not-shared",
@@ -2850,21 +2925,21 @@
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
     "building_perspective_angle": "image-space-estimate",
-    "camera_height_position": "proposed-design",
-    "ground_plane_geometry": "proposed-design",
+    "camera_height_position": "image-space-estimate",
+    "ground_plane_geometry": "image-space-estimate",
     "horizon_vanishing_points": "image-space-estimate",
-    "lens_focal_length": "proposed-design",
+    "lens_focal_length": "image-space-estimate",
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "missing",
     "shadows_reflections": "missing",
     "vehicle_distance_scale": "image-space-estimate",
     "vehicle_placement": "visual-direction",
-    "vehicle_yaw_pitch_orientation": "proposed-design",
-    "wheel_steering": "proposed-design"
+    "vehicle_yaw_pitch_orientation": "image-space-estimate",
+    "wheel_steering": "image-space-estimate"
    }
   }
  ],
- "ledger_sha256": "c825a6108d36c8c3ef498cea3c22fee0ced87b4d6d0ee9dc04efaf531ea83a27",
+ "ledger_sha256": "65fa2e0e8fa397b4dd93f5832cd63a6fcea22687cc47f618df4b620c1fe2996c",
  "marketpass_camera": {
   "bound": [
    "MP-01",
@@ -2900,13 +2975,14 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G6-destination-isolation",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-distinct-original-reference-evidence",
      "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "A4-own-reference-and-measurement-not-shared"
@@ -2914,7 +2990,7 @@
     "planned": [
      "P1-specifications-present",
      "P2-destination-and-background-family",
-     "P3-original-reference-recorded",
+     "P3-original-reference-recorded-and-pinned",
      "P4-placement-and-steering-profile-authorized"
     ]
    },
@@ -2931,13 +3007,14 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G6-destination-isolation",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-distinct-original-reference-evidence",
      "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "A4-own-reference-and-measurement-not-shared"
@@ -2945,7 +3022,7 @@
     "planned": [
      "P1-specifications-present",
      "P2-destination-and-background-family",
-     "P3-original-reference-recorded",
+     "P3-original-reference-recorded-and-pinned",
      "P4-placement-and-steering-profile-authorized"
     ]
    },
@@ -2962,19 +3039,20 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G6-destination-isolation",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-single-standardized-marketpass-camera"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout"
     ],
     "planned": [
      "P1-specifications-present",
      "P2-destination-and-background-family",
-     "P3-original-reference-recorded",
+     "P3-original-reference-recorded-and-pinned",
      "P4-placement-and-steering-profile-authorized"
     ]
    },
@@ -2991,19 +3069,20 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G6-destination-isolation",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-single-standardized-marketpass-camera"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout"
     ],
     "planned": [
      "P1-specifications-present",
      "P2-destination-and-background-family",
-     "P3-original-reference-recorded",
+     "P3-original-reference-recorded-and-pinned",
      "P4-placement-and-steering-profile-authorized"
     ]
    },
@@ -3020,19 +3099,20 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G6-destination-isolation",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout"
     ],
     "planned": [
      "P1-specifications-present",
      "P2-destination-and-background-family",
-     "P3-original-reference-recorded",
+     "P3-original-reference-recorded-and-pinned",
      "P4-placement-and-steering-profile-authorized"
     ]
    },
@@ -3049,24 +3129,25 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G6-destination-isolation",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout"
     ],
     "planned": [
      "P1-specifications-present",
      "P2-destination-and-background-family",
-     "P3-original-reference-recorded",
+     "P3-original-reference-recorded-and-pinned",
      "P4-placement-and-steering-profile-authorized"
     ]
    }
   },
-  "digest": "eac6bd635b933c59ae7700e1f8e9d2e621e530caff9ec27601d9575101e4cc99",
+  "digest": "2e49865d56d2d511027e0f31bb1eb3cb41b51a853fd5de5914f21977869f0135",
   "rule": "requirement ids are defined in readiness_states.py; a ledger whose set differs from a fresh derivation is refused"
  },
  "schema": "mp-six-layout-photographic-authority-v1",

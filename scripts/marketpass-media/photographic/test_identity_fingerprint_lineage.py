@@ -81,14 +81,23 @@ class Fingerprint(unittest.TestCase):
 
 class Lineage(unittest.TestCase):
     H = "a" * 64
-    G = {"b" * 64: {"origin": "original-provider-generation", "derived_from": ["c" * 64]},
-         "c" * 64: {"origin": "owner-supplied-reference"}}
+    G = {"b" * 64: {"origin": "original-provider-generation", "derived_from": ["c" * 64], "provider_receipt_sha256": "5" * 64},
+         "c" * 64: {"origin": "owner-supplied-reference", "registry_id": "ref-x", "registry_sha256": "c" * 64}}
+
+    def test_a_bare_origin_label_is_not_a_clean_root(self):
+        for rec in ({"origin": "original-provider-generation"}, {"origin": "original-provider-generation", "provider_receipt_sha256": "zz"},
+                    {"origin": "owner-supplied-reference"}, {"origin": "synthetic-test"}):
+            self.assertIn("lineage-not-recorded", LG.refusal("b" * 64, {"b" * 64: rec}, set()))
+
+    def test_synthetic_origin_is_accepted_only_when_a_test_allows_it(self):
+        self.assertIn("lineage-not-recorded", LG.refusal("b" * 64, {"b" * 64: {"origin": "synthetic-test"}}, set()))
+        self.assertIsNone(LG.refusal("b" * 64, {"b" * 64: {"origin": "synthetic-test"}}, set(), allow_synthetic=True))
 
     def test_clean_chain_passes(self):
         self.assertIsNone(LG.refusal("b" * 64, self.G, {self.H}))
 
     def test_historical_at_any_depth_is_refused(self):
-        g = {"d" * 64: {"derived_from": ["e" * 64]}, "e" * 64: {"source": ["f" * 64]}, "f" * 64: {"inputs": [self.H]}, self.H: {"origin": "owner-supplied-reference"}}
+        g = {"d" * 64: {"derived_from": ["e" * 64]}, "e" * 64: {"source": ["f" * 64]}, "f" * 64: {"inputs": [self.H]}, self.H: {"origin": "owner-supplied-reference", "registry_id": "r", "registry_sha256": "1" * 64}}
         self.assertIn("lineage-reaches-historical-artwork", LG.refusal("d" * 64, g, {self.H}))
 
     def test_a_record_marked_historical_is_refused_even_if_not_in_the_pinned_set(self):

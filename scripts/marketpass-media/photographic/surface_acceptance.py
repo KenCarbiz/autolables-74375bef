@@ -19,6 +19,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import identity as ID  # noqa: E402
 SCHEMA = "mp-surface-acceptance-spec-v1"
 SHA = re.compile(r"[0-9a-f]{64}")
 ASPECTS = ("shadow", "reflection", "ground_plane")
@@ -107,7 +109,7 @@ def _valid_date(s):
         return False
 
 
-def validate_certified(entry, required_ids, illustration_digests=frozenset()):
+def validate_certified(entry, required_ids, illustration_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
     """Return the list of reasons this certified_measurement entry is refused; empty means accepted."""
     why = []
     if not isinstance(entry, dict):
@@ -123,6 +125,15 @@ def validate_certified(entry, required_ids, illustration_digests=frozenset()):
         why.append("original-reference-sha256-missing-or-malformed")
     elif d in illustration_digests:
         why.append("reference-is-an-annotated-illustration-not-an-original")
+    elif d not in pinned:
+        why.append("reference-digest-not-a-pinned-original")
+    mid, rid = entry.get("measurer_id"), entry.get("independent_reviewer_id")
+    if not (ID.is_account_id(mid) and mid in accounts):
+        why.append("measurer-account-id-missing-or-unregistered")
+    if not (ID.is_account_id(rid) and rid in accounts):
+        why.append("reviewer-account-id-missing-or-unregistered")
+    elif rid == mid:
+        why.append("reviewer-is-the-measurer")
     if not str(entry.get("measurer") or "").strip():
         why.append("measurer-missing")
     rv = norm(entry.get("independent_reviewer"))
@@ -137,7 +148,7 @@ def validate_certified(entry, required_ids, illustration_digests=frozenset()):
     return why
 
 
-def evaluate(spec, illustration_digests=frozenset()):
+def evaluate(spec, illustration_digests=frozenset(), accounts=frozenset(), pinned=frozenset()):
     """Per layout: which required parameters are certified. Proposed entries never count.
 
     The required ids come from canonical_required(); a document that edits, drops or adds a layout or a
@@ -150,7 +161,7 @@ def evaluate(spec, illustration_digests=frozenset()):
         req_ids = set(ids)
         accepted, refused = set(), []
         for e in body.get("certified_measurement") or []:
-            why = validate_certified(e, req_ids, illustration_digests)
+            why = validate_certified(e, req_ids, illustration_digests, accounts, pinned)
             if why:
                 refused.append({"id": (e or {}).get("id") if isinstance(e, dict) else None, "reasons": why})
             else:

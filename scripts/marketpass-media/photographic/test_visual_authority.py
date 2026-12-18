@@ -133,8 +133,11 @@ class HistoricalSecondary(unittest.TestCase):
 
     def test_an_authoritative_calibration_record_lifts_the_cap(self):
         specs = copy.deepcopy(SPECS)
-        specs["CR-01"]["evidence"]["authoritative_calibration"] = {"evidence_sha256": "c" * 64}
-        p = {L["id"]: L for L in S.build(specs, REG, NATIVE, CONTRACT)["layouts"]}["CR-G01"]["compositions"]["CR-01"]["parameters"]
+        reg = copy.deepcopy(REG)
+        reg["references"].append({"id": "cal", "file": "cal.json", "role": "calibration record", "sha256": "c" * 64})
+        acct = "00000000-0000-4000-8000-0000000000c1"
+        specs["CR-01"]["evidence"]["authoritative_calibration"] = {"evidence_sha256": "c" * 64, "calibrated_by_id": acct}
+        p = {L["id"]: L for L in S.build(specs, reg, NATIVE, CONTRACT, {"accounts": [acct]})["layouts"]}["CR-G01"]["compositions"]["CR-01"]["parameters"]
         self.assertEqual(p["building_perspective_angle"]["class"], "reproduced-virtual")
 
 

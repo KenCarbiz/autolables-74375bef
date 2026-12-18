@@ -19,6 +19,7 @@ output is generated (never historical, never a provider decode) and carries an
 independent approval. Every refused claim is listed with its reasons.
 """
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -101,22 +102,29 @@ def verify_ledger(ledger, fresh=None):
 
 
 def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins,
-                    accounts=frozenset(), lineage_graph=None, historical_fingerprints=()):
+                    accounts=frozenset(), lineage_graph=None, historical_fingerprints=(), stored=None, historical_required=0):
     """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout.
 
     Digests must be raw lowercase 64-hex and are compared to historical digests after normalisation. A digest may back
     one (vin, layout) only. The generator, the independent reviewer and the owner approval must be three different
     registered account ids (display names are ignored). Every output carries file, canonical pixel and perceptual
     fingerprints; one that duplicates another claim, at any layout or VIN, or any historical fingerprint, is refused.
-    Lineage must be recorded and must not reach historical artwork at any depth."""
+    Lineage must be recorded and must not reach historical artwork at any depth.
+
+    stored maps an output digest to its server record (fingerprint, kind, origin). Fingerprints, kind and origin are read from
+    that record, never from the claim; a claim that disagrees with its record, or has none, is refused."""
     hist = {_norm(h) for h in historical_digests}
     outputs = list(outputs or [])
     uses = Counter(o.get("sha256") for o in outputs if isinstance(o.get("sha256"), str))
-    fps = [o.get("fingerprint") for o in outputs]
+    stored = stored if isinstance(stored, dict) else None
+    rec_of = lambda o: (stored or {}).get(o.get("sha256")) if isinstance(o.get("sha256"), str) else None
+    fps = [(rec_of(o) or {}).get("fingerprint") for o in outputs]
     hist_fps = list(historical_fingerprints)
     accepted, refused, seen = {}, [], set()
     for o in outputs:
         why = []
+        if len(hist) < historical_required:
+            why.append("historical-digest-set-incomplete")
         vin, layout = o.get("vin"), o.get("layout")
         raw = o.get("sha256")
         if vin not in verified:
@@ -129,7 +137,13 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
             why.append("output-sha256-missing-or-not-lowercase-64-hex")
         elif uses[raw] > 1:
             why.append("output-sha256-reused-across-claims")
-        if o.get("kind") != "generated" or o.get("origin") == "historical" or _norm(raw) in hist:
+        rec = rec_of(o)
+        if rec is None:
+            why.append("no-server-record-for-output")
+            rec = {}
+        elif any(k in o and o[k] != rec.get(k) for k in ("fingerprint", "kind", "origin")):
+            why.append("claim-disagrees-with-server-record")
+        if rec.get("kind") != "generated" or rec.get("origin") == "historical" or _norm(raw) in hist:
             why.append("historical-or-non-generated-asset")
         if layout not in deliverable_layouts:
             why.append("layout-not-deliverable")
@@ -142,7 +156,7 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
                 why.append("generator-reviewer-owner-account-ids-missing-or-unregistered")
             elif len(set(ids)) != 3:
                 why.append("generator-reviewer-owner-not-three-distinct-accounts")
-        fp = o.get("fingerprint") or {}
+        fp = rec.get("fingerprint") or {}
         if not all(isinstance(fp.get(k), str) for k in ("file_sha256", "canonical_pixel_sha256", "dhash64")) or fp.get("file_sha256") != raw:
             why.append("output-fingerprint-missing-or-inconsistent")
         else:
@@ -170,7 +184,7 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
 
 
 def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None, fresh_ledger=None,
-          accounts=None, lineage_graph=None, historical_fingerprints=()):
+          accounts=None, lineage_graph=None, historical_fingerprints=(), stored=None):
     base = [c for c in background["base"] if c["oem"] == "infiniti"]
     exp = [c for c in background["expansions"] if c["oem"] == "infiniti"]
     families = sorted({c["family"] for c in base})
@@ -248,7 +262,8 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
     complete, accepted_by_vin, refused_claims = count_completed(
         outputs, verified_vins, {c["vin"]: c["catalog_pinned"] for c in configs}, deliverable, [L["id"] for L in ledger["layouts"]],
         set(historical_digests or ()), set(provider_only_vins or ()) - verified_vins,
-        frozenset(ID.load_accounts() if accounts is None else accounts), lineage_graph, historical_fingerprints)
+        frozenset(ID.load_accounts() if accounts is None else accounts), lineage_graph, historical_fingerprints, stored,
+        json.loads((HERE / "artwork-repository-pin.json").read_text())["expected_records"])
     missing = []
     for m in model_scope:
         if m["oem"] == "infiniti" and m["catalog_sha256"] is None:
@@ -334,12 +349,16 @@ def load():
     return bg, intakes, ledger, price, snap["by_model"].get("infiniti-2027-QX60"), scope
 
 
+from historical_set import HISTORICAL_SET_SHA, load_full_historical  # noqa: E402
+
+
 def load_guards():
-    """Provider-decoded VINs and historical digests known in the repository; used only to refuse coverage claims."""
+    """Provider-decoded VINs and every historical digest (all pinned records plus the registry); used only to refuse coverage claims."""
     snap = json.loads((HERE / "photographic" / "hosted-oem-evidence-snapshot-2026-12-15.json").read_text())
     vins = {c["vin"] for m in snap["by_model"].values() for c in m.get("pilot_candidates", [])}
     reg = json.loads((HERE / "photographic" / "approved-visual-references-v1.json").read_text())
-    hist = {i["sha256"] for i in reg["original_photographic_references"]["items"]} | {r["sha256"] for r in reg["references"] if "historical" in r["role"]}
+    hist = set(load_full_historical()) | {i["sha256"].lower() for i in reg["original_photographic_references"]["items"]} | \
+        {r["sha256"].lower() for r in reg["references"] if "historical" in r["role"]}
     return vins, hist
 
 

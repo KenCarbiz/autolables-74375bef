@@ -165,10 +165,11 @@
     "generation_eligible": [
      "G1-every-photographic-parameter-at-production-authority",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration"
+     "G7-primary-reference-is-a-pinned-non-historical-original"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -210,10 +211,11 @@
     "generation_eligible": [
      "G1-every-photographic-parameter-at-production-authority",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration"
+     "G7-primary-reference-is-a-pinned-non-historical-original"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -256,12 +258,13 @@
      "G3-geometry-measured-for-this-oem",
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -296,12 +299,13 @@
      "G3-geometry-measured-for-this-oem",
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
-     "G7-approved-original-reference-not-illustration",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "prerequisite:generation_eligible"
@@ -335,10 +339,12 @@
      "G1-every-photographic-parameter-at-production-authority",
      "G2-native-dimensions-pinned",
      "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "A4-own-reference-and-measurement-not-shared",
@@ -383,10 +389,12 @@
      "G1-every-photographic-parameter-at-production-authority",
      "G2-native-dimensions-pinned",
      "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
      "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
      "A2-approver-separate-from-measurer",
      "A3-approval-evidence-not-shared-with-another-layout",
      "A4-own-reference-and-measurement-not-shared",
@@ -409,7 +417,7 @@
    }
   }
  ],
- "manifest_sha256": "0fd2405241483eebb579a7d685166d4830e7264bdd31476191f6536df2a11fc6",
+ "manifest_sha256": "ffc703faa423d073b6d60dbbe01b5554e745a4fee1c0e87cd415376468b94b14",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -678,7 +686,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "c825a6108d36c8c3ef498cea3c22fee0ced87b4d6d0ee9dc04efaf531ea83a27"
+  "ledger_sha256": "65fa2e0e8fa397b4dd93f5832cd63a6fcea22687cc47f618df4b620c1fe2996c"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [

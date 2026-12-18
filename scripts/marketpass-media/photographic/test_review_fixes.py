@@ -38,18 +38,18 @@ class G7ByDigest(unittest.TestCase):
             ref = specs[cid]["evidence"]["1_original_approved_visual_reference"]
             ref["sha256"], ref["kind"] = ILLUS[0], "original photograph"
             lg = ledger(specs, reg, ev)[lid]
-            self.assertIn("G7-approved-original-reference-not-illustration", unmet(lg, "generation_eligible"))
+            self.assertIn("G7-primary-reference-is-a-pinned-non-historical-original", unmet(lg, "generation_eligible"))
             self.assertEqual(lg["status"], "held")
 
     def test_uppercase_digest_of_an_illustration_is_still_an_illustration(self):
         specs, reg, ev = A.full(SPECS, REG)
         specs["MP-03"]["evidence"]["1_original_approved_visual_reference"]["sha256"] = " " + ILLUS[0].upper() + " "
-        self.assertIn("G7-approved-original-reference-not-illustration", unmet(ledger(specs, reg, ev)["MP-G02"], "generation_eligible"))
+        self.assertIn("G7-primary-reference-is-a-pinned-non-historical-original", unmet(ledger(specs, reg, ev)["MP-G02"], "generation_eligible"))
 
     def test_current_repository_references_are_held_at_g7(self):
         lg = ledger(SPECS, REG, None)
         for lid in ("MP-G01", "MP-G02", "RI-G01", "RI-G02"):
-            self.assertIn("G7-approved-original-reference-not-illustration", unmet(lg[lid], "generation_eligible"), lid)
+            self.assertIn("G7-primary-reference-is-a-pinned-non-historical-original", unmet(lg[lid], "generation_eligible"), lid)
 
 
 class G3ByValue(unittest.TestCase):
@@ -95,7 +95,7 @@ class BorrowedHyundaiGeometryRemoved(unittest.TestCase):
 
 
 class ImmutableRequirementSets(unittest.TestCase):
-    PINNED = "eac6bd635b933c59ae7700e1f8e9d2e621e530caff9ec27601d9575101e4cc99"
+    PINNED = "2e49865d56d2d511027e0f31bb1eb3cb41b51a853fd5de5914f21977869f0135"
 
     def test_requirement_set_digest_is_pinned_so_a_change_is_a_conscious_edit(self):
         lg = S.build(SPECS, REG, NATIVE, CONTRACT)
@@ -151,11 +151,13 @@ class CustomerRoomIndependenceByRegistry(unittest.TestCase):
     def test_measurement_with_an_extra_key_but_same_points_is_the_same_measurement(self):
         specs, reg, ev = A.full(SPECS, REG)
         reg = copy.deepcopy(reg)
-        m1 = next(m for m in reg["original_measurements"] if m["id"] == "m-orig-cr-qx60-white-dealership")
+        m1 = next(m for m in reg["original_measurements"] if m["id"] == "synthetic-CR-01")
         reg["original_measurements"].append(dict(copy.deepcopy(m1), id="clone", note="extra"))
         specs["CR-02"]["evidence"]["1_original_approved_visual_reference"]["measurement_id"] = "clone"
+        specs["CR-02"]["evidence"]["1_original_approved_visual_reference"]["reference"] = specs["CR-01"]["evidence"]["1_original_approved_visual_reference"]["reference"]
+        specs["CR-02"]["evidence"]["1_original_approved_visual_reference"]["sha256"] = specs["CR-01"]["evidence"]["1_original_approved_visual_reference"]["sha256"]
         f = next(x for x in S.build(specs, reg, NATIVE, CONTRACT, ev)["findings"] if x.get("layout") == "CR-G02" and x["kind"] == "customer-room-reference-not-distinct")
-        self.assertEqual(f["detail"], ["measurement-record"])
+        self.assertIn("measurement-record", f["detail"])
 
     def test_two_distinct_registry_originals_pass(self):
         specs, reg, ev = A.full(SPECS, REG)
@@ -213,3 +215,123 @@ class SurfaceRequiredFromCode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+HISTORICAL_DIGEST = sorted(__import__("historical_set").load_full_historical())[0]
+
+
+class SelfAssertedEvidenceCannotMakeAGenerationEligibleLayout(unittest.TestCase):
+    """The exact setup the second review demonstrated, with the real evidence loader."""
+
+    def setUp(self):
+        self.specs, self.reg = copy.deepcopy(SPECS), copy.deepcopy(REG)
+        self.ev = S.load_evidence(self.reg)
+        self.ev.pop("_documents")
+        stranger = A.account("stranger")
+        for cid in ("MP-03", "MP-04"):
+            e = self.specs[cid]["evidence"]
+            e["1_original_approved_visual_reference"]["sha256"] = HISTORICAL_DIGEST
+            e["5_verified_physical_measurement"] = {"evidence_sha256": "a" * 64, "reviewed_by": "me too", "measured_by": "me",
+                                                    "reviewed_by_id": stranger, "measured_by_id": A.account("stranger-2")}
+            e["6_independently_approved_photographic_composition"] = {"evidence_sha256": "b" * 64, "reviewed_by": "me too", "reviewed_by_id": stranger}
+        doc = json.loads((HERE / "shadow-reflection-ground-acceptance-v1.json").read_text())
+        ids = doc["layouts"]["MP-G02"]["required_parameters"]
+        doc["layouts"]["MP-G02"]["certified_measurement"] = [
+            {"id": i, "value": "v", "original_reference_filename": "f", "original_reference_sha256": HISTORICAL_DIGEST, "measurer": "me", "independent_reviewer": "me too",
+             "date": "2026-12-21", "measurer_id": "me", "independent_reviewer_id": "me too"} for i in ids]
+        illus, pinned = S.registry_digests(self.reg)
+        self.ev["surface"] = SA.evaluate(doc, frozenset(illus), frozenset(self.ev["accounts"]), frozenset(pinned))
+
+    def test_surface_entries_by_display_name_with_a_historical_digest_do_not_certify(self):
+        self.assertFalse(self.ev["surface"]["MP-G02"]["certified"])
+
+    def test_the_layout_is_held_below_generation_eligible_and_classes_are_capped(self):
+        L = ledger(self.specs, self.reg, self.ev)["MP-G02"]
+        self.assertFalse(L["readiness"]["generation_eligible"]["achieved"])
+        self.assertFalse(L["readiness"]["independently_approved"]["achieved"])
+        self.assertEqual(L["status"], "held")
+        self.assertNotIn("G7-primary-reference-is-a-pinned-non-historical-original", [r["id"] for r in L["readiness"]["generation_eligible"]["requirements"] if r["met"]])
+        for c in L["compositions"].values():
+            for k, p in c["parameters"].items():
+                if k != "native_canvas_safe_areas":
+                    self.assertNotIn(p["class"], S.PRODUCTION, k)
+
+    def test_registered_ids_alone_do_not_help_when_the_reference_is_historical(self):
+        for cid in ("MP-03", "MP-04"):
+            e = self.specs[cid]["evidence"]
+            for n in ("5_verified_physical_measurement", "6_independently_approved_photographic_composition"):
+                e[n]["reviewed_by_id"] = A.account("registered-reviewer")
+            e["5_verified_physical_measurement"]["measured_by_id"] = A.account("registered-measurer")
+        self.ev["accounts"] = sorted(set(self.ev["accounts"]) | {A.account("registered-reviewer"), A.account("registered-measurer")})
+        L = ledger(self.specs, self.reg, self.ev)["MP-G02"]
+        self.assertFalse(L["readiness"]["generation_eligible"]["achieved"])
+        self.assertTrue(any(f["kind"] == "reference-is-historical-artwork" and f["layout"] == "MP-G02" for f in S.build(self.specs, self.reg, NATIVE, CONTRACT, self.ev)["findings"]))
+        for c in L["compositions"].values():
+            self.assertEqual(c["parameters"]["camera_height_position"]["class"], "image-space-estimate")
+            self.assertEqual(c["parameters"]["camera_height_position"].get("capped_by"), "historical-artwork-is-secondary-measurement-evidence")
+
+
+class HistoricalCapAndCalibrationRecord(unittest.TestCase):
+    def hist_cr(self, calibration):
+        specs, reg, ev = A.full(SPECS, REG)
+        it = REG["original_photographic_references"]["items"][0]
+        specs["CR-02"]["evidence"]["1_original_approved_visual_reference"].update({"reference": it["repo_path"], "sha256": it["sha256"]})
+        if calibration is not None:
+            specs["CR-02"]["evidence"]["authoritative_calibration"] = calibration
+        return ledger(specs, reg, ev)["CR-G02"]
+
+    def test_certification_recorded_on_a_historical_reference_is_capped_after_promotion(self):
+        L = self.hist_cr(None)
+        p = L["compositions"]["CR-02"]["parameters"]
+        self.assertEqual(p["camera_height_position"]["class"], "image-space-estimate")
+        self.assertEqual(L["status"], "held")
+        self.assertIn("G7-primary-reference-is-a-pinned-non-historical-original", L["unmet"]["generation_eligible"])
+
+    def test_an_unvalidated_calibration_record_does_not_lift_the_cap(self):
+        for rec in ({"evidence_sha256": "x"}, {"evidence_sha256": "c" * 64}, {"evidence_sha256": "c" * 64, "calibrated_by_id": A.account("nobody")},
+                    {"evidence_sha256": HISTORICAL_DIGEST, "calibrated_by_id": A.GENERATOR}):
+            L = self.hist_cr(rec)
+            self.assertEqual(L["compositions"]["CR-02"]["parameters"]["camera_height_position"]["class"], "image-space-estimate", rec)
+
+    def test_a_pinned_registered_calibration_lifts_the_cap_but_never_makes_the_historical_reference_primary(self):
+        specs, reg, ev = A.full(SPECS, REG)
+        reg["references"].append({"id": "cal", "file": "cal.json", "role": "calibration record", "sha256": "c" * 64})
+        it = REG["original_photographic_references"]["items"][0]
+        specs["CR-02"]["evidence"]["1_original_approved_visual_reference"].update({"reference": it["repo_path"], "sha256": it["sha256"]})
+        specs["CR-02"]["evidence"]["authoritative_calibration"] = {"evidence_sha256": "c" * 64, "calibrated_by_id": A.OWNER}
+        L = ledger(specs, reg, ev)["CR-G02"]
+        self.assertEqual(L["compositions"]["CR-02"]["parameters"]["camera_height_position"]["class"], "independently-certified")
+        self.assertEqual(L["status"], "held")
+        self.assertIn("G7-primary-reference-is-a-pinned-non-historical-original", L["unmet"]["generation_eligible"])
+
+
+class SeparationOfGeneratorReviewerOwner(unittest.TestCase):
+    def test_approval_states_need_distinct_registered_generator_reviewer_and_owner(self):
+        for roles in ({}, {"generator_id": A.GENERATOR}, {"generator_id": A.GENERATOR, "owner_approval_id": A.GENERATOR},
+                      {"generator_id": A.GENERATOR, "owner_approval_id": A.account("unregistered")}):
+            specs, reg, ev = A.full(SPECS, REG)
+            ev["roles"] = roles
+            L = ledger(specs, reg, ev)["MP-G01"]
+            self.assertIn("A5-generator-reviewer-owner-three-distinct-registered-accounts", L["unmet"]["independently_approved"], roles)
+
+    def test_the_reviewer_cannot_also_be_the_owner(self):
+        specs, reg, ev = A.full(SPECS, REG)
+        rid = specs["MP-01"]["evidence"]["6_independently_approved_photographic_composition"]["reviewed_by_id"]
+        ev["roles"] = {"generator_id": A.GENERATOR, "owner_approval_id": rid}
+        self.assertIn("A5-generator-reviewer-owner-three-distinct-registered-accounts", ledger(specs, reg, ev)["MP-G01"]["unmet"]["independently_approved"])
+
+    def test_d1_is_derived_from_accepted_outputs_not_a_bare_integer(self):
+        for bad in (5, True, [{}], [{"sha256": "a" * 64, "review": {"status": "independently_approved", "reviewer_id": A.GENERATOR},
+                                    "generated_by_id": A.GENERATOR, "owner_approval_id": A.OWNER}]):
+            specs, reg, ev = A.full(SPECS, REG)
+            ev["delivery"]["approved_outputs"]["MP-G01"] = bad
+            L = ledger(specs, reg, ev)["MP-G01"]
+            self.assertIn("D1-reviewed-generated-output-exists", L["unmet"]["deliverable"], bad)
+
+    def test_a_revoked_account_is_not_a_registered_account(self):
+        import identity as ID
+        import tempfile
+        d = {"accounts": [{"account_id": A.GENERATOR, "status": "active"}, {"account_id": A.OWNER, "status": "revoked"}, {"account_id": A.REVIEWER}]}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(d, f)
+        self.assertEqual(ID.load_accounts(f.name), frozenset({A.GENERATOR}))

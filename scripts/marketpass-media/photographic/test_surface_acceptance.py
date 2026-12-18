@@ -15,11 +15,15 @@ FILE = HERE / "shadow-reflection-ground-acceptance-v1.json"
 SPECS, REG, NATIVE = S.load(None)
 ILLUS = frozenset(r["sha256"] for r in REG["references"] if r["file"].lower().endswith(".png"))
 DOC = json.loads(FILE.read_text())
+MEASURER, REVIEWER = A.account("surface-measurer"), A.account("surface-reviewer")
+ACCTS = frozenset({MEASURER, REVIEWER})
+PINNED = frozenset({"c" * 64, "d" * 64})
 
 
 def cert(pid, **over):
     e = {"id": pid, "value": "measured value", "original_reference_filename": "originals/x.webp", "original_reference_sha256": "c" * 64,
-         "measurer": "alice", "independent_reviewer": "bob", "date": "2026-12-21"}
+         "measurer": "alice", "independent_reviewer": "bob", "date": "2026-12-21",
+         "measurer_id": MEASURER, "independent_reviewer_id": REVIEWER}
     e.update(over)
     return e
 
@@ -89,7 +93,7 @@ class CertifiedEntryTests(unittest.TestCase):
     pid = sorted(ids)[0]
 
     def why(self, **over):
-        return SA.validate_certified(cert(self.pid, **over), self.ids, ILLUS)
+        return SA.validate_certified(cert(self.pid, **over), self.ids, ILLUS, ACCTS, PINNED)
 
     def test_complete_entry_is_accepted(self):
         self.assertEqual(self.why(), [])
@@ -103,6 +107,16 @@ class CertifiedEntryTests(unittest.TestCase):
         self.assertIn("date-missing-or-not-iso", self.why(date="yesterday"))
         self.assertIn("value-missing", self.why(value=None))
 
+    def test_unregistered_revoked_or_self_asserted_identities_are_refused(self):
+        self.assertIn("measurer-account-id-missing-or-unregistered", self.why(measurer_id=A.account("stranger")))
+        self.assertIn("reviewer-account-id-missing-or-unregistered", self.why(independent_reviewer_id=A.account("stranger")))
+        self.assertIn("reviewer-account-id-missing-or-unregistered", self.why(independent_reviewer_id="me too"))
+        self.assertIn("reviewer-is-the-measurer", self.why(independent_reviewer_id=MEASURER))
+        self.assertIn("measurer-account-id-missing-or-unregistered", SA.validate_certified(cert(self.pid), self.ids, ILLUS, frozenset({REVIEWER}), PINNED))
+
+    def test_a_digest_that_is_not_a_pinned_original_is_refused(self):
+        self.assertIn("reference-digest-not-a-pinned-original", self.why(original_reference_sha256="9" * 64))
+
     def test_reviewer_must_differ_from_measurer(self):
         self.assertIn("reviewer-is-the-measurer", self.why(independent_reviewer="alice"))
 
@@ -110,14 +124,14 @@ class CertifiedEntryTests(unittest.TestCase):
         self.assertIn("reference-is-an-annotated-illustration-not-an-original", self.why(original_reference_sha256=sorted(ILLUS)[0]))
 
     def test_unknown_parameter_and_proposed_value_are_refused(self):
-        self.assertIn("id-not-a-required-parameter", SA.validate_certified(cert("invented"), self.ids, ILLUS))
+        self.assertIn("id-not-a-required-parameter", SA.validate_certified(cert("invented"), self.ids, ILLUS, ACCTS, PINNED))
         self.assertIn("proposed-value-in-certified-entry", self.why(proposed_value=1))
 
     def test_certified_entry_missing_reviewer_or_digest_does_not_certify_the_layout(self):
         d = certified_doc()
         d["layouts"]["MP-G01"]["certified_measurement"][0]["independent_reviewer"] = ""
         d["layouts"]["MP-G02"]["certified_measurement"][0].pop("original_reference_sha256")
-        res = SA.evaluate(d, ILLUS)
+        res = SA.evaluate(d, ILLUS, ACCTS, PINNED)
         self.assertFalse(res["MP-G01"]["certified"])
         self.assertFalse(res["MP-G02"]["certified"])
         self.assertTrue(res["RI-G01"]["certified"])
@@ -129,7 +143,7 @@ class CertifiedEntryTests(unittest.TestCase):
             body["certified_measurement"] = [dict(e, **{k: "x" for k in ("measurer", "independent_reviewer")}, proposed_value=e.get("proposed_value", 1),
                                                   original_reference_filename="f", original_reference_sha256="d" * 64, value="v", date="2026-12-21")
                                              for e in body["proposed"]]
-        res = SA.evaluate(d, ILLUS)
+        res = SA.evaluate(d, ILLUS, ACCTS, PINNED)
         self.assertFalse(any(r["certified"] for r in res.values()))
 
 
@@ -138,7 +152,7 @@ class LedgerIntegrationTests(unittest.TestCase):
         base = S.build(SPECS, REG, NATIVE, REG["governing_contract"]["sha256"], {"surface": SA.evaluate(DOC, ILLUS)})
         p = base["layouts"][0]["compositions"]["MP-01"]["parameters"]
         self.assertEqual((p["shadows_reflections"]["class"], p["ground_plane_geometry"]["class"]), ("missing", "proposed-design"))
-        cert_ev = {"surface": SA.evaluate(certified_doc(), ILLUS)}
+        cert_ev = {"surface": SA.evaluate(certified_doc(), ILLUS, ACCTS, PINNED)}
         lg = S.build(SPECS, REG, NATIVE, REG["governing_contract"]["sha256"], cert_ev)
         p = lg["layouts"][0]["compositions"]["MP-01"]["parameters"]
         self.assertEqual(p["shadows_reflections"]["class"], "verified-physical")

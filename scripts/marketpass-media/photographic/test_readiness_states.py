@@ -75,7 +75,7 @@ class CurrentStateTests(unittest.TestCase):
             self.assertIn("G2-native-dimensions-pinned", lg[lid]["unmet"]["generation_eligible"])
         for lid in ("MP-G01", "MP-G02"):
             self.assertNotIn("G8-single-standardized-marketpass-camera", lg[lid]["unmet"]["generation_eligible"])
-            self.assertIn("G7-approved-original-reference-not-illustration", lg[lid]["unmet"]["generation_eligible"])
+            self.assertIn("G7-primary-reference-is-a-pinned-non-historical-original", lg[lid]["unmet"]["generation_eligible"])
 
     def test_every_parameter_has_its_own_state_record(self):
         for L in led()["layouts"]:
@@ -96,7 +96,7 @@ class ForgeryTests(unittest.TestCase):
         for n, (cid, sp) in enumerate(sorted(specs.items())):
             A.certify(sp, f"{n:02x}a")
         delivery = {"approved_outputs": {lid: 5 for lid in A.ALL}, "activation": {"marketpass": True, "inventory": True, "customer-room": True}}
-        lg = by(led(specs, None, {"delivery": delivery, "accounts": A.accounts_for(specs)}))
+        lg = by(led(specs, None, {"delivery": delivery, "accounts": A.accounts_for(specs), "roles": {"generator_id": A.GENERATOR, "owner_approval_id": A.OWNER}}))
         for lid in A.ALL:
             L = lg[lid]
             self.assertEqual(L["status"], "held", lid)

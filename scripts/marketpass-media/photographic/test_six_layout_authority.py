@@ -76,9 +76,11 @@ class SixLayoutLedgerTests(unittest.TestCase):
     def test_recorded_certification_raises_class_but_missing_parameters_still_hold(self):
         specs = copy.deepcopy(SPECS)
         specs["MP-03"]["evidence"]["6_independently_approved_photographic_composition"] = {"evidence_sha256": "a" * 64, "reviewed_by": "independent", "reviewed_by_id": "00000000-0000-4000-8000-0000000000a1"}
-        lg = ledger(specs)
+        lg = S.build(specs, REG, NATIVE, CONTRACT, {"accounts": ["00000000-0000-4000-8000-0000000000a1"]})
         p = next(L for L in lg["layouts"] if L["id"] == "MP-G02")["compositions"]["MP-03"]["parameters"]
         self.assertEqual(p["camera_height_position"]["class"], "independently-certified")
+        unregistered = next(L for L in ledger(specs)["layouts"] if L["id"] == "MP-G02")["compositions"]["MP-03"]["parameters"]
+        self.assertEqual(unregistered["camera_height_position"]["class"], "proposed-design")
         self.assertEqual(p["shadows_reflections"]["class"], "missing")
         self.assertEqual(next(L for L in lg["layouts"] if L["id"] == "MP-G02")["status"], "held")
 

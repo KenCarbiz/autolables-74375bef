@@ -56,18 +56,25 @@ def out(layout, vin=VIN, **over):
 
 
 def graph_for(outputs):
-    g = {REF: {"origin": "owner-supplied-reference"}}
+    g = {REF: {"origin": "owner-supplied-reference", "registry_id": "ref-test", "registry_sha256": "7" * 64}}
     for o in outputs or []:
         if isinstance(o.get("sha256"), str):
-            g[o["sha256"].strip().lower()] = {"origin": "original-provider-generation", "derived_from": [REF]}
+            g[o["sha256"].strip().lower()] = {"origin": "original-provider-generation", "derived_from": [REF], "provider_receipt_sha256": "6" * 64}
     return g
+
+
+def stored_for(outputs):
+    """The server's own record of each output; in production these come from stored bytes and mp_generation_outputs rows."""
+    return {o["sha256"]: {"fingerprint": o.get("fingerprint"), "kind": o.get("kind"), "origin": o.get("origin")}
+            for o in outputs or [] if isinstance(o.get("sha256"), str)}
 
 
 def calc(ledger=None, intakes=None, scope=None, outputs=None, **kw):
     return R.build(copy.deepcopy(BG), intakes if intakes is not None else copy.deepcopy(INTAKES), ledger or copy.deepcopy(REAL_LEDGER),
                    PRICE, DEMAND, scope if scope is not None else copy.deepcopy(SCOPE), outputs=outputs, provider_only_vins=kw.get("pv", PROVIDER_VINS),
                    historical_digests=kw.get("hist", HISTORICAL), fresh_ledger=kw.get("fresh", REAL_FRESH), accounts=kw.get("accounts", ACCOUNTS),
-                   lineage_graph=kw.get("graph", graph_for(outputs)), historical_fingerprints=kw.get("hist_fps", ()))["completed_coverage"]
+                   lineage_graph=kw.get("graph", graph_for(outputs)), historical_fingerprints=kw.get("hist_fps", ()),
+                   stored=kw.get("stored", stored_for(outputs)))["completed_coverage"]
 
 
 ALL_OUT = [out(l) for l in A.ALL]
@@ -330,6 +337,92 @@ class FailClosedTests(unittest.TestCase):
         self.assertFalse(p["readiness"]["generation_eligible"]["achieved"])
         self.assertFalse(p["readiness"]["deliverable"]["achieved"])
         self.assertTrue(p["holds"])
+
+
+class FullHistoricalSetAndServerRecords(RefusalTests):
+    """Second review HIGH-C and MEDIUM-1: all 716 identities guard coverage, and only server records describe an output."""
+
+    def only_new(self, over=None, **kw):
+        outs = [out(l) for l in A.ALL]
+        return self.count(outs, **kw)
+
+    def test_the_guard_set_is_the_full_pinned_716_not_the_five_registry_originals(self):
+        import historical_set as HS
+        full = HS.load_full_historical()
+        self.assertEqual(len(full), 716)
+        self.assertEqual(len(HISTORICAL), 716)
+        reg_only = {i["sha256"] for i in REG["original_photographic_references"]["items"]}
+        self.assertLess(len(reg_only), 716)
+        self.assertTrue(full >= reg_only)
+
+    def test_a_716_digest_that_is_not_in_the_registry_is_refused_as_historical(self):
+        import historical_set as HS
+        reg_only = {i["sha256"].lower() for i in REG["original_photographic_references"]["items"]}
+        digest = sorted(HS.load_full_historical() - reg_only)[0]
+        outs = [out(l) for l in A.ALL]
+        outs[0] = out("MP-G01", sha256=digest)
+        outs[0]["fingerprint"]["file_sha256"] = digest
+        g = graph_for(outs)
+        g[digest] = {"origin": "original-provider-generation", "derived_from": [REF], "provider_receipt_sha256": "6" * 64}
+        c = self.count(outs, graph=g)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("historical-or-non-generated-asset", self.reasons(c))
+
+    def test_a_short_or_altered_historical_set_fails_closed(self):
+        import historical_set as HS
+        import tempfile
+        text = HS.HISTORICAL_SQL.read_text()
+        with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False) as f:
+            f.write(text.replace(sorted(HS.load_full_historical())[0], "0" * 64, 1))
+        with self.assertRaises(ValueError):
+            HS.load_full_historical(f.name)
+        with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False) as f:
+            f.write("\n".join(text.splitlines()[:300]))
+        with self.assertRaises(ValueError):
+            HS.load_full_historical(f.name)
+
+    def test_coverage_is_refused_when_the_supplied_historical_set_is_incomplete(self):
+        c = self.count([out(l) for l in A.ALL], hist=set(sorted(HISTORICAL)[:5]))
+        self.assertEqual(c["count"], 0)
+        self.assertIn("historical-digest-set-incomplete", self.reasons(c))
+
+    def test_an_output_with_no_server_record_is_refused(self):
+        outs = [out(l) for l in A.ALL]
+        c = self.count(outs, stored={})
+        self.assertEqual(c["count"], 0)
+        self.assertIn("no-server-record-for-output", self.reasons(c))
+        self.assertEqual(self.count(outs, stored=None)["count"], 0)
+
+    def test_claimant_supplied_fingerprint_kind_and_origin_are_not_trusted(self):
+        outs = [out(l) for l in A.ALL]
+        st = stored_for(outs)
+        st[outs[0]["sha256"]] = dict(st[outs[0]["sha256"]], kind="cutout")
+        c = self.count(outs, stored=st)
+        self.assertEqual(c["count"], 0)
+        self.assertTrue({"claim-disagrees-with-server-record", "historical-or-non-generated-asset"} <= self.reasons(c))
+        st = stored_for(outs)
+        st[outs[1]["sha256"]]["fingerprint"] = dict(st[outs[1]["sha256"]]["fingerprint"], dhash64="f" * 16)
+        self.assertIn("claim-disagrees-with-server-record", self.reasons(self.count(outs, stored=st)))
+
+    def test_a_duplicate_is_found_from_the_stored_fingerprints_even_when_the_claims_look_distinct(self):
+        outs = [out(l) for l in A.ALL]
+        st = stored_for(outs)
+        st[outs[1]["sha256"]]["fingerprint"] = dict(st[outs[0]["sha256"]]["fingerprint"], file_sha256=outs[1]["sha256"])
+        c = self.count([dict(o) for o in outs], stored=st)
+        self.assertIn("output-duplicates-another-claim", self.reasons(c))
+
+    def test_a_bare_lineage_label_does_not_make_an_output_clean(self):
+        outs = [out(l) for l in A.ALL]
+        g = graph_for(outs)
+        for o in outs:
+            g[o["sha256"]] = {"origin": "original-provider-generation", "derived_from": [REF]}
+        g[REF] = {"origin": "synthetic-test"}
+        self.assertEqual(self.count(outs, graph=g)["count"], 0)
+        g2 = graph_for(outs)
+        g2[REF] = {"origin": "synthetic-test"}
+        c = self.count(outs, graph=g2)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("lineage-not-recorded", self.reasons(c))
 
 
 if __name__ == "__main__":
