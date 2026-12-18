@@ -91,6 +91,47 @@ def project(p, pts, width, height):
     return uv[:, :2] / uv[:, 2:3]
 
 
+def posed_matrices(cam, width, height):
+    """Camera at azimuth_deg from head-on toward the driver side, horizontal distance_m from the vehicle origin and
+    camera_height_m above the ground, heading toward the origin; pitch_deg (+ up) and roll_deg (+ clockwise in the image)
+    about that heading; principal point = canvas centre + (shift_x * width, shift_y * height). Returns K, R, centre."""
+    az, p, r = (math.radians(cam[k]) for k in ("azimuth_deg", "pitch_deg", "roll_deg"))
+    c = np.array([cam["distance_m"] * math.cos(az), cam["distance_m"] * math.sin(az), cam["camera_height_m"]])
+    psi = math.atan2(-c[1], -c[0])
+    f = np.array([math.cos(p) * math.cos(psi), math.cos(p) * math.sin(psi), math.sin(p)])
+    rgt = np.cross(f, [0.0, 0.0, 1.0])
+    rgt /= np.linalg.norm(rgt)
+    dn = np.cross(f, rgt)
+    rgt, dn = math.cos(r) * rgt + math.sin(r) * dn, -math.sin(r) * rgt + math.cos(r) * dn
+    fx = cam["focal_mm"] / SENSOR_W_MM * width
+    K = np.array([[fx, 0, width / 2 + cam["shift_x"] * width], [0, fx, height / 2 + cam["shift_y"] * height], [0, 0, 1]])
+    return K, np.stack([rgt, dn, f]), c
+
+
+def posed_project(cam, pts, width, height):
+    K, R, c = posed_matrices(cam, width, height)
+    X = (np.asarray(pts, dtype=float) - c) @ R.T
+    if np.any(X[:, 2] <= 0.05):
+        raise ValueError("point behind camera")
+    uv = X @ K.T
+    return uv[:, :2] / uv[:, 2:3]
+
+
+def posed_vanishing(cam, direction, width, height):
+    """Image point of the vanishing point of a world direction (homogeneous; None when parallel to the image plane)."""
+    K, R, _ = posed_matrices(cam, width, height)
+    v = K @ (R @ np.asarray(direction, dtype=float))
+    return None if abs(v[2]) < 1e-12 else v[:2] / v[2]
+
+
+def posed_ground_point(cam, uv, width, height, z=0.0):
+    """Back-project an image point to the horizontal plane at height z (the inverse of posed_project on that plane)."""
+    K, R, c = posed_matrices(cam, width, height)
+    ray = R.T @ np.linalg.solve(K, np.array([uv[0], uv[1], 1.0]))
+    t = (z - c[2]) / ray[2]
+    return c + t * ray
+
+
 def horizon_y(p, width, height):
     """Image row of the ground plane's vanishing line at the image centre."""
     K, R, c = camera_matrices(p, width, height)
