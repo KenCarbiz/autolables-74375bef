@@ -1,0 +1,498 @@
+{
+ "by_layout": {
+  "CR-G01": {
+   "compatible_profiles": [],
+   "incompatible_profiles": [
+    "cr-desktop",
+    "cr-desktop-wide",
+    "cr-mobile",
+    "cr-tablet"
+   ]
+  },
+  "CR-G02": {
+   "compatible_profiles": [],
+   "incompatible_profiles": [
+    "cr-desktop",
+    "cr-desktop-wide",
+    "cr-mobile",
+    "cr-tablet"
+   ]
+  },
+  "MP-G01": {
+   "compatible_profiles": [
+    "mp-ref02-desktop-hidpi",
+    "mp-ref02-mobile",
+    "mp-ref02-tablet",
+    "mp-ref02-ultrawide"
+   ],
+   "incompatible_profiles": [
+    "mp-ref02-desktop"
+   ]
+  },
+  "MP-G02": {
+   "compatible_profiles": [
+    "mp-ref02-desktop-hidpi",
+    "mp-ref02-mobile",
+    "mp-ref02-tablet",
+    "mp-ref02-ultrawide"
+   ],
+   "incompatible_profiles": [
+    "mp-ref02-desktop"
+   ]
+  },
+  "RI-G01": {
+   "compatible_profiles": [
+    "inventory-oem-classic-3x2",
+    "inventory-oem-classic-4x3"
+   ],
+   "incompatible_profiles": []
+  },
+  "RI-G02": {
+   "compatible_profiles": [
+    "inventory-oem-classic-3x2",
+    "inventory-oem-classic-4x3"
+   ],
+   "incompatible_profiles": []
+  }
+ },
+ "cells": [
+  {
+   "canvas": [
+    1536,
+    382
+   ],
+   "layout": "CR-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-desktop"
+  },
+  {
+   "canvas": [
+    1920,
+    382
+   ],
+   "layout": "CR-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-desktop-wide"
+  },
+  {
+   "canvas": [
+    780,
+    576
+   ],
+   "layout": "CR-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-mobile"
+  },
+  {
+   "canvas": [
+    1536,
+    486
+   ],
+   "layout": "CR-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-tablet"
+  },
+  {
+   "canvas": [
+    1536,
+    382
+   ],
+   "layout": "CR-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-desktop"
+  },
+  {
+   "canvas": [
+    1920,
+    382
+   ],
+   "layout": "CR-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-desktop-wide"
+  },
+  {
+   "canvas": [
+    780,
+    576
+   ],
+   "layout": "CR-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-mobile"
+  },
+  {
+   "canvas": [
+    1536,
+    486
+   ],
+   "layout": "CR-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "cr-tablet"
+  },
+  {
+   "canvas": [
+    1920,
+    1280
+   ],
+   "layout": "RI-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "inventory-oem-classic-3x2"
+  },
+  {
+   "canvas": [
+    1920,
+    1440
+   ],
+   "layout": "RI-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "inventory-oem-classic-4x3"
+  },
+  {
+   "canvas": [
+    1920,
+    1280
+   ],
+   "layout": "RI-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "inventory-oem-classic-3x2"
+  },
+  {
+   "canvas": [
+    1920,
+    1440
+   ],
+   "layout": "RI-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "inventory-oem-classic-4x3"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "layout": "MP-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "mp-ref02-desktop"
+  },
+  {
+   "canvas": [
+    2560,
+    1440
+   ],
+   "layout": "MP-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-desktop-hidpi"
+  },
+  {
+   "canvas": [
+    1280,
+    960
+   ],
+   "layout": "MP-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-mobile"
+  },
+  {
+   "canvas": [
+    1600,
+    1200
+   ],
+   "layout": "MP-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-tablet"
+  },
+  {
+   "canvas": [
+    3440,
+    1440
+   ],
+   "layout": "MP-G02",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "experimental-size-for-model"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-ultrawide"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "layout": "MP-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": false,
+     "reason": "edge-not-multiple-of-16"
+    }
+   },
+   "native_generation_possible": false,
+   "profile": "mp-ref02-desktop"
+  },
+  {
+   "canvas": [
+    2560,
+    1440
+   ],
+   "layout": "MP-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-desktop-hidpi"
+  },
+  {
+   "canvas": [
+    1280,
+    960
+   ],
+   "layout": "MP-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-mobile"
+  },
+  {
+   "canvas": [
+    1600,
+    1200
+   ],
+   "layout": "MP-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": true,
+     "reason": null
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-tablet"
+  },
+  {
+   "canvas": [
+    3440,
+    1440
+   ],
+   "layout": "MP-G01",
+   "models": {
+    "gpt-image-2.5-sunburst-2026-09-08": {
+     "ok": false,
+     "reason": "experimental-size-for-model"
+    },
+    "gpt-image-2.6-sunburst": {
+     "ok": true,
+     "reason": null
+    }
+   },
+   "native_generation_possible": true,
+   "profile": "mp-ref02-ultrawide"
+  }
+ ],
+ "decision_owner": "ken",
+ "incompatible": [
+  "CR-G01:cr-desktop",
+  "CR-G01:cr-desktop-wide",
+  "CR-G01:cr-mobile",
+  "CR-G01:cr-tablet",
+  "CR-G02:cr-desktop",
+  "CR-G02:cr-desktop-wide",
+  "CR-G02:cr-mobile",
+  "CR-G02:cr-tablet",
+  "MP-G01:mp-ref02-desktop",
+  "MP-G02:mp-ref02-desktop"
+ ],
+ "models": [
+  "gpt-image-2.5-sunburst-2026-09-08",
+  "gpt-image-2.6-sunburst"
+ ],
+ "rule_source": "services/marketpass-generation-providers/openai-image-provider.mjs checkSize",
+ "schema": "mp-provider-canvas-compatibility-v1",
+ "standing": "a canvas no candidate model accepts cannot be generated natively; the owner chooses among compatible native profiles or keeps the layout held; no specification is changed here"
+}

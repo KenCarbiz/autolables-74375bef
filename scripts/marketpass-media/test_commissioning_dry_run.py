@@ -41,7 +41,14 @@ def all_met(state):
             r["status"] = "satisfied"
         scope["permitted"], scope["blocked_by"] = True, []
     s["readiness"]["full_catalog"]["permitted"] = True
-    s["calibration"]["layouts"][D.CALIBRATION_LAYOUT]["calibration_render_eligible"].update(calibration_render_eligible=True, unmet=[])
+    g = s["calibration"]["layouts"][D.CALIBRATION_LAYOUT]["calibration_render_eligible"]
+    g.update(calibration_render_eligible=True, unmet=[])
+    for r in g["requirements"]:
+        r["met"] = True
+    for k in ("account_check", "account_check_full"):
+        s[k] = dict(s[k], satisfied=True, roles={}, separation=[])
+    s["calibration_canvas_choice"] = s["calibration_plan"]["canvas"]["compatible_native_profiles"][0]
+    s["mp_g01_prompt_accepted"] = True
     s["price_evidence"]["status"] = "confirmed by OpenAI in writing"
     s["evidence_state"]["cleared"] = [{"hold": h, "item": "*", "evidence_sha256": "a" * 64} for h in ("provider-model-not-ready", "staging-not-activated")]
     s["real_dispatch_enabled"] = True
@@ -66,8 +73,9 @@ class DryRun(unittest.TestCase):
             for p in x["preconditions"]:
                 self.assertIn(p["owner"], ("claude", "chatgpt", "external-evidence", "ken"))
         s1 = set(r["steps"][0]["unmet"])
-        self.assertTrue({"calibration-gate", "accounts", "provider-price", "provider-project", "staging",
-                         "live-provider-change", "owner-authorization", "runner-scope"} <= s1, s1)
+        self.assertTrue({"calibration-gate", "calibration-V5-oem-dimensions-from-pinned-evidence", "calibration-canvas", "mp-g01-prompt-accepted",
+                         "accounts", "provider-price", "provider-project", "staging", "live-provider-change", "owner-authorization", "runner-scope"} <= s1, s1)
+        self.assertNotIn("calibration-plan", s1, "the calibration-only plan is prepared")
         self.assertNotIn("historical-fingerprints", s1, "all 716 historical digests are fingerprinted from digest-matched bytes")
         self.assertIn("customer-room-sql-profiles", r["steps"][4]["unmet"])
         self.assertTrue({"verified-configuration", "catalog-pinned", "emblem-licence", "steering-authority"} <= set(r["steps"][5]["unmet"]))
@@ -123,6 +131,36 @@ class DryRun(unittest.TestCase):
         edited = pres(text="\n".join(lines) + "\n")
         self.assertFalse(any(edited[k] for k in ("candidate-stored", "certified", "reconciled", "calibration-accepted")), "an edited log satisfies nothing")
 
+    def test_first_image_blockers_are_listed_apart_from_the_full_catalog_with_owners(self):
+        r = D.evaluate(STATE)
+        b = r["blockers"]
+        first = {x["id"] for x in b["first_image"]}
+        self.assertEqual(first, set(r["steps"][0]["unmet"]) - {"calibration-gate"})
+        self.assertFalse(first & {x["id"] for x in b["full_catalog_additional"]})
+        for x in b["first_image"] + b["full_catalog_additional"]:
+            self.assertIn(x["owner"], ("claude", "chatgpt", "external-evidence", "ken"))
+            self.assertTrue(x["blocking"], x["id"])
+        self.assertIn("calibration-canvas", b["first_image_by_owner"]["ken"])
+        self.assertIn("calibration-V5-oem-dimensions-from-pinned-evidence", b["first_image_by_owner"]["external-evidence"])
+        self.assertIn("C2-verified-configuration-per-model", b["full_catalog_additional_by_owner"]["external-evidence"])
+        self.assertIn("C7-master-visual-authority-sheet", b["full_catalog_additional_by_owner"]["chatgpt"])
+        self.assertEqual(D.evaluate(all_met(STATE))["blockers"]["first_image"], [])
+
+    def test_the_calibration_canvas_must_be_one_the_model_accepts(self):
+        cp = STATE["calibration_plan"]["canvas"]
+        self.assertEqual((cp["virtual_calibration_canvas"], cp["provider_accepts_virtual_canvas"]), ([1920, 1080], False))
+        for choice, met in ((None, False), ("mp-ref02-desktop", False), ("not-a-profile", False), (cp["compatible_native_profiles"][0], True)):
+            s = copy.deepcopy(STATE)
+            s["calibration_canvas_choice"] = choice
+            self.assertEqual({p["id"]: p["met"] for p in D.evaluate(s)["steps"][0]["preconditions"]}["calibration-canvas"], met, choice)
+
+    def test_accounts_need_the_requirements_check_as_well_as_the_readiness_report(self):
+        s = all_met(STATE)
+        s["account_check"] = dict(s["account_check"], satisfied=False, roles={"reviewer": {"account_id": None, "unmet": ["no reviewer account id in the registry roles"]}})
+        p = {x["id"]: x for x in D.evaluate(s)["steps"][0]["preconditions"]}["accounts"]
+        self.assertFalse(p["met"])
+        self.assertIn("no reviewer account id", p["evidence"])
+
     def test_web_retrieved_price_never_satisfies_the_price_precondition(self):
         s = all_met(STATE)
         s["price_evidence"]["status"] = "web-retrieved, owner confirmation required"
@@ -133,6 +171,7 @@ class DryRun(unittest.TestCase):
         base = {p["id"]: p["met"] for p in D.evaluate(STATE)["steps"][0]["preconditions"]}
         flips = {"live-provider-change": lambda s: s.update(real_dispatch_enabled=True),
                  "runner-scope": lambda s: s.update(calibration_runner_scope=True),
+                 "mp-g01-prompt-accepted": lambda s: s.update(mp_g01_prompt_accepted=True),
                  "provider-project": lambda s: s["evidence_state"].update(cleared=[{"hold": "provider-model-not-ready", "item": "*", "evidence_sha256": "b" * 64}]),
                  "calibration-gate": lambda s: s["calibration"]["layouts"][D.CALIBRATION_LAYOUT]["calibration_render_eligible"].update(calibration_render_eligible=True)}
         for pid, fn in flips.items():

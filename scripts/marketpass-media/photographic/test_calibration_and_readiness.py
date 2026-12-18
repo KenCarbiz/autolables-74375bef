@@ -494,12 +494,25 @@ class CalibrationRenderGate(unittest.TestCase):
         self.assertIn('if(s.calibrationOnly!==false)return fallback("calibration-only");', src)
 
 
+def synthetic_registry(gen, own, rev, scopes=("artwork-engineering-certification", "camera-calibration-certification", "oem-evidence-review", "qc-control-certification")):
+    """Synthetic registry mirror for tests only: three active accounts and a current reviewer grant from the owner."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    return {"accounts": [{"account_id": gen, "status": "active", "role": "generator"}, {"account_id": own, "status": "active", "role": "owner"},
+                         {"account_id": rev, "status": "active", "role": "reviewer", "grant": {"granted_by": own, "scopes": list(scopes),
+                          "granted_at": (now - timedelta(days=1)).isoformat(), "expires_at": (now + timedelta(days=30)).isoformat()}}],
+            "roles": {"generator_id": gen, "owner_approval_id": own, "reviewer_id": rev}}
+
+
 def satisfied_inputs():
     """Synthetic: every readiness input satisfied, so the report can be shown to permit generation only then."""
     x = GR.load_inputs()
     specs, reg, ev = A.full(*S.load(None)[:2])
     ledger = S.build(specs, reg, S.load(None)[2], reg["governing_contract"]["sha256"], ev)
     gen, own, rev = A.account("g"), A.account("o"), A.account("r")
+    import account_requirements as AR
+    reg = synthetic_registry(gen, own, rev)
+    x.update(account_check=AR.validate(reg, scope="first_image"), account_check_full=AR.validate(reg, scope="full_catalog"))
     x.update(ledger=ledger, fingerprints={h: {} for h in x["historical"]}, accounts=[gen, own, rev], roles={"generator_id": gen, "owner_approval_id": own},
              owner_spend_authorization={"id": "synthetic"}, missing_evidence=[], completed_coverage=1,
              verified_configurations=[{"model": m} for m in GR.MODELS], calibration={}, master_sheet=True, super_admin_coverage=True, sql_cr_profiles=True, sql_steering_scoped=True)
@@ -598,6 +611,7 @@ class ReadinessReport(unittest.TestCase):
         for name, over in {"fingerprint": dict(fingerprints=dict(list(x["fingerprints"].items())[:715])),
                            "accounts": dict(accounts=x["accounts"][:2]), "same-party": dict(roles={"generator_id": x["accounts"][0], "owner_approval_id": x["accounts"][0]}),
                            "spend": dict(owner_spend_authorization=None), "gate": dict(worker_lineage_gate_required=False),
+                           "mirror": dict(account_check=dict(x["account_check"], satisfied=False)),
                            "price": dict(missing_evidence=[{"kind": "provider-price-confirmation"}])}.items():
             y = dict(x, **over)
             ry = GR.evaluate(y)
@@ -610,6 +624,23 @@ class ReadinessReport(unittest.TestCase):
         self.assertFalse(GR.generation_permitted(ry, "CR-G02"))
         self.assertTrue(GR.generation_permitted(ry, "MP-G01"))
         self.assertFalse(GR.generation_permitted(ry))
+
+    def test_first_image_blockers_are_separate_from_the_full_catalog_and_each_has_an_owner(self):
+        r = GR.build()
+        sep = r["blocker_separation"]
+        first = {b["id"] for b in sep["first_image"]["blockers"]}
+        rest = {b["id"] for b in sep["full_catalog_additional"]["blockers"]}
+        self.assertFalse(first & rest)
+        self.assertEqual(rest | {b for b in first if not b.startswith("calibration-")}, set(r["full_catalog"]["blocked_by"]))
+        self.assertIn("calibration-V5-oem-dimensions-from-pinned-evidence", sep["first_image"]["by_owner"]["external-evidence"])
+        self.assertIn("S2-reviewer-generator-owner-accounts-provisioned", sep["first_image"]["by_owner"]["ken"])
+        self.assertIn("C7-master-visual-authority-sheet", sep["full_catalog_additional"]["by_owner"]["chatgpt"])
+        for b in sep["first_image"]["blockers"] + sep["full_catalog_additional"]["blockers"]:
+            self.assertIn(b["owner"], GR.OWNERS)
+            self.assertTrue(b["blocking"], b["id"])
+        x = satisfied_inputs()
+        x["calibration_unmet"] = {}
+        self.assertEqual(GR.evaluate(x)["blocker_separation"]["first_image"]["blockers"], [])
 
     def test_a_calibration_result_never_satisfies_readiness(self):
         x = GR.load_inputs()

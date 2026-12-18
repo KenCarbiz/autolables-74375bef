@@ -49,7 +49,7 @@
      "super-admin-regeneration-coverage"
     ],
     "digest_field": "report_sha256",
-    "embedded_digest": "b08549c13b2af4528ceb1568072cae063348163e4fd5897a14bd7a1646a07506",
+    "embedded_digest": "4cef73ad6521d7e48f4338e239b77c050f4061b286c2567c88eab9b89da4e3c8",
     "fields": {
      "blockers_by_owner": "{claude, chatgpt, external-evidence, ken}",
      "full_catalog": "{permitted, blocked_by[], requirements[]}",
@@ -59,10 +59,11 @@
      "layouts.<id>.virtual_calibration_render_eligible": "boolean (never counts toward generation)"
     },
     "file": "scripts/marketpass-media/out/generation-readiness-report-v1.json",
-    "file_sha256": "71cf026bc4bc376a3e719737688feb9130808aa489019cad7aaaeabca74659ff",
+    "file_sha256": "7a1918357f6dd6dda2d14625005c00f47a9ab6cf64a79be4db84a2c58a2b6057",
     "rule": "generation is permitted for a scope only when every requirement of that scope is satisfied",
     "schema": "mp-generation-readiness-report-v1",
     "top_level_keys": [
+     "blocker_separation",
      "blockers_by_owner",
      "full_catalog",
      "generation_authorized",
@@ -268,7 +269,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "f1f60c7cd7327cecf3030e37cad0c44c6371139b5dc65b6e3fd7b9a4569ad289",
+ "contract_sha256": "99f0488a3ce4057f02835f64e4dafe7455e0a08992ac65275d2ee48feb20fd3f",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {

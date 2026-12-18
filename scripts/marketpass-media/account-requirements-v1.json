@@ -1,0 +1,120 @@
+{
+ "schema": "mp-account-requirements-v1",
+ "standing": "requirements only: no account exists, none is created here, and nothing in this file provisions, approves or certifies anyone",
+ "identity": {
+  "form": "the auth.users id of the account: a canonical lowercase UUID; immutable; display names, emails and initials are never compared",
+  "registry": "scripts/marketpass-media/photographic/reviewer-registry-v1.json mirrors the server; an entry counts only with status active",
+  "mirror_rule": "the registry is an unverified mirror; before any step runs the server confirms every account with the confirmation queries below"
+ },
+ "roles": {
+  "owner": {
+   "count": 1,
+   "registry": "roles.owner_approval_id and an accounts[] entry with role owner",
+   "must": [
+    "status active in the registry",
+    "holds the Super Admin role (public.user_roles role admin, so public.has_role(id,'admin') is true)",
+    "is the designated platform owner (public.mp_platform_designate_owner, called out of band by the service role or database owner)",
+    "is listed in public.mp_generation_owners so mp_generation_authorize accepts him",
+    "approval mode is single-owner (public.mp_approval_mode() = 'single-owner')"
+   ],
+   "must_not": [
+    "hold a reviewer grant or be listed in public.mp_generation_reviewers",
+    "be the generator account"
+   ],
+   "does": [
+    "authorizes spend with mp_generation_authorize for seven days or less",
+    "provisions and revokes the reviewer (mp_provision_reviewer, mp_revoke_reviewer)",
+    "makes the business decision on certified artwork (mp_owner_decide_artwork)",
+    "records authorize, reconciled and approved entries in the runner log"
+   ]
+  },
+  "reviewer": {
+   "count": "at least 1",
+   "registry": "roles.reviewer_id and an accounts[] entry with role reviewer and its grant",
+   "must": [
+    "status active in the registry",
+    "listed in public.mp_generation_reviewers",
+    "an active public.mp_reviewer_grants row granted by the platform owner, expiring within 90 days of the grant, not revoked"
+   ],
+   "scopes": {
+    "first_image": [
+     "camera-calibration-certification",
+     "qc-control-certification"
+    ],
+    "full_catalog": [
+     "artwork-engineering-certification",
+     "camera-calibration-certification",
+     "oem-evidence-review",
+     "qc-control-certification"
+    ]
+   },
+   "must_not": [
+    "hold the Super Admin role",
+    "be the platform owner",
+    "be listed in public.mp_generation_owners",
+    "be the generator account"
+   ],
+   "does": [
+    "certifies the calibration candidate and artwork (mp_reviewer_certify_artwork) and QC controls (mp_qc_certify_control)",
+    "reviews catalogs and configuration evidence (mp_review_generation_evidence)",
+    "approves calibrations and slots it did not record",
+    "records certified entries in the runner log"
+   ]
+  },
+  "generator": {
+   "count": 1,
+   "registry": "roles.generator_id and an accounts[] entry with role generator",
+   "must": [
+    "status active in the registry",
+    "the actor of every runner next and send entry; the worker itself runs as service_role with a worker id, never as this account"
+   ],
+   "must_not": [
+    "be the owner",
+    "be a reviewer or hold a reviewer grant",
+    "hold the Super Admin role"
+   ],
+   "does": [
+    "operates the runner and the worker; never approves, certifies or authorizes"
+   ]
+  }
+ },
+ "separation": [
+  "owner, reviewer and generator are three different registered active accounts",
+  "the reviewer is never the owner or the generator, so no one certifies work they authorized or produced",
+  "the owner's business decision follows the reviewer's certification and is made by a different account"
+ ],
+ "provisioning_on_proposed_sql": [
+  {
+   "step": 1,
+   "who": "service role or database owner, out of band",
+   "sql": "INSERT INTO public.user_roles(user_id,role) VALUES ('<owner id>','admin') ON CONFLICT DO NOTHING;"
+  },
+  {
+   "step": 2,
+   "who": "service role or database owner, out of band",
+   "sql": "SELECT public.mp_platform_designate_owner('<owner id>','MarketPASS platform owner');"
+  },
+  {
+   "step": 3,
+   "who": "service role or database owner, out of band",
+   "sql": "INSERT INTO public.mp_generation_owners(user_id) VALUES ('<owner id>') ON CONFLICT DO NOTHING;"
+  },
+  {
+   "step": 4,
+   "who": "the owner, signed in",
+   "sql": "SELECT public.mp_provision_reviewer('<reviewer id>','<purpose, 10 to 500 characters>',ARRAY['artwork-engineering-certification','camera-calibration-certification','oem-evidence-review','qc-control-certification'],now()+interval '90 days');"
+  },
+  {
+   "step": 5,
+   "who": "repository change reviewed by ChatGPT and the owner",
+   "sql": null,
+   "action": "add the three accounts to reviewer-registry-v1.json with status active, the reviewer's grant scopes, granted_by and expires_at, and the roles block"
+  }
+ ],
+ "confirmation_queries": [
+  "SELECT public.has_role('<owner id>','admin') AND public.mp_platform_owner()='<owner id>' AND public.mp_approval_mode()='single-owner' AND EXISTS(SELECT 1 FROM public.mp_generation_owners WHERE user_id='<owner id>');",
+  "SELECT public.mp_reviewer_still_independent('<reviewer id>') AND public.mp_reviewer_grant_active('<reviewer id>','camera-calibration-certification');",
+  "SELECT NOT public.has_role('<generator id>','admin') AND NOT EXISTS(SELECT 1 FROM public.mp_generation_reviewers WHERE user_id='<generator id>') AND NOT EXISTS(SELECT 1 FROM public.mp_generation_owners WHERE user_id='<generator id>');"
+ ],
+ "owner_of_this_blocker": "ken"
+}
