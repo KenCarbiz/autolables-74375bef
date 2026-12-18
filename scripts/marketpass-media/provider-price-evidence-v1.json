@@ -10,10 +10,25 @@
       "retrieved": "2026-12-18",
       "status": "web-retrieved, owner confirmation required",
       "facts": {
-        "image_models_listed": ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"],
+        "image_models_listed": [
+          "gpt-image-2.6-sunburst",
+          "gpt-image-2.6-flare"
+        ],
         "unit": "USD per 1M tokens",
-        "standard": {"image_input": 8.0, "image_cached_input": 2.0, "image_output": 30.0, "text_input": 5.0, "text_cached_input": 1.25},
-        "batch": {"image_input": 4.0, "image_cached_input": 1.0, "image_output": 15.0, "text_input": 2.5, "text_cached_input": 0.625},
+        "standard": {
+          "image_input": 8.0,
+          "image_cached_input": 2.0,
+          "image_output": 30.0,
+          "text_input": 5.0,
+          "text_cached_input": 1.25
+        },
+        "batch": {
+          "image_input": 4.0,
+          "image_cached_input": 1.0,
+          "image_output": 15.0,
+          "text_input": 2.5,
+          "text_cached_input": 0.625
+        },
         "per_image_prices": null,
         "note": "the page gives no per-image price by size or quality and points to the calculator in the image generation guide"
       }
@@ -23,34 +38,240 @@
       "retrieved": "2026-12-18",
       "status": "web-retrieved, owner confirmation required",
       "facts": {
-        "models_named": ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare", "gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2"],
+        "models_named": [
+          "gpt-image-2.6-sunburst",
+          "gpt-image-2.6-flare",
+          "gpt-image-2.5-sunburst",
+          "gpt-image-2.5-flare",
+          "gpt-image-2"
+        ],
         "dated_snapshots_named": [],
-        "recommended_sizes": ["1024x1024", "1536x1024", "1024x1536"],
-        "custom_size_rules": {"edge_multiple": 16, "aspect_min": "1:3", "aspect_max": "3:1", "max_edge_px": 3840, "min_pixels": 655360, "max_pixels": 8294400,
-                              "gpt_image_2_5_experimental_above": "2560x1440"},
-        "quality_values": {"gpt-image-2.6 and 2.5": ["low", "medium", "high", "xhigh", "max", "auto"], "gpt-image-2": ["low", "medium", "high", "auto"]},
-        "complexity_values": ["low", "medium", "high"],
+        "recommended_sizes": [
+          "1024x1024",
+          "1536x1024",
+          "1024x1536"
+        ],
+        "custom_size_rules": {
+          "edge_multiple": 16,
+          "aspect_min": "1:3",
+          "aspect_max": "3:1",
+          "max_edge_px": 3840,
+          "min_pixels": 655360,
+          "max_pixels": 8294400,
+          "gpt_image_2_5_experimental_above": "2560x1440"
+        },
+        "quality_values": {
+          "gpt-image-2.6 and 2.5": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "auto"
+          ],
+          "gpt-image-2": [
+            "low",
+            "medium",
+            "high",
+            "auto"
+          ]
+        },
+        "complexity_values": [
+          "low",
+          "medium",
+          "high"
+        ],
         "complexity_fee": "none separate",
         "image_output_usd_per_million_tokens": 30.0,
-        "calculator_example": {"output_tokens": 824, "usd_per_image": 0.02472},
+        "calculator_example": {
+          "output_tokens": 824,
+          "usd_per_image": 0.02472
+        },
         "streamed_partial_image_output_tokens": 100,
         "output_tokens_per_image_by_size_for_2_5_and_2_6": null,
-        "historical_per_image_usd_gpt_image_2_high": {"1024x1024": 0.211, "1024x1536": 0.165, "1536x1024": 0.165}
+        "historical_per_image_usd_gpt_image_2_high": {
+          "1024x1024": 0.211,
+          "1024x1536": 0.165,
+          "1536x1024": 0.165
+        }
+      }
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/models",
+      "retrieved": "2026-12-18",
+      "retrieval": 2,
+      "status": "web-retrieved, independent review required",
+      "facts": {
+        "image_models_listed": [
+          "gpt-image-2.6-sunburst",
+          "gpt-image-2.6-flare",
+          "gpt-image-2.5-sunburst",
+          "gpt-image-2.5-flare"
+        ],
+        "chatgpt_image_latest_listed": false,
+        "note": "gpt-image-2 is referenced historically only"
+      }
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+      "retrieved": "2026-12-18",
+      "retrieval": 2,
+      "status": "web-retrieved, independent review required",
+      "facts": {
+        "model_id": "gpt-image-2.6-sunburst",
+        "marked_latest": true,
+        "dated_snapshot": null,
+        "snapshot_note": "the snapshot string equals the model id; the model cannot be pinned by date",
+        "image_output_usd_per_million_tokens": 30.0,
+        "text_output_note": "this page states text output at $30.00 per 1M tokens; the pricing page shows no text output billing; review the discrepancy"
+      }
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
+      "retrieved": "2026-12-18",
+      "retrieval": 2,
+      "status": "web-retrieved, independent review required",
+      "facts": {
+        "model_id": "gpt-image-2.6-flare",
+        "dated_snapshot": null,
+        "snapshot_note": "the snapshot string equals the model id"
+      }
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+      "retrieved": "2026-12-18",
+      "retrieval": 2,
+      "status": "web-retrieved, independent review required",
+      "facts": {
+        "dated_snapshots": [
+          "gpt-image-2.5-sunburst-2026-09-08",
+          "gpt-image-2.5-flare-2026-09-08"
+        ],
+        "token_rates_same_as_2_6": true,
+        "batch_image_output_usd_per_million_tokens": 15.0,
+        "rate_limits": {
+          "free": "not supported",
+          "build": {
+            "tpm": 250000,
+            "ipm": 20
+          },
+          "launch": {
+            "tpm": 3000000,
+            "ipm": 150
+          },
+          "grow": {
+            "tpm": 8000000,
+            "ipm": 250
+          }
+        }
+      }
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/image-generation",
+      "retrieved": "2026-12-18",
+      "retrieval": 2,
+      "status": "web-retrieved, independent review required",
+      "facts": {
+        "custom_size_rules_reconfirmed": {
+          "edge_multiple": 16,
+          "max_edge_px": 3840,
+          "aspect_min": "1:3",
+          "aspect_max": "3:1",
+          "min_pixels": 655360,
+          "max_pixels": 8294400
+        },
+        "quality_values_reconfirmed": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "auto"
+        ],
+        "quality_default": "auto",
+        "output_formats": {
+          "png": "default",
+          "jpeg": "output_compression 0-100",
+          "webp": "output_compression 0-100",
+          "svg": "supported model and project access only, n=1",
+          "gif": "frame_count 2-16"
+        },
+        "transparency": "background transparent, opaque or auto; transparent needs png or webp; per-model support for 2.6 is not itemized",
+        "organization_verification": "may be required",
+        "tokens_per_image_table_for_2_5_and_2_6": null
+      }
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "retrieved": "2026-12-18",
+      "retrieval": 2,
+      "status": "web-retrieved, independent review required",
+      "facts": {
+        "standard_reconfirmed": {
+          "image_input": 8.0,
+          "image_cached_input": 2.0,
+          "image_output": 30.0
+        },
+        "batch_reconfirmed": {
+          "image_input": 4.0,
+          "image_cached_input": 1.0,
+          "image_output": 15.0
+        },
+        "batch_table_label": "unlabeled on the page; read as Batch because it is half the standard rates and the 2.5 model page states $15 Batch output"
       }
     }
   ],
   "repository_evidence": {
     "source": "services/marketpass-generation-providers/openai-image-provider.mjs EVIDENCE (retrieved 2026-12-16) and out/pilot-generation-manifest-v1.json price_estimate",
-    "planning_cents_per_attempt": {"plate": 75, "vehicle": 80},
+    "planning_cents_per_attempt": {
+      "plate": 75,
+      "vehicle": 80
+    },
     "basis": "estimate-unconfirmed: scaled from the deprecated gpt-image-2 high-quality per-image table plus reference and prompt tokens at the published input rates",
     "primary_model_candidate": "gpt-image-2.5-sunburst-2026-09-08"
   },
   "agreement": "The 2026-12-18 retrieval agrees with the repository evidence of 2026-12-16: token rates are published for 2.6 only, no per-image price or tokens per image exist for 1920x1280 or 1920x1440, and the guide names no dated snapshot. The per-attempt planning prices therefore stay unconfirmed estimates.",
   "missing_for_confirmation": [
-    "output tokens per image at each native canvas and the chosen quality for the chosen model",
+    "a dated 2.6 snapshot, or the owner's choice of the dated 2.5 snapshot",
     "a published rate for gpt-image-2.5 or a dated 2.6 snapshot with custom-size support confirmed in the API reference",
-    "whether refused or moderated requests are billed",
-    "transparent background support on 2.5 and 2.6"
+    "output tokens per image at each native canvas and the chosen quality for the chosen model",
+    "per-image price by size and quality for 2.5 and 2.6 at the exact native canvases (only a calculator exists; run it for each production size)",
+    "per-model transparent background support for 2.6",
+    "the label of the batch price table on the pricing page",
+    "the text output billing discrepancy between the 2.6 model page and the pricing page",
+    "transparent background support on 2.5 and 2.6",
+    "whether refused or moderated requests are billed"
   ],
-  "cost_formula": "attempt_usd = output_tokens * image_output_rate / 1e6 + reference_image_tokens * image_input_rate / 1e6 + prompt_text_tokens * text_input_rate / 1e6; projected_usd = sum over items of attempts(item) * attempt_usd(item)"
+  "cost_formula": "attempt_usd = output_tokens * image_output_rate / 1e6 + reference_image_tokens * image_input_rate / 1e6 + prompt_text_tokens * text_input_rate / 1e6; projected_usd = sum over items of attempts(item) * attempt_usd(item)",
+  "retrieval_method": "automated fetch through a summarizer: excerpts are a reading of the page, not verbatim text; every fact is web-retrieved and needs independent review against the saved pages",
+  "second_retrieval": {
+    "retrieved": "2026-12-18",
+    "agreement": "agrees with the first retrieval and with the repository evidence on every prior fact: gpt-image-2.6-sunburst and -flare, $30 per 1M image output tokens, $8 image input, $2 cached, batch $15 and $4, custom sizes in multiples of 16 with no edge above 3840",
+    "added": [
+      "aspect 1:3 to 3:1 and 655,360 to 8,294,400 pixels",
+      "quality low, medium, high, xhigh, max or auto",
+      "formats png, jpeg, webp, svg and gif",
+      "transparency needs background transparent with png or webp",
+      "2.5 dated snapshots 2026-09-08 and Build-tier rate limits"
+    ],
+    "pinning_risk": "gpt-image-2.6 has no dated snapshot: a plan built on 2.6 cannot pin the model, so it can change under an approved plan; only gpt-image-2.5-*-2026-09-08 can be pinned by date",
+    "documents_to_save": [
+      {
+        "doc": "Image generation guide, saved as PDF",
+        "url": "https://developers.openai.com/api/docs/guides/image-generation"
+      },
+      {
+        "doc": "Pricing page, saved as PDF",
+        "url": "https://developers.openai.com/api/docs/pricing"
+      },
+      {
+        "doc": "Model pages for 2.6 and 2.5 sunburst and flare (the .md variants)",
+        "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst.md"
+      },
+      {
+        "doc": "Models index",
+        "url": "https://developers.openai.com/api/docs/models"
+      }
+    ]
+  }
 }

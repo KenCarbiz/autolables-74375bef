@@ -1,0 +1,228 @@
+{
+ "schema": "mp-oem-dimension-intake-draft-v1",
+ "status": "DRAFT",
+ "vehicle": {
+  "oem": "infiniti",
+  "model": "QX60",
+  "target_model_year": 2027
+ },
+ "can_satisfy_v5": false,
+ "retrieval_method": "automated fetch through a summarizer: each reading is the tool's reading of the page, not verbatim text; every value must be re-read from the saved document",
+ "rule": "Values keep the model year their source states. A 2026 value is never entered as a 2027 value. None of these values is a pinned dimension, resolves front or rear wheel angles, Ackermann inner or outer steering, or the virtual scene; the scene keeps its labelled placeholder until a reviewed intake under evidence/oem-dimensions passes V5.",
+ "facts": {
+  "oem_model_year_2026": [
+   {
+    "field": "overall_length",
+    "value_stated": "198.1 (198.5 with front license plate bracket)",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Overall length 198.1 / 198.5 w/ plate bracket"
+   },
+   {
+    "field": "overall_width_mirrors_open",
+    "value_stated": "86.0",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Overall width 86.0 mirrors open",
+    "note": "body width without mirrors is not given"
+   },
+   {
+    "field": "overall_height",
+    "value_stated": "69.7",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Overall height 69.7",
+    "note": "with or without roof rails is not stated"
+   },
+   {
+    "field": "wheelbase",
+    "value_stated": "114.2",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Wheelbase 114.2"
+   },
+   {
+    "field": "front_track",
+    "value_stated": "66.9",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Front track 66.9"
+   },
+   {
+    "field": "rear_track",
+    "value_stated": "66.9",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Rear track 66.9"
+   },
+   {
+    "field": "ground_clearance",
+    "value_stated": "6.8",
+    "unit": "in",
+    "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+    "source_tier": "OEM newsroom press kit",
+    "model_year_stated": 2026,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Ground clearance 6.8"
+   }
+  ],
+  "secondary_model_year_2027": [
+   {
+    "field": "length_width_height",
+    "value_stated": "198 x 86 x 69.7 (same for all four trims)",
+    "unit": "in",
+    "source_url": "https://www.kbb.com/infiniti/qx60/2027/specs/",
+    "source_tier": "secondary (KBB), corroboration only",
+    "model_year_stated": 2027,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "198\" L x 86\" W x 69.7\" H",
+    "note": "page cache dated 2026-10-20; length rounded to 198"
+   },
+   {
+    "field": "wheelbase",
+    "value_stated": "114.2",
+    "unit": "in",
+    "source_url": "https://www.kbb.com/infiniti/qx60/2027/specs/",
+    "source_tier": "secondary (KBB)",
+    "model_year_stated": 2027,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Wheel Base: 114.2 inches"
+   },
+   {
+    "field": "minimum_ground_clearance",
+    "value_stated": "6.8",
+    "unit": "in",
+    "source_url": "https://www.kbb.com/infiniti/qx60/2027/specs/",
+    "source_tier": "secondary (KBB)",
+    "model_year_stated": 2027,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "Minimum Ground Clearance: 6.8 inches"
+   }
+  ],
+  "oem_model_year_2027_partial": [
+   {
+    "field": "exterior_dimensions_section",
+    "value_stated": null,
+    "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX60/2027/2027brochure.pdf",
+    "source_tier": "OEM-origin brochure hosted on a dealer CDN (Dealer Inspire); host provenance to be confirmed",
+    "model_year_stated": 2027,
+    "retrieved": "2026-12-18",
+    "status": "web-retrieved, independent review required",
+    "reading": "the Exterior Dimensions slides are images ('All dimensions are measured in inches.'); text extraction returned no figures"
+   }
+  ]
+ },
+ "per_trim_variation": "the 2026 press kit gives one set of values for PURE, LUXE, SPORT and AUTOGRAPH; no source gives per-trim or per-drivetrain differences",
+ "scene_dimensions_status": {
+  "wheelbase_m": "2026 OEM value and 2027 secondary value only; no 2027 OEM document",
+  "length_m": "2026 OEM value and 2027 secondary value only; no 2027 OEM document",
+  "width_m": "only width with mirrors open is published; body width without mirrors is missing",
+  "height_m": "roof-rail split not stated; no 2027 OEM document",
+  "track_m": "2026 OEM front and rear track only; no 2027 source gives track",
+  "front_overhang_m": "missing from every source",
+  "tyre_radius_m": "missing; the tyre size printed on the reviewed window sticker or order guide is needed"
+ },
+ "v5_blockers": [
+  "no document bytes are tracked in the repository, so no digest can be pinned",
+  "no 2027 OEM document with text or reviewed figures for the exterior dimensions",
+  "values are summarizer readings, not transcriptions from a saved document",
+  "front overhang, body width without mirrors and tyre radius are missing",
+  "no transcription reviewed by a registered reviewer who is neither the generator nor the owner"
+ ],
+ "documents_ken_must_download": [
+  {
+   "doc": "2027 INFINITI QX60 brochure PDF (dimension slides are images; read them visually)",
+   "url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX60/2027/2027brochure.pdf",
+   "pin_as": "evidence/oem-dimensions/<file>.pdf with its SHA-256"
+  },
+  {
+   "doc": "2026 INFINITI QX60 press kit page printed to PDF (model year 2026 reference only, never a 2027 value)",
+   "url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+   "pin_as": "evidence/oem-dimensions/<file>.pdf with its SHA-256, labelled model year 2026"
+  },
+  {
+   "doc": "Official 2027 INFINITI QX60 specification sheet or press kit (not located on usa.infinitinews.com; obtain from the INFINITI USA media site or the dealer portal)",
+   "url": null,
+   "pin_as": "evidence/oem-dimensions/<file>.pdf with its SHA-256"
+  }
+ ],
+ "intake_template": {
+  "file": "evidence/oem-dimensions/infiniti-2027-qx60.intake.json",
+  "schema": "mp-oem-dimension-intake-v1",
+  "document": {
+   "path": "scripts/marketpass-media/evidence/oem-dimensions/<git-tracked document>",
+   "sha256": "<SHA-256 of the document bytes>"
+  },
+  "dimensions": {
+   "wheelbase_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   },
+   "length_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   },
+   "width_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   },
+   "height_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   },
+   "track_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   },
+   "front_overhang_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   },
+   "tyre_radius_m": {
+    "value_m": "<metres converted from the printed value>",
+    "printed": "<text exactly as printed>",
+    "location": "<page and table or figure>"
+   }
+  },
+  "transcription": {
+   "transcribed_by_id": "<registered account id>",
+   "reviewed_by_id": "<registered reviewer id, neither generator nor owner>"
+  },
+  "gate": "virtual_layout_calibration.load_oem_dimension_intake checks every field; V5 stays unmet until it returns dimensions"
+ },
+ "standing": "draft for independent review; not evidence, not pinned, not verified"
+}

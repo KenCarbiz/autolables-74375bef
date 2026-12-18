@@ -129,7 +129,13 @@
      "status": "web-retrieved, owner confirmation required",
      "urls": [
       "https://developers.openai.com/api/docs/pricing",
-      "https://developers.openai.com/api/docs/guides/image-generation"
+      "https://developers.openai.com/api/docs/guides/image-generation",
+      "https://developers.openai.com/api/docs/models",
+      "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+      "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
+      "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+      "https://developers.openai.com/api/docs/guides/image-generation",
+      "https://developers.openai.com/api/docs/pricing"
      ]
     },
     "formula": "attempt_usd = output_tokens * image_output_rate / 1e6 + reference_image_tokens * image_input_rate / 1e6 + prompt_text_tokens * text_input_rate / 1e6; projected_usd = sum over items of attempts(item) * attempt_usd(item)",
@@ -158,8 +164,8 @@
    "bytes_available": 506,
    "bytes_never_received": 210,
    "eligible_as_input_or_coverage": false,
-   "fail_closed": true,
-   "fingerprinted": 0,
+   "fail_closed": false,
+   "fingerprinted": 716,
    "fingerprints_required": 716,
    "preserved": true,
    "records": 716,
@@ -198,7 +204,6 @@
   },
   "missing_evidence": [
    "emblem-licence",
-   "historical-fingerprint-coverage",
    "infiniti-inventory-geometry",
    "infiniti-visual-reference",
    "model-catalog-for-configuration",
@@ -843,12 +848,17 @@
   "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
   "eligible_for_coverage": false,
   "fingerprint_coverage": {
-   "complete": false,
-   "computed": 0,
+   "complete": true,
+   "computed": 716,
    "required": 716,
    "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; while any is missing, coverage fails closed"
   },
   "held_bytes_not_received": 210,
+  "held_split_scope": "the 506/210 split describes the private repository at the pinned commit only",
+  "held_split_superseded_by": {
+   "corrected_split": "at the pinned commit the 506 are the QX65 and QX80 archive records (296) and the 210 Customer Room originals; the 210 held are the QX60 archive (193) and the Phase 1 originals (17). All 716 were recovered by digest (historical-byte-recovery-v1.json); the 210 held records exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b9",
+   "file": "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json"
+  },
   "manifest_sha256": "d834862b5547f037cbfa046bd56b12c74397b93de985de7770dfe70f8b57cea0",
   "preserved": true,
   "production_eligible": 0,
@@ -1138,7 +1148,7 @@
    }
   }
  ],
- "manifest_sha256": "a4d7fd672cf76775b1030ff6b1e2568fbdcc989aa0e69a1aad8808e0f6bbdea0",
+ "manifest_sha256": "a0451acba863fad9307300c058e392aba51ef39d8141a347f64c9870e7761739",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -1232,10 +1242,6 @@
   {
    "detail": "estimate-unconfirmed",
    "kind": "provider-price-confirmation"
-  },
-  {
-   "detail": "0 of 716 historical assets fingerprinted from stored bytes; the private artwork repository is needed and some bytes were never received; coverage fails closed",
-   "kind": "historical-fingerprint-coverage"
   }
  ],
  "models": [

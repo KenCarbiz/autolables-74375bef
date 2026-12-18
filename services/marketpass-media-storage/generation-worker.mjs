@@ -9,7 +9,7 @@
 // The worker never approves, publishes or delivers.
 import {createHash} from "node:crypto";
 import {IMAGE_LIMITS,preflightImage} from "./image-decoder.mjs";
-import {lineageReachesHistorical} from "./historical-digest-gate.mjs";
+import {createServerLineageGate,lineageReachesHistorical,loadHistoricalDigests} from "./historical-digest-gate.mjs";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -73,7 +73,7 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
  if(typeof execute!=="function")throw new TypeError("execute");
  const mock=!!provider&&MOCK_PROVIDERS.has(provider);
  const gateOk=!!lineageGate&&lineageGate.gate?.ok===true&&typeof lineageGate.gate.isHistorical==="function"&&typeof lineageGate.parentsOf==="function"
-  &&typeof lineageGate.rootAttested==="function";
+  &&typeof lineageGate.rootAttested==="function"&&(lineageGate.ancestry!=="server"||typeof lineageGate.refresh==="function");
  // The transitive historical lineage gate is required for every worker. For a non-mock provider this check stands apart
  // from the provider lock below, so lifting the lock can never admit a real provider without the gate.
  if(!mock&&!gateOk)throw Error("lineage gate required for a non-mock provider; generation provider locked in this build: only a mock provider is accepted");
@@ -161,7 +161,16 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   const dispatchLineage=parseLineage(one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage);
   if(!dispatchLineage)return Object.freeze({state:await fail(job,"job lineage unavailable before dispatch",false,o),job:job.job_id});
   {
-   const x=lineageReachesHistorical(lineageGate.gate,LINEAGE_KEYS.map(k=>dispatchLineage[k]),lineageGate.parentsOf,{rootAttested:lineageGate.rootAttested});
+   const roots=LINEAGE_KEYS.map(k=>dispatchLineage[k]);
+   let lookup=lineageGate;
+   // A server gate returns this job's own lookup; nothing shared between concurrent jobs is consulted.
+   if(lineageGate.ancestry==="server"){
+    try{lookup=await lineageGate.refresh(roots,(sql,params)=>run(sql,params,o));}
+    catch(e){return Object.freeze({state:await fail(job,"lineage ancestry unavailable before dispatch: "+(e?.message??e),false,o),job:job.job_id});}
+    if(!lookup||typeof lookup.parentsOf!=="function"||typeof lookup.rootAttested!=="function")
+     return Object.freeze({state:await fail(job,"lineage ancestry unavailable before dispatch: no lookup",false,o),job:job.job_id});
+   }
+   const x=lineageReachesHistorical(lineageGate.gate,roots,lookup.parentsOf,{rootAttested:lookup.rootAttested});
    if(!x.clean)return Object.freeze({state:await fail(job,"lineage refused before dispatch: "+x.reason,false,o),job:job.job_id});
   }
   const key=one(await run(GENERATION_SQL.DISPATCH,[job.job_id,job.lease_token],o))?.dispatch_key;
@@ -180,4 +189,14 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   return Object.freeze({state:await settle(job,result,o),job:job.job_id,dispatchKey:key});
  }
  return Object.freeze({runOnce});
+}
+
+// The construction path the runner uses: the historical gate is loaded from the pinned manifest bytes (refused unless
+// they hash to the pin), and the lineage gate reads each job's ancestry from the server (mp_generation_lineage_ancestry)
+// through the same service-role executor before dispatch. Still mock-only: createGenerationWorker keeps the provider lock.
+export function createServerGenerationWorker({historical,trust,...worker}){
+ const gate=loadHistoricalDigests(historical?.manifestBytes,historical?.pin);
+ if(gate.ok!==true)throw Error("historical gate refused: "+gate.reason);
+ const lineageGate=createServerLineageGate({gate,records:trust?.records??{},registry:trust?.registry,receipts:trust?.receipts});
+ return createGenerationWorker({...worker,lineageGate});
 }

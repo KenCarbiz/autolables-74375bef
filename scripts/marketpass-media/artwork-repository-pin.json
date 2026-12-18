@@ -10,5 +10,10 @@
  "held_bytes_not_received": 210,
  "approved": 0,
  "production_eligible": 0,
- "note": "Reference only. Artwork bytes live in the private repository and are never committed here. The backend reads them server-side with a read-only token scoped to that repository and verifies each SHA-256 against this pinned manifest before private storage intake."
+ "note": "Reference only. Artwork bytes live in the private repository and are never committed here. The backend reads them server-side with a read-only token scoped to that repository and verifies each SHA-256 against this pinned manifest before private storage intake.",
+ "held_bytes_not_received_scope": "the 506/210 split describes the private repository at the pinned commit only",
+ "superseded_by": {
+  "file": "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json",
+  "corrected_split": "at the pinned commit the 506 are the QX65 and QX80 archive records (296) and the 210 Customer Room originals; the 210 held are the QX60 archive (193) and the Phase 1 originals (17). All 716 were recovered by digest (historical-byte-recovery-v1.json); the 210 held records exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b9"
+ }
 }

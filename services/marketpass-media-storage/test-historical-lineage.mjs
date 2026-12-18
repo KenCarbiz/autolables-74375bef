@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry,buildLineageGate} from "./historical-digest-gate.mjs";
+import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry,buildLineageGate,createServerLineageGate,ANCESTRY_SQL} from "./historical-digest-gate.mjs";
 
 const h=s=>createHash("sha256").update(s).digest("hex");
 const HIST=h("historical"),A=h("a"),B=h("b"),C=h("c"),D=h("d");
@@ -54,4 +54,21 @@ const anc2=lineageFromAncestry([{child_sha:A,parent_sha:B}],{});
 assert.equal(lineageReachesHistorical(gate,[A],anc2.parentsOf,anc2).reason,"lineage-record-missing");
 const anc3=lineageFromAncestry([{child_sha:A,parent_sha:HIST}],{});
 assert.equal(lineageReachesHistorical(gate,[A],anc3.parentsOf,anc3).reason,"lineage-reaches-historical-artwork");
+{
+ const trust={records:{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}},registry:[],receipts:new Map([[D,C]])};
+ const sg=createServerLineageGate({gate,...trust});
+ assert.equal(lineageReachesHistorical(sg.gate,[A],sg.parentsOf,sg).reason,"lineage-record-missing","the gate itself knows no ancestry");
+ const reads=[];
+ const la=await sg.refresh([A],async(sql,params)=>{reads.push([sql,params]);return [{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}];});
+ assert.equal(la.rows,2);assert.deepEqual(reads,[[ANCESTRY_SQL,["{"+A+"}"]]]);
+ assert.deepEqual(lineageReachesHistorical(sg.gate,[A],la.parentsOf,la),{clean:true});
+ const lb=await sg.refresh([A],async()=>[{child_sha:A,parent_sha:HIST}]);
+ assert.equal(lineageReachesHistorical(sg.gate,[A],lb.parentsOf,lb).reason,"lineage-reaches-historical-artwork");
+ assert.deepEqual(lineageReachesHistorical(sg.gate,[A],la.parentsOf,la),{clean:true},"a later refresh never changes an earlier job's lookup");
+ assert.equal(lineageReachesHistorical(sg.gate,[A],sg.parentsOf,sg).reason,"lineage-record-missing","and never changes the shared gate");
+ assert.ok(Object.isFrozen(la));
+ await assert.rejects(sg.refresh(["not-a-digest"],async()=>[]),/roots/);
+ await assert.rejects(sg.refresh([A],async()=>null),/rows/);
+ assert.throws(()=>createServerLineageGate({gate,records:{}}),/registry and receipts/);
+}
 console.log("historical lineage: ok");

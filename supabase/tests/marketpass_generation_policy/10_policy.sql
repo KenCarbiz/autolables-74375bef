@@ -291,7 +291,7 @@ BEGIN
  CREATE OR REPLACE FUNCTION public.mp_generation_spec_admissible_base(p_spec jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT 'ok'::text $f$;
  PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.ispec())='vehicle-condition-required','a spec without a vehicle condition fails closed, because it could be a used vehicle');
  PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.ispec('{"vehicleCondition":"new"}'))='ok','a new spec is admissible when every other layer is');
- -- The positive path for a new spec under the hardening: enqueue, lease and dispatch (completion needs registered slot lineage, out of scope here).
+ -- The positive path for a new spec under the hardening: enqueue, lease and dispatch; completion with registered slot lineage is 20_positive_path.sql.
  PERFORM set_config('session_replication_role','replica',true);
  UPDATE public.mp_generation_control SET emergency_stop=false WHERE singleton;
  UPDATE public.mp_generation_budget SET frozen=false,cap_cents=100000;

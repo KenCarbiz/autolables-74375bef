@@ -81,10 +81,28 @@ export function lineageFromAncestry(rows,records={},trust=null){
 }
 
 // Builds the worker's lineage gate from the server: the verified historical gate, the ancestry rows read with
-// ANCESTRY_SQL, the root records and the trusted registry digests and provider receipts. Not wired to a live worker.
+// ANCESTRY_SQL, the root records and the trusted registry digests and provider receipts.
 export function buildLineageGate({gate,ancestryRows,records,registry,receipts}){
  if(!gate||gate.ok!==true)throw Error("historical gate");
  if(!(registry instanceof Set||Array.isArray(registry))||!(receipts instanceof Map))throw Error("registry and receipts are required");
  const l=lineageFromAncestry(ancestryRows,records??{},{registry,receipts});
  return Object.freeze({gate,parentsOf:l.parentsOf,rootAttested:l.rootAttested});
+}
+
+// The lineage gate a server worker is built with. It holds no ancestry of its own: its parentsOf knows no digest, so
+// it refuses everything unattested. Before each dispatch the worker calls refresh(roots, read), which reads that job's
+// ancestry with ANCESTRY_SQL through the worker's own service-role executor and returns a new, immutable lookup
+// {parentsOf, rootAttested} built from those rows alone; the worker checks the job against the returned lookup, so
+// concurrent jobs never see each other's ancestry. The roots go as a PostgreSQL array literal, which a bound text[]
+// parameter accepts from any driver.
+export function createServerLineageGate({gate,records,registry,receipts}){
+ const empty=buildLineageGate({gate,ancestryRows:[],records,registry,receipts});
+ return Object.freeze({gate,ancestry:"server",parentsOf:empty.parentsOf,rootAttested:empty.rootAttested,
+  async refresh(roots,read){
+   if(!Array.isArray(roots)||!roots.length||!roots.every(sha)||typeof read!=="function")throw Error("ancestry roots and a reader are required");
+   const rows=await read(ANCESTRY_SQL,["{"+roots.join(",")+"}"]);
+   if(!Array.isArray(rows))throw Error("ancestry read returned no rows array");
+   const l=buildLineageGate({gate,ancestryRows:rows,records,registry,receipts});
+   return Object.freeze({parentsOf:l.parentsOf,rootAttested:l.rootAttested,rows:rows.length});
+  }});
 }

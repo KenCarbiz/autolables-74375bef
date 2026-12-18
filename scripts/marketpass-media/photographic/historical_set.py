@@ -24,7 +24,7 @@ def load_full_historical(sql_path=None, expected=None, set_sha=HISTORICAL_SET_SH
 
 FINGERPRINTS = HERE / "historical-fingerprints-v1.json"
 FINGERPRINT_PIN = HERE / "historical-fingerprints-pin.json"
-FP_KEYS = ("file_sha256", "canonical_pixel_sha256", "dhash64")
+FP_KEYS = ("file_sha256", "canonical_pixel_sha256", "dhash64", "scene_dhash64")
 
 
 def load_historical_fingerprints(path=None, pinned=None, pin_path=None):

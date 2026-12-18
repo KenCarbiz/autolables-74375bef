@@ -353,7 +353,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
     missing.append({"kind": "provider-price-confirmation", "detail": price.get("basis")})
     if fp_covered < fp_required:
         missing.append({"kind": "historical-fingerprint-coverage", "detail": f"{fp_covered} of {fp_required} historical assets fingerprinted from stored bytes; "
-                        "the private artwork repository is needed and some bytes were never received; coverage fails closed"})
+                        "every pinned digest needs digest-matched bytes and a fingerprint from them; coverage fails closed"})
 
     pin = json.loads((HERE / "artwork-repository-pin.json").read_text())
     cells = {b["family"]: b["native_cells"] for b in backgrounds}
@@ -374,6 +374,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
                 "coverage": "computed from approved outputs only; never asserted"},
             "historical_assets": {"repository": pin["repository"], "commit": pin["commit"], "manifest_sha256": pin["manifest_sha256"], "records": pin["expected_records"],
                                   "uploaded_remote_verified": pin["uploaded_remote_verified"], "held_bytes_not_received": pin["held_bytes_not_received"],
+                                  "held_split_scope": pin.get("held_bytes_not_received_scope"), "held_split_superseded_by": pin.get("superseded_by"),
                                   "approved": pin["approved"], "production_eligible": pin["production_eligible"], "preserved": True, "eligible_for_coverage": False,
                                   "fingerprint_coverage": {"required": fp_required, "computed": fp_covered, "complete": fp_covered >= fp_required,
                                                            "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; "

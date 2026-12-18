@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import identity as ID  # noqa: E402
+import account_requirements as AR  # noqa: E402
 
 SCHEMA = "mp-generation-readiness-report-v1"
 OUT = HERE.parent / "out" / "generation-readiness-report-v1.json"
@@ -25,6 +26,8 @@ LEDGER_OWNER = {"G1": "external-evidence", "G2": "ken", "G3": "external-evidence
                 "G6": "claude", "G7": "external-evidence", "G8": "external-evidence", "G9": "external-evidence", "G10": "external-evidence",
                 "P1": "claude", "P2": "claude", "P3": "external-evidence", "P4": "ken"}
 MODELS = ("QX60", "QX65", "QX80")
+FIRST_IMAGE = "MP-G01"
+CALIBRATION_OWNER = {"V5": "external-evidence", "V6": "ken", "V7": "ken"}
 
 
 def req(rid, ok, owner, blocking=None):
@@ -37,17 +40,20 @@ def load_inputs():
     import historical_set as HS
     ledger = json.loads((HERE / "out" / "six-layout-authority-v1.json").read_text())
     manifest = json.loads((HERE.parent / "out" / "infiniti-regeneration-requirement-v1.json").read_text())
-    pin = json.loads((HERE.parent / "artwork-repository-pin.json").read_text())
+    recovery = json.loads((HERE.parent / "out" / "historical-asset-recovery-manifest-v1.json").read_text())
     reg = json.loads((HERE / "reviewer-registry-v1.json").read_text())
     calib_path = HERE.parent / "out" / "virtual-layout-calibration-v1.json"
     calib = json.loads(calib_path.read_text()) if calib_path.exists() else {"layouts": {}}
     return {"ledger": ledger, "fingerprints": HS.load_historical_fingerprints(), "historical": sorted(HS.load_full_historical()),
-            "bytes_not_received": pin["held_bytes_not_received"], "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
-            "registry_accounts": len(reg.get("accounts") or []), "missing_evidence": manifest["missing_evidence"],
+            "bytes_not_received": recovery["summary"]["bytes_never_received"],
+            "provenance_risks": recovery.get("provenance_risks", []), "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
+            "registry_accounts": len(reg.get("accounts") or []),
+            "account_check": AR.validate(reg, scope="first_image"), "account_check_full": AR.validate(reg, scope="full_catalog"), "missing_evidence": manifest["missing_evidence"],
             "verified_configurations": manifest["verified_configurations"], "completed_coverage": manifest["completed_coverage"]["count"],
             "owner_spend_authorization": None, "worker_lineage_gate_required": worker_gate_required(),
             "master_sheet": False, "super_admin_coverage": False, "sql_cr_profiles": sql_has_cr_profiles(), "sql_steering_scoped": sql_steering_scoped(),
-            "calibration": {lid: L["calibration_render_eligible"]["calibration_render_eligible"] for lid, L in calib.get("layouts", {}).items()}}
+            "calibration": {lid: L["calibration_render_eligible"]["calibration_render_eligible"] for lid, L in calib.get("layouts", {}).items()},
+            "calibration_unmet": {lid: [r for r in L["calibration_render_eligible"]["requirements"] if not r["met"]] for lid, L in calib.get("layouts", {}).items()}}
 
 
 def sql_has_cr_profiles():
@@ -156,11 +162,12 @@ def shared_requirements(x):
     missing = {e["kind"] for e in x["missing_evidence"]}
     return [
         req("S1-historical-fingerprint-coverage-complete", covered >= need and need > 0, "external-evidence",
-            f"{covered} of {need} historical assets fingerprinted from stored bytes; {x['bytes_not_received']} assets have no bytes received and the private "
-            "artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint"),
-        req("S2-reviewer-generator-owner-accounts-provisioned", len(accounts) >= 3 and ID.separated(parties, accounts), "ken",
-            f"{x['registry_accounts']} registered accounts; generator and owner-approval ids must be distinct registered active accounts "
-            "(reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)"),
+            f"{covered} of {need} historical assets fingerprinted from stored bytes; {x['bytes_not_received']} assets have no digest-matched bytes; "
+            "coverage fails closed until every pinned digest has a fingerprint"),
+        req("S2-reviewer-generator-owner-accounts-provisioned",
+            len(accounts) >= 3 and ID.separated(parties, accounts) and x["account_check"]["satisfied"], "ken",
+            f"{x['registry_accounts']} registered accounts; " + "; ".join(AR.unmet(x["account_check"]) or ["generator and owner-approval ids must be distinct registered active accounts"])
+            + " (account-requirements-v1.json; reviewer-registry-v1.json is an unverified mirror the server confirms)"),
         req("S3-worker-lineage-gate-required", x["worker_lineage_gate_required"], "claude", "the worker can be built without the transitive lineage gate"),
         req("S4-owner-spend-authorization", bool(x["owner_spend_authorization"]), "ken",
             "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60"),
@@ -189,6 +196,10 @@ def catalog_requirements(x, ledger):
            req("C5-every-layout-deliverable", all(L["readiness"]["deliverable"]["achieved"] for L in ledger["layouts"]), "ken",
                "independent approval, destination activation and delivery are not recorded for any layout"),
            req("C6-completed-coverage-computed-from-approved-outputs", x["completed_coverage"] > 0, "external-evidence", "completed coverage is 0"),
+           req("C11-reviewer-grant-covers-every-certification-scope", x["account_check_full"]["satisfied"], "ken",
+               "; ".join(AR.unmet(x["account_check_full"])) or "the reviewer grant must cover every scope"),
+           req("C12-historical-bytes-on-a-pinned-ref", not x.get("provenance_risks"), "ken",
+               "; ".join(r["risk"] + ": " + r["action"] for r in x.get("provenance_risks", [])) or "historical byte provenance"),
            req("C7-master-visual-authority-sheet", x.get("master_sheet", False), "chatgpt", "the master visual authority sheet is owned by ChatGPT and is not in this branch"),
            req("C8-super-admin-coverage-integration", x.get("super_admin_coverage", False), "chatgpt",
                "Super Admin coverage and final integration of the proposed SQL are owned by ChatGPT"),
@@ -215,7 +226,23 @@ def evaluate(x):
     catalog = {"requirements": cat, "permitted": not [r for r in cat if r["status"] == "blocked"],
                "blocked_by": sorted({r["id"] for r in cat if r["status"] == "blocked"})}
     split = {o: sorted({r["id"] for r in cat if r["status"] == "blocked" and r["owner"] == o}) for o in OWNERS}
-    body = {"schema": SCHEMA, "layouts": layouts, "full_catalog": catalog, "blockers_by_owner": split,
+    first = [{"id": r["id"], "owner": r["owner"], "blocking": r.get("blocking")} for r in layouts[FIRST_IMAGE]["first_background_generation"]["requirements"]
+             if r["status"] == "blocked" and r["id"].startswith("S")]
+    first += [{"id": "calibration-" + r["id"], "owner": CALIBRATION_OWNER.get(r["id"].split("-")[0], "claude"), "blocking": r.get("detail") or r["id"]}
+              for r in x.get("calibration_unmet", {}).get(FIRST_IMAGE, [])]
+    ids = {b["id"] for b in first}
+    rest = []
+    for r in cat:
+        if r["status"] == "blocked" and r["id"] not in ids:
+            ids.add(r["id"])
+            rest.append({"id": r["id"], "owner": r["owner"], "blocking": r.get("blocking")})
+    separation = {"first_image": {"scope": FIRST_IMAGE + " private calibration candidate (calibration-only; its production background also needs the layout requirements listed with the full catalog)",
+                                  "blockers": first,
+                                  "by_owner": {o: sorted(b["id"] for b in first if b["owner"] == o) for o in OWNERS}},
+                  "full_catalog_additional": {"blockers": rest, "by_owner": {o: sorted(b["id"] for b in rest if b["owner"] == o) for o in OWNERS}},
+                  "rule": "the full catalog needs every first-image blocker cleared and these as well; the commissioning dry run adds the operational "
+                          "preconditions (provider project, staging, live provider change, canvas, prompt, runner)"}
+    body = {"schema": SCHEMA, "layouts": layouts, "full_catalog": catalog, "blockers_by_owner": split, "blocker_separation": separation,
             "historical_fingerprint_coverage": {"required": len(x["historical"]), "computed": len(set(x["fingerprints"]) & set(x["historical"])),
                                                 "bytes_not_received": x["bytes_not_received"], "fail_closed": True},
             "generation_authorized": False,

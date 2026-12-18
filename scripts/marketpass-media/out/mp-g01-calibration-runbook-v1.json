@@ -1,0 +1,831 @@
+{
+ "blockers": {
+  "first_image": [
+   {
+    "blocking": "no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)",
+    "description": "MP-G01 calibration gate: V5-oem-dimensions-from-pinned-evidence",
+    "id": "calibration-V5-oem-dimensions-from-pinned-evidence",
+    "owner": "external-evidence"
+   },
+   {
+    "blocking": "no reproduction record by a registered active reviewer distinct from the registry generator (scene author) and owner",
+    "description": "MP-G01 calibration gate: V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+    "id": "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+    "owner": "ken"
+   },
+   {
+    "blocking": "no authorization by the registry owner for this layout's scene digests",
+    "description": "MP-G01 calibration gate: V7-owner-authorization-for-a-private-calibration-candidate",
+    "id": "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
+    "owner": "ken"
+   },
+   {
+    "blocking": "gpt-image-2.5-sunburst-2026-09-08 refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet and the virtual calibration is recomputed for it",
+    "description": "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is pinned at mp-ref02-desktop [1920, 1080]",
+    "id": "calibration-canvas",
+    "owner": "ken"
+   },
+   {
+    "blocking": "no accepted MP-G01 calibration prompt",
+    "description": "the owner accepts the frozen MP-G01 calibration prompt built from the approved design",
+    "id": "mp-g01-prompt-accepted",
+    "owner": "ken"
+   },
+   {
+    "blocking": "plate_pilot.py builds Inventory plate plans only; admitting the MP-G01 plan follows the owner's acceptance of its frozen prompt and canvas",
+    "description": "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",
+    "id": "runner-scope",
+    "owner": "claude"
+   },
+   {
+    "blocking": "owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles",
+    "description": "generator, independent reviewer and owner are three distinct registered active accounts (immutable ids) meeting account-requirements-v1.json, confirmed on the server",
+    "id": "accounts",
+    "owner": "ken"
+   },
+   {
+    "blocking": "provider price is an unconfirmed estimate",
+    "description": "OpenAI confirms the model's price, custom-size support and tokens per image at the native canvas",
+    "id": "provider-price",
+    "owner": "external-evidence"
+   },
+   {
+    "blocking": "provider-model-not-ready is not cleared in pilot-evidence-state-v1.json",
+    "description": "dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2)",
+    "id": "provider-project",
+    "owner": "ken"
+   },
+   {
+    "blocking": "staging-not-activated is not cleared in pilot-evidence-state-v1.json",
+    "description": "hosted migrations applied with generation mode disabled, under their own authorization (P8)",
+    "id": "staging",
+    "owner": "ken"
+   },
+   {
+    "blocking": "REAL_DISPATCH_ENABLED is false in the provider profile and the adapter",
+    "description": "a reviewed commit enables real dispatch for the worker only (P9)",
+    "id": "live-provider-change",
+    "owner": "ken"
+   },
+   {
+    "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+    "description": "an owner authorization of seven days or less (mp_generation_authorize) covering this exact plan and its worst case",
+    "id": "owner-authorization",
+    "owner": "ken"
+   }
+  ],
+  "first_image_by_owner": {
+   "chatgpt": [],
+   "claude": [
+    "runner-scope"
+   ],
+   "external-evidence": [
+    "calibration-V5-oem-dimensions-from-pinned-evidence",
+    "provider-price"
+   ],
+   "ken": [
+    "accounts",
+    "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+    "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
+    "calibration-canvas",
+    "live-provider-change",
+    "mp-g01-prompt-accepted",
+    "owner-authorization",
+    "provider-project",
+    "staging"
+   ]
+  },
+  "full_catalog_additional": [
+   {
+    "blocking": "no calibration batch log given (--log)",
+    "description": "a calibration-only candidate is stored privately with its digest in the batch log (accepted attempt)",
+    "id": "candidate-stored",
+    "owner": "claude",
+    "step": 2
+   },
+   {
+    "blocking": "no registered reviewer",
+    "description": "the reviewer holds an active camera-calibration-certification grant and is not the generator or owner",
+    "id": "reviewer-grant",
+    "owner": "ken",
+    "step": 2
+   },
+   {
+    "blocking": "no calibration batch log given (--log)",
+    "description": "the candidate's UTC day has an accepted attempt in the log",
+    "id": "charged-day",
+    "owner": "claude",
+    "step": 3
+   },
+   {
+    "blocking": "provider-model-not-ready is not cleared",
+    "description": "read-only admin key for the OpenAI Costs API stored as a server secret (P2)",
+    "id": "costs-reader",
+    "owner": "ken",
+    "step": 3
+   },
+   {
+    "blocking": "no calibration batch log given (--log)",
+    "description": "the independent reviewer certified the exact image digest after its accepted attempt",
+    "id": "certified",
+    "owner": "ken",
+    "step": 4
+   },
+   {
+    "blocking": "no calibration batch log given (--log)",
+    "description": "the attempt's day is reconciled with no findings",
+    "id": "reconciled",
+    "owner": "ken",
+    "step": 4
+   },
+   {
+    "blocking": "no registered owner account",
+    "description": "the owner is a registered account distinct from generator and reviewer",
+    "id": "owner-account",
+    "owner": "ken",
+    "step": 4
+   },
+   {
+    "blocking": [
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "description": "MP-G01 first background generation permitted by the readiness report",
+    "id": "MP-G01-first-background-permitted",
+    "owner": "external-evidence",
+    "step": 5
+   },
+   {
+    "blocking": [
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "description": "MP-G02 first background generation permitted by the readiness report",
+    "id": "MP-G02-first-background-permitted",
+    "owner": "external-evidence",
+    "step": 5
+   },
+   {
+    "blocking": [
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G3-geometry-measured-for-this-oem",
+     "L-G4-steering-measured-on-matching-profile",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G9-authenticated-infiniti-visual-authority-bound",
+     "L-G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "description": "RI-G01 first background generation permitted by the readiness report",
+    "id": "RI-G01-first-background-permitted",
+    "owner": "external-evidence",
+    "step": 5
+   },
+   {
+    "blocking": [
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G3-geometry-measured-for-this-oem",
+     "L-G4-steering-measured-on-matching-profile",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G9-authenticated-infiniti-visual-authority-bound",
+     "L-G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "description": "RI-G02 first background generation permitted by the readiness report",
+    "id": "RI-G02-first-background-permitted",
+    "owner": "external-evidence",
+    "step": 5
+   },
+   {
+    "blocking": [
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G2-native-dimensions-pinned",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G10-distinct-measurement-evidence"
+    ],
+    "description": "CR-G01 first background generation permitted by the readiness report",
+    "id": "CR-G01-first-background-permitted",
+    "owner": "external-evidence",
+    "step": 5
+   },
+   {
+    "blocking": [
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G2-native-dimensions-pinned",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G10-distinct-measurement-evidence"
+    ],
+    "description": "CR-G02 first background generation permitted by the readiness report",
+    "id": "CR-G02-first-background-permitted",
+    "owner": "external-evidence",
+    "step": 5
+   },
+   {
+    "blocking": "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support",
+    "description": "cr-g01-dusk and cr-g02-daylight accepted in SQL (C9, ChatGPT)",
+    "id": "customer-room-sql-profiles",
+    "owner": "chatgpt",
+    "step": 5
+   },
+   {
+    "blocking": "no calibration batch log given (--log)",
+    "description": "the MP-G01 calibration candidate is owner-accepted after certification by another actor (step 4)",
+    "id": "calibration-accepted",
+    "owner": "ken",
+    "step": 5
+   },
+   {
+    "blocking": [
+     [
+      "model-catalog-missing: 2027 QX60 order guide needed to map 84217, E09, C03, L11, S55 and the wheel and powertrain codes",
+      "independent-review: the technical reviewer checks this transcription against the document before registration"
+     ]
+    ],
+    "description": "a VIN with an OEM window sticker or build record, an independently reviewed transcription and a pinned model catalog",
+    "id": "verified-configuration",
+    "owner": "external-evidence",
+    "step": 6
+   },
+   {
+    "blocking": "2027 QX60; 2027 QX65; 2027 QX80; 2027 QX80; QX60",
+    "description": "the model's order guide catalog is pinned",
+    "id": "catalog-pinned",
+    "owner": "external-evidence",
+    "step": 6
+   },
+   {
+    "blocking": "emblem registry empty",
+    "description": "authorized INFINITI emblem and lettering artwork with licence",
+    "id": "emblem-licence",
+    "owner": "external-evidence",
+    "step": 6
+   },
+   {
+    "blocking": "the proposed SQL accepts Sport steering of 12, 15, 20 or 22 deg from one global list; the owner's INFINITI Sport target (18 deg) needs a proposed OEM-specific steering calibration authority scoped by oem, vehicle_configuration, photographic_profile, calibration_revision, approved_evidence (independently approved), not an 18 deg entry in the global list",
+    "description": "OEM-scoped steering calibration authority adopted (C10) for the Sport profile",
+    "id": "steering-authority",
+    "owner": "chatgpt",
+    "step": 6
+   },
+   {
+    "blocking": "no approved master",
+    "description": "the background master under the vehicle is owner-approved (step 5)",
+    "id": "approved-plate",
+    "owner": "ken",
+    "step": 6
+   },
+   {
+    "blocking": [
+     "C1-every-layout-generation-eligible",
+     "C10-oem-scoped-steering-calibration-authority",
+     "C11-reviewer-grant-covers-every-certification-scope",
+     "C12-historical-bytes-on-a-pinned-ref",
+     "C2-verified-configuration-per-model",
+     "C3-model-catalogs-pinned",
+     "C4-emblem-licence",
+     "C5-every-layout-deliverable",
+     "C6-completed-coverage-computed-from-approved-outputs",
+     "C7-master-visual-authority-sheet",
+     "C8-super-admin-coverage-integration",
+     "C9-customer-room-per-layout-camera-profile-in-sql",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G10-distinct-measurement-evidence",
+     "L-G2-native-dimensions-pinned",
+     "L-G3-geometry-measured-for-this-oem",
+     "L-G4-steering-measured-on-matching-profile",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G8-infiniti-inventory-calibration-slots-reviewed",
+     "L-G9-authenticated-infiniti-visual-authority-bound",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed"
+    ],
+    "description": "the readiness report permits the full catalog",
+    "id": "full-catalog-permitted",
+    "owner": "external-evidence",
+    "step": 7
+   },
+   {
+    "blocking": {
+     "catalogs_pinned": 0,
+     "pending_vins": 1,
+     "production_revisions": 4,
+     "unverifiable_model_code_candidates": 21,
+     "verified_configurations": 0
+    },
+    "description": "every model revision in scope has verified configurations",
+    "id": "verified-configurations",
+    "owner": "external-evidence",
+    "step": 7
+   },
+   {
+    "blocking": "no batch authorization; the projection is not authorized spend",
+    "description": "each batch has its own owner authorization (seven days or less) covering its worst case",
+    "id": "batch-authorization",
+    "owner": "ken",
+    "step": 7
+   },
+   {
+    "blocking": "0 registered accounts; owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles (account-requirements-v1.json; reviewer-registry-v1.json is an unverified mirror the server confirms)",
+    "description": "readiness report requirement",
+    "id": "S2-reviewer-generator-owner-accounts-provisioned",
+    "owner": "ken",
+    "step": null
+   },
+   {
+    "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+    "description": "readiness report requirement",
+    "id": "S4-owner-spend-authorization",
+    "owner": "ken",
+    "step": null
+   },
+   {
+    "blocking": "provider price is an unconfirmed estimate",
+    "description": "readiness report requirement",
+    "id": "S5-provider-price-confirmed",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "description": "readiness report requirement",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+    "description": "readiness report requirement",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "description": "readiness report requirement",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "G3-geometry-measured-for-this-oem",
+    "description": "readiness report requirement",
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "G4-steering-measured-on-matching-profile",
+    "description": "readiness report requirement",
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "description": "readiness report requirement",
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "unmet slots: inv-infiniti-frontal-signature-straight,inv-infiniti-frontal-sport-turned",
+    "description": "readiness report requirement",
+    "id": "L-G8-infiniti-inventory-calibration-slots-reviewed",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "G2-native-dimensions-pinned",
+    "description": "readiness report requirement",
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "step": null
+   },
+   {
+    "blocking": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+    "description": "readiness report requirement",
+    "id": "L-G10-distinct-measurement-evidence",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "MP-G01,MP-G02,RI-G01,RI-G02,CR-G01,CR-G02 not generation_eligible",
+    "description": "readiness report requirement",
+    "id": "C1-every-layout-generation-eligible",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "verified configurations: none; each needs an OEM document, a reviewed transcription and a pinned catalog",
+    "description": "readiness report requirement",
+    "id": "C2-verified-configuration-per-model",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "2027 QX60; 2027 QX65; 2027 QX80; 2027 QX80; QX60",
+    "description": "readiness report requirement",
+    "id": "C3-model-catalogs-pinned",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "authorized INFINITI emblem and model-lettering artwork",
+    "description": "readiness report requirement",
+    "id": "C4-emblem-licence",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "independent approval, destination activation and delivery are not recorded for any layout",
+    "description": "readiness report requirement",
+    "id": "C5-every-layout-deliverable",
+    "owner": "ken",
+    "step": null
+   },
+   {
+    "blocking": "completed coverage is 0",
+    "description": "readiness report requirement",
+    "id": "C6-completed-coverage-computed-from-approved-outputs",
+    "owner": "external-evidence",
+    "step": null
+   },
+   {
+    "blocking": "owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles",
+    "description": "readiness report requirement",
+    "id": "C11-reviewer-grant-covers-every-certification-scope",
+    "owner": "ken",
+    "step": null
+   },
+   {
+    "blocking": "210 records' bytes exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b916298847794ec2fcf93b8ddef170572c (private repository PR #1, open, not merged): merge or tag that branch in KenCarbiz/marketpass-artwork, or keep an archived copy whose digests match, so the fingerprints stay reproducible from a pinned ref",
+    "description": "readiness report requirement",
+    "id": "C12-historical-bytes-on-a-pinned-ref",
+    "owner": "ken",
+    "step": null
+   },
+   {
+    "blocking": "the master visual authority sheet is owned by ChatGPT and is not in this branch",
+    "description": "readiness report requirement",
+    "id": "C7-master-visual-authority-sheet",
+    "owner": "chatgpt",
+    "step": null
+   },
+   {
+    "blocking": "Super Admin coverage and final integration of the proposed SQL are owned by ChatGPT",
+    "description": "readiness report requirement",
+    "id": "C8-super-admin-coverage-integration",
+    "owner": "chatgpt",
+    "step": null
+   },
+   {
+    "blocking": "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support",
+    "description": "readiness report requirement",
+    "id": "C9-customer-room-per-layout-camera-profile-in-sql",
+    "owner": "chatgpt",
+    "step": null
+   },
+   {
+    "blocking": "the proposed SQL accepts Sport steering of 12, 15, 20 or 22 deg from one global list; the owner's INFINITI Sport target (18 deg) needs a proposed OEM-specific steering calibration authority scoped by oem, vehicle_configuration, photographic_profile, calibration_revision, approved_evidence (independently approved), not an 18 deg entry in the global list",
+    "description": "readiness report requirement",
+    "id": "C10-oem-scoped-steering-calibration-authority",
+    "owner": "chatgpt",
+    "step": null
+   }
+  ],
+  "full_catalog_additional_by_owner": {
+   "chatgpt": [
+    "C10-oem-scoped-steering-calibration-authority",
+    "C7-master-visual-authority-sheet",
+    "C8-super-admin-coverage-integration",
+    "C9-customer-room-per-layout-camera-profile-in-sql",
+    "customer-room-sql-profiles",
+    "steering-authority"
+   ],
+   "claude": [
+    "candidate-stored",
+    "charged-day"
+   ],
+   "external-evidence": [
+    "C1-every-layout-generation-eligible",
+    "C2-verified-configuration-per-model",
+    "C3-model-catalogs-pinned",
+    "C4-emblem-licence",
+    "C6-completed-coverage-computed-from-approved-outputs",
+    "CR-G01-first-background-permitted",
+    "CR-G02-first-background-permitted",
+    "L-G1-every-photographic-parameter-at-production-authority",
+    "L-G10-distinct-measurement-evidence",
+    "L-G3-geometry-measured-for-this-oem",
+    "L-G4-steering-measured-on-matching-profile",
+    "L-G5-shadow-reflection-ground-plane-certified",
+    "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "L-G8-infiniti-inventory-calibration-slots-reviewed",
+    "L-G9-authenticated-infiniti-visual-authority-bound",
+    "MP-G01-first-background-permitted",
+    "MP-G02-first-background-permitted",
+    "RI-G01-first-background-permitted",
+    "RI-G02-first-background-permitted",
+    "S5-provider-price-confirmed",
+    "catalog-pinned",
+    "emblem-licence",
+    "full-catalog-permitted",
+    "verified-configuration",
+    "verified-configurations"
+   ],
+   "ken": [
+    "C11-reviewer-grant-covers-every-certification-scope",
+    "C12-historical-bytes-on-a-pinned-ref",
+    "C5-every-layout-deliverable",
+    "L-G2-native-dimensions-pinned",
+    "S2-reviewer-generator-owner-accounts-provisioned",
+    "S4-owner-spend-authorization",
+    "approved-plate",
+    "batch-authorization",
+    "calibration-accepted",
+    "certified",
+    "costs-reader",
+    "owner-account",
+    "reconciled",
+    "reviewer-grant"
+   ]
+  },
+  "rule": "the first image is the private MP-G01 calibration candidate; the full catalog needs every first-image blocker cleared and its own"
+ },
+ "commands": [
+  "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
+  "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <calibration plan> --log <log> --type authorize --actor <owner account id>",
+  "node services/marketpass-generation-providers/pilot-plate-runner.mjs next --oem infiniti --plan <calibration plan> --log <log>",
+  "node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <calibration plan> --log <log> --out <private dir> --references <registry>"
+ ],
+ "dispatched": false,
+ "expected_checks": [
+  "next returns send with canary true for the single calibration item",
+  "the stored output is private, lossless WebP plus PNG, digest-verified on readback, marked calibration-only",
+  "lineage records no historical ancestor at any depth; the fingerprint differs from every historical fingerprint",
+  "billed cents come from the answer's usage and stay within the request ceiling"
+ ],
+ "plan": {
+  "canvas": {
+   "compatible_native_profiles": [
+    "mp-ref02-desktop-hidpi",
+    "mp-ref02-mobile",
+    "mp-ref02-tablet"
+   ],
+   "compatible_native_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet",
+     "mp-ref02-ultrawide"
+    ]
+   },
+   "decision": "the owner chooses a native MP-G01 profile that the selected model accepts exactly, and the virtual calibration is recomputed for it; nothing is generated larger and cropped or rescaled; a profile only another model accepts needs that model",
+   "provider_accepts_virtual_canvas": false,
+   "selected_model": "gpt-image-2.5-sunburst-2026-09-08",
+   "virtual_calibration_canvas": [
+    1920,
+    1080
+   ],
+   "virtual_calibration_profile": "mp-ref02-desktop",
+   "virtual_canvas_violations_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "edge-not-multiple-of-16"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "edge-not-multiple-of-16"
+    ]
+   }
+  },
+  "design": {
+   "camera": {
+    "camera_height_position": 0.65,
+    "lens_focal_length": 70,
+    "vehicle_yaw_pitch_orientation": 38.0,
+    "wheel_steering": 0
+   },
+   "camera_profile": "mp-locked-straight",
+   "content": "background only: no vehicle, no historical artwork, no dealer name, no fabricated signage",
+   "ledger": {
+    "file": "scripts/marketpass-media/photographic/out/six-layout-authority-v1.json",
+    "sha256": "dd95aadd58e72ebd2f164606011dc24c98e8711d719b095c9ed7603fe2ed4b6c"
+   },
+   "lighting": "dusk",
+   "spec_changes": "none: the frozen approved photographic system is used as it stands",
+   "virtual_records": [
+    {
+     "placement": "primary",
+     "record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+     "scene_sha256": "7e451b6cea46a33154a3ed9c8b53248a559372694945f16db554943a62e12157"
+    },
+    {
+     "placement": "right",
+     "record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
+     "scene_sha256": "ed5c8e01d5dac240074c611aeae6125ac59a394795fe0b3ee6a3f8e0e0a38276"
+    }
+   ]
+  },
+  "destination": "marketpass",
+  "items": 1,
+  "layout": "MP-G01",
+  "lineage": "no historical ancestor at any depth (mp_generation_lineage_ancestry and the worker's lineage gate); the fingerprint differs from all 716 historical fingerprints",
+  "max_attempts": 3,
+  "model": {
+   "candidates": [
+    "gpt-image-2.5-sunburst-2026-09-08",
+    "gpt-image-2.6-sunburst"
+   ],
+   "dated_snapshot_available": "gpt-image-2.5-sunburst-2026-09-08 only",
+   "pinning_risk": "gpt-image-2.6 has no dated snapshot: a plan built on 2.6 cannot pin the model, so it can change under an approved plan; only gpt-image-2.5-*-2026-09-08 can be pinned by date"
+  },
+  "name": "MarketPASS cinematic dusk",
+  "never_satisfies": [
+   "planned",
+   "generation_eligible",
+   "independently_approved",
+   "deliverable",
+   "destination-delivery",
+   "completed-coverage",
+   "first-background-generation-readiness",
+   "full-catalog-readiness"
+  ],
+  "output_class": "calibration-only",
+  "planning_cents_per_attempt": 225,
+  "private": true,
+  "spend_ceiling_cents": 6000,
+  "storage": "private lossless WebP plus PNG, digest-verified on readback; never delivered or published",
+  "worst_case_cents": 675
+ },
+ "preconditions": [
+  {
+   "description": "MP-G01 calibration_render_eligible (V0-V8)",
+   "evidence": [
+    "V5-oem-dimensions-from-pinned-evidence",
+    "V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+    "V7-owner-authorization-for-a-private-calibration-candidate"
+   ],
+   "id": "calibration-gate",
+   "met": false,
+   "owner": "external-evidence"
+  },
+  {
+   "description": "MP-G01 calibration gate: V5-oem-dimensions-from-pinned-evidence",
+   "evidence": "no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)",
+   "id": "calibration-V5-oem-dimensions-from-pinned-evidence",
+   "met": false,
+   "owner": "external-evidence"
+  },
+  {
+   "description": "MP-G01 calibration gate: V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+   "evidence": "no reproduction record by a registered active reviewer distinct from the registry generator (scene author) and owner",
+   "id": "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "MP-G01 calibration gate: V7-owner-authorization-for-a-private-calibration-candidate",
+   "evidence": "no authorization by the registry owner for this layout's scene digests",
+   "id": "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "the calibration-only MP-G01 plan is prepared from the approved design with no specification change (mp_g01_calibration_runbook.py)",
+   "evidence": null,
+   "id": "calibration-plan",
+   "met": true,
+   "owner": "claude"
+  },
+  {
+   "description": "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is pinned at mp-ref02-desktop [1920, 1080]",
+   "evidence": "gpt-image-2.5-sunburst-2026-09-08 refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet and the virtual calibration is recomputed for it",
+   "id": "calibration-canvas",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "the owner accepts the frozen MP-G01 calibration prompt built from the approved design",
+   "evidence": "no accepted MP-G01 calibration prompt",
+   "id": "mp-g01-prompt-accepted",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",
+   "evidence": "plate_pilot.py builds Inventory plate plans only; admitting the MP-G01 plan follows the owner's acceptance of its frozen prompt and canvas",
+   "id": "runner-scope",
+   "met": false,
+   "owner": "claude"
+  },
+  {
+   "description": "one calibration candidate's worst case (675 cents for three attempts) stays within the $60 pilot ceiling",
+   "evidence": null,
+   "id": "worst-case-within-ceiling",
+   "met": true,
+   "owner": "claude"
+  },
+  {
+   "description": "generator, independent reviewer and owner are three distinct registered active accounts (immutable ids) meeting account-requirements-v1.json, confirmed on the server",
+   "evidence": "owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles",
+   "id": "accounts",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "every one of the 716 pinned historical digests has a fingerprint from stored bytes (fail closed)",
+   "evidence": null,
+   "id": "historical-fingerprints",
+   "met": true,
+   "owner": "external-evidence"
+  },
+  {
+   "description": "OpenAI confirms the model's price, custom-size support and tokens per image at the native canvas",
+   "evidence": "provider price is an unconfirmed estimate",
+   "id": "provider-price",
+   "met": false,
+   "owner": "external-evidence"
+  },
+  {
+   "description": "a dated model snapshot is pinned so the model cannot change under an approved plan (gpt-image-2.6 has no dated snapshot; only gpt-image-2.5-*-2026-09-08 can be pinned by date)",
+   "evidence": "gpt-image-2.5-sunburst-2026-09-08 is dated, but its price and tokens per image at the native canvas are unconfirmed",
+   "id": "provider-model-dated",
+   "met": true,
+   "owner": "ken"
+  },
+  {
+   "description": "dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2)",
+   "evidence": "provider-model-not-ready is not cleared in pilot-evidence-state-v1.json",
+   "id": "provider-project",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "hosted migrations applied with generation mode disabled, under their own authorization (P8)",
+   "evidence": "staging-not-activated is not cleared in pilot-evidence-state-v1.json",
+   "id": "staging",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "a reviewed commit enables real dispatch for the worker only (P9)",
+   "evidence": "REAL_DISPATCH_ENABLED is false in the provider profile and the adapter",
+   "id": "live-provider-change",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "an owner authorization of seven days or less (mp_generation_authorize) covering this exact plan and its worst case",
+   "evidence": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+   "id": "owner-authorization",
+   "met": false,
+   "owner": "ken"
+  },
+  {
+   "description": "the worker refuses construction without the transitive historical lineage gate",
+   "evidence": null,
+   "id": "lineage-gate",
+   "met": true,
+   "owner": "claude"
+  }
+ ],
+ "ready": false,
+ "refused": true,
+ "schema": "mp-g01-calibration-runbook-v1",
+ "standing": "runbook only; refused today whatever its preconditions; nothing was sent, charged or written",
+ "stop_conditions": [
+  "any precondition unmet",
+  "canary bills more than half its planning price",
+  "uncertain outcome (wait for reconciliation)",
+  "refused, moderated or failed QC after three attempts",
+  "emergency stop",
+  "quota or billing-limit error"
+ ]
+}

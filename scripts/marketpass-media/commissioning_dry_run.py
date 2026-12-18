@@ -17,11 +17,16 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE / "photographic"))
 import identity as ID  # noqa: E402
+sys.path.insert(0, str(HERE))
+import account_requirements as AR  # noqa: E402
+import mp_g01_calibration_runbook as RB  # noqa: E402
 
 REFUSED = 3
 RUNNER = "node services/marketpass-generation-providers/pilot-plate-runner.mjs"
 CALIBRATION_LAYOUT = "MP-G01"
 SPEND_CEILING_CENTS = 6000
+# Who supplies what each unmet calibration gate requirement needs.
+GATE_OWNER = {"V5": "external-evidence", "V6": "ken", "V7": "ken"}
 
 
 def _json(p):
@@ -110,6 +115,8 @@ def load_state(log_path=None):
         "provider_model": model, "provider_model_dated": bool(re.search(r"-\d{4}-\d{2}-\d{2}$", model)),
         "calibration_runner_scope": False,
         "logs": {"calibration": load_log(log_path)}, "owner_spend_authorization": None,
+        "account_check": AR.validate(scope="first_image"), "account_check_full": AR.validate(scope="full_catalog"),
+        "calibration_plan": RB.load_plan(), "calibration_canvas_choice": None, "mp_g01_prompt_accepted": False,
     }
 
 
@@ -123,6 +130,15 @@ def _cleared(state, hold):
     return any(c.get("hold") == hold and c.get("item") == "*" and re.fullmatch(r"[0-9a-f]{64}", str(c.get("evidence_sha256", ""))) for c in state["evidence_state"].get("cleared", []))
 
 
+def canvas_ok(plan, model, choice):
+    """The calibration canvas is one the selected model accepts exactly: the pinned virtual canvas, or the owner's choice."""
+    c = plan["canvas"]
+    by = c["compatible_native_profiles_by_model"].get(model)
+    if by is None:
+        return False
+    return (c["virtual_calibration_profile"] in by) or (choice in by)
+
+
 def pre(pid, description, owner, met, evidence):
     return {"id": pid, "description": description, "owner": owner, "met": bool(met), "evidence": evidence}
 
@@ -130,18 +146,23 @@ def pre(pid, description, owner, met, evidence):
 def shared_preconditions(s, layout=None):
     rd = s["readiness"]
     acc_ok, acc_why = _req(rd, layout, "S2-reviewer-generator-owner-accounts-provisioned")
+    acc = s["account_check"] if layout is not None else s["account_check_full"]
+    acc_ok = acc_ok and acc["satisfied"]
+    acc_why = "; ".join(AR.unmet(acc)) or acc_why
     hist_ok, hist_why = _req(rd, layout, "S1-historical-fingerprint-coverage-complete")
     price_ok, price_why = _req(rd, layout, "S5-provider-price-confirmed")
     auth_ok, auth_why = _req(rd, layout, "S4-owner-spend-authorization")
     gate_ok, _ = _req(rd, layout, "S3-worker-lineage-gate-required")
     return [
-        pre("accounts", "generator, independent reviewer and owner are three distinct registered active accounts (immutable ids)", "ken", acc_ok, acc_why),
+        pre("accounts", "generator, independent reviewer and owner are three distinct registered active accounts (immutable ids) meeting account-requirements-v1.json, "
+            "confirmed on the server", "ken", acc_ok, acc_why),
         pre("historical-fingerprints", "every one of the 716 pinned historical digests has a fingerprint from stored bytes (fail closed)", "external-evidence", hist_ok, hist_why),
         pre("provider-price", "OpenAI confirms the model's price, custom-size support and tokens per image at the native canvas",
             "external-evidence", price_ok and s["price_evidence"].get("status") != "web-retrieved, owner confirmation required",
             price_why or "price evidence is " + s["price_evidence"].get("status", "missing")),
-        pre("provider-model-dated", "a dated model snapshot is pinned so the model cannot change under an approved plan", "external-evidence",
-            s["provider_model_dated"], s["provider_model"]),
+        pre("provider-model-dated", "a dated model snapshot is pinned so the model cannot change under an approved plan (gpt-image-2.6 has no dated "
+            "snapshot; only gpt-image-2.5-*-2026-09-08 can be pinned by date)", "ken", s["provider_model_dated"],
+            s["provider_model"] + (" is dated, but its price and tokens per image at the native canvas are unconfirmed" if s["provider_model_dated"] else " is not dated")),
         pre("provider-project", "dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2)", "ken",
             _cleared(s, "provider-model-not-ready"), "provider-model-not-ready is not cleared in pilot-evidence-state-v1.json"),
         pre("staging", "hosted migrations applied with generation mode disabled, under their own authorization (P8)", "ken",
@@ -157,6 +178,8 @@ def shared_preconditions(s, layout=None):
 def steps(s):
     rd, cal, reg = s["readiness"], s["calibration"], s["regeneration"]
     gate = cal["layouts"][CALIBRATION_LAYOUT]["calibration_render_eligible"]
+    cp = s["calibration_plan"]
+    choice = s["calibration_canvas_choice"]
     calc = reg["calculator"]
     cost = calc["generation_attempts_and_projected_cost"]
     first_worst = cost["backgrounds"]["cents"]["max"] // max(1, cost["backgrounds"]["items"])
@@ -166,9 +189,25 @@ def steps(s):
     out = []
     out.append({"step": 1, "title": "First private INFINITI background calibration candidate (MP-G01, MarketPASS cinematic dusk)",
                 "preconditions": [pre("calibration-gate", f"{CALIBRATION_LAYOUT} calibration_render_eligible (V0-V8)", "external-evidence",
-                                      gate["calibration_render_eligible"], gate["unmet"]),
-                                  pre("runner-scope", "the batch controller admits a calibration-only plan for MP-G01 (today it admits only the Inventory plates-only plan)",
-                                      "claude", s["calibration_runner_scope"], "plate_pilot.py builds Inventory plate plans only; a frozen MP-G01 calibration prompt needs the owner's design acceptance first"),
+                                      gate["calibration_render_eligible"], gate["unmet"])]
+                + [pre("calibration-" + r["id"], f"{CALIBRATION_LAYOUT} calibration gate: {r['id']}", GATE_OWNER.get(r["id"].split("-")[0], "claude"), r["met"],
+                       r.get("detail") or r["id"]) for r in gate["requirements"] if not r["met"]]
+                + [pre("calibration-plan",
+                                      "the calibration-only MP-G01 plan is prepared from the approved design with no specification change "
+                                      "(mp_g01_calibration_runbook.py)", "claude", bool(cp) and cp.get("output_class") == "calibration-only"
+                                      and cp["design"]["spec_changes"].startswith("none") and cp["items"] == 1, None),
+                                  pre("calibration-canvas", "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is "
+                                      f"pinned at {cp['canvas']['virtual_calibration_profile']} {cp['canvas']['virtual_calibration_canvas']}", "ken",
+                                      canvas_ok(cp, s["provider_model"], choice),
+                                      f"{s['provider_model']} refuses {cp['canvas']['virtual_calibration_canvas']} "
+                                      f"({', '.join(cp['canvas']['virtual_canvas_violations_by_model'].get(s['provider_model'], ['no compatibility record']))}); "
+                                      f"the owner chooses one of {', '.join(cp['canvas']['compatible_native_profiles_by_model'].get(s['provider_model'], []))} "
+                                      "and the virtual calibration is recomputed for it"),
+                                  pre("mp-g01-prompt-accepted", "the owner accepts the frozen MP-G01 calibration prompt built from the approved design", "ken",
+                                      s["mp_g01_prompt_accepted"], "no accepted MP-G01 calibration prompt"),
+                                  pre("runner-scope", "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",
+                                      "claude", s["calibration_runner_scope"], "plate_pilot.py builds Inventory plate plans only; admitting the MP-G01 plan follows the owner's "
+                                      "acceptance of its frozen prompt and canvas"),
                                   pre("worst-case-within-ceiling", f"one calibration candidate's worst case ({first_worst * 3} cents for three attempts) stays within the $60 pilot ceiling",
                                       "claude", first_worst * 3 <= SPEND_CEILING_CENTS, None)]
                 + shared_preconditions(s, CALIBRATION_LAYOUT),
@@ -255,10 +294,31 @@ def steps(s):
     return out
 
 
+def separate_blockers(st, readiness):
+    """First image (step 1, the MP-G01 private calibration candidate) apart from what the full catalog adds, each with its owner."""
+    parts = any(p["id"].startswith("calibration-V") and not p["met"] for p in st[0]["preconditions"])
+    first = [{"id": p["id"], "owner": p["owner"], "description": p["description"], "blocking": p["evidence"]} for p in st[0]["preconditions"]
+             if not p["met"] and not (parts and p["id"] == "calibration-gate")]
+    seen = {b["id"] for b in first}
+    full = []
+    for x in st[1:]:
+        for p in x["preconditions"]:
+            if not p["met"] and p["id"] not in seen:
+                seen.add(p["id"])
+                full.append({"id": p["id"], "owner": p["owner"], "step": x["step"], "description": p["description"], "blocking": p["evidence"]})
+    for r in readiness["full_catalog"]["requirements"]:
+        if r["status"] == "blocked" and r["id"] not in seen:
+            seen.add(r["id"])
+            full.append({"id": r["id"], "owner": r["owner"], "step": None, "description": "readiness report requirement", "blocking": r.get("blocking")})
+    by = lambda xs: {o: sorted(b["id"] for b in xs if b["owner"] == o) for o in ("claude", "chatgpt", "external-evidence", "ken")}  # noqa: E731
+    return {"first_image": first, "first_image_by_owner": by(first), "full_catalog_additional": full, "full_catalog_additional_by_owner": by(full),
+            "rule": "the first image is the private MP-G01 calibration candidate; the full catalog needs every first-image blocker cleared and its own"}
+
+
 def evaluate(state=None):
     s = state if state is not None else load_state()
     st = steps(s)
-    return {"schema": "mp-commissioning-dry-run-v1", "steps": st, "dispatched": False, "refused": True,
+    return {"schema": "mp-commissioning-dry-run-v1", "steps": st, "blockers": separate_blockers(st, s["readiness"]), "dispatched": False, "refused": True,
             "standing": "dry run only: every step is refused here whatever its preconditions; nothing was sent, charged or written"}
 
 
@@ -278,6 +338,11 @@ def main(argv=None):
         print(f"  ready: {x['ready']}; unmet ({len(x['unmet'])}): {', '.join(x['unmet']) or 'none'}")
         print(f"  would run: {x['command'][-1]}")
         print("  REFUSED: dry run never dispatches")
+    b = r["blockers"]
+    for title, key in (("first-image blockers (MP-G01 private calibration)", "first_image_by_owner"), ("full-catalog blockers (in addition)", "full_catalog_additional_by_owner")):
+        print(title + ":")
+        for owner, ids in b[key].items():
+            print(f"  {owner}: {', '.join(ids) or 'none'}")
     return REFUSED
 
 
