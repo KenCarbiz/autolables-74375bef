@@ -39,13 +39,13 @@ BEGIN
  -- business decision: plate production, authorized by the owner alone
  specs:=jsonb_build_object('infiniti-inventory-straight-on-inventory-oem-signature-3x2',repeat('5c',32));
  PERFORM pg_temp.act(k);
- au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '30 days','Ken: four background masters, max $20');
+ au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '6 days','Ken: four background masters, max $20');
  PERFORM pg_temp.ok(public.mp_admin_decide_plate_production(au,'approved')='approved','the owner approves his own plate authorization');
  PERFORM pg_temp.ok((SELECT approval_mode='single-owner' AND decided_by=k::uuid AND requested_by=k::uuid FROM public.mp_plate_production_authorizations WHERE id=au),
   'the owner authorizes background production alone, recorded as a single-owner decision');
  PERFORM pg_temp.ok(pg_temp.raises(format('UPDATE public.mp_plate_production_authorizations SET max_total_cents=9000 WHERE id=%L',au),'42501','immutable'),
   'the owner''s authorization terms and ceilings stay immutable');
- au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '30 days','second');
+ au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '6 days','second');
  PERFORM pg_temp.act(x);
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_plate_production(%L,''approved'')',au),'42501','only the platform owner'),
   'under single-owner no other Super Admin can approve a business decision');
@@ -125,10 +125,10 @@ BEGIN
 
  -- generation budgets follow the policy
  INSERT INTO public.mp_generation_owners(user_id) VALUES (k::uuid),(x::uuid) ON CONFLICT DO NOTHING;
- PERFORM pg_temp.ok(pg_temp.raises(format('INSERT INTO public.mp_generation_authorizations(owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason) VALUES (%L,ARRAY[''infiniti''],8,500,4000,clock_timestamp()+interval ''30 days'',''not the owner'')',x),'42501','platform owner'),
+ PERFORM pg_temp.ok(pg_temp.raises(format('INSERT INTO public.mp_generation_authorizations(owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason) VALUES (%L,ARRAY[''infiniti''],8,500,4000,clock_timestamp()+interval ''6 days'',''not the owner'')',x),'42501','platform owner'),
   'under single-owner only the platform owner authorizes a generation budget');
  INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
-  VALUES ('95000000-0000-4000-8000-0000000000b1',k::uuid,ARRAY['infiniti','hyundai'],8,500,4000,clock_timestamp()+interval '30 days','Ken: 8 Inventory vehicle images, max $40');
+  VALUES ('95000000-0000-4000-8000-0000000000b1',k::uuid,ARRAY['infiniti','hyundai'],8,500,4000,clock_timestamp()+interval '6 days','Ken: 8 Inventory vehicle images, max $40');
  PERFORM pg_temp.ok((SELECT a.status='active' AND p.approval_mode='single-owner' AND p.approved_by=k::uuid FROM public.mp_generation_authorizations a JOIN public.mp_generation_authorization_approvals p ON p.authorization_id=a.id
   WHERE a.id='95000000-0000-4000-8000-0000000000b1'),'the owner''s $40 vehicle budget is active and recorded as a single-owner approval');
 
@@ -144,11 +144,11 @@ BEGIN
  PERFORM pg_temp.ok(public.mp_admin_decide_policy_change((pc->>'id')::bigint,'effective')='effective','a second Super Admin confirms the tightening');
  PERFORM pg_temp.ok(public.mp_approval_mode()='two-admin','two-admin is in force');
  PERFORM pg_temp.act(k);
- au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '30 days','two-admin request');
+ au:=public.mp_admin_request_plate_production(ARRAY['infiniti'],'bfl','flux-2-pro','r1',specs,3,500,2000,clock_timestamp()+interval '6 days','two-admin request');
  PERFORM pg_temp.ok(pg_temp.raises(format('SELECT public.mp_admin_decide_plate_production(%L,''approved'')',au),'42501','different Super Admin'),'under two-admin the owner cannot approve his own request');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_owner_activate_destination(''inventory'',''x'',''ACTIVATE INVENTORY GENERATION'')','42501','single-owner'),'owner activation is unavailable under two-admin');
  INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
-  VALUES ('95000000-0000-4000-8000-0000000000b2',k::uuid,ARRAY['infiniti'],8,500,4000,clock_timestamp()+interval '30 days','two-admin budget');
+  VALUES ('95000000-0000-4000-8000-0000000000b2',k::uuid,ARRAY['infiniti'],8,500,4000,clock_timestamp()+interval '6 days','two-admin budget');
  PERFORM pg_temp.ok((SELECT status='frozen' FROM public.mp_generation_authorizations WHERE id='95000000-0000-4000-8000-0000000000b2'),'under two-admin a new budget is born frozen');
  PERFORM pg_temp.ok(pg_temp.raises('SELECT public.mp_admin_release_generation_budget(''95000000-0000-4000-8000-0000000000b2'')','42501','different Super Admin'),'the budget owner cannot release it');
  PERFORM pg_temp.act(x);
