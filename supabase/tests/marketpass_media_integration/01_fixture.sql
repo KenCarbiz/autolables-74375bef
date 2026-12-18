@@ -66,7 +66,7 @@ END $$;
 
 -- A servable assigned head for a new car on the marketpass channel
 -- (platform 11, rooftop 7, preference 3). Single statement by design.
-CREATE FUNCTION mpi_test.make_head()
+CREATE FUNCTION mpi_test.make_head(p_width integer DEFAULT 1600,p_height integer DEFAULT 900)
 RETURNS TABLE(tenant uuid,store uuid,stay uuid,instance uuid,version uuid,rendition uuid) LANGUAGE plpgsql AS $$
 DECLARE t uuid:=gen_random_uuid(); st uuid:=gen_random_uuid(); grp uuid:=gen_random_uuid();
  inv uuid:=gen_random_uuid(); vi uuid:=gen_random_uuid(); sy uuid; actor uuid:=gen_random_uuid();
@@ -86,11 +86,11 @@ BEGIN
  INSERT INTO public.mp_dealer_media_preferences(tenant_id,store_id,revision,platform_revision,rooftop_revision,new_mode,channels)
   VALUES(t,st,3,11,7,'factory',ARRAY['marketpass']);
  INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
-  VALUES(t,ms,t::text||'/'||ms||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO mo;
+  VALUES(t,ms,t::text||'/'||ms||'.webp','image/webp',3,p_width,p_height,statement_timestamp()-interval '1 second') RETURNING id INTO mo;
  INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
-  VALUES(t,bs,t::text||'/'||bs||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO bo;
+  VALUES(t,bs,t::text||'/'||bs||'.webp','image/webp',3,p_width,p_height,statement_timestamp()-interval '1 second') RETURNING id INTO bo;
  INSERT INTO public.mp_media_objects(tenant_id,sha256,storage_key,mime_type,byte_count,width,height,verified_at)
-  VALUES(t,os,t::text||'/'||os||'.webp','image/webp',3,1600,900,statement_timestamp()-interval '1 second') RETURNING id INTO ro;
+  VALUES(t,os,t::text||'/'||os||'.webp','image/webp',3,p_width,p_height,statement_timestamp()-interval '1 second') RETURNING id INTO ro;
  INSERT INTO public.mp_vehicle_masters(tenant_id,source_kind,source_sha,exact_configuration_sha,camera_revision,lighting,design_revision,processor_revision,identity_sha,object_id,object_sha,rights_evidence_ref)
   VALUES(t,'factory',src,cfg,'cam','daylight','design','proc',repeat('f',64),mo,ms,'synthetic') RETURNING id INTO master;
  INSERT INTO public.mp_background_masters(tenant_id,oem,family,geometry_id,collection_revision,season,lighting,profile,object_id,object_sha,facility_evidence_ref,rights_evidence_ref)

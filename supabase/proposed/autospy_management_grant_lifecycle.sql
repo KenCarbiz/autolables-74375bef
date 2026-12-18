@@ -2,7 +2,6 @@
 -- Apply after autospy_accountability_authority.sql. No application grants,
 -- release activation, automatic employee provisioning, or legacy-grant backfill.
 -- Each command is intended to run in its own short database transaction.
-BEGIN;
 
 ALTER TABLE public.tenant_members ADD COLUMN IF NOT EXISTS
   autospy_authority_generation uuid NOT NULL DEFAULT pg_catalog.gen_random_uuid();
@@ -177,11 +176,21 @@ DROP TRIGGER IF EXISTS autospy_grant_projection_no_truncate ON public.autospy_ac
 CREATE TRIGGER autospy_grant_projection_no_truncate BEFORE TRUNCATE ON public.autospy_accountability_grants
  FOR EACH STATEMENT EXECUTE FUNCTION public.autospy_management_grant_projection_candidate();
 
+-- The signed-in user's id from the request JWT. Hosted, only supabase_admin
+-- can grant USAGE on schema auth, so the grant-admin role reaches auth.uid()
+-- through this installer-owned definer instead. It reads the caller's own
+-- request claims; executing as the installer does not change them.
+CREATE OR REPLACE FUNCTION public.autospy_management_auth_uid_candidate()
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT auth.uid()
+$$;
+REVOKE ALL ON FUNCTION public.autospy_management_auth_uid_candidate() FROM PUBLIC,anon,authenticated,service_role;
+
 -- This private helper is an additional ceiling for DB-owner commands, not an
 -- application permission. The actor is always auth.uid(), never a body field.
 CREATE OR REPLACE FUNCTION public.autospy_management_actor_candidate(p_tenant uuid)
 RETURNS public.tenant_members LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
-DECLARE v_actor public.tenant_members%ROWTYPE; v_user uuid:=auth.uid();
+DECLARE v_actor public.tenant_members%ROWTYPE; v_user uuid:=public.autospy_management_auth_uid_candidate();
 BEGIN
  SELECT * INTO v_actor FROM public.tenant_members WHERE tenant_id=p_tenant AND user_id=v_user;
  IF v_user IS NULL OR NOT FOUND
@@ -361,11 +370,3 @@ REVOKE ALL ON FUNCTION public.autospy_management_history_immutable_candidate(),
  public.autospy_management_grant_revoke_candidate(uuid,uuid,uuid,text,bigint,uuid,text),
  public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text)
  FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON public.autospy_membership_generation_history,public.autospy_management_grant_history,public.autospy_accountability_grants FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON SEQUENCE public.autospy_membership_generation_history_sequence_seq FROM sandbox_exec';
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_management_history_immutable_candidate(),public.autospy_membership_generation_candidate(),public.autospy_management_action_role_candidate(text,text),public.autospy_management_grant_projection_candidate(),public.autospy_management_actor_candidate(uuid),public.autospy_management_grant_provision_candidate(uuid,uuid,text,uuid,text,timestamptz,bigint,uuid,text),public.autospy_management_grant_revoke_candidate(uuid,uuid,uuid,text,bigint,uuid,text),public.autospy_accountability_authorized_candidate(uuid,uuid,uuid,text,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;

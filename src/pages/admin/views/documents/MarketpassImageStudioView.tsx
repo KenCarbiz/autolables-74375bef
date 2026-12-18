@@ -12,10 +12,11 @@ import {
   type SectionStatus, type StudioProjection, type Tri,
 } from "@/lib/marketpass/imageStudio";
 import {
-  CHANNEL_LABEL, CINEMATIC_CHANNELS, DEFAULT_DOCUMENT, RETAIL_CHANNELS, SEASON_LABEL, changedSections, firstDraftError, lockReason, restoredOriginal, sameDocument,
+  CHANNEL_LABEL, CINEMATIC_CHANNELS, DEFAULT_DOCUMENT, RETAIL_CHANNELS, SEASON_LABEL, changedSections, firstDraftError, cleanStartPreferenceIssue, CUSTOMER_ROOM_HOLD, USED_SOURCE_HOLD, lockReason, restoredOriginal, sameDocument,
   DEFAULT_COMPOSITIONS, DEFAULT_FACADES, type CompositionCatalogEntry, type CompositionPreferences, type FacadeStyle, type FacadePreferences, type NewMode, type Season, type SeasonSelection, type Signage, type StudioDocument, type StudioRead, type UsedMode, type VinOverride,
 } from "@/lib/marketpass/studioDocument";
 import { NATIVE_SCREEN_PROFILES } from "@/lib/marketpass/nativeScreenProfiles";
+import { CLEAN_START_PREVIEW } from "@/lib/marketpass/cleanStartPreview";
 import { PrivateVinArtworkPreview } from "../customer/PrivateVinArtworkPreview";
 import { useImageStudio, useStudioDocument, type DocumentLoad } from "./marketpass/useImageStudio";
 
@@ -261,7 +262,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
   const l = read?.limits;
   const lock = (allowed: boolean) => (read ? lockReason(read, allowed) : NOT_CONNECTED[docStatus === "ready" ? "off" : docStatus]);
   const edit = (f: (d: StudioDocument) => StudioDocument) => { setDraft(f); if (phase === "saved" || phase === "failed") setPhase("idle"); };
-  const firstError = firstDraftError(draft);
+  const firstError = cleanStartPreferenceIssue(draft, saved) ?? firstDraftError(draft);
 
   useEffect(() => { setDraft(saved); }, [saved, read?.revision]);
   useEffect(() => { if (confirmedRevision && read?.revision === confirmedRevision) setPhase("saved"); }, [confirmedRevision, read?.revision]);
@@ -290,7 +291,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
   });
   const artworkFor = (family: string): Tri => (read ? (read.inventory.some((i) => i.artwork.some((a) => a.family === family)) ? "yes" : "no") : "unknown");
   const channelSwitch = (id: string, label: string, familyOn: boolean, familyName: string) => {
-    const why = lock(!!l?.channels.includes(id)) ?? (familyOn ? null : `Turn on ${familyName} first.`);
+    const why = lock(!!l?.channels.includes(id)) ?? (id === "customer-room" ? CUSTOMER_ROOM_HOLD : familyOn ? null : `Turn on ${familyName} first.`);
     return (
       <li key={id} className="rounded-lg border border-adm-divider px-3 py-1">
         <LockedSwitch label={label} ariaLabel={label} checked={draft.channels.includes(id)} lock={draft.channels.includes(id) && editable ? null : why}
@@ -332,6 +333,29 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
         </div>
       </div>
 
+      <SectionCard icon="globe" title="New artwork program" description="Planning only. These are the six target background versions, not saved rooftop selections.">
+        <p role="status" className="rounded-lg border border-adm-divider p-3 text-[14px] text-adm-ink">New artwork generation and customer delivery remain locked until system certification and owner authorization. Previously generated artwork is excluded from the new program.</p>
+        <div className="grid gap-3 sm:grid-cols-3" aria-label="Planned background versions">
+          {CLEAN_START_PREVIEW.groups.map(({ name, versions, status }) => (
+            <div key={name} className="rounded-lg border border-adm-divider p-3">
+              <h4 className="text-[14px] font-semibold text-adm-ink">{name}</h4>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-adm-ink">{versions.map((version) => <li key={version}>{version}</li>)}</ol>
+              <p className="mt-2 text-[13px] text-adm-muted">{status}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg border border-adm-divider p-3">
+          <h4 className="text-[14px] font-semibold text-adm-ink">Separate Customer Room native canvases</h4>
+          <dl className="mt-2 space-y-1 text-[13px]">{CLEAN_START_PREVIEW.roomProfiles.map((profile) => (
+            <div key={profile.id} className="flex flex-wrap justify-between gap-x-3">
+              <dt className="text-adm-muted">{profile.device}{profile.id === "cr-showroom" ? " (optional; renderer review required)" : ""}</dt>
+              <dd className="tabular-nums text-adm-ink">{profile.width} × {profile.height}</dd>
+            </div>
+          ))}</dl>
+        </div>
+        <p className="text-[13px] text-adm-muted">No settings are changed by this preview. Existing original photography stays available; the initial new program excludes representative used/CPO imagery. Customer Room cannot borrow MarketPASS profiles.</p>
+      </SectionCard>
+
       <Section icon="car" title="New vehicle factory imagery" description="Use approved factory artwork for new vehicles instead of lot photos." status={newVehicleStatus(p)}>
         <ChoiceCards name="studio-new" legend="New vehicles" options={NEW_OPTIONS} value={draft.newMode}
           lock={(m) => lock(!!l?.newModes.includes(m))} onChange={(m) => edit((d) => ({ ...d, newMode: m }))} />
@@ -339,12 +363,12 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
 
       <Section icon="image" title="Pre-owned actual vehicle photography" description="How used vehicles are pictured. The dealership's original photos are always kept." status={usedStatus(p, false)}>
         <ChoiceCards name="studio-used" legend="Used vehicles" options={USED_OPTIONS} value={draft.usedMode}
-          lock={(m) => lock(!!l?.usedModes.includes(m))} onChange={(m) => edit((d) => ({ ...d, usedMode: m }))} />
+          lock={(m) => lock(!!l?.usedModes.includes(m)) ?? ((m === "representative" || m === "intelligent") ? USED_SOURCE_HOLD : null)} onChange={(m) => edit((d) => ({ ...d, usedMode: m }))} />
       </Section>
 
       <Section icon="award" title="Certified pre-owned vehicles" description="Set separately from used vehicles. Off until you opt in." status={usedStatus(p, true)}>
         <ChoiceCards name="studio-cpo" legend="Certified pre-owned" options={USED_OPTIONS} value={draft.cpoMode}
-          lock={(m) => lock(!!l?.cpoModes.includes(m))} onChange={(m) => edit((d) => ({ ...d, cpoMode: m }))} />
+          lock={(m) => lock(!!l?.cpoModes.includes(m)) ?? ((m === "representative" || m === "intelligent") ? USED_SOURCE_HOLD : null)} onChange={(m) => edit((d) => ({ ...d, cpoMode: m }))} />
       </Section>
 
       <Section icon="pin" title="Geographic intelligence" description="Scenery matches where this rooftop actually is, never the shopper's location." status={geographicStatus(p)}>
@@ -399,7 +423,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
         </div>
       </Section>
 
-      <Section icon="globe" title="Distribution channels" description="Cinematic imagery for MarketPASS and the Customer Room. A channel the Super Admin has not granted stays off." status={famStatus(saved.families.cinematic, l?.families.cinematic, artworkFor("cinematic"))}>
+      <Section icon="globe" title="Distribution channels" description="MarketPASS cinematic imagery. Existing Customer Room preferences may be turned off; new Customer Room artwork settings stay held until its separate native compositions are approved." status={famStatus(saved.families.cinematic, l?.families.cinematic, artworkFor("cinematic"))}>
         <LockedSwitch label="Use cinematic imagery" checked={draft.families.cinematic} lock={draft.families.cinematic && editable ? null : lock(!!l?.families.cinematic)}
           onChange={(on) => edit((d) => ({ ...d, families: { ...d.families, cinematic: on }, channels: on ? d.channels : d.channels.filter((c) => !CINEMATIC_CHANNELS.some(([x]) => x === c)) }))} />
         <ul className="grid gap-2 sm:grid-cols-2">{CINEMATIC_CHANNELS.map(([id, label]) => channelSwitch(id, label, draft.families.cinematic, "cinematic imagery"))}</ul>
@@ -424,6 +448,7 @@ function StudioBody({ p, storeName, transport, fixture, read, docStatus, reload,
               const why = l?.compositions ? lock(allowed) : "Approved compositions are not connected on this server.";
               if (why && !allowed && !c.enabled && read?.canEdit) return "Turned off by the Super Admin.";
               if (!why && !(surface === "marketpass" ? draft.families.cinematic : draft.families.retailInventory)) return surface === "marketpass" ? "Turn on cinematic imagery first." : "Turn on retail inventory photography first.";
+              if (!why && surface === "marketpass" && !draft.channels.includes("marketpass")) return "Choose the MarketPASS channel first. Customer Room is not a substitute.";
               return why;
             };
             return (
@@ -513,9 +538,9 @@ function VinOverrides({ p, transport, read, draft, editable, lock, onChange }: {
   const heads = p.vinOverrides.find((o) => o.stay === open)?.heads ?? [];
   const stock = read?.inventory.find((i) => i.stayId === open) ?? null;
   const mine = draft.vinOverrides.filter((o) => o.stayId === open);
-  const artChoices = stock?.artwork.filter((a) => a.channel === channel) ?? [];
+  const artChoices = channel === "customer-room" ? [] : stock?.artwork.filter((a) => a.channel === channel) ?? [];
   const channels = (read?.limits.channels ?? []).filter((c) => !mine.some((o) => o.channel === c));
-  const canAdd = editable && !lock && !!stock && !!channel && (choice === "original" || !!art);
+  const canAdd = editable && !lock && !!stock && !!channel && (choice === "original" || (channel !== "customer-room" && artChoices.some(a => a.renditionId === art)));
   return (
     <Section icon="list" title="Individual VIN overrides" description="Per-vehicle choices for cars in stock now: keep the original photos, or pick approved artwork made for this exact VIN." status={vinStatus(p)}>
       {rows.length === 0 ? (
@@ -561,7 +586,7 @@ function VinOverrides({ p, transport, read, draft, editable, lock, onChange }: {
               {editable && !lock ? (
                 <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                   <label className="block text-[14px] font-semibold text-adm-ink">Channel
-                    <SelectField className="mt-1" value={channel} onChange={(e) => { setChannel(e.target.value); setArt(""); }}>
+                    <SelectField className="mt-1" value={channel} onChange={(e) => { setChannel(e.target.value); setChoice("original"); setArt(""); }}>
                       <option value="">Choose a channel</option>{channels.map((c) => <option key={c} value={c}>{CHANNEL_LABEL[c] ?? c}</option>)}
                     </SelectField>
                   </label>
@@ -577,6 +602,7 @@ function VinOverrides({ p, transport, read, draft, editable, lock, onChange }: {
                       {artChoices.map((a) => <option key={a.renditionId} value={a.renditionId}>{PROFILE_LABEL[a.profile as keyof typeof PROFILE_LABEL] ?? a.profile}</option>)}
                     </SelectField>
                   </label>
+                  {channel === "customer-room" && <p className="text-[13px] text-adm-muted sm:col-span-4">{CUSTOMER_ROOM_HOLD}</p>}
                   <AdminButton variant="primary" disabled={!canAdd} onClick={() => { if (!stock) return; onChange([...draft.vinOverrides, { stayId: stock.stayId, vin: stock.vin, channel, choice, renditionId: choice === "artwork" ? art : null }]); setChannel(""); setArt(""); setChoice("original"); }}>Add override</AdminButton>
                 </div>
               ) : (lock && <LockNote text={lock} />)}

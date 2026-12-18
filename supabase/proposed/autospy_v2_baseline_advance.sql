@@ -3,7 +3,6 @@
 -- No release, entitlement, license, provider, budget, schedule or grant changes.
 -- A complete first run remains baseline_pending. Only its initiating, unchanged
 -- pending membership becomes active for a later successful daily collection.
-BEGIN;
 
 -- Database revisions invalidate an in-flight claim even if a pause/resume or
 -- delete/reinsert restores the old state, timestamps and application version.
@@ -131,4 +130,3 @@ $$;
 REVOKE ALL ON FUNCTION public.autospy_v2_claim_collection(uuid,text,uuid,date),
  public.autospy_v2_persist_scoped_run(uuid,text,text,text,text,jsonb,jsonb)
  FROM PUBLIC,anon,authenticated;
-COMMIT;

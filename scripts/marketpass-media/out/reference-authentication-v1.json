@@ -1,0 +1,390 @@
+{
+ "all_pinned_pngs_authenticated": true,
+ "authenticated_ids": [
+  "ref-cr-calibration-3",
+  "ref-cr-calibration-4",
+  "ref-grid-a",
+  "ref-grid-b",
+  "ref-inventory-blueprint",
+  "ref-mp-daylight",
+  "ref-mp-dusk"
+ ],
+ "files": [
+  {
+   "authenticated": true,
+   "bytes": 2766226,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 21881,
+    "manifest_sha256": "2a21dbf3112f858eacb81330c3b369a2f7262d749bd5fdba163af5141784bfa3",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1672,
+    941
+   ],
+   "observed": {
+    "disclaimers": [],
+    "stamp": null,
+    "tiles": {
+     "whole": {
+      "dealership": "Harte INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     }
+    },
+    "title": "MarketPASS Architectural Geometry Calibration - Default Angled Dealership, Signature (Dusk)"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1672,
+    941
+   ],
+   "registry_file": "MarketPASS_Dealership_Geometry_Calibration-1.png",
+   "registry_id": "ref-mp-dusk",
+   "registry_role": "MarketPASS default angled building, dusk",
+   "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+   "supplied_filename": "0262b9ea-image.png"
+  },
+  {
+   "authenticated": true,
+   "bytes": 2586814,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 23654,
+    "manifest_sha256": "7ddf39b6993bbd6dbffb53ba7dcd0a61c647153adf47eda17a49708bcc8536c2",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1672,
+    941
+   ],
+   "observed": {
+    "disclaimers": [
+     "Non-Production Calibration (Virtual Scene)"
+    ],
+    "stamp": null,
+    "tiles": {
+     "whole": {
+      "dealership": "INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     }
+    },
+    "title": "Architectural Geometry Calibration INFINITI QX60 (SCENE ID CR-01)"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1672,
+    941
+   ],
+   "registry_file": "Architectural_Geometry_Calibration__INFINITI_QX60-3.png",
+   "registry_id": "ref-cr-calibration-3",
+   "registry_role": "Customer Room CR-01 proposal (illustration)",
+   "sha256": "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6",
+   "supplied_filename": "2f250ad3-image.png"
+  },
+  {
+   "authenticated": true,
+   "bytes": 2822371,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 23654,
+    "manifest_sha256": "915e6d5b6e1e0a1b0f47114920ea2d8f0d0f97cedbf1c5e129ad6a07b72e4a7a",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1672,
+    941
+   ],
+   "observed": {
+    "disclaimers": [],
+    "stamp": null,
+    "tiles": {
+     "whole": {
+      "dealership": "INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     }
+    },
+    "title": "Customer Room Geometry Calibration"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1672,
+    941
+   ],
+   "registry_file": "Customer_Room_Geometry_Calibration-4.png",
+   "registry_id": "ref-cr-calibration-4",
+   "registry_role": "Customer Room proposal (illustration)",
+   "sha256": "9b04feb0c638199dfaf7c4c39fcf84ecb79102fa8be50d5b9590b0ac4abcba1f",
+   "supplied_filename": "2fee6d8f-image.png"
+  },
+  {
+   "authenticated": true,
+   "bytes": 2601915,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 21881,
+    "manifest_sha256": "9d8353d53b079b93abf66e9c91771a59ce60be17200e30e3bef7134b405d2f5d",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1672,
+    941
+   ],
+   "observed": {
+    "disclaimers": [],
+    "stamp": null,
+    "tiles": {
+     "whole": {
+      "dealership": "Harte Auto Group",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     }
+    },
+    "title": "Inventory Geometry Calibration Blueprint"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1672,
+    941
+   ],
+   "registry_file": "Inventory_Geometry_Calibration_Blueprint-6.png",
+   "registry_id": "ref-inventory-blueprint",
+   "registry_role": "superseded for Inventory off-angle: it shows the MarketPASS rear-right building, which the directive forbids reusing for Inventory",
+   "sha256": "72cc2b1589d738479b79ef24b94c59bc26b21f4bf0ee27afa7e3832db06fc4dc",
+   "supplied_filename": "6ba7d286-image.png"
+  },
+  {
+   "authenticated": true,
+   "bytes": 2850718,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 21881,
+    "manifest_sha256": "911ddf2fe75ba4cd6d3b4fec78ab38c372671141baa7c4638bcf1d2618cdee9b",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1672,
+    941
+   ],
+   "observed": {
+    "disclaimers": [],
+    "stamp": null,
+    "tiles": {
+     "whole": {
+      "dealership": "unlabelled",
+      "lighting": "daylight",
+      "vehicle": "infiniti"
+     }
+    },
+    "title": "MarketPASS Architectural Geometry Calibration - Approved Angled Dealership, Default Composition"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1672,
+    941
+   ],
+   "registry_file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+   "registry_id": "ref-mp-daylight",
+   "registry_role": "MarketPASS default angled building, daylight",
+   "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+   "supplied_filename": "7cb1e6a1-image.png"
+  },
+  {
+   "authenticated": true,
+   "bytes": 2795411,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 21881,
+    "manifest_sha256": "6c7304d93f59196dad45f1baf696f20a3e6085cf26a42aac66e7cf784ad802f0",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1536,
+    1024
+   ],
+   "observed": {
+    "disclaimers": [
+     "sections are headed 'Geometry (measured)' but the image is a rendered illustration; nothing on it is a physical measurement"
+    ],
+    "stamp": null,
+    "tiles": {
+     "CR-G01": {
+      "dealership": "INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     },
+     "CR-G02": {
+      "dealership": "INFINITI-style building",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     },
+     "MP-G01": {
+      "dealership": "INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     },
+     "MP-G02": {
+      "dealership": "INFINITI",
+      "lighting": "daylight",
+      "vehicle": "infiniti"
+     },
+     "RI-G01": {
+      "dealership": "Hyundai",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     },
+     "RI-G02": {
+      "dealership": "Hyundai",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     }
+    },
+    "title": "Dealership Camera Geometry Spec Sheet"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1536,
+    1024
+   ],
+   "registry_file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+   "registry_id": "ref-grid-b",
+   "registry_role": "six-composition overview; source of the Hyundai frontal (RI-G01) and off-angle (RI-G02) tiles",
+   "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+   "supplied_filename": "7e61f46c-image.png"
+  },
+  {
+   "authenticated": true,
+   "bytes": 2880438,
+   "classification": "rendered design illustration with annotation overlay; not a photograph; values printed on it are proposals, not measurements",
+   "content_credentials": {
+    "caBX_chunk_bytes": 23654,
+    "manifest_sha256": "121189012786727e26edc0dbfaddf2dc22cf558916ef868a2789954a3caba4b0",
+    "present": true,
+    "standing": "the manifest names an AI image generator; the file is a generated design illustration, never a photograph. Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence",
+    "terms": [
+     "ChatGPT",
+     "OpenAI Media Service",
+     "c2pa.watermarked.unbound",
+     "gpt-image",
+     "trainedAlgorithmicMedia"
+    ]
+   },
+   "dimensions": [
+    1536,
+    1024
+   ],
+   "observed": {
+    "disclaimers": [
+     "All values = Proposal / Design Targets (Not certified measurements)"
+    ],
+    "stamp": "Design Authority v1.0 | 2025-05-18",
+    "tiles": {
+     "CR-G01": {
+      "dealership": "INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     },
+     "CR-G02": {
+      "dealership": "INFINITI",
+      "lighting": "daylight",
+      "vehicle": "infiniti"
+     },
+     "MP-G01": {
+      "dealership": "Harte INFINITI",
+      "lighting": "dusk",
+      "vehicle": "infiniti"
+     },
+     "MP-G02": {
+      "dealership": "Harte Auto Group",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     },
+     "RI-G01": {
+      "dealership": "Hyundai",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     },
+     "RI-G02": {
+      "dealership": "Hyundai",
+      "lighting": "daylight",
+      "vehicle": "hyundai"
+     }
+    },
+    "title": "Photographic Geometry - MP / CR / RI (6 Reference Compositions)"
+   },
+   "refusals": [],
+   "registry_dimensions": [
+    1536,
+    1024
+   ],
+   "registry_file": "AutoFilm_MarketPASS_Calibration_Grid-2.png",
+   "registry_id": "ref-grid-a",
+   "registry_role": "six-composition overview (MP-G01/02, CR-G01/02, RI-G01/02); orientation only",
+   "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+   "supplied_filename": "97d53252-image.png"
+  }
+ ],
+ "pinned_not_supplied": [],
+ "registry_png_references": [
+  "ref-cr-calibration-3",
+  "ref-cr-calibration-4",
+  "ref-grid-a",
+  "ref-grid-b",
+  "ref-inventory-blueprint",
+  "ref-mp-daylight",
+  "ref-mp-dusk"
+ ],
+ "schema": "mp-reference-authentication-v1",
+ "standing": "authentication only; no value is promoted to verified-physical, no image is a photograph, nothing is generated"
+}

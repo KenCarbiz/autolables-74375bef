@@ -1,8 +1,11 @@
-import { planBatch } from "./intelligenceV2.ts";
+import { planBatch, MAX_SYNDICATION_ROWS_PER_REQUEST } from "./intelligenceV2.ts";
 import { parseInventoryRow, MC_DEALER_INVENTORY_PATH, type InventoryRow, type AutospyTransport } from "./provider.ts";
 
 export type SelectedDealer = { rooftopId: string; providerDealerId: string };
-export type BatchResult = { rows: InventoryRow[]; complete: boolean; pages: number; issues: string[] };
+// One provider request as dispatched: what was asked and what came back. The
+// ledger settles each one; a request with no HTTP answer is billing-uncertain.
+export type BatchRequest = { providerIds: string[]; page: number; status: number | null; numFound: number | null; listings: number | null };
+export type BatchResult = { rows: InventoryRow[]; complete: boolean; pages: number; issues: string[]; requests: BatchRequest[] };
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Obj : null;
 const id = (v: unknown): string | null => typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" && Number.isSafeInteger(v) ? String(v) : null;
@@ -15,7 +18,7 @@ export async function collectBatchedInventory(
   config: { maxIds: number; pageSize: number; maxPagesPerBatch: number },
   now: Date,
 ): Promise<BatchResult> {
-  if (!Number.isSafeInteger(config.pageSize) || config.pageSize < 1 || config.pageSize > 1500 ||
+  if (!Number.isSafeInteger(config.pageSize) || config.pageSize < 1 || config.pageSize > MAX_SYNDICATION_ROWS_PER_REQUEST ||
       !Number.isSafeInteger(config.maxPagesPerBatch) || config.maxPagesPerBatch < 1 || config.maxPagesPerBatch > 20 ||
       !Number.isFinite(now.getTime()) || selected.some(d => !d.rooftopId.trim()) ||
       new Set(selected.map(d => d.rooftopId)).size !== selected.length) throw new Error("invalid_batch_config");
@@ -23,23 +26,34 @@ export async function collectBatchedInventory(
   const byProvider = new Map(selected.map(d => [d.providerDealerId, d.rooftopId]));
   const rows: InventoryRow[] = [], issues: string[] = [];
   const seen = new Set<string>();
+  const requests: BatchRequest[] = [];
   let pages = 0;
   for (const batch of batches) {
     let expected: number | null = null, consumed = 0, finished = false;
     for (let page = 0; page < config.maxPagesPerBatch; page++) {
+      // The validated total says how many pages remain. Refuse before paying
+      // for a page when the rest cannot be collected inside the page limit.
+      if (expected !== null && page + Math.ceil((expected - consumed) / config.pageSize) > config.maxPagesPerBatch) {
+        issues.push("page_limit_exceeded"); break;
+      }
       let response;
+      const request: BatchRequest = { providerIds: [...batch], page, status: null, numFound: null, listings: null };
       try {
         response = await transport.get(MC_DEALER_INVENTORY_PATH, {
           mc_rooftop_id: batch.join(","), owned: "true", car_type: "new",
           rows: String(config.pageSize), start: String(page * config.pageSize),
           include_non_vin_listings: "false",
         });
-      } catch { issues.push("transport_failed"); break; }
-      pages++;
+      } catch { requests.push(request); issues.push("transport_failed"); break; }
+      // A refusal before transport (status 403 with no body) is not a request.
+      if (response.status !== 403 || response.body !== null) { requests.push(request); request.status = response.status || null; pages++; }
       if (response.status < 200 || response.status >= 300) {
-        issues.push(response.status === 429 ? "rate_limited" : "provider_failed"); break;
+        issues.push(response.status === 429 ? "rate_limited" : response.status === 422 ? "provider_rejected" :
+          response.status === 403 && response.body === null ? "dispatch_refused" : response.status === 0 ? "transport_failed" : "provider_failed"); break;
       }
       const body = obj(response.body);
+      if (body && Number.isSafeInteger(body.num_found)) request.numFound = body.num_found as number;
+      if (body && Array.isArray(body.listings)) request.listings = body.listings.length;
       if (!body || !Array.isArray(body.listings) || !Number.isSafeInteger(body.num_found) ||
           (body.num_found as number) < 0 || body.listings.length > config.pageSize) { issues.push("invalid_page"); break; }
       const total = body.num_found as number;
@@ -69,5 +83,5 @@ export async function collectBatchedInventory(
     }
     if (!finished) issues.push("incomplete_batch");
   }
-  return { rows, complete: batches.length > 0 && issues.length === 0, pages, issues: [...new Set(issues)] };
+  return { rows, complete: batches.length > 0 && issues.length === 0, pages, issues: [...new Set(issues)], requests };
 }

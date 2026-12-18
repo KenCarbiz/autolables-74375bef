@@ -1,22 +1,27 @@
-// Explicitly configured single-watchlist V2 pilot. The optional proposed
-// nightly controls remain off until separately provisioned and accepted.
-// No activation is performed here. Existing V1 collection must be disabled.
+// Explicitly configured V2 collector (pilot watchlist plus any configured
+// AUTOSPY_V2_WATCHLIST_IDS). The optional proposed nightly controls remain off
+// until separately provisioned and accepted. No activation is performed here.
+// Existing V1 collection must be disabled; both on is refused.
 import { json } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
-import { inventoryRateAuthorized, readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
+import { collectionArchitecture, inventoryRateAuthorized, readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
 import { MC_DEALER_INVENTORY_PATH, type AutospyTransport } from "./lib/provider.ts";
 import { authorizeCollectionDispatchV2, readCollectionInvocationV2 } from "./lib/collectionInvocationV2.ts";
 import { publishMorningReportAfterCollection } from "./lib/morningReportPublicationV2.ts";
 
 export async function runCollectV2(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
-  const config = readScopedCollectionConfig(k => Deno.env.get(k));
-  if (!config) return json(200, { skipped: "v2_not_authorized_or_configured" });
+  if (collectionArchitecture(k => Deno.env.get(k)) === "conflict") return json(200, { skipped: "collection_architecture_conflict" });
+  const configured = readScopedCollectionConfig(k => Deno.env.get(k));
+  if (!configured) return json(200, { skipped: "v2_not_authorized_or_configured" });
   let invocation;
-  try { invocation = readCollectionInvocationV2(await req.text(), config.watchlistId); }
+  try { invocation = readCollectionInvocationV2(await req.text(), configured.watchlistId); }
   catch { return json(400, { error: "invalid_collection_invocation" }); }
   if (!invocation) return json(400, { error: "invalid_collection_invocation" });
+  // A scheduled dispatch authorizes only its own watchlist; a manual run may
+  // combine every configured watchlist into shared, deduplicated batches.
+  const config = invocation.kind === "scheduled" ? { ...configured, watchlistIds: [invocation.watchlistId] } : configured;
   const key = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
   if (!key) return json(200, { skipped: "provider_not_configured" });
   const now = new Date(), admin = adminClient();

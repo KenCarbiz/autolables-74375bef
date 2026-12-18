@@ -13,7 +13,6 @@
 -- an advertised-cash receipt. The Files.com pipeline retains no immutable
 -- source artifact, so "artifact" is always null here; a stored hash is a
 -- comparison aid and not the retained bytes.
-BEGIN;
 
 -- The same canonical form the importer compares (trim, collapse whitespace,
 -- upper-case name/address/city/postal/region). A digest of it is a comparison
@@ -151,9 +150,3 @@ END $$;
 REVOKE ALL ON FUNCTION public.autospy_feed_identity_digest_candidate(jsonb),
  public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text)
  FROM PUBLIC,anon,authenticated,service_role;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-  EXECUTE 'REVOKE ALL ON FUNCTION public.autospy_feed_identity_digest_candidate(jsonb),public.autospy_existing_dealer_readiness_read_candidate(uuid,uuid,uuid,text) FROM sandbox_exec';
- END IF;
-END $$;
-COMMIT;

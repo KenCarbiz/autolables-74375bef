@@ -15,8 +15,9 @@ import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import { computePosition, type CompetitorEvidence } from "./lib/position.ts";
 import { buildMorningReport, localDateIn, type DealerRunStatus } from "./lib/report.ts";
 import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
-import { isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
+import { collectionArchitecture } from "./lib/scopedCollectionV2.ts";
 import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
 import type { PriceChange } from "./lib/contracts.ts";
@@ -50,7 +51,10 @@ const PROVIDER = (Deno.env.get("AUTOSPY_PROVIDER") || "").trim().toLowerCase();
 
 export async function runCollect(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
-  if (!on("AUTOSPY_COLLECTION_ENABLED") || !on("AUTOSPY_RELEASE_ENABLED")) return json(200, { skipped: "collection_disabled" });
+  const architecture = collectionArchitecture(k => Deno.env.get(k));
+  if (architecture !== "v1") {
+    return json(200, { skipped: architecture === "v2" ? "v2_preferred" : architecture === "conflict" ? "collection_architecture_conflict" : "collection_disabled" });
+  }
   if (PROVIDER !== "fixture" && PROVIDER !== "marketcheck") return json(200, { skipped: "provider_not_selected" });
   if (PROVIDER === "marketcheck" && !MC_KEY) return json(200, { skipped: "provider_not_configured" });
   const admin = adminClient();
@@ -168,7 +172,12 @@ export async function runCollect(req: Request): Promise<Response> {
     const fresh = selected.filter((d) => status[d] === "fresh");
 
     const { data: listings } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS).eq("tenant_id", wl.tenant_id).is("archived_at", null).limit(2000);
-    const own = ((listings ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, wl.rooftop_id, wl.tenant_id) && isOwnSubject(r) && (ownBuild(r).make ?? "").toUpperCase() === wl.oem);
+    const { data: feedRows, error: feedError } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+      .eq("store_id", wl.rooftop_id).not("listing_id", "is", null).limit(5000);
+    // Without feed presence a retirement-review car would be ranked as stock.
+    if (feedError) { console.warn(`autospy collect: feed presence unavailable for ${wl.rooftop_id}; positions not recomputed`); continue; }
+    const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+    const own = ((listings ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, wl.rooftop_id, wl.tenant_id) && isOwnSubject(r) && !held.has(r.id) && (ownBuild(r).make ?? "").toUpperCase() === wl.oem);
     for (const r of own) {
       const position = computePosition({
         subject: { tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, oem: wl.oem, listingInstanceId: r.id, vin: r.vin as string, build: ownBuild(r), price: ownPrice(r) },

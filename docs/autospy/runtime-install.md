@@ -43,22 +43,34 @@ Run each file once, in this order. Every file is idempotent.
    `autospy_oem_runtime_certification.sql`, `autospy_live_inventory_bridge.sql`,
    `autospy_live_dashboard_lease.sql`, `autospy_v2_baseline_advance.sql`,
    `autospy_own_price_receipt_admission.sql`,
-   `autospy_management_grant_lifecycle.sql`, `autospy_v2_nightly_control.sql`,
+   `autospy_management_grant_lifecycle.sql`, `autospy_management_auth_uid.sql`
+   (hosted, only supabase_admin can grant USAGE on schema auth, so the grant
+   role reads the caller through this installer-owned wrapper),
+   `autospy_v2_nightly_control.sql` (Lovable refuses it: vault reads; owner-run),
    `autospy_morning_reports_v2.sql`, `autospy_morning_inbox_v2.sql`,
    `autospy_existing_dealer_readiness_read.sql`.
    The scratch chain also loads `supabase/tests/autospy_accountability/*` and
    `supabase/tests/autospy/existing_dealer_feed_stub.sql`; those are test
    stand-ins and are never installed on a hosted project (the real feed tables
    come from drizzle 0004 and 0006).
-4. `autospy_runtime_preflight.sql` (read only). Proceed only when the
-   top-level `"ok"` is `true`.
-5. `autospy_runtime_permission_boundary.sql`. It checks its own preconditions
+4. Owner-run `supabase/manual/autospy_sandbox_exec_revoke.sql` in the Lovable
+   Cloud SQL editor. On AL production `sandbox_exec` logs in, bypasses RLS and
+   receives SELECT and INSERT on every new public table by default privilege;
+   on 14 December it already held both on `autospy_competitor_tiers` and
+   `autospy_rooftop_competitor_capacity`. Lovable's migration tool refuses SQL
+   that names the role, so the proposals no longer carry their own revokes and
+   no longer open their own transactions (the tool wraps each migration). The
+   readback must print `0 | 0`.
+5. `autospy_runtime_preflight.sql` (read only). Proceed only when the
+   top-level `"ok"` is `true`; it refuses while `sandbox_exec` can read or
+   write any AutoSpy relation.
+6. `autospy_runtime_permission_boundary.sql`. It checks its own preconditions
    and postconditions and raises on any deviation.
-6. `supabase/tests/autospy/runtime_permission_boundary.sql` is the readback.
+7. `supabase/tests/autospy/runtime_permission_boundary.sql` is the readback.
 
 Reinstalling any proposal after step 5 with CREATE OR REPLACE resets that
-function to SECURITY INVOKER. Rerun step 5 after any proposal reinstall, then
-step 6.
+function to SECURITY INVOKER. Rerun steps 4 and 6 after any proposal reinstall, then
+step 7.
 
 ## Effective privilege readback (hosted, read only)
 

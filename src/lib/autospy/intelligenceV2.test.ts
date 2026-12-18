@@ -11,7 +11,9 @@ describe("AutoSpy V2 offline policy", () => {
     expect(planBatch(["a","b","c"],2)).toEqual([["a","b"],["c"]]);
     expect(() => planBatch(["a","a"],2)).toThrow();
     expect(() => planBatch(["a,b"],2)).toThrow();
-    expect(() => planBatch(Array.from({length:11},(_,i)=>String(i)),10)).toThrow();
+    expect(planBatch(Array.from({length:11},(_,i)=>String(i)),10).map(b=>b.length)).toEqual([10,1]);
+    expect(() => planBatch(Array.from({length:1001},(_,i)=>String(i)),10)).toThrow();
+    expect(() => planBatch(["a"],11)).toThrow();
     expect(() => planBatch(["a"],0)).toThrow();
   });
   const a = {vin:"5N1AL0MM0FC123456",version:"v1",buildCode:"b1",optionCodes:["X","Y"],optionsComplete:true,verified:true};

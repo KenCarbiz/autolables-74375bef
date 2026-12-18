@@ -10,7 +10,8 @@ export type AdminTransport = (path: string, init: RequestInit) => Promise<Respon
 const U = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const READ_PATH = new RegExp(`^/api/marketpass/admin/(?:(?:artwork-preview|image-studio)/${U}|image-studio/${U}/(?:document|history)|command-center/(?:state|rooftops|artwork|diagnostics|compositions)|command-center/artwork/(?:master|background|rendition)/${U})$`);
 // Writes: the Super Admin commands and the dealer studio save. JSON body only.
-const WRITE_PATH = new RegExp(`^/api/marketpass/admin/(?:image-studio/${U}/document|command-center/(?:platform-controls|platform-policy|emergency-shutdown|rooftop-privilege|rooftop-families|rooftop-controls|artwork-approve|artwork-revoke|artwork-replace|artwork-rollback|composition-enabled|camera-geometry))$`);
+const COMPOSITION_BINDING_PATH = "/api/marketpass/admin/command-center/composition-binding";
+const WRITE_PATH = new RegExp(`^/api/marketpass/admin/(?:image-studio/${U}/document|command-center/(?:platform-controls|platform-policy|emergency-shutdown|rooftop-privilege|rooftop-families|rooftop-controls|artwork-approve|artwork-revoke|artwork-replace|artwork-rollback|composition-enabled|camera-geometry|composition-binding))$`);
 
 export class TransportRefused extends Error {}
 
@@ -24,6 +25,7 @@ export function createSameOriginAdminTransport(deps: {
   return async (path, init) => {
     const write = init.method === "POST";
     if (write ? !WRITE_PATH.test(path) : !READ_PATH.test(path)) throw new TransportRefused("path");
+    if (write && path === COMPOSITION_BINDING_PATH && !compositionBindingWriteEnabled()) throw new TransportRefused("path");
     if (write && typeof init.body !== "string") throw new TransportRefused("body");
     const url = new URL(path, origin);
     if (url.origin !== origin || url.pathname !== path || url.search || url.hash) throw new TransportRefused("origin");
@@ -56,6 +58,9 @@ export function createSameOriginAdminTransport(deps: {
 }
 
 export const studioRouteEnabled = (): boolean => import.meta.env.VITE_MARKETPASS_IMAGE_STUDIO_ROUTE === "on";
+// Separate preview-only rollout gate. Never infer write readiness from connectivity.
+export const compositionBindingWriteEnabled = (): boolean => studioRouteEnabled()
+  && import.meta.env.VITE_MARKETPASS_COMPOSITION_BINDING_WRITE === "on";
 
 /** Reads the studio projection JSON. Any non-JSON answer (for example the SPA fallback page) is "not connected". */
 export async function readStudioProjection(transport: AdminTransport, storeId: string, signal: AbortSignal): Promise<unknown> {

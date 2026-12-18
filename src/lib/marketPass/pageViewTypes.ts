@@ -169,6 +169,7 @@ export interface PvMarketIntelligence {
   range: { low: PvMoney; average: PvMoney | null; high: PvMoney } | null;
   retrievedLabel: string | null;
   daysListed: { value: number | null; caption: string } | null;
+  comparableDaysListed?: { value: number; caption: string } | null;
   /** Additive. current: retrieved inside the TTL; stale: on record but too old to show; unknown: no retrieval date. */
   freshness?: { state: "current" | "stale" | "unknown"; retrievedAt: string | null; retrievedDisplay: string | null; ttlDays: number } | null;
   /** Additive. What range.average is; it is a provider estimate for this VIN, never an arithmetic average. */
@@ -455,3 +456,4 @@ export interface MarketPassPageView {
   stickyRail: PvStickyRail | null;
   footer: PvFooter | null;
 }
+

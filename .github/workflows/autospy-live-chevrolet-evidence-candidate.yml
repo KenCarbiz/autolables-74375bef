@@ -59,5 +59,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Apply proposed syndication economics (contract rate, verified rooftop ids, page ledger) in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_economics/fixture_owner_evidence.sql
       - name: Certify collector through Chevrolet full inventory projection
         run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/combined_live_chevrolet_fixture.ts

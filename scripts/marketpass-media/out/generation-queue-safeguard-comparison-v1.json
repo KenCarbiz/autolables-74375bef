@@ -1,0 +1,459 @@
+{
+ "authoritative": "mp_generation_* (#197 with #217 and #221)",
+ "counts": {
+  "different-design": 5,
+  "preserved": 14,
+  "stronger": 11
+ },
+ "different_design_noted": [
+  "emergency-stop-engage",
+  "private-output-key",
+  "role-separated-grants",
+  "used-cpo-source-policy",
+  "actual-cost-above-reservation"
+ ],
+ "needs_owner_decision": [],
+ "p196": {
+  "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+  "head": "claude/marketpass-generation-engine",
+  "head_sha": "78bd14f50d015f891663a95371bb62a4cf231e5e",
+  "pull_request": 196
+ },
+ "rows": [
+  {
+   "id": "default-off",
+   "note": "#196 defaulted emergency_stop true; #197 defaults mode to disabled and also keeps emergency_stop false by default, locked by the mode",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "13-18"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 13
+   },
+   "safeguard": "Generation is off until the owner turns it on",
+   "status": "preserved"
+  },
+  {
+   "id": "emergency-stop-engage",
+   "note": "#196 let planner, worker, reviewer and owner stop (grant at 347); #197 migrations let only an owner stop. Ported as proposed SQL: the owner (checked first), or an artwork reviewer who also holds an active reviewer grant (mp_reviewer_grant_any_active). A #197 worker is a service identity that never calls the stop, and there is no planner role, so the roles map differently",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "170-175"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 241
+   },
+   "safeguard": "Any authorized role may engage the emergency stop",
+   "status": "different-design"
+  },
+  {
+   "id": "emergency-stop-release",
+   "note": "#197 also refuses release unless the audit chain verifies",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "176-181"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 603
+   },
+   "safeguard": "Only the owner releases the stop",
+   "status": "stronger"
+  },
+  {
+   "id": "owner-authorization",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "24-31,140-150"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 44
+   },
+   "safeguard": "Spending needs an unexpired owner authorization",
+   "status": "preserved"
+  },
+  {
+   "id": "authorization-window",
+   "note": "ported as proposed SQL: mp_generation_authorize refuses an expiry beyond seven days; the migrations in supabase/migrations still carry 30 days until the proposal is promoted",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "146"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 46
+   },
+   "safeguard": "Authorization window is short",
+   "status": "preserved"
+  },
+  {
+   "id": "per-job-limit",
+   "note": "#197 checks the platform cap and the authorization cap at enqueue",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "17,224-227"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 307
+   },
+   "safeguard": "Per-job cost limit",
+   "status": "stronger"
+  },
+  {
+   "id": "monthly-limit",
+   "note": "#197 reserves the budget at enqueue under a row lock rather than checking at claim",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "18,228-230"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 420
+   },
+   "safeguard": "Monthly spend limit",
+   "status": "stronger"
+  },
+  {
+   "id": "claim-serialization",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "206-216"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 331
+   },
+   "safeguard": "Concurrent workers cannot both claim the same headroom or job",
+   "status": "preserved"
+  },
+  {
+   "id": "idempotent-enqueue",
+   "note": "also UNIQUE (authorization_id, idempotency_key)",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "38"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 67
+   },
+   "safeguard": "Duplicate enqueue is refused",
+   "status": "preserved"
+  },
+  {
+   "id": "historical-seed-refusal",
+   "note": "#197 pins a 716-record exclusion set via mp_generation_import_exclusions",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "133-134,193"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 290
+   },
+   "safeguard": "Historical artwork cannot seed generation",
+   "status": "preserved"
+  },
+  {
+   "id": "historical-lineage-refusal",
+   "note": "flat lineage in the migrations; the proposed hardening (20261217100000) records result-to-parent edges at completion and makes mp_generation_digest_excluded transitive, so review approval refuses an output whose ancestry reaches an excluded or historical digest at any depth; also enforced in lineage.py for coverage and in the worker and delivery lineage gates",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "251"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 502
+   },
+   "safeguard": "Historical artwork in an output lineage is refused at completion",
+   "status": "stronger"
+  },
+  {
+   "id": "private-output-key",
+   "note": "#196 keyed by tenant and digest; #197 keys by digest alone (content-addressed, one object per digest)",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "253"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 219
+   },
+   "safeguard": "Outputs live under a private object key",
+   "status": "different-design"
+  },
+  {
+   "id": "hash-chained-audit",
+   "note": "plus mp_generation_reject_mutation",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "100-128"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 136
+   },
+   "safeguard": "Append-only hash-chained audit",
+   "status": "preserved"
+  },
+  {
+   "id": "lease-recovery",
+   "note": "an expired dispatched job is reconciled, never blindly re-dispatched",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "280-284"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 353
+   },
+   "safeguard": "Expired leases are recovered",
+   "status": "stronger"
+  },
+  {
+   "id": "backoff",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "270"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 389
+   },
+   "safeguard": "Retry backoff",
+   "status": "preserved"
+  },
+  {
+   "id": "max-attempts",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "54"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 386
+   },
+   "safeguard": "Attempts are bounded",
+   "status": "preserved"
+  },
+  {
+   "id": "spend-settlement",
+   "note": "an overage freezes the authorization and the budget",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "69-79"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 375
+   },
+   "safeguard": "Reserved spend is settled against actual spend",
+   "status": "stronger"
+  },
+  {
+   "id": "independent-review",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "299-309"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 543
+   },
+   "safeguard": "Review is separate from generation and from the owner",
+   "status": "stronger"
+  },
+  {
+   "id": "slot-supersession",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "311-322"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 223
+   },
+   "safeguard": "One approved output per slot; replacement and retirement",
+   "status": "preserved"
+  },
+  {
+   "id": "cancel-semantics",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "290-297"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 288
+   },
+   "safeguard": "Cancel never loses billed work",
+   "status": "stronger"
+  },
+  {
+   "id": "row-level-security",
+   "note": "#196 revoked grants but did not enable RLS",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "333-337"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 402
+   },
+   "safeguard": "Tables are closed to direct access",
+   "status": "stronger"
+  },
+  {
+   "id": "role-separated-grants",
+   "note": "#197 uses authenticated plus an in-function owner or reviewer check and service_role for the worker, not four NOLOGIN roles",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "7-10,340-348"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 421
+   },
+   "safeguard": "Separate planner, worker, reviewer and owner roles",
+   "status": "different-design"
+  },
+  {
+   "id": "rollback-refusal",
+   "note": "the staging rollback refuses unconditionally, because a job count cannot prove absence of evidence",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "rollback script"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261215_marketpass_staging/ROLLBACK-ALL-THREE.sql",
+    "line": 14
+   },
+   "safeguard": "Rollback refused once evidence exists",
+   "status": "stronger"
+  },
+  {
+   "id": "used-cpo-source-policy",
+   "note": "enforced at delivery (services/marketpass-media-storage/destination-delivery.mjs condition branch; cross-platform-artwork.mjs), which stays the real barrier; ported as proposed SQL at generation admission, where vehicleCondition is required and must be new (used and CPO refused, missing fails closed). The condition is declared by the spec producer (vehicle-job-binding.mjs sets new under the hardened policy), so admission alone cannot prove a vehicle is new. #197 has no actual-enhanced generation capability, so a used or CPO unit has no generation path at all",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "46,62-66"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 88
+   },
+   "safeguard": "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork",
+   "status": "different-design"
+  },
+  {
+   "id": "lease-expiry-at-completion",
+   "note": "ported as proposed SQL into mp_generation_complete; the reconcile path leases the job again with a new token",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "247"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 178
+   },
+   "safeguard": "A completion after the lease expired is refused",
+   "status": "preserved"
+  },
+  {
+   "id": "actual-cost-above-reservation",
+   "note": "#196 raised and lost the result; #197 settles the real spend, freezes the authorization and budget, and (proposed SQL) registers the output as rejected, so the charge is never lost",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "249"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 223
+   },
+   "safeguard": "Actual cost above the reservation is refused",
+   "status": "different-design"
+  },
+  {
+   "id": "owner-revocation",
+   "note": "#196 set revoked_at by authorization id; #197 revokes with an expected revision (no lost update), a required reason and an audit event, and returns the reservation",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "152-157"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 205
+   },
+   "safeguard": "The owner can revoke an authorization",
+   "status": "stronger"
+  },
+  {
+   "id": "output-lineage-matches-job",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "252"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 517
+   },
+   "safeguard": "Output lineage must match the job",
+   "status": "preserved"
+  },
+  {
+   "id": "authorization-bound-to-owner",
+   "note": "checked at enqueue and re-checked before spend at claim",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "217"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 248
+   },
+   "safeguard": "A job runs only under the authorization of its owner",
+   "status": "preserved"
+  },
+  {
+   "id": "claim-parameter-bounds",
+   "note": "#197 bounds the lease and worker name; the batch limit does not exist because a claim takes one job",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "213"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 324
+   },
+   "safeguard": "Claim limits and lease length are bounded",
+   "status": "preserved"
+  }
+ ],
+ "schema": "mp-generation-queue-safeguard-comparison-v1",
+ "standing": "comparison only; nothing ported, applied, merged or closed",
+ "verdict": {
+  "closed_by_this_script": false,
+  "condition": "the preserved-or-stronger verdict holds only once supabase/proposed/20261217100000 is promoted; against the migrations alone the authorization window is looser (30 days) and the used/CPO policy, expired-lease completion refusal, reservation-bound output and transitive lineage are absent",
+  "depends_on_unpromoted_proposed_sql": [
+   "actual-cost-above-reservation",
+   "authorization-window",
+   "emergency-stop-engage",
+   "historical-lineage-refusal",
+   "lease-expiry-at-completion",
+   "used-cpo-source-policy"
+  ],
+  "every_unique_safeguard_preserved_or_stronger": true,
+  "recommendation": "close #196 without merging and keep its branch; the two safeguards that #197 lacked are ported as proposed SQL (supabase/proposed/20261217100000), not applied anywhere, and the migrations stay unchanged until promotion",
+  "unresolved": [
+   "emergency-stop-engage",
+   "private-output-key",
+   "role-separated-grants",
+   "used-cpo-source-policy",
+   "actual-cost-above-reservation"
+  ]
+ }
+}
