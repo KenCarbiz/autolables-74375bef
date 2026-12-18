@@ -1,12 +1,13 @@
 import {useState} from "react";
 import {SALES_OBJECTIVE_AS_OF,objectiveScopeLabel,summarizeSalesObjective,saveSalesObjective,validateSalesObjective,type SalesObjective,type SalesObjectiveScope} from "@/lib/autospyDealer/salesObjectives";
 import type {DemoVehicle} from "./DealerVinFixture";
+const PERIOD_ORDER:Readonly<Record<string,number>>={active:0,upcoming:1,ended:2};
 const field="mt-1 block w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm";
 const blank=(id:string):SalesObjective=>({id,name:"",kind:"dealer",scope:{kind:"all"},startDate:"2026-12-01",endDate:"2026-12-31",target:25,reportedUnits:null,reportedAsOf:null});
 export function SalesObjectivesPanel({objectives,onReview}:{objectives:readonly SalesObjective[];onReview?:()=>void}){
  const [expanded,setExpanded]=useState(false);
  if(!objectives.length)return null;
- const rows=objectives.map(o=>({o,s:summarizeSalesObjective(o)})).sort((a,b)=>({active:0,upcoming:1,ended:2}[a.s.period]-{active:0,upcoming:1,ended:2}[b.s.period])||a.o.endDate.localeCompare(b.o.endDate)||a.o.id.localeCompare(b.o.id));
+ const rows=objectives.map(o=>({o,s:summarizeSalesObjective(o)})).sort((a,b)=>(PERIOD_ORDER[a.s.period]??3)-(PERIOD_ORDER[b.s.period]??3)||a.o.endDate.localeCompare(b.o.endDate)||a.o.id.localeCompare(b.o.id));
  const active=rows.filter(x=>x.s.period==="active");
  const shown=expanded?rows:rows.slice(0,2);
  return <section aria-label="Sales objectives" className="min-w-0 rounded-xl border border-[#DCE1E6] bg-white p-3 md:p-4">
