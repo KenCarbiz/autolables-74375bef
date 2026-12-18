@@ -15,7 +15,7 @@ T = C["cameras"]["marketpass-signature"]["design_targets"]
 class Scenes(unittest.TestCase):
     def test_contract_pins_the_governing_commit_and_targets(self):
         self.assertEqual(C["governing_contract"]["commit"], "9fa920f588501a066151f4467d9970898c1a6c1a")
-        self.assertEqual((T["yaw_deg_from_head_on"], T["camera_height_m"], T["lens_equivalent_mm"], T["roll_deg"], T["wheel_steering_deg"]), (38, 0.61, 70, 0, 0))
+        self.assertEqual((T["yaw_deg_from_head_on"], T["camera_height_m"], T["lens_equivalent_mm"], T["roll_deg"], T["wheel_steering_deg"]), (38, 0.65, 70, 0, 0))
 
     def test_tampered_contract_is_refused(self):
         for mutate in (lambda c: c["governing_contract"].update(commit="0" * 40),
@@ -37,7 +37,7 @@ class Scenes(unittest.TestCase):
             for pl in prof["anchors"]:
                 r, cam, _ = m.scene_record(C, "marketpass-angled-dusk", pid, pl, V, d)
                 p = r["camera_pose"]
-                self.assertEqual((p["azimuth_deg"], p["camera_height_m"], p["focal_mm"], p["pitch_deg"]), (38.0, 0.61, 70.0, 0.0))
+                self.assertEqual((p["azimuth_deg"], p["camera_height_m"], p["focal_mm"], p["pitch_deg"]), (38.0, 0.65, 70.0, 0.0))
                 self.assertEqual((r["width"], r["height"]), (prof["width"], prof["height"]))
 
     def test_placement_is_a_pure_translation_on_every_profile(self):

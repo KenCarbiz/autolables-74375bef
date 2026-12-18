@@ -47,6 +47,7 @@ tests=(
  test-showroom-branding.mjs
  test-staging-intake-project-identity.mjs
  test-vin-artwork-command.mjs
+ test-historical-lineage.mjs
 )
 # Fail closed if a new isolated test is added without registration here.
 shopt -s nullglob

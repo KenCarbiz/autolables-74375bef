@@ -1794,14 +1794,14 @@
    },
    "horizon_y_fraction": 0.49341,
    "ground_plane_image_to_ground": [
-    0.00084525,
-    -0.0241481,
-    21.0227,
-    -0.0017721,
-    -0.011518,
+    0.000845256,
+    -0.0241483,
+    21.0228,
+    -0.00177212,
+    -0.0115181,
     12.2002,
-    -1.98963e-20,
-    -0.00158336,
+    -4.77069e-20,
+    -0.00158337,
     1.0
    ],
    "building": {
@@ -1865,7 +1865,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "f7a2c278f18bc99242173dff87e614f1def2a85d39a9347e2eea63d3923f9dba"
+   "spec_sha256": "d24c4660f158d1c939413487e99fba1dbfad0807618f9b703334373c7b4ebfc6"
   },
   {
    "id": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
@@ -1896,14 +1896,14 @@
    },
    "horizon_y_fraction": 0.49341,
    "ground_plane_image_to_ground": [
-    0.000751333,
-    -0.021465,
-    20.3814,
-    -0.0015752,
+    0.000751338,
+    -0.0214651,
+    20.3815,
+    -0.00157521,
     -0.0102383,
     11.6529,
-    -5.76846e-20,
-    -0.00140743,
+    1.938e-20,
+    -0.00140744,
     1.0
    ],
    "building": {
@@ -1967,7 +1967,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "63db42beefe1e8d9b436c084989ebfa5adab0dbf2ffbd86829ad83eaf047e831"
+   "spec_sha256": "9b15a73346f2b6a21f98680c3ae238a7a034ff5916d1b4980aa5204a54b15bca"
   },
   {
    "id": "infiniti-inventory-angled-inventory-oem-signature-3x2",
@@ -1998,14 +1998,14 @@
    },
    "horizon_y_fraction": 0.49184,
    "ground_plane_image_to_ground": [
-    0.000847948,
-    -0.0236669,
-    20.688,
-    -0.00177776,
-    -0.0112885,
+    0.000847954,
+    -0.023667,
+    20.6881,
+    -0.00177777,
+    -0.0112886,
     12.0517,
-    6.78208e-20,
-    -0.00158841,
+    9.49779e-20,
+    -0.00158842,
     1.0
    ],
    "building": {
@@ -2069,7 +2069,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "87b082d14abddba731cb7248f5a7116158e7b6ddf4465572730dc8c1a7c43c7a"
+   "spec_sha256": "d4a2dffff5ce6b22c4d0eb33e99d6c697e3698948e0fef7e67f43b8906440a08"
   },
   {
    "id": "infiniti-inventory-angled-inventory-oem-signature-4x3",
@@ -2100,14 +2100,14 @@
    },
    "horizon_y_fraction": 0.49184,
    "ground_plane_image_to_ground": [
-    0.000753731,
-    -0.0210372,
+    0.000753737,
+    -0.0210374,
     20.0449,
-    -0.00158023,
-    -0.0100342,
+    -0.00158024,
+    -0.0100343,
     11.5023,
-    -5.1028e-20,
-    -0.00141192,
+    3.00136e-20,
+    -0.00141193,
     1.0
    ],
    "building": {
@@ -2171,7 +2171,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "5a17333f03a4fdf1678c6b67c5b291ab765a0e4374a1bb0fe750122cfb1bc66c"
+   "spec_sha256": "d1972170789a64edf226cd425413114ed98b511762d235e34d8beb8f2de47181"
   },
   {
    "id": "hyundai-inventory-straight-on-inventory-oem-signature-3x2",
@@ -2202,14 +2202,14 @@
    },
    "horizon_y_fraction": 0.49341,
    "ground_plane_image_to_ground": [
-    0.00084525,
-    -0.0241481,
-    21.0227,
-    -0.0017721,
-    -0.011518,
+    0.000845256,
+    -0.0241483,
+    21.0228,
+    -0.00177212,
+    -0.0115181,
     12.2002,
-    -1.98963e-20,
-    -0.00158336,
+    -4.77069e-20,
+    -0.00158337,
     1.0
    ],
    "building": {
@@ -2277,7 +2277,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "2a3df47386edc571a94bd807f6a4d3d51dea046eba8149eb5abe6fc7e05348ca"
+   "spec_sha256": "daf703f56ce59c0fa0dcca4b632d3ce90f64ccc636c3a745b3c2f10d33fec773"
   },
   {
    "id": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
@@ -2308,14 +2308,14 @@
    },
    "horizon_y_fraction": 0.49341,
    "ground_plane_image_to_ground": [
-    0.000751333,
-    -0.021465,
-    20.3814,
-    -0.0015752,
+    0.000751338,
+    -0.0214651,
+    20.3815,
+    -0.00157521,
     -0.0102383,
     11.6529,
-    -5.76846e-20,
-    -0.00140743,
+    1.938e-20,
+    -0.00140744,
     1.0
    ],
    "building": {
@@ -2383,7 +2383,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "ccc6b4de3657848bff66de25feaf0bedea69c70f77bdf14ad7f1fe3d3d0c8a81"
+   "spec_sha256": "0ffa4db91a195734c1c944fa93d7d19074933d6c7330bc443a1cfc7304a6b67a"
   },
   {
    "id": "hyundai-inventory-angled-inventory-oem-signature-3x2",
@@ -2414,14 +2414,14 @@
    },
    "horizon_y_fraction": 0.49184,
    "ground_plane_image_to_ground": [
-    0.000847948,
-    -0.0236669,
-    20.688,
-    -0.00177776,
-    -0.0112885,
+    0.000847954,
+    -0.023667,
+    20.6881,
+    -0.00177777,
+    -0.0112886,
     12.0517,
-    6.78208e-20,
-    -0.00158841,
+    9.49779e-20,
+    -0.00158842,
     1.0
    ],
    "building": {
@@ -2489,7 +2489,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "fb1f6c788d3015d1235da6e42f51ff451438bf6e84256863ec0871092a81b173"
+   "spec_sha256": "496cd4121dafef05153c2f767e758e537295f44854c66a77b9767c5c89e747ca"
   },
   {
    "id": "hyundai-inventory-angled-inventory-oem-signature-4x3",
@@ -2520,14 +2520,14 @@
    },
    "horizon_y_fraction": 0.49184,
    "ground_plane_image_to_ground": [
-    0.000753731,
-    -0.0210372,
+    0.000753737,
+    -0.0210374,
     20.0449,
-    -0.00158023,
-    -0.0100342,
+    -0.00158024,
+    -0.0100343,
     11.5023,
-    -5.1028e-20,
-    -0.00141192,
+    3.00136e-20,
+    -0.00141193,
     1.0
    ],
    "building": {
@@ -2595,7 +2595,7 @@
     "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
    },
    "status": "specification; no plate exists and none may be generated without separate authorization",
-   "spec_sha256": "a4e5e72d03530ba1d008947d8a426a9d4602b876c7c6e0206ad0973364aeed12"
+   "spec_sha256": "f6c173afc10a1c1e934c827c8b887f5990df836415fbd58176c809c7af5a52c7"
   }
  ],
  "8_providers": {
@@ -2749,17 +2749,17 @@
      "hyundai"
     ],
     "master_specs": {
-     "infiniti-inventory-straight-on-inventory-oem-signature-3x2": "f7a2c278f18bc99242173dff87e614f1def2a85d39a9347e2eea63d3923f9dba",
-     "infiniti-inventory-angled-inventory-oem-signature-3x2": "87b082d14abddba731cb7248f5a7116158e7b6ddf4465572730dc8c1a7c43c7a",
-     "hyundai-inventory-straight-on-inventory-oem-signature-3x2": "2a3df47386edc571a94bd807f6a4d3d51dea046eba8149eb5abe6fc7e05348ca",
-     "hyundai-inventory-angled-inventory-oem-signature-3x2": "fb1f6c788d3015d1235da6e42f51ff451438bf6e84256863ec0871092a81b173"
+     "infiniti-inventory-straight-on-inventory-oem-signature-3x2": "d24c4660f158d1c939413487e99fba1dbfad0807618f9b703334373c7b4ebfc6",
+     "infiniti-inventory-angled-inventory-oem-signature-3x2": "d4a2dffff5ce6b22c4d0eb33e99d6c697e3698948e0fef7e67f43b8906440a08",
+     "hyundai-inventory-straight-on-inventory-oem-signature-3x2": "daf703f56ce59c0fa0dcca4b632d3ce90f64ccc636c3a745b3c2f10d33fec773",
+     "hyundai-inventory-angled-inventory-oem-signature-3x2": "496cd4121dafef05153c2f767e758e537295f44854c66a77b9767c5c89e747ca"
     },
     "max_plates": 12,
     "max_plate_cents": 500,
     "max_total_cents": 2000,
     "note": "4 plates with up to 3 attempts each; sits inside the owner's proposed 60 dollar pilot ceiling; pending explicit authorization"
    },
-   "prepared_call": "SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','{\"hyundai-inventory-angled-inventory-oem-signature-3x2\":\"fb1f6c788d3015d1235da6e42f51ff451438bf6e84256863ec0871092a81b173\",\"hyundai-inventory-straight-on-inventory-oem-signature-3x2\":\"2a3df47386edc571a94bd807f6a4d3d51dea046eba8149eb5abe6fc7e05348ca\",\"infiniti-inventory-angled-inventory-oem-signature-3x2\":\"87b082d14abddba731cb7248f5a7116158e7b6ddf4465572730dc8c1a7c43c7a\",\"infiniti-inventory-straight-on-inventory-oem-signature-3x2\":\"f7a2c278f18bc99242173dff87e614f1def2a85d39a9347e2eea63d3923f9dba\"}'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')",
+   "prepared_call": "SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','{\"hyundai-inventory-angled-inventory-oem-signature-3x2\":\"496cd4121dafef05153c2f767e758e537295f44854c66a77b9767c5c89e747ca\",\"hyundai-inventory-straight-on-inventory-oem-signature-3x2\":\"daf703f56ce59c0fa0dcca4b632d3ce90f64ccc636c3a745b3c2f10d33fec773\",\"infiniti-inventory-angled-inventory-oem-signature-3x2\":\"d4a2dffff5ce6b22c4d0eb33e99d6c697e3698948e0fef7e67f43b8906440a08\",\"infiniti-inventory-straight-on-inventory-oem-signature-3x2\":\"d24c4660f158d1c939413487e99fba1dbfad0807618f9b703334373c7b4ebfc6\"}'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')",
    "prepared_call_note": "ceilings approved by Ken 2026-12-15 16:22 ($20 for four background masters); run only once the provider is selected and the hosted migrations are applied; Ken then approves with mp_admin_decide_plate_production(id,'approved') as platform owner",
    "produce": "an operator produces each plate to its master specification under that authorization; this build performs no provider call (REAL_DISPATCH_ENABLED is false and no plate tool sends anything)",
    "record": [

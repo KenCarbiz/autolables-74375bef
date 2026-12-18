@@ -19,6 +19,7 @@ verified, approved, registered or generated, and green is never drawn.
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -38,11 +39,14 @@ HEIGHT_SHOWN = 1.10
 # Inventory Signature/Sport camera: common fit over Ken's frontal and
 # off-angle Inventory references (inventory_readiness.py), 70 mm pairing.
 INV_YAW, INV_HEIGHT = 25.5, 1.24
+# One standardized MarketPASS camera for dusk and daylight, read from the scene contract (owner target 2026-12-17 22:13).
+MP_TARGETS = json.loads((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_text())["cameras"]["marketpass-signature"]["design_targets"]
+MP_YAW, MP_HEIGHT = float(MP_TARGETS["yaw_deg_from_head_on"]), float(MP_TARGETS["camera_height_m"])
 COMPOSITIONS = [
-    {"id": "MP-01", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
+    {"id": "MP-01", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
+    {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
+    {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
+    {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
     {"id": "CR-01", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "dusk", "placement": "reference-right", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
     {"id": "CR-02", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "daylight", "placement": "reference-right", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
     {"id": "RI-01", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-frontal", "building_reference": "ri-frontal", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "azimuth": INV_YAW, "height": INV_HEIGHT},
@@ -50,7 +54,8 @@ COMPOSITIONS = [
     {"id": "RI-03", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-offangle", "building_reference": "ri-offangle", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "azimuth": INV_YAW, "height": INV_HEIGHT},
     {"id": "RI-04", "destination": "inventory", "camera_profile": "ri-sport-turned", "reference": "ri-offangle", "building_reference": "ri-offangle", "lighting": "neutral-daylight", "placement": "centered", "steering": SHOWN_STEERING, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "azimuth": INV_YAW, "height": INV_HEIGHT},
 ]
-RIGHT_ANCHOR_X = 0.66
+_ANCHORS = json.loads((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_text())["native_profiles"]
+RIGHT_ANCHOR_X = float(_ANCHORS["mp-ref02-desktop"]["anchors"]["right"]["vehicle_x"])
 
 VALIDATION = {}
 UI_SAFE = {"marketpass": {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.0, 1.0, 0.10], "controls": [0.0, 0.90, 1.0, 1.0]},
@@ -58,11 +63,78 @@ UI_SAFE = {"marketpass": {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.
            "inventory": {"card_badges": [0.0, 0.0, 1.0, 0.08]}}
 
 
+Q = 64
+
+
+def _q(v):
+    """Coordinates rounded to 1/64 px. Linear algebra results differ in the last bits between BLAS kernels; rounding before
+    rasterization keeps the proof bytes identical across machines."""
+    if isinstance(v, (list, tuple)):
+        return type(v)(_q(x) for x in v)
+    if isinstance(v, np.ndarray):
+        return _q(v.tolist())
+    if isinstance(v, (float, np.floating)):
+        return round(float(v) * Q) / Q
+    return v
+
+
+_SIGNED_ZERO = re.compile(r"(?<![0-9A-Za-z.])[+-](?=0(?:\.0+)?(?![0-9.]))")
+
+
+def _plain(v):
+    """Signed zeros dropped from JSON values and printed text: a value of -1e-12 on one machine and +1e-12 on another
+    must not print differently."""
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_plain(x) for x in v]
+    if isinstance(v, float):
+        return v + 0.0
+    return v
+
+
+def _plain_text(t):
+    return _SIGNED_ZERO.sub("", t)
+
+
+class _Draw:
+    """ImageDraw whose shape and text positions are rounded by _q."""
+
+    def __init__(self, im, mode=None):
+        self._d = ImageDraw.Draw(im, mode) if mode else ImageDraw.Draw(im)
+
+    def __getattr__(self, name):
+        f = getattr(self._d, name)
+        if not callable(f):
+            return f
+
+        def call(*a, **k):
+            if a:
+                a = (_q(a[0]),) + a[1:]
+            if "xy" in k:
+                k["xy"] = _q(k["xy"])
+            if name in ("text", "textbbox", "textlength", "multiline_text") and len(a) > 1 and isinstance(a[1], str):
+                a = (a[0], _plain_text(a[1])) + a[2:]
+            return f(*a, **k)
+        return call
+
+
+def proof_digest(path):
+    """SHA-256 of the decoded image: mode, size and raw pixel bytes. The PNG encoder (zlib-ng in the Pillow wheel) selects
+    CPU-specific code paths whose compressed bytes differ between machines for identical pixels, so a file digest of a
+    proof is not reproducible across machines; the pixels are."""
+    with Image.open(path) as im:
+        im.load()
+        head = f"{im.mode}:{im.size[0]}x{im.size[1]}:".encode()
+        return hashlib.sha256(head + im.tobytes()).hexdigest()
+
+
 def font(size):
-    for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf"):
-        if Path(p).exists():
-            return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
+    # Pillow's embedded font only: proof bytes must not depend on the fonts installed on the machine that renders them.
+    f = ImageFont.load_default(size)
+    if not isinstance(f, ImageFont.FreeTypeFont):
+        raise RuntimeError("Pillow without FreeType cannot render the pinned proofs")
+    return f
 
 
 def measurement(refs, mid):
@@ -144,7 +216,8 @@ def scene_for(comp, refs):
     mb = measurement(refs, comp["building_reference"])
     veh = refs["vehicles"][m["vehicle"]]
     fit = fit_for(comp, m, veh)
-    cam = dict(fit["camera"])
+    # The fitted camera differs in its last bits between BLAS kernels; the scene uses it at the precision the spec records.
+    cam = {k: (round(float(v), 5) if isinstance(v, (float, np.floating)) else v) for k, v in fit["camera"].items()}
     W, H = comp["size"]
     body = [p for n, p in vehicle_points(veh).items() if n.startswith("box_") or n.endswith("_contact")]
     architecture = None
@@ -173,7 +246,7 @@ def scene_for(comp, refs):
     if comp["placement"] in ("centered", "right"):
         target = 0.5 if comp["placement"] == "centered" else RIGHT_ANCHOR_X
         uv = G.project(dict(cam, shift_x=0.0), body, W, H)
-        cam["shift_x"] = (target * W - (uv[:, 0].min() + uv[:, 0].max()) / 2) / W
+        cam["shift_x"] = round(float((target * W - (uv[:, 0].min() + uv[:, 0].max()) / 2) / W), 5)
     _, R, c = G.camera_matrices(cam, W, H)
     if architecture is None:
         yaw_b = math.atan2(Rb[2][1], Rb[2][0]); yaw_c = math.atan2(R[2][1], R[2][0]); d = yaw_c - yaw_b
@@ -189,7 +262,7 @@ def scene_for(comp, refs):
     vb = float(G.project(cam, body3, W, H)[:, 1].max())
     top = roof_top_in_canvas(cam, [q["facade"][3], q["facade"][2]], W, H)
     ds, ok, note = frame_for_sky(comp, cam, vb, top, W, H)
-    cam["shift_y"] += ds
+    cam["shift_y"] = round(float(cam["shift_y"] + ds), 5)
     framing = {"vertical_shift_change": round(ds, 4), "sky_and_controls_compatible": ok, "note": note}
     return {"architecture": architecture, "arch_row": arch_row, "framing": framing, "measurement": m, "vehicle": veh, "camera": cam, "camera_fit": fit, "building_fit": b, "building": building, "size": (W, H)}
 
@@ -233,7 +306,7 @@ def render_proof(comp, sc, out):
     W, H = sc["size"]; cam = sc["camera"]; veh = sc["vehicle"]; b = sc["building_fit"]
     dusk = comp["lighting"] == "dusk"
     img = Image.new("RGB", (W, H), (26, 30, 52) if dusk else (176, 204, 232))
-    d = ImageDraw.Draw(img, "RGBA")
+    d = _Draw(img, "RGBA")
     P = lambda pts: [tuple(map(float, p)) for p in G.project(cam, pts, W, H)]
     K, R, cpos = G.camera_matrices(cam, W, H)
     hy = float(K[1, 2])
@@ -262,7 +335,7 @@ def render_proof(comp, sc, out):
         s = np.array([math.cos(math.radians(70)) * 0.57, math.sin(math.radians(70)) * 0.57, 0.82])
         foot = [np.array(p) - s * (p[2] / s[2]) for n, p in pts.items() if n.startswith("box_")]
         uvs = G.project(cam, foot, W, H)
-        hullp = _hull(uvs)
+        hullp = _hull([tuple(p) for p in _q(uvs)])
         d.polygon([tuple(p) for p in hullp], fill=(0, 0, 0, 80))
     for n, p in pts.items():
         if n.endswith("_contact"):
@@ -350,17 +423,17 @@ def render_proof(comp, sc, out):
              "ESTIMATES AND PROPOSED SPECIFICATIONS ONLY - nothing verified (green is reserved and unused)" + ("  |  CUSTOMER ROOM HELD" if comp.get("held") else "")]
     pad = 8; lh = int(F.size * 1.35)
     header = Image.new("RGB", (W, pad * 3 + lh * (len(panel) + 1) + 6), (16, 18, 24))
-    hd = ImageDraw.Draw(header)
+    hd = _Draw(header)
     for i, line in enumerate(panel):
         hd.text((pad, pad + i * lh), line, fill=WHITE if i else CYAN, font=F if i else Fb)
     fails = [k for k, v in checks.items() if not v]
     hd.text((pad, pad * 2 + lh * len(panel) + 6), "FAILED CHECKS: " + (", ".join(fails) if fails else "none") + "   (passing checks are not independently verified)   Scene canvas below is native resolution; this header is outside it.", fill=RED if fails else WHITE, font=F)
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    boxes = _insets(ImageDraw.Draw(layer, "RGBA"), comp, sc, W, H, Fs, cpos, q, roof_deg, top=16)
+    boxes = _insets(_Draw(layer, "RGBA"), comp, sc, W, H, Fs, cpos, q, roof_deg, top=16)
     from PIL import ImageChops
     mask = Image.new("L", (W, H), 0)
     for bx in boxes:
-        ImageDraw.Draw(mask).rectangle(bx, fill=255)
+        _Draw(mask).rectangle(bx, fill=255)
     layer.putalpha(ImageChops.multiply(layer.getchannel("A"), mask))
     img.paste(layer, (0, 0), layer)
     full = Image.new("RGB", (W, H + header.height), (16, 18, 24))
@@ -369,8 +442,8 @@ def render_proof(comp, sc, out):
     return {"vehicle_bbox_norm": [round(x0 / W, 4), round(y0 / H, 4), round(x1 / W, 4), round(y1 / H, 4)], "vehicle_centre_norm": [round(vc[0] / W, 4), round(vc[1] / H, 4)],
             "building_anchor_norm": [round(ax / W, 4), round(ay / H, 4)], "building_bbox_norm": [round(max(0, bx0) / W, 4), round(max(0, by0) / H, 4), round(min(W, bx1) / W, 4), round(min(H, by1) / H, 4)],
             "horizon_norm": round(hy / H, 4), "projected_roofline_deg": round(roof_deg, 2), "vanishing_point_px": None if vp is None else [round(float(vp[0]), 1), round(float(vp[1]), 1)],
-            "vehicle_width_norm": round(vw, 4), "vehicle_height_norm": round(vh_, 4), "sky_norm": round(sky, 4), "sky_norm_unrounded": round(float(sky), 12),
-            "sky_test": {"predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18", "value": round(float(sky), 12), "threshold": SKY_MIN, "passes": bool(sky >= SKY_MIN),
+            "vehicle_width_norm": round(vw, 4), "vehicle_height_norm": round(vh_, 4), "sky_norm": round(sky, 4), "sky_norm_unrounded": round(float(sky), 9),
+            "sky_test": {"predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18", "value": round(float(sky), 9), "threshold": SKY_MIN, "passes": bool(sky >= SKY_MIN),
                          "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"},
             "sky_above_roofline_at_building_centre_norm": round(sky_mid, 4), "checks": checks,
             "wheel_centres_px": {n: [round(float(v), 1) for v in G.project(cam, [pts[n + "_wheel_centre"]], W, H)[0]] for n in ("front_driver", "front_passenger", "rear_driver", "rear_passenger")},
@@ -435,8 +508,8 @@ def build(out_dir):
     import original_calibration as OC
     mp = [o for o in OC.OBS if o["family"] == "marketpass" and o.get("building") != "corner-two-facades"]
     cr = [o for o in OC.OBS if o["family"] == "customer-room" and o.get("building") != "corner-two-facades"]
-    f_mp = OC.fit_family(mp, refs, 70.0, fixed=OC.OWNER_MP[:2]); f_cr = OC.fit_family(cr, refs, 70.0, fixed=OC.OWNER_CR[:2])
-    VALIDATION["marketpass"] = {"owner_pairing": {"yaw_deg": 38.0, "camera_height_m": 0.61, "focal_mm": 70.0}, "rms_px_on_originals": f_mp["rms_px"],
+    f_mp = OC.fit_family(mp, refs, 70.0, fixed=(MP_YAW, MP_HEIGHT)); f_cr = OC.fit_family(cr, refs, 70.0, fixed=OC.OWNER_CR[:2])
+    VALIDATION["marketpass"] = {"owner_pairing": {"yaw_deg": MP_YAW, "camera_height_m": MP_HEIGHT, "focal_mm": float(MP_TARGETS["lens_equivalent_mm"])}, "rms_px_on_originals": f_mp["rms_px"],
                                 "rms_fraction_of_width": f_mp["rms_fraction_of_width"], "per_reference_rms_px": {r["ref"]: r["rms_px"] for r in f_mp["per_reference"]},
                                 "reference_exceptions": ["orig-qx65-luxe-radiant-white", "orig-qx80-pure-radiant-white"]}
     VALIDATION["customer-room"] = {"owner_pairing": {"yaw_deg": 28.3, "camera_height_m": 0.73, "focal_mm": 70.0}, "rms_px_on_originals": f_cr["rms_px"],
@@ -449,14 +522,23 @@ def build(out_dir):
         sc = scene_for(comp, refs)
         name = f"{comp['id']}.png"
         meas = render_proof(comp, sc, out / name)
-        proofs[name] = hashlib.sha256((out / name).read_bytes()).hexdigest()
+        proofs[name] = proof_digest(out / name)
         specs.append(spec_for(comp, sc, meas, refs, proofs[name]))
+    import inventory_scope as IS
+    (out / "hyundai-pilot").mkdir(parents=True, exist_ok=True)
     for s in specs:
-        (out / f"{s['composition_id']}.spec.json").write_text(json.dumps(s, indent=1) + "\n")
+        if s["composition_id"] in IS.RI:
+            pilot = IS.pilot_of(s)
+            (out / "hyundai-pilot" / f"{s['composition_id']}.hyundai-pilot.spec.json").write_text(json.dumps(_plain(pilot), indent=1) + "\n")
+            s = IS.scrub(pilot)
+        if s["composition_id"] in ("CR-01", "CR-02"):
+            import customer_room_design_targets as DT
+            s = DT.scope_spec(s["composition_id"], s)
+        (out / f"{s['composition_id']}.spec.json").write_text(json.dumps(_plain(s), indent=1) + "\n")
     _sheet(out, [c["id"] for c in COMPOSITIONS])
-    proofs["ten-composition-sheet.png"] = hashlib.sha256((out / "ten-composition-sheet.png").read_bytes()).hexdigest()
+    proofs["ten-composition-sheet.png"] = proof_digest(out / "ten-composition-sheet.png")
     steer = steering_sheet(out, refs)
-    proofs["sport-steering-comparison-sheet.png"] = hashlib.sha256((out / "sport-steering-comparison-sheet.png").read_bytes()).hexdigest()
+    proofs["sport-steering-comparison-sheet.png"] = proof_digest(out / "sport-steering-comparison-sheet.png")
     (out / "steering-candidates.json").write_text(json.dumps({"schema": "mp-sport-steering-comparison-v1", "shown_default": SHOWN_STEERING, "emphasis": list(EMPHASIS),
         "layout": "15 and 20 deg large for frontal (RI-02) and off-angle (RI-04); 12 and 22 deg small below", "candidates": steer,
         "geometry": "Ackermann: both front wheels steer about vertical axes through the wheel centres, outer wheel at the candidate angle, inner wheel steeper; rear wheels aligned with the body; body yaw unchanged",
@@ -578,7 +660,7 @@ def spec_for(comp, sc, meas, refs, proof_sha):
                 "2_image_space_measurement": {"vehicle_points_px": m["vehicle_points"], "building_points_px": m["building_points"], "horizon_y_px": m["horizon_y"], "method": "marked by eye; estimate"},
                 "3_proposed_design_specification": {"vehicle_yaw_deg": comp.get("azimuth"), "camera_height_m": comp.get("height"), "lens_equivalent_mm": 70, "roll_deg": 0, "pitch_deg": 0, "steering_candidate_deg": comp["steering"] or 0,
                                                     "status": ("Inventory common camera from the owner's Inventory references (25.5 deg, 1.24 m paired with 70 mm); proposal for owner approval, not a measurement" if comp["destination"] == "inventory" else "owner proposed virtual design pairing 2026-12-15 (height paired with 70 mm; not a measurement)" if comp["destination"] == "marketpass" else "owner candidate 0.73 m (closest reproduction of the QX60/QX80 originals with the concurrency-tested facade horizon; 0.82 m wins only under an assumed common row 420) for owner approval; independent Customer Room authority; height paired with 70 mm; not a measurement") if not comp.get("free") else "none; independently fitted on its own reference, pending an owner design specification", "steering_candidates_deg": list(STEERING_CANDIDATES) if comp["steering"] else []},
-                "4_reproduced_virtual_scene_parameter": {"camera": {k: round(v, 5) for k, v in cam.items()}, "building_fit": {k: b[k] for k in ("kind", "rms_px", "facade_yaw_deg_to_image_plane", "facade_yaw_deg_vehicle_frame", "projected_roofline_deg", "building_height_m", "vanishing_point_px", "vanishing_point_sigma_x_px")},
+                "4_reproduced_virtual_scene_parameter": {"camera": {k: round(v, 5) for k, v in cam.items()}, "building_fit": {k: (round(b[k], 6) if k == "rms_px" else b[k]) for k in ("kind", "rms_px", "facade_yaw_deg_to_image_plane", "facade_yaw_deg_vehicle_frame", "projected_roofline_deg", "building_height_m", "vanishing_point_px", "vanishing_point_sigma_x_px")},
                                                          "vehicle_fit_rms_px_on_reference": round(sc["camera_fit"]["rms_px"], 2), "framing": sc["framing"],
                                                          "architecture_reconstruction": None if not sc.get("architecture") else {k: sc["architecture"][k] for k in ("status", "selected_height_m", "selected_plausible", "selection_rule", "inconsistency", "baseline_decision")} | {
                                                              "baseline": {k: v for k, v in sc["architecture"]["baseline"].items() if k != "points_vehicle_frame"},

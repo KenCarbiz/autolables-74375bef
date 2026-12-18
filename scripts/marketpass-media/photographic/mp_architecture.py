@@ -1,7 +1,7 @@
 """Constrained MarketPASS building reconstruction.
 
 The unconstrained fit of the annotated illustration under the owner camera
-(38 deg, 0.61 m, 70 mm) returned a 41.8 m facade. That is not a showroom.
+(38 deg, 0.61 m, 70 mm; superseded by 0.65 m on 2026-12-17) returned a 41.8 m facade. That is not a showroom.
 Here the showroom height is FIXED to an engineering comparison value
 (5, 6, 7, 8 or 9 m) and the remaining plan geometry is solved so that the
 building reproduces the illustration's image-space appearance:
@@ -239,14 +239,15 @@ def reconstruct(cam, veh, W, H, refs=None):
     base, _ = solve(cam, veh, W, H, BASELINE["showroom_height_m"], T, fixed_length=BASELINE["facade_width_m"])
     return {"schema": "mp-marketpass-architecture-v1", "status": RANGE_STATUS, "targets": T,
             "capped_facade_alternatives": capped,
-            "facade_length_note": "Reproducing the illustration's left facade extent at a 0.61 m eye height needs a 64-98 m facade ending 90-145 m from the camera (independent reviewer: an artefact of the targets). The capped alternatives keep the roofline, right corner and scale and show where a 40 m or 60 m facade would end instead; choosing between them is an owner design decision.", "camera": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in cam.items()},
+            "facade_length_note": "At the superseded 0.61 m eye height, reproducing the illustration's left facade extent needed a 64-98 m facade ending 90-145 m from the camera (independent reviewer r3: an artefact of the targets). The capped alternatives keep the roofline, right corner and scale and show where a 40 m or 60 m facade would end instead; choosing between them is an owner design decision.", "camera": {k: (round(v, 5) if isinstance(v, float) else v) for k, v in cam.items()},
             "comparison": rows, "comparison_selected_height_m": pick["showroom_height_m"],
             "baseline": base, "selected_height_m": base["showroom_height_m"], "selected_plausible": base["plausible"],
             "baseline_decision": BASELINE,
             "selection_rule": "baseline = owner-selected 60 m facade at 8 m height; the free-length comparison (rule: plausible on every range, entrance nearest 2.85 m) is kept for reference",
-            "inconsistency": ("The illustration draws the near facade base {:.3f}H below its horizon; a 0.61 m camera puts a facade of this size {:.3f}H below. The illustration "
-                              "was not drawn from a 0.61 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, "
-                              "roofline angle and scale are reproduced instead.").format(T["near_base_below_horizon_fraction"], base["near_base_below_horizon_fraction"])}
+            "inconsistency": ("The illustration draws the near facade base {:.3f}H below its horizon; a {:.2f} m camera puts a facade of this size {:.3f}H below. The illustration "
+                              "was not drawn from a {:.2f} m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, "
+                              "roofline angle and scale are reproduced instead.").format(T["near_base_below_horizon_fraction"], cam["camera_height_m"],
+                                                                                          base["near_base_below_horizon_fraction"], cam["camera_height_m"])}
 
 
 if __name__ == "__main__":

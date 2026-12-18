@@ -76,17 +76,17 @@
    "canvas": {
     "vehicle_bbox_norm": [
      0.281,
-     0.4991,
+     0.5039,
      0.719,
-     0.831
+     0.8356
     ],
     "vehicle_width_fraction": 0.438,
-    "vehicle_height_fraction": 0.3319,
+    "vehicle_height_fraction": 0.3317,
     "vehicle_centre_norm": [
      0.5,
-     0.6651
+     0.6697
     ],
-    "horizon_norm": 0.72,
+    "horizon_norm": 0.7173,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
      "value": 0.185,
@@ -104,12 +104,12 @@
     ],
     "vehicle_box_px": [
      179.1,
-     178.9,
+     180.7,
      458.3,
-     297.9
+     299.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2736,
+    "vehicle_height_fraction_of_viewport": 0.2734,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -128,12 +128,12 @@
     ],
     "vehicle_box_px": [
      164.5,
-     162.1,
+     163.7,
      417.5,
-     269.9
+     271.4
     ],
     "vehicle_width_fraction_of_viewport": 0.4346,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -152,12 +152,12 @@
     ],
     "vehicle_box_px": [
      159.9,
-     157.2,
+     158.7,
      405.1,
-     261.8
+     263.2
     ],
     "vehicle_width_fraction_of_viewport": 0.4341,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -172,12 +172,12 @@
     ],
     "vehicle_box_px": [
      149.3,
-     138.7,
+     140.1,
      365.7,
-     231.0
+     232.3
     ],
     "vehicle_width_fraction_of_viewport": 0.4203,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -192,12 +192,12 @@
     ],
     "vehicle_box_px": [
      69.1,
-     69.1,
+     69.7,
      176.9,
-     115.0
+     115.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2735,
+    "vehicle_height_fraction_of_viewport": 0.2734,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -216,12 +216,12 @@
     ],
     "vehicle_box_px": [
      539.5,
-     539.0,
+     544.2,
      1380.5,
-     897.5
+     902.4
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {
      "left_info": 0.1347,
      "header": 0.0,
@@ -238,17 +238,17 @@
    "canvas": {
     "vehicle_bbox_norm": [
      0.441,
-     0.4845,
+     0.4893,
      0.879,
-     0.8163
+     0.8209
     ],
     "vehicle_width_fraction": 0.438,
-    "vehicle_height_fraction": 0.3318,
+    "vehicle_height_fraction": 0.3316,
     "vehicle_centre_norm": [
      0.66,
-     0.6504
+     0.6551
     ],
-    "horizon_norm": 0.7054,
+    "horizon_norm": 0.7026,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
      "value": 0.185,
@@ -266,12 +266,12 @@
     ],
     "vehicle_box_px": [
      281.1,
-     173.7,
+     175.4,
      560.3,
-     292.7
+     294.3
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2735,
+    "vehicle_height_fraction_of_viewport": 0.2733,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -290,12 +290,12 @@
     ],
     "vehicle_box_px": [
      256.9,
-     157.4,
+     158.9,
      509.8,
-     265.1
+     266.6
     ],
     "vehicle_width_fraction_of_viewport": 0.4346,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -314,12 +314,12 @@
     ],
     "vehicle_box_px": [
      249.5,
-     152.6,
+     154.1,
      494.7,
-     257.1
+     258.6
     ],
     "vehicle_width_fraction_of_viewport": 0.4341,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -334,12 +334,12 @@
     ],
     "vehicle_box_px": [
      228.3,
-     134.7,
+     136.0,
      444.8,
-     226.9
+     228.2
     ],
     "vehicle_width_fraction_of_viewport": 0.4203,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -354,15 +354,15 @@
     ],
     "vehicle_box_px": [
      108.5,
-     67.0,
+     67.7,
      216.2,
-     113.0
+     113.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2735,
+    "vehicle_height_fraction_of_viewport": 0.2733,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
-     "nav_right": 0.105,
+     "nav_right": 0.1051,
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
@@ -380,12 +380,12 @@
     ],
     "vehicle_box_px": [
      846.7,
-     523.3,
+     528.4,
      1687.7,
-     881.6
+     886.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {
      "left_info": 0.0,
      "header": 0.0,
@@ -400,17 +400,17 @@
    "canvas": {
     "vehicle_bbox_norm": [
      0.281,
-     0.4991,
+     0.5039,
      0.719,
-     0.831
+     0.8356
     ],
     "vehicle_width_fraction": 0.438,
-    "vehicle_height_fraction": 0.3319,
+    "vehicle_height_fraction": 0.3317,
     "vehicle_centre_norm": [
      0.5,
-     0.6651
+     0.6697
     ],
-    "horizon_norm": 0.72,
+    "horizon_norm": 0.7173,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
      "value": 0.185,
@@ -428,12 +428,12 @@
     ],
     "vehicle_box_px": [
      179.1,
-     178.9,
+     180.7,
      458.3,
-     297.9
+     299.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2736,
+    "vehicle_height_fraction_of_viewport": 0.2734,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -452,12 +452,12 @@
     ],
     "vehicle_box_px": [
      164.5,
-     162.1,
+     163.7,
      417.5,
-     269.9
+     271.4
     ],
     "vehicle_width_fraction_of_viewport": 0.4346,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -476,12 +476,12 @@
     ],
     "vehicle_box_px": [
      159.9,
-     157.2,
+     158.7,
      405.1,
-     261.8
+     263.2
     ],
     "vehicle_width_fraction_of_viewport": 0.4341,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -496,12 +496,12 @@
     ],
     "vehicle_box_px": [
      149.3,
-     138.7,
+     140.1,
      365.7,
-     231.0
+     232.3
     ],
     "vehicle_width_fraction_of_viewport": 0.4203,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -516,12 +516,12 @@
     ],
     "vehicle_box_px": [
      69.1,
-     69.1,
+     69.7,
      176.9,
-     115.0
+     115.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2735,
+    "vehicle_height_fraction_of_viewport": 0.2734,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -540,12 +540,12 @@
     ],
     "vehicle_box_px": [
      539.5,
-     539.0,
+     544.2,
      1380.5,
-     897.5
+     902.4
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.3319,
+    "vehicle_height_fraction_of_viewport": 0.3317,
     "overlay_overlap_fraction_of_vehicle": {
      "left_info": 0.1347,
      "header": 0.0,
@@ -562,17 +562,17 @@
    "canvas": {
     "vehicle_bbox_norm": [
      0.441,
-     0.4845,
+     0.4893,
      0.879,
-     0.8163
+     0.8209
     ],
     "vehicle_width_fraction": 0.438,
-    "vehicle_height_fraction": 0.3318,
+    "vehicle_height_fraction": 0.3316,
     "vehicle_centre_norm": [
      0.66,
-     0.6504
+     0.6551
     ],
-    "horizon_norm": 0.7054,
+    "horizon_norm": 0.7026,
     "sky_test": {
      "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
      "value": 0.185,
@@ -590,12 +590,12 @@
     ],
     "vehicle_box_px": [
      281.1,
-     173.7,
+     175.4,
      560.3,
-     292.7
+     294.3
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2735,
+    "vehicle_height_fraction_of_viewport": 0.2733,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -614,12 +614,12 @@
     ],
     "vehicle_box_px": [
      256.9,
-     157.4,
+     158.9,
      509.8,
-     265.1
+     266.6
     ],
     "vehicle_width_fraction_of_viewport": 0.4346,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
      "nav_right": 0.0,
@@ -638,12 +638,12 @@
     ],
     "vehicle_box_px": [
      249.5,
-     152.6,
+     154.1,
      494.7,
-     257.1
+     258.6
     ],
     "vehicle_width_fraction_of_viewport": 0.4341,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -658,12 +658,12 @@
     ],
     "vehicle_box_px": [
      228.3,
-     134.7,
+     136.0,
      444.8,
-     226.9
+     228.2
     ],
     "vehicle_width_fraction_of_viewport": 0.4203,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {},
     "vehicle_fraction_in_feathered_edge": 0.0,
     "conflicts": [],
@@ -678,15 +678,15 @@
     ],
     "vehicle_box_px": [
      108.5,
-     67.0,
+     67.7,
      216.2,
-     113.0
+     113.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.2735,
+    "vehicle_height_fraction_of_viewport": 0.2733,
     "overlay_overlap_fraction_of_vehicle": {
      "nav_left": 0.0,
-     "nav_right": 0.105,
+     "nav_right": 0.1051,
      "fullscreen": 0.0
     },
     "vehicle_fraction_in_feathered_edge": null,
@@ -704,12 +704,12 @@
     ],
     "vehicle_box_px": [
      846.7,
-     523.3,
+     528.4,
      1687.7,
-     881.6
+     886.6
     ],
     "vehicle_width_fraction_of_viewport": 0.438,
-    "vehicle_height_fraction_of_viewport": 0.3318,
+    "vehicle_height_fraction_of_viewport": 0.3316,
     "overlay_overlap_fraction_of_vehicle": {
      "left_info": 0.0,
      "header": 0.0,

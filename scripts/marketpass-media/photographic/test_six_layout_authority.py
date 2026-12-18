@@ -56,7 +56,8 @@ class SixLayoutLedgerTests(unittest.TestCase):
         lg = ledger()
         self.assertIn("customer-room-layouts-not-independent", kinds(lg))
         self.assertIn("incorrect-native-dimensions", kinds(lg, "CR-G01"))
-        self.assertIn("not-infiniti-geometry", kinds(lg, "RI-G01"))
+        self.assertNotIn("not-infiniti-geometry", kinds(lg, "RI-G01"))
+        self.assertIn("inventory-geometry-not-from-reviewed-framework", kinds(lg, "RI-G01"))
         self.assertIn("historical-artwork-as-measurement-reference", kinds(lg))
         shared = [f for f in lg["findings"] if f["kind"] == "geometry-shared-with-other-layout" and f["layout"] == "MP-G01"]
         self.assertTrue(shared and shared[0]["owner_direction"])
@@ -75,10 +76,12 @@ class SixLayoutLedgerTests(unittest.TestCase):
 
     def test_recorded_certification_raises_class_but_missing_parameters_still_hold(self):
         specs = copy.deepcopy(SPECS)
-        specs["MP-03"]["evidence"]["6_independently_approved_photographic_composition"] = {"evidence_sha256": "a" * 64, "reviewed_by": "independent"}
-        lg = ledger(specs)
+        specs["MP-03"]["evidence"]["6_independently_approved_photographic_composition"] = {"evidence_sha256": "a" * 64, "reviewed_by": "independent", "reviewed_by_id": "00000000-0000-4000-8000-0000000000a1"}
+        lg = S.build(specs, REG, NATIVE, CONTRACT, {"accounts": ["00000000-0000-4000-8000-0000000000a1"]})
         p = next(L for L in lg["layouts"] if L["id"] == "MP-G02")["compositions"]["MP-03"]["parameters"]
         self.assertEqual(p["camera_height_position"]["class"], "independently-certified")
+        unregistered = next(L for L in ledger(specs)["layouts"] if L["id"] == "MP-G02")["compositions"]["MP-03"]["parameters"]
+        self.assertEqual(unregistered["camera_height_position"]["class"], "proposed-design")
         self.assertEqual(p["shadows_reflections"]["class"], "missing")
         self.assertEqual(next(L for L in lg["layouts"] if L["id"] == "MP-G02")["status"], "held")
 
@@ -166,6 +169,64 @@ class RegenerationRequirementTests(unittest.TestCase):
         self.assertEqual(m["estimate_for_verified"]["background_masters"],
                          sum(1 for b in m["background_masters"] if b["destination"] != "customer-room"))
         self.assertTrue(all("customer-room-design-pending" in b["held"] for b in m["background_masters"] if b["destination"] == "customer-room"))
+
+    def test_calculator_breakdown_from_evidence(self):
+        c = self.build()["calculator"]
+        self.assertEqual(c["primary_background_masters"]["count"], 6)
+        self.assertEqual(sorted(L["layout"] for L in c["primary_background_masters"]["layouts"]), sorted(R.FAMILY_OF))
+        self.assertEqual(c["primary_background_masters"]["native_background_compositions"], 22)
+        self.assertEqual([r["model"] + " " + r["production_revision"] for r in c["scope"]["by_production_revision"]],
+                         ["QX60 2027", "QX65 2027", "QX80 2027", "QX80 2027.5"])
+        for r in c["scope"]["by_production_revision"]:
+            self.assertEqual(r["verified"]["configurations"], 0)
+            self.assertFalse(r["verified"]["catalog_pinned"])
+            self.assertEqual((r["verified"]["trims"], r["verified"]["paints"], r["verified"]["wheels"], r["verified"]["exterior_packages"]), (0, 0, 0, 0))
+            self.assertIsNone(r["combinations"]["count"])
+            self.assertTrue(r["missing_evidence"])
+        self.assertEqual(c["scope"]["totals"]["verified_configurations"], 0)
+        self.assertGreater(c["scope"]["totals"]["unverifiable_model_code_candidates"], 0)
+        cr = [m for m in R.VEHICLE_MASTERS if m["destination"] == "customer-room"]
+        self.assertEqual(sorted(m["camera"] for m in cr), ["cr-g01-dusk", "cr-g02-daylight"])
+        self.assertTrue(all(m.get("held") for m in cr))
+        self.assertEqual(c["seasonal_and_placement_variations"]["approved"], 0)
+        cost = c["generation_attempts_and_projected_cost"]
+        self.assertEqual(cost["verified_catalog_today"]["configurations"], 0)
+        self.assertEqual(cost["verified_catalog_today"]["cents"], cost["backgrounds"]["cents"])
+        self.assertEqual(cost["backgrounds"]["attempts"], {"min": 22, "max": 22 * R.MAX_ATTEMPTS})
+        self.assertIn("not authorized spend", cost["standing"])
+        self.assertEqual(cost["price"]["evidence"]["status"], "web-retrieved, owner confirmation required")
+        self.assertEqual(cost["price"]["basis"], "estimate-unconfirmed")
+        self.assertIn("not dispatch authorization", c["pilot_ceiling"]["standing"])
+        self.assertEqual(c["retry_assumptions"]["max_attempts_per_item"], R.MAX_ATTEMPTS)
+        self.assertFalse(c["generation_authorized"] or c["paid_dispatch"])
+        h = c["historical_assets"]
+        self.assertEqual((h["records"], h["bytes_available"], h["bytes_never_received"]), (716, 506, 210))
+        self.assertTrue(h["fail_closed"])
+        self.assertFalse(h["eligible_as_input_or_coverage"])
+        ev = json.loads(R.PRICE_EVIDENCE.read_text())
+        self.assertFalse(ev["authorizes_spend"])
+        self.assertTrue(all(r["url"].startswith("https://developers.openai.com/") and r["retrieved"] for r in ev["retrievals"]))
+
+    def test_calculator_counts_a_registered_configuration_and_fails_closed_on_historical_split(self):
+        intakes = copy.deepcopy(self.inputs[1])
+        intakes[0]["status"] = {"configuration_registered": True, "holds": []}
+        c = self.build(intakes=intakes)["calculator"]
+        cost = c["generation_attempts_and_projected_cost"]
+        self.assertEqual(cost["verified_catalog_today"]["configurations"], 1)
+        self.assertEqual(cost["verified_catalog_today"]["cents"]["min"], cost["backgrounds"]["cents"]["min"] + cost["per_verified_configuration"]["cents"]["min"])
+        self.assertEqual(cost["per_verified_configuration"]["attempts"]["min"], c["per_verified_configuration"]["vehicle_masters"]["min"])
+        pin = json.loads((R.HERE / "artwork-repository-pin.json").read_text())
+        price = self.inputs[3]
+        ok = R.calculator([], [], {}, [], [], [], price, pin, 716, 716, [])["historical_assets"]
+        self.assertFalse(ok["fail_closed"])
+        bad = R.calculator([], [], {}, [], [], [], price, dict(pin, held_bytes_not_received=209), 716, 716, [])["historical_assets"]
+        self.assertTrue(bad["fail_closed"])
+        partial = R.calculator([], [], {}, [], [], [], price, pin, 715, 716, [])["historical_assets"]
+        self.assertTrue(partial["fail_closed"])
+        scope = [dict(m, catalog_sha256="a" * 64) if m["model"] == "QX65" else m for m in self.inputs[5]]
+        rows = {r["model"] + r["production_revision"]: r for r in R.calculator([], [], {}, [], [], scope, price, pin, 0, 716, [])["scope"]["by_production_revision"]}
+        self.assertTrue(rows["QX652027"]["verified"]["catalog_pinned"])
+        self.assertIsNone(rows["QX652027"]["verified"]["trims"], "a pinned catalog's counts come from the catalog, never from candidates")
 
     def test_demand_ceiling_is_labelled_and_exceeds_pilot(self):
         m = self.build()

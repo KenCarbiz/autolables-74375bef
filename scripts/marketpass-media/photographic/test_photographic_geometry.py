@@ -8,6 +8,13 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
+
+
+def spec_path(cid):
+    """Inventory values are Hyundai pilot values and live in their own labelled files; every other composition is read from out/."""
+    if cid.startswith("RI-"):
+        return HERE / "out" / "hyundai-pilot" / f"{cid}.hyundai-pilot.spec.json"
+    return HERE / "out" / f"{cid}.spec.json"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import geometry as G  # noqa: E402
@@ -122,15 +129,16 @@ class HorizonAndAuthority(unittest.TestCase):
         p, r = AP.build()
         self.assertFalse(p["submitted"])
         t = p["camera_targets"][0]["targets"]
-        self.assertEqual((t["yawDegFromHeadOn"], t["cameraHeightM"], t["lensEquivalentMm"], t["rollDeg"], t["wheelSteeringDeg"]), (38, 0.61, 70, 0, 0))
+        self.assertEqual((t["yawDegFromHeadOn"], t["cameraHeightM"], t["lensEquivalentMm"], t["rollDeg"], t["wheelSteeringDeg"]), (38, 0.65, 70, 0, 0))
         mpb = next(b for b in p["buildings"] if b["spec"]["family"] == "marketpass-rear-right")
         self.assertTrue(mpb["submittable"])  # constrained reconstruction is within every comparison range
         self.assertTrue(5 <= mpb["spec"]["heightM"] <= 9)
         self.assertGreater(mpb["spec"]["projectedRooflineDeg"], 0)
-        for s_ in p["steering"]:
+        pilot_steering = p["_hyundai_pilot"]["steering"]
+        for s_ in pilot_steering:
             self.assertEqual(s_["spec"]["rearDeg"], 0)
             self.assertAlmostEqual(s_["spec"]["innerDeg"], AP.ackermann_inner(s_["spec"]["outerDeg"], s_["spec"]["wheelbaseM"], s_["spec"]["trackM"]), places=3)
-        self.assertEqual([s_["spec"]["outerDeg"] for s_ in p["steering"] if s_["lead"]], [15])
+        self.assertEqual([s_["spec"]["outerDeg"] for s_ in pilot_steering if s_["lead"]], [15])
         for c in p["compositions"]:
             if c["subject"].startswith("CR-"):
                 self.assertFalse(c["certifiable"])
@@ -161,7 +169,7 @@ class FinalDirective(unittest.TestCase):
 
     def test_sky_reported_unrounded_with_predicate(self):
         for cid in ("MP-01", "MP-03", "CR-01", "RI-01"):
-            m = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
+            m = json.loads(spec_path(cid).read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
             t = m["sky_test"]
             self.assertEqual(t["passes"], t["value"] >= t["threshold"])
             self.assertEqual(m["checks"]["sky_at_least_18_percent"], t["passes"])
@@ -190,7 +198,9 @@ class FinalDirective(unittest.TestCase):
         self.assertEqual(hs, sorted(hs, reverse=True))  # lower horizon row -> lower camera
         self.assertIn("not a verified measurement", c["closest_reproduction"]["standing"])
         cr = json.loads((HERE / "out" / "CR-01.spec.json").read_text())
-        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
+        # Third review M4: the comparison on the originals is history; the specification follows the owner design target.
+        self.assertEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], 1.25)
+        self.assertNotEqual(cr["evidence"]["3_proposed_design_specification"]["camera_height_m"], c["closest_reproduction"]["camera_height_m"])
         self.assertLess(cr["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]["vehicle_width_norm"], 0.3)
 
 
@@ -212,7 +222,7 @@ class InventoryReadiness(unittest.TestCase):
         f70 = next(s for s in cam["focal_sweep"] if s["focal_mm"] == 70.0)
         self.assertAlmostEqual(f70["yaw_deg"], C.INV_YAW, delta=0.1); self.assertAlmostEqual(f70["height_m"], C.INV_HEIGHT, delta=0.01)
         for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
-            cam_spec = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]
+            cam_spec = json.loads(spec_path(cid).read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]
             self.assertEqual((cam_spec["azimuth_deg"], cam_spec["camera_height_m"]), (C.INV_YAW, C.INV_HEIGHT))
 
     def test_native_3x2_and_4x3(self):
@@ -419,6 +429,76 @@ class Compositions(unittest.TestCase):
         for s in self.specs:
             if s["destination"] == "customer-room":
                 self.assertIn("customer-room-held", s["holds"])
+
+
+PINNED_RENDERER = {"PIL": "11.3.0", "numpy": "2.2.6"}
+
+
+class ProofDigestReproduction(unittest.TestCase):
+    """Every proof digest, and every specification that carries one, recomputes from a fresh build under the pinned renderer."""
+
+    def test_rendering_inputs_are_platform_stable(self):
+        import compositions as CO
+        import geometry as G
+        self.assertEqual(CO._q(0.1234567), round(0.1234567 * CO.Q) / CO.Q)
+        self.assertEqual(CO._plain_text("roofline -0.0 deg, +0.00, -0.5, 10-0"), "roofline 0.0 deg, 0.00, -0.5, 10-0")
+        self.assertEqual(CO._plain({"a": -0.0, "b": [-0.0, "x"]}), {"a": 0.0, "b": [0.0, "x"]})
+        self.assertEqual(str(CO._plain(-0.0)), "0.0")
+        from PIL import Image
+        d = Path(tempfile.mkdtemp())
+        try:
+            im = Image.new("RGBA", (8, 4), (10, 20, 30, 255))
+            im.save(d / "a.png", compress_level=1)
+            im.save(d / "b.png", compress_level=9)
+            self.assertNotEqual((d / "a.png").read_bytes(), (d / "b.png").read_bytes())
+            self.assertEqual(CO.proof_digest(d / "a.png"), CO.proof_digest(d / "b.png"), "the proof digest is over pixels, not encoder bytes")
+            im.putpixel((0, 0), (10, 20, 31, 255))
+            im.save(d / "c.png")
+            self.assertNotEqual(CO.proof_digest(d / "a.png"), CO.proof_digest(d / "c.png"), "one changed pixel changes the digest")
+        finally:
+            import shutil
+            shutil.rmtree(d, ignore_errors=True)
+        sc = CO.scene_for(next(c for c in CO.COMPOSITIONS if c["id"] == "MP-03"), G.load_refs())
+        for k, v in sc["camera"].items():
+            if isinstance(v, float):
+                self.assertEqual(v, round(v, 5), k)
+        near = [(0.0, 0.0), (10.0, 1e-9), (20.0, 0.0), (10.0, 5.0)]
+        self.assertEqual(CO._hull([tuple(p) for p in CO._q(near)]), CO._hull([tuple(p) for p in CO._q([(x, -y) if y < 1e-6 else (x, y) for x, y in near])]))
+
+    def test_committed_proof_digests_and_specs_recompute(self):
+        import shutil
+        import PIL
+        have = {"PIL": PIL.__version__, "numpy": np.__version__}
+        if have != PINNED_RENDERER:
+            self.skipTest(f"proof PNG bytes are pinned to {PINNED_RENDERER} (CI installs exactly these); found {have}")
+        import compositions as CO
+        self.assertNotIn("/usr/share/fonts", (HERE / "compositions.py").read_text(), "proofs never read system fonts")
+        d = Path(tempfile.mkdtemp())
+        try:
+            _, proofs = CO.build(d)
+            self.maxDiff = None
+            self.assertEqual(json.loads((HERE / "out" / "proof-digests.json").read_text()), proofs)
+            for f in sorted(d.glob("*.spec.json")) + sorted((d / "hyundai-pilot").glob("*.json")):
+                rel = f.relative_to(d)
+                self.assertEqual(json.loads((HERE / "out" / rel).read_text()), json.loads(f.read_text()), str(rel))
+            self.assertEqual(json.loads((HERE / "out" / "steering-candidates.json").read_text()), json.loads((d / "steering-candidates.json").read_text()))
+            found = []
+
+            def walk(o):
+                if isinstance(o, dict):
+                    for k, v in o.items():
+                        if k == "proofSha256":
+                            found.append(v)
+                        walk(v)
+                elif isinstance(o, list):
+                    for v in o:
+                        walk(v)
+            for f in ("authority-proposals-v1.json", "hyundai-pilot/authority-proposals-hyundai-pilot-v1.json"):
+                walk(json.loads((HERE / "out" / f).read_text()))
+            self.assertTrue(found)
+            self.assertLessEqual(set(found), set(proofs.values()))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
 
 
 if __name__ == "__main__":

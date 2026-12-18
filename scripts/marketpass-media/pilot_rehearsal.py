@@ -170,8 +170,15 @@ class Store:
         return p.is_file() and sha(p.read_bytes()) == digest
 
 
+def _pinned_historical():
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "photographic"))
+    from historical_set import load_full_historical
+    return load_full_historical()
+
+
 def destination_decision(asset, destination):
-    if asset["origin"] != "new":
+    # The origin label is not trusted alone: a digest in the pinned 716-record historical set is refused whatever it claims.
+    if asset["origin"] != "new" or str(asset.get("composite_sha256", "")).strip().lower() in _pinned_historical():
         return {"eligible": False, "reason": "historical-not-new-asset"}
     if asset["state"] != "approved":
         return {"eligible": False, "reason": asset["state"]}

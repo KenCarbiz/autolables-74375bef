@@ -9,7 +9,7 @@ import {execFileSync, spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {bindVehicleItem, createVehicleComposer, enqueueGate, pythonManifestPromptsVerifier, NATIVE_MANIFEST_REVISION, POSE_CODES, SPEC_KEYS} from "./vehicle-job-binding.mjs";
+import {bindVehicleItem, createVehicleComposer, enqueueGate, pythonManifestPromptsVerifier, NATIVE_MANIFEST_REVISION, POSE_CODES, SPEC_KEYS, HARDENED_SPEC_KEYS} from "./vehicle-job-binding.mjs";
 import {buildRequest} from "./openai-image-provider.mjs";
 import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {canonicalDigest, sharpToLosslessWebp} from "./pilot-plate-runner.mjs";
@@ -344,4 +344,24 @@ try {
 } finally {
   await new Promise((r) => server.close(r));
 }
+await t("under the hardened policy the dealer-inventory condition is carried to the spec, unknown is refused and only new is composed", async () => {
+  const c = compose();
+  for (const v of vehicles) {
+    const base = {manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin), policy: "hardened"};
+    for (const unknown of [undefined, null, "", "demo", "certified"]) {
+      assert.throws(() => bindVehicleItem({...base, inventoryCondition: unknown}), /vehicle condition unknown/);
+    }
+    for (const used of ["used", "cpo"]) {
+      const spec = bindVehicleItem({...base, inventoryCondition: used});
+      assert.equal(spec.vehicleCondition, used);
+      await assert.rejects(c({...spec}, ctx(spec)), /wrong shape/);
+    }
+    const spec = bindVehicleItem({...base, inventoryCondition: "new"});
+    assert.deepEqual(Object.keys(spec).sort(), [...HARDENED_SPEC_KEYS]);
+    const out = await c({...spec}, ctx(spec));
+    assert.equal(out.prepared.body.configurationSha, spec.configurationSha);
+  }
+  assert.throws(() => bindVehicleItem({manifest, prompts, item: vehicles[0].id, configurationSha: cfgOf(vehicles[0].spec.vin), policy: "caller-says-new"}), /unknown spec policy/);
+  assert.equal(bindVehicleItem({manifest, prompts, item: vehicles[0].id, configurationSha: cfgOf(vehicles[0].spec.vin)}).vehicleCondition, undefined);
+});
 console.log(n + " vehicle job binding cases passed (synthetic fixtures, loopback only, no dispatch)");
