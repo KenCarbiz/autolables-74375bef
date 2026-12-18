@@ -1,6 +1,6 @@
 {
   "schema": "mp-virtual-scene-contract-v1",
-  "revision": "2026-12-15-r1",
+  "revision": "2026-12-17-r2",
   "status": "proposed design specification; non-production virtual geometry; nothing verified or registered",
   "approved": false,
   "production_eligible": false,
@@ -25,12 +25,23 @@
       "orientation": "driver-side-front-three-quarter-nose-left",
       "design_targets": {
         "yaw_deg_from_head_on": 38,
-        "camera_height_m": 0.61,
+        "camera_height_m": 0.65,
         "lens_equivalent_mm": 70,
         "roll_deg": 0,
         "wheel_steering_deg": 0
       },
-      "design_targets_status": "proposed virtual design pairing (Ken, 2026-12-15 11:37): 38 deg, 0.61 m paired with 70 mm equivalent; height and focal are a design pairing, not measured physical parameters",
+      "design_targets_status": "proposed virtual design target (owner final photographic handoff 2026-12-17 22:13): one standardized camera for MP-G01 dusk and MP-G02 daylight, 38 deg, 0.65 m with 70 mm equivalent, straight wheels; a design target, not a measured physical parameter",
+      "design_target_history": [
+        {
+          "yaw_deg_from_head_on": 38,
+          "camera_height_m": 0.61,
+          "lens_equivalent_mm": 70,
+          "roll_deg": 0,
+          "wheel_steering_deg": 0,
+          "source": "Ken 2026-12-15 11:37",
+          "status": "superseded 2026-12-17 22:13 by the owner final photographic handoff (0.65 m)"
+        }
+      ],
       "derived_in_virtual_geometry": [
         "camera_distance_m",
         "pitch_deg"

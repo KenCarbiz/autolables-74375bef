@@ -84,7 +84,7 @@ def reconcile(doc, registry, specs):
             mine = [r for r in rows if r["parameter"] == p and SCOPE[r["layout"][:2]] == scope]
             if scope == "marketpass" and p in owner:
                 mine = mine + [{"image": "specification", "tile": "MP-01", "layout": "MP-G01", "value": owner[p], "kind": "owner-direction-spec",
-                                "printed": "owner design direction 2026-12-15 11:37 (spec camera mp-locked-straight)"}]
+                                "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)"}]
             used = [r for r in mine if usable(doc, r)]
             e = {"tolerance": TOLERANCE.get(p), "rows": [{k: r[k] for k in ("image", "tile", "layout", "value", "kind", "printed")} | {"used": usable(doc, r)} for r in mine]}
             if scope == "inventory":

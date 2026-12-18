@@ -15,7 +15,12 @@ classes of value that are never mixed:
                             missing, never filled from a third-party source
 
 Pitch is positive upward (the optical axis above the horizontal), so a positive pitch puts the horizon below the principal
-point; the sheets print "+0.6" and "+0.4" without defining the sign, so this reading needs the owner's confirmation.
+point; the owner confirmed on 2026-12-17 22:13 that the Customer Room "+0.6" and "+0.4" are upward camera pitch.
+
+Customer Room is calibrated on the pinned native profiles only (the historical 2172x724 banner is not one): the cr-mobile
+record carries the owner's vehicle width target; every other native profile is framed on its own and, until the owner sets
+its framing, reports only what its canvas admits. Rooflines and sky follow from the proposed building and the camera; the
+illustrated roofline and sky are recorded as superseded.
 
 The vehicle used for scale is the registry's QX60 record (third-party published dimensions, labelled); architectural
 dimensions are a proposed virtual design, never a measured dealership. Reprojection checks compare the derived virtual
@@ -50,10 +55,12 @@ OEM_INTAKE = HERE.parent / "evidence" / "infiniti-2027-qx60-5N1AL1F83VC332112.in
 OEM_DIMENSIONS = ("wheelbase_m", "length_m", "width_m", "height_m", "track_m", "front_overhang_m", "tyre_radius_m")
 NEVER_SATISFIES = ["planned", "generation_eligible", "independently_approved", "deliverable", "destination-delivery", "completed-coverage",
                    "first-background-generation-readiness", "full-catalog-readiness"]
-PROPOSED_RI = "proposed-virtual-design"
-RI_SOURCE = ("Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot "
-             "and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision")
-CLASS_ORDER = (IR.OWNER, IR.PRINTED, "layout-definition", PROPOSED_RI)
+PROPOSED = "proposed-virtual-design"
+RI_SOURCE = ("Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline "
+             "(1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision")
+CR_FRAMING_SOURCE = ("Claude engineering proposal 2026-12-17 for the cr-mobile framing (anchor and ground line); the owner sets the camera and "
+                     "the mobile vehicle width only; needs an owner decision")
+CLASS_ORDER = (IR.OWNER, IR.PRINTED, "layout-definition", PROPOSED)
 
 
 def _t(value, cls, source):
@@ -70,23 +77,29 @@ def design(lid):
     mp, cr, ri = lid.startswith("MP"), lid.startswith("CR"), lid.startswith("RI")
     t = {}
     if ri:
-        for k, v in (("camera_height_m", 1.0), ("focal_mm", 60.0), ("pitch_deg", 0.0), ("roll_deg", 0.0), ("vehicle_yaw_deg", 33.0),
-                     ("frame_width_pct", 66.0), ("ground_y_norm", 0.84), ("sport_steer_deg", 18.0)):
-            t[k] = _t(v, PROPOSED_RI, RI_SOURCE)
+        for k in ("camera_height_m", "focal_mm", "vehicle_yaw_deg", "sport_steer_deg"):
+            t[k] = pv[k]
+        for k, v in (("pitch_deg", 0.0), ("roll_deg", 0.0), ("frame_width_pct", 66.0), ("ground_y_norm", 0.84)):
+            t[k] = _t(v, PROPOSED, RI_SOURCE)
         t["anchor_x_norm"] = _t(0.5, "layout-definition", "owner composition choice 2026-12-11: Inventory centred")
         t["facade_yaw_deg"] = _t(0.0, "layout-definition", "frontal: facade parallel to the image plane") if lid == "RI-G01" else \
-            _t(28.0, PROPOSED_RI, "marketpass-virtual-scene-contract-v1 inventory-angled-daylight facade (proposed virtual design)")
+            _t(28.0, PROPOSED, "marketpass-virtual-scene-contract-v1 inventory-angled-daylight facade (proposed virtual design)")
+    elif cr:
+        # Owner camera and mobile width; the printed facade yaw. The illustrated roofline and sky are superseded (derived from
+        # the building and the camera), and the reference tile's framing is not carried onto a native profile.
+        for k in ("camera_height_m", "focal_mm", "pitch_deg", "roll_deg", "vehicle_yaw_deg"):
+            t[k] = pv[k]
+        t["frame_width_pct"] = pv["vehicle_frame_width_pct"]
+        t["facade_yaw_deg"] = pv["facade_yaw_deg"]
+        t["anchor_x_norm"] = _t(0.5, PROPOSED, CR_FRAMING_SOURCE)
+        t["ground_y_norm"] = _t(0.80, PROPOSED, CR_FRAMING_SOURCE)
     else:
         for k in ("camera_height_m", "focal_mm", "pitch_deg", "roll_deg", "vehicle_yaw_deg"):
             t[k] = pv[k]
         t["frame_width_pct"] = pv["vehicle_frame_width_pct"]
         t["horizon_y_norm"] = pv["horizon_y_norm"]
         t["facade_yaw_deg"] = pv["facade_yaw_deg"]
-        t["anchor_x_norm"] = pv["focal_point_x_norm"] if cr else _t(0.5, "layout-definition", "owner composition choice 2026-12-11: centred")
-        if cr:
-            t["anchor_y_norm"] = pv["focal_point_y_norm"]
-            t["roofline_deg"] = pv["roofline_deg"]
-            t["sky_pct"] = pv["sky_pct"]
+        t["anchor_x_norm"] = _t(0.5, "layout-definition", "owner composition choice 2026-12-11: centred")
         if mp:
             # One standardized camera: both MarketPASS layouts are placed with the dusk sheet's horizon and the daylight sheet's sky.
             dusk, day = IR.proposed_values("MP-G01"), IR.proposed_values("MP-G02")
@@ -101,7 +114,11 @@ def design(lid):
 
 
 def canvas(lid):
-    """The layout's native canvas from its composition specification, and whether it is in the pinned native matrix."""
+    """The layout's native canvas from its composition specification, and whether it is in the pinned native matrix.
+    Customer Room uses the pinned profile that carries the owner's width target (cr-mobile)."""
+    if lid.startswith("CR"):
+        p = next(p for p in DT.native_profiles() if p["id"] == DT.WIDTH_PROFILE)
+        return {"width": p["width"], "height": p["height"], "profile": p["id"], "pinned": True}
     cid = {"MP-G01": "MP-01", "MP-G02": "MP-03", "RI-G01": "RI-01", "RI-G02": "RI-03", "CR-G01": "CR-01", "CR-G02": "CR-02"}[lid]
     spec = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())
     pinned = {p["id"]: p for p in json.loads((HERE.parent / "native-screen-profiles-r2.pinned.json").read_text())["profiles"]}
@@ -200,7 +217,7 @@ def surface(lid):
 def building_base(lid):
     """Proposed virtual massing; setback (and, where two printed values constrain it, height) is solved, not chosen."""
     return {"MP": {"facade_width_m": 56.0, "depth_m": 18.0, "lateral_offset_m": -2.0},
-            "CR": {"facade_width_m": 48.0, "depth_m": 16.0, "lateral_offset_m": 0.0},
+            "CR": {"facade_width_m": 48.0, "depth_m": 16.0, "lateral_offset_m": 0.0, "setback_m": 30.0, "facade_height_m": 7.0},
             "RI": {"facade_width_m": 40.0, "depth_m": 16.0, "lateral_offset_m": 0.0, "setback_m": 40.0, "facade_height_m": 6.5}}[lid[:2]]
 
 
@@ -313,15 +330,8 @@ def solve_building(lid, t, cam, w, h):
         b["setback_m"] = _bisect(lambda s: _sky(cam, dict(b, setback_m=s), w, h) - _val(t, "placement_sky_pct"), 10.0, 400.0)
         b["solved"] = ["setback_m from the printed facade height and sky"]
     elif lid.startswith("CR"):
-        b["facade_height_m"] = 7.0
-        b["setback_m"] = _bisect(lambda s: _sky(cam, dict(b, setback_m=s), w, h) - _val(t, "sky_pct"), 6.0, 400.0)
-        b["solved"] = ["setback_m from the printed sky with a proposed 7.0 m facade"]
-        # The printed roofline is checked, not forced. For the owner's review: the facade yaw that would give it with this massing.
-        want = _val(t, "roofline_deg")
-        f = lambda y: _roofline(cam, dict(b, facade_yaw_deg_to_image_plane=y, setback_m=_bisect(
-            lambda s_: _sky(cam, dict(b, facade_yaw_deg_to_image_plane=y, setback_m=s_), w, h) - _val(t, "sky_pct"), 6.0, 400.0, 60)), w, h) - want
-        lo, hi = 0.0, 70.0
-        b["facade_yaw_for_printed_roofline_deg"] = round(_bisect(f, lo, hi, 60), 3) if f(lo) * f(hi) < 0 else None
+        b["solved"] = []
+        b["roofline_rule"] = "derived from this proposed building and the camera projection; the illustrated roofline is superseded"
     else:
         b["solved"] = []
     return b
@@ -347,8 +357,8 @@ def measure(lid, t, cam, b, pts, w, h, steer_deg, light, surf):
     origin = (fm + rm) / 2
     yaw = math.degrees(math.atan2(c[1] - origin[1], c[0] - origin[0]) - math.atan2(axis[1], axis[0]))
     steer = {}
-    heading = np.array([math.cos(math.radians(steer_deg)), -math.sin(math.radians(steer_deg)), 0.0])
-    for n in ("front_driver_contact", "front_passenger_contact"):
+    for n, sd in (("front_driver_contact", steer_deg[0]), ("front_passenger_contact", steer_deg[1])):
+        heading = np.array([math.cos(math.radians(sd)), -math.sin(math.radians(sd)), 0.0])
         p0 = np.array(pts[n])
         a, bb = V.posed_project(cam, [p0, p0 + 0.4 * heading], w, h)
         q0, q1 = V.posed_ground_point(cam, a, w, h), V.posed_ground_point(cam, bb, w, h)
@@ -508,8 +518,62 @@ def reprojection_checks(lid, t, m, w, h, profile):
     return out
 
 
-DESIGN_REVIEW_CANVAS = {"width": 1920, "height": 1080, "profile": "design-review-16x9", "pinned": False,
-                        "standing": "not a native canvas; shows whether the targets are consistent apart from the native-canvas decision"}
+def superseded_values(lid):
+    """Illustrated Customer Room values that no longer constrain the scene, with what replaced them."""
+    pv = IR.proposed_values(lid)
+    out = {k: pv[k] for k in ("roofline_deg", "sky_pct") if pv.get(k)}
+    out["reference_tile_framing"] = {k: pv[k] for k in ("horizon_y_norm", "focal_point_x_norm", "focal_point_y_norm") if pv.get(k)}
+    out["reference_tile_framing_rule"] = "framing printed for the reference tile; each native profile is framed on its own"
+    return out
+
+
+def max_whole_vehicle_width(t, pts, w, h):
+    """Largest vehicle width (% of the canvas) at which the whole vehicle still fits the canvas with the frame margin, at this
+    layout's camera height, focal length, pitch, roll and yaw. Derived from the projection; not a framing target."""
+    m = IR.TOL["frame_margin_norm"]
+
+    def fit(dist):
+        try:
+            uv = V.posed_project(camera_for(t, dist), body(pts), w, h)
+        except ValueError:
+            return 10.0
+        return max((uv[:, 1].max() - uv[:, 1].min()) / (h * (1 - 2 * m)), (uv[:, 0].max() - uv[:, 0].min()) / (w * (1 - 2 * m))) - 1
+    d = _bisect(fit, 2.0, 400.0)
+    return _width(camera_for(t, d), pts, w, h) * 100
+
+
+def native_profile_framing(lid, primary):
+    """Each pinned Customer Room profile composed on its own: the width-target profile points at its calibration record; any
+    other profile has no owner framing target and reports only the widest whole-vehicle framing its canvas admits."""
+    t = design(lid)
+    pts = vehicle_points_posed(scale_vehicle()["dimensions"])
+    rows = []
+    for p in DT.native_profiles():
+        w, h = p["width"], p["height"]
+        row = {"profile": p["id"], "canvas": [w, h], "max_whole_vehicle_width_pct": _r(max_whole_vehicle_width(t, pts, w, h), 3)}
+        if p["id"] == DT.WIDTH_PROFILE:
+            row.update(framing="owner vehicle width target " + str(_val(t, "frame_width_pct")) + "%", record_sha256=primary["record_sha256"],
+                       status="calibrated in the virtual scene (calibration only)")
+        else:
+            row.update(framing=None, status="owner framing target not set; not calibrated; never cropped, stretched or resized from another profile")
+        rows.append(row)
+    return {"profiles": rows, "historical_banner": DT.banner_reconciliation()}
+
+
+def front_wheels(target, sv):
+    """Sport front wheels for a right turn (driver side outer, passenger side inner). Inner and outer are separate parameters:
+    derived by Ackermann from the target only on pinned OEM wheelbase and track, with the outer wheel at the target (the
+    compositions.py convention); otherwise both stay unresolved and nothing is invented."""
+    if not target:
+        return {"target_deg": 0.0, "outer_deg": 0.0, "inner_deg": 0.0, "status": "straight"}
+    if sv["class"] != "physical-oem-evidence":
+        return {"target_deg": target, "outer_deg": None, "inner_deg": None,
+                "status": "unresolved: inner and outer wheel angles need pinned OEM wheelbase and track (V5); not invented",
+                "projection_placeholder_deg": target}
+    wb, tr = sv["dimensions"]["wheelbase_m"], sv["dimensions"]["track_m"]
+    inner = math.degrees(math.atan(wb / (wb / math.tan(math.radians(target)) - tr)))
+    return {"target_deg": target, "outer_deg": target, "inner_deg": inner,
+            "status": "derived: Ackermann on the pinned OEM wheelbase and track, outer wheel at the target"}
 
 
 def scene(lid, placement="primary", profile="signature-straight", canvas_override=None, oem_dir=None):
@@ -520,6 +584,8 @@ def scene(lid, placement="primary", profile="signature-straight", canvas_overrid
         t = dict(t, anchor_x_norm=_t(0.64, "layout-definition", "marketpass-virtual-scene-contract-v1 mp-ref02-desktop right anchor (proposed)"))
     steer = _val(t, "sport_steer_deg") if profile == "sport-turned" else 0.0
     sv = scale_vehicle(oem_dir)
+    wheels = front_wheels(steer, sv)
+    wheel_deg = (wheels["outer_deg"], wheels["inner_deg"]) if wheels["outer_deg"] is not None else (steer, steer)
     pts = vehicle_points_posed(sv["dimensions"])
     cam = solve_camera(t, pts, w, h)
     if lid.startswith("MP"):
@@ -530,25 +596,33 @@ def scene(lid, placement="primary", profile="signature-straight", canvas_overrid
         cam = solve_camera(t0, pts, w, h)
     b = solve_building(lid, t, cam, w, h)
     light, surf = lighting(lid), surface(lid)
-    m = measure(lid, t, cam, b, pts, w, h, steer, light, surf)
+    m = measure(lid, t, cam, b, pts, w, h, wheel_deg, light, surf)
     inputs = {"layout": lid, "placement": placement, "vehicle_profile": profile, "canvas": cv, "design_targets": t,
-              "scale_vehicle": sv["dimensions"], "camera": cam, "building": b, "front_steer_deg": steer, "lighting": light, "surface": surf}
+              "scale_vehicle": sv["dimensions"], "camera": cam, "building": b, "front_steer_deg": steer, "front_wheels": wheels,
+              "lighting": light, "surface": surf}
     inputs = _round_tree(inputs)
     checks = reprojection_checks(lid, t, m, w, h, profile)
     if profile == "sport-turned":
-        checks.append(_cmp("sport-explicit-turn", m["front_steer_deg"], steer, 0.1))
+        if wheels["outer_deg"] is not None:
+            checks.append(_cmp("sport-outer-wheel", m["front_steer_deg"], wheels["outer_deg"], 0.1))
+            checks.append(_cmp("sport-inner-wheel", m["front_steer_deg_passenger"], wheels["inner_deg"], 0.1))
+        else:
+            checks.append({"id": "sport-inner-outer-calibrated", "derived": None, "target": wheels["target_deg"], "pass": False, "gating": True,
+                           "detail": wheels["status"]})
         checks.append({"id": "sport-not-straight", "derived": _r(m["front_steer_deg"]), "target": IR.TOL["sport_min_steer_deg"],
                        "pass": abs(m["front_steer_deg"]) >= IR.TOL["sport_min_steer_deg"], "gating": True})
     else:
         checks.append(_cmp("signature-straight", m["front_steer_deg"], 0.0, 0.1))
     rec = {"layout": lid, "placement": placement, "vehicle_profile": profile, "canvas": cv,
-           "design_targets": {k: v for k, v in t.items() if v["class"] != PROPOSED_RI},
-           "proposed_virtual_design": {"proposed_targets": {k: v for k, v in t.items() if v["class"] == PROPOSED_RI},
+           "design_targets": {k: v for k, v in t.items() if v["class"] != PROPOSED},
+           "proposed_virtual_design": {"proposed_targets": {k: v for k, v in t.items() if v["class"] == PROPOSED},
                                        "building": _round_tree(b), "lighting": light, "surface": surf,
                                                             "camera_solution": _round_tree(cam), "front_steer_deg": steer,
+                                                            "front_wheels": _round_tree(wheels),
                                                             "class": "proposed-virtual-design",
                                                             "standing": "architectural dimensions are a proposed virtual design, never a measured dealership"},
            "scale_vehicle": sv, "derived_virtual_geometry": _round_tree(m), "reprojection_checks": _round_tree(checks),
+           **({"superseded_illustrated_values": superseded_values(lid)} if lid.startswith("CR") else {}),
            "reprojection_pass": all(c["pass"] for c in checks if c.get("gating")),
            "scene_sha256": hashlib.sha256(V.canonical(inputs).encode()).hexdigest()}
     rec["record_sha256"] = hashlib.sha256(V.canonical(_round_tree(rec)).encode()).hexdigest()
@@ -634,10 +708,10 @@ def build():
     for lid in VARIANTS:
         mine = [r for r in records if r["layout"] == lid]
         layouts[lid] = {"records": mine, "canvas_compatibility": canvas_compatibility(lid),
-                        **({"design_review_canvas_records": [scene(lid, canvas_override=DESIGN_REVIEW_CANVAS)]} if lid.startswith("CR") else {}),
+                        **({"native_profiles": native_profile_framing(lid, mine[0])} if lid.startswith("CR") else {}),
                         "reprojection_pass": all(r["reprojection_pass"] for r in mine),
                         "calibration_render_eligible": calibration_render_eligible(lid, mine, isolation=iso)}
-    body = {"schema": SCHEMA, "classes": {"design_targets": [c for c in CLASS_ORDER if c != PROPOSED_RI], "proposed_virtual_design": PROPOSED_RI,
+    body = {"schema": SCHEMA, "classes": {"design_targets": [c for c in CLASS_ORDER if c != PROPOSED], "proposed_virtual_design": PROPOSED,
                                           "derived_virtual_geometry": "derived-virtual-geometry",
                                           "physical_oem_evidence": "physical-oem-evidence"},
             "physical_oem_evidence": oem, "layouts": layouts, "isolation_findings": iso,

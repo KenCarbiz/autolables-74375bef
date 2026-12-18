@@ -27,8 +27,23 @@ LAYOUT_IDS = ["MP-G01", "MP-G02", "RI-G01", "RI-G02", "CR-G01", "CR-G02"]
 PARAMETERS = ["camera", "vehicle_angle", "wheel_steering", "building_perspective", "shadow", "reflection", "positioning"]
 OWNER = "visual-design-target"
 PRINTED = "authenticated-reference-printed"
-MP_OWNER = {"source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-            "camera_height_m": 0.61, "focal_mm": 70.0, "pitch_deg": 0.0, "roll_deg": 0.0, "vehicle_yaw_deg": 38.0, "wheel_steer_deg": 0.0}
+_MPT = json.loads((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_text())["cameras"]["marketpass-signature"]
+MP_OWNER = {"source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+            "camera_height_m": float(_MPT["design_targets"]["camera_height_m"]), "focal_mm": float(_MPT["design_targets"]["lens_equivalent_mm"]),
+            "pitch_deg": 0.0, "roll_deg": float(_MPT["design_targets"]["roll_deg"]), "vehicle_yaw_deg": float(_MPT["design_targets"]["yaw_deg_from_head_on"]),
+            "wheel_steer_deg": float(_MPT["design_targets"]["wheel_steering_deg"])}
+MP_OWNER_HISTORY = [dict(h) for h in _MPT.get("design_target_history", [])]
+# Owner final photographic handoff 2026-12-17 22:13: the INFINITI Inventory baseline, shared by RI-G01 (frontal) and RI-G02
+# (off-angle) and by the Signature and Sport profiles. It adopts the values of Claude's engineering proposal of 2026-12-17
+# (kept below as provenance). Pitch, roll, framing and the off-angle facade are not part of the owner baseline.
+INV_OWNER = {"source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+             "camera_height_m": 1.0, "focal_mm": 60.0, "vehicle_yaw_deg": 33.0, "wheel_steer_deg": 0.0, "sport_steer_deg": 18.0}
+INV_PROVENANCE = [{"source": "Claude engineering proposal 2026-12-17", "class": "proposed-virtual-design",
+                   "values": {"camera_height_m": 1.0, "focal_mm": 60.0, "vehicle_yaw_deg": 33.0, "sport_steer_deg": 18.0},
+                   "status": "superseded by the owner design target of 2026-12-17 22:13 (same values)"}]
+SUPERSEDED = "superseded-illustrated-value"
+CR_SUPERSEDED_BY = ("owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; "
+                    "the roofline and sky follow from the calibrated building and the camera projection")
 PRIMARY = {"MP-G01": ("ref-mp-dusk", "whole"), "MP-G02": ("ref-mp-daylight", "whole"), "CR-G01": ("ref-grid-a", "CR-G01"),
            "CR-G02": ("ref-grid-a", "CR-G02"), "RI-G01": None, "RI-G02": None}
 # Tolerances. Where the primary reference prints one it is used and cited; otherwise the engineering tolerance below.
@@ -58,6 +73,8 @@ def _owner(lid, key):
     if lid.startswith("CR"):
         t = DT.TARGETS[lid]
         return {"value": t[key], "class": OWNER, "source": DT.SOURCE} if key in t else None
+    if lid.startswith("RI"):
+        return {"value": INV_OWNER[key], "class": OWNER, "source": INV_OWNER["source"]} if key in INV_OWNER else None
     return None
 
 
@@ -73,7 +90,18 @@ def proposed_values(lid, rows=None):
     for k in ("facade_yaw_deg", "roofline_deg", "horizon_y_norm", "sky_pct", "sky_min_pct", "camera_distance_m", "facade_height_m",
               "focal_point_x_norm", "focal_point_y_norm"):
         out[k] = _printed(rows, lid, k)
+    if lid.startswith("CR"):
+        for k in ("roofline_deg", "sky_pct"):
+            if out[k] is not None:
+                out[k] = dict(out[k], class_printed=out[k]["class"], **{"class": SUPERSEDED, "superseded_by": CR_SUPERSEDED_BY})
+    if lid.startswith("RI"):
+        out["sport_steer_deg"] = _owner(lid, "sport_steer_deg")
     return out
+
+
+def active(e):
+    """A proposed value that still constrains the design (not superseded)."""
+    return e if isinstance(e, dict) and e.get("class") != SUPERSEDED else None
 
 
 def definitions(lid, rows=None):
@@ -100,12 +128,13 @@ def definitions(lid, rows=None):
                                          {"id": "vehicle-level", "measure": "vehicle pitch and roll from the contact plane (deg)", "tolerance": TOL["vehicle_level_deg"]}],
                           "proposed": {"vehicle_yaw_deg": pv["vehicle_yaw_deg"], "vehicle_pitch_deg": {"value": 0.0, "class": "structural", "source": "level ground"},
                                        "vehicle_roll_deg": {"value": 0.0, "class": "structural", "source": "level ground"}}},
-        "wheel_steering": {"requirement": ("Signature: front wheels straight. Sport: front wheels turned by an explicit recorded angle, rim face toward the camera; "
-                                           "the angle is never 0 and never a Hyundai pilot value.") if inv else "Signature only: front wheels straight.",
+        "wheel_steering": {"requirement": ("Signature: front wheels straight. Sport: front wheels turned toward the owner's 18 deg target, rim face toward the camera; "
+                                           "the inner and outer wheel angles are calibrated as separate parameters (Ackermann from the target only with "
+                                           "pinned OEM wheelbase and track, otherwise unresolved); never 0 and never a Hyundai pilot value.") if inv else "Signature only: front wheels straight.",
                            "acceptance": [{"id": "signature-straight", "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)", "tolerance": TOL["signature_steer_deg"]}]
                            + ([{"id": "sport-explicit-turn", "measure": "same, Sport profile", "tolerance": TOL["sport_steer_deg"], "minimum_abs_deg": TOL["sport_min_steer_deg"]}] if inv else []),
                            "proposed": {"signature_steer_deg": {"value": 0.0, "class": "structural", "source": "Signature profile is straight"} if not mp else pv["wheel_steer_deg"],
-                                        **({"sport_steer_deg": None} if inv else {})}},
+                                        **({"sport_steer_deg": pv["sport_steer_deg"]} if inv else {})}},
         "building_perspective": {"requirement": ("Frontal INFINITI dealership: facade parallel to the image plane, horizontal edges level, verticals vertical." if frontal else
                                                  "Angled INFINITI dealership: facade yaw to the image plane equals the target; two-point perspective with every vanishing point on the horizon; verticals vertical."),
                                  "acceptance": [{"id": "facade-yaw", "measure": "facade yaw to the image plane (deg)", "tolerance": TOL["frontal_facade_deg" if frontal else "facade_yaw_deg"],

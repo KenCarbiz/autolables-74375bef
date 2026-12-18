@@ -27,7 +27,7 @@ BEGIN
   RAISE EXCEPTION 'FAILED a hyundai building was accepted under a non-infiniti subject';
  EXCEPTION WHEN SQLSTATE '22023' THEN RAISE NOTICE 'ok a non-INFINITI building is refused under any product subject'; END;
  BEGIN
-  PERFORM public.mp_admin_propose_photo_design('building','synthetic-inventory-frontal',0,pg_temp.spec('synthetic'),'guard test');
+  PERFORM public.mp_admin_propose_photo_design('building','synthetic-inventory-frontal',0,pg_temp.spec('infiniti'),'guard test');
   RAISE EXCEPTION 'FAILED a synthetic subject was accepted outside a scratch test';
  EXCEPTION WHEN SQLSTATE '22023' THEN RAISE NOTICE 'ok a synthetic subject is refused outside a scratch test'; END;
  PERFORM set_config('mp.scratch_fixture','on',true);

@@ -37,7 +37,7 @@ class Targets(unittest.TestCase):
     def test_the_marketpass_camera_is_unchanged_across_dusk_and_daylight(self):
         cam = MC.check(SPECS)
         self.assertTrue(cam["uniform"] if "uniform" in cam else not cam["divergences"])
-        self.assertEqual((MP["camera_height_m"], MP["focal_mm"], MP["vehicle_yaw_deg"]), (0.61, 70, 38))
+        self.assertEqual((MP["camera_height_m"], MP["focal_mm"], MP["vehicle_yaw_deg"]), (0.65, 70, 38))
 
     def test_a_customer_room_camera_equal_or_close_to_marketpass_is_refused(self):
         for over in ({}, {"camera_height_m": 0.62}, {"vehicle_yaw_deg": 37.0, "camera_height_m": 0.63, "focal_mm": 71.0}):

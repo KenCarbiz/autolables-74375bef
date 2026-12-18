@@ -86,7 +86,7 @@ class StandardCameraTests(unittest.TestCase):
 
     def test_camera_values_are_untouched(self):
         s = SPECS["MP-01"]["evidence"]["3_proposed_design_specification"]
-        self.assertEqual((s["camera_height_m"], s["vehicle_yaw_deg"], s["lens_equivalent_mm"]), (0.61, 38.0, 70))
+        self.assertEqual((s["camera_height_m"], s["vehicle_yaw_deg"], s["lens_equivalent_mm"]), (0.65, 38.0, 70))
 
 
 if __name__ == "__main__":

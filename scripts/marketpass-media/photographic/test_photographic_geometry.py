@@ -129,7 +129,7 @@ class HorizonAndAuthority(unittest.TestCase):
         p, r = AP.build()
         self.assertFalse(p["submitted"])
         t = p["camera_targets"][0]["targets"]
-        self.assertEqual((t["yawDegFromHeadOn"], t["cameraHeightM"], t["lensEquivalentMm"], t["rollDeg"], t["wheelSteeringDeg"]), (38, 0.61, 70, 0, 0))
+        self.assertEqual((t["yawDegFromHeadOn"], t["cameraHeightM"], t["lensEquivalentMm"], t["rollDeg"], t["wheelSteeringDeg"]), (38, 0.65, 70, 0, 0))
         mpb = next(b for b in p["buildings"] if b["spec"]["family"] == "marketpass-rear-right")
         self.assertTrue(mpb["submittable"])  # constrained reconstruction is within every comparison range
         self.assertTrue(5 <= mpb["spec"]["heightM"] <= 9)

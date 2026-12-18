@@ -45,7 +45,7 @@ def load_inputs():
             "registry_accounts": len(reg.get("accounts") or []), "missing_evidence": manifest["missing_evidence"],
             "verified_configurations": manifest["verified_configurations"], "completed_coverage": manifest["completed_coverage"]["count"],
             "owner_spend_authorization": None, "worker_lineage_gate_required": worker_gate_required(),
-            "master_sheet": False, "super_admin_coverage": False, "sql_cr_profiles": sql_has_cr_profiles(), "sql_sport_angles_open": sql_sport_angles_open(),
+            "master_sheet": False, "super_admin_coverage": False, "sql_cr_profiles": sql_has_cr_profiles(), "sql_steering_scoped": sql_steering_scoped(),
             "calibration": {lid: L["calibration_render_eligible"]["calibration_render_eligible"] for lid, L in calib.get("layouts", {}).items()}}
 
 
@@ -54,9 +54,21 @@ def sql_has_cr_profiles():
     return "cr-g01-dusk" in sql and "cr-g02-daylight" in sql
 
 
-def sql_sport_angles_open():
-    sql = (HERE.parents[2] / "supabase" / "proposed" / "20261215220000_marketpass_photographic_design_authority.sql").read_text()
-    return "o NOT IN (12,15,20,22)" not in sql
+STEERING_SCOPE = ("oem", "vehicle_configuration", "photographic_profile", "calibration_revision", "approved_evidence")
+
+
+def sql_steering_scoped(proposed_dir=None):
+    """True only when a proposed SQL file defines an OEM-specific steering calibration authority carrying every scope column,
+    and the global Sport list in 20261215220000 has not simply been widened (an 18 deg entry there is the wrong fix)."""
+    d = Path(proposed_dir) if proposed_dir else HERE.parents[2] / "supabase" / "proposed"
+    base = (d / "20261215220000_marketpass_photographic_design_authority.sql").read_text()
+    if "o NOT IN (12,15,20,22)" not in base:
+        return False
+    for f in sorted(d.glob("*.sql")):
+        sql = f.read_text().lower()
+        if "steering_calibration" in sql and "create table" in sql and all(c in sql for c in STEERING_SCOPE):
+            return True
+    return False
 
 
 def worker_gate_required():
@@ -112,8 +124,10 @@ def catalog_requirements(x, ledger):
                "Super Admin coverage and final integration of the proposed SQL are owned by ChatGPT"),
            req("C9-customer-room-per-layout-camera-profile-in-sql", x.get("sql_cr_profiles", False), "chatgpt",
                "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support"),
-           req("C10-infiniti-sport-angle-representable", x.get("sql_sport_angles_open", False), "chatgpt",
-               "the proposed photographic design SQL accepts Sport steering of 12, 15, 20 or 22 deg only, every one a Hyundai pilot candidate; an INFINITI Sport angle cannot be represented")]
+           req("C10-oem-scoped-steering-calibration-authority", x.get("sql_steering_scoped", False), "chatgpt",
+               "the proposed SQL accepts Sport steering of 12, 15, 20 or 22 deg from one global list; the owner's INFINITI Sport target (18 deg) "
+               "needs a proposed OEM-specific steering calibration authority scoped by " + ", ".join(STEERING_SCOPE)
+               + " (independently approved), not an 18 deg entry in the global list")]
     return out
 
 

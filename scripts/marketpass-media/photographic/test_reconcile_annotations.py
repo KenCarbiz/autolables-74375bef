@@ -56,10 +56,12 @@ class Reconciliation(unittest.TestCase):
         self.assertIn(16, mp["facade_yaw_deg"]["conflicting_values"])
         self.assertIn(38.0, mp["facade_yaw_deg"]["conflicting_values"])
 
-    def test_owner_camera_direction_is_retained_against_the_sheets(self):
+    def test_owner_camera_direction_now_agrees_with_the_sheets(self):
         h = self.r["marketpass"]["camera_height_m"]
-        self.assertEqual((h["status"], h["proposed"]), ("owner-direction-retained", 0.61))
-        self.assertIn(0.65, h["conflicting_values"])
+        self.assertEqual((h["status"], h["proposed"]), ("agreed-within-tolerance", 0.65))
+        owner = [r for r in h["rows"] if r["kind"] == "owner-direction-spec"]
+        self.assertEqual([r["value"] for r in owner], [0.65])
+        self.assertIn("supersedes 0.61 m", owner[0]["printed"])
 
     def test_agreement_within_tolerance_gives_a_proposal_not_a_measurement(self):
         e = self.r["marketpass"]["focal_mm"]

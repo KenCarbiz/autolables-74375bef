@@ -305,7 +305,7 @@ class CustomerRoomSpecsFollowOwnerTargets(unittest.TestCase):
         old = copy.deepcopy(specs)
         old["CR-01"]["evidence"]["3_proposed_design_specification"].update(vehicle_yaw_deg=28.3, camera_height_m=0.73, lens_equivalent_mm=70, pitch_deg=0)
         old["CR-02"]["camera_profile_id"] = "cr-independent (held)"
-        old["CR-02"]["evidence"]["3_proposed_design_specification"].update(vehicle_yaw_deg=38.0, camera_height_m=0.61, lens_equivalent_mm=70, pitch_deg=0)
+        old["CR-02"]["evidence"]["3_proposed_design_specification"].update(vehicle_yaw_deg=38.0, camera_height_m=0.65, lens_equivalent_mm=70, pitch_deg=0)
         lg = S.build(old, reg, native, reg["governing_contract"]["sha256"], {})
         kinds = {(f.get("layout"), f["kind"]) for f in lg["findings"]}
         self.assertIn(("CR-G01", "customer-room-spec-not-owner-target"), kinds)

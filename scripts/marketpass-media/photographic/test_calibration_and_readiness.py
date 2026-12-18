@@ -43,20 +43,30 @@ class Requirements(unittest.TestCase):
             for p, d in IR.definitions(lid).items():
                 for k, e in d["proposed"].items():
                     if e is not None:
-                        self.assertIn(e["class"], {IR.OWNER, IR.PRINTED, "structural", "layout-definition"}, (lid, p, k))
+                        self.assertIn(e["class"], {IR.OWNER, IR.PRINTED, IR.SUPERSEDED, "structural", "layout-definition"}, (lid, p, k))
+                        if e["class"] == IR.SUPERSEDED:
+                            self.assertTrue(lid.startswith("CR") and k in ("roofline_deg", "sky_pct") and e["superseded_by"], (lid, k))
                         self.assertTrue(e["source"])
 
-    def test_customer_room_and_marketpass_use_the_owner_targets_and_inventory_has_no_values(self):
+    def test_customer_room_marketpass_and_inventory_use_the_owner_targets(self):
         for lid in ("CR-G01", "CR-G02"):
             cam = IR.definitions(lid)["camera"]["proposed"]
             t = DT.TARGETS[lid]
             self.assertEqual([cam[k]["value"] for k in ("camera_height_m", "focal_mm", "pitch_deg")], [t["camera_height_m"], t["focal_mm"], t["pitch_deg"]])
             self.assertEqual(cam["camera_height_m"]["class"], IR.OWNER)
-        self.assertEqual(IR.definitions("MP-G01")["camera"]["proposed"]["camera_height_m"]["value"], 0.61)
+        self.assertEqual(IR.definitions("MP-G01")["camera"]["proposed"]["camera_height_m"]["value"], 0.65)
+        self.assertEqual([(h["camera_height_m"], h["source"]) for h in IR.MP_OWNER_HISTORY], [(0.61, "Ken 2026-12-15 11:37")])
         b = IR.build()
         for lid in ("RI-G01", "RI-G02"):
-            self.assertIn("camera.camera_height_m", b["missing"][lid])
-            self.assertIn("wheel_steering.sport_steer_deg", b["missing"][lid])
+            d = IR.definitions(lid)
+            got = {k: (d["camera"]["proposed"][k] or {}).get("value") for k in ("camera_height_m", "focal_mm")}
+            got["vehicle_yaw_deg"] = d["vehicle_angle"]["proposed"]["vehicle_yaw_deg"]["value"]
+            got["sport_steer_deg"] = d["wheel_steering"]["proposed"]["sport_steer_deg"]["value"]
+            self.assertEqual(got, {"camera_height_m": 1.0, "focal_mm": 60.0, "vehicle_yaw_deg": 33.0, "sport_steer_deg": 18.0})
+            self.assertEqual(d["camera"]["proposed"]["camera_height_m"]["class"], IR.OWNER)
+            self.assertIn("camera.pitch_deg", b["missing"][lid])
+            self.assertNotIn("camera.camera_height_m", b["missing"][lid])
+        self.assertEqual(IR.INV_PROVENANCE[0]["source"], "Claude engineering proposal 2026-12-17")
 
     def test_validators_accept_a_matching_record_and_name_each_failure(self):
         t = {"camera_height_m": 1.25, "focal_mm": 55, "pitch_deg": 0.6, "roll_deg": 0}
@@ -83,8 +93,8 @@ class VirtualScenes(unittest.TestCase):
         for lid, L in CAL["layouts"].items():
             for r in L["records"]:
                 self.assertTrue({e["class"] for e in r["design_targets"].values()} <= ALLOWED_TARGET_CLASSES, lid)
-                self.assertTrue(all(e["class"] == VC.PROPOSED_RI for e in r["proposed_virtual_design"]["proposed_targets"].values()))
-                self.assertEqual(bool(r["proposed_virtual_design"]["proposed_targets"]), lid.startswith("RI"))
+                self.assertTrue(all(e["class"] == VC.PROPOSED for e in r["proposed_virtual_design"]["proposed_targets"].values()))
+                self.assertEqual(bool(r["proposed_virtual_design"]["proposed_targets"]), not lid.startswith("MP"))
                 self.assertIn("no image is rendered", r["derived_virtual_geometry"]["method"])
                 self.assertEqual(r["derived_virtual_geometry"]["class"], "derived-virtual-geometry")
                 self.assertEqual(r["scale_vehicle"]["class"], "third-party-published-scale-placeholder")
@@ -140,29 +150,107 @@ class VirtualScenes(unittest.TestCase):
         planted = copy.deepcopy(recs)
         for r in planted:
             if r["layout"] == "RI-G01":
-                r["proposed_virtual_design"]["proposed_targets"]["camera_height_m"]["value"] = 1.24
-                r["proposed_virtual_design"]["proposed_targets"]["focal_mm"]["value"] = 70.0
+                r["design_targets"]["camera_height_m"]["value"] = 1.24
+                r["design_targets"]["focal_mm"]["value"] = 70.0
         found = VC.isolation_findings(planted)
         self.assertTrue(any("camera_height_m-equals-a-hyundai-value" in f for f in found))
         self.assertTrue(any("lens_equivalent_mm-equals-a-hyundai-value" in f for f in found))
 
-    def test_signature_is_straight_and_sport_turns_by_its_explicit_angle(self):
+    def test_signature_is_straight_and_sport_inner_outer_stay_unresolved_without_pinned_dimensions(self):
         for lid in ("RI-G01", "RI-G02"):
             by = {r["vehicle_profile"]: r for r in CAL["layouts"][lid]["records"]}
             self.assertAlmostEqual(by["signature-straight"]["derived_virtual_geometry"]["front_steer_deg"], 0.0, places=4)
-            self.assertAlmostEqual(by["sport-turned"]["derived_virtual_geometry"]["front_steer_deg"], 18.0, places=3)
-            self.assertNotIn(18.0, {12.0, 15.0, 22.0})
+            w = by["sport-turned"]["proposed_virtual_design"]["front_wheels"]
+            self.assertEqual((w["target_deg"], w["outer_deg"], w["inner_deg"]), (18.0, None, None))
+            self.assertTrue(w["status"].startswith("unresolved"))
+            bad = {c["id"] for c in by["sport-turned"]["reprojection_checks"] if c.get("gating") and not c["pass"]}
+            self.assertEqual(bad, {"sport-inner-outer-calibrated"})
+            self.assertIn(by["sport-turned"]["design_targets"]["sport_steer_deg"]["class"], {IR.OWNER})
 
-    def test_customer_room_targets_do_not_fit_the_spec_canvas_and_the_printed_roofline_is_unreachable(self):
+    def test_pinned_dimensions_give_independent_inner_and_outer_wheel_angles(self):
+        import shutil
+        d = oem_dir()
+        try:
+            r = VC.scene("RI-G02", "primary", "sport-turned", oem_dir=d)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        w, m = r["proposed_virtual_design"]["front_wheels"], r["derived_virtual_geometry"]
+        inner = math.degrees(math.atan(SYN_DIMS["wheelbase_m"] / (SYN_DIMS["wheelbase_m"] / math.tan(math.radians(18.0)) - SYN_DIMS["track_m"])))
+        self.assertEqual(w["outer_deg"], 18.0)
+        self.assertAlmostEqual(w["inner_deg"], inner, places=5)
+        self.assertGreater(w["inner_deg"], w["outer_deg"])
+        self.assertAlmostEqual(m["front_steer_deg"], 18.0, delta=0.1)
+        self.assertAlmostEqual(m["front_steer_deg_passenger"], inner, delta=0.1)
+        ids = {c["id"]: c["pass"] for c in r["reprojection_checks"]}
+        self.assertTrue(ids["sport-outer-wheel"] and ids["sport-inner-wheel"])
+        self.assertNotIn("sport-inner-outer-calibrated", ids)
+
+    def test_customer_room_is_calibrated_per_pinned_native_profile_with_derived_rooflines(self):
+        pinned = [p["id"] for p in DT.native_profiles()]
+        self.assertEqual(pinned, ["cr-desktop-wide", "cr-desktop", "cr-tablet", "cr-mobile", "cr-showroom"])
         for lid in ("CR-G01", "CR-G02"):
             L = CAL["layouts"][lid]
-            bad = {c["id"] for c in L["records"][0]["reprojection_checks"] if c.get("gating") and not c["pass"]}
-            self.assertIn("whole-vehicle-in-frame", bad)
-            self.assertIn("roofline", bad)
-            review = {c["id"] for c in L["design_review_canvas_records"][0]["reprojection_checks"] if c.get("gating") and not c["pass"]}
-            self.assertEqual(review, {"roofline"})
-            self.assertEqual([c["profile"] for c in L["canvas_compatibility"] if c["fits"]], ["cr-mobile"])
-            self.assertIsNotNone(L["records"][0]["proposed_virtual_design"]["building"]["facade_yaw_for_printed_roofline_deg"])
+            r = L["records"][0]
+            t = DT.TARGETS[lid]
+            self.assertEqual((r["canvas"]["profile"], r["canvas"]["pinned"]), ("cr-mobile", True))
+            self.assertLessEqual(abs(r["derived_virtual_geometry"]["frame_width_pct"] - t["vehicle_frame_width_pct"]), t["vehicle_frame_width_tolerance_pct"])
+            self.assertEqual(t["vehicle_frame_width_profile"], "cr-mobile")
+            self.assertTrue(r["reprojection_pass"])
+            self.assertFalse({"roofline_deg", "sky_pct", "horizon_y_norm", "anchor_y_norm"} & set(r["design_targets"]))
+            self.assertNotIn("roofline", {c["id"] for c in r["reprojection_checks"]})
+            sup = r["superseded_illustrated_values"]
+            self.assertEqual(sup["roofline_deg"]["class"], IR.SUPERSEDED)
+            self.assertNotAlmostEqual(r["derived_virtual_geometry"]["roofline_deg"], sup["roofline_deg"]["value"], places=1)
+            self.assertIn("derived from this proposed building", r["proposed_virtual_design"]["building"]["roofline_rule"])
+            rows = {p["profile"]: p for p in L["native_profiles"]["profiles"]}
+            self.assertEqual(sorted(rows), sorted(pinned))
+            self.assertEqual(rows["cr-mobile"]["record_sha256"], r["record_sha256"])
+            for pid, row in rows.items():
+                if pid != "cr-mobile":
+                    self.assertIsNone(row["framing"])
+                    self.assertIn("never cropped, stretched or resized", row["status"])
+                    self.assertTrue(0 < row["max_whole_vehicle_width_pct"] < 100)
+            hb = L["native_profiles"]["historical_banner"]
+            self.assertEqual((hb["canvas"], hb["in_pinned_matrix"]), ([2172, 724], False))
+            self.assertTrue(hb["outcome"].startswith("historical only"))
+
+    def test_a_pinned_2172x724_profile_would_be_reported_as_native(self):
+        import tempfile
+        doc = json.loads((VC.HERE.parent / "native-screen-profiles-r2.pinned.json").read_text())
+        doc["profiles"].append({"family": DT.NATIVE_FAMILY, "id": "cr-banner-3x1", "width": 2172, "height": 724})
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(doc, f)
+        try:
+            self.assertEqual(DT.banner_reconciliation(f.name)["matching_profiles"], ["cr-banner-3x1"])
+        finally:
+            Path(f.name).unlink()
+
+    def test_positive_pitch_is_upward_and_puts_the_horizon_below_the_principal_point(self):
+        self.assertEqual(DT.PITCH_CONVENTION["positive"], "upward")
+        for lid in ("CR-G01", "CR-G02"):
+            t = VC.design(lid)
+            self.assertGreater(VC._val(t, "pitch_deg"), 0)
+            w, h = 780, 576
+            up = VC.camera_for(t, 12.0)
+            down = VC.camera_for({**t, "pitch_deg": dict(t["pitch_deg"], value=-t["pitch_deg"]["value"])}, 12.0)
+            self.assertGreater(VC.horizon_row(up, w, h, w / 2), h / 2)
+            self.assertLess(VC.horizon_row(down, w, h, w / 2), h / 2)
+            r = CAL["layouts"][lid]["records"][0]
+            self.assertAlmostEqual(r["derived_virtual_geometry"]["pitch_deg"], DT.TARGETS[lid]["pitch_deg"], places=6)
+            cam = r["proposed_virtual_design"]["camera_solution"]
+            cy = h / 2 + cam["shift_y"] * h
+            self.assertGreater(r["derived_virtual_geometry"]["horizon_y_px"], cy)
+
+    def test_the_owner_schematics_are_design_direction_only(self):
+        doc = json.loads((VC.HERE / "owner-design-schematics-v1.json").read_text())
+        self.assertEqual(doc["class"], IR.OWNER)
+        self.assertEqual({s["sha256"][:8] for s in doc["schematics"]}, {"465fc837", "52e65917"})
+        self.assertIn("never a measurement", doc["standing"])
+        reg = json.loads((VC.HERE / "approved-visual-references-v1.json").read_text())
+        self.assertTrue(set(doc["package_originals"]["sha256"]) <= {r["sha256"] for r in reg["references"]})
+        meas = json.dumps(reg.get("measurements")) + (VC.HERE / "reference-annotations-v1.json").read_text()
+        for s in doc["schematics"]:
+            self.assertNotIn(s["sha256"], meas)
 
 
 GEN, OWNER, REVIEWER, TRANSCRIBER = A.account("cal-generator"), A.account("cal-owner"), A.account("cal-reviewer"), A.account("cal-transcriber")
@@ -213,8 +301,12 @@ class CalibrationRenderGate(unittest.TestCase):
             self.assertIn("V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author", g["unmet"])
             self.assertIn("V7-owner-authorization-for-a-private-calibration-candidate", g["unmet"])
         self.assertNotIn("V2-reprojection-checks-pass", CAL["layouts"]["MP-G01"]["calibration_render_eligible"]["unmet"])
-        self.assertIn("V4-design-targets-from-owner-or-authenticated-reference", CAL["layouts"]["RI-G01"]["calibration_render_eligible"]["unmet"])
-        self.assertIn("V3-native-canvas-pinned", CAL["layouts"]["CR-G01"]["calibration_render_eligible"]["unmet"])
+        for lid in ("RI-G01", "RI-G02", "CR-G01", "CR-G02"):
+            self.assertIn("V4-design-targets-from-owner-or-authenticated-reference", CAL["layouts"][lid]["calibration_render_eligible"]["unmet"])
+        for lid in ("RI-G01", "RI-G02"):
+            self.assertIn("V2-reprojection-checks-pass", CAL["layouts"][lid]["calibration_render_eligible"]["unmet"])
+        for lid in CAL["layouts"]:
+            self.assertNotIn("V3-native-canvas-pinned", CAL["layouts"][lid]["calibration_render_eligible"]["unmet"])
 
     def test_a_complete_synthetic_record_is_eligible_so_the_gate_is_not_a_constant(self):
         g, _ = synthetic_gate("MP-G01")
@@ -311,7 +403,7 @@ def satisfied_inputs():
     gen, own, rev = A.account("g"), A.account("o"), A.account("r")
     x.update(ledger=ledger, fingerprints={h: {} for h in x["historical"]}, accounts=[gen, own, rev], roles={"generator_id": gen, "owner_approval_id": own},
              owner_spend_authorization={"id": "synthetic"}, missing_evidence=[], completed_coverage=1,
-             verified_configurations=[{"model": m} for m in GR.MODELS], calibration={}, master_sheet=True, super_admin_coverage=True, sql_cr_profiles=True, sql_sport_angles_open=True)
+             verified_configurations=[{"model": m} for m in GR.MODELS], calibration={}, master_sheet=True, super_admin_coverage=True, sql_cr_profiles=True, sql_steering_scoped=True)
     return x
 
 
@@ -332,9 +424,29 @@ class ReadinessReport(unittest.TestCase):
         cov = r["historical_fingerprint_coverage"]
         self.assertEqual((cov["required"], cov["computed"], cov["bytes_not_received"]), (716, 0, 210))
 
+    def test_steering_authority_is_open_only_for_an_oem_scoped_table_not_a_wider_global_list(self):
+        import shutil
+        import tempfile
+        src = VC.REPO / "supabase" / "proposed" / "20261215220000_marketpass_photographic_design_authority.sql"
+        self.assertFalse(GR.sql_steering_scoped())
+        d = Path(tempfile.mkdtemp())
+        try:
+            shutil.copy(src, d / src.name)
+            self.assertFalse(GR.sql_steering_scoped(d))
+            cols = ", ".join(f"{c} text" for c in GR.STEERING_SCOPE)
+            (d / "20990101000000_x.sql").write_text(f"CREATE TABLE public.mp_steering_calibration_authority ({cols});\n")
+            self.assertTrue(GR.sql_steering_scoped(d))
+            (d / "20990101000000_x.sql").write_text("CREATE TABLE public.mp_steering_calibration_authority (oem text, vehicle_configuration text);\n")
+            self.assertFalse(GR.sql_steering_scoped(d))
+            (d / "20990101000000_x.sql").write_text(f"CREATE TABLE public.mp_steering_calibration_authority ({cols});\n")
+            (d / src.name).write_text(src.read_text().replace("o NOT IN (12,15,20,22)", "o NOT IN (12,15,18,20,22)"))
+            self.assertFalse(GR.sql_steering_scoped(d))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_every_blocker_names_its_evidence_and_owner(self):
         r = GR.build()
-        self.assertIn("C10-infiniti-sport-angle-representable", r["blockers_by_owner"]["chatgpt"])
+        self.assertIn("C10-oem-scoped-steering-calibration-authority", r["blockers_by_owner"]["chatgpt"])
         for x in r["full_catalog"]["requirements"]:
             self.assertIn(x["owner"], GR.OWNERS)
             if x["status"] == "blocked":

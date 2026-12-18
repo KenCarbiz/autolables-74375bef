@@ -38,11 +38,14 @@ HEIGHT_SHOWN = 1.10
 # Inventory Signature/Sport camera: common fit over Ken's frontal and
 # off-angle Inventory references (inventory_readiness.py), 70 mm pairing.
 INV_YAW, INV_HEIGHT = 25.5, 1.24
+# One standardized MarketPASS camera for dusk and daylight, read from the scene contract (owner target 2026-12-17 22:13).
+MP_TARGETS = json.loads((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_text())["cameras"]["marketpass-signature"]["design_targets"]
+MP_YAW, MP_HEIGHT = float(MP_TARGETS["yaw_deg_from_head_on"]), float(MP_TARGETS["camera_height_m"])
 COMPOSITIONS = [
-    {"id": "MP-01", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
-    {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": 38.0, "height": 0.61},
+    {"id": "MP-01", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
+    {"id": "MP-02", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "dusk", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
+    {"id": "MP-03", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "centered", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
+    {"id": "MP-04", "destination": "marketpass", "camera_profile": "mp-locked-straight", "reference": "mp-daylight", "building_reference": "mp-daylight", "lighting": "daylight", "placement": "right", "steering": 0, "profile": "mp-ref02-desktop", "size": (1920, 1080), "azimuth": MP_YAW, "height": MP_HEIGHT},
     {"id": "CR-01", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "dusk", "placement": "reference-right", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
     {"id": "CR-02", "destination": "customer-room", "camera_profile": "cr-independent (held)", "reference": "m-orig-cr-qx60-white-dealership", "building_reference": "m-orig-cr-qx60-white-dealership", "lighting": "daylight", "placement": "reference-right", "steering": 0, "profile": "cr-original-3x1", "size": (2172, 724), "azimuth": 28.3, "height": 0.73, "held": True},
     {"id": "RI-01", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-frontal", "building_reference": "ri-frontal", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "azimuth": INV_YAW, "height": INV_HEIGHT},
@@ -435,8 +438,8 @@ def build(out_dir):
     import original_calibration as OC
     mp = [o for o in OC.OBS if o["family"] == "marketpass" and o.get("building") != "corner-two-facades"]
     cr = [o for o in OC.OBS if o["family"] == "customer-room" and o.get("building") != "corner-two-facades"]
-    f_mp = OC.fit_family(mp, refs, 70.0, fixed=OC.OWNER_MP[:2]); f_cr = OC.fit_family(cr, refs, 70.0, fixed=OC.OWNER_CR[:2])
-    VALIDATION["marketpass"] = {"owner_pairing": {"yaw_deg": 38.0, "camera_height_m": 0.61, "focal_mm": 70.0}, "rms_px_on_originals": f_mp["rms_px"],
+    f_mp = OC.fit_family(mp, refs, 70.0, fixed=(MP_YAW, MP_HEIGHT)); f_cr = OC.fit_family(cr, refs, 70.0, fixed=OC.OWNER_CR[:2])
+    VALIDATION["marketpass"] = {"owner_pairing": {"yaw_deg": MP_YAW, "camera_height_m": MP_HEIGHT, "focal_mm": float(MP_TARGETS["lens_equivalent_mm"])}, "rms_px_on_originals": f_mp["rms_px"],
                                 "rms_fraction_of_width": f_mp["rms_fraction_of_width"], "per_reference_rms_px": {r["ref"]: r["rms_px"] for r in f_mp["per_reference"]},
                                 "reference_exceptions": ["orig-qx65-luxe-radiant-white", "orig-qx80-pure-radiant-white"]}
     VALIDATION["customer-room"] = {"owner_pairing": {"yaw_deg": 28.3, "camera_height_m": 0.73, "focal_mm": 70.0}, "rms_px_on_originals": f_cr["rms_px"],

@@ -135,8 +135,10 @@
    "steering_candidate_deg": 0,
    "vehicle_frame_width_pct": 70.0,
    "vehicle_frame_width_tolerance_pct": 5.0,
+   "vehicle_frame_width_profile": "cr-mobile",
+   "pitch_convention": "upward",
    "class": "visual-design-target",
-   "status": "visual-design-target: owner direction 2026-12-17 20:01; not a measurement and not authorization to generate",
+   "status": "visual-design-target: owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13; not a measurement and not authorization to generate",
    "steering_candidates_deg": []
   },
   "4_reproduced_virtual_scene_parameter": {
@@ -276,7 +278,7 @@
   "6_independently_approved_photographic_composition": null
  },
  "evidence_sha256": {
-  "proof_png": "7ee2c40daf69f5b0a8af39d44fc29fb29505b6a1e078c08527c2492cd6a9de2f"
+  "proof_png": "54d6ff7c87c8a69c5d8dd90907290a12e7d90c70a8874ef3aef3f09d0137e6f9"
  },
  "independent_reviewer": null,
  "approval_status": "not-approved",
@@ -286,6 +288,36 @@
   "G5 calibration",
   "G6 native visual acceptance",
   "customer-room-held",
+  "historical-2172x724-canvas-is-not-a-pinned-native-profile",
   "reproduction-of-owner-target-pending"
- ]
+ ],
+ "native_profile_reconciliation": {
+  "canvas": [
+   2172,
+   724
+  ],
+  "aspect": 3.0,
+  "in_pinned_matrix": false,
+  "matching_profiles": [],
+  "nearest_pinned_by_aspect": [
+   {
+    "id": "cr-tablet",
+    "canvas": [
+     1536,
+     486
+    ],
+    "aspect": 3.1605
+   },
+   {
+    "id": "cr-showroom",
+    "canvas": [
+     3440,
+     1440
+    ],
+    "aspect": 2.3889
+   }
+  ],
+  "outcome": "historical only: not in the pinned native matrix, so it is not an approved native production profile; nothing is cropped, stretched or resized from it, and each pinned profile is composed and calibrated on its own",
+  "registry": "native-screen-profiles-r2.pinned.json"
+ }
 }

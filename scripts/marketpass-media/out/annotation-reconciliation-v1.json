@@ -73,12 +73,12 @@
    "ref-mp-daylight",
    "ref-mp-dusk"
   ],
-  "specification_camera_digest": "ff6b2366611b4216d63e4229ca4ae5a6924beb2f0dabe725451fbaddb399bdd8",
+  "specification_camera_digest": "e2af1f142ea6cf80d0220882d7281b5227652fa75d8b5c4326d4296853a6799f",
   "specification_camera_uniform": true,
   "verdict": "same camera on every sheet pair that states it"
  },
  "owner_direction": {
-  "camera_height_m": 0.61,
+  "camera_height_m": 0.65,
   "focal_mm": 70,
   "pitch_deg": 0,
   "roll_deg": 0,
@@ -1649,12 +1649,8 @@
     "tolerance": 0.5
    },
    "camera_height_m": {
-    "conflicting_values": [
-     0.61,
-     0.65
-    ],
-    "proposed": 0.61,
-    "reason": "rows conflict; the recorded owner design direction stays; it is a design pairing, not a measurement",
+    "proposed": 0.65,
+    "reason": "all usable rows within tolerance; proposed, not measured",
     "rows": [
      {
       "image": "ref-grid-a",
@@ -1705,14 +1701,14 @@
       "image": "specification",
       "kind": "owner-direction-spec",
       "layout": "MP-G01",
-      "printed": "owner design direction 2026-12-15 11:37 (spec camera mp-locked-straight)",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
       "tile": "MP-01",
       "used": true,
-      "value": 0.61
+      "value": 0.65
      }
     ],
-    "spread": 0.04,
-    "status": "owner-direction-retained",
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
     "tolerance": 0.01
    },
    "facade_height_m": {
@@ -1853,7 +1849,7 @@
       "image": "specification",
       "kind": "owner-direction-spec",
       "layout": "MP-G01",
-      "printed": "owner design direction 2026-12-15 11:37 (spec camera mp-locked-straight)",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
       "tile": "MP-01",
       "used": true,
       "value": 70
@@ -2088,7 +2084,7 @@
       "image": "specification",
       "kind": "owner-direction-spec",
       "layout": "MP-G01",
-      "printed": "owner design direction 2026-12-15 11:37 (spec camera mp-locked-straight)",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
       "tile": "MP-01",
       "used": true,
       "value": 0
@@ -2160,7 +2156,7 @@
       "image": "specification",
       "kind": "owner-direction-spec",
       "layout": "MP-G01",
-      "printed": "owner design direction 2026-12-15 11:37 (spec camera mp-locked-straight)",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
       "tile": "MP-01",
       "used": true,
       "value": 0
@@ -2428,7 +2424,7 @@
       "image": "specification",
       "kind": "owner-direction-spec",
       "layout": "MP-G01",
-      "printed": "owner design direction 2026-12-15 11:37 (spec camera mp-locked-straight)",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
       "tile": "MP-01",
       "used": true,
       "value": 38.0

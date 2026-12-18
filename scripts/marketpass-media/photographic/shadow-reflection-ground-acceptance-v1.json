@@ -389,7 +389,7 @@
       "from": "an approved original reference for this layout",
       "what": "Measure horizon height, contact points and texture recession on the original reference."
      },
-     "proposed_value": 0.72,
+     "proposed_value": 0.7173,
      "proposed_value_source": "out/MP-01.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
      "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
      "source": "spec.ground_plane"
@@ -530,7 +530,7 @@
       "from": "an approved original reference for this layout",
       "what": "Measure horizon height, contact points and texture recession on the original reference."
      },
-     "proposed_value": 0.72,
+     "proposed_value": 0.7173,
      "proposed_value_source": "out/MP-03.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
      "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
      "source": "spec.ground_plane"

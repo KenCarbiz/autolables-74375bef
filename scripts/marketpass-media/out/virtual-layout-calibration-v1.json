@@ -9,7 +9,7 @@
   "physical_oem_evidence": "physical-oem-evidence",
   "proposed_virtual_design": "proposed-virtual-design"
  },
- "evidence_sha256": "7ac46d96fc42e59dcb9cf5b6b8a3d8152f00aa246f7235ad3702e1575f01e316",
+ "evidence_sha256": "8d9603938549306b37b4247df94a92901eb4a76e4734e1cb06617f642abb4728",
  "isolation_findings": [],
  "layouts": {
   "CR-G01": {
@@ -33,18 +33,17 @@
       "met": true
      },
      {
-      "detail": "failing: contacts-inside-canvas,roofline,whole-vehicle-in-frame",
       "id": "V2-reprojection-checks-pass",
-      "met": false
-     },
-     {
-      "detail": "canvas 2172x724 is not in the pinned native matrix",
-      "id": "V3-native-canvas-pinned",
-      "met": false
-     },
-     {
-      "id": "V4-design-targets-from-owner-or-authenticated-reference",
       "met": true
+     },
+     {
+      "id": "V3-native-canvas-pinned",
+      "met": true
+     },
+     {
+      "detail": "engineering proposals need an owner decision: anchor_x_norm,ground_y_norm",
+      "id": "V4-design-targets-from-owner-or-authenticated-reference",
+      "met": false
      },
      {
       "detail": "no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)",
@@ -68,8 +67,7 @@
     ],
     "standing": "a private calibration candidate render only; it never counts toward generation eligibility, approval, delivery or coverage",
     "unmet": [
-     "V2-reprojection-checks-pass",
-     "V3-native-canvas-pinned",
+     "V4-design-targets-from-owner-or-authenticated-reference",
      "V5-oem-dimensions-from-pinned-evidence",
      "V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
      "V7-owner-authorization-for-a-private-calibration-candidate"
@@ -82,7 +80,7 @@
       382
      ],
      "fits": false,
-     "min_margin_norm": -0.7827,
+     "min_margin_norm": -1.0885,
      "profile": "cr-desktop-wide"
     },
     {
@@ -91,7 +89,7 @@
       382
      ],
      "fits": false,
-     "min_margin_norm": -0.5261,
+     "min_margin_norm": -0.7108,
      "profile": "cr-desktop"
     },
     {
@@ -100,7 +98,7 @@
       486
      ],
      "fits": false,
-     "min_margin_norm": -0.3066,
+     "min_margin_norm": -0.3875,
      "profile": "cr-tablet"
     },
     {
@@ -118,22 +116,105 @@
       1440
      ],
      "fits": false,
-     "min_margin_norm": -0.1096,
+     "min_margin_norm": -0.0976,
      "profile": "cr-showroom"
     }
    ],
-   "design_review_canvas_records": [
+   "native_profiles": {
+    "historical_banner": {
+     "aspect": 3.0,
+     "canvas": [
+      2172,
+      724
+     ],
+     "in_pinned_matrix": false,
+     "matching_profiles": [],
+     "nearest_pinned_by_aspect": [
+      {
+       "aspect": 3.1605,
+       "canvas": [
+        1536,
+        486
+       ],
+       "id": "cr-tablet"
+      },
+      {
+       "aspect": 2.3889,
+       "canvas": [
+        3440,
+        1440
+       ],
+       "id": "cr-showroom"
+      }
+     ],
+     "outcome": "historical only: not in the pinned native matrix, so it is not an approved native production profile; nothing is cropped, stretched or resized from it, and each pinned profile is composed and calibrated on its own",
+     "registry": "native-screen-profiles-r2.pinned.json"
+    },
+    "profiles": [
+     {
+      "canvas": [
+       1920,
+       382
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 40.258,
+      "profile": "cr-desktop-wide",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     },
+     {
+      "canvas": [
+       1536,
+       382
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 49.0,
+      "profile": "cr-desktop",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     },
+     {
+      "canvas": [
+       1536,
+       486
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 60.265,
+      "profile": "cr-tablet",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     },
+     {
+      "canvas": [
+       780,
+       576
+      ],
+      "framing": "owner vehicle width target 72.0%",
+      "max_whole_vehicle_width_pct": 96.0,
+      "profile": "cr-mobile",
+      "record_sha256": "30cf446e0393f99b54051a04cffeea2f294da6a42bef971b2849be428e79cd82",
+      "status": "calibrated in the virtual scene (calibration only)"
+     },
+     {
+      "canvas": [
+       3440,
+       1440
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 76.089,
+      "profile": "cr-showroom",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     }
+    ]
+   },
+   "records": [
     {
      "canvas": {
-      "height": 1080,
-      "pinned": false,
-      "profile": "design-review-16x9",
-      "standing": "not a native canvas; shows whether the targets are consistent apart from the native-canvas decision",
-      "width": 1920
+      "height": 576,
+      "pinned": true,
+      "profile": "cr-mobile",
+      "width": 780
      },
      "derived_virtual_geometry": {
       "anchor_x_norm": 0.5,
-      "anchor_y_norm": 0.619708,
+      "anchor_y_norm": 0.5456,
       "camera_distance_m": 9.178046,
       "camera_height_m": 1.25,
       "cast_shadow": null,
@@ -149,52 +230,52 @@
       "front_steer_deg_passenger": -0.0,
       "ground_reflectance": 0.2,
       "horizon_tilt_deg": 0.0,
-      "horizon_y_norm": 0.5,
-      "horizon_y_px": 540.0,
+      "horizon_y_norm": 0.454416,
+      "horizon_y_px": 261.743393,
       "method": "computed from the numpy projections of the scene record (no image is rendered); contacts and facade base back-projected to z = 0; vanishing points intersected from projected edges; horizon from the ground plane's vanishing line",
-      "min_margin_norm": 0.04631,
+      "min_margin_norm": 0.14,
       "pitch_deg": 0.6,
       "recovered_track_m": 1.699,
       "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 1.076227,
-      "sky_pct": 24.0,
+      "roofline_deg": 1.78418,
+      "sky_pct": 10.703328,
       "tyre_contacts_px": {
        "front_driver_contact": [
-        1074.651965,
-        1029.985494
+        436.577361,
+        460.8
        ],
        "front_passenger_contact": [
-        556.294279,
-        980.037584
+        225.994551,
+        440.508662
        ],
        "rear_driver_contact": [
-        1499.281276,
-        906.839855
+        609.083018,
+        410.772084
        ],
        "rear_passenger_contact": [
-        1067.737054,
-        878.10723
+        433.768178,
+        399.099455
        ]
       },
       "vanishing_point_analytic_px": [
-       -12730.444652,
-       540.0
+       -5171.74314,
+       261.743393
       ],
       "vanishing_points_px": {
        "facade": [
-        -12730.444652,
-        540.0
+        -5171.74314,
+        261.743393
        ],
        "facade-depth": [
-        1694.093823,
-        540.0
+        688.225616,
+        261.743393
        ]
       },
       "vehicle_bbox_px": [
-       268.8,
-       308.58398,
-       1651.2,
-       1029.985494
+       109.2,
+       167.730635,
+       670.8,
+       460.8
       ],
       "vehicle_pitch_deg": 0.0,
       "vehicle_roll_deg": 0.0,
@@ -206,19 +287,9 @@
       ]
      },
      "design_targets": {
-      "anchor_x_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.5
-      },
-      "anchor_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.56
-      },
       "camera_height_m": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 1.25
       },
       "facade_yaw_deg": {
@@ -228,42 +299,27 @@
       },
       "focal_mm": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 55.0
       },
       "frame_width_pct": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 72.0
-      },
-      "horizon_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: H = 0.50",
-       "value": 0.5
       },
       "pitch_deg": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 0.6
       },
       "roll_deg": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 0.0
-      },
-      "roofline_deg": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Roofline Angle: = +3.6",
-       "value": 3.6
-      },
-      "sky_pct": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Sky: = 24%",
-       "value": 24
       },
       "vehicle_yaw_deg": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 30.0
       },
       "wheel_steer_deg": {
@@ -280,12 +336,10 @@
        "facade_height_m": 7.0,
        "facade_width_m": 48.0,
        "facade_yaw_deg_to_image_plane": 12.0,
-       "facade_yaw_for_printed_roofline_deg": 39.498,
        "lateral_offset_m": 0.0,
-       "setback_m": 55.824683,
-       "solved": [
-        "setback_m from the printed sky with a proposed 7.0 m facade"
-       ]
+       "roofline_rule": "derived from this proposed building and the camera projection; the illustrated roofline is superseded",
+       "setback_m": 30.0,
+       "solved": []
       },
       "camera_solution": {
        "azimuth_deg": 30.0,
@@ -295,10 +349,16 @@
        "pitch_deg": 0.6,
        "roll_deg": 0.0,
        "shift_x": 0.057584,
-       "shift_y": -0.028443
+       "shift_y": -0.06725
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -312,7 +372,18 @@
        "sun_azimuth_deg_vehicle_frame": null,
        "sun_elevation_deg": -4.0
       },
-      "proposed_targets": {},
+      "proposed_targets": {
+       "anchor_x_norm": {
+        "class": "proposed-virtual-design",
+        "source": "Claude engineering proposal 2026-12-17 for the cr-mobile framing (anchor and ground line); the owner sets the camera and the mobile vehicle width only; needs an owner decision",
+        "value": 0.5
+       },
+       "ground_y_norm": {
+        "class": "proposed-virtual-design",
+        "source": "Claude engineering proposal 2026-12-17 for the cr-mobile framing (anchor and ground line); the owner sets the camera and the mobile vehicle width only; needs an owner decision",
+        "value": 0.8
+       }
+      },
       "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
       "surface": {
        "class": "proposed-virtual-design",
@@ -329,7 +400,7 @@
        }
       }
      },
-     "record_sha256": "e896a0304c322b0a368c30f905b9d0f93c4cb3c145e3418fa3df70f201b98cf8",
+     "record_sha256": "30cf446e0393f99b54051a04cffeea2f294da6a42bef971b2849be428e79cd82",
      "reprojection_checks": [
       {
        "derived": 72.0,
@@ -454,44 +525,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.5,
-       "gating": true,
-       "id": "horizon-row",
-       "pass": true,
-       "target": 0.5,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.619708,
-       "gating": false,
-       "id": "anchor-y",
-       "not_gating_because": "the printed focal point is a crosshair on the vehicle; which vehicle point it marks is not stated, so the comparison is informational",
-       "pass": false,
-       "target": 0.56,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 1.076227,
-       "gating": true,
-       "id": "roofline",
-       "pass": false,
-       "target": 3.6,
-       "tolerance": 0.5,
-       "tolerance_source": "reconciliation tolerance 0.5 deg"
-      },
-      {
-       "derived": 24.0,
-       "gating": true,
-       "id": "sky-pct",
-       "pass": true,
-       "target": 24,
-       "tolerance": 2.0,
-       "tolerance_source": "reconciliation tolerance 2%"
-      },
-      {
-       "derived": 0.04631,
+       "derived": 0.14,
        "gating": true,
        "id": "whole-vehicle-in-frame",
        "pass": true,
@@ -513,7 +547,7 @@
        "tolerance": 0.1
       }
      ],
-     "reprojection_pass": false,
+     "reprojection_pass": true,
      "scale_vehicle": {
       "class": "third-party-published-scale-placeholder",
       "dimensions": {
@@ -536,428 +570,45 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "c95790133d3c562c2e24314735134e8f896d8df369ad8213a6666d3be243cbac",
-     "vehicle_profile": "signature-straight"
-    }
-   ],
-   "records": [
-    {
-     "canvas": {
-      "height": 724,
-      "pinned": false,
-      "profile": "cr-original-3x1",
-      "width": 2172
-     },
-     "derived_virtual_geometry": {
-      "anchor_x_norm": 0.5,
-      "anchor_y_norm": 0.702007,
-      "camera_distance_m": 9.178046,
-      "camera_height_m": 1.25,
-      "cast_shadow": null,
-      "cast_shadow_azimuth_error_deg": null,
-      "class": "derived-virtual-geometry",
-      "contact_mirror_offset_px": 0.0,
-      "contact_reconstruction_error_m": 0.0,
-      "contact_shadows": 4,
-      "facade_yaw_deg": 12.0,
-      "focal_mm": 55.0,
-      "frame_width_pct": 72.0,
-      "front_steer_deg": 0.0,
-      "front_steer_deg_passenger": -0.0,
-      "ground_reflectance": 0.2,
-      "horizon_tilt_deg": 0.0,
-      "horizon_y_norm": 0.5,
-      "horizon_y_px": 362.0,
-      "method": "computed from the numpy projections of the scene record (no image is rendered); contacts and facade base back-projected to z = 0; vanishing points intersected from projected edges; horizon from the ground plane's vanishing line",
-      "min_margin_norm": -0.265602,
-      "pitch_deg": 0.6,
-      "recovered_track_m": 1.699,
-      "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 0.658383,
-      "sky_pct": 24.0,
-      "tyre_contacts_px": {
-       "front_driver_contact": [
-        1215.700035,
-        916.296091
-       ],
-       "front_passenger_contact": [
-        629.307903,
-        859.792517
-       ],
-       "rear_driver_contact": [
-        1696.061943,
-        776.987586
-       ],
-       "rear_passenger_contact": [
-        1207.877542,
-        744.483804
-       ]
+     "scene_sha256": "ba684c97917850a543199dce74b7cd1c387ed0adeac5cdddfdc576cbc2330a49",
+     "superseded_illustrated_values": {
+      "reference_tile_framing": {
+       "focal_point_x_norm": {
+        "class": "authenticated-reference-printed",
+        "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
+        "value": 0.5
+       },
+       "focal_point_y_norm": {
+        "class": "authenticated-reference-printed",
+        "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
+        "value": 0.56
+       },
+       "horizon_y_norm": {
+        "class": "authenticated-reference-printed",
+        "source": "ref-grid-a#CR-G01: H = 0.50",
+        "value": 0.5
+       }
       },
-      "vanishing_point_analytic_px": [
-       -14401.315513,
-       362.0
-      ],
-      "vanishing_points_px": {
-       "facade": [
-        -14401.315513,
-        362.0
-       ],
-       "facade-depth": [
-        1916.443638,
-        362.0
-       ]
-      },
-      "vehicle_bbox_px": [
-       304.08,
-       100.210627,
-       1867.92,
-       916.296091
-      ],
-      "vehicle_pitch_deg": 0.0,
-      "vehicle_roll_deg": 0.0,
-      "vehicle_yaw_deg": 30.0,
-      "vp_edges_minus_analytic_px": 0.0,
-      "vp_rows_minus_horizon_px": [
-       0.0,
-       0.0
-      ]
-     },
-     "design_targets": {
-      "anchor_x_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.5
-      },
-      "anchor_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.56
-      },
-      "camera_height_m": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 1.25
-      },
-      "facade_yaw_deg": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: Facade Yaw: = 12",
-       "value": 12
-      },
-      "focal_mm": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 55.0
-      },
-      "frame_width_pct": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 72.0
-      },
-      "horizon_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G01: H = 0.50",
-       "value": 0.5
-      },
-      "pitch_deg": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 0.6
-      },
-      "roll_deg": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 0.0
-      },
+      "reference_tile_framing_rule": "framing printed for the reference tile; each native profile is framed on its own",
       "roofline_deg": {
-       "class": "authenticated-reference-printed",
+       "class": "superseded-illustrated-value",
+       "class_printed": "authenticated-reference-printed",
        "source": "ref-grid-a#CR-G01: Roofline Angle: = +3.6",
+       "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
        "value": 3.6
       },
       "sky_pct": {
-       "class": "authenticated-reference-printed",
+       "class": "superseded-illustrated-value",
+       "class_printed": "authenticated-reference-printed",
        "source": "ref-grid-a#CR-G01: Sky: = 24%",
+       "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
        "value": 24
-      },
-      "vehicle_yaw_deg": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 30.0
-      },
-      "wheel_steer_deg": {
-       "class": "layout-definition",
-       "source": "Signature profile is straight",
-       "value": 0.0
       }
      },
-     "layout": "CR-G01",
-     "placement": "primary",
-     "proposed_virtual_design": {
-      "building": {
-       "depth_m": 16.0,
-       "facade_height_m": 7.0,
-       "facade_width_m": 48.0,
-       "facade_yaw_deg_to_image_plane": 12.0,
-       "facade_yaw_for_printed_roofline_deg": 52.819,
-       "lateral_offset_m": 0.0,
-       "setback_m": 97.124915,
-       "solved": [
-        "setback_m from the printed sky with a proposed 7.0 m facade"
-       ]
-      },
-      "camera_solution": {
-       "azimuth_deg": 30.0,
-       "camera_height_m": 1.25,
-       "distance_m": 9.178046,
-       "focal_mm": 55.0,
-       "pitch_deg": 0.6,
-       "roll_deg": 0.0,
-       "shift_x": 0.057584,
-       "shift_y": -0.047998
-      },
-      "class": "proposed-virtual-design",
-      "front_steer_deg": 0.0,
-      "lighting": {
-       "class": "proposed-virtual-design",
-       "colour_temperature_k": {
-        "facade": 3200,
-        "sky": 9000
-       },
-       "fill": "sky dome",
-       "key": "facade interior glow and canopy downlights",
-       "key_elevation_deg": 12.0,
-       "kind": "dusk",
-       "sun_azimuth_deg_vehicle_frame": null,
-       "sun_elevation_deg": -4.0
-      },
-      "proposed_targets": {},
-      "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
-      "surface": {
-       "class": "proposed-virtual-design",
-       "reflection": {
-        "ground_reflectance": 0.2,
-        "mirror_plane": "z = 0 (ground plane)",
-        "surface": "wet-look dark asphalt"
-       },
-       "shadow": {
-        "cast": null,
-        "contact": "under all four tyres",
-        "contact_falloff_m": 0.25,
-        "penumbra": "diffuse"
-       }
-      }
-     },
-     "record_sha256": "9c4a02079b2d4b0ff33d74bdcb1a30b20d8fb82f2679ac20445602ac26d08a0f",
-     "reprojection_checks": [
-      {
-       "derived": 72.0,
-       "gating": true,
-       "id": "frame-width-pct",
-       "pass": true,
-       "target": 72.0,
-       "tolerance": 5.0,
-       "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
-      },
-      {
-       "derived": 0.5,
-       "gating": true,
-       "id": "anchor-x",
-       "pass": true,
-       "target": 0.5,
-       "tolerance": 0.01
-      },
-      {
-       "derived": 1.25,
-       "gating": true,
-       "id": "camera-height",
-       "pass": true,
-       "target": 1.25,
-       "tolerance": 0.02
-      },
-      {
-       "derived": 55.0,
-       "gating": true,
-       "id": "camera-focal",
-       "pass": true,
-       "target": 55.0,
-       "tolerance": 1.0
-      },
-      {
-       "derived": 0.6,
-       "gating": true,
-       "id": "camera-pitch",
-       "pass": true,
-       "target": 0.6,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "camera-roll-horizon-tilt",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 30.0,
-       "gating": true,
-       "id": "vehicle-yaw",
-       "pass": true,
-       "target": 30.0,
-       "tolerance": 0.1
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vehicle-level-pitch",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vehicle-level-roll",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "contacts-on-ground-plane",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.001
-      },
-      {
-       "derived": 12.0,
-       "gating": true,
-       "id": "facade-yaw",
-       "pass": true,
-       "target": 12,
-       "tolerance": 0.5,
-       "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "mirror-plane-is-ground",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vanishing-point-0-on-horizon",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vanishing-point-1-on-horizon",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vanishing-point-edges-equal-analytic",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.5,
-       "gating": true,
-       "id": "horizon-row",
-       "pass": true,
-       "target": 0.5,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.702007,
-       "gating": false,
-       "id": "anchor-y",
-       "not_gating_because": "the printed focal point is a crosshair on the vehicle; which vehicle point it marks is not stated, so the comparison is informational",
-       "pass": false,
-       "target": 0.56,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.658383,
-       "gating": true,
-       "id": "roofline",
-       "pass": false,
-       "target": 3.6,
-       "tolerance": 0.5,
-       "tolerance_source": "reconciliation tolerance 0.5 deg"
-      },
-      {
-       "derived": 24.0,
-       "gating": true,
-       "id": "sky-pct",
-       "pass": true,
-       "target": 24,
-       "tolerance": 2.0,
-       "tolerance_source": "reconciliation tolerance 2%"
-      },
-      {
-       "derived": -0.265602,
-       "gating": true,
-       "id": "whole-vehicle-in-frame",
-       "pass": false,
-       "target": 0.02
-      },
-      {
-       "derived": null,
-       "gating": true,
-       "id": "contacts-inside-canvas",
-       "pass": false,
-       "target": null
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "signature-straight",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.1
-      }
-     ],
-     "reprojection_pass": false,
-     "scale_vehicle": {
-      "class": "third-party-published-scale-placeholder",
-      "dimensions": {
-       "front_overhang_m": 0.97,
-       "height_m": 1.77,
-       "length_m": 5.034,
-       "track_m": 1.699,
-       "tyre_radius_m": 0.381,
-       "wheelbase_m": 2.901,
-       "width_m": 1.981
-      },
-      "source": "approved-visual-references-v1.json vehicles.qx60 (third-party published; overhang and tyre radius estimated); never OEM evidence",
-      "sources": {
-       "front_overhang_m": "estimated",
-       "height_m": "third-party 69.7 in",
-       "length_m": "third-party 198.2 in",
-       "track_m": "third-party 66.9 in",
-       "tyre_radius_m": "estimated from 20 in wheel",
-       "wheelbase_m": "third-party 114.2 in",
-       "width_m": "third-party 78 in without mirrors"
-      }
-     },
-     "scene_sha256": "9d0d74ca2227612ca1566a9f4f10a8bfb7f4bdf7a986d79020c4cd27190f9360",
      "vehicle_profile": "signature-straight"
     }
    ],
-   "reprojection_pass": false
+   "reprojection_pass": true
   },
   "CR-G02": {
    "calibration_render_eligible": {
@@ -980,18 +631,17 @@
       "met": true
      },
      {
-      "detail": "failing: contacts-inside-canvas,roofline,whole-vehicle-in-frame",
       "id": "V2-reprojection-checks-pass",
-      "met": false
-     },
-     {
-      "detail": "canvas 2172x724 is not in the pinned native matrix",
-      "id": "V3-native-canvas-pinned",
-      "met": false
-     },
-     {
-      "id": "V4-design-targets-from-owner-or-authenticated-reference",
       "met": true
+     },
+     {
+      "id": "V3-native-canvas-pinned",
+      "met": true
+     },
+     {
+      "detail": "engineering proposals need an owner decision: anchor_x_norm,ground_y_norm",
+      "id": "V4-design-targets-from-owner-or-authenticated-reference",
+      "met": false
      },
      {
       "detail": "no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)",
@@ -1015,8 +665,7 @@
     ],
     "standing": "a private calibration candidate render only; it never counts toward generation eligibility, approval, delivery or coverage",
     "unmet": [
-     "V2-reprojection-checks-pass",
-     "V3-native-canvas-pinned",
+     "V4-design-targets-from-owner-or-authenticated-reference",
      "V5-oem-dimensions-from-pinned-evidence",
      "V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
      "V7-owner-authorization-for-a-private-calibration-candidate"
@@ -1029,7 +678,7 @@
       382
      ],
      "fits": false,
-     "min_margin_norm": -0.7739,
+     "min_margin_norm": -1.2797,
      "profile": "cr-desktop-wide"
     },
     {
@@ -1038,7 +687,7 @@
       382
      ],
      "fits": false,
-     "min_margin_norm": -0.5191,
+     "min_margin_norm": -0.8637,
      "profile": "cr-desktop"
     },
     {
@@ -1047,7 +696,7 @@
       486
      ],
      "fits": false,
-     "min_margin_norm": -0.301,
+     "min_margin_norm": -0.5077,
      "profile": "cr-tablet"
     },
     {
@@ -1065,469 +714,118 @@
       1440
      ],
      "fits": false,
-     "min_margin_norm": -0.1054,
+     "min_margin_norm": -0.1885,
      "profile": "cr-showroom"
     }
    ],
-   "design_review_canvas_records": [
-    {
-     "canvas": {
-      "height": 1080,
-      "pinned": false,
-      "profile": "design-review-16x9",
-      "standing": "not a native canvas; shows whether the targets are consistent apart from the native-canvas decision",
-      "width": 1920
-     },
-     "derived_virtual_geometry": {
-      "anchor_x_norm": 0.5,
-      "anchor_y_norm": 0.582771,
-      "camera_distance_m": 7.981033,
-      "camera_height_m": 1.15,
-      "cast_shadow": {
-       "azimuth_deg_vehicle_frame": -120.0,
-       "error_deg": -0.0,
-       "foot_px": [
-        1144.263673,
-        824.929317
+   "native_profiles": {
+    "historical_banner": {
+     "aspect": 3.0,
+     "canvas": [
+      2172,
+      724
+     ],
+     "in_pinned_matrix": false,
+     "matching_profiles": [],
+     "nearest_pinned_by_aspect": [
+      {
+       "aspect": 3.1605,
+       "canvas": [
+        1536,
+        486
        ],
-       "length_m": 1.77,
-       "tip_px": [
-        912.166195,
-        791.473439
-       ]
+       "id": "cr-tablet"
       },
-      "cast_shadow_azimuth_error_deg": -0.0,
-      "class": "derived-virtual-geometry",
-      "contact_mirror_offset_px": 0.0,
-      "contact_reconstruction_error_m": 0.0,
-      "contact_shadows": 4,
-      "facade_yaw_deg": 10.0,
-      "focal_mm": 50.0,
-      "frame_width_pct": 70.0,
-      "front_steer_deg": 0.0,
-      "front_steer_deg_passenger": -0.0,
-      "ground_reflectance": 0.08,
-      "horizon_tilt_deg": 0.0,
-      "horizon_y_norm": 0.5,
-      "horizon_y_px": 540.0,
-      "method": "computed from the numpy projections of the scene record (no image is rendered); contacts and facade base back-projected to z = 0; vanishing points intersected from projected edges; horizon from the ground plane's vanishing line",
-      "min_margin_norm": 0.049433,
-      "pitch_deg": 0.4,
-      "recovered_track_m": 1.699,
-      "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 0.98947,
-      "sky_pct": 24.0,
-      "tyre_contacts_px": {
-       "front_driver_contact": [
-        1183.821689,
-        1026.612097
+      {
+       "aspect": 2.3889,
+       "canvas": [
+        3440,
+        1440
        ],
-       "front_passenger_contact": [
-        584.189875,
-        978.528229
-       ],
-       "rear_driver_contact": [
-        1511.986248,
-        882.562308
-       ],
-       "rear_passenger_contact": [
-        1053.625466,
-        858.014882
-       ]
-      },
-      "vanishing_point_analytic_px": [
-       -14018.703473,
-       540.0
-      ],
-      "vanishing_points_px": {
-       "facade": [
-        -14018.703473,
-        540.0
-       ],
-       "facade-depth": [
-        1575.300009,
-        540.0
-       ]
-      },
-      "vehicle_bbox_px": [
-       288.0,
-       232.173451,
-       1632.0,
-       1026.612097
-      ],
-      "vehicle_pitch_deg": 0.0,
-      "vehicle_roll_deg": 0.0,
-      "vehicle_yaw_deg": 24.0,
-      "vp_edges_minus_analytic_px": 0.0,
-      "vp_rows_minus_horizon_px": [
-       0.0,
-       0.0
-      ]
-     },
-     "design_targets": {
-      "anchor_x_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.5
-      },
-      "anchor_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.56
-      },
-      "camera_height_m": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 1.15
-      },
-      "facade_yaw_deg": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Facade Yaw: = 10",
-       "value": 10
-      },
-      "focal_mm": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 50.0
-      },
-      "frame_width_pct": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 70.0
-      },
-      "horizon_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: H = 0.50",
-       "value": 0.5
-      },
-      "pitch_deg": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 0.4
-      },
-      "roll_deg": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 0.0
-      },
-      "roofline_deg": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Roofline Angle: = +3.0",
-       "value": 3.0
-      },
-      "sky_pct": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Sky: = 24%",
-       "value": 24
-      },
-      "vehicle_yaw_deg": {
-       "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
-       "value": 24.0
-      },
-      "wheel_steer_deg": {
-       "class": "layout-definition",
-       "source": "Signature profile is straight",
-       "value": 0.0
-      }
-     },
-     "layout": "CR-G02",
-     "placement": "primary",
-     "proposed_virtual_design": {
-      "building": {
-       "depth_m": 16.0,
-       "facade_height_m": 7.0,
-       "facade_width_m": 48.0,
-       "facade_yaw_deg_to_image_plane": 10.0,
-       "facade_yaw_for_printed_roofline_deg": 31.368,
-       "lateral_offset_m": 0.0,
-       "setback_m": 51.703945,
-       "solved": [
-        "setback_m from the printed sky with a proposed 7.0 m facade"
-       ]
-      },
-      "camera_solution": {
-       "azimuth_deg": 24.0,
-       "camera_height_m": 1.15,
-       "distance_m": 7.981033,
-       "focal_mm": 50.0,
-       "pitch_deg": 0.4,
-       "roll_deg": 0.0,
-       "shift_x": 0.075564,
-       "shift_y": -0.017238
-      },
-      "class": "proposed-virtual-design",
-      "front_steer_deg": 0.0,
-      "lighting": {
-       "class": "proposed-virtual-design",
-       "colour_temperature_k": {
-        "sun": 5600
-       },
-       "fill": "sky dome",
-       "kind": "daylight",
-       "sun_azimuth_deg_vehicle_frame": 60.0,
-       "sun_elevation_deg": 45.0
-      },
-      "proposed_targets": {},
-      "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
-      "surface": {
-       "class": "proposed-virtual-design",
-       "reflection": {
-        "ground_reflectance": 0.08,
-        "mirror_plane": "z = 0 (ground plane)",
-        "surface": "dry concrete forecourt"
-       },
-       "shadow": {
-        "cast": "sun direction onto the ground plane",
-        "contact": "under all four tyres",
-        "contact_falloff_m": 0.12,
-        "penumbra": "hard"
-       }
-      }
-     },
-     "record_sha256": "4ba5bcdbce0d02095a213d4518c7d7fb5adec9aabb280a7bea171bbf98729d5d",
-     "reprojection_checks": [
-      {
-       "derived": 70.0,
-       "gating": true,
-       "id": "frame-width-pct",
-       "pass": true,
-       "target": 70.0,
-       "tolerance": 5.0,
-       "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
-      },
-      {
-       "derived": 0.5,
-       "gating": true,
-       "id": "anchor-x",
-       "pass": true,
-       "target": 0.5,
-       "tolerance": 0.01
-      },
-      {
-       "derived": 1.15,
-       "gating": true,
-       "id": "camera-height",
-       "pass": true,
-       "target": 1.15,
-       "tolerance": 0.02
-      },
-      {
-       "derived": 50.0,
-       "gating": true,
-       "id": "camera-focal",
-       "pass": true,
-       "target": 50.0,
-       "tolerance": 1.0
-      },
-      {
-       "derived": 0.4,
-       "gating": true,
-       "id": "camera-pitch",
-       "pass": true,
-       "target": 0.4,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "camera-roll-horizon-tilt",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 24.0,
-       "gating": true,
-       "id": "vehicle-yaw",
-       "pass": true,
-       "target": 24.0,
-       "tolerance": 0.1
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vehicle-level-pitch",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vehicle-level-roll",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.25
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "contacts-on-ground-plane",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.001
-      },
-      {
-       "derived": 10.0,
-       "gating": true,
-       "id": "facade-yaw",
-       "pass": true,
-       "target": 10,
-       "tolerance": 0.5,
-       "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "mirror-plane-is-ground",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vanishing-point-0-on-horizon",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vanishing-point-1-on-horizon",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "vanishing-point-edges-equal-analytic",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.5
-      },
-      {
-       "derived": 0.5,
-       "gating": true,
-       "id": "horizon-row",
-       "pass": true,
-       "target": 0.5,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.582771,
-       "gating": false,
-       "id": "anchor-y",
-       "not_gating_because": "the printed focal point is a crosshair on the vehicle; which vehicle point it marks is not stated, so the comparison is informational",
-       "pass": false,
-       "target": 0.56,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.98947,
-       "gating": true,
-       "id": "roofline",
-       "pass": false,
-       "target": 3.0,
-       "tolerance": 0.5,
-       "tolerance_source": "reconciliation tolerance 0.5 deg"
-      },
-      {
-       "derived": 24.0,
-       "gating": true,
-       "id": "sky-pct",
-       "pass": true,
-       "target": 24,
-       "tolerance": 2.0,
-       "tolerance_source": "reconciliation tolerance 2%"
-      },
-      {
-       "derived": 0.049433,
-       "gating": true,
-       "id": "whole-vehicle-in-frame",
-       "pass": true,
-       "target": 0.02
-      },
-      {
-       "derived": null,
-       "gating": true,
-       "id": "contacts-inside-canvas",
-       "pass": true,
-       "target": null
-      },
-      {
-       "derived": -0.0,
-       "gating": true,
-       "id": "cast-shadow-azimuth",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 5.0
-      },
-      {
-       "derived": 0.0,
-       "gating": true,
-       "id": "signature-straight",
-       "pass": true,
-       "target": 0.0,
-       "tolerance": 0.1
+       "id": "cr-showroom"
       }
      ],
-     "reprojection_pass": false,
-     "scale_vehicle": {
-      "class": "third-party-published-scale-placeholder",
-      "dimensions": {
-       "front_overhang_m": 0.97,
-       "height_m": 1.77,
-       "length_m": 5.034,
-       "track_m": 1.699,
-       "tyre_radius_m": 0.381,
-       "wheelbase_m": 2.901,
-       "width_m": 1.981
-      },
-      "source": "approved-visual-references-v1.json vehicles.qx60 (third-party published; overhang and tyre radius estimated); never OEM evidence",
-      "sources": {
-       "front_overhang_m": "estimated",
-       "height_m": "third-party 69.7 in",
-       "length_m": "third-party 198.2 in",
-       "track_m": "third-party 66.9 in",
-       "tyre_radius_m": "estimated from 20 in wheel",
-       "wheelbase_m": "third-party 114.2 in",
-       "width_m": "third-party 78 in without mirrors"
-      }
+     "outcome": "historical only: not in the pinned native matrix, so it is not an approved native production profile; nothing is cropped, stretched or resized from it, and each pinned profile is composed and calibrated on its own",
+     "registry": "native-screen-profiles-r2.pinned.json"
+    },
+    "profiles": [
+     {
+      "canvas": [
+       1920,
+       382
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 36.268,
+      "profile": "cr-desktop-wide",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
      },
-     "scene_sha256": "e7f566faf8d278dbd58d7c5d4bdc9c84ae303f11563387edb2ec6affdc29fb76",
-     "vehicle_profile": "signature-straight"
-    }
-   ],
+     {
+      "canvas": [
+       1536,
+       382
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 44.089,
+      "profile": "cr-desktop",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     },
+     {
+      "canvas": [
+       1536,
+       486
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 54.167,
+      "profile": "cr-tablet",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     },
+     {
+      "canvas": [
+       780,
+       576
+      ],
+      "framing": "owner vehicle width target 70.0%",
+      "max_whole_vehicle_width_pct": 96.0,
+      "profile": "cr-mobile",
+      "record_sha256": "33d472d8fc284fdb7eb80fc8e7b5b6cda796e466e8564fdda033a712b717801f",
+      "status": "calibrated in the virtual scene (calibration only)"
+     },
+     {
+      "canvas": [
+       3440,
+       1440
+      ],
+      "framing": null,
+      "max_whole_vehicle_width_pct": 68.351,
+      "profile": "cr-showroom",
+      "status": "owner framing target not set; not calibrated; never cropped, stretched or resized from another profile"
+     }
+    ]
+   },
    "records": [
     {
      "canvas": {
-      "height": 724,
-      "pinned": false,
-      "profile": "cr-original-3x1",
-      "width": 2172
+      "height": 576,
+      "pinned": true,
+      "profile": "cr-mobile",
+      "width": 780
      },
      "derived_virtual_geometry": {
       "anchor_x_norm": 0.5,
-      "anchor_y_norm": 0.639676,
+      "anchor_y_norm": 0.519843,
       "camera_distance_m": 7.981033,
       "camera_height_m": 1.15,
       "cast_shadow": {
        "azimuth_deg_vehicle_frame": -120.0,
        "error_deg": 0.0,
        "foot_px": [
-        1294.44828,
-        684.326289
+        464.857117,
+        378.86637
        ],
        "length_m": 1.77,
        "tip_px": [
-        1031.888008,
-        646.479328
+        370.567517,
+        365.27492
        ]
       },
       "cast_shadow_azimuth_error_deg": 0.0,
@@ -1538,56 +836,56 @@
       "facade_yaw_deg": 10.0,
       "focal_mm": 50.0,
       "frame_width_pct": 70.0,
-      "front_steer_deg": 0.0,
+      "front_steer_deg": -0.0,
       "front_steer_deg_passenger": 0.0,
       "ground_reflectance": 0.08,
       "horizon_tilt_deg": 0.0,
-      "horizon_y_norm": 0.5,
-      "horizon_y_px": 362.0,
+      "horizon_y_norm": 0.456795,
+      "horizon_y_px": 263.113835,
       "method": "computed from the numpy projections of the scene record (no image is rendered); contacts and facade base back-projected to z = 0; vanishing points intersected from projected edges; horizon from the ground plane's vanishing line",
-      "min_margin_norm": -0.260331,
+      "min_margin_norm": 0.15,
       "pitch_deg": 0.4,
       "recovered_track_m": 1.699,
       "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 0.603547,
-      "sky_pct": 24.0,
+      "roofline_deg": 1.55406,
+      "sky_pct": 13.178046,
       "tyre_contacts_px": {
        "front_driver_contact": [
-        1339.198285,
-        912.479935
+        480.927561,
+        460.8
        ],
        "front_passenger_contact": [
-        660.864796,
-        858.085059
+        237.327137,
+        441.265929
        ],
        "rear_driver_contact": [
-        1710.434443,
-        749.523611
+        614.244413,
+        402.279773
        ],
        "rear_passenger_contact": [
-        1191.913808,
-        721.754335
+        428.035345,
+        392.307381
        ]
       },
       "vanishing_point_analytic_px": [
-       -15858.658304,
-       362.0
+       -5695.098286,
+       263.113835
       ],
       "vanishing_points_px": {
        "facade": [
-        -15858.658304,
-        362.0
+        -5695.098286,
+        263.113835
        ],
        "facade-depth": [
-        1782.058135,
-        362.0
+        639.965629,
+        263.113835
        ]
       },
       "vehicle_bbox_px": [
-       325.8,
-       13.771217,
-       1846.2,
-       912.479935
+       117.0,
+       138.0593,
+       663.0,
+       460.8
       ],
       "vehicle_pitch_deg": 0.0,
       "vehicle_roll_deg": 0.0,
@@ -1595,23 +893,13 @@
       "vp_edges_minus_analytic_px": 0.0,
       "vp_rows_minus_horizon_px": [
        -0.0,
-       0.0
+       -0.0
       ]
      },
      "design_targets": {
-      "anchor_x_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.5
-      },
-      "anchor_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
-       "value": 0.56
-      },
       "camera_height_m": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 1.15
       },
       "facade_yaw_deg": {
@@ -1621,42 +909,27 @@
       },
       "focal_mm": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 50.0
       },
       "frame_width_pct": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 70.0
-      },
-      "horizon_y_norm": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: H = 0.50",
-       "value": 0.5
       },
       "pitch_deg": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 0.4
       },
       "roll_deg": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 0.0
-      },
-      "roofline_deg": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Roofline Angle: = +3.0",
-       "value": 3.0
-      },
-      "sky_pct": {
-       "class": "authenticated-reference-printed",
-       "source": "ref-grid-a#CR-G02: Sky: = 24%",
-       "value": 24
       },
       "vehicle_yaw_deg": {
        "class": "visual-design-target",
-       "source": "owner direction 2026-12-17 20:01",
+       "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
        "value": 24.0
       },
       "wheel_steer_deg": {
@@ -1673,12 +946,10 @@
        "facade_height_m": 7.0,
        "facade_width_m": 48.0,
        "facade_yaw_deg_to_image_plane": 10.0,
-       "facade_yaw_for_printed_roofline_deg": 44.748,
        "lateral_offset_m": 0.0,
-       "setback_m": 89.900252,
-       "solved": [
-        "setback_m from the printed sky with a proposed 7.0 m facade"
-       ]
+       "roofline_rule": "derived from this proposed building and the camera projection; the illustrated roofline is superseded",
+       "setback_m": 30.0,
+       "solved": []
       },
       "camera_solution": {
        "azimuth_deg": 24.0,
@@ -1688,10 +959,16 @@
        "pitch_deg": 0.4,
        "roll_deg": 0.0,
        "shift_x": 0.075564,
-       "shift_y": -0.029089
+       "shift_y": -0.056336
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -1702,7 +979,18 @@
        "sun_azimuth_deg_vehicle_frame": 60.0,
        "sun_elevation_deg": 45.0
       },
-      "proposed_targets": {},
+      "proposed_targets": {
+       "anchor_x_norm": {
+        "class": "proposed-virtual-design",
+        "source": "Claude engineering proposal 2026-12-17 for the cr-mobile framing (anchor and ground line); the owner sets the camera and the mobile vehicle width only; needs an owner decision",
+        "value": 0.5
+       },
+       "ground_y_norm": {
+        "class": "proposed-virtual-design",
+        "source": "Claude engineering proposal 2026-12-17 for the cr-mobile framing (anchor and ground line); the owner sets the camera and the mobile vehicle width only; needs an owner decision",
+        "value": 0.8
+       }
+      },
       "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
       "surface": {
        "class": "proposed-virtual-design",
@@ -1719,7 +1007,7 @@
        }
       }
      },
-     "record_sha256": "fcf8ae7b51a29110cd5a65cf96fe69b3992c3cb63578d3daf35f59708ad53b1f",
+     "record_sha256": "33d472d8fc284fdb7eb80fc8e7b5b6cda796e466e8564fdda033a712b717801f",
      "reprojection_checks": [
       {
        "derived": 70.0,
@@ -1828,7 +1116,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-1-on-horizon",
        "pass": true,
@@ -1844,54 +1132,17 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.5,
-       "gating": true,
-       "id": "horizon-row",
-       "pass": true,
-       "target": 0.5,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.639676,
-       "gating": false,
-       "id": "anchor-y",
-       "not_gating_because": "the printed focal point is a crosshair on the vehicle; which vehicle point it marks is not stated, so the comparison is informational",
-       "pass": false,
-       "target": 0.56,
-       "tolerance": 0.02,
-       "tolerance_source": "ref-grid-a legend +-0.02"
-      },
-      {
-       "derived": 0.603547,
-       "gating": true,
-       "id": "roofline",
-       "pass": false,
-       "target": 3.0,
-       "tolerance": 0.5,
-       "tolerance_source": "reconciliation tolerance 0.5 deg"
-      },
-      {
-       "derived": 24.0,
-       "gating": true,
-       "id": "sky-pct",
-       "pass": true,
-       "target": 24,
-       "tolerance": 2.0,
-       "tolerance_source": "reconciliation tolerance 2%"
-      },
-      {
-       "derived": -0.260331,
+       "derived": 0.15,
        "gating": true,
        "id": "whole-vehicle-in-frame",
-       "pass": false,
+       "pass": true,
        "target": 0.02
       },
       {
        "derived": null,
        "gating": true,
        "id": "contacts-inside-canvas",
-       "pass": false,
+       "pass": true,
        "target": null
       },
       {
@@ -1903,7 +1154,7 @@
        "tolerance": 5.0
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "signature-straight",
        "pass": true,
@@ -1911,7 +1162,7 @@
        "tolerance": 0.1
       }
      ],
-     "reprojection_pass": false,
+     "reprojection_pass": true,
      "scale_vehicle": {
       "class": "third-party-published-scale-placeholder",
       "dimensions": {
@@ -1934,11 +1185,45 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "a1d9787eaa0d96bfabf713923248b52db6baa3e0535a0eee6b194064a388f385",
+     "scene_sha256": "7c10ce5f3e7efc5ac2f94549d084c069423109398fc58bb01b25fa4f42964bbc",
+     "superseded_illustrated_values": {
+      "reference_tile_framing": {
+       "focal_point_x_norm": {
+        "class": "authenticated-reference-printed",
+        "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
+        "value": 0.5
+       },
+       "focal_point_y_norm": {
+        "class": "authenticated-reference-printed",
+        "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
+        "value": 0.56
+       },
+       "horizon_y_norm": {
+        "class": "authenticated-reference-printed",
+        "source": "ref-grid-a#CR-G02: H = 0.50",
+        "value": 0.5
+       }
+      },
+      "reference_tile_framing_rule": "framing printed for the reference tile; each native profile is framed on its own",
+      "roofline_deg": {
+       "class": "superseded-illustrated-value",
+       "class_printed": "authenticated-reference-printed",
+       "source": "ref-grid-a#CR-G02: Roofline Angle: = +3.0",
+       "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
+       "value": 3.0
+      },
+      "sky_pct": {
+       "class": "superseded-illustrated-value",
+       "class_printed": "authenticated-reference-printed",
+       "source": "ref-grid-a#CR-G02: Sky: = 24%",
+       "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
+       "value": 24
+      }
+     },
      "vehicle_profile": "signature-straight"
     }
    ],
-   "reprojection_pass": false
+   "reprojection_pass": true
   },
   "MP-G01": {
    "calibration_render_eligible": {
@@ -2051,7 +1336,7 @@
       1440
      ],
      "fits": true,
-     "min_margin_norm": 0.1638,
+     "min_margin_norm": 0.1774,
      "profile": "mp-ref02-ultrawide"
     }
    ],
@@ -2065,9 +1350,9 @@
      },
      "derived_virtual_geometry": {
       "anchor_x_norm": 0.5,
-      "anchor_y_norm": 0.483936,
+      "anchor_y_norm": 0.493755,
       "camera_distance_m": 16.186689,
-      "camera_height_m": 0.61,
+      "camera_height_m": 0.65,
       "cast_shadow": null,
       "cast_shadow_azimuth_error_deg": null,
       "class": "derived-virtual-geometry",
@@ -2077,7 +1362,7 @@
       "facade_yaw_deg": 38.0,
       "focal_mm": 70.0,
       "frame_width_pct": 56.0,
-      "front_steer_deg": 0.0,
+      "front_steer_deg": -0.0,
       "front_steer_deg_passenger": 0.0,
       "ground_reflectance": 0.18,
       "horizon_tilt_deg": 0.0,
@@ -2088,24 +1373,24 @@
       "pitch_deg": 0.0,
       "recovered_track_m": 1.699,
       "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 2.667868,
+      "roofline_deg": 2.665818,
       "sky_pct": 32.0,
       "tyre_contacts_px": {
        "front_driver_contact": [
         934.279918,
-        759.47385
+        769.758036
        ],
        "front_passenger_contact": [
         617.053353,
-        748.935343
+        758.528481
        ],
        "rear_driver_contact": [
         1338.837837,
-        738.141564
+        747.026913
        ],
        "rear_passenger_contact": [
         1038.52831,
-        730.202384
+        738.56713
        ]
       },
       "vanishing_point_analytic_px": [
@@ -2124,17 +1409,17 @@
       },
       "vehicle_bbox_px": [
        422.4,
-       285.827542,
+       296.75211,
        1497.6,
-       759.47385
+       769.758036
       ],
       "vehicle_pitch_deg": 0.0,
       "vehicle_roll_deg": 0.0,
       "vehicle_yaw_deg": 38.0,
       "vp_edges_minus_analytic_px": 0.0,
       "vp_rows_minus_horizon_px": [
-       0.0,
-       0.0
+       -0.0,
+       -0.0
       ]
      },
      "design_targets": {
@@ -2145,8 +1430,8 @@
       },
       "camera_height_m": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-       "value": 0.61
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+       "value": 0.65
       },
       "facade_height_m": {
        "class": "authenticated-reference-printed",
@@ -2160,7 +1445,7 @@
       },
       "focal_mm": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 70.0
       },
       "frame_width_pct": {
@@ -2175,7 +1460,7 @@
       },
       "pitch_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "placement_horizon_y_norm": {
@@ -2190,7 +1475,7 @@
       },
       "roll_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "sky_min_pct": {
@@ -2200,7 +1485,7 @@
       },
       "vehicle_yaw_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 38.0
       },
       "wheel_steer_deg": {
@@ -2218,14 +1503,14 @@
        "facade_width_m": 56.0,
        "facade_yaw_deg_to_image_plane": 38.0,
        "lateral_offset_m": -2.0,
-       "setback_m": 102.576887,
+       "setback_m": 101.995914,
        "solved": [
         "setback_m from the printed facade height and sky"
        ]
       },
       "camera_solution": {
        "azimuth_deg": 38.0,
-       "camera_height_m": 0.61,
+       "camera_height_m": 0.65,
        "distance_m": 16.186689,
        "focal_mm": 70.0,
        "pitch_deg": 0.0,
@@ -2235,6 +1520,12 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -2265,7 +1556,7 @@
        }
       }
      },
-     "record_sha256": "aa8dc03cd5133f07d4d78df152f02b2c2c7af5aad14352b9a48a28e71ae5248e",
+     "record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
      "reprojection_checks": [
       {
        "derived": 56.0,
@@ -2285,11 +1576,11 @@
        "tolerance": 0.01
       },
       {
-       "derived": 0.61,
+       "derived": 0.65,
        "gating": true,
        "id": "camera-height",
        "pass": true,
-       "target": 0.61,
+       "target": 0.65,
        "tolerance": 0.02
       },
       {
@@ -2366,7 +1657,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-0-on-horizon",
        "pass": true,
@@ -2374,7 +1665,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-1-on-horizon",
        "pass": true,
@@ -2399,7 +1690,7 @@
        "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
       },
       {
-       "derived": 2.667868,
+       "derived": 2.665818,
        "gating": false,
        "id": "roofline-vs-primary-reference",
        "not_gating_because": "the sheets disagree on the roofline (annotation reconciliation: unresolved); listed for owner review",
@@ -2430,7 +1721,7 @@
        "target": null
       },
       {
-       "derived": 0.047285,
+       "derived": 0.046675,
        "gating": false,
        "id": "contact-configuration-vs-primary-reference",
        "method": "tyre contacts normalised to the canvas, translation removed at the front driver contact, compared with the registry marks on the primary reference",
@@ -2447,7 +1738,7 @@
        "tolerance_source": "engineering tolerance 3% of the canvas for marks made by eye on an illustration"
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "signature-straight",
        "pass": true,
@@ -2478,7 +1769,7 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "a2bcbba13dfa92e691c97f9644060d6e8f3318c6556ddd6e452108f58f80f195",
+     "scene_sha256": "7e451b6cea46a33154a3ed9c8b53248a559372694945f16db554943a62e12157",
      "vehicle_profile": "signature-straight"
     },
     {
@@ -2490,9 +1781,9 @@
      },
      "derived_virtual_geometry": {
       "anchor_x_norm": 0.64,
-      "anchor_y_norm": 0.483936,
+      "anchor_y_norm": 0.493755,
       "camera_distance_m": 16.186689,
-      "camera_height_m": 0.61,
+      "camera_height_m": 0.65,
       "cast_shadow": null,
       "cast_shadow_azimuth_error_deg": null,
       "class": "derived-virtual-geometry",
@@ -2502,7 +1793,7 @@
       "facade_yaw_deg": 38.0,
       "focal_mm": 70.0,
       "frame_width_pct": 56.0,
-      "front_steer_deg": 0.0,
+      "front_steer_deg": -0.0,
       "front_steer_deg_passenger": 0.0,
       "ground_reflectance": 0.18,
       "horizon_tilt_deg": 0.0,
@@ -2513,24 +1804,24 @@
       "pitch_deg": 0.0,
       "recovered_track_m": 1.699,
       "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 2.667868,
+      "roofline_deg": 2.665818,
       "sky_pct": 32.0,
       "tyre_contacts_px": {
        "front_driver_contact": [
         1203.079918,
-        759.47385
+        769.758036
        ],
        "front_passenger_contact": [
         885.853353,
-        748.935343
+        758.528481
        ],
        "rear_driver_contact": [
         1607.637837,
-        738.141564
+        747.026913
        ],
        "rear_passenger_contact": [
         1307.32831,
-        730.202384
+        738.56713
        ]
       },
       "vanishing_point_analytic_px": [
@@ -2549,17 +1840,17 @@
       },
       "vehicle_bbox_px": [
        691.2,
-       285.827542,
+       296.75211,
        1766.4,
-       759.47385
+       769.758036
       ],
       "vehicle_pitch_deg": 0.0,
       "vehicle_roll_deg": 0.0,
       "vehicle_yaw_deg": 38.0,
       "vp_edges_minus_analytic_px": 0.0,
       "vp_rows_minus_horizon_px": [
-       0.0,
-       0.0
+       -0.0,
+       -0.0
       ]
      },
      "design_targets": {
@@ -2570,8 +1861,8 @@
       },
       "camera_height_m": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-       "value": 0.61
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+       "value": 0.65
       },
       "facade_height_m": {
        "class": "authenticated-reference-printed",
@@ -2585,7 +1876,7 @@
       },
       "focal_mm": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 70.0
       },
       "frame_width_pct": {
@@ -2600,7 +1891,7 @@
       },
       "pitch_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "placement_horizon_y_norm": {
@@ -2615,7 +1906,7 @@
       },
       "roll_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "sky_min_pct": {
@@ -2625,7 +1916,7 @@
       },
       "vehicle_yaw_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 38.0
       },
       "wheel_steer_deg": {
@@ -2643,14 +1934,14 @@
        "facade_width_m": 56.0,
        "facade_yaw_deg_to_image_plane": 38.0,
        "lateral_offset_m": -2.0,
-       "setback_m": 102.576887,
+       "setback_m": 101.995914,
        "solved": [
         "setback_m from the printed facade height and sky"
        ]
       },
       "camera_solution": {
        "azimuth_deg": 38.0,
-       "camera_height_m": 0.61,
+       "camera_height_m": 0.65,
        "distance_m": 16.186689,
        "focal_mm": 70.0,
        "pitch_deg": 0.0,
@@ -2660,6 +1951,12 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -2690,7 +1987,7 @@
        }
       }
      },
-     "record_sha256": "af9868496ba0b8d567efbf4bcc23de14817c6f8924b4b0da5dde3dedf6697de2",
+     "record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
      "reprojection_checks": [
       {
        "derived": 56.0,
@@ -2710,11 +2007,11 @@
        "tolerance": 0.01
       },
       {
-       "derived": 0.61,
+       "derived": 0.65,
        "gating": true,
        "id": "camera-height",
        "pass": true,
-       "target": 0.61,
+       "target": 0.65,
        "tolerance": 0.02
       },
       {
@@ -2791,7 +2088,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-0-on-horizon",
        "pass": true,
@@ -2799,7 +2096,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-1-on-horizon",
        "pass": true,
@@ -2824,7 +2121,7 @@
        "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
       },
       {
-       "derived": 2.667868,
+       "derived": 2.665818,
        "gating": false,
        "id": "roofline-vs-primary-reference",
        "not_gating_because": "the sheets disagree on the roofline (annotation reconciliation: unresolved); listed for owner review",
@@ -2855,7 +2152,7 @@
        "target": null
       },
       {
-       "derived": 0.047285,
+       "derived": 0.046675,
        "gating": false,
        "id": "contact-configuration-vs-primary-reference",
        "method": "tyre contacts normalised to the canvas, translation removed at the front driver contact, compared with the registry marks on the primary reference",
@@ -2872,7 +2169,7 @@
        "tolerance_source": "engineering tolerance 3% of the canvas for marks made by eye on an illustration"
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "signature-straight",
        "pass": true,
@@ -2903,7 +2200,7 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "b5819f6ddf92f631652542134ac7db87162543dd0031ee991cd9e7f23cac02ef",
+     "scene_sha256": "ed5c8e01d5dac240074c611aeae6125ac59a394795fe0b3ee6a3f8e0e0a38276",
      "vehicle_profile": "signature-straight"
     }
    ],
@@ -3020,7 +2317,7 @@
       1440
      ],
      "fits": true,
-     "min_margin_norm": 0.1638,
+     "min_margin_norm": 0.1774,
      "profile": "mp-ref02-ultrawide"
     }
    ],
@@ -3034,23 +2331,23 @@
      },
      "derived_virtual_geometry": {
       "anchor_x_norm": 0.5,
-      "anchor_y_norm": 0.483936,
+      "anchor_y_norm": 0.493755,
       "camera_distance_m": 16.186689,
-      "camera_height_m": 0.61,
+      "camera_height_m": 0.65,
       "cast_shadow": {
        "azimuth_deg_vehicle_frame": -105.0,
-       "error_deg": 0.0,
+       "error_deg": -0.0,
        "foot_px": [
         1155.806789,
-        723.415204
+        731.334889
        ],
        "length_m": 1.965784,
        "tip_px": [
         926.969664,
-        714.132366
+        721.443341
        ]
       },
-      "cast_shadow_azimuth_error_deg": 0.0,
+      "cast_shadow_azimuth_error_deg": -0.0,
       "class": "derived-virtual-geometry",
       "contact_mirror_offset_px": 0.0,
       "contact_reconstruction_error_m": 0.0,
@@ -3058,7 +2355,7 @@
       "facade_yaw_deg": 38.0,
       "focal_mm": 70.0,
       "frame_width_pct": 56.0,
-      "front_steer_deg": 0.0,
+      "front_steer_deg": -0.0,
       "front_steer_deg_passenger": 0.0,
       "ground_reflectance": 0.06,
       "horizon_tilt_deg": 0.0,
@@ -3069,24 +2366,24 @@
       "pitch_deg": 0.0,
       "recovered_track_m": 1.699,
       "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 2.667868,
+      "roofline_deg": 2.665818,
       "sky_pct": 32.0,
       "tyre_contacts_px": {
        "front_driver_contact": [
         934.279918,
-        759.47385
+        769.758036
        ],
        "front_passenger_contact": [
         617.053353,
-        748.935343
+        758.528481
        ],
        "rear_driver_contact": [
         1338.837837,
-        738.141564
+        747.026913
        ],
        "rear_passenger_contact": [
         1038.52831,
-        730.202384
+        738.56713
        ]
       },
       "vanishing_point_analytic_px": [
@@ -3105,17 +2402,17 @@
       },
       "vehicle_bbox_px": [
        422.4,
-       285.827542,
+       296.75211,
        1497.6,
-       759.47385
+       769.758036
       ],
       "vehicle_pitch_deg": 0.0,
       "vehicle_roll_deg": 0.0,
       "vehicle_yaw_deg": 38.0,
       "vp_edges_minus_analytic_px": 0.0,
       "vp_rows_minus_horizon_px": [
-       0.0,
-       0.0
+       -0.0,
+       -0.0
       ]
      },
      "design_targets": {
@@ -3126,8 +2423,8 @@
       },
       "camera_height_m": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-       "value": 0.61
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+       "value": 0.65
       },
       "facade_height_m": {
        "class": "authenticated-reference-printed",
@@ -3141,7 +2438,7 @@
       },
       "focal_mm": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 70.0
       },
       "frame_width_pct": {
@@ -3156,7 +2453,7 @@
       },
       "pitch_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "placement_horizon_y_norm": {
@@ -3171,7 +2468,7 @@
       },
       "roll_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "sky_min_pct": {
@@ -3186,7 +2483,7 @@
       },
       "vehicle_yaw_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 38.0
       },
       "wheel_steer_deg": {
@@ -3204,14 +2501,14 @@
        "facade_width_m": 56.0,
        "facade_yaw_deg_to_image_plane": 38.0,
        "lateral_offset_m": -2.0,
-       "setback_m": 102.576887,
+       "setback_m": 101.995914,
        "solved": [
         "setback_m from the printed facade height and sky"
        ]
       },
       "camera_solution": {
        "azimuth_deg": 38.0,
-       "camera_height_m": 0.61,
+       "camera_height_m": 0.65,
        "distance_m": 16.186689,
        "focal_mm": 70.0,
        "pitch_deg": 0.0,
@@ -3221,6 +2518,12 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -3248,7 +2551,7 @@
        }
       }
      },
-     "record_sha256": "64b8502f2f470c131a13fdce131bc55dc6286c5257791ed9844e1e81c7135600",
+     "record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
      "reprojection_checks": [
       {
        "derived": 56.0,
@@ -3268,11 +2571,11 @@
        "tolerance": 0.01
       },
       {
-       "derived": 0.61,
+       "derived": 0.65,
        "gating": true,
        "id": "camera-height",
        "pass": true,
-       "target": 0.61,
+       "target": 0.65,
        "tolerance": 0.02
       },
       {
@@ -3349,7 +2652,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-0-on-horizon",
        "pass": true,
@@ -3357,7 +2660,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-1-on-horizon",
        "pass": true,
@@ -3382,7 +2685,7 @@
        "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
       },
       {
-       "derived": 2.667868,
+       "derived": 2.665818,
        "gating": false,
        "id": "roofline-vs-primary-reference",
        "not_gating_because": "the sheets disagree on the roofline (annotation reconciliation: unresolved); listed for owner review",
@@ -3422,7 +2725,7 @@
        "target": null
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "cast-shadow-azimuth",
        "pass": true,
@@ -3430,7 +2733,7 @@
        "tolerance": 5.0
       },
       {
-       "derived": 0.080406,
+       "derived": 0.080358,
        "gating": false,
        "id": "contact-configuration-vs-primary-reference",
        "method": "tyre contacts normalised to the canvas, translation removed at the front driver contact, compared with the registry marks on the primary reference",
@@ -3447,7 +2750,7 @@
        "tolerance_source": "engineering tolerance 3% of the canvas for marks made by eye on an illustration"
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "signature-straight",
        "pass": true,
@@ -3478,7 +2781,7 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "4a2c05392a6cfe95f8c768c96ee0ef9e31fd39fc179df3a3d02d70723d1330c0",
+     "scene_sha256": "56be2bdd6011a4bed49bb042d528f3d6bf7e9c23ee09a7db942f9a7535dab8b8",
      "vehicle_profile": "signature-straight"
     },
     {
@@ -3490,23 +2793,23 @@
      },
      "derived_virtual_geometry": {
       "anchor_x_norm": 0.64,
-      "anchor_y_norm": 0.483936,
+      "anchor_y_norm": 0.493755,
       "camera_distance_m": 16.186689,
-      "camera_height_m": 0.61,
+      "camera_height_m": 0.65,
       "cast_shadow": {
        "azimuth_deg_vehicle_frame": -105.0,
-       "error_deg": 0.0,
+       "error_deg": -0.0,
        "foot_px": [
         1424.606789,
-        723.415204
+        731.334889
        ],
        "length_m": 1.965784,
        "tip_px": [
         1195.769664,
-        714.132366
+        721.443341
        ]
       },
-      "cast_shadow_azimuth_error_deg": 0.0,
+      "cast_shadow_azimuth_error_deg": -0.0,
       "class": "derived-virtual-geometry",
       "contact_mirror_offset_px": 0.0,
       "contact_reconstruction_error_m": 0.0,
@@ -3514,7 +2817,7 @@
       "facade_yaw_deg": 38.0,
       "focal_mm": 70.0,
       "frame_width_pct": 56.0,
-      "front_steer_deg": 0.0,
+      "front_steer_deg": -0.0,
       "front_steer_deg_passenger": 0.0,
       "ground_reflectance": 0.06,
       "horizon_tilt_deg": 0.0,
@@ -3525,24 +2828,24 @@
       "pitch_deg": 0.0,
       "recovered_track_m": 1.699,
       "recovered_wheelbase_m": 2.901,
-      "roofline_deg": 2.667868,
+      "roofline_deg": 2.665818,
       "sky_pct": 32.0,
       "tyre_contacts_px": {
        "front_driver_contact": [
         1203.079918,
-        759.47385
+        769.758036
        ],
        "front_passenger_contact": [
         885.853353,
-        748.935343
+        758.528481
        ],
        "rear_driver_contact": [
         1607.637837,
-        738.141564
+        747.026913
        ],
        "rear_passenger_contact": [
         1307.32831,
-        730.202384
+        738.56713
        ]
       },
       "vanishing_point_analytic_px": [
@@ -3561,17 +2864,17 @@
       },
       "vehicle_bbox_px": [
        691.2,
-       285.827542,
+       296.75211,
        1766.4,
-       759.47385
+       769.758036
       ],
       "vehicle_pitch_deg": 0.0,
       "vehicle_roll_deg": 0.0,
       "vehicle_yaw_deg": 38.0,
       "vp_edges_minus_analytic_px": 0.0,
       "vp_rows_minus_horizon_px": [
-       0.0,
-       0.0
+       -0.0,
+       -0.0
       ]
      },
      "design_targets": {
@@ -3582,8 +2885,8 @@
       },
       "camera_height_m": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-       "value": 0.61
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+       "value": 0.65
       },
       "facade_height_m": {
        "class": "authenticated-reference-printed",
@@ -3597,7 +2900,7 @@
       },
       "focal_mm": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 70.0
       },
       "frame_width_pct": {
@@ -3612,7 +2915,7 @@
       },
       "pitch_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "placement_horizon_y_norm": {
@@ -3627,7 +2930,7 @@
       },
       "roll_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 0.0
       },
       "sky_min_pct": {
@@ -3642,7 +2945,7 @@
       },
       "vehicle_yaw_deg": {
        "class": "visual-design-target",
-       "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+       "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
        "value": 38.0
       },
       "wheel_steer_deg": {
@@ -3660,14 +2963,14 @@
        "facade_width_m": 56.0,
        "facade_yaw_deg_to_image_plane": 38.0,
        "lateral_offset_m": -2.0,
-       "setback_m": 102.576887,
+       "setback_m": 101.995914,
        "solved": [
         "setback_m from the printed facade height and sky"
        ]
       },
       "camera_solution": {
        "azimuth_deg": 38.0,
-       "camera_height_m": 0.61,
+       "camera_height_m": 0.65,
        "distance_m": 16.186689,
        "focal_mm": 70.0,
        "pitch_deg": 0.0,
@@ -3677,6 +2980,12 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -3704,7 +3013,7 @@
        }
       }
      },
-     "record_sha256": "46854d39e533de69c38f57502394f956593d74fa6def35d30682030644fb7a15",
+     "record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
      "reprojection_checks": [
       {
        "derived": 56.0,
@@ -3724,11 +3033,11 @@
        "tolerance": 0.01
       },
       {
-       "derived": 0.61,
+       "derived": 0.65,
        "gating": true,
        "id": "camera-height",
        "pass": true,
-       "target": 0.61,
+       "target": 0.65,
        "tolerance": 0.02
       },
       {
@@ -3805,7 +3114,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-0-on-horizon",
        "pass": true,
@@ -3813,7 +3122,7 @@
        "tolerance": 0.5
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "vanishing-point-1-on-horizon",
        "pass": true,
@@ -3838,7 +3147,7 @@
        "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
       },
       {
-       "derived": 2.667868,
+       "derived": 2.665818,
        "gating": false,
        "id": "roofline-vs-primary-reference",
        "not_gating_because": "the sheets disagree on the roofline (annotation reconciliation: unresolved); listed for owner review",
@@ -3878,7 +3187,7 @@
        "target": null
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "cast-shadow-azimuth",
        "pass": true,
@@ -3886,7 +3195,7 @@
        "tolerance": 5.0
       },
       {
-       "derived": 0.080406,
+       "derived": 0.080358,
        "gating": false,
        "id": "contact-configuration-vs-primary-reference",
        "method": "tyre contacts normalised to the canvas, translation removed at the front driver contact, compared with the registry marks on the primary reference",
@@ -3903,7 +3212,7 @@
        "tolerance_source": "engineering tolerance 3% of the canvas for marks made by eye on an illustration"
       },
       {
-       "derived": 0.0,
+       "derived": -0.0,
        "gating": true,
        "id": "signature-straight",
        "pass": true,
@@ -3934,7 +3243,7 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "6c44d43d5c0ff0c68dadae07f00eaa3e546dfdc83fada5569470373e52278b92",
+     "scene_sha256": "6b3a18e2bbd15d1d67b68eae21f5384e2abdfaffb26064a3d6cc10e605de668c",
      "vehicle_profile": "signature-straight"
     }
    ],
@@ -3961,15 +3270,16 @@
       "met": true
      },
      {
+      "detail": "failing: sport-inner-outer-calibrated",
       "id": "V2-reprojection-checks-pass",
-      "met": true
+      "met": false
      },
      {
       "id": "V3-native-canvas-pinned",
       "met": true
      },
      {
-      "detail": "engineering proposals need an owner decision: camera_height_m,focal_mm,frame_width_pct,ground_y_norm,pitch_deg,roll_deg,sport_steer_deg,vehicle_yaw_deg",
+      "detail": "engineering proposals need an owner decision: frame_width_pct,ground_y_norm,pitch_deg,roll_deg",
       "id": "V4-design-targets-from-owner-or-authenticated-reference",
       "met": false
      },
@@ -3995,6 +3305,7 @@
     ],
     "standing": "a private calibration candidate render only; it never counts toward generation eligibility, approval, delivery or coverage",
     "unmet": [
+     "V2-reprojection-checks-pass",
      "V4-design-targets-from-owner-or-authenticated-reference",
      "V5-oem-dimensions-from-pinned-evidence",
      "V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
@@ -4123,10 +3434,30 @@
        "source": "owner composition choice 2026-12-11: Inventory centred",
        "value": 0.5
       },
+      "camera_height_m": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 1.0
+      },
       "facade_yaw_deg": {
        "class": "layout-definition",
        "source": "frontal: facade parallel to the image plane",
        "value": 0.0
+      },
+      "focal_mm": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 60.0
+      },
+      "sport_steer_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 18.0
+      },
+      "vehicle_yaw_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 33.0
       },
       "wheel_steer_deg": {
        "class": "layout-definition",
@@ -4158,6 +3489,12 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -4169,45 +3506,25 @@
        "sun_elevation_deg": 55.0
       },
       "proposed_targets": {
-       "camera_height_m": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 1.0
-       },
-       "focal_mm": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 60.0
-       },
        "frame_width_pct": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 66.0
        },
        "ground_y_norm": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.84
        },
        "pitch_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
        },
        "roll_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
-       },
-       "sport_steer_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 18.0
-       },
-       "vehicle_yaw_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 33.0
        }
       },
       "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
@@ -4226,7 +3543,7 @@
        }
       }
      },
-     "record_sha256": "d3e1ebc5d01023a42615c22c09e464f7771cc9ab2c9d750b2b1dc220c461e5c0",
+     "record_sha256": "e9a2752f2d4dd8216832c1348c4fca28621dc56b952664ce0cb273addb3825db",
      "reprojection_checks": [
       {
        "derived": 66.0,
@@ -4388,7 +3705,7 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "0c03ceae788aee2f0fb7e64822c7e8d443e595f33ba6d44525d07ea1a0bea323",
+     "scene_sha256": "2cecc5aeb7484c94db533fe819171d5b2141d83e1bd4aedeb59339f017fa8d35",
      "vehicle_profile": "signature-straight"
     },
     {
@@ -4483,10 +3800,30 @@
        "source": "owner composition choice 2026-12-11: Inventory centred",
        "value": 0.5
       },
+      "camera_height_m": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 1.0
+      },
       "facade_yaw_deg": {
        "class": "layout-definition",
        "source": "frontal: facade parallel to the image plane",
        "value": 0.0
+      },
+      "focal_mm": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 60.0
+      },
+      "sport_steer_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 18.0
+      },
+      "vehicle_yaw_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 33.0
       },
       "wheel_steer_deg": {
        "class": "layout-definition",
@@ -4518,6 +3855,13 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 18.0,
+      "front_wheels": {
+       "inner_deg": null,
+       "outer_deg": null,
+       "projection_placeholder_deg": 18.0,
+       "status": "unresolved: inner and outer wheel angles need pinned OEM wheelbase and track (V5); not invented",
+       "target_deg": 18.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -4529,45 +3873,25 @@
        "sun_elevation_deg": 55.0
       },
       "proposed_targets": {
-       "camera_height_m": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 1.0
-       },
-       "focal_mm": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 60.0
-       },
        "frame_width_pct": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 66.0
        },
        "ground_y_norm": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.84
        },
        "pitch_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
        },
        "roll_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
-       },
-       "sport_steer_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 18.0
-       },
-       "vehicle_yaw_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 33.0
        }
       },
       "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
@@ -4586,7 +3910,7 @@
        }
       }
      },
-     "record_sha256": "8a52d87cb29fba2d195c9cdde94395f03deaaf13a6674121409f5edbd50318ae",
+     "record_sha256": "2eee78610be9debee53486140f1b32304e4b09f8c2299e81095f0dc419f9af68",
      "reprojection_checks": [
       {
        "derived": 66.0,
@@ -4717,12 +4041,12 @@
        "tolerance": 5.0
       },
       {
-       "derived": 18.0,
+       "derived": null,
+       "detail": "unresolved: inner and outer wheel angles need pinned OEM wheelbase and track (V5); not invented",
        "gating": true,
-       "id": "sport-explicit-turn",
-       "pass": true,
-       "target": 18.0,
-       "tolerance": 0.1
+       "id": "sport-inner-outer-calibrated",
+       "pass": false,
+       "target": 18.0
       },
       {
        "derived": 18.0,
@@ -4732,7 +4056,7 @@
        "target": 5.0
       }
      ],
-     "reprojection_pass": true,
+     "reprojection_pass": false,
      "scale_vehicle": {
       "class": "third-party-published-scale-placeholder",
       "dimensions": {
@@ -4755,11 +4079,11 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "2e8291af4c06067d65b40fe18849a2445e682d8ece27edee2e60456d4bf4c94a",
+     "scene_sha256": "220b955b8bce6e20e9b142866752d6a3db3fa76fbecbfbad8fceccbffb918027",
      "vehicle_profile": "sport-turned"
     }
    ],
-   "reprojection_pass": true
+   "reprojection_pass": false
   },
   "RI-G02": {
    "calibration_render_eligible": {
@@ -4782,15 +4106,16 @@
       "met": true
      },
      {
+      "detail": "failing: sport-inner-outer-calibrated",
       "id": "V2-reprojection-checks-pass",
-      "met": true
+      "met": false
      },
      {
       "id": "V3-native-canvas-pinned",
       "met": true
      },
      {
-      "detail": "engineering proposals need an owner decision: camera_height_m,facade_yaw_deg,focal_mm,frame_width_pct,ground_y_norm,pitch_deg,roll_deg,sport_steer_deg,vehicle_yaw_deg",
+      "detail": "engineering proposals need an owner decision: facade_yaw_deg,frame_width_pct,ground_y_norm,pitch_deg,roll_deg",
       "id": "V4-design-targets-from-owner-or-authenticated-reference",
       "met": false
      },
@@ -4816,6 +4141,7 @@
     ],
     "standing": "a private calibration candidate render only; it never counts toward generation eligibility, approval, delivery or coverage",
     "unmet": [
+     "V2-reprojection-checks-pass",
      "V4-design-targets-from-owner-or-authenticated-reference",
      "V5-oem-dimensions-from-pinned-evidence",
      "V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
@@ -4951,6 +4277,26 @@
        "source": "owner composition choice 2026-12-11: Inventory centred",
        "value": 0.5
       },
+      "camera_height_m": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 1.0
+      },
+      "focal_mm": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 60.0
+      },
+      "sport_steer_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 18.0
+      },
+      "vehicle_yaw_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 33.0
+      },
       "wheel_steer_deg": {
        "class": "layout-definition",
        "source": "Signature profile is straight",
@@ -4981,6 +4327,12 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 0.0,
+      "front_wheels": {
+       "inner_deg": 0.0,
+       "outer_deg": 0.0,
+       "status": "straight",
+       "target_deg": 0.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -4992,50 +4344,30 @@
        "sun_elevation_deg": 55.0
       },
       "proposed_targets": {
-       "camera_height_m": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 1.0
-       },
        "facade_yaw_deg": {
         "class": "proposed-virtual-design",
         "source": "marketpass-virtual-scene-contract-v1 inventory-angled-daylight facade (proposed virtual design)",
         "value": 28.0
        },
-       "focal_mm": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 60.0
-       },
        "frame_width_pct": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 66.0
        },
        "ground_y_norm": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.84
        },
        "pitch_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
        },
        "roll_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
-       },
-       "sport_steer_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 18.0
-       },
-       "vehicle_yaw_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 33.0
        }
       },
       "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
@@ -5054,7 +4386,7 @@
        }
       }
      },
-     "record_sha256": "0d2262e2930ab5fc21600a07e375a7af5aa6151ba7829d723b7465e26c2f5fac",
+     "record_sha256": "c98a738184c5c3d5ade18b4dff25f57291633c7f4f89430f3095a9dbf8d77cb9",
      "reprojection_checks": [
       {
        "derived": 66.0,
@@ -5232,7 +4564,7 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "88908f9a8ce3f10eb5425a6a937b7453e119bfe8fe8e4e86998e2b83decedca4",
+     "scene_sha256": "09f9b6f1b8825311b46be60965d83491d5a13ff42f8e91ae854a964ed70fbb11",
      "vehicle_profile": "signature-straight"
     },
     {
@@ -5334,6 +4666,26 @@
        "source": "owner composition choice 2026-12-11: Inventory centred",
        "value": 0.5
       },
+      "camera_height_m": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 1.0
+      },
+      "focal_mm": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 60.0
+      },
+      "sport_steer_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 18.0
+      },
+      "vehicle_yaw_deg": {
+       "class": "visual-design-target",
+       "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+       "value": 33.0
+      },
       "wheel_steer_deg": {
        "class": "layout-definition",
        "source": "Signature profile is straight",
@@ -5364,6 +4716,13 @@
       },
       "class": "proposed-virtual-design",
       "front_steer_deg": 18.0,
+      "front_wheels": {
+       "inner_deg": null,
+       "outer_deg": null,
+       "projection_placeholder_deg": 18.0,
+       "status": "unresolved: inner and outer wheel angles need pinned OEM wheelbase and track (V5); not invented",
+       "target_deg": 18.0
+      },
       "lighting": {
        "class": "proposed-virtual-design",
        "colour_temperature_k": {
@@ -5375,50 +4734,30 @@
        "sun_elevation_deg": 55.0
       },
       "proposed_targets": {
-       "camera_height_m": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 1.0
-       },
        "facade_yaw_deg": {
         "class": "proposed-virtual-design",
         "source": "marketpass-virtual-scene-contract-v1 inventory-angled-daylight facade (proposed virtual design)",
         "value": 28.0
        },
-       "focal_mm": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 60.0
-       },
        "frame_width_pct": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 66.0
        },
        "ground_y_norm": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.84
        },
        "pitch_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
        },
        "roll_deg": {
         "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
+        "source": "Claude engineering proposal 2026-12-17 for the parts of the INFINITI Inventory camera and framing that the owner baseline (1.00 m, 60 mm, 33 deg, Signature 0, Sport 18) does not set; differs from every Hyundai pilot value; needs an owner decision",
         "value": 0.0
-       },
-       "sport_steer_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 18.0
-       },
-       "vehicle_yaw_deg": {
-        "class": "proposed-virtual-design",
-        "source": "Claude engineering proposal 2026-12-17 for an independent INFINITI Inventory camera; chosen to differ from every Hyundai pilot and Hyundai-tile value, from the MarketPASS camera and from both Customer Room cameras; needs an owner decision",
-        "value": 33.0
        }
       },
       "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
@@ -5437,7 +4776,7 @@
        }
       }
      },
-     "record_sha256": "74fcaf61751d0357ac3d13011def038a5afe8eb21e185ac0b8f5fc772020eb62",
+     "record_sha256": "999e4724e7209b47d574af49b99538701e905e0fb607f84457e5e5d6bd4d5a84",
      "reprojection_checks": [
       {
        "derived": 66.0,
@@ -5584,12 +4923,12 @@
        "tolerance": 5.0
       },
       {
-       "derived": 18.0,
+       "derived": null,
+       "detail": "unresolved: inner and outer wheel angles need pinned OEM wheelbase and track (V5); not invented",
        "gating": true,
-       "id": "sport-explicit-turn",
-       "pass": true,
-       "target": 18.0,
-       "tolerance": 0.1
+       "id": "sport-inner-outer-calibrated",
+       "pass": false,
+       "target": 18.0
       },
       {
        "derived": 18.0,
@@ -5599,7 +4938,7 @@
        "target": 5.0
       }
      ],
-     "reprojection_pass": true,
+     "reprojection_pass": false,
      "scale_vehicle": {
       "class": "third-party-published-scale-placeholder",
       "dimensions": {
@@ -5622,11 +4961,11 @@
        "width_m": "third-party 78 in without mirrors"
       }
      },
-     "scene_sha256": "2bea1fb4fcbb20ba04229a1fb5e7d3d097c32488c048115c4dc85c0eb4cbbb58",
+     "scene_sha256": "687d287b3a84f564b63033b8cf79a0960f569065174f1d2075ad69c758ef1756",
      "vehicle_profile": "sport-turned"
     }
    ],
-   "reprojection_pass": true
+   "reprojection_pass": false
   }
  },
  "never_satisfies": [

@@ -35,12 +35,15 @@ def build():
     ill = {r["id"]: r["sha256"] for r in refs["references"]}
     orig = {i["id"]: i["sha256"] for i in refs["original_photographic_references"]["items"]}
 
+    import compositions as C
+    mt = C.MP_TARGETS
     camera = {"profile": "mp-locked-straight", "expected_revision": 0, "targets": dict(CONTRACT, sceneContractSha256=scene_sha, orientation="driver-side-front-three-quarter-nose-left",
-              yawDegFromHeadOn=38, cameraHeightM=0.61, lensEquivalentMm=70, rollDeg=0, wheelSteeringDeg=0),
-              "reason": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera; 0.61 m paired with 70 mm is a virtual design pairing",
+              yawDegFromHeadOn=mt["yaw_deg_from_head_on"], cameraHeightM=mt["camera_height_m"], lensEquivalentMm=mt["lens_equivalent_mm"], rollDeg=mt["roll_deg"],
+              wheelSteeringDeg=mt["wheel_steering_deg"]),
+              "reason": ("Owner design direction 2026-12-17 22:13: one standardized MarketPASS Signature camera for dusk and daylight; "
+                         f"{mt['camera_height_m']} m paired with {mt['lens_equivalent_mm']} mm is a virtual design target (supersedes 0.61 m of 2026-12-15 11:37)"),
               "note": "Customer Room has no camera row in this authority (independent, held); Inventory cameras keep their own revisions and inherit nothing"}
 
-    import compositions as C
     import customer_room_design_targets as DT
     inv_cams = [{"profile": "hyundai-" + prof, "expected_revision": "current", "targets": dict(CONTRACT, sceneContractSha256=scene_sha, orientation="driver-side-front-three-quarter-nose-left",
                  yawDegFromHeadOn=C.INV_YAW, cameraHeightM=C.INV_HEIGHT, lensEquivalentMm=70, rollDeg=0, wheelSteeringDeg=steer),

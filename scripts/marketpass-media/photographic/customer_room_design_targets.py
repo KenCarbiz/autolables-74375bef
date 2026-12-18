@@ -9,15 +9,44 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CLASS = "visual-design-target"
-SOURCE = "owner direction 2026-12-17 20:01"
+SOURCE = "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13"
+# Owner 2026-12-17 22:13: +0.6 and +0.4 are UPWARD camera pitch (optical axis above the horizontal); on a canvas without
+# vertical lens shift a positive pitch puts the horizon below the principal point.
+PITCH_CONVENTION = {"positive": "upward", "rule": "optical axis above the horizontal; horizon below the principal point when shift_y is 0",
+                    "source": "owner final photographic handoff 2026-12-17 22:13"}
+# The vehicle frame width target applies to the native mobile profile; every other native profile is framed on its own.
+WIDTH_PROFILE = "cr-mobile"
 TARGETS = {
     "CR-G01": {"lighting": "dusk", "camera_height_m": 1.25, "focal_mm": 55.0, "vehicle_yaw_deg": 30.0, "pitch_deg": 0.6, "roll_deg": 0.0,
-               "vehicle_frame_width_pct": 72.0, "vehicle_frame_width_tolerance_pct": 5.0,
+               "vehicle_frame_width_pct": 72.0, "vehicle_frame_width_tolerance_pct": 5.0, "vehicle_frame_width_profile": WIDTH_PROFILE,
                "visual_reference": "ref-grid-a#CR-G01"},
     "CR-G02": {"lighting": "daylight", "camera_height_m": 1.15, "focal_mm": 50.0, "vehicle_yaw_deg": 24.0, "pitch_deg": 0.4, "roll_deg": 0.0,
-               "vehicle_frame_width_pct": 70.0, "vehicle_frame_width_tolerance_pct": 5.0,
+               "vehicle_frame_width_pct": 70.0, "vehicle_frame_width_tolerance_pct": 5.0, "vehicle_frame_width_profile": WIDTH_PROFILE,
                "visual_reference": "ref-grid-a#CR-G02"},
 }
+HISTORICAL_BANNER = (2172, 724)
+NATIVE_FAMILY = "customer-room-signature"
+
+
+def native_profiles(path=None):
+    """The pinned Customer Room native profiles from the authoritative screen registry (native-screen-profiles-r2)."""
+    doc = json.loads(Path(path or HERE.parent / "native-screen-profiles-r2.pinned.json").read_text())
+    return [p for p in doc["profiles"] if p.get("family") == NATIVE_FAMILY]
+
+
+def banner_reconciliation(path=None):
+    """Outcome for the historical 2172x724 banner against the pinned native matrix: it is a production profile only if the
+    registry pins exactly that canvas for the Customer Room family."""
+    w, h = HISTORICAL_BANNER
+    prof = native_profiles(path)
+    match = [p["id"] for p in prof if [p["width"], p["height"]] == [w, h]]
+    nearest = sorted(prof, key=lambda p: abs(p["width"] / p["height"] - w / h))[:2]
+    return {"canvas": [w, h], "aspect": round(w / h, 4), "in_pinned_matrix": bool(match), "matching_profiles": match,
+            "nearest_pinned_by_aspect": [{"id": p["id"], "canvas": [p["width"], p["height"]], "aspect": round(p["width"] / p["height"], 4)} for p in nearest],
+            "outcome": ("pinned native profile" if match else
+                        "historical only: not in the pinned native matrix, so it is not an approved native production profile; nothing is cropped, "
+                        "stretched or resized from it, and each pinned profile is composed and calibrated on its own"),
+            "registry": "native-screen-profiles-r2.pinned.json"}
 # A Customer Room parameter within these distances of the MarketPASS camera counts as inherited from it.
 INHERIT_TOLERANCE = {"camera_height_m": 0.05, "focal_mm": 2.0, "vehicle_yaw_deg": 2.0, "pitch_deg": 0.25}
 CAMERA_KEYS = tuple(INHERIT_TOLERANCE)
@@ -91,12 +120,15 @@ def scope_spec(cid, spec):
     e["3_proposed_design_specification"] = {"vehicle_yaw_deg": t["vehicle_yaw_deg"], "camera_height_m": t["camera_height_m"], "lens_equivalent_mm": t["focal_mm"],
                                             "roll_deg": t["roll_deg"], "pitch_deg": t["pitch_deg"], "steering_candidate_deg": 0,
                                             "vehicle_frame_width_pct": t["vehicle_frame_width_pct"], "vehicle_frame_width_tolerance_pct": t["vehicle_frame_width_tolerance_pct"],
+                                            "vehicle_frame_width_profile": t["vehicle_frame_width_profile"], "pitch_convention": PITCH_CONVENTION["positive"],
                                             "class": CLASS, "status": f"{CLASS}: {SOURCE}; not a measurement and not authorization to generate",
                                             "steering_candidates_deg": []}
     r4 = e["4_reproduced_virtual_scene_parameter"]
     r4["camera"] = {k: None for k in ("azimuth_deg", "camera_height_m", "focal_mm", "pitch_deg", "distance_m", "shift_x", "shift_y")}
     r4["note"] = "the superseded 0.73 m / 70 mm Customer Room fit is removed; no reproduction of the owner target exists yet"
-    s["holds"] = sorted(set(s.get("holds", [])) | {"customer-room-held", "reproduction-of-owner-target-pending"})
+    s["native_profile_reconciliation"] = banner_reconciliation()
+    s["holds"] = sorted(set(s.get("holds", [])) | {"customer-room-held", "reproduction-of-owner-target-pending",
+                                                   "historical-2172x724-canvas-is-not-a-pinned-native-profile"})
     return s
 
 
@@ -109,6 +141,8 @@ def apply_to_specs(out_dir=None):
 
 def record():
     return {"schema": "mp-customer-room-design-targets-v1", "class": CLASS, "source": SOURCE, "targets": TARGETS,
+            "pitch_convention": PITCH_CONVENTION, "historical_banner": banner_reconciliation(),
+            "native_profiles": [p["id"] for p in native_profiles()],
             "standing": "visual design targets for implementation planning; not measurements, not measured virtual geometry, not authorization to generate"}
 
 

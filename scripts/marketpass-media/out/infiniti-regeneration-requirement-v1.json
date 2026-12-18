@@ -434,7 +434,7 @@
    }
   }
  ],
- "manifest_sha256": "a0d2648111bb44610a1cdfeb76d42df9e6f627b73b580838aff08fb538a7c515",
+ "manifest_sha256": "a6b0e77b610c9dcff730c5ff5fe71eba2ac81007a82ad21aab614e1f66b8dd6b",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -707,7 +707,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "0e5fb558c5815058a13544d2f6b27347d3a194e425009aaeaee972fde4c9f7b4"
+  "ledger_sha256": "730535a54cec6195cd59a4cdc1a519cf938cf4ff4c65a6df4d2808e8be5dfab2"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [

@@ -34,8 +34,10 @@
       "value": 0.5
      },
      "roofline_deg": {
-      "class": "authenticated-reference-printed",
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
       "source": "ref-grid-a#CR-G01: Roofline Angle: = +3.6",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
       "value": 3.6
      }
     },
@@ -72,22 +74,22 @@
     "proposed": {
      "camera_height_m": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 1.25
      },
      "focal_mm": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 55.0
      },
      "pitch_deg": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 0.6
      },
      "roll_deg": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 0.0
      }
     },
@@ -135,13 +137,15 @@
      },
      "sky_min_pct": null,
      "sky_pct": {
-      "class": "authenticated-reference-printed",
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
       "source": "ref-grid-a#CR-G01: Sky: = 24%",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
       "value": 24
      },
      "vehicle_frame_width_pct": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 72.0
      }
     },
@@ -226,7 +230,7 @@
      },
      "vehicle_yaw_deg": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 30.0
      }
     },
@@ -284,8 +288,10 @@
       "value": 0.5
      },
      "roofline_deg": {
-      "class": "authenticated-reference-printed",
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
       "source": "ref-grid-a#CR-G02: Roofline Angle: = +3.0",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
       "value": 3.0
      }
     },
@@ -322,22 +328,22 @@
     "proposed": {
      "camera_height_m": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 1.15
      },
      "focal_mm": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 50.0
      },
      "pitch_deg": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 0.4
      },
      "roll_deg": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 0.0
      }
     },
@@ -385,13 +391,15 @@
      },
      "sky_min_pct": null,
      "sky_pct": {
-      "class": "authenticated-reference-printed",
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
       "source": "ref-grid-a#CR-G02: Sky: = 24%",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
       "value": 24
      },
      "vehicle_frame_width_pct": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 70.0
      }
     },
@@ -476,7 +484,7 @@
      },
      "vehicle_yaw_deg": {
       "class": "visual-design-target",
-      "source": "owner direction 2026-12-17 20:01",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
       "value": 24.0
      }
     },
@@ -576,22 +584,22 @@
     "proposed": {
      "camera_height_m": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-      "value": 0.61
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.65
      },
      "focal_mm": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 70.0
      },
      "pitch_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 0.0
      },
      "roll_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 0.0
      }
     },
@@ -725,7 +733,7 @@
      },
      "vehicle_yaw_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 38.0
      }
     },
@@ -742,7 +750,7 @@
     "proposed": {
      "signature_steer_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 0.0
      }
     },
@@ -821,22 +829,22 @@
     "proposed": {
      "camera_height_m": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
-      "value": 0.61
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.65
      },
      "focal_mm": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 70.0
      },
      "pitch_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 0.0
      },
      "roll_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 0.0
      }
     },
@@ -974,7 +982,7 @@
      },
      "vehicle_yaw_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 38.0
      }
     },
@@ -991,7 +999,7 @@
     "proposed": {
      "signature_steer_deg": {
       "class": "visual-design-target",
-      "source": "owner design direction 2026-12-15 11:37 (camera mp-locked-straight)",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
       "value": 0.0
      }
     },
@@ -1055,8 +1063,16 @@
      }
     ],
     "proposed": {
-     "camera_height_m": null,
-     "focal_mm": null,
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 1.0
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 60.0
+     },
      "pitch_deg": null,
      "roll_deg": null
     },
@@ -1180,7 +1196,11 @@
       "source": "level ground",
       "value": 0.0
      },
-     "vehicle_yaw_deg": null
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 33.0
+     }
     },
     "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
    },
@@ -1204,9 +1224,13 @@
       "source": "Signature profile is straight",
       "value": 0.0
      },
-     "sport_steer_deg": null
+     "sport_steer_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 18.0
+     }
     },
-    "requirement": "Signature: front wheels straight. Sport: front wheels turned by an explicit recorded angle, rim face toward the camera; the angle is never 0 and never a Hyundai pilot value."
+    "requirement": "Signature: front wheels straight. Sport: front wheels turned toward the owner's 18 deg target, rim face toward the camera; the inner and outer wheel angles are calibrated as separate parameters (Ackermann from the target only with pinned OEM wheelbase and track, otherwise unresolved); never 0 and never a Hyundai pilot value."
    }
   },
   "RI-G02": {
@@ -1262,8 +1286,16 @@
      }
     ],
     "proposed": {
-     "camera_height_m": null,
-     "focal_mm": null,
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 1.0
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 60.0
+     },
      "pitch_deg": null,
      "roll_deg": null
     },
@@ -1387,7 +1419,11 @@
       "source": "level ground",
       "value": 0.0
      },
-     "vehicle_yaw_deg": null
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 33.0
+     }
     },
     "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
    },
@@ -1411,9 +1447,13 @@
       "source": "Signature profile is straight",
       "value": 0.0
      },
-     "sport_steer_deg": null
+     "sport_steer_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 18.0
+     }
     },
-    "requirement": "Signature: front wheels straight. Sport: front wheels turned by an explicit recorded angle, rim face toward the camera; the angle is never 0 and never a Hyundai pilot value."
+    "requirement": "Signature: front wheels straight. Sport: front wheels turned toward the owner's 18 deg target, rim face toward the camera; the inner and outer wheel angles are calibrated as separate parameters (Ackermann from the target only with pinned OEM wheelbase and track, otherwise unresolved); never 0 and never a Hyundai pilot value."
    }
   }
  },
@@ -1436,30 +1476,22 @@
    "building_perspective.facade_height_m",
    "building_perspective.horizon_y_norm",
    "building_perspective.roofline_deg",
-   "camera.camera_height_m",
-   "camera.focal_mm",
    "camera.pitch_deg",
    "camera.roll_deg",
    "positioning.sky_min_pct",
    "positioning.sky_pct",
-   "positioning.vehicle_frame_width_pct",
-   "vehicle_angle.vehicle_yaw_deg",
-   "wheel_steering.sport_steer_deg"
+   "positioning.vehicle_frame_width_pct"
   ],
   "RI-G02": [
    "building_perspective.facade_height_m",
    "building_perspective.facade_yaw_deg",
    "building_perspective.horizon_y_norm",
    "building_perspective.roofline_deg",
-   "camera.camera_height_m",
-   "camera.focal_mm",
    "camera.pitch_deg",
    "camera.roll_deg",
    "positioning.sky_min_pct",
    "positioning.sky_pct",
-   "positioning.vehicle_frame_width_pct",
-   "vehicle_angle.vehicle_yaw_deg",
-   "wheel_steering.sport_steer_deg"
+   "positioning.vehicle_frame_width_pct"
   ]
  },
  "parameters": [
@@ -1475,9 +1507,10 @@
   "authenticated-reference-printed",
   "layout-definition",
   "structural",
+  "superseded-illustrated-value",
   "visual-design-target"
  ],
- "requirements_sha256": "46b3dac95f5c4c084342126bf6ca7338c85e21737a91ee9bb117fd854d18abee",
+ "requirements_sha256": "21f568ef8a1b2b3a9075a2c72d78cd9942eeb4d1cb8c226610c72916ec288fc7",
  "schema": "mp-infiniti-layout-requirements-v1",
  "standing": "requirements and acceptance criteria only; proposed values are owner design targets or numbers printed on authenticated illustrations; nothing is a measurement, certification, approval or authorization to generate",
  "tolerance_sources": {

@@ -3,7 +3,9 @@
 -- synthetic-* subject, accepted only while the session sets mp.scratch_fixture to on (the scratch e2e test does; nothing in
 -- the product does, and PostgREST does not let a client set it). So nothing non-INFINITI is certified under a product
 -- subject, and a synthetic subject cannot be proposed outside a scratch test. Customer Room per-layout camera profiles
--- (cr-g01-dusk, cr-g02-daylight) and an INFINITI Sport angle outside 12/15/20/22 deg are left to the owner of 20261215220000.
+-- (cr-g01-dusk, cr-g02-daylight) and an OEM-specific steering calibration authority (scoped by OEM, vehicle configuration,
+-- photographic profile, calibration revision and independently approved evidence; not an 18 deg entry in the global Sport
+-- list) are left to the owner of 20261215220000.
 CREATE OR REPLACE FUNCTION public.mp_photo_design_subject_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog AS $$
 DECLARE scratch boolean:=coalesce(current_setting('mp.scratch_fixture',true),'')='on';
