@@ -54,8 +54,9 @@ export function ownBuild(row: OwnListingRow): BuildIdentity {
 }
 export function ownPrice(row: OwnListingRow): ObservationPrice {
     const raw = rec(row.mc_raw);
+    const advertised = dollarsToCents(raw.price);
     return normalizeObservationPrice({
-        advertisedCents: dollarsToCents(row.price),
+        advertisedCents: advertised != null && advertised > 0 ? advertised : dollarsToCents(row.price),
         scenario: "cash",
         priceIncludesFees: typeof raw.price_includes_fees === "boolean" ? raw.price_includes_fees : null,
         mandatoryFeesCents: amountCents(row.doc_fee),
@@ -68,4 +69,20 @@ export function listingInRooftop(row: OwnListingRow, rooftopId: string, tenantId
 }
 export function isOwnSubject(row: OwnListingRow): boolean {
     return !!row.vin && isAutospyEligibleListing({ condition: row.condition, archived: !!row.archived_at, status: row.status });
+}
+export const FEED_PRESENCE_COLUMNS = "listing_id, presence";
+export interface FeedPresenceRow {
+    listing_id: string | null;
+    presence: string | null;
+}
+export function feedHeldListingIds(rows: FeedPresenceRow[]): Set<string> {
+    const present = new Set<string>(), seen = new Set<string>();
+    for (const r of rows) {
+        if (!r.listing_id)
+            continue;
+        seen.add(r.listing_id);
+        if (r.presence === "present")
+            present.add(r.listing_id);
+    }
+    return new Set([...seen].filter((id) => !present.has(id)));
 }

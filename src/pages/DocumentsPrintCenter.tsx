@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { dealerRoleHome, hasDealerCapability } from "@/lib/permissions/dealerRoleCapabilities";
 import { usePrintCenter, type DocRow } from "@/hooks/useCommandCenter";
+import { stockMissingReason } from "@/lib/lifecycle/canonicalStock";
 import {
   capabilityDenialReason, CommandAction, CommandCallout,
   CommandCapabilityProvider, CommandKebab, CommandMenu, commandRowMenuItems,
@@ -55,6 +56,44 @@ const DocThumb = ({ href, children }: { href?: string; children: React.ReactNode
   );
 };
 
+export function BlockedPreview({ doc, canApprove, resolveHref, vehicleHref }: {
+  doc: DocRow; canApprove: boolean; resolveHref: string; vehicleHref: string;
+}) {
+  const noFile = !doc.href;
+  const reason = noFile
+    ? "No printable file has been generated for this version."
+    : `This version is ${doc.internalStatus.label.toLowerCase()} and has not been approved for print.`;
+  return (
+    <div role="status" aria-label={`${doc.label} is blocked from printing`} className="flex flex-col gap-3 rounded-[6px] border border-adm-border bg-adm-surface p-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[6px] bg-red-50 text-red-700" aria-hidden="true">
+          <FileLock className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="break-words text-[15px] font-bold leading-[20px] text-adm-ink">{doc.label}</p>
+          <p className="text-[13px] leading-[18px] text-adm-muted">{doc.version} · {doc.passportVisibility.label}</p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] leading-[18px]">
+        <dt className="text-adm-muted">Approval</dt>
+        <dd className="font-semibold text-adm-ink">{doc.approvedAt ? `Approved ${fmtDay(doc.approvedAt)}` : "Not approved"}</dd>
+        <dt className="text-adm-muted">Print</dt>
+        <dd className="font-semibold text-red-700">Blocked</dd>
+      </dl>
+      <p className="text-[13px] leading-[18px] text-adm-ink">{reason} It cannot be printed until that is resolved.</p>
+      {canApprove ? (
+        <Link to={resolveHref} className="inline-flex min-h-[36px] items-center justify-center gap-2 rounded-[6px] bg-adm-primary px-3 text-[14px] font-semibold text-white">
+          {noFile ? "Resolve in Get Ready" : "Review and approve"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      ) : (
+        <p className="text-[13px] leading-[18px] text-adm-muted">
+          A manager with print approval resolves this. <Link to={vehicleHref} className="font-semibold text-adm-primary hover:underline">Open the vehicle file</Link> to see who owns it.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function DocumentsPrintCenter() {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const go = useCommandNavigate();
@@ -62,6 +101,7 @@ export default function DocumentsPrintCenter() {
   const { member, loading: entLoading } = useEntitlements();
   const role = member?.role;
   const canView = hasDealerCapability(role, "can_view_print_queue", isAdmin);
+  const canApprove = hasDealerCapability(role, "can_approve_print", isAdmin);
 
   // The id stays in scope while entitlements settle so the loader is not handed
   // a fresh id after its first commit, which would read as "vehicle not found"
@@ -256,11 +296,7 @@ export default function DocumentsPrintCenter() {
   // guards, so the button is dead here instead of returning a red toast.
   const stockReason = busy
     ? "A print job is already running."
-    : !vehicle.stockNumber
-      ? "This vehicle has no stock number, so a stock label cannot be printed."
-      : !vehicle.vin
-        ? "This vehicle has no VIN, so a stock label cannot be printed."
-        : null;
+    : stockMissingReason(vehicle.stockNumber, vehicle.vin);
 
   const vehicleLine = [vehicle.ymm, vehicle.trim].filter(Boolean).join(" ") || "Vehicle";
   const vehicleMeta = [
@@ -355,15 +391,15 @@ export default function DocumentsPrintCenter() {
                             type="checkbox"
                             aria-label={`Select ${d.label} for the print bundle`}
                             checked={picked.has(d.id)}
-                            disabled={d.kind !== "doc"}
+                            disabled={d.kind !== "doc" || d.printStatus.label === "Blocked"}
                             onClick={(e) => e.stopPropagation()}
                             onChange={(e) => setPicked((prev) => { const n = new Set(prev); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })}
                             className="h-4 w-4 accent-[#2457D6]"
                           />
                         </Td>
-                        <Td className="max-w-[200px]">
-                          <span className="inline-flex max-w-full items-center gap-2">
-                            <span className="truncate text-[14px] font-semibold text-adm-ink" title={d.label}>{d.label}</span>
+                        <Td className="min-w-[200px]">
+                          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="break-words text-[14px] font-semibold text-adm-ink">{d.label}</span>
                             <StatusText tone={productTone(d.internalStatus.tone)} className="shrink-0">{d.internalStatus.label}</StatusText>
                           </span>
                         </Td>
@@ -426,7 +462,14 @@ export default function DocumentsPrintCenter() {
         aside={
           <>
             <Panel title="Preview">
-              {previewDoc ? (
+              {previewDoc && previewDoc.printStatus.label === "Blocked" ? (
+                <BlockedPreview
+                  doc={previewDoc}
+                  canApprove={canApprove}
+                  resolveHref={`/get-ready-command/${vehicle.id}`}
+                  vehicleHref={`/vehicle-file/${vehicle.id}`}
+                />
+              ) : previewDoc ? (
                 <div className="flex flex-col gap-3">
                   <DocThumb href={previewDoc.href}>
                     <div className="flex h-full flex-col justify-between p-4 text-left">

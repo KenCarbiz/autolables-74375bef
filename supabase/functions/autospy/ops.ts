@@ -7,10 +7,9 @@ import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { rooftopAddressLine } from "./lib/rooftops.ts";
 import { canonicalOem, filterDirectory, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
-import { isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import { broaderDifference, type BuildIdentity } from "./lib/match.ts";
 import type { PricePosition } from "./lib/contracts.ts";
-import { amountCents } from "./lib/money.ts";
 
 export interface OpArgs {
   ctx: CallerContext;
@@ -88,7 +87,22 @@ const toDealer = (r: Record<string, unknown>): DirectoryDealer => ({
 async function ownListings(admin: SupabaseClient, ctx: CallerContext): Promise<OwnListingRow[]> {
   const { data } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
     .eq("tenant_id", ctx.tenantId).is("archived_at", null).limit(2000);
-  return ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r));
+  const { data: feedRows, error: feedError } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+    .eq("store_id", ctx.rooftopId).not("listing_id", "is", null).limit(5000);
+  if (feedError) throw new Error("feed_presence_unavailable");
+  const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+  const rows = ((data ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, ctx.rooftopId, ctx.tenantId) && isOwnSubject(r) && !held.has(r.id));
+  // Stock numbers live on vehicle_files, not vehicle_listings.
+  const vins = [...new Set(rows.map((r) => String(r.vin).toUpperCase()))];
+  if (!vins.length) return rows;
+  const { data: files } = await admin.from("vehicle_files").select("vin, stock_number, updated_at")
+    .eq("tenant_id", ctx.tenantId).in("vin", vins).not("stock_number", "is", null).order("updated_at", { ascending: false }).limit(4000);
+  const stock = new Map<string, string>();
+  for (const f of files ?? []) {
+    const v = String(f.vin).toUpperCase(), s = String(f.stock_number).trim();
+    if (s && !stock.has(v)) stock.set(v, s);
+  }
+  return rows.map((r) => ({ ...r, stock_number: stock.get(String(r.vin).toUpperCase()) ?? null }));
 }
 
 // Discovery
@@ -321,7 +335,7 @@ const positions: OpHandler = async ({ ctx, body, admin }) => {
   const keep = new Set(eligible.slice(0, 500));
   return ok({
     positions: list,
-    listings: own.filter((r) => keep.has(r.id)).map((r) => ({ id: r.id, vin: r.vin, ymm: r.ymm, trim: r.trim, stockNumber: r.stock_number ?? null, priceCents: amountCents(r.price), heroImageUrl: r.hero_image_url ?? null })),
+    listings: own.filter((r) => keep.has(r.id)).map((r) => ({ id: r.id, vin: r.vin, ymm: r.ymm, trim: r.trim, stockNumber: r.stock_number ?? null, priceCents: ownPrice(r).advertisedCents, heroImageUrl: r.hero_image_url ?? null })),
     dealerNames: Object.fromEntries((names ?? []).map((n) => [String(n.id), String(n.name)])),
   });
 };
@@ -423,7 +437,7 @@ const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
     : { data: [] };
   const posBy = new Map((pos ?? []).map((r) => [String(r.listing_id), r.position as PricePosition]));
   const own = ownRows.map((o) => ({
-    id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, stockNumber: o.stock_number ?? null, heroImageUrl: o.hero_image_url ?? null, priceCents: amountCents(o.price),
+    id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, stockNumber: o.stock_number ?? null, heroImageUrl: o.hero_image_url ?? null, priceCents: ownPrice(o).advertisedCents,
     position: posBy.get(o.id) ?? null,
   }));
   const { data: review } = await admin.from("autospy_event_reviews").select("state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("event_id", id).maybeSingle();

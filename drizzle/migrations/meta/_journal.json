@@ -589,6 +589,41 @@
       "when": 1797216844330,
       "tag": "0083_autospy_runtime_permission_boundary",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797225192400,
+      "tag": "0084_provider_refused_call_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797477288075,
+      "tag": "0085_lot_label_replacement_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797477289075,
+      "tag": "0086_marketcheck_launch_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797477290075,
+      "tag": "0087_scheduler_invocation_secret",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797482261005,
+      "tag": "0088_marketcheck_baseline_no_syndication",
+      "breakpoints": true
     }
   ]
 }

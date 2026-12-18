@@ -8,7 +8,7 @@ import { loadTenantRooftops, releaseEnvEnabled } from "./context.ts";
 import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import type { MorningReport, PricePosition } from "./lib/contracts.ts";
 import { projectVehicle, type ProjectionVehicle } from "./lib/projection.ts";
-import { isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 
 const SCHEMA = "autospy-staff/1";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -79,7 +79,11 @@ export async function staffReview(req: Request, admin: SupabaseClient, now = new
   const { data: listings, error: le } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
     .eq("tenant_id", tenantId).eq("vin", vin).is("archived_at", null).limit(20);
   if (le) return json(503, { error: "unavailable" });
-  const own = ((listings ?? []) as OwnListingRow[]).find((l) => listingInRooftop(l, storeId, tenantId) && isOwnSubject(l));
+  const { data: feedRows, error: fe } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+    .eq("store_id", storeId).not("listing_id", "is", null).limit(5000);
+  if (fe) return json(503, { error: "unavailable" });
+  const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+  const own = ((listings ?? []) as OwnListingRow[]).find((l) => listingInRooftop(l, storeId, tenantId) && isOwnSubject(l) && !held.has(l.id));
   if (!own) return json(404, { error: "vehicle_not_found" });
 
   const { data: open, error: oe } = await admin.from("autospy_review_requests").select("id, status, created_at")
