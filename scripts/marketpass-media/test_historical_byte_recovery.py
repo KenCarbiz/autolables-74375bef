@@ -84,6 +84,14 @@ class Fingerprints(unittest.TestCase):
         for d, f in doc["fingerprints"].items():
             self.assertEqual(f, {k: FP.fingerprint(Path(self.dest) / d)[k] for k in f})
 
+    def test_the_file_digest_is_checked_before_fingerprinting_whatever_the_fingerprinter_reports(self):
+        bad = DIG["synthetic/3.png"]
+        (Path(self.dest) / bad).write_bytes(SYN["synthetic/4.png"])
+        lying = lambda p, file_bytes=None: {"file_sha256": Path(p).name, "canonical_pixel_sha256": "0" * 64, "dhash64": "0" * 16, "scene_dhash64": "0" * 16}  # noqa: E731
+        doc, _ = F.build(self.dest, self.ev, pinned=self.pinned, fingerprint=lying)
+        self.assertNotIn(bad, doc["fingerprints"])
+        self.assertEqual(doc["refused_digest_mismatch"], [bad])
+
     def test_a_digest_the_recovery_evidence_does_not_list_is_never_fingerprinted(self):
         ev = dict(self.ev, recovered={k: v for k, v in self.ev["recovered"].items() if k != DIG["synthetic/1.png"]})
         doc, _ = F.build(self.dest, ev, pinned=self.pinned)

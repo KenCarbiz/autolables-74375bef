@@ -173,4 +173,12 @@ A step starts only when its own dry-run entry shows `ready: true`, and then only
 
 `$R` is `node services/marketpass-generation-providers/pilot-plate-runner.mjs` with `--oem infiniti --plan <plan> --log <log>` as in section 4.
 
-Engineering item E4 (Claude): the batch controller admits only the Inventory plates-only plan today (`runner-scope`). A calibration-only plan for MP-G01 needs a frozen prompt, which waits for the owner's acceptance of the MP-G01 design and for the calibration gate's own evidence (pinned OEM dimension sheet, reviewer reproduction, owner authorization); it is built then, under the same controller, and adds no new queue.
+Engineering item E4 (Claude): the calibration-only MP-G01 plan is prepared from the approved design with no specification change (`mp_g01_calibration_runbook.py`, output `out/mp-g01-calibration-runbook-v1.json`): one item, three attempts at most, private, calibration-only, with its preconditions, commands, expected checks, stop conditions and blockers. It is refused today. Step 1 also lists each unmet calibration gate requirement with its owner, `calibration-canvas` (the virtual calibration is pinned at mp-ref02-desktop 1920x1080, which the provider cannot produce because 1080 is not a multiple of 16; the owner chooses one of the compatible MP-G01 profiles in `out/provider-canvas-compatibility-v1.json`), `mp-g01-prompt-accepted` (Ken) and `runner-scope`, which the controller satisfies once the prompt and canvas are accepted; it adds no new queue.
+
+```sh
+python3 scripts/marketpass-media/mp_g01_calibration_runbook.py     # writes the runbook and refuses (exit 3)
+python3 scripts/marketpass-media/account_requirements.py first_image
+bash scripts/test-marketpass-commissioning-rehearsal.sh 16        # synthetic end-to-end rehearsal, mock providers only
+```
+
+The dry run and the readiness report list first-image blockers (the MP-G01 private calibration candidate) apart from what the full catalog adds, each with its owner (Claude, ChatGPT, external evidence, Ken).
