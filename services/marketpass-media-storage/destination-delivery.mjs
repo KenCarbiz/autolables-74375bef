@@ -3,6 +3,7 @@
 // not read bytes, sign URLs, write rows, publish, or dispatch generation. Every
 // authority input must come from a current server read, never from the browser.
 import {createHash} from "node:crypto";
+import {lineageReachesHistorical} from "./historical-digest-gate.mjs";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -94,6 +95,13 @@ export function createDestinationResolver(contract,historical){
   if(!sha(s.sha256)||!sha(s.backgroundSha)||!(s.sourceSha===null||sha(s.sourceSha))||!Array.isArray(s.lineage)||!s.lineage.every(sha))return deny("asset-digests");
   // Historical artwork is refused on every digest it carries, approved or not.
   if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))return fallback("historical-artwork");
+  // Transitive: every parent of every digest must be a known record, and none may reach historical artwork.
+  if(s.ancestry===null||typeof s.ancestry!=="object"||Array.isArray(s.ancestry))return fallback("lineage-unverified");
+  const roots=[s.sha256,s.backgroundSha,...(s.sourceSha===null?[]:[s.sourceSha]),...s.lineage];
+  const walked=lineageReachesHistorical(historical,roots,d=>own(s.ancestry,d)?s.ancestry[d]:null);
+  if(!walked.clean)return fallback(walked.reason==="lineage-reaches-historical-artwork"?"historical-artwork":"lineage-unverified");
+  // A calibration candidate is private evidence for a render check, never deliverable artwork.
+  if(s.calibrationOnly!==false)return fallback("calibration-only");
   if(s.approved!==true||s.current!==true||!uuid(s.approvedBy)||!uuid(s.intakeBy)||s.approvedBy===s.intakeBy||!token(s.approvalRevision))return fallback("not-approved");
   if(s.rightsCurrent!==true||s.verifiedBytes!==true)return fallback("asset-not-verified");
   if(!SOURCE_KINDS.includes(s.sourceKind))return deny("source-kind");

@@ -2,9 +2,7 @@
  "authoritative": "mp_generation_* (#197 with #217 and #221)",
  "counts": {
   "different-design": 3,
-  "looser": 1,
-  "missing": 1,
-  "preserved": 10,
+  "preserved": 12,
   "stronger": 9
  },
  "different_design_noted": [
@@ -12,10 +10,7 @@
   "private-output-key",
   "role-separated-grants"
  ],
- "needs_owner_decision": [
-  "authorization-window",
-  "used-cpo-source-policy"
- ],
+ "needs_owner_decision": [],
  "p196": {
   "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
   "head": "claude/marketpass-generation-engine",
@@ -80,17 +75,17 @@
   },
   {
    "id": "authorization-window",
-   "note": "#196 capped an authorization at seven days; #197 caps it at thirty. Owner decision whether to tighten to seven",
+   "note": "ported as proposed SQL: mp_generation_authorize refuses an expiry beyond seven days; the migrations in supabase/migrations still carry 30 days until the proposal is promoted",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
     "lines": "146"
    },
    "p197": {
-    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
-    "line": 304
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 19
    },
    "safeguard": "Authorization window is short",
-   "status": "looser"
+   "status": "preserved"
   },
   {
    "id": "per-job-limit",
@@ -340,28 +335,29 @@
   },
   {
    "id": "used-cpo-source-policy",
-   "note": "#197 jobs are keyed by an OEM configuration digest and carry no condition or source_kind, so nothing in the queue refuses a generation job for a used or CPO unit. Owner decision: port as a spec constraint, or keep it at the enqueue caller",
+   "note": "ported as proposed SQL: optional spec key vehicleCondition; used and cpo are never admissible, checked at enqueue, lease and dispatch because each re-runs admission. A spec with no condition is judged as before",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
     "lines": "46,62-66"
    },
-   "p197": null,
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 57
+   },
    "safeguard": "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork",
-   "status": "missing"
+   "status": "preserved"
   }
  ],
  "schema": "mp-generation-queue-safeguard-comparison-v1",
  "standing": "comparison only; nothing ported, applied, merged or closed",
  "verdict": {
   "closed_by_this_script": false,
-  "every_unique_safeguard_preserved_or_stronger": false,
-  "recommendation": "close #196 without merging and keep its branch; record that the safeguards marked missing or looser are owner decisions, not defects of #197 as designed",
+  "every_unique_safeguard_preserved_or_stronger": true,
+  "recommendation": "close #196 without merging and keep its branch; the two safeguards that #197 lacked are ported as proposed SQL (supabase/proposed/20261217100000), not applied anywhere, and the migrations stay unchanged until promotion",
   "unresolved": [
    "emergency-stop-engage",
-   "authorization-window",
    "private-output-key",
-   "role-separated-grants",
-   "used-cpo-source-policy"
+   "role-separated-grants"
   ]
  }
 }

@@ -61,10 +61,13 @@ function auth(req,over=x=>x){
    compositionCode:req.compositionCode,deviceProfile:req.deviceProfile,backgroundVersion:req.backgroundVersion,
    sha256:h("asset:"+req.destination+req.backgroundVersion),backgroundSha:RAW_BG,sourceSha:h("src"),lineage:[h("lin")],
    approved:true,current:true,approvedBy:id(20),intakeBy:id(21),approvalRevision:"a1",rightsCurrent:true,verifiedBytes:true,
-   sourceKind:"factory",appearanceVerified:true,configurationSha:CFG,actualStayVerified:false,disclosureApproved:false}},
+   sourceKind:"factory",appearanceVerified:true,configurationSha:CFG,actualStayVerified:false,disclosureApproved:false,calibrationOnly:false}},
   fallbacks:{actualPhoto:{authorized:true,tenant:id(1),store:id(2),stay:id(3),vin:VIN,sha256:PHOTO},
    neutral:{approved:true,current:true,tenant:null,family:p.family,deviceProfile:req.deviceProfile,sha256:NEUTRAL}}};
- return over(a)||a;
+ const r=over(a)||a;
+ const as=r.head&&r.head.asset;
+ if(as&&as.ancestry===undefined)as.ancestry=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string").map(x=>[x,[]]));
+ return r;
 }
 const mod=f=>a=>{f(a);return a};
 const ALL=[];for(const d of Object.keys(R.plan))for(const v of R.plan[d].versions)ALL.push(slot(d,v));
@@ -180,12 +183,13 @@ if(realChecked){
 const src=readFileSync(join(here,"destination-delivery.mjs"),"utf8");
 const dir=mkdtempSync(join(tmpdir(),"mp-dd-"));
 async function planted(name,from,to,probe){
- assert.ok(src.includes(from),"plant target missing: "+name);
- const f=join(dir,name+".mjs");writeFileSync(f,src.replace(from,to));
+ const pairs=Array.isArray(from)?from:[[from,to]];let body=src;
+ for(const [x,y] of pairs){assert.ok(body.includes(x),"plant target missing: "+name);body=body.replace(x,y)}
+ const f=join(dir,name+".mjs");writeFileSync(f,body.replace('"./historical-digest-gate.mjs"',JSON.stringify(pathToFileURL(join(here,"historical-digest-gate.mjs")).href)));
  const {createDestinationResolver:C}=await import(pathToFileURL(f).href);
  assert.equal(probe(C(contract,gate)),true,"planted defect not caught: "+name);n++;
 }
-await planted("historical","if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))","if(false)",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.sha256=HIST[0]}))).kind==="eligible"});
+await planted("historical",[["if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))","if(false)"],["if(!walked.clean)return fallback(","if(false)return fallback("]],"",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.sha256=HIST[0]}))).kind==="eligible"});
 await planted("second-person","s.approvedBy===s.intakeBy||","",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.approvedBy=a.head.asset.intakeBy}))).kind==="eligible"});
 await planted("exact-match","s.configurationSha!==a.configurationSha","false",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.configurationSha=h("other")}))).kind==="eligible"});
 await planted("cross-scope","if(s.tenant!==a.tenant||","if(",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.tenant=id(99)}))).kind==="eligible"});
@@ -194,4 +198,19 @@ await planted("suppress-missing",'if(h.action==="suppress")return out("missing",
 await planted("customer-room-hold",'if(r&&own(HELD,r.destination))return out("held",HELD[r.destination]);','',X=>{const q={...slot("marketpass","cinematic"),destination:"customer-room"};return X.resolve(q,auth(slot("marketpass","cinematic"))).kind!=="held"});
 await planted("cache-revision","...REVISION_KEYS.map(k=>a.revisions[k]),","",X=>{const q=ALL[0];return X.resolve(q,auth(q)).cacheKey===X.resolve(q,auth(q,mod(a=>{a.revisions.season="900"}))).cacheKey});
 
+
+// --- transitive historical lineage and calibration-only candidates are never delivered
+for(const q of ALL){
+ const parent=h("parent:"+q.destination+q.backgroundVersion),grand=h("grand:"+q.destination+q.backgroundVersion);
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[parent]:[grand],[grand]:[HIST[0]],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));
+  assert.equal(x.reason,"historical-artwork");assert.notEqual(x.kind,"eligible")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));
+  assert.equal(x.reason,"lineage-unverified");assert.notEqual(x.kind,"eligible")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.ancestry=null})));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[parent]:[s.sha256],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));assert.equal(x.reason,"lineage-unverified")});
+ for(const v of [true,undefined,"yes"])check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.calibrationOnly=v})));assert.equal(x.reason,"calibration-only");assert.notEqual(x.kind,"eligible");assert.notEqual(x.sha256,auth(q).head.asset.sha256)});
+}
+
+await planted("lineage","if(!walked.clean)return fallback(","if(false)return fallback(",X=>{const q=ALL[0];const g=h("g");return X.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[g],[g]:[HIST[0]],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}}))).kind==="eligible"});
+await planted("calibration-only","if(s.calibrationOnly!==false)return fallback(","if(false)return fallback(",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.calibrationOnly=true}))).kind==="eligible"});
 console.log(`destination delivery: ${n} checks passed${realChecked?" (real pinned manifest verified)":" (real manifest not present; synthetic gate only)"}`);

@@ -33,13 +33,29 @@ class Comparison(unittest.TestCase):
         finally:
             C.ROWS[0] = saved
 
-    def test_gaps_are_reported_not_hidden_and_nothing_is_closed(self):
+    def test_the_two_ported_safeguards_point_at_proposed_sql_only_and_nothing_is_closed(self):
         d = json.loads(OUT.read_text())
-        self.assertIn("used-cpo-source-policy", d["needs_owner_decision"])
-        self.assertIn("authorization-window", d["needs_owner_decision"])
-        self.assertFalse(d["verdict"]["every_unique_safeguard_preserved_or_stronger"])
+        rows = {r["id"]: r for r in d["rows"]}
+        for rid in ("used-cpo-source-policy", "authorization-window"):
+            self.assertEqual(rows[rid]["status"], "preserved", rid)
+            self.assertTrue(rows[rid]["p197"]["file"].startswith("supabase/proposed/"), rid)
+        self.assertEqual(d["needs_owner_decision"], [])
+        self.assertEqual(d["counts"].get("missing", 0) + d["counts"].get("looser", 0), 0)
+        self.assertTrue(d["verdict"]["every_unique_safeguard_preserved_or_stronger"])
         self.assertFalse(d["verdict"]["closed_by_this_script"])
         self.assertIn("without merging", d["verdict"]["recommendation"])
+
+    def test_the_migrations_are_unchanged_by_the_port(self):
+        f2 = (C.ROOT / C.F2).read_text()
+        self.assertIn("interval '30 days'", f2)
+
+    def test_a_missing_or_looser_row_would_still_refuse_the_verdict(self):
+        saved = C.ROWS[0]
+        C.ROWS[0] = saved[:5] + ("looser", "synthetic")
+        try:
+            self.assertFalse(C.build()["verdict"]["every_unique_safeguard_preserved_or_stronger"])
+        finally:
+            C.ROWS[0] = saved
 
     def test_the_196_identity_matches_the_queue_authority_record(self):
         auth = json.loads((HERE / "out" / "generation-queue-authority-v1.json").read_text())["determination"]["unmerged_duplicate"]

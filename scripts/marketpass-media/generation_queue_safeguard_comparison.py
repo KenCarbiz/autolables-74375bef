@@ -26,6 +26,7 @@ P196 = {"pull_request": 196, "head": "claude/marketpass-generation-engine", "hea
         "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql"}
 F1 = "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql"
 F2 = "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql"
+HARD = "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql"
 ROLLBACK = "supabase/proposed/20261215_marketpass_staging/ROLLBACK-ALL-THREE.sql"
 # (id, safeguard, #196 line(s), #197 file, token regex, status, note)
 ROWS = [
@@ -36,8 +37,8 @@ ROWS = [
     ("emergency-stop-release", "Only the owner releases the stop", "176-181", F2, r"FUNCTION public\.mp_generation_emergency_release", "stronger",
      "#197 also refuses release unless the audit chain verifies"),
     ("owner-authorization", "Spending needs an unexpired owner authorization", "24-31,140-150", F1, r"CREATE TABLE IF NOT EXISTS public\.mp_generation_authorizations", "preserved", None),
-    ("authorization-window", "Authorization window is short", "146", F2, r"interval '30 days'", "looser",
-     "#196 capped an authorization at seven days; #197 caps it at thirty. Owner decision whether to tighten to seven"),
+    ("authorization-window", "Authorization window is short", "146", HARD, r"interval '7 days'", "preserved",
+     "ported as proposed SQL: mp_generation_authorize refuses an expiry beyond seven days; the migrations in supabase/migrations still carry 30 days until the proposal is promoted"),
     ("per-job-limit", "Per-job cost limit", "17,224-227", F2, r"platform_job_cap_cents", "stronger", "#197 checks the platform cap and the authorization cap at enqueue"),
     ("monthly-limit", "Monthly spend limit", "18,228-230", F2, r"monthly generation budget unavailable", "stronger",
      "#197 reserves the budget at enqueue under a row lock rather than checking at claim"),
@@ -65,8 +66,8 @@ ROWS = [
      "#197 uses authenticated plus an in-function owner or reviewer check and service_role for the worker, not four NOLOGIN roles"),
     ("rollback-refusal", "Rollback refused once evidence exists", "rollback script", ROLLBACK, r"rollback refused", "stronger",
      "the staging rollback refuses unconditionally, because a job count cannot prove absence of evidence"),
-    ("used-cpo-source-policy", "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork", "46,62-66", F1, r"actual-enhanced", "missing",
-     "#197 jobs are keyed by an OEM configuration digest and carry no condition or source_kind, so nothing in the queue refuses a generation job for a used or CPO unit. Owner decision: port as a spec constraint, or keep it at the enqueue caller"),
+    ("used-cpo-source-policy", "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork", "46,62-66", HARD, r"used-or-cpo-keeps-actual-photograph", "preserved",
+     "ported as proposed SQL: optional spec key vehicleCondition; used and cpo are never admissible, checked at enqueue, lease and dispatch because each re-runs admission. A spec with no condition is judged as before"),
 ]
 
 
@@ -84,9 +85,7 @@ def build():
     rows, bad = [], []
     for rid, safeguard, l196, f197, token, status, note in ROWS:
         line = find(f197, token)
-        if status == "missing":
-            line = None
-        elif line is None:
+        if line is None:
             bad.append(rid)
         rows.append({"id": rid, "safeguard": safeguard, "p196": {"file": P196["file"], "lines": l196}, "p197": ({"file": f197, "line": line} if line else None),
                      "status": status, **({"note": note} if note else {})})
@@ -100,7 +99,7 @@ def build():
            "different_design_noted": [r["id"] for r in rows if r["status"] == "different-design"],
            "verdict": {"every_unique_safeguard_preserved_or_stronger": not any(r["status"] in ("missing", "looser") for r in rows),
                        "unresolved": unresolved,
-                       "recommendation": "close #196 without merging and keep its branch; record that the safeguards marked missing or looser are owner decisions, not defects of #197 as designed",
+                       "recommendation": "close #196 without merging and keep its branch; the two safeguards that #197 lacked are ported as proposed SQL (supabase/proposed/20261217100000), not applied anywhere, and the migrations stay unchanged until promotion",
                        "closed_by_this_script": False},
            "standing": "comparison only; nothing ported, applied, merged or closed"}
     return doc

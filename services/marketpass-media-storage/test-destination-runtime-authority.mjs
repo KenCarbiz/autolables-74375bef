@@ -36,7 +36,7 @@ function world(slot,over=()=>{}){
   head:{...scope,backgroundVersion:slot.backgroundVersion,compositionCode:slot.compositionCode,deviceProfile:slot.deviceProfile,verified:true,current:true,
    head:{versionId:id(10),revision:"7",action:"assign",retired:false,asset:{tenant:id(1),store:id(2),stay:id(3),vin:VIN,family:p.family,pack:p.pack,
     compositionCode:slot.compositionCode,deviceProfile:slot.deviceProfile,backgroundVersion:slot.backgroundVersion,sha256:h("asset"+slot.destination+slot.backgroundVersion),
-    backgroundSha:h("bg"),sourceSha:h("src"),lineage:[],approved:true,current:true,approvedBy:id(20),intakeBy:id(21),approvalRevision:"a1",rightsCurrent:true,
+    backgroundSha:h("bg"),sourceSha:h("src"),lineage:[],calibrationOnly:false,ancestry:{[h("asset"+slot.destination+slot.backgroundVersion)]:[],[h("bg")]:[],[h("src")]:[]},approved:true,current:true,approvedBy:id(20),intakeBy:id(21),approvalRevision:"a1",rightsCurrent:true,
     verifiedBytes:true,sourceKind:"factory",appearanceVerified:true,configurationSha:CFG,actualStayVerified:false,disclosureApproved:false}}},
   fallbacks:{...scope,verified:true,current:true,actualPhoto:{authorized:true,tenant:id(1),store:id(2),stay:id(3),vin:VIN,sha256:h("photo")},neutral:null},
   hang:null,throwOn:null};
