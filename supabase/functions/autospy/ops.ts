@@ -7,10 +7,9 @@ import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { rooftopAddressLine } from "./lib/rooftops.ts";
 import { canonicalOem, filterDirectory, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
-import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import { broaderDifference, type BuildIdentity } from "./lib/match.ts";
 import type { PricePosition } from "./lib/contracts.ts";
-import { amountCents } from "./lib/money.ts";
 
 export interface OpArgs {
   ctx: CallerContext;
@@ -336,7 +335,7 @@ const positions: OpHandler = async ({ ctx, body, admin }) => {
   const keep = new Set(eligible.slice(0, 500));
   return ok({
     positions: list,
-    listings: own.filter((r) => keep.has(r.id)).map((r) => ({ id: r.id, vin: r.vin, ymm: r.ymm, trim: r.trim, stockNumber: r.stock_number ?? null, priceCents: amountCents(r.price), heroImageUrl: r.hero_image_url ?? null })),
+    listings: own.filter((r) => keep.has(r.id)).map((r) => ({ id: r.id, vin: r.vin, ymm: r.ymm, trim: r.trim, stockNumber: r.stock_number ?? null, priceCents: ownPrice(r).advertisedCents, heroImageUrl: r.hero_image_url ?? null })),
     dealerNames: Object.fromEntries((names ?? []).map((n) => [String(n.id), String(n.name)])),
   });
 };
@@ -438,7 +437,7 @@ const changeDetail: OpHandler = async ({ ctx, body, admin }) => {
     : { data: [] };
   const posBy = new Map((pos ?? []).map((r) => [String(r.listing_id), r.position as PricePosition]));
   const own = ownRows.map((o) => ({
-    id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, stockNumber: o.stock_number ?? null, heroImageUrl: o.hero_image_url ?? null, priceCents: amountCents(o.price),
+    id: o.id, vin: o.vin, ymm: o.ymm, trim: o.trim, stockNumber: o.stock_number ?? null, heroImageUrl: o.hero_image_url ?? null, priceCents: ownPrice(o).advertisedCents,
     position: posBy.get(o.id) ?? null,
   }));
   const { data: review } = await admin.from("autospy_event_reviews").select("state, assigned_to, version").eq("tenant_id", ctx.tenantId).eq("rooftop_id", ctx.rooftopId).eq("event_id", id).maybeSingle();
