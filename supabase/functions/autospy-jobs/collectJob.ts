@@ -15,7 +15,7 @@ import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import { computePosition, type CompetitorEvidence } from "./lib/position.ts";
 import { buildMorningReport, localDateIn, type DealerRunStatus } from "./lib/report.ts";
 import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
-import { isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
 import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
@@ -168,7 +168,12 @@ export async function runCollect(req: Request): Promise<Response> {
     const fresh = selected.filter((d) => status[d] === "fresh");
 
     const { data: listings } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS).eq("tenant_id", wl.tenant_id).is("archived_at", null).limit(2000);
-    const own = ((listings ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, wl.rooftop_id, wl.tenant_id) && isOwnSubject(r) && (ownBuild(r).make ?? "").toUpperCase() === wl.oem);
+    const { data: feedRows, error: feedError } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+      .eq("store_id", wl.rooftop_id).not("listing_id", "is", null).limit(5000);
+    // Without feed presence a retirement-review car would be ranked as stock.
+    if (feedError) { console.warn(`autospy collect: feed presence unavailable for ${wl.rooftop_id}; positions not recomputed`); continue; }
+    const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+    const own = ((listings ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, wl.rooftop_id, wl.tenant_id) && isOwnSubject(r) && !held.has(r.id) && (ownBuild(r).make ?? "").toUpperCase() === wl.oem);
     for (const r of own) {
       const position = computePosition({
         subject: { tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, oem: wl.oem, listingInstanceId: r.id, vin: r.vin as string, build: ownBuild(r), price: ownPrice(r) },

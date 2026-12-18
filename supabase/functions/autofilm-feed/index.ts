@@ -10,6 +10,7 @@ import {
   type FeedStore, type ListingMeta, type FeedMeta, type FeedInventoryRow, type StoreRef,
 } from "../_shared/autofilmFeedStores.ts";
 import { factAuthority } from "../_shared/factorySticker/lib/vehicleTruth/precedence.ts";
+import { deriveHeroConfiguration, heroIdentityMaterial, HERO_CONFIG_SCHEMA } from "./heroConfig.ts";
 
 // ──────────────────────────────────────────────────────────────
 // autofilm-feed
@@ -28,7 +29,8 @@ import { factAuthority } from "../_shared/factorySticker/lib/vehicleTruth/preced
 //          One vehicle plus its verified-fact ledger — the call that backs
 //          generated talking points.
 //          { vin, vehicle, facts[], fact_count, verified_fact_count,
-//            facts_excluded_dealer_controlled, truth }
+//            facts_excluded_dealer_controlled, truth,
+//            verified_hero_configuration }   (additive; see heroConfig.ts)
 //          facts[] carries factory and history facts only. Dealer-controlled
 //          facts (price, mileage, stock number) come from `vehicle`, which is
 //          the live listing row.
@@ -320,9 +322,30 @@ serve(async (req) => {
       const facts_excluded_dealer_controlled = factRows.length - facts.length;
 
       const snap = snapRes.data as Record<string, unknown> | null;
+      const file = (fileRes.data as Record<string, unknown> | null) ?? null;
       // Same value the list carried, computed from the same inputs, so a caller
       // can confirm what it just stored matches what it was told to expect.
-      vehicle.detail_version = await detailVersion(row, snap as DetailVersionSnapshot | null);
+      vehicle.detail_version = await detailVersion(row, snap as DetailVersionSnapshot | null, heroIdentityMaterial(row, file));
+
+      // A failure here must never fail the detail call; the block then says unverified.
+      let verified_hero_configuration: unknown;
+      try {
+        const ss = ((row.mc_attributes as any)?.build_sheet as any)?.source_snapshot;
+        const neo = ss?.id
+          ? await admin.from("neovin_snapshots").select("id, tenant_id, vin, payload, payload_hash")
+            .eq("tenant_id", tenantId).eq("vin", detailVin).eq("id", String(ss.id)).maybeSingle()
+          : { data: null, error: null };
+        verified_hero_configuration = await deriveHeroConfiguration({
+          tenantId, vin: detailVin, listing: row, file,
+          snapshot: neo.error ? null : (neo.data as Record<string, unknown> | null),
+          truth: snap, identityReadFailed: Boolean(fileRes.error || snapRes.error), detailVersion: String(vehicle.detail_version),
+        });
+      } catch {
+        verified_hero_configuration = {
+          schemaVersion: HERO_CONFIG_SCHEMA, vin: detailVin, configurationVerified: false,
+          conflicts: [], evidence: { blockers: ["derivation_failed"] },
+        };
+      }
       return json(200, {
         vin: detailVin,
         detail_version: vehicle.detail_version,
@@ -342,6 +365,7 @@ serve(async (req) => {
             created_at: snap.created_at,
           }
           : null,
+        verified_hero_configuration,
       });
     }
 
@@ -431,7 +455,8 @@ serve(async (req) => {
           dealerSettings,
           hasFactorySticker: stickerVehicleIds.has(String(r.id)),
         });
-        shaped.detail_version = await detailVersion(r, snapByVehicle.get(String(r.id)) ?? null);
+        const f = filesByVin.get(String(r.vin)) ?? null;
+        shaped.detail_version = await detailVersion(r, snapByVehicle.get(String(r.id)) ?? null, heroIdentityMaterial(r, f as Record<string, unknown> | null));
         return shaped;
       }));
 

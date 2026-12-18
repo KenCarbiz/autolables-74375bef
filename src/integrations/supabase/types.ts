@@ -9092,6 +9092,10 @@ export type Database = {
           photo_path: string | null
           product_id: string | null
           product_name: string | null
+          review_reason: string | null
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           server_ip: string | null
           server_ip_source: string | null
           source: string | null
@@ -9116,6 +9120,10 @@ export type Database = {
           photo_path?: string | null
           product_id?: string | null
           product_name?: string | null
+          review_reason?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           server_ip?: string | null
           server_ip_source?: string | null
           source?: string | null
@@ -9139,6 +9147,10 @@ export type Database = {
           photo_path?: string | null
           product_id?: string | null
           product_name?: string | null
+          review_reason?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           server_ip?: string | null
           server_ip_source?: string | null
           source?: string | null
@@ -11247,6 +11259,93 @@ export type Database = {
           },
         ]
       }
+      lot_label_replacement_tasks: {
+        Row: {
+          id: string
+          opened_at: string
+          opened_by: string | null
+          owner_role: string
+          print_confirmed_at: string | null
+          print_confirmed_by: string | null
+          print_document_id: string | null
+          reason: string
+          replaced_at: string | null
+          replaced_by: string | null
+          target_fingerprint: string
+          target_version: number
+          tenant_id: string
+          updated_at: string
+          vehicle_id: string
+          vehicle_instance_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          owner_role?: string
+          print_confirmed_at?: string | null
+          print_confirmed_by?: string | null
+          print_document_id?: string | null
+          reason: string
+          replaced_at?: string | null
+          replaced_by?: string | null
+          target_fingerprint: string
+          target_version: number
+          tenant_id: string
+          updated_at?: string
+          vehicle_id: string
+          vehicle_instance_id: string
+        }
+        Update: {
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          owner_role?: string
+          print_confirmed_at?: string | null
+          print_confirmed_by?: string | null
+          print_document_id?: string | null
+          reason?: string
+          replaced_at?: string | null
+          replaced_by?: string | null
+          target_fingerprint?: string
+          target_version?: number
+          tenant_id?: string
+          updated_at?: string
+          vehicle_id?: string
+          vehicle_instance_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_label_replacement_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_label_replacement_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_label_replacement_tasks_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_label_replacement_tasks_vehicle_instance_id_fkey"
+            columns: ["vehicle_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_cohort_snapshots: {
         Row: {
           algorithm_version: string
@@ -11534,6 +11633,317 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketcheck_launch_checks: {
+        Row: {
+          check_key: string
+          detail: NonNullable<Json>
+          evidence_ref: string | null
+          status: string
+          summary: string
+          verified_at: string
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          check_key: string
+          detail?: NonNullable<Json>
+          evidence_ref?: string | null
+          status: string
+          summary: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Update: {
+          check_key?: string
+          detail?: NonNullable<Json>
+          evidence_ref?: string | null
+          status?: string
+          summary?: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
+      marketcheck_launch_control: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          active_store_ids: string[]
+          baseline_non_syndication: boolean
+          canary_started_at: string | null
+          emergency_stop: boolean
+          id: number
+          last_expanded_at: string | null
+          paused_at: string | null
+          paused_reason: string | null
+          pilot_started_at: string | null
+          plan_version: number | null
+          previous_budget: Json | null
+          previous_cron: Json | null
+          previous_policies: Json | null
+          state: string
+          stop_reason: string | null
+          stopped_at: string | null
+          stopped_by: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          active_store_ids?: string[]
+          baseline_non_syndication?: boolean
+          canary_started_at?: string | null
+          emergency_stop?: boolean
+          id?: number
+          last_expanded_at?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+          pilot_started_at?: string | null
+          plan_version?: number | null
+          previous_budget?: Json | null
+          previous_cron?: Json | null
+          previous_policies?: Json | null
+          state?: string
+          stop_reason?: string | null
+          stopped_at?: string | null
+          stopped_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          active_store_ids?: string[]
+          baseline_non_syndication?: boolean
+          canary_started_at?: string | null
+          emergency_stop?: boolean
+          id?: number
+          last_expanded_at?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+          pilot_started_at?: string | null
+          plan_version?: number | null
+          previous_budget?: Json | null
+          previous_cron?: Json | null
+          previous_policies?: Json | null
+          state?: string
+          stop_reason?: string | null
+          stopped_at?: string | null
+          stopped_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketcheck_launch_control_plan_version_fkey"
+            columns: ["plan_version"]
+            isOneToOne: false
+            referencedRelation: "marketcheck_launch_plans"
+            referencedColumns: ["version"]
+          },
+        ]
+      }
+      marketcheck_launch_events: {
+        Row: {
+          action: string
+          actor: string | null
+          actor_kind: string
+          at: string
+          detail: NonNullable<Json>
+          from_state: string | null
+          id: number
+          plan_version: number | null
+          result: string
+          to_state: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          actor_kind?: string
+          at?: string
+          detail?: NonNullable<Json>
+          from_state?: string | null
+          id?: number
+          plan_version?: number | null
+          result: string
+          to_state?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          actor_kind?: string
+          at?: string
+          detail?: NonNullable<Json>
+          from_state?: string | null
+          id?: number
+          plan_version?: number | null
+          result?: string
+          to_state?: string | null
+        }
+        Relationships: []
+      }
+      marketcheck_launch_plans: {
+        Row: {
+          account_usd_cap: number | null
+          allow_staff_ai: boolean
+          allowed_callers: string[]
+          approved_at: string | null
+          approved_by: string | null
+          canary_max_calls: number
+          canary_store_id: string
+          canary_store_usd_cap: number | null
+          canary_window_hours: number
+          created_at: string
+          created_by: string | null
+          cron_jobs: NonNullable<Json>
+          daily_call_ceiling: number
+          error_tripwire_per_hour: number
+          feed_max_age_hours: number
+          hourly_call_ceiling: number
+          notes: string | null
+          products: string[]
+          required_gate_version: string
+          rollout: NonNullable<Json>
+          status: string
+          title: string
+          uncertain_tripwire_per_hour: number
+          version: number
+          workload: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_usd_cap?: number | null
+          allow_staff_ai?: boolean
+          allowed_callers: string[]
+          approved_at?: string | null
+          approved_by?: string | null
+          canary_max_calls: number
+          canary_store_id: string
+          canary_store_usd_cap?: number | null
+          canary_window_hours?: number
+          created_at?: string
+          created_by?: string | null
+          cron_jobs?: NonNullable<Json>
+          daily_call_ceiling: number
+          error_tripwire_per_hour?: number
+          feed_max_age_hours?: number
+          hourly_call_ceiling: number
+          notes?: string | null
+          products: string[]
+          required_gate_version: string
+          rollout?: NonNullable<Json>
+          status?: string
+          title: string
+          uncertain_tripwire_per_hour?: number
+          version: number
+          workload?: Json | null
+        }
+        Update: {
+          account_usd_cap?: number | null
+          allow_staff_ai?: boolean
+          allowed_callers?: string[]
+          approved_at?: string | null
+          approved_by?: string | null
+          canary_max_calls?: number
+          canary_store_id?: string
+          canary_store_usd_cap?: number | null
+          canary_window_hours?: number
+          created_at?: string
+          created_by?: string | null
+          cron_jobs?: NonNullable<Json>
+          daily_call_ceiling?: number
+          error_tripwire_per_hour?: number
+          feed_max_age_hours?: number
+          hourly_call_ceiling?: number
+          notes?: string | null
+          products?: string[]
+          required_gate_version?: string
+          rollout?: NonNullable<Json>
+          status?: string
+          title?: string
+          uncertain_tripwire_per_hour?: number
+          version?: number
+          workload?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketcheck_launch_plans_canary_store_id_fkey"
+            columns: ["canary_store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketcheck_launch_work: {
+        Row: {
+          admissions: number
+          attempts: number
+          dispatched_at: string | null
+          enqueued_at: string
+          finished_at: string | null
+          id: number
+          plan_version: number
+          priority: number
+          product: string
+          request_id: number | null
+          result: Json | null
+          status: string
+          store_id: string
+          tenant_id: string
+          vehicle_id: string | null
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          admissions?: number
+          attempts?: number
+          dispatched_at?: string | null
+          enqueued_at?: string
+          finished_at?: string | null
+          id?: number
+          plan_version: number
+          priority?: number
+          product: string
+          request_id?: number | null
+          result?: Json | null
+          status?: string
+          store_id: string
+          tenant_id: string
+          vehicle_id?: string | null
+          vin: string
+        }
+        Update: {
+          admissions?: number
+          attempts?: number
+          dispatched_at?: string | null
+          enqueued_at?: string
+          finished_at?: string | null
+          id?: number
+          plan_version?: number
+          priority?: number
+          product?: string
+          request_id?: number | null
+          result?: Json | null
+          status?: string
+          store_id?: string
+          tenant_id?: string
+          vehicle_id?: string | null
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketcheck_launch_work_plan_version_fkey"
+            columns: ["plan_version"]
+            isOneToOne: false
+            referencedRelation: "marketcheck_launch_plans"
+            referencedColumns: ["version"]
           },
         ]
       }
@@ -16038,8 +16448,10 @@ export type Database = {
         Row: {
           at: string
           caller: string
+          catalog_product: string | null
           essential: boolean
           estimated_cost_usd: number | null
+          gate_version: string | null
           http_status: number | null
           id: number
           month_calls_before: number | null
@@ -16047,6 +16459,7 @@ export type Database = {
           outcome: string
           product: string
           provider: string
+          store_id: string | null
           tenant_id: string | null
           vin: string | null
         }
@@ -16054,8 +16467,10 @@ export type Database = {
         Insert: {
           at?: string
           caller: string
+          catalog_product?: string | null
           essential?: boolean
           estimated_cost_usd?: number | null
+          gate_version?: string | null
           http_status?: number | null
           id?: never
           month_calls_before?: number | null
@@ -16063,14 +16478,17 @@ export type Database = {
           outcome?: string
           product: string
           provider: string
+          store_id?: string | null
           tenant_id?: string | null
           vin?: string | null
         }
         Update: {
           at?: string
           caller?: string
+          catalog_product?: string | null
           essential?: boolean
           estimated_cost_usd?: number | null
+          gate_version?: string | null
           http_status?: number | null
           id?: never
           month_calls_before?: number | null
@@ -16078,6 +16496,7 @@ export type Database = {
           outcome?: string
           product?: string
           provider?: string
+          store_id?: string | null
           tenant_id?: string | null
           vin?: string | null
         }
@@ -16105,6 +16524,25 @@ export type Database = {
           field_key?: string
           label?: string
           semantic_kind?: string
+        }
+        Relationships: []
+      }
+      provider_gate_heartbeats: {
+        Row: {
+          caller: string
+          gate_version: string
+          last_seen: string
+        }
+        ComputedFields: never
+        Insert: {
+          caller: string
+          gate_version: string
+          last_seen?: string
+        }
+        Update: {
+          caller?: string
+          gate_version?: string
+          last_seen?: string
         }
         Relationships: []
       }
@@ -17400,6 +17838,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduler_config: {
+        Row: {
+          functions_base_url: string
+          gateway_key: string
+          id: number
+          invocation_secret: string
+          rotated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          functions_base_url: string
+          gateway_key: string
+          id?: number
+          invocation_secret?: string
+          rotated_at?: string
+        }
+        Update: {
+          functions_base_url?: string
+          gateway_key?: string
+          id?: number
+          invocation_secret?: string
+          rotated_at?: string
+        }
+        Relationships: []
       }
       service_locks: {
         Row: {
@@ -23612,6 +24075,15 @@ export type Database = {
         Args: { p_tenant_id: string; p_user_id: string }
         Returns: boolean
       }
+      confirm_lot_label_replaced: { Args: { p_task_id: string }; Returns: Json }
+      confirm_lot_label_replacement_print: {
+        Args: {
+          p_document_id: string
+          p_fingerprint: string
+          p_task_id: string
+        }
+        Returns: Json
+      }
       create_draft_addendum: {
         Args: { p_tenant_id: string; p_vin: string }
         Returns: string
@@ -23845,6 +24317,14 @@ export type Database = {
       fi_vin_price_blocked: {
         Args: { p_tenant: string; p_vin: string }
         Returns: boolean
+      }
+      files_inventory_worker_prerequisites: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      files_inventory_worker_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       filescom_record_event: {
         Args: {
@@ -24905,6 +25385,12 @@ export type Database = {
         }
         Returns: string
       }
+      lot_label_episode_active: {
+        Args: { p_instance: string }
+        Returns: boolean
+      }
+      lot_label_member: { Args: { p_tenant: string }; Returns: boolean }
+      lot_label_print_role: { Args: { p_tenant: string }; Returns: boolean }
       mark_addendum_executed: {
         Args: { _addendum_id: string }
         Returns: undefined
@@ -24953,9 +25439,162 @@ export type Database = {
         Args: { p_comparables: Json; p_valuation: Json }
         Returns: string
       }
+      marketcheck_baseline_allows: {
+        Args: { p_catalog_product: string; p_product: string }
+        Returns: boolean
+      }
       marketcheck_clear_scope: {
         Args: { _tenant_id: string }
         Returns: undefined
+      }
+      marketcheck_emergency_stop: { Args: { p_reason: string }; Returns: Json }
+      marketcheck_is_syndication: {
+        Args: { p_catalog_product: string; p_product: string }
+        Returns: boolean
+      }
+      marketcheck_launch_activate: {
+        Args: { p_confirm: string; p_plan_version: number }
+        Returns: Json
+      }
+      marketcheck_launch_actor_is_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      marketcheck_launch_approve_plan: {
+        Args: { p_version: number }
+        Returns: Json
+      }
+      marketcheck_launch_attest: {
+        Args: {
+          p_check_key: string
+          p_detail?: Json
+          p_evidence_ref: string
+          p_status: string
+          p_summary: string
+        }
+        Returns: Json
+      }
+      marketcheck_launch_cron_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      marketcheck_launch_cron_set: {
+        Args: { p_active: boolean; p_jobname: string; p_schedule: string }
+        Returns: boolean
+      }
+      marketcheck_launch_cron_state: {
+        Args: { p_jobname: string }
+        Returns: Json
+      }
+      marketcheck_launch_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      marketcheck_launch_enqueue: {
+        Args: { p_plan_version: number; p_store_id: string }
+        Returns: number
+      }
+      marketcheck_launch_expand: {
+        Args: { p_confirm: string; p_store_id: string }
+        Returns: Json
+      }
+      marketcheck_launch_gate: {
+        Args: {
+          p_caller: string
+          p_channel: string
+          p_exclude_event?: number
+          p_gate_version?: string
+          p_product: string
+          p_store_id: string
+          p_tenant_id: string
+          p_vin: string
+        }
+        Returns: Record<string, unknown>
+      }
+      marketcheck_launch_is_active_state: {
+        Args: { p_state: string }
+        Returns: boolean
+      }
+      marketcheck_launch_log: {
+        Args: {
+          p_action: string
+          p_detail: Json
+          p_from: string
+          p_kind?: string
+          p_plan: number
+          p_result: string
+          p_to: string
+        }
+        Returns: undefined
+      }
+      marketcheck_launch_pause: { Args: { p_reason: string }; Returns: Json }
+      marketcheck_launch_readiness: {
+        Args: { p_plan_version?: number }
+        Returns: Json
+      }
+      marketcheck_launch_record_quota: {
+        Args: {
+          p_evidence: string
+          p_limit: number
+          p_remaining: number
+          p_reset_at: string
+          p_used: number
+        }
+        Returns: Json
+      }
+      marketcheck_launch_release_stop: {
+        Args: { p_confirm: string }
+        Returns: Json
+      }
+      marketcheck_launch_resume: { Args: { p_confirm: string }; Returns: Json }
+      marketcheck_launch_rollback: {
+        Args: { p_confirm: string }
+        Returns: Json
+      }
+      marketcheck_launch_set_plan_usd_cap: {
+        Args: { p_usd_cap: number; p_version: number }
+        Returns: Json
+      }
+      marketcheck_launch_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      marketcheck_launch_stop_drill: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      marketcheck_launch_store_feed_clean: {
+        Args: { p_max_age_hours: number; p_store_id: string }
+        Returns: boolean
+      }
+      marketcheck_launch_store_identity_ok: {
+        Args: { p_store_id: string }
+        Returns: boolean
+      }
+      marketcheck_launch_transport: {
+        Args: { p_body: Json; p_function: string }
+        Returns: number
+      }
+      marketcheck_launch_transport_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      marketcheck_launch_transport_result: {
+        Args: { p_request_id: number }
+        Returns: Json
+      }
+      marketcheck_launch_vin_stores: {
+        Args: { p_vin: string }
+        Returns: string[]
+      }
+      marketcheck_launch_workload_candidates: {
+        Args: { p_limit: number; p_product: string; p_store_id: string }
+        Returns: {
+          priority: number
+          tenant_id: string
+          vehicle_id: string
+          vin: string
+        }[]
       }
       marketcheck_pin_scope: {
         Args: {
@@ -26341,6 +26980,15 @@ export type Database = {
         Returns: number
       }
       oem_make_from_ymm: { Args: { _ymm: string }; Returns: string }
+      open_lot_label_replacement: {
+        Args: {
+          p_fingerprint: string
+          p_reason: string
+          p_target_version: number
+          p_vehicle_id: string
+        }
+        Returns: Json
+      }
       operating_metrics: { Args: { p_tenant_id: string }; Returns: Json }
       override_addendum_price: {
         Args: { _addendum_id: string; _reason: string }
@@ -26365,6 +27013,67 @@ export type Database = {
           p_estimated_cost_usd?: number
           p_product: string
           p_provider: string
+          p_tenant_id?: string
+          p_vin?: string
+        }
+        Returns: {
+          admitted: boolean
+          event_id: number
+          month_calls: number
+          monthly_call_cap: number
+          reason: string
+          reserve_for_essential: number
+        }[]
+      }
+      provider_call_admit_core: {
+        Args: {
+          p_caller: string
+          p_essential?: boolean
+          p_estimated_cost_usd?: number
+          p_product: string
+          p_provider: string
+          p_tenant_id?: string
+          p_vin?: string
+        }
+        Returns: {
+          admitted: boolean
+          event_id: number
+          month_calls: number
+          monthly_call_cap: number
+          reason: string
+          reserve_for_essential: number
+        }[]
+      }
+      provider_call_admit_refuse: {
+        Args: {
+          p_caller: string
+          p_cost: number
+          p_essential: boolean
+          p_product: string
+          p_provider: string
+          p_reason: string
+          p_tenant_id: string
+          p_vin: string
+        }
+        Returns: {
+          admitted: boolean
+          event_id: number
+          month_calls: number
+          monthly_call_cap: number
+          reason: string
+          reserve_for_essential: number
+        }[]
+      }
+      provider_call_admit_v2: {
+        Args: {
+          p_caller: string
+          p_catalog_product?: string
+          p_essential?: boolean
+          p_estimated_cost_usd?: number
+          p_gate_version: string
+          p_product: string
+          p_provider: string
+          p_store_id?: string
           p_tenant_id?: string
           p_vin?: string
         }
@@ -26734,6 +27443,10 @@ export type Database = {
         Args: { _addendum_id: string; _channel?: string; _details?: Json }
         Returns: undefined
       }
+      record_vehicle_handover: {
+        Args: { p_addendum_id: string; p_receipt_ref: string }
+        Returns: Json
+      }
       release_service_lock: { Args: { _key: string }; Returns: undefined }
       remove_tenant_member: {
         Args: { p_member_id: string }
@@ -26793,6 +27506,10 @@ export type Database = {
       restore_verified_equipment: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      review_install_proof: {
+        Args: { p_decision: string; p_proof_id: string; p_reason?: string }
+        Returns: Json
       }
       run_equipment_proof_sweep: {
         Args: Record<PropertyKey, never>
@@ -26916,6 +27633,10 @@ export type Database = {
         }
         Returns: number
       }
+      schedule_files_inventory_worker: {
+        Args: { _cron_expr?: string }
+        Returns: number
+      }
       schedule_ingest_orchestrate_sweep: {
         Args: {
           _cron_expr?: string
@@ -26964,6 +27685,15 @@ export type Database = {
         }
         Returns: number
       }
+      scheduler_post: {
+        Args: { p_body: Json; p_function: string; p_timeout_ms: number }
+        Returns: number
+      }
+      scheduler_rotate_secret: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      scheduler_secret_matches: { Args: { p_secret: string }; Returns: boolean }
       seed_recon_estimate_for_ingest: {
         Args: {
           _mode?: string
@@ -27194,6 +27924,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      unschedule_files_inventory_worker: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       unschedule_marketcheck_sync: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -27206,6 +27940,7 @@ export type Database = {
         Args: { p_instance: string; p_tenant: string; p_vin: string }
         Returns: boolean
       }
+      vehicle_handover_role: { Args: { p_tenant: string }; Returns: boolean }
       vehicle_history_apply_identity_correction: {
         Args: { p_id: string }
         Returns: Json
