@@ -1,0 +1,117 @@
+{
+  "schema": "mp-commissioning-visual-authority-v1",
+  "status": "proposed-design-only",
+  "generation_authorized": false,
+  "reference_registry": "scripts/marketpass-media/photographic/approved-visual-references-v1.json",
+  "historical_policy": {
+    "production_inputs": false,
+    "coverage": false,
+    "secondary_measurement_only": true
+  },
+  "layouts": [
+    {
+      "id": "MP-G01",
+      "destination": "marketpass",
+      "lighting": "dusk",
+      "facade": "angled",
+      "reference": "ref-mp-dusk",
+      "camera": "mp-standard",
+      "placements": [
+        "centered",
+        "right"
+      ]
+    },
+    {
+      "id": "MP-G02",
+      "destination": "marketpass",
+      "lighting": "daylight",
+      "facade": "angled",
+      "reference": "ref-mp-daylight",
+      "camera": "mp-standard",
+      "placements": [
+        "centered",
+        "right"
+      ]
+    },
+    {
+      "id": "RI-G01",
+      "destination": "inventory",
+      "lighting": "daylight",
+      "facade": "straight-on",
+      "camera": "ri-infiniti",
+      "profiles": [
+        "signature",
+        "sport"
+      ],
+      "reference": null
+    },
+    {
+      "id": "RI-G02",
+      "destination": "inventory",
+      "lighting": "daylight",
+      "facade": "angled",
+      "camera": "ri-infiniti",
+      "profiles": [
+        "signature",
+        "sport"
+      ],
+      "reference": null
+    },
+    {
+      "id": "CR-G01",
+      "destination": "customer-room",
+      "lighting": "dusk",
+      "reference": "ref-grid-a",
+      "tile": "middle-left",
+      "camera": "cr-dusk"
+    },
+    {
+      "id": "CR-G02",
+      "destination": "customer-room",
+      "lighting": "daylight",
+      "reference": "ref-grid-a",
+      "tile": "middle-right",
+      "camera": "cr-day"
+    }
+  ],
+  "camera_targets": {
+    "mp-standard": {
+      "height_m": 0.65,
+      "lens_mm": 70,
+      "yaw_deg": 38,
+      "steering_deg": 0,
+      "superseded_height_m": 0.61,
+      "supersession_source": "Claude integration report 2026-12-18; design target only, final independent reconciliation required"
+    },
+    "ri-infiniti": {
+      "height_m": 1,
+      "lens_mm": 60,
+      "yaw_deg": 33,
+      "signature_steering_deg": 0,
+      "sport_steering_deg": 18,
+      "sport_steering_definition": "outer wheel target; inner wheel unresolved pending pinned OEM track and wheelbase"
+    },
+    "cr-dusk": {
+      "height_m": 1.25,
+      "lens_mm": 55,
+      "yaw_deg": 30,
+      "pitch_up_deg": 0.6,
+      "roll_deg": 0
+    },
+    "cr-day": {
+      "height_m": 1.15,
+      "lens_mm": 50,
+      "yaw_deg": 24,
+      "pitch_up_deg": 0.4,
+      "roll_deg": 0
+    }
+  },
+  "rules": [
+    "All layouts held pending independent calibration and registered approval.",
+    "Customer Room native desktop and mobile compositions independently framed; historical 2172x724 not automatically approved.",
+    "Physically consistent projection takes precedence over illustrated roofline.",
+    "Inventory targets are INFINITI-only proposals; no Hyundai authority inherited.",
+    "No historical production inputs or derivatives.",
+    "No runtime authority granted by this file."
+  ]
+}
