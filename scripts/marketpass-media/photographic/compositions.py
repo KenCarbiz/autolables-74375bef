@@ -53,7 +53,8 @@ COMPOSITIONS = [
     {"id": "RI-03", "destination": "inventory", "camera_profile": "ri-signature-straight", "reference": "ri-offangle", "building_reference": "ri-offangle", "lighting": "neutral-daylight", "placement": "centered", "steering": 0, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "azimuth": INV_YAW, "height": INV_HEIGHT},
     {"id": "RI-04", "destination": "inventory", "camera_profile": "ri-sport-turned", "reference": "ri-offangle", "building_reference": "ri-offangle", "lighting": "neutral-daylight", "placement": "centered", "steering": SHOWN_STEERING, "profile": "inventory-oem-signature-3x2", "size": (1920, 1280), "azimuth": INV_YAW, "height": INV_HEIGHT},
 ]
-RIGHT_ANCHOR_X = 0.66
+_ANCHORS = json.loads((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_text())["native_profiles"]
+RIGHT_ANCHOR_X = float(_ANCHORS["mp-ref02-desktop"]["anchors"]["right"]["vehicle_x"])
 
 VALIDATION = {}
 UI_SAFE = {"marketpass": {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.0, 1.0, 0.10], "controls": [0.0, 0.90, 1.0, 1.0]},

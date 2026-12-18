@@ -247,7 +247,7 @@
     "contractRepository": "KenCarbiz/marketpass-artwork",
     "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
     "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
-    "sceneContractSha256": "70db060f1ae450ec1feba85357c9c3d9fcb3d632cfea38203dfc0d06b7684a05",
+    "sceneContractSha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
     "orientation": "driver-side-front-three-quarter-nose-left",
     "yawDegFromHeadOn": 38,
     "cameraHeightM": 0.65,
@@ -412,7 +412,7 @@
     "placement": "right",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "f7f0b928608c51316be2a4f51ff941448e543533544528258c11c2b6d3d156ac"
+    "proofSha256": "5fa852fc2fe733c7fda20bfc9c275dc340c456b545f192e8f83b51ef0b05ac88"
    },
    "submittable": false,
    "certifiable": false,
@@ -456,7 +456,7 @@
     "placement": "right",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "d5703615b36e9427df11c57d40138427f5f276d323b730ebd1a11c2932a63bbf"
+    "proofSha256": "d8456f8bf6dc51fbbcb823d46db539f945a871c4c77637426229feabc2deed4d"
    },
    "submittable": false,
    "certifiable": false,
@@ -478,7 +478,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "979f47426941a41b22530f0163f704fac74acb3481dc4155174f79b09b3cd920"
+    "proofSha256": "e50ab18ed5f773494375d0ec10c9497523d0c37b0abff4100c32dde026796cb6"
    },
    "submittable": false,
    "certifiable": false,
@@ -498,7 +498,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "be719f4782d34d9a2f5856b88df65ac37802424773b76b093a4c78095ea8335f"
+    "proofSha256": "489469aedcb4e7648bbb0f5de7831924d2de20580c5f578b028f4b5ae2d5b228"
    },
    "submittable": false,
    "certifiable": false,
@@ -518,7 +518,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "9874d4e8dcd9dc81d59d8fc425e0272671d72056fed686dd1710eefb0f9195b8"
+    "proofSha256": "be699ba3d6ca8e8f49efb0b03610f09780e6fc1d411c5e4e8507ebaa2e0205b0"
    },
    "submittable": false,
    "certifiable": false,
@@ -538,7 +538,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "bd2e4cde518794ce867d611cdebc199e1c399ebcd353c6bf97086aef89267dcb"
+    "proofSha256": "b7cf6ac53eccad513b24f7986af48728160b37fd9f732d9312e66617a0b65497"
    },
    "submittable": false,
    "certifiable": false,

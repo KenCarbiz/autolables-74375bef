@@ -21,26 +21,26 @@
  "ground_plane": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
  "anchors_normalized": {
   "vehicle_bbox_norm": [
-   0.441,
-   0.4893,
-   0.879,
-   0.8209
+   0.421,
+   0.4988,
+   0.859,
+   0.8304
   ],
   "vehicle_centre_norm": [
-   0.66,
-   0.6551
+   0.64,
+   0.6646
   ],
   "building_anchor_norm": [
-   0.6192,
-   0.5497
+   0.5992,
+   0.5592
   ],
   "building_bbox_norm": [
-   0.4298,
-   0.1703,
+   0.4098,
+   0.1799,
    1.0,
-   0.7497
+   0.7592
   ],
-  "horizon_norm": 0.7026
+  "horizon_norm": 0.7122
  },
  "safe_areas_normalized": {
   "left_info": [
@@ -137,8 +137,8 @@
     "focal_mm": 70.0,
     "pitch_deg": 0.0,
     "distance_m": 20.66421,
-    "shift_x": 0.16894,
-    "shift_y": 0.2026
+    "shift_x": 0.14894,
+    "shift_y": 0.21217
    },
    "building_fit": {
     "kind": "receding",
@@ -152,9 +152,9 @@
    },
    "vehicle_fit_rms_px_on_reference": 32.83,
    "framing": {
-    "vertical_shift_change": 0.1105,
+    "vertical_shift_change": 0.1201,
     "sky_and_controls_compatible": true,
-    "note": "window moved 0.111H for sky; vehicle stays above the 0.90H controls limit"
+    "note": "window moved 0.120H for sky; vehicle stays above the 0.90H controls limit"
    },
    "architecture_reconstruction": {
     "status": "engineering comparison ranges for virtual reconstruction; not approved OEM architectural dimensions",
@@ -1001,30 +1001,30 @@
    },
    "measured_on_proof": {
     "vehicle_bbox_norm": [
-     0.441,
-     0.4893,
-     0.879,
-     0.8209
+     0.421,
+     0.4988,
+     0.859,
+     0.8304
     ],
     "vehicle_centre_norm": [
-     0.66,
-     0.6551
+     0.64,
+     0.6646
     ],
     "building_anchor_norm": [
-     0.6192,
-     0.5497
+     0.5992,
+     0.5592
     ],
     "building_bbox_norm": [
-     0.4298,
-     0.1703,
+     0.4098,
+     0.1799,
      1.0,
-     0.7497
+     0.7592
     ],
-    "horizon_norm": 0.7026,
+    "horizon_norm": 0.7122,
     "projected_roofline_deg": 15.05,
     "vanishing_point_px": [
-     -158.8,
-     758.8
+     -197.2,
+     769.1
     ],
     "vehicle_width_norm": 0.4381,
     "vehicle_height_norm": 0.3316,
@@ -1037,7 +1037,7 @@
      "passes": true,
      "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
     },
-    "sky_above_roofline_at_building_centre_norm": 0.3213,
+    "sky_above_roofline_at_building_centre_norm": 0.3261,
     "checks": {
      "vehicle_inside_canvas": true,
      "sky_at_least_18_percent": true,
@@ -1047,38 +1047,38 @@
     },
     "wheel_centres_px": {
      "front_driver": [
-      1240.4,
-      811.7
+      1202.0,
+      822.0
      ],
      "front_passenger": [
-      993.3,
-      808.9
+      954.9,
+      819.2
      ],
      "rear_driver": [
-      1558.4,
-      806.0
+      1520.0,
+      816.3
      ],
      "rear_passenger": [
-      1321.7,
-      803.8
+      1283.3,
+      814.1
      ]
     },
     "tyre_contacts_px": {
      "front_driver": [
-      1240.4,
-      886.5
+      1202.0,
+      896.9
      ],
      "front_passenger": [
-      993.3,
-      879.9
+      954.9,
+      890.2
      ],
      "rear_driver": [
-      1558.4,
-      872.8
+      1520.0,
+      883.2
      ],
      "rear_passenger": [
-      1321.7,
-      867.5
+      1283.3,
+      877.8
      ]
     },
     "steering_deg": {
@@ -1112,7 +1112,7 @@
   "6_independently_approved_photographic_composition": null
  },
  "evidence_sha256": {
-  "proof_png": "f7f0b928608c51316be2a4f51ff941448e543533544528258c11c2b6d3d156ac"
+  "proof_png": "5fa852fc2fe733c7fda20bfc9c275dc340c456b545f192e8f83b51ef0b05ac88"
  },
  "independent_reviewer": null,
  "approval_status": "not-approved",

@@ -9,7 +9,7 @@
   "physical_oem_evidence": "physical-oem-evidence",
   "proposed_virtual_design": "proposed-virtual-design"
  },
- "evidence_sha256": "8d9603938549306b37b4247df94a92901eb4a76e4734e1cb06617f642abb4728",
+ "evidence_sha256": "82c09357cda30d9c1ad74e010225d949c6446983d4c490ebd656d2847fc03abf",
  "isolation_findings": [],
  "layouts": {
   "CR-G01": {
@@ -28,6 +28,10 @@
     ],
     "output_class": "calibration-only",
     "requirements": [
+     {
+      "id": "V0-complete-record-set-for-this-layout",
+      "met": true
+     },
      {
       "id": "V1-deterministic-scene-recomputes-to-its-digests",
       "met": true
@@ -626,6 +630,10 @@
     ],
     "output_class": "calibration-only",
     "requirements": [
+     {
+      "id": "V0-complete-record-set-for-this-layout",
+      "met": true
+     },
      {
       "id": "V1-deterministic-scene-recomputes-to-its-digests",
       "met": true
@@ -1241,6 +1249,10 @@
     ],
     "output_class": "calibration-only",
     "requirements": [
+     {
+      "id": "V0-complete-record-set-for-this-layout",
+      "met": true
+     },
      {
       "id": "V1-deterministic-scene-recomputes-to-its-digests",
       "met": true
@@ -2222,6 +2234,10 @@
     ],
     "output_class": "calibration-only",
     "requirements": [
+     {
+      "id": "V0-complete-record-set-for-this-layout",
+      "met": true
+     },
      {
       "id": "V1-deterministic-scene-recomputes-to-its-digests",
       "met": true
@@ -3266,6 +3282,10 @@
     "output_class": "calibration-only",
     "requirements": [
      {
+      "id": "V0-complete-record-set-for-this-layout",
+      "met": true
+     },
+     {
       "id": "V1-deterministic-scene-recomputes-to-its-digests",
       "met": true
      },
@@ -4101,6 +4121,10 @@
     ],
     "output_class": "calibration-only",
     "requirements": [
+     {
+      "id": "V0-complete-record-set-for-this-layout",
+      "met": true
+     },
      {
       "id": "V1-deterministic-scene-recomputes-to-its-digests",
       "met": true

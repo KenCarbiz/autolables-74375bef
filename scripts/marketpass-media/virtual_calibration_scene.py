@@ -133,11 +133,14 @@ def posed_ground_point(cam, uv, width, height, z=0.0):
 
 
 def horizon_y(p, width, height):
-    """Image row of the ground plane's vanishing line at the image centre."""
+    """Image row of the ground plane's vanishing line at the image centre.
+
+    Pitch is up-positive (the posed path's convention): a camera aimed below the horizon (negative pitch) puts the
+    horizon above the principal point, a camera aimed above it puts the horizon below."""
     K, R, c = camera_matrices(p, width, height)
     f = R[2]
     pitch = math.asin(max(-1.0, min(1.0, f[2])))
-    return height / 2 - K[0, 0] * math.tan(pitch)
+    return K[1, 2] + K[1, 1] * math.tan(pitch)
 
 
 def solve(points3d, points2d, width, height, init, fixed=(), iters=200):

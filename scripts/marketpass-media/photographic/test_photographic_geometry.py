@@ -431,5 +431,45 @@ class Compositions(unittest.TestCase):
                 self.assertIn("customer-room-held", s["holds"])
 
 
+PINNED_RENDERER = {"PIL": "11.3.0", "numpy": "2.2.6"}
+
+
+class ProofDigestReproduction(unittest.TestCase):
+    """Every proof digest, and every specification that carries one, recomputes from a fresh build under the pinned renderer."""
+
+    def test_committed_proof_digests_and_specs_recompute(self):
+        import shutil
+        import PIL
+        have = {"PIL": PIL.__version__, "numpy": np.__version__}
+        if have != PINNED_RENDERER:
+            self.skipTest(f"proof PNG bytes are pinned to {PINNED_RENDERER} (CI installs exactly these); found {have}")
+        import compositions as CO
+        d = Path(tempfile.mkdtemp())
+        try:
+            _, proofs = CO.build(d)
+            self.assertEqual(json.loads((HERE / "out" / "proof-digests.json").read_text()), proofs)
+            for f in sorted(d.glob("*.spec.json")) + sorted((d / "hyundai-pilot").glob("*.json")):
+                rel = f.relative_to(d)
+                self.assertEqual(json.loads((HERE / "out" / rel).read_text()), json.loads(f.read_text()), str(rel))
+            self.assertEqual(json.loads((HERE / "out" / "steering-candidates.json").read_text()), json.loads((d / "steering-candidates.json").read_text()))
+            found = []
+
+            def walk(o):
+                if isinstance(o, dict):
+                    for k, v in o.items():
+                        if k == "proofSha256":
+                            found.append(v)
+                        walk(v)
+                elif isinstance(o, list):
+                    for v in o:
+                        walk(v)
+            for f in ("authority-proposals-v1.json", "hyundai-pilot/authority-proposals-hyundai-pilot-v1.json"):
+                walk(json.loads((HERE / "out" / f).read_text()))
+            self.assertTrue(found)
+            self.assertLessEqual(set(found), set(proofs.values()))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

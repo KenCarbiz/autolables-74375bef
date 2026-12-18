@@ -39,9 +39,17 @@
           "roll_deg": 0,
           "wheel_steering_deg": 0,
           "source": "Ken 2026-12-15 11:37",
-          "status": "superseded 2026-12-17 22:13 by the owner final photographic handoff (0.65 m)"
+          "status": "superseded 2026-12-17 22:13 by the owner final photographic handoff (0.65 m)",
+          "superseded_by": {
+            "camera_height_m": 0.65,
+            "sources": [
+              "owner final photographic handoff 2026-12-17 22:13",
+              "owner directive 2026-12-18"
+            ]
+          }
         }
       ],
+      "design_target_attribution": "0.65 m, 70 mm and 38 deg coincide with values printed on Hyundai tiles of the overview grid by explicit owner direction (owner final photographic handoff 2026-12-17 22:13, confirmed by the owner directive 2026-12-18); they are owner design targets, not geometry taken from a Hyundai reference, and no Hyundai measurement backs them",
       "derived_in_virtual_geometry": [
         "camera_distance_m",
         "pitch_deg"
@@ -75,6 +83,7 @@
     "customer-room": {
       "database_profile": null,
       "authority": "independent; held until its design and contract are separately approved; never derived from MarketPASS or Inventory",
+      "design_target_attribution": "CR-G01 1.25 m and 30 deg coincide with values printed on Hyundai tiles of the overview grid by explicit owner direction (owner final photographic handoff 2026-12-17 22:13); they are owner design targets (customer-room-design-targets-v1.json), not geometry taken from a Hyundai reference",
       "design_targets": null,
       "design_targets_status": "held"
     }

@@ -35,12 +35,12 @@ function db(lineage = LINEAGE) {
   };
   return {log, execute};
 }
-function store({failPuts = 0, corrupt = false, lie = false} = {}) {
+function store({failPuts = 0, corrupt = false, lie = false, publicPut = false, publicGet = false} = {}) {
   const objects = new Map(), calls = {put: [], get: []};
   let fails = failPuts;
   return {objects, calls, store: {kind: "private",
-    async put(key, bytes) { calls.put.push(key); if (fails > 0) { fails--; throw Error("storage 503"); } objects.set(key, Uint8Array.from(bytes)); return {private: true, sha256: lie ? "0".repeat(64) : sh(bytes), byteCount: bytes.length}; },
-    async get(key) { calls.get.push(key); const b = objects.get(key); if (!b) return null; const c = Uint8Array.from(b); if (corrupt) c[c.length - 1] ^= 1; return {private: true, bytes: c}; }}};
+    async put(key, bytes) { calls.put.push(key); if (fails > 0) { fails--; throw Error("storage 503"); } objects.set(key, Uint8Array.from(bytes)); return {private: !publicPut, sha256: lie ? "0".repeat(64) : sh(bytes), byteCount: bytes.length}; },
+    async get(key) { calls.get.push(key); const b = objects.get(key); if (!b) return null; const c = Uint8Array.from(b); if (corrupt) c[c.length - 1] ^= 1; return {private: !publicGet, bytes: c}; }}};
 }
 function run({generate, lookupSupported = false, storage = store(), lineage, lineageGate}) {
   const d = db(lineage), calls = {generate: 0};
@@ -140,6 +140,15 @@ await t("a storage readback refusal after generate keeps the bytes through a ver
   const r2 = run({storage: store({corrupt: true}), generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r"})});
   assert.equal((await r2.go()).state, "failed");
   assert.match(r2.d.log.fails[0].note, /NOT KEPT: storage readback not verified/); assert.equal(r2.d.log.fails[0].retryable, false);
+});
+await t("refused bytes reported stored or read back as not private are never counted as kept", async () => {
+  for (const [opts, re] of [[{publicPut: true}, /NOT KEPT: storage write not verified/], [{publicGet: true}, /NOT KEPT: storage readback not verified/]]) {
+    const r = run({storage: store(opts), generate: async () => { throw billedError(); }});
+    assert.equal((await r.go()).state, "failed");
+    assert.equal(r.d.log.fails.length, 1); assert.equal(r.d.log.fails[0].retryable, false);
+    assert.match(r.d.log.fails[0].note, re); assert.ok(!r.d.log.fails[0].note.includes(refusedKeyFor(sh(png), "png")));
+    assert.equal(r.d.log.completes, 0);
+  }
 });
 await t("a provider with lookup still requeues a transient storage failure without keeping anything", async () => {
   const r = run({lookupSupported: true, storage: store({failPuts: 1}), generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r"})});

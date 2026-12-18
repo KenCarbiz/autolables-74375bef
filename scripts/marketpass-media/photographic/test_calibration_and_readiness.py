@@ -259,12 +259,27 @@ ACCOUNTS = frozenset({GEN, OWNER, REVIEWER, TRANSCRIBER})
 SYN_DIMS = {"wheelbase_m": 2.9, "length_m": 5.03, "width_m": 1.98, "height_m": 1.77, "track_m": 1.7, "front_overhang_m": 0.96, "tyre_radius_m": 0.38}
 
 
+# Synthetic dimension sheets are untracked temporary files; the gate's git-tracked check is widened to them in tests only,
+# and test_dimension_document_must_be_inside_the_repository_and_tracked runs the real check.
+SYNTHETIC_DOCS = set()
+GIT_TRACKED = VC.is_tracked
+
+
+def setUpModule():
+    VC.is_tracked = lambda path: Path(path).resolve() in SYNTHETIC_DOCS or GIT_TRACKED(path)
+
+
+def tearDownModule():
+    VC.is_tracked = GIT_TRACKED
+
+
 def oem_dir(mutate=None):
     """Synthetic pinned OEM dimension intake in a temporary repository directory (test only, not evidence)."""
     import tempfile
     root = Path(tempfile.mkdtemp(dir=VC.REPO / "scripts" / "marketpass-media"))
     doc = root / "synthetic-dimension-sheet.txt"
     doc.write_bytes(b"synthetic OEM dimension sheet for tests\n")
+    SYNTHETIC_DOCS.add(doc.resolve())
     intake = {"schema": "mp-oem-dimension-intake-v1", "model": "synthetic",
               "document": {"sha256": hashlib.sha256(doc.read_bytes()).hexdigest(), "path": str(doc.relative_to(VC.REPO))},
               "dimensions": {k: {"value_m": v, "printed": f"{k} {v} m", "location": "page 1"} for k, v in SYN_DIMS.items()},
@@ -357,6 +372,88 @@ class CalibrationRenderGate(unittest.TestCase):
         self.assertIsNone(dims)
         self.assertTrue(why[0].startswith("no pinned OEM dimension intake"))
 
+    def test_the_gate_needs_every_record_of_the_layout_and_only_that_layout(self):
+        _, base = synthetic_gate("MP-G01")
+        recs = base["records"]
+        cases = {"primary-only": recs[:1], "right-only": recs[1:], "duplicated-primary": [recs[0], recs[0]], "none": []}
+        for name, rs in cases.items():
+            g, _ = synthetic_gate("MP-G01", records=rs)
+            self.assertIn("V0-complete-record-set-for-this-layout", g["unmet"], name)
+            self.assertFalse(g["calibration_render_eligible"], name)
+        relabelled = [dict(r, layout="MP-G02") if i == 1 else r for i, r in enumerate(recs)]
+        g, _ = synthetic_gate("MP-G01", records=relabelled)
+        self.assertIn("V0-complete-record-set-for-this-layout", g["unmet"])
+        g, _ = synthetic_gate("MP-G01")
+        self.assertNotIn("V0-complete-record-set-for-this-layout", g["unmet"])
+
+    def test_dimension_document_must_be_inside_the_repository_and_tracked(self):
+        import shutil
+        import tempfile
+        outside = Path(tempfile.mkdtemp()) / "sheet.txt"
+        outside.write_bytes(b"outside the repository\n")
+        sticker = json.loads(VC.OEM_INTAKE.read_text())["document"]["sha256"]
+        mutations = {
+            "absolute-path": lambda i, d: i["document"].update(path=str(outside), sha256=hashlib.sha256(outside.read_bytes()).hexdigest()),
+            "dot-dot-path": lambda i, d: i["document"].update(path="scripts/../" + i["document"]["path"]),
+            "window-sticker-digest": lambda i, d: i["document"].update(sha256=sticker),
+            "boolean-value": lambda i, d: i["dimensions"]["wheelbase_m"].update(value_m=True),
+            "negative-value": lambda i, d: i["dimensions"]["length_m"].update(value_m=-2.9),
+            "zero-value": lambda i, d: i["dimensions"]["track_m"].update(value_m=0),
+            "nan-value": lambda i, d: i["dimensions"]["width_m"].update(value_m=float("nan"))}
+        try:
+            for name, m in mutations.items():
+                d = oem_dir(m)
+                try:
+                    dims, why = VC.load_oem_dimension_intake(d, ACCOUNTS, ROLES)
+                    self.assertIsNone(dims, name)
+                    self.assertTrue(why, name)
+                finally:
+                    shutil.rmtree(d, ignore_errors=True)
+        finally:
+            shutil.rmtree(outside.parent, ignore_errors=True)
+        d = oem_dir()
+        try:
+            dims, _ = VC.load_oem_dimension_intake(d, ACCOUNTS, ROLES)
+            self.assertIsNotNone(dims)
+            VC.is_tracked = GIT_TRACKED
+            dims, why = VC.load_oem_dimension_intake(d, ACCOUNTS, ROLES)
+            self.assertIsNone(dims)
+            self.assertIn("document path must name a git-tracked file inside the repository", why)
+        finally:
+            setUpModule()
+            shutil.rmtree(d, ignore_errors=True)
+        self.assertTrue(GIT_TRACKED(VC.OEM_INTAKE))
+        self.assertIn(sticker, VC.non_dimension_documents())
+
+    def test_generator_owner_and_authorizer_separation(self):
+        import shutil
+        FOURTH = A.account("cal-fourth")
+        accts = ACCOUNTS | {FOURTH}
+        cases = {"generator-is-owner": dict(roles={"generator_id": OWNER, "owner_approval_id": OWNER}),
+                 "null-generator-with-owner": dict(roles={"generator_id": None, "owner_approval_id": OWNER}),
+                 "unregistered-generator": dict(roles={"generator_id": A.account("nobody"), "owner_approval_id": OWNER}),
+                 "fourth-registered-account-authorizes": "fourth"}
+        for name, c in cases.items():
+            _, base = synthetic_gate("MP-G01")
+            if c == "fourth":
+                over = dict(accounts=accts, authorization=dict(base["authorization"], owner_id=FOURTH))
+            else:
+                over = dict(c)
+            g, _ = synthetic_gate("MP-G01", **over)
+            self.assertFalse(g["calibration_render_eligible"], name)
+        g, _ = synthetic_gate("MP-G01", accounts=accts)
+        self.assertTrue(g["calibration_render_eligible"], g["unmet"])
+        d = oem_dir()
+        try:
+            extra = Path(d) / "second.intake.json"
+            extra.write_text((Path(d) / "synthetic.intake.json").read_text())
+            g, _ = synthetic_gate("MP-G01", oem=d)
+            self.assertIn("V5-oem-dimensions-from-pinned-evidence", g["unmet"])
+            dims, why = VC.load_oem_dimension_intake(d, ACCOUNTS, ROLES)
+            self.assertIn("more than one OEM dimension intake", why)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_each_missing_or_conflicting_requirement_blocks(self):
         _, base = synthetic_gate("MP-G01")
         cases = {"V6-other-records": dict(review=dict(base["review"], record_sha256=["0" * 64])),
@@ -441,6 +538,28 @@ class ReadinessReport(unittest.TestCase):
             (d / "20990101000000_x.sql").write_text(f"CREATE TABLE public.mp_steering_calibration_authority ({cols});\n")
             (d / src.name).write_text(src.read_text().replace("o NOT IN (12,15,20,22)", "o NOT IN (12,15,18,20,22)"))
             self.assertFalse(GR.sql_steering_scoped(d))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_a_comment_string_or_reference_file_never_clears_the_steering_authority(self):
+        import shutil
+        import tempfile
+        src = VC.REPO / "supabase" / "proposed" / "20261215220000_marketpass_photographic_design_authority.sql"
+        cols = ", ".join(f"{c} text" for c in GR.STEERING_SCOPE)
+        table = f"CREATE TABLE public.mp_steering_calibration_authority ({cols});"
+        fakes = {"line-comment": f"-- {table}\n", "block-comment": f"/* {table} */\n", "string": f"SELECT '{table}';\n",
+                 "dollar-quoted": f"DO $x$ BEGIN PERFORM 1; END $x$; SELECT $q${table}$q$;\n",
+                 "columns-only-in-comment": "CREATE TABLE public.mp_steering_calibration_authority (oem text -- vehicle_configuration photographic_profile calibration_revision approved_evidence\n);\n",
+                 "reference-file": f"-- Reference for ChatGPT adoption; ChatGPT owns this file.\n{table}\n",
+                 "other-table": f"CREATE TABLE public.mp_wheel_angles ({cols});\n"}
+        d = Path(tempfile.mkdtemp())
+        try:
+            shutil.copy(src, d / src.name)
+            for name, body in fakes.items():
+                (d / "20990101000000_x.sql").write_text(body)
+                self.assertFalse(GR.sql_steering_scoped(d), name)
+            (d / "20990101000000_x.sql").write_text(table.replace(" text", " text NOT NULL") + "\n")
+            self.assertTrue(GR.sql_steering_scoped(d))
         finally:
             shutil.rmtree(d, ignore_errors=True)
 

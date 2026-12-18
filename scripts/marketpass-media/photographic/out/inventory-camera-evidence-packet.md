@@ -1,4 +1,4 @@
-# Camera calibration evidence packet (2026-12-15-r1)
+# Camera calibration evidence packet (2026-12-17-r2)
 
 For owner review. Nothing here is registered; a camera can be registered only when every required value is verified by an independent reviewer.
 

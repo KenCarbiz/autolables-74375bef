@@ -185,6 +185,12 @@ BEGIN
  PERFORM set_config('session_replication_role','replica',true);
  INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at,status)
   VALUES('70000000-0000-4000-8000-0000000000aa',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '6 days','frozen six day authorization',clock_timestamp(),'frozen');
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at,status)
+  SELECT '70000000-0000-4000-8000-0000000000ab',own,ARRAY['infiniti'],5,50,100,x.t+interval '7 days 12 hours','frozen seven and a half day authorization',x.t,'frozen'
+  FROM (SELECT clock_timestamp() AS t) x;
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at,status)
+  SELECT '70000000-0000-4000-8000-0000000000ac',own,ARRAY['infiniti'],5,50,100,x.t+interval '7 days','frozen exactly seven day authorization',x.t,'frozen'
+  FROM (SELECT clock_timestamp() AS t) x;
  PERFORM set_config('session_replication_role','origin',true);
  PERFORM pg_temp.act(other::text);
  PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000a8')$q$,'55000','seven-day window'),
@@ -192,6 +198,13 @@ BEGIN
  PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a8')='frozen'
   AND NOT EXISTS(SELECT 1 FROM public.mp_generation_authorization_approvals WHERE authorization_id='70000000-0000-4000-8000-0000000000a8'),
   'the long authorization stays frozen and no approval is recorded');
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000ab')$q$,'55000','seven-day window')
+  AND (SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000ab')='frozen'
+  AND NOT EXISTS(SELECT 1 FROM public.mp_generation_authorization_approvals WHERE authorization_id='70000000-0000-4000-8000-0000000000ab'),
+  'releasing a frozen seven and a half day authorization raises at the seven-day boundary and records no approval');
+ res:=public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000ac');
+ PERFORM pg_temp.ok(res='active' AND (SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000ac')='active',
+  'an authorization of exactly seven days is inside the window and is released');
  res:=public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000aa');
  PERFORM pg_temp.ok(res='active'
   AND (SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000aa')='active',

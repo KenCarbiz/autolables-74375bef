@@ -62,7 +62,8 @@ PARAMETERS = ["camera_height_position", "vehicle_yaw_pitch_orientation", "lens_f
               "native_canvas_safe_areas"]
 # Owner design decisions on record, by camera profile. Present in the authority
 # proposals; they make a value a proposed design, never a measurement.
-OWNER_DIRECTIONS = {"mp-locked-straight": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera"}
+OWNER_DIRECTIONS = {"mp-locked-straight": MC.owner_direction()}
+SCENE_CONTRACT = HERE.parent / "marketpass-virtual-scene-contract-v1.json"
 
 
 def canonical_digest(v):
@@ -346,6 +347,13 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
         for lid in ([prob.split(":")[0]] if prob.split(":")[0] in DT.TARGETS else sorted(DT.TARGETS)):
             findings.append({"layout": lid, "kind": "customer-room-design-target-inherits-marketpass-camera", "detail": prob})
     cam = MC.check(specs)
+    contract_camera = evidence.get("marketpass_contract_camera")
+    if contract_camera is None:
+        contract_camera = json.loads(SCENE_CONTRACT.read_text())["cameras"]["marketpass-signature"]
+    cam["design_target"] = MC.design_target_lineage(contract_camera)
+    for prob in cam["design_target"]["problems"]:
+        for lid in ("MP-G01", "MP-G02"):
+            findings.append({"layout": lid, "kind": "marketpass-camera-supersession-not-attributed", "detail": prob})
     owner_of = {c: L["id"] for L in layouts for c in L["compositions"]}
     for d in cam["divergences"]:
         for c in ([d["composition"]] if "composition" in d else d.get("compositions", [])):

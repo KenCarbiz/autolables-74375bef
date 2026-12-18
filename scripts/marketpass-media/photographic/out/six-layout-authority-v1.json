@@ -155,7 +155,7 @@
    ],
    "kind": "geometry-shared-with-other-layout",
    "layout": "MP-G02",
-   "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera"
+   "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37"
   },
   {
    "detail": [
@@ -163,7 +163,7 @@
    ],
    "kind": "geometry-shared-with-other-layout",
    "layout": "MP-G01",
-   "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera"
+   "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37"
   },
   {
    "detail": [
@@ -195,7 +195,7 @@
    "compositions": {
     "MP-01": {
      "camera_profile": "mp-locked-straight",
-     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
      "parameters": {
       "architectural_proportions": {
        "class": "image-space-estimate",
@@ -284,7 +284,7 @@
     },
     "MP-02": {
      "camera_profile": "mp-locked-straight",
-     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
      "parameters": {
       "architectural_proportions": {
        "class": "image-space-estimate",
@@ -675,7 +675,7 @@
    "compositions": {
     "MP-03": {
      "camera_profile": "mp-locked-straight",
-     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
      "parameters": {
       "architectural_proportions": {
        "class": "image-space-estimate",
@@ -764,7 +764,7 @@
     },
     "MP-04": {
      "camera_profile": "mp-locked-straight",
-     "owner_direction": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
      "parameters": {
       "architectural_proportions": {
        "class": "image-space-estimate",
@@ -2902,7 +2902,7 @@
    }
   }
  ],
- "ledger_sha256": "730535a54cec6195cd59a4cdc1a519cf938cf4ff4c65a6df4d2808e8be5dfab2",
+ "ledger_sha256": "dfe9a1474ab31f839159f507d2a766e6304ff0208ce4493d68369c3f41a465da",
  "marketpass_camera": {
   "bound": [
    "MP-01",
@@ -2910,6 +2910,50 @@
    "MP-03",
    "MP-04"
   ],
+  "design_target": {
+   "class": "proposed virtual design target; not a measurement",
+   "current": {
+    "sources": [
+     "owner final photographic handoff 2026-12-17 22:13",
+     "owner directive 2026-12-18"
+    ],
+    "values": {
+     "camera_height_m": 0.65,
+     "lens_equivalent_mm": 70,
+     "roll_deg": 0,
+     "wheel_steering_deg": 0,
+     "yaw_deg_from_head_on": 38
+    }
+   },
+   "problems": [],
+   "rule": "a changed owner target is recorded as an attributed supersession; the earlier value is kept, never overwritten",
+   "superseded": [
+    {
+     "recorded_in_contract_history": true,
+     "sources": [
+      "Ken 2026-12-15 11:37"
+     ],
+     "superseded_by_sources": [
+      "owner final photographic handoff 2026-12-17 22:13",
+      "owner directive 2026-12-18"
+     ],
+     "superseded_by_values": {
+      "camera_height_m": 0.65,
+      "lens_equivalent_mm": 70,
+      "roll_deg": 0,
+      "wheel_steering_deg": 0,
+      "yaw_deg_from_head_on": 38
+     },
+     "values": {
+      "camera_height_m": 0.61,
+      "lens_equivalent_mm": 70,
+      "roll_deg": 0,
+      "wheel_steering_deg": 0,
+      "yaw_deg_from_head_on": 38
+     }
+    }
+   ]
+  },
   "divergences": [],
   "lighting_profiles": [
    "daylight",

@@ -34,6 +34,7 @@ import hashlib
 import json
 import math
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -144,6 +145,42 @@ OEM_DIM_DIR = HERE.parent / "evidence" / "oem-dimensions"
 REPO = HERE.parents[2]
 
 
+def is_tracked(path):
+    """True only for a file git tracks in this repository."""
+    try:
+        r = subprocess.run(["git", "-C", str(REPO), "ls-files", "--error-unmatch", "--", str(path.relative_to(REPO))],
+                           capture_output=True, timeout=30)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0
+
+
+def _repository_document(raw):
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    rel = Path(raw)
+    if rel.is_absolute() or ".." in rel.parts:
+        return None
+    path = (REPO / rel).resolve()
+    if not path.is_relative_to(REPO.resolve()) or not path.is_file() or not is_tracked(path):
+        return None
+    return path
+
+
+def _positive_length(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+
+
+def non_dimension_documents():
+    """Per-VIN window-sticker documents: they print no exterior dimensions."""
+    out = set()
+    for f in sorted((HERE.parent / "evidence").glob("*.intake.json")):
+        sha = str((json.loads(f.read_text()).get("document") or {}).get("sha256", "")).lower()
+        if SHA.fullmatch(sha):
+            out.add(sha)
+    return frozenset(out)
+
+
 def load_oem_dimension_intake(oem_dir=None, accounts=None, roles=None, require_review=True):
     """The pinned OEM dimension evidence, read from evidence/oem-dimensions/*.intake.json and checked here, never taken from
     a caller: the document bytes must be in the repository and hash to the pinned digest; every dimension needs its value,
@@ -162,18 +199,21 @@ def load_oem_dimension_intake(oem_dir=None, accounts=None, roles=None, require_r
     if doc.get("schema") != "mp-oem-dimension-intake-v1":
         why.append("intake schema")
     dd = doc.get("document") or {}
-    path = (REPO / str(dd.get("path", ""))).resolve() if dd.get("path") else None
-    if not path or not path.is_file():
-        why.append("document bytes not in the repository")
+    path = _repository_document(dd.get("path"))
+    if path is None:
+        why.append("document path must name a git-tracked file inside the repository")
     elif hashlib.sha256(path.read_bytes()).hexdigest() != dd.get("sha256") or not SHA.fullmatch(str(dd.get("sha256", ""))):
         why.append("document bytes do not match the pinned digest")
+    if str(dd.get("sha256", "")).lower() in non_dimension_documents():
+        why.append("the window sticker prints no exterior dimensions and is never a dimension document")
     dims = {}
     for k in OEM_DIMENSIONS:
         e = (doc.get("dimensions") or {}).get(k) or {}
-        if not isinstance(e.get("value_m"), (int, float)) or not str(e.get("printed") or "").strip() or not str(e.get("location") or "").strip():
-            why.append(f"{k}: value, printed text and location required")
+        v = e.get("value_m")
+        if not _positive_length(v) or not str(e.get("printed") or "").strip() or not str(e.get("location") or "").strip():
+            why.append(f"{k}: positive value, printed text and location required")
         else:
-            dims[k] = float(e["value_m"])
+            dims[k] = float(v)
     rid = (doc.get("transcription") or {}).get("reviewed_by_id")
     if require_review and (not _registered(rid, accounts) or rid in (roles.get("generator_id"), roles.get("owner_approval_id"))):
         why.append("transcription needs a registered reviewer who is neither the generator nor the owner")
@@ -741,6 +781,11 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
 
     def req(rid, ok, detail=None):
         reqs.append({"id": rid, "met": bool(ok), **({"detail": detail} if detail and not ok else {})})
+    records = list(records or [])
+    want = sorted(VARIANTS.get(lid, []))
+    have = sorted((r.get("placement"), r.get("vehicle_profile")) for r in records)
+    req("V0-complete-record-set-for-this-layout", want and have == want and all(r.get("layout") == lid for r in records),
+        "records must be exactly this layout's variants " + ",".join(f"{a}/{b}" for a, b in want))
     fresh_ok = True
     for r in records:
         try:

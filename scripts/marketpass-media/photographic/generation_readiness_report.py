@@ -8,6 +8,7 @@ calibration result is listed for information and never satisfies any requirement
 """
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -57,17 +58,86 @@ def sql_has_cr_profiles():
 STEERING_SCOPE = ("oem", "vehicle_configuration", "photographic_profile", "calibration_revision", "approved_evidence")
 
 
+REFERENCE_MARKER = "reference for chatgpt adoption"
+
+
+def _strip_sql(sql):
+    """SQL text without comments and string literals, so neither can satisfy a structural check."""
+    out, i, n = [], 0, len(sql)
+    while i < n:
+        if sql.startswith("--", i):
+            j = sql.find("\n", i)
+            i = n if j < 0 else j
+        elif sql.startswith("/*", i):
+            j = sql.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif sql[i] == "'":
+            j = i + 1
+            while j < n and not (sql[j] == "'" and not sql.startswith("''", j)):
+                j += 2 if sql.startswith("''", j) else 1
+            out.append("''")
+            i = j + 1
+        elif sql[i] == "$":
+            m = re.match(r"\$[A-Za-z_]*\$", sql[i:])
+            if m:
+                j = sql.find(m.group(0), i + len(m.group(0)))
+                out.append(" ")
+                i = n if j < 0 else j + len(m.group(0))
+            else:
+                out.append(sql[i])
+                i += 1
+        else:
+            out.append(sql[i])
+            i += 1
+    return "".join(out)
+
+
+def steering_tables(sql):
+    """{table: [column names]} for every CREATE TABLE whose name contains steering_calibration, parsed outside comments and strings."""
+    text = _strip_sql(sql)
+    tables = {}
+    for m in re.finditer(r"create\s+table\s+(?:if\s+not\s+exists\s+)?([a-z_][a-z0-9_.\"]*)\s*\(", text, re.I):
+        name = m.group(1).replace('"', "").lower()
+        if "steering_calibration" not in name:
+            continue
+        depth, j = 1, m.end()
+        while j < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            j += 1
+        body, parts, cur, d = text[m.end():j - 1], [], "", 0
+        for ch in body:
+            d += {"(": 1, ")": -1}.get(ch, 0)
+            if ch == "," and d == 0:
+                parts.append(cur)
+                cur = ""
+            else:
+                cur += ch
+        parts.append(cur)
+        cols = []
+        for part in parts:
+            w = part.strip().split()
+            if w and w[0].lower() not in ("constraint", "primary", "unique", "check", "foreign", "exclude", "like"):
+                cols.append(w[0].replace('"', "").lower())
+        tables[name] = cols
+    return tables
+
+
 def sql_steering_scoped(proposed_dir=None):
-    """True only when a proposed SQL file defines an OEM-specific steering calibration authority carrying every scope column,
-    and the global Sport list in 20261215220000 has not simply been widened (an 18 deg entry there is the wrong fix)."""
+    """True only when an adopted proposed SQL file creates an OEM-specific steering calibration table with a column for every
+    scope (named the scope or the scope plus a suffix), parsed outside comments and string literals, and the global Sport
+    list in 20261215220000 has not simply been widened (an 18 deg entry there is the wrong fix). A file marked as a
+    reference for ChatGPT adoption, or kept outside supabase/proposed itself, never counts: ChatGPT owns the adoption."""
     d = Path(proposed_dir) if proposed_dir else HERE.parents[2] / "supabase" / "proposed"
     base = (d / "20261215220000_marketpass_photographic_design_authority.sql").read_text()
     if "o NOT IN (12,15,20,22)" not in base:
         return False
     for f in sorted(d.glob("*.sql")):
-        sql = f.read_text().lower()
-        if "steering_calibration" in sql and "create table" in sql and all(c in sql for c in STEERING_SCOPE):
-            return True
+        raw = f.read_text()
+        if REFERENCE_MARKER in raw.lower():
+            continue
+        for cols in steering_tables(raw).values():
+            if all(any(c == s or c.startswith(s + "_") for c in cols) for s in STEERING_SCOPE):
+                return True
     return False
 
 
