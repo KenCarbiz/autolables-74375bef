@@ -96,7 +96,7 @@ class ForgeryTests(unittest.TestCase):
         for n, (cid, sp) in enumerate(sorted(specs.items())):
             A.certify(sp, f"{n:02x}a")
         delivery = {"approved_outputs": {lid: 5 for lid in A.ALL}, "activation": {"marketpass": True, "inventory": True, "customer-room": True}}
-        lg = by(led(specs, None, {"delivery": delivery}))
+        lg = by(led(specs, None, {"delivery": delivery, "accounts": A.accounts_for(specs)}))
         for lid in A.ALL:
             L = lg[lid]
             self.assertEqual(L["status"], "held", lid)
@@ -131,7 +131,7 @@ class ForgeryTests(unittest.TestCase):
     def test_approver_equal_to_reviewer_of_the_measurement_is_refused(self):
         specs, reg, ev = A.full(SPECS, REG)
         e = specs["MP-03"]["evidence"]
-        e["6_independently_approved_photographic_composition"]["reviewed_by"] = e["5_verified_physical_measurement"]["reviewed_by"]
+        e["6_independently_approved_photographic_composition"]["reviewed_by_id"] = e["5_verified_physical_measurement"]["reviewed_by_id"]
         lg = by(S.build(specs, reg, NATIVE, CONTRACT, ev))
         self.assertIn("A2-approver-separate-from-measurer", lg["MP-G02"]["unmet"]["independently_approved"])
         self.assertEqual(lg["MP-G02"]["status"], "held")

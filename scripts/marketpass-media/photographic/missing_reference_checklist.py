@@ -38,7 +38,7 @@ def classify_bound(ref):
     return "other"
 
 
-def build(specs, registry):
+def build(specs, registry, visual=None):
     items = []
 
     def add(layout, kind, slug, governs, unblocks, bound=None, note=None, may_share=None):
@@ -83,11 +83,27 @@ def build(specs, registry):
                       "note": "pinned in the registry; measurement reference only; still needs the native 3x1 canvas decision and an independent review"})
         if e["layout"] == "CR-G02" and e["reference_kind"] == "geometry-original":
             r = cr["orig-cr-qx80-white-dealership"]
-            e["note"] = ("CR-G02 currently shares CR-G01's reference. A distinct historical original already exists in the registry (" + r["repo_path"] +
+            e["note"] = ("CR-G02 currently shares CR-G01's reference at the measurement level; its distinct VISUAL reference is the INFINITI daylight Customer Room tile of ref-grid-a. A distinct historical original already exists in the registry (" + r["repo_path"] +
                          ", sha256 " + r["sha256"] + ", with its own measurement record); the owner must designate it, or supply another, as CR-G02's own reference. "
                          "It is not bound by this checklist.")
             e["candidate_distinct_reference"] = {"filename": r["repo_path"], "sha256": r["sha256"], "measurement": "m-orig-cr-qx80-white-dealership"}
+    need = {"geometry-original": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+            "shadow-reflection-ground-original": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements"}
+    for e in items:
+        e["evidence_still_needed"] = need[e["reference_kind"].split(":")[0]]
+        e["supplied_png_status"] = "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification"
+    supplied = []
+    for lid, v in sorted((visual or {}).items()):
+        if lid.startswith("_"):
+            continue
+        p = v.get("primary")
+        supplied.append({"layout": lid, "bound": v["bound"], "evidence_class": v["class"],
+                         "image": f"{p['image']}#{p['tile']}" if p else None, "file": p["file"] if p else None, "sha256": p["sha256"] if p else None,
+                         "authenticated": p["authenticated"] if p else False, "blocker": v.get("blocker")})
     return {"schema": SCHEMA, "rule": "digests are never invented; 'not yet supplied' means the repository pins none", "items": items,
+            "supplied_design_illustrations": supplied,
+            "supplied_design_illustrations_note": "seven PNGs authenticated against the registry; they are rendered illustrations with annotation overlays, not photographs; none is an original for measurement",
+            "inventory_blocker": "none of the seven shows an INFINITI vehicle at an INFINITI Inventory dealership: INFINITI frontal and off-angle Inventory references, each with a Signature straight-wheel and a Sport turned-wheel vehicle, are still required",
             "count": len(items), "missing_count": sum(1 for i in items if i["status"] == "missing-original"),
             "standing": "checklist only; nothing supplied, measured, approved or generated"}
 
@@ -107,7 +123,8 @@ def main():
     ap.add_argument("--md", default=str(HERE / "out" / "missing-reference-checklist.md"))
     a = ap.parse_args()
     specs, registry, _ = S.load(None)
-    doc = build(specs, registry)
+    import visual_authority as VA
+    doc = build(specs, registry, VA.evaluate(*VA.load()))
     Path(a.out).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     Path(a.md).write_text(markdown(doc))
     print(json.dumps({"items": doc["count"], "missing": doc["missing_count"]}))

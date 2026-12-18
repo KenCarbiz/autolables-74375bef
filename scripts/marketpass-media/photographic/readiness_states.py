@@ -16,9 +16,11 @@ import re
 STATES = ["planned", "generation_eligible", "independently_approved", "deliverable"]
 PREREQUISITE = {"planned": None, "generation_eligible": "planned", "independently_approved": "generation_eligible",
                 "deliverable": "independently_approved"}
+import identity as ID  # noqa: E402
+
 SHA = re.compile(r"[0-9a-f]{64}")
 # Findings that describe a fact about the evidence and do not block a state.
-INFORMATIONAL = {"historical-artwork-as-measurement-reference"}
+INFORMATIONAL = {"historical-artwork-as-measurement-reference", "marketpass-dusk-specification-measured-on-daylight-sheet"}
 PRODUCTION = {"verified-physical", "independently-certified"}
 
 
@@ -56,10 +58,15 @@ def parameter_state(cls):
 
 def _cert(spec, n):
     rec = (spec.get("evidence") or {}).get(n)
-    return rec if isinstance(rec, dict) and SHA.fullmatch(str(rec.get("evidence_sha256", ""))) and rec.get("reviewed_by") else None
+    ok = isinstance(rec, dict) and SHA.fullmatch(str(rec.get("evidence_sha256", ""))) and rec.get("reviewed_by") and ID.is_account_id(rec.get("reviewed_by_id"))
+    if ok and n.startswith("5_"):
+        ok = ID.is_account_id(rec.get("measured_by_id"))
+    return rec if ok else None
 
 
-CR_KINDS = {"customer-room-layouts-not-independent", "customer-room-reference-not-distinct", "customer-room-reference-not-registry-pinned"}
+CR_MEASUREMENT_KINDS = {"customer-room-layouts-not-independent", "customer-room-reference-not-distinct", "customer-room-reference-not-registry-pinned"}
+CR_VISUAL_KINDS = {"customer-room-visual-reference-not-distinct"}
+CR_KINDS = CR_MEASUREMENT_KINDS | CR_VISUAL_KINDS
 
 
 def norm(s):
@@ -97,10 +104,15 @@ def layout_requirements(L, specs, findings, weakest, evidence):
         req("G7-approved-original-reference-not-illustration", present and "reference-is-registry-illustration" not in kinds,
             "the reference digest must not be an annotated illustration pinned in the registry"),
     ]
+    vis = (ev.get("visual") or {}).get(L["id"])
+    elig.append(req("G9-authenticated-infiniti-visual-authority-bound", bool(vis) and vis.get("bound") is True,
+                    None if vis and vis.get("bound") else ((vis or {}).get("blocker") or "no authenticated INFINITI visual reference bound")))
     if L["destination"] == "customer-room":
-        elig.append(req("G8-distinct-original-reference-evidence",
-                        not (CR_KINDS & kinds),
-                        "file, SHA-256 and measurement record must each differ from the other Customer Room layout"))
+        distinct = not (CR_VISUAL_KINDS & kinds) and bool(vis and vis.get("bound")) if "visual" in ev else not (CR_KINDS & kinds)
+        elig.append(req("G8-distinct-original-reference-evidence", distinct,
+                        "registry id, file digest, canonical pixel digest and perceptual hash must each differ from the other Customer Room layout"))
+        elig.append(req("G10-distinct-measurement-evidence", not (CR_MEASUREMENT_KINDS & kinds),
+                        "measurement record and the reference it was marked on must each differ from the other Customer Room layout"))
     if L["destination"] == "inventory":
         ok = bool(fw) and fw.get("independently_reviewed") is True
         elig.append(req("G8-infiniti-inventory-calibration-slots-reviewed", ok,
@@ -111,10 +123,11 @@ def layout_requirements(L, specs, findings, weakest, evidence):
                         None if ok else "divergences: " + str(len((cam or {}).get("divergences", ["not evaluated"])))))
     certs6 = {c: _cert(sp[c], "6_independently_approved_photographic_composition") if sp[c] else None for c in comps}
     certs5 = {c: _cert(sp[c], "5_verified_physical_measurement") if sp[c] else None for c in comps}
-    approved_all = present and all(certs6.values())
+    accounts = frozenset(ev.get("accounts") or ())
+    approved_all = present and all(certs6.values()) and all(
+        ID.separated([certs6[c]["reviewed_by_id"]], accounts) for c in comps)
     separate = approved_all and all(
-        certs5[c] and norm(certs5[c].get("reviewed_by")) != norm(certs6[c].get("reviewed_by")) and norm(certs5[c].get("measured_by")) != norm(certs6[c].get("reviewed_by"))
-        for c in comps)
+        certs5[c] and ID.separated([certs5[c]["measured_by_id"], certs5[c]["reviewed_by_id"], certs6[c]["reviewed_by_id"]], accounts) for c in comps)
     others = {x for M in ev.get("other_layout_approval_digests", {}).items() if M[0] != L["id"] for x in M[1]}
     mine_d = {certs6[c]["evidence_sha256"] for c in comps if certs6[c]}
     approval = [

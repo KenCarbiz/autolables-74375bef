@@ -1,0 +1,117 @@
+"""#196 safeguards mapped to the authoritative #197 queue, with file:line found in the code.
+
+Each row names one safeguard of the unmerged #196 engine (recorded at head 78bd14f5, file line given) and the
+equivalent in the mp_generation_* queue. The #197 location is NOT written by hand: a token is searched for in the
+migration files and the row is refused (the generator exits non-zero) when the token is not found, so a
+"preserved" claim always points at code that exists. Nothing is ported or applied; #196 is not closed here.
+
+Status:
+  preserved           the same protection exists in #197
+  stronger            #197 protects more than #196 did
+  different-design    the protection exists by a different mechanism (owner may note)
+  looser              #197 allows more than #196 did (owner decision)
+  missing             no equivalent in #197 (owner decision or port)
+"""
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SCHEMA = "mp-generation-queue-safeguard-comparison-v1"
+P196 = {"pull_request": 196, "head": "claude/marketpass-generation-engine", "head_sha": "78bd14f50d015f891663a95371bb62a4cf231e5e",
+        "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql"}
+F1 = "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql"
+F2 = "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql"
+ROLLBACK = "supabase/proposed/20261215_marketpass_staging/ROLLBACK-ALL-THREE.sql"
+# (id, safeguard, #196 line(s), #197 file, token regex, status, note)
+ROWS = [
+    ("default-off", "Generation is off until the owner turns it on", "13-18", F1, r"mode text NOT NULL DEFAULT 'disabled'", "preserved",
+     "#196 defaulted emergency_stop true; #197 defaults mode to disabled and also keeps emergency_stop false by default, locked by the mode"),
+    ("emergency-stop-engage", "Emergency stop halts claims", "170-174", F2, r"FUNCTION public\.mp_generation_emergency_stop", "different-design",
+     "#196 let every generation role engage the stop; #197 engages it only for an owner, and requeues undispatched leases. Fewer parties can stop work"),
+    ("emergency-stop-release", "Only the owner releases the stop", "176-181", F2, r"FUNCTION public\.mp_generation_emergency_release", "stronger",
+     "#197 also refuses release unless the audit chain verifies"),
+    ("owner-authorization", "Spending needs an unexpired owner authorization", "24-31,140-150", F1, r"CREATE TABLE IF NOT EXISTS public\.mp_generation_authorizations", "preserved", None),
+    ("authorization-window", "Authorization window is short", "146", F2, r"interval '30 days'", "looser",
+     "#196 capped an authorization at seven days; #197 caps it at thirty. Owner decision whether to tighten to seven"),
+    ("per-job-limit", "Per-job cost limit", "17,224-227", F2, r"platform_job_cap_cents", "stronger", "#197 checks the platform cap and the authorization cap at enqueue"),
+    ("monthly-limit", "Monthly spend limit", "18,228-230", F2, r"monthly generation budget unavailable", "stronger",
+     "#197 reserves the budget at enqueue under a row lock rather than checking at claim"),
+    ("claim-serialization", "Concurrent workers cannot both claim the same headroom or job", "206-216", F2, r"FOR UPDATE SKIP LOCKED", "preserved", None),
+    ("idempotent-enqueue", "Duplicate enqueue is refused", "38", F1, r"identity_sha text NOT NULL UNIQUE", "preserved", "also UNIQUE (authorization_id, idempotency_key)"),
+    ("historical-seed-refusal", "Historical artwork cannot seed generation", "133-134,193", F2, r"mp_generation_digest_excluded\(s\.background_sha\)", "preserved",
+     "#197 pins a 716-record exclusion set via mp_generation_import_exclusions"),
+    ("historical-lineage-refusal", "Historical artwork in an output lineage is refused at completion", "251", F2, r"jsonb_each_text\(p_lineage\)", "preserved",
+     "flat lineage in SQL; transitive lineage is enforced by scripts/marketpass-media/photographic/lineage.py for coverage"),
+    ("private-output-key", "Outputs live under a private object key", "253", F2, r"mp-private/generation/", "different-design",
+     "#196 keyed by tenant and digest; #197 keys by digest alone (content-addressed, one object per digest)"),
+    ("hash-chained-audit", "Append-only hash-chained audit", "100-128", F1, r"FUNCTION public\.mp_generation_audit_verify", "preserved", "plus mp_generation_reject_mutation"),
+    ("lease-recovery", "Expired leases are recovered", "280-284", F2, r"reconcile-lease", "stronger",
+     "an expired dispatched job is reconciled, never blindly re-dispatched"),
+    ("backoff", "Retry backoff", "270", F1, r"least\(3600,30\*power\(2", "preserved", None),
+    ("max-attempts", "Attempts are bounded", "54", F1, r"j\.attempt<c\.max_attempts", "preserved", None),
+    ("spend-settlement", "Reserved spend is settled against actual spend", "69-79", F1, r"succeeded-overage-frozen", "stronger",
+     "an overage freezes the authorization and the budget"),
+    ("independent-review", "Review is separate from generation and from the owner", "343", F2, r"review must be independent of the authorizing owner", "stronger", None),
+    ("slot-supersession", "One approved output per slot; replacement and retirement", "345-347", F2, r"mp_generation_one_approved_per_slot", "preserved", None),
+    ("cancel-semantics", "Cancel never loses billed work", "345", F1, r"never cancelled blind", "stronger", None),
+    ("row-level-security", "Tables are closed to direct access", "333-337", F1, r"ALTER TABLE public\.mp_generation_jobs ENABLE ROW LEVEL SECURITY", "stronger",
+     "#196 revoked grants but did not enable RLS"),
+    ("role-separated-grants", "Separate planner, worker, reviewer and owner roles", "7-10,340-348", F1, r"GRANT EXECUTE ON FUNCTION public\.mp_generation_claim", "different-design",
+     "#197 uses authenticated plus an in-function owner or reviewer check and service_role for the worker, not four NOLOGIN roles"),
+    ("rollback-refusal", "Rollback refused once evidence exists", "rollback script", ROLLBACK, r"rollback refused", "stronger",
+     "the staging rollback refuses unconditionally, because a job count cannot prove absence of evidence"),
+    ("used-cpo-source-policy", "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork", "46,62-66", F1, r"actual-enhanced", "missing",
+     "#197 jobs are keyed by an OEM configuration digest and carry no condition or source_kind, so nothing in the queue refuses a generation job for a used or CPO unit. Owner decision: port as a spec constraint, or keep it at the enqueue caller"),
+]
+
+
+def find(path, token):
+    p = ROOT / path
+    if not p.exists():
+        return None
+    for i, line in enumerate(p.read_text(errors="replace").splitlines(), 1):
+        if re.search(token, line):
+            return i
+    return None
+
+
+def build():
+    rows, bad = [], []
+    for rid, safeguard, l196, f197, token, status, note in ROWS:
+        line = find(f197, token)
+        if status == "missing":
+            line = None
+        elif line is None:
+            bad.append(rid)
+        rows.append({"id": rid, "safeguard": safeguard, "p196": {"file": P196["file"], "lines": l196}, "p197": ({"file": f197, "line": line} if line else None),
+                     "status": status, **({"note": note} if note else {})})
+    if bad:
+        raise SystemExit("token not found in #197 for: " + ",".join(bad))
+    from collections import Counter
+    c = Counter(r["status"] for r in rows)
+    unresolved = [r["id"] for r in rows if r["status"] in ("missing", "looser", "different-design")]
+    doc = {"schema": SCHEMA, "p196": P196, "authoritative": "mp_generation_* (#197 with #217 and #221)", "rows": rows, "counts": dict(sorted(c.items())),
+           "needs_owner_decision": [r["id"] for r in rows if r["status"] in ("missing", "looser")],
+           "different_design_noted": [r["id"] for r in rows if r["status"] == "different-design"],
+           "verdict": {"every_unique_safeguard_preserved_or_stronger": not any(r["status"] in ("missing", "looser") for r in rows),
+                       "unresolved": unresolved,
+                       "recommendation": "close #196 without merging and keep its branch; record that the safeguards marked missing or looser are owner decisions, not defects of #197 as designed",
+                       "closed_by_this_script": False},
+           "standing": "comparison only; nothing ported, applied, merged or closed"}
+    return doc
+
+
+def main():
+    doc = build()
+    out = HERE / "out" / "generation-queue-safeguard-comparison-v1.json"
+    out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    print(json.dumps({"counts": doc["counts"], "needs_owner_decision": doc["needs_owner_decision"], "sha256": hashlib.sha256(out.read_bytes()).hexdigest()}))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

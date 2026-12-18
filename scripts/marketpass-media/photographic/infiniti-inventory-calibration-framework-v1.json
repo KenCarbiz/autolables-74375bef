@@ -76,6 +76,19 @@
    "unit": "deg"
   }
  },
+ "reference_survey": {
+  "blocker": "an INFINITI Inventory frontal and off-angle dealership reference, each with a Signature straight-wheel and a Sport turned-wheel INFINITI vehicle, is still required; all four slots stay missing",
+  "images_reviewed": 7,
+  "infiniti_inventory_references": 0,
+  "not_usable": [
+   "ref-grid-a#RI-G01 (Hyundai)",
+   "ref-grid-a#RI-G02 (Hyundai)",
+   "ref-grid-b#RI-G01 (Hyundai)",
+   "ref-grid-b#RI-G02 (Hyundai)",
+   "ref-inventory-blueprint (Hyundai; MarketPASS rear-right building)"
+  ],
+  "result": "none of the seven authenticated reference sheets shows an INFINITI vehicle at an INFINITI Inventory dealership"
+ },
  "revision": "2026-12-17-r1",
  "schema": "mp-infiniti-inventory-calibration-framework-v1",
  "slots": [

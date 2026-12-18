@@ -71,6 +71,50 @@ class G3ByValue(unittest.TestCase):
         self.assertIn("G3-geometry-measured-for-this-oem", unmet(ledger(specs, reg, ev)["RI-G01"], "generation_eligible"))
 
 
+class BorrowedHyundaiGeometryRemoved(unittest.TestCase):
+    def test_the_ledger_carries_no_hyundai_derived_value_for_inventory(self):
+        lg = S.build(SPECS, REG, NATIVE, CONTRACT)
+        for L in lg["layouts"]:
+            if L["destination"] != "inventory":
+                continue
+            for c in L["compositions"].values():
+                for k in S.BORROWABLE:
+                    p = c["parameters"][k]
+                    self.assertEqual((p["class"], p.get("value"), p["note"]), ("missing", None, "Hyundai pilot; not reused"), k)
+
+    def test_an_infiniti_label_over_hyundai_numbers_is_nulled_too(self):
+        specs, reg, ev = A.full(SPECS, REG)
+        specs["RI-01"]["evidence"]["3_proposed_design_specification"]["camera_height_m"] = sorted(F.hyundai_pilot_values()["camera_height_m"])[0]
+        p = {L["id"]: L for L in S.build(specs, reg, NATIVE, CONTRACT, ev)["layouts"]}["RI-G01"]["compositions"]["RI-01"]["parameters"]
+        self.assertEqual(p["camera_height_position"]["class"], "missing")
+
+    def test_synthetic_infiniti_values_are_kept(self):
+        specs, reg, ev = A.full(SPECS, REG)
+        p = {L["id"]: L for L in S.build(specs, reg, NATIVE, CONTRACT, ev)["layouts"]}["RI-G01"]["compositions"]["RI-01"]["parameters"]
+        self.assertEqual(p["camera_height_position"]["value"], 2.11)
+
+
+class ImmutableRequirementSets(unittest.TestCase):
+    PINNED = "eac6bd635b933c59ae7700e1f8e9d2e621e530caff9ec27601d9575101e4cc99"
+
+    def test_requirement_set_digest_is_pinned_so_a_change_is_a_conscious_edit(self):
+        lg = S.build(SPECS, REG, NATIVE, CONTRACT)
+        self.assertEqual(lg["requirement_set"]["digest"], self.PINNED)
+
+    def test_every_layout_has_all_four_states_and_a_ledger_dropping_a_requirement_is_refused(self):
+        import infiniti_regeneration_manifest as R
+        fresh = S.derive_ledger()
+        for L in fresh["layouts"]:
+            self.assertEqual(sorted(L["readiness"]), sorted(["planned", "generation_eligible", "independently_approved", "deliverable"]))
+        forged = copy.deepcopy(fresh)
+        L = forged["layouts"][0]
+        L["readiness"]["generation_eligible"]["requirements"] = [r for r in L["readiness"]["generation_eligible"]["requirements"] if not r["id"].startswith("G1-")]
+        forged["ledger_sha256"] = R.canonical_digest({k: v for k, v in forged.items() if k != "ledger_sha256"})
+        ok, why, _ = R.verify_ledger(forged, fresh)
+        self.assertFalse(ok)
+        self.assertTrue(any(w.startswith("ledger-differs-from-fresh-derivation") for w in why))
+
+
 class LoadEvidenceIsValidated(unittest.TestCase):
     def test_load_evidence_refuses_an_edited_framework_or_surface_document(self):
         import shutil
@@ -118,13 +162,43 @@ class CustomerRoomIndependenceByRegistry(unittest.TestCase):
         self.assertFalse([f for f in S.build(specs, reg, NATIVE, CONTRACT, ev)["findings"] if f["kind"].startswith("customer-room")])
 
 
-class ReviewerSeparationNormalised(unittest.TestCase):
-    def test_a2_catches_case_and_whitespace_variants(self):
+class ReviewerIdentityByAccountId(unittest.TestCase):
+    def a2(self, mutate):
         specs, reg, ev = A.full(SPECS, REG)
-        e = specs["MP-01"]["evidence"]
-        e["5_verified_physical_measurement"]["reviewed_by"] = "Pat Lee"
-        e["6_independently_approved_photographic_composition"]["reviewed_by"] = "  pat   LEE "
-        self.assertIn("A2-approver-separate-from-measurer", unmet(ledger(specs, reg, ev)["MP-G01"], "independently_approved"))
+        mutate(specs["MP-01"]["evidence"], ev)
+        return unmet(ledger(specs, reg, ev)["MP-G01"], "independently_approved")
+
+    def test_display_names_are_ignored_the_same_account_id_is_refused(self):
+        def m(e, ev):
+            e["5_verified_physical_measurement"]["reviewed_by"] = "Pat Lee"
+            e["6_independently_approved_photographic_composition"]["reviewed_by"] = "Someone Else"
+            e["6_independently_approved_photographic_composition"]["reviewed_by_id"] = e["5_verified_physical_measurement"]["reviewed_by_id"]
+        self.assertIn("A2-approver-separate-from-measurer", self.a2(m))
+
+    def test_different_account_ids_pass_even_with_the_same_display_name(self):
+        def m(e, ev):
+            e["5_verified_physical_measurement"]["reviewed_by"] = "Pat Lee"
+            e["6_independently_approved_photographic_composition"]["reviewed_by"] = "pat lee"
+        self.assertEqual(self.a2(m), [])
+
+    def test_measurer_equal_to_approver_by_id_is_refused(self):
+        def m(e, ev):
+            e["6_independently_approved_photographic_composition"]["reviewed_by_id"] = e["5_verified_physical_measurement"]["measured_by_id"]
+        self.assertIn("A2-approver-separate-from-measurer", self.a2(m))
+
+    def test_unregistered_or_display_name_ids_are_refused(self):
+        def m(e, ev):
+            e["6_independently_approved_photographic_composition"]["reviewed_by_id"] = "Pat Lee"
+        self.assertTrue(self.a2(m))
+        def m2(e, ev):
+            ev["accounts"] = []
+        self.assertIn("A1-recorded-approval-with-digest-and-reviewer-per-composition", self.a2(m2))
+
+    def test_a_certification_label_without_an_account_id_never_raises_the_class(self):
+        specs = copy.deepcopy(SPECS)
+        specs["MP-03"]["evidence"]["6_independently_approved_photographic_composition"] = {"evidence_sha256": "a" * 64, "reviewed_by": "independent"}
+        p = ledger(specs, REG, None)["MP-G02"]["compositions"]["MP-03"]["parameters"]
+        self.assertNotEqual(p["camera_height_position"]["class"], "independently-certified")
 
 
 class SurfaceRequiredFromCode(unittest.TestCase):

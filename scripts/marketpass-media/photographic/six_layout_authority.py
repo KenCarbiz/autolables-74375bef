@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import identity as ID  # noqa: E402
 import infiniti_inventory_calibration as F  # noqa: E402
 import marketpass_camera_standard as MC  # noqa: E402
 import readiness_states as RS  # noqa: E402
@@ -76,9 +77,12 @@ def _cls(name, source, value=None, note=None):
 
 
 def _certified(spec, n):
-    """Classes 5 and 6 count only as a record with an evidence digest and a reviewer."""
+    """Classes 5 and 6 count only as a record with an evidence digest and a reviewer account id (never a display name)."""
     rec = spec["evidence"].get(n)
-    return isinstance(rec, dict) and len(str(rec.get("evidence_sha256", ""))) == 64 and bool(rec.get("reviewed_by"))
+    ok = isinstance(rec, dict) and len(str(rec.get("evidence_sha256", ""))) == 64 and bool(rec.get("reviewed_by")) and ID.is_account_id(rec.get("reviewed_by_id"))
+    if ok and n.startswith("5_"):
+        ok = ID.is_account_id(rec.get("measured_by_id"))
+    return ok
 
 
 def classify(spec, native, illustrated):
@@ -146,6 +150,15 @@ def registry_digests(registry):
     return illus, pinned
 
 
+BORROWABLE = ("camera_height_position", "vehicle_yaw_pitch_orientation", "lens_focal_length", "building_perspective_angle", "architectural_proportions",
+              "vehicle_distance_scale", "wheel_steering", "horizon_vanishing_points")
+
+
+def historical_digests(registry):
+    return {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]} | \
+        {r["sha256"].lower() for r in registry["references"] if "historical" in r["role"]}
+
+
 def spec_geometry(spec):
     """The Inventory geometry numbers a specification carries, named as the framework parameters."""
     e = spec["evidence"]
@@ -181,6 +194,10 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
             ref = s["evidence"]["1_original_approved_visual_reference"]
             m = meas.get(ref.get("measurement_id"), {})
             params = classify(s, native, m.get("illustrated_values") or {})
+            if str(ref.get("sha256", "")).strip().lower() in historical_digests(registry) and not (s["evidence"].get("authoritative_calibration") or {}).get("evidence_sha256"):
+                for k in ("building_perspective_angle", "vehicle_distance_scale", "horizon_vanishing_points"):
+                    if CLASSES.index(params[k]["class"]) > CLASSES.index("image-space-estimate") and params[k]["class"] not in PRODUCTION:
+                        params[k] = dict(params[k], **{"class": "image-space-estimate", "capped_by": "historical-artwork-is-secondary-measurement-evidence"})
             if ((evidence.get("surface") or {}).get(L["id"]) or {}).get("certified") is True:
                 for k in ("shadows_reflections", "ground_plane_geometry"):
                     params[k] = _cls("verified-physical", "shadow-reflection-ground-acceptance certified_measurement")
@@ -210,6 +227,9 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                 vals = spec_geometry(s)
                 hits = sorted(n for n, v in vals.items() if isinstance(v, (int, float)) and v != 0
                               and any(abs(v - h) <= F.HYUNDAI_TOLERANCE for h in hyundai.get(n, ())))
+                if hits or s.get("oem") != "infiniti":
+                    for k in BORROWABLE:
+                        params[k] = _cls("missing", None, None, "Hyundai pilot; not reused")
                 if hits:
                     findings.append({"layout": L["id"], "composition": cid, "kind": "not-infiniti-geometry", "detail": "values equal the Hyundai pilot: " + ",".join(hits)})
                 slot = f"inv-infiniti-{'frontal' if L['id'] == 'RI-G01' else 'off-angle'}-{profile}"
@@ -256,6 +276,25 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
             for lid in ("CR-G01", "CR-G02"):
                 findings.append({"layout": lid, "kind": "customer-room-reference-not-distinct", "detail": shared,
                                  "rule": "CR-G01 and CR-G02 each need their own original file, SHA-256 and measurement record"})
+    visual = evidence.get("visual") or {}
+    ident = visual.get("_customer_room_identity")
+    if ident is not None and not ident["distinct"]:
+        for lid in ("CR-G01", "CR-G02"):
+            findings.append({"layout": lid, "kind": "customer-room-visual-reference-not-distinct", "detail": ident["same"],
+                             "rule": ident["rule"]})
+    for L in layouts:
+        v = visual.get(L["id"])
+        prim = (v or {}).get("primary")
+        L["visual_authority"] = {"bound": bool(v and v["bound"]), "evidence_class": "visual-direction",
+                                 "primary": {k: prim[k] for k in ("image", "tile", "sha256", "vehicle", "lighting")} if prim else None,
+                                 "corroborating": [f"{c['image']}#{c['tile']}" for c in (v or {}).get("corroborating", [])],
+                                 "blocker": (v or {}).get("blocker") or (None if v else "visual authority not evaluated"),
+                                 "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"}
+        if L["id"] == "MP-G01" and prim and prim["image"] == "ref-mp-dusk":
+            if any(c["reference"]["measurement"] == "mp-daylight" for c in L["compositions"].values()):
+                findings.append({"layout": "MP-G01", "kind": "marketpass-dusk-specification-measured-on-daylight-sheet",
+                                 "detail": "MP-01 and MP-02 keep the daylight sheet as their measurement record so the single standardized camera record is unchanged; "
+                                           "visual authority is the dusk sheet"})
     cam = MC.check(specs)
     owner_of = {c: L["id"] for L in layouts for c in L["compositions"]}
     for d in cam["divergences"]:
@@ -289,7 +328,10 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
         first = next((s for s in RS.STATES if not L["readiness"][s]["achieved"]), None)
         L["held_at"] = first
         L["unmet"] = {s: L["readiness"][s]["unmet"] for s in RS.STATES if not L["readiness"][s]["achieved"]}
+    catalog = {L["id"]: {st: [r["id"] for r in L["readiness"][st]["requirements"]] for st in RS.STATES} for L in layouts}
     body = {"schema": SCHEMA, "governing_contract_sha256": contract_sha256, "layouts": layouts,
+            "requirement_set": {"by_layout": catalog, "digest": canonical_digest(catalog),
+                                "rule": "requirement ids are defined in readiness_states.py; a ledger whose set differs from a fresh derivation is refused"},
             "terminology": {"states": RS.STATES, "chain": "deliverable needs independently_approved, which needs generation_eligible, which needs planned",
                             "rule": "each state is evaluated on its own requirements; no state is implied by another state's label or by a recorded approval"},
             "marketpass_camera": cam,
@@ -310,10 +352,11 @@ def load(native_path):
 
 
 def load_evidence(registry):
-    """Surface acceptance and INFINITI Inventory framework, evaluated from their committed files.
+    """Surface acceptance, INFINITI Inventory framework, visual authority and reviewer accounts, from committed files.
 
-    Both documents are validated first and the required sets are taken from code, so an edited document is refused."""
+    The documents are validated first and the required sets come from code, so an edited document is refused."""
     import surface_acceptance as SA
+    import visual_authority as VA
     surface_doc = json.loads((HERE / "shadow-reflection-ground-acceptance-v1.json").read_text())
     fw_doc = json.loads((HERE / "infiniti-inventory-calibration-framework-v1.json").read_text())
     problems = SA.validate_spec(surface_doc) + F.slot_set_problems(fw_doc)
@@ -322,8 +365,10 @@ def load_evidence(registry):
     illus, pinned = registry_digests(registry)
     blocked = frozenset(illus | {i["sha256"].lower() for i in registry["original_photographic_references"]["items"]}
                         | {r["sha256"].lower() for r in registry["references"] if "hyundai" in (r["file"] + r["role"]).lower() or "historical" in r["role"]})
+    ann, reg, auth, fps = VA.load()
     return {"surface": SA.evaluate(surface_doc, frozenset(illus)), "framework": F.evaluate(fw_doc, blocked_digests=blocked)[0],
-            "_documents": {"surface": surface_doc, "framework": fw_doc}}
+            "visual": VA.evaluate(ann, reg, auth, fps), "accounts": sorted(ID.load_accounts()),
+            "_documents": {"surface": surface_doc, "framework": fw_doc, "annotations": ann, "fingerprints": fps}}
 
 
 def derive_ledger(native_path=None):
@@ -332,7 +377,8 @@ def derive_ledger(native_path=None):
     evidence = load_evidence(registry)
     docs = evidence.pop("_documents")
     ledger = build(specs, registry, native, registry["governing_contract"]["sha256"], evidence)
-    ledger["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"])})
+    ledger["evidence_sources"].update({"surface_acceptance_spec_sha256": canonical_digest(docs["surface"]), "inventory_framework_sha256": canonical_digest(docs["framework"]),
+                                "reference_annotations_sha256": canonical_digest(docs["annotations"]), "reference_fingerprints_sha256": canonical_digest(docs["fingerprints"])})
     ledger.pop("ledger_sha256", None)
     ledger["ledger_sha256"] = canonical_digest(ledger)
     return ledger

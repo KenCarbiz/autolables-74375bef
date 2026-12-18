@@ -1,9 +1,13 @@
 {
  "evidence_sources": {
+  "accounts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "framework": "6f27fd04ad958186bef2a4f60a8cc1e79005c06ffe040efb43eddc506bf7dfbd",
-  "inventory_framework_sha256": "36e6bec02d8f7d27fce8184c33b768883a0b2a4bf66698140c526d59d5ad2b33",
+  "inventory_framework_sha256": "5c732078c6780e25b6165e9c6651d08f65835e49e3bf8c045553a35235c09c1b",
+  "reference_annotations_sha256": "322ac7ac5f0ad71faf402dfa37a871fea3ef48ac47d50da57a864039d89b3279",
+  "reference_fingerprints_sha256": "7e3c9adefc06e2e2659f7a70a9643962cadd8eaed46a1b65ce0c1c41cae93c34",
   "surface": "e705e4f7598c57cf529f4a4ac1a372224d76ab0d5522024ac7a4a074b2034028",
-  "surface_acceptance_spec_sha256": "4c14aa92d96a47fc15339125770513dcd24cb0a61e3146b1ea0b20391e29b7d7"
+  "surface_acceptance_spec_sha256": "4c14aa92d96a47fc15339125770513dcd24cb0a61e3146b1ea0b20391e29b7d7",
+  "visual": "16c278f200d43e57faf077627c7e62889b80177f3b45e5b1df23a4401838ab4b"
  },
  "findings": [
   {
@@ -154,6 +158,11 @@
    "detail": "CR-01 and CR-02 share one reference image and one measurement",
    "kind": "customer-room-layouts-not-independent",
    "layout": "CR-G02"
+  },
+  {
+   "detail": "MP-01 and MP-02 keep the daylight sheet as their measurement record so the single standardized camera record is unchanged; visual authority is the dusk sheet",
+   "kind": "marketpass-dusk-specification-measured-on-daylight-sheet",
+   "layout": "MP-G01"
   },
   {
    "detail": "allowed as a measurement reference only; never a generation input or coverage",
@@ -560,6 +569,10 @@
        "met": false
       },
       {
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
        "id": "G8-single-standardized-marketpass-camera",
        "met": true
       }
@@ -648,6 +661,23 @@
      "centered",
      "right"
     ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-a#MP-G01",
+     "ref-grid-b#MP-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-dusk",
+     "lighting": "dusk",
+     "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
    },
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
@@ -1008,6 +1038,10 @@
        "met": false
       },
       {
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
        "id": "G8-single-standardized-marketpass-camera",
        "met": true
       }
@@ -1097,6 +1131,22 @@
      "right"
     ]
    },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-b#MP-G02"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-daylight",
+     "lighting": "daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   },
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
     "building_perspective_angle": "reproduced-virtual",
@@ -1120,22 +1170,19 @@
      "owner_direction": null,
      "parameters": {
       "architectural_proportions": {
-       "class": "image-space-estimate",
-       "note": "assumed facade height; no survey or architectural drawing",
-       "source": "evidence.4.building_fit.building_height_m",
-       "value": 4.7
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "building_perspective_angle": {
-       "class": "reproduced-virtual",
-       "note": "fitted to image-space points marked by eye",
-       "source": "evidence.4.building_fit",
-       "value": 0.0
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "camera_height_position": {
-       "class": "proposed-design",
-       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
-       "source": "evidence.3.camera_height_m",
-       "value": 1.24
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "ground_plane_geometry": {
        "class": "proposed-design",
@@ -1143,15 +1190,14 @@
        "source": "spec.ground_plane"
       },
       "horizon_vanishing_points": {
-       "class": "image-space-estimate",
-       "note": "marked by eye; estimate",
-       "source": "evidence.2.horizon_y_px",
-       "value": 175
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lens_focal_length": {
-       "class": "proposed-design",
-       "source": "evidence.3.lens_equivalent_mm",
-       "value": 70
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lighting_seasonal": {
        "class": "visual-direction",
@@ -1171,10 +1217,9 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "class": "reproduced-virtual",
-       "note": "scale from third-party published vehicle dimensions, not OEM data",
-       "source": "evidence.4.camera.distance_m",
-       "value": 16.89723
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "vehicle_placement": {
        "class": "visual-direction",
@@ -1183,14 +1228,14 @@
        "value": "centered"
       },
       "vehicle_yaw_pitch_orientation": {
-       "class": "proposed-design",
-       "source": "evidence.3.vehicle_yaw_deg",
-       "value": 25.5
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "wheel_steering": {
-       "class": "proposed-design",
-       "source": "evidence.3.steering_candidate_deg",
-       "value": 0
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       }
      },
      "placement": "centered",
@@ -1207,22 +1252,19 @@
      "owner_direction": null,
      "parameters": {
       "architectural_proportions": {
-       "class": "image-space-estimate",
-       "note": "assumed facade height; no survey or architectural drawing",
-       "source": "evidence.4.building_fit.building_height_m",
-       "value": 4.7
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "building_perspective_angle": {
-       "class": "reproduced-virtual",
-       "note": "fitted to image-space points marked by eye",
-       "source": "evidence.4.building_fit",
-       "value": 0.0
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "camera_height_position": {
-       "class": "proposed-design",
-       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
-       "source": "evidence.3.camera_height_m",
-       "value": 1.24
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "ground_plane_geometry": {
        "class": "proposed-design",
@@ -1230,15 +1272,14 @@
        "source": "spec.ground_plane"
       },
       "horizon_vanishing_points": {
-       "class": "image-space-estimate",
-       "note": "marked by eye; estimate",
-       "source": "evidence.2.horizon_y_px",
-       "value": 175
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lens_focal_length": {
-       "class": "proposed-design",
-       "source": "evidence.3.lens_equivalent_mm",
-       "value": 70
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lighting_seasonal": {
        "class": "visual-direction",
@@ -1258,10 +1299,9 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "class": "reproduced-virtual",
-       "note": "scale from third-party published vehicle dimensions, not OEM data",
-       "source": "evidence.4.camera.distance_m",
-       "value": 16.89723
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "vehicle_placement": {
        "class": "visual-direction",
@@ -1270,15 +1310,14 @@
        "value": "centered"
       },
       "vehicle_yaw_pitch_orientation": {
-       "class": "proposed-design",
-       "source": "evidence.3.vehicle_yaw_deg",
-       "value": 25.5
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "wheel_steering": {
-       "class": "proposed-design",
-       "note": "candidate only; nonzero steering needs verification",
-       "source": "evidence.3.steering_candidate_deg",
-       "value": 15
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       }
      },
      "placement": "centered",
@@ -1302,21 +1341,21 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "building_perspective_angle": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "camera_height_position": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "ground_plane_geometry": {
      "deliverable": false,
@@ -1330,14 +1369,14 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "lens_focal_length": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "lighting_seasonal": {
      "deliverable": false,
@@ -1365,7 +1404,7 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "vehicle_placement": {
      "deliverable": false,
@@ -1379,14 +1418,14 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "wheel_steering": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     }
    },
    "production_authority": false,
@@ -1455,6 +1494,11 @@
        "met": false
       },
       {
+       "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": false
+      },
+      {
        "detail": "unmet slots: inv-infiniti-frontal-signature-straight,inv-infiniti-frontal-sport-turned",
        "id": "G8-infiniti-inventory-calibration-slots-reviewed",
        "met": false
@@ -1467,6 +1511,7 @@
       "G4-steering-measured-on-matching-profile",
       "G5-shadow-reflection-ground-plane-certified",
       "G7-approved-original-reference-not-illustration",
+      "G9-authenticated-infiniti-visual-authority-bound",
       "G8-infiniti-inventory-calibration-slots-reviewed"
      ]
     },
@@ -1536,6 +1581,7 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
@@ -1553,20 +1599,28 @@
      "centered"
     ]
    },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   },
    "weakest_class_by_parameter": {
-    "architectural_proportions": "image-space-estimate",
-    "building_perspective_angle": "reproduced-virtual",
-    "camera_height_position": "proposed-design",
+    "architectural_proportions": "missing",
+    "building_perspective_angle": "missing",
+    "camera_height_position": "missing",
     "ground_plane_geometry": "proposed-design",
-    "horizon_vanishing_points": "image-space-estimate",
-    "lens_focal_length": "proposed-design",
+    "horizon_vanishing_points": "missing",
+    "lens_focal_length": "missing",
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "pinned-reviewed",
     "shadows_reflections": "missing",
-    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_distance_scale": "missing",
     "vehicle_placement": "visual-direction",
-    "vehicle_yaw_pitch_orientation": "proposed-design",
-    "wheel_steering": "proposed-design"
+    "vehicle_yaw_pitch_orientation": "missing",
+    "wheel_steering": "missing"
    }
   },
   {
@@ -1576,22 +1630,19 @@
      "owner_direction": null,
      "parameters": {
       "architectural_proportions": {
-       "class": "image-space-estimate",
-       "note": "assumed facade height; no survey or architectural drawing",
-       "source": "evidence.4.building_fit.building_height_m",
-       "value": 5.29
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "building_perspective_angle": {
-       "class": "reproduced-virtual",
-       "note": "fitted to image-space points marked by eye",
-       "source": "evidence.4.building_fit",
-       "value": 18.63
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "camera_height_position": {
-       "class": "proposed-design",
-       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
-       "source": "evidence.3.camera_height_m",
-       "value": 1.24
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "ground_plane_geometry": {
        "class": "proposed-design",
@@ -1599,15 +1650,14 @@
        "source": "spec.ground_plane"
       },
       "horizon_vanishing_points": {
-       "class": "image-space-estimate",
-       "note": "marked by eye; estimate",
-       "source": "evidence.2.horizon_y_px",
-       "value": 182
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lens_focal_length": {
-       "class": "proposed-design",
-       "source": "evidence.3.lens_equivalent_mm",
-       "value": 70
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lighting_seasonal": {
        "class": "visual-direction",
@@ -1627,10 +1677,9 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "class": "reproduced-virtual",
-       "note": "scale from third-party published vehicle dimensions, not OEM data",
-       "source": "evidence.4.camera.distance_m",
-       "value": 16.5078
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "vehicle_placement": {
        "class": "visual-direction",
@@ -1639,14 +1688,14 @@
        "value": "centered"
       },
       "vehicle_yaw_pitch_orientation": {
-       "class": "proposed-design",
-       "source": "evidence.3.vehicle_yaw_deg",
-       "value": 25.5
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "wheel_steering": {
-       "class": "proposed-design",
-       "source": "evidence.3.steering_candidate_deg",
-       "value": 0
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       }
      },
      "placement": "centered",
@@ -1663,22 +1712,19 @@
      "owner_direction": null,
      "parameters": {
       "architectural_proportions": {
-       "class": "image-space-estimate",
-       "note": "assumed facade height; no survey or architectural drawing",
-       "source": "evidence.4.building_fit.building_height_m",
-       "value": 5.29
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "building_perspective_angle": {
-       "class": "reproduced-virtual",
-       "note": "fitted to image-space points marked by eye",
-       "source": "evidence.4.building_fit",
-       "value": 18.63
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "camera_height_position": {
-       "class": "proposed-design",
-       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
-       "source": "evidence.3.camera_height_m",
-       "value": 1.24
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "ground_plane_geometry": {
        "class": "proposed-design",
@@ -1686,15 +1732,14 @@
        "source": "spec.ground_plane"
       },
       "horizon_vanishing_points": {
-       "class": "image-space-estimate",
-       "note": "marked by eye; estimate",
-       "source": "evidence.2.horizon_y_px",
-       "value": 182
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lens_focal_length": {
-       "class": "proposed-design",
-       "source": "evidence.3.lens_equivalent_mm",
-       "value": 70
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "lighting_seasonal": {
        "class": "visual-direction",
@@ -1714,10 +1759,9 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "class": "reproduced-virtual",
-       "note": "scale from third-party published vehicle dimensions, not OEM data",
-       "source": "evidence.4.camera.distance_m",
-       "value": 16.5078
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "vehicle_placement": {
        "class": "visual-direction",
@@ -1726,16 +1770,14 @@
        "value": "centered"
       },
       "vehicle_yaw_pitch_orientation": {
-       "class": "proposed-design",
-       "source": "evidence.3.vehicle_yaw_deg",
-       "value": 25.5
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       },
       "wheel_steering": {
-       "class": "proposed-design",
-       "matches_illustrated_value": true,
-       "note": "candidate only; nonzero steering needs verification",
-       "source": "evidence.3.steering_candidate_deg",
-       "value": 15
+       "class": "missing",
+       "note": "Hyundai pilot; not reused",
+       "source": null
       }
      },
      "placement": "centered",
@@ -1759,21 +1801,21 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "building_perspective_angle": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "camera_height_position": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "ground_plane_geometry": {
      "deliverable": false,
@@ -1787,14 +1829,14 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "lens_focal_length": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "lighting_seasonal": {
      "deliverable": false,
@@ -1822,7 +1864,7 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "vehicle_placement": {
      "deliverable": false,
@@ -1836,14 +1878,14 @@
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     },
     "wheel_steering": {
      "deliverable": false,
      "deliverable_note": "evaluated at layout level only",
      "generation_eligible": false,
      "independently_approved": false,
-     "planned": true
+     "planned": false
     }
    },
    "production_authority": false,
@@ -1912,6 +1954,11 @@
        "met": false
       },
       {
+       "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": false
+      },
+      {
        "detail": "unmet slots: inv-infiniti-off-angle-signature-straight,inv-infiniti-off-angle-sport-turned",
        "id": "G8-infiniti-inventory-calibration-slots-reviewed",
        "met": false
@@ -1924,6 +1971,7 @@
       "G4-steering-measured-on-matching-profile",
       "G5-shadow-reflection-ground-plane-certified",
       "G7-approved-original-reference-not-illustration",
+      "G9-authenticated-infiniti-visual-authority-bound",
       "G8-infiniti-inventory-calibration-slots-reviewed"
      ]
     },
@@ -1993,6 +2041,7 @@
      "G4-steering-measured-on-matching-profile",
      "G5-shadow-reflection-ground-plane-certified",
      "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
      "G8-infiniti-inventory-calibration-slots-reviewed"
     ],
     "independently_approved": [
@@ -2010,20 +2059,28 @@
      "centered"
     ]
    },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   },
    "weakest_class_by_parameter": {
-    "architectural_proportions": "image-space-estimate",
-    "building_perspective_angle": "reproduced-virtual",
-    "camera_height_position": "proposed-design",
+    "architectural_proportions": "missing",
+    "building_perspective_angle": "missing",
+    "camera_height_position": "missing",
     "ground_plane_geometry": "proposed-design",
-    "horizon_vanishing_points": "image-space-estimate",
-    "lens_focal_length": "proposed-design",
+    "horizon_vanishing_points": "missing",
+    "lens_focal_length": "missing",
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "pinned-reviewed",
     "shadows_reflections": "missing",
-    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_distance_scale": "missing",
     "vehicle_placement": "visual-direction",
-    "vehicle_yaw_pitch_orientation": "proposed-design",
-    "wheel_steering": "proposed-design"
+    "vehicle_yaw_pitch_orientation": "missing",
+    "wheel_steering": "missing"
    }
   },
   {
@@ -2039,7 +2096,8 @@
        "value": 7.99
       },
       "building_perspective_angle": {
-       "class": "reproduced-virtual",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "fitted to image-space points marked by eye",
        "source": "evidence.4.building_fit",
        "value": 75.23
@@ -2084,7 +2142,8 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "class": "reproduced-virtual",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "scale from third-party published vehicle dimensions, not OEM data",
        "source": "evidence.4.camera.distance_m",
        "value": 34.27688
@@ -2280,8 +2339,17 @@
        "met": true
       },
       {
-       "detail": "file, SHA-256 and measurement record must each differ from the other Customer Room layout",
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
+       "detail": "registry id, file digest, canonical pixel digest and perceptual hash must each differ from the other Customer Room layout",
        "id": "G8-distinct-original-reference-evidence",
+       "met": true
+      },
+      {
+       "detail": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+       "id": "G10-distinct-measurement-evidence",
        "met": false
       }
      ],
@@ -2290,7 +2358,7 @@
       "G1-every-photographic-parameter-at-production-authority",
       "G2-native-dimensions-pinned",
       "G5-shadow-reflection-ground-plane-certified",
-      "G8-distinct-original-reference-evidence"
+      "G10-distinct-measurement-evidence"
      ]
     },
     "independently_approved": {
@@ -2362,7 +2430,7 @@
      "G1-every-photographic-parameter-at-production-authority",
      "G2-native-dimensions-pinned",
      "G5-shadow-reflection-ground-plane-certified",
-     "G8-distinct-original-reference-evidence"
+     "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
@@ -2373,9 +2441,27 @@
     ]
    },
    "vehicle_profiles": {},
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-cr-calibration-4#whole",
+     "ref-grid-a#CR-G01",
+     "ref-grid-b#CR-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-cr-calibration-3",
+     "lighting": "dusk",
+     "sha256": "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   },
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
-    "building_perspective_angle": "reproduced-virtual",
+    "building_perspective_angle": "image-space-estimate",
     "camera_height_position": "proposed-design",
     "ground_plane_geometry": "proposed-design",
     "horizon_vanishing_points": "image-space-estimate",
@@ -2383,7 +2469,7 @@
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "missing",
     "shadows_reflections": "missing",
-    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_distance_scale": "image-space-estimate",
     "vehicle_placement": "visual-direction",
     "vehicle_yaw_pitch_orientation": "proposed-design",
     "wheel_steering": "proposed-design"
@@ -2402,7 +2488,8 @@
        "value": 7.99
       },
       "building_perspective_angle": {
-       "class": "reproduced-virtual",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "fitted to image-space points marked by eye",
        "source": "evidence.4.building_fit",
        "value": 75.23
@@ -2447,7 +2534,8 @@
        "source": null
       },
       "vehicle_distance_scale": {
-       "class": "reproduced-virtual",
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
        "note": "scale from third-party published vehicle dimensions, not OEM data",
        "source": "evidence.4.camera.distance_m",
        "value": 34.27688
@@ -2643,8 +2731,17 @@
        "met": true
       },
       {
-       "detail": "file, SHA-256 and measurement record must each differ from the other Customer Room layout",
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
+       "detail": "registry id, file digest, canonical pixel digest and perceptual hash must each differ from the other Customer Room layout",
        "id": "G8-distinct-original-reference-evidence",
+       "met": true
+      },
+      {
+       "detail": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+       "id": "G10-distinct-measurement-evidence",
        "met": false
       }
      ],
@@ -2653,7 +2750,7 @@
       "G1-every-photographic-parameter-at-production-authority",
       "G2-native-dimensions-pinned",
       "G5-shadow-reflection-ground-plane-certified",
-      "G8-distinct-original-reference-evidence"
+      "G10-distinct-measurement-evidence"
      ]
     },
     "independently_approved": {
@@ -2725,7 +2822,7 @@
      "G1-every-photographic-parameter-at-production-authority",
      "G2-native-dimensions-pinned",
      "G5-shadow-reflection-ground-plane-certified",
-     "G8-distinct-original-reference-evidence"
+     "G10-distinct-measurement-evidence"
     ],
     "independently_approved": [
      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
@@ -2736,9 +2833,23 @@
     ]
    },
    "vehicle_profiles": {},
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-grid-a",
+     "lighting": "daylight",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G02",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   },
    "weakest_class_by_parameter": {
     "architectural_proportions": "image-space-estimate",
-    "building_perspective_angle": "reproduced-virtual",
+    "building_perspective_angle": "image-space-estimate",
     "camera_height_position": "proposed-design",
     "ground_plane_geometry": "proposed-design",
     "horizon_vanishing_points": "image-space-estimate",
@@ -2746,14 +2857,14 @@
     "lighting_seasonal": "visual-direction",
     "native_canvas_safe_areas": "missing",
     "shadows_reflections": "missing",
-    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_distance_scale": "image-space-estimate",
     "vehicle_placement": "visual-direction",
     "vehicle_yaw_pitch_orientation": "proposed-design",
     "wheel_steering": "proposed-design"
    }
   }
  ],
- "ledger_sha256": "276245f0cd29e54f47ec9d2cd3ee73a2958f71298e82a6d4594c7354194d06a2",
+ "ledger_sha256": "c825a6108d36c8c3ef498cea3c22fee0ced87b4d6d0ee9dc04efaf531ea83a27",
  "marketpass_camera": {
   "bound": [
    "MP-01",
@@ -2774,6 +2885,190 @@
   "uniform": true
  },
  "production_authority": false,
+ "requirement_set": {
+  "by_layout": {
+   "CR-G01": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-distinct-original-reference-evidence",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "CR-G02": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-distinct-original-reference-evidence",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "MP-G01": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-single-standardized-marketpass-camera"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "MP-G02": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-single-standardized-marketpass-camera"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "RI-G01": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "RI-G02": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   }
+  },
+  "digest": "eac6bd635b933c59ae7700e1f8e9d2e621e530caff9ec27601d9575101e4cc99",
+  "rule": "requirement ids are defined in readiness_states.py; a ledger whose set differs from a fresh derivation is refused"
+ },
  "schema": "mp-six-layout-photographic-authority-v1",
  "standing": "derived ledger; nothing measured, certified, registered or generated",
  "terminology": {

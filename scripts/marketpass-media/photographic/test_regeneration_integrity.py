@@ -40,17 +40,34 @@ def scope_with_catalog():
     return sc
 
 
+REF = "9" * 64
+GEN, REV, OWN = A.account("generator"), A.account("reviewer"), A.account("owner")
+ACCOUNTS = frozenset({GEN, REV, OWN})
+
+
 def out(layout, vin=VIN, **over):
-    o = {"vin": vin, "layout": layout, "kind": "generated", "sha256": hashlib.sha256((vin + layout).encode()).hexdigest(),
-         "generated_by": "generator-worker", "review": {"status": "independently_approved", "reviewer": "independent"}}
+    sha = hashlib.sha256((vin + layout).encode()).hexdigest()
+    o = {"vin": vin, "layout": layout, "kind": "generated", "sha256": sha,
+         "fingerprint": {"file_sha256": sha, "canonical_pixel_sha256": hashlib.sha256(("px" + vin + layout).encode()).hexdigest(),
+                         "dhash64": hashlib.sha256(("dh" + vin + layout).encode()).hexdigest()[:16]},
+         "generated_by_id": GEN, "owner_approval_id": OWN, "review": {"status": "independently_approved", "reviewer_id": REV}}
     o.update(over)
     return o
+
+
+def graph_for(outputs):
+    g = {REF: {"origin": "owner-supplied-reference"}}
+    for o in outputs or []:
+        if isinstance(o.get("sha256"), str):
+            g[o["sha256"].strip().lower()] = {"origin": "original-provider-generation", "derived_from": [REF]}
+    return g
 
 
 def calc(ledger=None, intakes=None, scope=None, outputs=None, **kw):
     return R.build(copy.deepcopy(BG), intakes if intakes is not None else copy.deepcopy(INTAKES), ledger or copy.deepcopy(REAL_LEDGER),
                    PRICE, DEMAND, scope if scope is not None else copy.deepcopy(SCOPE), outputs=outputs, provider_only_vins=kw.get("pv", PROVIDER_VINS),
-                   historical_digests=kw.get("hist", HISTORICAL), fresh_ledger=kw.get("fresh", REAL_FRESH))["completed_coverage"]
+                   historical_digests=kw.get("hist", HISTORICAL), fresh_ledger=kw.get("fresh", REAL_FRESH), accounts=kw.get("accounts", ACCOUNTS),
+                   lineage_graph=kw.get("graph", graph_for(outputs)), historical_fingerprints=kw.get("hist_fps", ()))["completed_coverage"]
 
 
 ALL_OUT = [out(l) for l in A.ALL]
@@ -71,6 +88,7 @@ class RefusalTests(unittest.TestCase):
         base = dict(ledger=good_ledger(), intakes=registered(INTAKES), scope=scope_with_catalog())
         base.update(kw)
         base.setdefault("fresh", base["ledger"])
+        base.setdefault("graph", graph_for(outputs))
         return calc(outputs=outputs, **base)
 
     def reasons(self, c):
@@ -96,10 +114,10 @@ class RefusalTests(unittest.TestCase):
             self.assertIn("historical-or-non-generated-asset", self.reasons(c))
 
     def test_unapproved_or_unreviewed_outputs_never_count(self):
-        for rv in ({}, {"status": "pending", "reviewer": "x"}, {"status": "independently_approved"}, {"status": "approved", "reviewer": "x"}):
+        for rv in ({}, {"status": "pending", "reviewer": "x"}, {"status": "independently_approved"}, {"status": "approved", "reviewer_id": REV}):
             c = self.count([out("MP-G01", review=rv)] + [out(l) for l in A.ALL if l != "MP-G01"])
             self.assertEqual(c["count"], 0)
-            self.assertIn("output-not-independently-approved", self.reasons(c))
+            self.assertTrue(self.reasons(c) & {"output-not-independently-approved", "generator-reviewer-owner-account-ids-missing-or-unregistered"})
 
     def test_unapproved_configuration_never_counts(self):
         c = self.count(ALL_OUT, intakes=copy.deepcopy(INTAKES))
@@ -206,14 +224,93 @@ class ReviewFixTests(RefusalTests):
         self.assertEqual(c["count"], 0)
         self.assertIn("output-sha256-reused-across-claims", self.reasons(c))
 
-    def test_reviewer_must_differ_from_the_generator(self):
+    def test_generator_reviewer_and_owner_must_be_three_registered_distinct_account_ids(self):
         others = [out(l) for l in A.ALL if l != "MP-G01"]
-        for gen in ("independent", " INDEPENDENT ", None, ""):
+        cases = {"same-reviewer-as-generator": dict(review={"status": "independently_approved", "reviewer_id": GEN}),
+                 "owner-is-reviewer": dict(owner_approval_id=REV),
+                 "display-name-only": dict(generated_by_id="generator-worker"),
+                 "unregistered": dict(generated_by_id=A.account("stranger")),
+                 "missing-owner": dict(owner_approval_id=None)}
+        for name, over in cases.items():
+            c = self.count([out("MP-G01", **over)] + others)
+            self.assertEqual(c["count"], 0, name)
+            self.assertTrue(self.reasons(c) & {"generator-reviewer-owner-not-three-distinct-accounts", "generator-reviewer-owner-account-ids-missing-or-unregistered"}, name)
+
+    def test_reencoded_or_resized_duplicate_of_another_output_is_refused(self):
+        others = [out(l) for l in A.ALL if l != "MP-G01"]
+        dup = out("MP-G01")
+        dup["fingerprint"] = dict(others[0]["fingerprint"], file_sha256=dup["sha256"])
+        for key in ("canonical_pixel_sha256", "dhash64"):
+            d = out("MP-G01")
+            d["fingerprint"] = dict(d["fingerprint"], **{key: others[0]["fingerprint"][key]})
+            c = self.count([d] + others)
+            self.assertEqual(c["count"], 0, key)
+            self.assertIn("output-duplicates-another-claim", self.reasons(c))
+        near = out("MP-G01")
+        flipped = format(int(others[0]["fingerprint"]["dhash64"], 16) ^ 0b11, "016x")
+        near["fingerprint"] = dict(near["fingerprint"], dhash64=flipped)
+        self.assertIn("output-duplicates-another-claim", self.reasons(self.count([near] + others)))
+
+    def test_duplicate_of_a_historical_fingerprint_is_refused(self):
+        o = out("MP-G01")
+        h = [dict(o["fingerprint"], file_sha256="8" * 64)]
+        c = self.count(ALL_OUT, hist_fps=h)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("output-duplicates-historical-artwork", self.reasons(c))
+
+    def test_missing_or_inconsistent_fingerprint_is_refused(self):
+        for bad in (None, {}, {"file_sha256": "0" * 64, "canonical_pixel_sha256": "a" * 64, "dhash64": "0" * 16}):
             o = out("MP-G01")
-            o["generated_by"] = gen
-            c = self.count([o] + others)
-            self.assertEqual(c["count"], 0, gen)
-            self.assertTrue(self.reasons(c) & {"reviewer-is-the-generator", "generator-not-recorded"})
+            o["fingerprint"] = bad
+            self.assertIn("output-fingerprint-missing-or-inconsistent", self.reasons(self.count([o] + [out(l) for l in A.ALL if l != "MP-G01"])))
+
+    def test_lineage_reaching_historical_artwork_at_any_depth_is_refused(self):
+        h = sorted(HISTORICAL)[0]
+        g = graph_for(ALL_OUT)
+        g["7" * 64] = {"origin": "original-provider-generation", "derived_from": [h]}
+        g[h] = {"origin": "historical"}
+        g[ALL_OUT[0]["sha256"]] = {"origin": "original-provider-generation", "derived_from": ["7" * 64]}
+        c = self.count(ALL_OUT, graph=g)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("lineage-reaches-historical-artwork", self.reasons(c))
+
+    def test_missing_lineage_is_refused_not_assumed_clean(self):
+        c = self.count(ALL_OUT, graph=None)
+        self.assertEqual(c["count"], 0)
+        self.assertIn("lineage-not-supplied", self.reasons(c))
+        g = graph_for(ALL_OUT)
+        del g[ALL_OUT[0]["sha256"]]
+        self.assertIn("lineage-record-missing", self.reasons(self.count(ALL_OUT, graph=g)))
+
+
+class ManifestSixLayouts(unittest.TestCase):
+    M = json.loads((HERE.parent / "out" / "infiniti-regeneration-requirement-v1.json").read_text())
+
+    def test_six_layouts_two_per_destination_each_mapped_to_a_background_family(self):
+        ls = self.M["layouts"]
+        self.assertEqual([l["id"] for l in ls], A.ALL)
+        self.assertEqual({d: sum(1 for l in ls if l["destination"] == d) for d in ("marketpass", "inventory", "customer-room")}, {"marketpass": 2, "inventory": 2, "customer-room": 2})
+        self.assertEqual(len({l["background_family"] for l in ls}), 6)
+        self.assertTrue(all(l["native_cells"] for l in ls))
+        self.assertEqual({l["state"] for l in ls}, {"held"})
+
+    def test_permanent_requirements_and_the_716_historical_assets_are_recorded(self):
+        pr = self.M["permanent_requirements"]
+        self.assertEqual((pr["background_layouts"], pr["historical_artwork_reuse"], pr["historical_assets_preserved"]),
+                         ({"marketpass": 2, "inventory": 2, "customer-room": 2}, 0, 716))
+        h = self.M["historical_assets"]
+        self.assertEqual((h["records"], h["uploaded_remote_verified"], h["held_bytes_not_received"], h["eligible_for_coverage"]), (716, 506, 210, False))
+        self.assertEqual(h["uploaded_remote_verified"] + h["held_bytes_not_received"], h["records"])
+
+    def test_blockers_name_the_missing_inventory_reference_and_original_photographs(self):
+        kinds = {(x["kind"], x.get("layout")) for x in self.M["missing_evidence"]}
+        self.assertIn(("infiniti-visual-reference", "RI-G01"), kinds)
+        self.assertIn(("infiniti-visual-reference", "RI-G02"), kinds)
+        self.assertIn("original-photograph-or-measured-scene", {x["kind"] for x in self.M["missing_evidence"]})
+
+    def test_visual_authority_never_counts_toward_coverage(self):
+        self.assertEqual(self.M["completed_coverage"]["count"], 0)
+        self.assertFalse(self.M["historical_artwork_eligible"])
 
 
 class FailClosedTests(unittest.TestCase):

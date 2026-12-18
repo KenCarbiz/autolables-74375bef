@@ -6,6 +6,7 @@ consistent, synthetic record and refuse every forged or partial one.
 """
 import copy
 import sys
+import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -16,10 +17,26 @@ import six_layout_authority as S  # noqa: E402
 ALL = ["MP-G01", "MP-G02", "RI-G01", "RI-G02", "CR-G01", "CR-G02"]
 
 
+def account(name):
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "synthetic-account/" + name))
+
+
 def certify(spec, tag):
     ev = spec["evidence"]
-    ev["5_verified_physical_measurement"] = {"evidence_sha256": (tag * 64)[:64], "reviewed_by": "reviewer-a-" + tag, "measured_by": "measurer-" + tag}
-    ev["6_independently_approved_photographic_composition"] = {"evidence_sha256": ("f" + tag * 64)[:64], "reviewed_by": "independent-" + tag}
+    ev["5_verified_physical_measurement"] = {"evidence_sha256": (tag * 64)[:64], "reviewed_by": "reviewer-a-" + tag, "measured_by": "measurer-" + tag,
+                                             "reviewed_by_id": account("reviewer-a-" + tag), "measured_by_id": account("measurer-" + tag)}
+    ev["6_independently_approved_photographic_composition"] = {"evidence_sha256": ("f" + tag * 64)[:64], "reviewed_by": "independent-" + tag,
+                                                               "reviewed_by_id": account("independent-" + tag)}
+
+
+def accounts_for(specs):
+    out = set()
+    for sp in specs.values():
+        for n in ("5_verified_physical_measurement", "6_independently_approved_photographic_composition"):
+            r = sp["evidence"].get(n)
+            if isinstance(r, dict):
+                out |= {r.get("reviewed_by_id"), r.get("measured_by_id")} - {None}
+    return sorted(out)
 
 
 SYNTHETIC_RI = {"camera_height_m": 2.11, "vehicle_yaw_deg": 33.0, "lens_equivalent_mm": 85, "camera_distance_m": 9.99, "horizon_y_norm": 0.371,
@@ -65,6 +82,9 @@ def full(specs, registry, layouts=ALL):
                 if lid == "CR-G02":
                     it = items["orig-cr-qx80-white-dealership"]
                     ref.update({"reference": it["repo_path"], "sha256": it["sha256"], "measurement_id": "m-orig-cr-qx80-white-dealership"})
-    evidence = {"surface": {lid: {"certified": True, "unmet": []} for lid in layouts}, "framework": framework,
+    visual = {lid: {"bound": True, "class": "visual-direction", "primary": {"image": "synthetic", "tile": "whole", "sha256": "d" * 64, "vehicle": "infiniti", "lighting": "x"},
+                    "corroborating": [], "problems": [], "blocker": None} for lid in layouts}
+    visual["_customer_room_identity"] = {"distinct": True, "same": [], "rule": "synthetic"}
+    evidence = {"visual": visual, "accounts": accounts_for(specs), "surface": {lid: {"certified": True, "unmet": []} for lid in layouts}, "framework": framework,
                 "delivery": {"approved_outputs": {lid: 1 for lid in layouts}, "activation": {"marketpass": True, "inventory": True, "customer-room": True}}}
     return specs, registry, evidence

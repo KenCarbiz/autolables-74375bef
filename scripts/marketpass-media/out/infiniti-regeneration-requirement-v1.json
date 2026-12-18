@@ -134,7 +134,282 @@
   "marketpass/season": 40
  },
  "historical_artwork_eligible": false,
- "manifest_sha256": "b62c9cb03f1f960f54a643a4bd4a4f64fdd07ec77dd90d884dbb95bc5d10e905",
+ "historical_assets": {
+  "approved": 0,
+  "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
+  "eligible_for_coverage": false,
+  "held_bytes_not_received": 210,
+  "manifest_sha256": "d834862b5547f037cbfa046bd56b12c74397b93de985de7770dfe70f8b57cea0",
+  "preserved": true,
+  "production_eligible": 0,
+  "records": 716,
+  "repository": "KenCarbiz/marketpass-artwork",
+  "uploaded_remote_verified": 506
+ },
+ "layouts": [
+  {
+   "background_family": "marketpass-angled-dusk",
+   "destination": "marketpass",
+   "held_at": "generation_eligible",
+   "id": "MP-G01",
+   "name": "MarketPASS cinematic dusk",
+   "native_cells": 5,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-a#MP-G01",
+     "ref-grid-b#MP-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-dusk",
+     "lighting": "dusk",
+     "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   }
+  },
+  {
+   "background_family": "marketpass-angled-daylight",
+   "destination": "marketpass",
+   "held_at": "generation_eligible",
+   "id": "MP-G02",
+   "name": "MarketPASS daylight",
+   "native_cells": 5,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-b#MP-G02"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-daylight",
+     "lighting": "daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   }
+  },
+  {
+   "background_family": "inventory-straight-on-daylight",
+   "destination": "inventory",
+   "held_at": "generation_eligible",
+   "id": "RI-G01",
+   "name": "Inventory frontal dealership",
+   "native_cells": 2,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   }
+  },
+  {
+   "background_family": "inventory-angled-daylight",
+   "destination": "inventory",
+   "held_at": "generation_eligible",
+   "id": "RI-G02",
+   "name": "Inventory off-angle dealership",
+   "native_cells": 2,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-approved-original-reference-not-illustration",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   }
+  },
+  {
+   "background_family": "customer-room-premium-dusk",
+   "destination": "customer-room",
+   "held_at": "generation_eligible",
+   "id": "CR-G01",
+   "name": "Customer Room first independent composition",
+   "native_cells": 4,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-cr-calibration-4#whole",
+     "ref-grid-a#CR-G01",
+     "ref-grid-b#CR-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-cr-calibration-3",
+     "lighting": "dusk",
+     "sha256": "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   }
+  },
+  {
+   "background_family": "customer-room-premium-daylight",
+   "destination": "customer-room",
+   "held_at": "generation_eligible",
+   "id": "CR-G02",
+   "name": "Customer Room second independent composition",
+   "native_cells": 4,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-grid-a",
+     "lighting": "daylight",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G02",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+   }
+  }
+ ],
+ "manifest_sha256": "0fd2405241483eebb579a7d685166d4830e7264bdd31476191f6536df2a11fc6",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -200,6 +475,26 @@
   {
    "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family",
    "kind": "infiniti-inventory-geometry"
+  },
+  {
+   "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+   "kind": "infiniti-visual-reference",
+   "layout": "RI-G01"
+  },
+  {
+   "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+   "kind": "infiniti-visual-reference",
+   "layout": "RI-G02"
+  },
+  {
+   "detail": "the bound references are annotated design illustrations; an original photograph or measured scene is needed for measurement and surface certification",
+   "kind": "original-photograph-or-measured-scene",
+   "layouts": [
+    "MP-G01",
+    "MP-G02",
+    "RI-G01",
+    "RI-G02"
+   ]
   },
   {
    "detail": "authorized INFINITI emblem and model-lettering artwork for the approved compositing mechanism",
@@ -348,6 +643,21 @@
    "inventory-sport-turned"
   ]
  },
+ "permanent_requirements": {
+  "artwork": "completely new INFINITI vehicle and dealership artwork; every pixel generated new",
+  "background_layouts": {
+   "customer-room": 2,
+   "inventory": 2,
+   "marketpass": 2
+  },
+  "coverage": "computed from approved outputs only; never asserted",
+  "historical_artwork_reuse": 0,
+  "historical_assets_preserved": 716,
+  "historical_use": "secondary measurement-only evidence; never a generation input, master, cutout, background, derivative source or coverage; lineage is checked transitively",
+  "independent_approval": "photographic and quality approval by three distinct registered account ids: generator, independent reviewer, owner",
+  "native_device_specifications": "exact native profile per destination from the pinned native screen-profile matrix; no cropping or rescaling substitutes",
+  "oem_configuration_intelligence": "a configuration counts only when verified against an OEM document with an independently reviewed transcription and a pinned model catalog"
+ },
  "pilot_ceiling_cents": 6000,
  "price_basis": {
   "basis": "estimate-unconfirmed",
@@ -368,7 +678,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "276245f0cd29e54f47ec9d2cd3ee73a2958f71298e82a6d4594c7354194d06a2"
+  "ledger_sha256": "c825a6108d36c8c3ef498cea3c22fee0ced87b4d6d0ee9dc04efaf531ea83a27"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [

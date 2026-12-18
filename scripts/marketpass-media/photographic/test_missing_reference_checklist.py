@@ -6,7 +6,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import missing_reference_checklist as C  # noqa: E402
+import missing_reference_checklist as C
+import visual_authority as VA  # noqa: E402
 import six_layout_authority as S  # noqa: E402
 
 SPECS, REG, _ = S.load(None)
@@ -21,7 +22,7 @@ def repo_digests():
 
 class ChecklistTests(unittest.TestCase):
     def test_committed_files_equal_a_fresh_derivation(self):
-        self.assertEqual(DOC, json.loads(json.dumps(C.build(SPECS, REG))))
+        self.assertEqual(DOC, json.loads(json.dumps(C.build(SPECS, REG, VA.evaluate(*VA.load())))))
         self.assertEqual((HERE / "out" / "missing-reference-checklist.md").read_text(), C.markdown(DOC))
 
     def test_every_layout_is_covered_and_names_what_it_governs_and_unblocks(self):
@@ -57,6 +58,21 @@ class ChecklistTests(unittest.TestCase):
                 if b["file"].lower().endswith(".png"):
                     self.assertEqual(b["status"], "pinned-illustration-not-an-original")
             self.assertFalse(i["required_original_filename"].lower().endswith(".png"))
+
+
+class SuppliedIllustrationWording(unittest.TestCase):
+    def test_every_item_says_what_evidence_is_still_needed_and_that_the_pngs_are_illustrations(self):
+        for i in DOC["items"]:
+            self.assertIn("original photograph", i["evidence_still_needed"])
+            self.assertIn("design illustrations", i["supplied_png_status"])
+            self.assertIn("cannot satisfy G7", i["supplied_png_status"])
+
+    def test_supplied_illustrations_are_listed_per_layout_with_the_inventory_blocker(self):
+        by = {x["layout"]: x for x in DOC["supplied_design_illustrations"]}
+        self.assertEqual(sorted(by), ["CR-G01", "CR-G02", "MP-G01", "MP-G02", "RI-G01", "RI-G02"])
+        self.assertTrue(by["MP-G01"]["bound"] and by["MP-G01"]["authenticated"])
+        self.assertFalse(by["RI-G01"]["bound"] or by["RI-G02"]["bound"])
+        self.assertIn("INFINITI vehicle", DOC["inventory_blocker"])
 
 
 if __name__ == "__main__":

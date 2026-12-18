@@ -66,6 +66,11 @@ def build():
                           "parameters": {k: {"status": "missing", "value": None, "provenance": None, **{"unit": v["unit"]}} for k, v in PARAMETERS.items()}})
     return {"schema": SCHEMA, "revision": "2026-12-17-r1", "oem": "infiniti", "destination": "inventory", "native_family": "classic",
             "independence": {"borrowed_from": None, "forbidden_provenance_terms": list(FORBIDDEN_TERMS)},
+            "reference_survey": {"images_reviewed": 7, "infiniti_inventory_references": 0,
+                                 "result": "none of the seven authenticated reference sheets shows an INFINITI vehicle at an INFINITI Inventory dealership",
+                                 "not_usable": ["ref-grid-a#RI-G01 (Hyundai)", "ref-grid-a#RI-G02 (Hyundai)", "ref-grid-b#RI-G01 (Hyundai)", "ref-grid-b#RI-G02 (Hyundai)",
+                                                "ref-inventory-blueprint (Hyundai; MarketPASS rear-right building)"],
+                                 "blocker": "an INFINITI Inventory frontal and off-angle dealership reference, each with a Signature straight-wheel and a Sport turned-wheel INFINITI vehicle, is still required; all four slots stay missing"},
             "status_order": STATUSES, "parameter_definitions": PARAMETERS, "measurement_procedure": PROCEDURE, "slots": slots,
             "standing": "framework only; every value is missing; nothing measured, proposed-as-fact, borrowed or certified"}
 

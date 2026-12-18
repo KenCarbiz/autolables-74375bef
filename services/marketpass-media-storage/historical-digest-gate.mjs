@@ -21,3 +21,29 @@ export function loadHistoricalDigests(manifestBytes,pin){
  }
  return Object.freeze({ok:true,size:set.size,manifestSha256:pin.manifest_sha256,isHistorical:d=>set.has(d)});
 }
+
+// Transitive exclusion: an artifact is refused when any ancestor, at any depth, is historical.
+// parentsOf(digest) returns the digests it was derived from, or null when the record is unknown.
+// An unknown record, a malformed digest, a cycle or a chain deeper than maxDepth is refused, never assumed clean.
+export function lineageReachesHistorical(gate,roots,parentsOf,maxDepth=64){
+ const refuse=reason=>Object.freeze({clean:false,reason});
+ if(!gate||gate.ok!==true||typeof gate.isHistorical!=="function")return refuse("historical-gate");
+ if(!Array.isArray(roots)||roots.length===0||typeof parentsOf!=="function")return refuse("lineage-input");
+ const seen=new Set();
+ const walk=(d,depth,path)=>{
+  if(!sha(d))return "malformed-digest";
+  if(gate.isHistorical(d))return "lineage-reaches-historical-artwork";
+  if(path.has(d))return "lineage-cycle";
+  if(seen.has(d))return null;
+  if(depth>maxDepth)return "lineage-too-deep";
+  const ps=parentsOf(d);
+  if(!Array.isArray(ps))return "lineage-record-missing";
+  seen.add(d);
+  path.add(d);
+  for(const p of ps){const r=walk(p,depth+1,path);if(r)return r}
+  path.delete(d);
+  return null;
+ };
+ for(const r of roots){const why=walk(r,0,new Set());if(why)return refuse(why)}
+ return Object.freeze({clean:true});
+}

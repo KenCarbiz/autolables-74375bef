@@ -29,10 +29,15 @@ from pathlib import Path
 from oem_configuration_evidence import canonical_digest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "photographic"))
+import identity as ID  # noqa: E402
+import image_fingerprint as FP  # noqa: E402
+import lineage as LG  # noqa: E402
 import readiness_states as RS  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = "mp-infiniti-regeneration-requirement-v1"
+FAMILY_OF = {"MP-G01": "marketpass-angled-dusk", "MP-G02": "marketpass-angled-daylight", "RI-G01": "inventory-straight-on-daylight",
+             "RI-G02": "inventory-angled-daylight", "CR-G01": "customer-room-premium-dusk", "CR-G02": "customer-room-premium-daylight"}
 MODELS = ["QX60", "QX65", "QX80"]
 PILOT_CEILING_CENTS = 6000
 MAX_ATTEMPTS = 3
@@ -95,14 +100,20 @@ def verify_ledger(ledger, fresh=None):
     return (not why), why, ({} if why else deliverable)
 
 
-def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins):
+def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins,
+                    accounts=frozenset(), lineage_graph=None, historical_fingerprints=()):
     """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout.
 
     Digests must be raw lowercase 64-hex and are compared to historical digests after normalisation. A digest may back
-    one (vin, layout) only, and the generating party must differ from the reviewer."""
+    one (vin, layout) only. The generator, the independent reviewer and the owner approval must be three different
+    registered account ids (display names are ignored). Every output carries file, canonical pixel and perceptual
+    fingerprints; one that duplicates another claim, at any layout or VIN, or any historical fingerprint, is refused.
+    Lineage must be recorded and must not reach historical artwork at any depth."""
     hist = {_norm(h) for h in historical_digests}
     outputs = list(outputs or [])
     uses = Counter(o.get("sha256") for o in outputs if isinstance(o.get("sha256"), str))
+    fps = [o.get("fingerprint") for o in outputs]
+    hist_fps = list(historical_fingerprints)
     accepted, refused, seen = {}, [], set()
     for o in outputs:
         why = []
@@ -123,12 +134,30 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
         if layout not in deliverable_layouts:
             why.append("layout-not-deliverable")
         rv = o.get("review") or {}
-        if rv.get("status") != "independently_approved" or not _norm(rv.get("reviewer")):
+        if rv.get("status") != "independently_approved":
             why.append("output-not-independently-approved")
-        elif not _norm(o.get("generated_by")):
-            why.append("generator-not-recorded")
-        elif _norm(o.get("generated_by")) == _norm(rv.get("reviewer")):
-            why.append("reviewer-is-the-generator")
+        else:
+            ids = [o.get("generated_by_id"), rv.get("reviewer_id"), o.get("owner_approval_id")]
+            if not all(ID.is_account_id(i) and i in accounts for i in ids):
+                why.append("generator-reviewer-owner-account-ids-missing-or-unregistered")
+            elif len(set(ids)) != 3:
+                why.append("generator-reviewer-owner-not-three-distinct-accounts")
+        fp = o.get("fingerprint") or {}
+        if not all(isinstance(fp.get(k), str) for k in ("file_sha256", "canonical_pixel_sha256", "dhash64")) or fp.get("file_sha256") != raw:
+            why.append("output-fingerprint-missing-or-inconsistent")
+        else:
+            for other, ofp in zip(outputs, fps):
+                if other is not o and isinstance(ofp, dict) and ofp.get("dhash64") and FP.same_image(fp, ofp):
+                    why.append("output-duplicates-another-claim")
+                    break
+            if any(FP.same_image(fp, h) for h in hist_fps):
+                why.append("output-duplicates-historical-artwork")
+        if lineage_graph is None:
+            why.append("lineage-not-supplied")
+        elif isinstance(raw, str):
+            lr = LG.refusal(raw, lineage_graph, hist)
+            if lr:
+                why.append(lr.split(":")[0])
         if (vin, layout) in seen:
             why.append("duplicate-claim")
         seen.add((vin, layout))
@@ -140,7 +169,8 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
     return complete, {v: sorted(ls) for v, ls in sorted(accepted.items())}, refused
 
 
-def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None, fresh_ledger=None):
+def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None, fresh_ledger=None,
+          accounts=None, lineage_graph=None, historical_fingerprints=()):
     base = [c for c in background["base"] if c["oem"] == "infiniti"]
     exp = [c for c in background["expansions"] if c["oem"] == "infiniti"]
     families = sorted({c["family"] for c in base})
@@ -217,7 +247,8 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
     verified_vins = {c["vin"] for c in configs}
     complete, accepted_by_vin, refused_claims = count_completed(
         outputs, verified_vins, {c["vin"]: c["catalog_pinned"] for c in configs}, deliverable, [L["id"] for L in ledger["layouts"]],
-        set(historical_digests or ()), set(provider_only_vins or ()) - verified_vins)
+        set(historical_digests or ()), set(provider_only_vins or ()) - verified_vins,
+        frozenset(ID.load_accounts() if accounts is None else accounts), lineage_graph, historical_fingerprints)
     missing = []
     for m in model_scope:
         if m["oem"] == "infiniti" and m["catalog_sha256"] is None:
@@ -235,10 +266,37 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
             missing.append({"kind": "model-catalog-for-configuration", "vin": c["vin"], "model": c["model"]})
     if any(f["kind"] == "not-infiniti-geometry" for f in ledger["findings"]):
         missing.append({"kind": "infiniti-inventory-geometry", "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family"})
+    for L in ledger["layouts"]:
+        v = L.get("visual_authority") or {}
+        if not v.get("bound"):
+            missing.append({"kind": "infiniti-visual-reference", "layout": L["id"], "detail": v.get("blocker")})
+    illus = sorted({f["layout"] for f in ledger["findings"] if f["kind"] == "reference-is-registry-illustration"})
+    if illus:
+        missing.append({"kind": "original-photograph-or-measured-scene", "layouts": illus,
+                        "detail": "the bound references are annotated design illustrations; an original photograph or measured scene is needed for measurement and surface certification"})
     missing.append({"kind": "emblem-licence", "detail": "authorized INFINITI emblem and model-lettering artwork for the approved compositing mechanism"})
     missing.append({"kind": "provider-price-confirmation", "detail": price.get("basis")})
 
+    pin = json.loads((HERE / "artwork-repository-pin.json").read_text())
+    cells = {b["family"]: b["native_cells"] for b in backgrounds}
+    six = [{"id": L["id"], "name": L["name"], "destination": L["destination"], "background_family": FAMILY_OF[L["id"]], "native_cells": cells.get(FAMILY_OF[L["id"]]),
+            "visual_authority": L.get("visual_authority"), "state": layouts[L["id"]], "held_at": L.get("held_at"),
+            "unmet_requirements": {st: v for st, v in (L.get("unmet") or {}).items()}} for L in ledger["layouts"]]
     body = {"schema": SCHEMA, "oem": "infiniti", "models": MODELS,
+            "layouts": six,
+            "permanent_requirements": {
+                "background_layouts": {"marketpass": 2, "inventory": 2, "customer-room": 2},
+                "artwork": "completely new INFINITI vehicle and dealership artwork; every pixel generated new",
+                "historical_artwork_reuse": 0,
+                "historical_assets_preserved": pin["expected_records"],
+                "historical_use": "secondary measurement-only evidence; never a generation input, master, cutout, background, derivative source or coverage; lineage is checked transitively",
+                "native_device_specifications": "exact native profile per destination from the pinned native screen-profile matrix; no cropping or rescaling substitutes",
+                "oem_configuration_intelligence": "a configuration counts only when verified against an OEM document with an independently reviewed transcription and a pinned model catalog",
+                "independent_approval": "photographic and quality approval by three distinct registered account ids: generator, independent reviewer, owner",
+                "coverage": "computed from approved outputs only; never asserted"},
+            "historical_assets": {"repository": pin["repository"], "commit": pin["commit"], "manifest_sha256": pin["manifest_sha256"], "records": pin["expected_records"],
+                                  "uploaded_remote_verified": pin["uploaded_remote_verified"], "held_bytes_not_received": pin["held_bytes_not_received"],
+                                  "approved": pin["approved"], "production_eligible": pin["production_eligible"], "preserved": True, "eligible_for_coverage": False},
             "sources": {"background_manifest_sha256": background["manifestSha256"], "ledger_sha256": ledger["ledger_sha256"]},
             "completed_coverage": {"count": len(complete), "configurations": complete, "accepted_outputs_by_vin": accepted_by_vin,
                                    "refused_claims": refused_claims, "ledger_verified": ledger_ok, "ledger_refusals": ledger_why,

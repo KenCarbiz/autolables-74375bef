@@ -57,7 +57,7 @@ class FrameworkShapeTests(unittest.TestCase):
     def test_committed_file_carries_no_hyundai_value_or_source(self):
         text = FILE.read_text().lower()
         framework = json.loads(text)
-        blob = json.dumps({k: v for k, v in framework.items() if k not in ("independence", "measurement_procedure")})
+        blob = json.dumps({k: v for k, v in framework.items() if k not in ("independence", "measurement_procedure", "reference_survey")})
         for t in F.FORBIDDEN_TERMS:
             self.assertNotIn(t, blob)
 
@@ -152,6 +152,14 @@ class SlotRuleTests(unittest.TestCase):
         per_layout, _ = F.evaluate(fw, HY)
         self.assertFalse(per_layout["RI-G01"]["independently_reviewed"])
         self.assertTrue(per_layout["RI-G02"]["independently_reviewed"])
+
+
+class SurveyTests(unittest.TestCase):
+    def test_survey_records_that_no_infiniti_inventory_reference_exists_and_slots_stay_missing(self):
+        fw = json.loads(FILE.read_text())
+        self.assertEqual((fw["reference_survey"]["images_reviewed"], fw["reference_survey"]["infiniti_inventory_references"]), (7, 0))
+        self.assertIn("all four slots stay missing", fw["reference_survey"]["blocker"])
+        self.assertTrue(all(p["status"] == "missing" for s in fw["slots"] for p in s["parameters"].values()))
 
 
 class ReviewFixTests(unittest.TestCase):
