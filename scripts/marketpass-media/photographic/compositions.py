@@ -63,10 +63,11 @@ UI_SAFE = {"marketpass": {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.
 
 
 def font(size):
-    for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf"):
-        if Path(p).exists():
-            return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
+    # Pillow's embedded font only: proof bytes must not depend on the fonts installed on the machine that renders them.
+    f = ImageFont.load_default(size)
+    if not isinstance(f, ImageFont.FreeTypeFont):
+        raise RuntimeError("Pillow without FreeType cannot render the pinned proofs")
+    return f
 
 
 def measurement(refs, mid):

@@ -567,8 +567,11 @@ class ReadinessReport(unittest.TestCase):
         ref = sorted((VC.REPO / "supabase" / "proposed" / "chatgpt-reference").glob("*.sql"))
         self.assertTrue(ref, "the reference steering SQL for ChatGPT adoption is present")
         for f in ref:
-            self.assertTrue(GR.steering_tables(f.read_text()))
-            self.assertIn(GR.REFERENCE_MARKER, f.read_text().lower())
+            self.assertIn(GR.REFERENCE_MARKER, f.read_text().lower(), f.name)
+        steering = [f for f in ref if "steering_calibration" in f.name]
+        self.assertEqual(len(steering), 1)
+        self.assertTrue(GR.steering_tables(steering[0].read_text()))
+        self.assertFalse(GR.sql_steering_scoped(), "a reference file never clears C10")
 
     def test_every_blocker_names_its_evidence_and_owner(self):
         r = GR.build()

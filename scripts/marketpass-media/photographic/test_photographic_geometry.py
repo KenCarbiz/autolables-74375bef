@@ -444,6 +444,7 @@ class ProofDigestReproduction(unittest.TestCase):
         if have != PINNED_RENDERER:
             self.skipTest(f"proof PNG bytes are pinned to {PINNED_RENDERER} (CI installs exactly these); found {have}")
         import compositions as CO
+        self.assertNotIn("/usr/share/fonts", (HERE / "compositions.py").read_text(), "proofs never read system fonts")
         d = Path(tempfile.mkdtemp())
         try:
             _, proofs = CO.build(d)

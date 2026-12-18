@@ -348,7 +348,7 @@
     "placement": "reference-right",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "91c71594c372e2fd0b9969a93f801c5872c30b33132182cb7978f7c05282bdd0"
+    "proofSha256": "8c339720d9108a0811054dfb2e3228d4369f7ff330ca8362c8565900bfb9399a"
    },
    "submittable": false,
    "certifiable": false,
@@ -369,7 +369,7 @@
     "placement": "reference-right",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "54d6ff7c87c8a69c5d8dd90907290a12e7d90c70a8874ef3aef3f09d0137e6f9"
+    "proofSha256": "1752a9209189b269c66604d1cb1187a920b373aacabf4870eeba0ed5098100bf"
    },
    "submittable": false,
    "certifiable": false,
@@ -390,7 +390,7 @@
     "placement": "centered",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "30d95e0ea1a352f388dc6b2e366355f4364368fa68b039e864a31fe87e45dfb3"
+    "proofSha256": "deb6692551c217eb2173c360750c4329dd7b5b05098403dfe77ff6e526499956"
    },
    "submittable": false,
    "certifiable": false,
@@ -412,7 +412,7 @@
     "placement": "right",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "5fa852fc2fe733c7fda20bfc9c275dc340c456b545f192e8f83b51ef0b05ac88"
+    "proofSha256": "cf380499ff52a96e7217f0e2060e3def08c1628e3aa21ceea130c19b4d034007"
    },
    "submittable": false,
    "certifiable": false,
@@ -434,7 +434,7 @@
     "placement": "centered",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "456bf11bfea5d6be1bd694fa4e57764cf4a3b2e0300269b3494360a9f1f9416c"
+    "proofSha256": "c67a115e035f591e693238b2e038cb026824427096ea705005be10a82680c823"
    },
    "submittable": false,
    "certifiable": false,
@@ -456,7 +456,7 @@
     "placement": "right",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "d8456f8bf6dc51fbbcb823d46db539f945a871c4c77637426229feabc2deed4d"
+    "proofSha256": "dfd33d891c9705de59f5f6e33321e5d3336b26666a5767092f9ecd8b5c75e9f3"
    },
    "submittable": false,
    "certifiable": false,
@@ -478,7 +478,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "e50ab18ed5f773494375d0ec10c9497523d0c37b0abff4100c32dde026796cb6"
+    "proofSha256": "c0b35bff2203d8b64c325a696d7f26f41db3d678de686d44109be8d513e51a71"
    },
    "submittable": false,
    "certifiable": false,
@@ -498,7 +498,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "489469aedcb4e7648bbb0f5de7831924d2de20580c5f578b028f4b5ae2d5b228"
+    "proofSha256": "e86a3f4f7f52817d8bb2cd7a4cae01492203ff0d9726c3bf6d3730168b761cc1"
    },
    "submittable": false,
    "certifiable": false,
@@ -518,7 +518,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "be699ba3d6ca8e8f49efb0b03610f09780e6fc1d411c5e4e8507ebaa2e0205b0"
+    "proofSha256": "9a14c4b57bd4caa57879d598922edd9ddba9c76b2b585fd92c09a6d0e2d505f7"
    },
    "submittable": false,
    "certifiable": false,
@@ -538,7 +538,7 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "b7cf6ac53eccad513b24f7986af48728160b37fd9f732d9312e66617a0b65497"
+    "proofSha256": "b5e1be587d0fd048f9096297a36c4ab03d809e6745c26fd886df4cbad8462d6a"
    },
    "submittable": false,
    "certifiable": false,
