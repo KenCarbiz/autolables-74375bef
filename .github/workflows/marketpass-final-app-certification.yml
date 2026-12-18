@@ -11,6 +11,7 @@ on:
       - chatgpt/marketpass-admin-artwork-library-20261215
       - chatgpt/marketpass-admin-generation-operations-20261215
       - claude/marketpass-consolidated-completion-1797293570
+      - chatgpt/marketpass-admin-artwork-library-20261215
       - marketpass/final-integrated-acceptance-candidate
       - claude/project-thread-267s89
       - chatgpt/marketpass-facade-admin-20261211
