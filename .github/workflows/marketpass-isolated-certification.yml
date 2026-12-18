@@ -9,6 +9,8 @@ on:
       - marketpass/final-integrated-acceptance-candidate
       - claude/project-thread-267s89
       - chatgpt/marketpass-facade-admin-20261211
+      - chatgpt/marketpass-clean-start-planning-20261213
+      - claude/marketpass-clean-start-fixes
 permissions:
   contents: read
 concurrency:
