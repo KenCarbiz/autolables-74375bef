@@ -171,11 +171,16 @@ def customer_room_contract():
 
 def suite95_contract():
     text = SUITE95.read_text().splitlines()
-    lines = [i + 1 for i, line in enumerate(text) if re.search(r"interval '+30 days'+", line)]
-    return {"file": rel(SUITE95), "owner": "chatgpt", "thirty_day_interval_lines": lines,
-            "conflict": "the seven-day authorization policy (20261217100000 hardening) stores a thirty-day authorization frozen, so the owner's $40 vehicle budget assertion fails",
-            "required_change": "replace each interval '30 days' authorization window with a window of at most seven days (the runner proves six days passes every assertion)",
-            "proof": "scripts/test-marketpass-artwork-library.sh with MP_WITH_POLICY_HARDENING=1 asserts the conflict and runs a six-day copy to completion"}
+    over = [i + 1 for i, line in enumerate(text)
+            for d in re.findall(r"interval '+(\d+) days'+", line) if int(d) > 7]
+    windows = sorted({int(d) for line in text for d in re.findall(r"interval '+(\d+) days'+", line)})
+    return {"file": rel(SUITE95), "owner": "chatgpt", "thirty_day_interval_lines": over,
+            "status": "resolved" if not over else "open",
+            "authorization_windows_days": windows,
+            "conflict": "the seven-day authorization policy (20261217100000 hardening) stores a longer authorization frozen, so the owner's $40 vehicle budget assertion fails"
+                        + ("" if over else "; resolved by #234 (22de906b), which moved every window to six days"),
+            "required_change": "every authorization window in suite 95 stays at seven days or less",
+            "proof": "scripts/test-marketpass-artwork-library.sh with MP_WITH_POLICY_HARDENING=1 runs suite 95 unmodified under the hardening and refuses any window over seven days"}
 
 
 def base_available():

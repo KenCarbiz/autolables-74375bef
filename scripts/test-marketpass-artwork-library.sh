@@ -52,21 +52,10 @@ fi
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
 for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_projection 50_camera_design_authority 60_photographic_design_authority 70_authority_payloads_e2e 80_destination_activation 90_plate_production 95_single_owner_policy 96_review_separation 97_reviewer_provisioning 98_photo_design_subject_guard; do
  if [ "${MP_WITH_POLICY_HARDENING:-}" = 1 ] && [ "$t" = 95_single_owner_policy ]; then
-  # Documented conflict: suite 95 writes thirty-day authorizations, which the seven-day policy stores frozen.
-  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) && { echo "ERROR $t.sql passed although the seven-day policy should freeze its thirty-day authorization"; exit 1; }
-  echo "$OUT" | grep -q "FAILED the owner's \$40 vehicle budget is active" || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed for another reason"; exit 1; }
-  echo "ok  $t.sql conflicts with the policy hardening only on its thirty-day authorization (ChatGPT integration item)"
-  SIX=$(mktemp)
-  sed "s/interval '30 days'/interval '6 days'/g; s/interval ''30 days''/interval ''6 days''/g" "$T/$t.sql" >"$SIX"
-  grep -q "30 days" "$SIX" && { rm -f "$SIX"; echo "ERROR the six-day copy of $t.sql still holds a thirty-day interval"; exit 1; }
-  EXP=$(grep -o "PERFORM pg_temp.ok(" "$T/$t.sql" | wc -l)
-  OUT=$("${P[@]}" -f "$SIX" 2>&1) || { rm -f "$SIX"; echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR six-day copy of $t.sql failed under the hardening"; exit 1; }
-  rm -f "$SIX"
-  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR six-day copy of $t.sql"; exit 1; }
-  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
-  [ "$N" -eq "$EXP" ] || { echo "ERROR six-day copy of $t.sql ran $N of $EXP assertions"; exit 1; }
-  echo "ok  $t.sql with six-day authorizations: all $N assertions pass under the policy hardening"
-  continue
+  # Resolved by #234: suite 95 runs unmodified under the seven-day policy, and no window may exceed it.
+  W=$(grep -oE "interval '+[0-9]+ days'+" "$T/$t.sql" | grep -oE '[0-9]+' | sort -n | tail -1)
+  [ -n "$W" ] && [ "$W" -le 7 ] || { echo "ERROR $t.sql holds an authorization window of ${W:-none} days, above the seven-day policy"; exit 1; }
+  echo "ok  $t.sql authorization windows are at most $W days (seven-day policy)"
  fi
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
