@@ -110,12 +110,15 @@ class HandoffContract(unittest.TestCase):
         self.assertIn("Ackermann-derived inner angle", rules)
         self.assertIn("calibrated independently", rules)
 
-    def test_suite_95_lines_hold_thirty_day_windows(self):
+    def test_suite_95_windows_fit_the_seven_day_policy(self):
         q = self.committed["suite_95_thirty_day_intervals"]
-        lines = H.SUITE95.read_text().splitlines()
-        self.assertTrue(q["thirty_day_interval_lines"])
-        for n in q["thirty_day_interval_lines"]:
-            self.assertTrue(re.search(r"interval '+30 days'+", lines[n - 1]), n)
+        text = H.SUITE95.read_text()
+        self.assertEqual(q["status"], "resolved")
+        self.assertEqual(q["thirty_day_interval_lines"], [])
+        found = [int(d) for d in re.findall(r"interval '+(\d+) days'+", text)]
+        self.assertTrue(found)
+        self.assertTrue(all(d <= 7 for d in found), found)
+        self.assertEqual(q["authorization_windows_days"], sorted(set(found)))
 
     def test_interfaces_name_real_files_with_their_current_digests(self):
         for f in self.committed["backend_interfaces"]["files"]:
