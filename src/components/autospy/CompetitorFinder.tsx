@@ -15,7 +15,7 @@ import { CompetitorMap, type MapStatus } from "./CompetitorMap";
 export interface Picked { name: string; franchises: string[]; distanceMiles: number | null; coverage: string; place: string | null }
 export interface SearchParams { origin: "dealership" | "zip"; zip?: string; radiusMiles: number; sort: "distance" | "name" }
 interface SearchResponse {
-  state: "ok" | "no_results" | "geocode_unavailable" | "home_address_missing" | "directory_unavailable";
+  state: "ok" | "no_results" | "geocode_unavailable" | "home_address_missing" | "directory_unavailable" | "search_too_broad";
   origin?: { lat: number; lng: number };
   originInfo?: { kind: string; label: string; address: string | null };
   radiusMiles?: number;
@@ -146,6 +146,7 @@ export function CompetitorFinder({
         : q.isError ? <Banner tone="warning">Dealership search failed. Your selections are kept. Search again.</Banner>
         : q.data?.state === "home_address_missing" ? <Banner tone="warning">This store has no verified address on file, so distances cannot be measured from it. Search from a ZIP code instead.</Banner>
         : q.data?.state === "geocode_unavailable" ? <Banner tone="warning">That ZIP code could not be located. Check it, or search from your dealership.</Banner>
+        : q.data?.state === "search_too_broad" ? <Banner tone="warning">This search exceeds the directory safety limit. Use a smaller radius or a ZIP code. Your selections are kept; no incomplete results are shown.</Banner>
         : q.data?.state === "directory_unavailable" ? <Banner tone="warning">The dealership directory could not be read. Your selections are kept. Try again shortly.</Banner>
         : q.data?.state === "no_results" ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-adm-border bg-adm-surface p-8 text-center">

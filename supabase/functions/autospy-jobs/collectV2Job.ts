@@ -1,19 +1,34 @@
-// Unscheduled, explicitly configured single-watchlist V2 pilot. No activation
-// is performed by this code. Existing V1 collection must be disabled.
+// Explicitly configured V2 collector (pilot watchlist plus any configured
+// AUTOSPY_V2_WATCHLIST_IDS). The optional proposed nightly controls remain off
+// until separately provisioned and accepted. No activation is performed here.
+// Existing V1 collection must be disabled; both on is refused.
 import { json } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
-import { inventoryRateAuthorized, readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
+import { collectionArchitecture, inventoryRateAuthorized, readScopedCollectionConfig, runScopedCollectionV2 } from "./lib/scopedCollectionV2.ts";
 import { MC_DEALER_INVENTORY_PATH, type AutospyTransport } from "./lib/provider.ts";
+import { authorizeCollectionDispatchV2, readCollectionInvocationV2 } from "./lib/collectionInvocationV2.ts";
+import { publishMorningReportAfterCollection } from "./lib/morningReportPublicationV2.ts";
 
 export async function runCollectV2(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
-  const config = readScopedCollectionConfig(k => Deno.env.get(k));
-  if (!config) return json(200, { skipped: "v2_not_authorized_or_configured" });
+  if (collectionArchitecture(k => Deno.env.get(k)) === "conflict") return json(200, { skipped: "collection_architecture_conflict" });
+  const configured = readScopedCollectionConfig(k => Deno.env.get(k));
+  if (!configured) return json(200, { skipped: "v2_not_authorized_or_configured" });
+  let invocation;
+  try { invocation = readCollectionInvocationV2(await req.text(), configured.watchlistId); }
+  catch { return json(400, { error: "invalid_collection_invocation" }); }
+  if (!invocation) return json(400, { error: "invalid_collection_invocation" });
+  // A scheduled dispatch authorizes only its own watchlist; a manual run may
+  // combine every configured watchlist into shared, deduplicated batches.
+  const config = invocation.kind === "scheduled" ? { ...configured, watchlistIds: [invocation.watchlistId] } : configured;
   const key = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
   if (!key) return json(200, { skipped: "provider_not_configured" });
   const now = new Date(), admin = adminClient();
   try {
+    const dispatchAllowed = (phase: "begin" | "current") => authorizeCollectionDispatchV2(invocation, config.contractRef, phase,
+      async (name, args) => await admin.rpc(name, args));
+    if (!await dispatchAllowed("begin")) return json(409, { error: "scheduled_dispatch_unavailable" });
     const { data: l, error } = await admin.from("autospy_v2_license")
       .select("contract_ref,shared_cache_allowed,valid_until,retention_seconds").eq("provider", "marketcheck").maybeSingle();
     if (error || !l || l.contract_ref !== config.contractRef || l.shared_cache_allowed !== true ||
@@ -21,15 +36,18 @@ export async function runCollectV2(req: Request): Promise<Response> {
       return json(200, { skipped: "license_unavailable" });
     }
     const license = { contractRef: l.contract_ref, sharedStorageAllowed: l.shared_cache_allowed, validUntil: l.valid_until, retentionSeconds: l.retention_seconds };
+    // The watchlist's own store sponsors the account reservation.
+    const { data: wl } = await admin.from("autospy_watchlists").select("rooftop_id").eq("id", config.watchlistId).maybeSingle();
+    const storeId = typeof wl?.rooftop_id === "string" ? wl.rooftop_id : null;
     const transport: AutospyTransport = {
       async get(path, params) {
-        if (path !== MC_DEALER_INVENTORY_PATH || !inventoryRateAuthorized(config, new Date()) || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10)) {
+        if (path !== MC_DEALER_INVENTORY_PATH || !inventoryRateAuthorized(config, new Date()) || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10) || !await dispatchAllowed("current")) {
           return { status: 403, body: null };
         }
         // Scoped sponsor reservation has already succeeded. Require the
         // existing provider policy AND a real account coordinator reservation.
         const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(params).toString();
-        const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4,
+        const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, autospyCompetitor: true, storeId,
           purpose: "autospy_v2_competitor_inventory", estimatedCostUsd: config.inventoryPageMicrousd / 1000000 });
         if (!gate.admitted || gate.eventId == null || !gate.accountRequestId) {
           if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "v2 account reservation unavailable");
@@ -37,6 +55,16 @@ export async function runCollectV2(req: Request): Promise<Response> {
         }
         if (!inventoryRateAuthorized(config, new Date())) {
           await recordProviderCall(admin, gate.eventId, null, null, "v2 certified rate expired before transport");
+          return { status: 403, body: null };
+        }
+        const dispatchCurrent = await dispatchAllowed("current");
+        const beforeFetch = new Date();
+        // The authorization RPC may wait for a plan lock. Recheck temporal
+        // spending controls after that final await, immediately before fetch.
+        if (!dispatchCurrent || !inventoryRateAuthorized(config, beforeFetch) ||
+            beforeFetch.toISOString().slice(0, 10) !== now.toISOString().slice(0, 10) ||
+            !(Date.parse(license.validUntil) > beforeFetch.getTime())) {
+          await recordProviderCall(admin, gate.eventId, null, null, "v2 dispatch, license or certified rate no longer current");
           return { status: 403, body: null };
         }
         try {
@@ -58,7 +86,14 @@ export async function runCollectV2(req: Request): Promise<Response> {
       rpc: async (name, args) => await admin.rpc(name, args),
       license, now, clock: () => new Date(), newId: () => crypto.randomUUID(), transport,
     });
-    return json(200, { schemaVersion: "autospy/2-collection", ...result });
+    // Publication reads the durable current evidence, even when this invocation
+    // claimed no new work. It never repeats paid collection on an uncertain result.
+    const morningReport = await publishMorningReportAfterCollection(config, {
+      getEnv: (key) => Deno.env.get(key), now: () => new Date(),
+      rpc: async (name, args, signal) => await admin.rpc(name, args).abortSignal(signal),
+    });
+    return json(200, { schemaVersion: "autospy/2-collection", watchlistId: invocation.watchlistId,
+      dispatchId: invocation.dispatchId, ...result, morningReport });
   } catch {
     // Do not return raw provider payloads, database details or credentials.
     return json(503, { error: "v2_collection_unavailable" });

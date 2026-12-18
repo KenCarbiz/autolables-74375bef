@@ -74,6 +74,7 @@ const AdminV2 = lazy(() => import("./pages/AdminV2"));
 // Development only: the parity fixture page. The dynamic import sits inside the
 // DEV branch so a production bundle carries neither the route nor the chunk.
 const AdminDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/admin/AdminDesignFixture")) : null;
+const LifecycleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/lifecycle/LifecycleDesignFixture")) : null;
 const AutospyDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospy/AutospyDesignFixture")) : null;
 const ConsoleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/platformConsole/ConsoleDesignFixture")) : null;
 const AdminSmokeTest = lazy(() => import("./pages/AdminSmokeTest"));
@@ -91,6 +92,7 @@ const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
 const PlatformConsole = lazy(() => import("./pages/platformConsole/PlatformConsole"));
 const AutospyStudio = lazy(() => import("./pages/autospyStudio/AutospyStudio"));
 const ProspectSite = lazy(() => import("./pages/autospyStudio/ProspectSite"));
+const DealerCommandFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyDealer/DealerCommandFixture")) : null;
 const StudioDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyStudio/StudioDesignFixture")) : null;
 const PlatformTenantDetail = lazy(() => import("./pages/PlatformTenantDetail"));
 const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
@@ -114,6 +116,9 @@ const ServiceScan = lazy(() => import("./pages/ServiceScan"));
 const ServiceSettings = lazy(() => import("./pages/ServiceSettings"));
 const ReadyBoard = lazy(() => import("./pages/ReadyBoard"));
 const PrintQueue = lazy(() => import("./pages/PrintQueue"));
+const LotAddendums = lazy(() => import("./pages/LotAddendums"));
+const VehicleJourney = lazy(() => import("./pages/lifecycle/live/VehicleJourney"));
+const ShowroomDesk = lazy(() => import("./pages/lifecycle/live/ShowroomDesk"));
 const K208Document = lazy(() => import("./pages/K208Document"));
 const CreateHub = lazy(() => import("./pages/CreateHub"));
 const SigningLookup = lazy(() => import("./pages/SigningLookup"));
@@ -354,6 +359,7 @@ const App = () => (
                       <Route path="/dev/prep-mobile-preview" element={<DevPrepMobilePreview />} />
                       <Route path="/dev/factory-sticker-preview" element={<FactoryStickerWorkspace fixture />} />
                       <Route path="/dev/theme-lab" element={<ThemeLab />} />
+                      {LifecycleDesignFixture && <Route path="/lifecycle/design-fixture/:screen" element={<LifecycleDesignFixture />} />}
                       <Route path="/q/:token" element={<QrRedirect />} />
 
                       <Route element={<GatedLayout />}>
@@ -470,6 +476,11 @@ const App = () => (
                         <Route path="/service/settings" element={<ServiceSettings />} />
                         <Route path="/ready-board" element={<ReadyBoard />} />
                         <Route path="/print-queue" element={<PrintQueue />} />
+                        <Route path="/lot-addendums" element={<LotAddendums />} />
+                        {/* Pilot-gated (lot_addendums_pilot) live lifecycle views; read-only, actions open the existing workflow screens. */}
+                        <Route path="/lifecycle/showroom" element={<ShowroomDesk />} />
+                        <Route path="/lifecycle/vehicle/:vehicleId" element={<VehicleJourney />} />
+                        <Route path="/lifecycle/vehicle/:vehicleId/:step" element={<VehicleJourney />} />
                         <Route path="/k208/:vin" element={<K208Document />} />
                         <Route path="/service-inspection" element={<ServiceInspection />} />
                         <Route path="/service-inspection/:qrToken" element={<ServiceInspection />} />
@@ -497,6 +508,7 @@ const App = () => (
                       {import.meta.env.DEV && (
                         <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
                       )}
+                      {DealerCommandFixture && <Route path="/autospy-dealer-fixture" element={<DealerCommandFixture />} />}
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>

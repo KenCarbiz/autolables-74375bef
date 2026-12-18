@@ -43,4 +43,15 @@ describe("original-label fuel cost basis", () => {
     expect(round50(annual)).toBe(2050);
     expect(round50(7000 - 5 * annual)).toBe(-3250);
   });
+
+  it("reproduces the MY2026/2027 INFINITI label copies: 5-year figure from the printed annual cost", () => {
+    expect(originalLabelCost(2027, 24, "Premium")).toMatchObject({ annualFuelCost: 2450, fiveYearCostDifference: -4250 });
+    expect(originalLabelCost(2027, 22, "Premium")).toMatchObject({ annualFuelCost: 2700, fiveYearCostDifference: -5500 });
+    expect(originalLabelCost(2027, 17, "Premium")).toMatchObject({ annualFuelCost: 3500, fiveYearCostDifference: -9500 });
+    expect(originalLabelCost(2026, 17, "Premium")).toMatchObject({ annualFuelCost: 3650, fiveYearCostDifference: -9750 });
+  });
+
+  it("prints no MY2027 label cost for a grade the copies do not state", () => {
+    expect(originalLabelCost(2027, 30, "Regular")).toBeNull();
+  });
 });

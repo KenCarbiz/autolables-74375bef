@@ -38,6 +38,14 @@ export const LABEL_COST_YEARS: Readonly<Record<number, LabelCostYear>> = {
     averageMpg: 29, averageFiveYearCost: 8500,
     source: "EPA IACD-2025-03 (Apr 7, 2025)",
   },
+  // Premium only, read off ten INFINITI MY2027 informational label copies
+  // (13 Dec 2026: "29 MPG ... $8,000 ... $3.95 per gallon"); the other grades
+  // wait for the MY2027 EPA letter itself.
+  2027: {
+    prices: { premium: 3.95 },
+    averageMpg: 29, averageFiveYearCost: 8000,
+    source: "MY2027 INFINITI label copies (premium); EPA MY2027 letter not yet read",
+  },
 };
 
 /** The label fuel of an EPA record (fuelType "Premium", fuelType1 "Premium Gasoline", "Diesel"...). Null for electric, plug-in, CNG, hydrogen or unknown. */
@@ -93,9 +101,12 @@ export function originalLabelCost(modelYear: number | null, combinedMpg: number 
   const fuel = labelFuelOf(fuelType);
   const price = year && fuel ? year.prices[fuel] : undefined;
   if (!year || !fuel || price === undefined) return null;
-  const annual = (LABEL_ANNUAL_MILES / combinedMpg) * price;
+  // The label's 5-year figure is five times the printed (rounded) annual cost:
+  // 2027 QX60 24 MPG prints $2,450 and "spend $4,250" (8,000 - 5 x 2,450),
+  // where the unrounded annual would give $4,350.
+  const annual = round50((LABEL_ANNUAL_MILES / combinedMpg) * price);
   return {
-    annualFuelCost: round50(annual),
+    annualFuelCost: annual,
     fiveYearCostDifference: round50(year.averageFiveYearCost - 5 * annual),
     basis: {
       kind: "original_label", modelYear, fuel, pricePerGallon: price,

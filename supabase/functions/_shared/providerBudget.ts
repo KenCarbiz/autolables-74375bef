@@ -8,9 +8,13 @@ import { billingProductForUrl, isUnpricedProduct, MC_CALL_PRICE_USD } from "./mc
 import { outcomeForAnswer, parseAdmitRow, settlementForAnswer, type AdmitResult, type ProviderCallOutcome } from "./providerBudgetPolicy.ts";
 import { catalogProductForUrl, requestDedupeKey } from "./marketcheck/catalogKeys.ts";
 import { readQuotaHeaders } from "./marketcheck/responseSemantics.ts";
-import { checkCallPolicy, normalizeVin } from "./marketcheck/callPolicy.ts";
+import { AUTOSPY_COMPETITOR_CALLER, checkCallPolicy, normalizeVin, readCallPolicy } from "./marketcheck/callPolicy.ts";
 
 export const MARKETCHECK_ACCOUNT_REF = "marketcheck_primary";
+// Sent with every admission (migration 0086). The database records it per
+// caller, so Launch Control can prove which deployed code is calling, and a
+// launch plan names the version its callers must run.
+export const PROVIDER_GATE_VERSION = "launch-2026-11-02";
 
 // deno-lint-ignore no-explicit-any
 type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>; from?: (table: string) => any };
@@ -38,6 +42,8 @@ export interface AdmitArgs {
   purpose?: string | null;
   toolName?: string | null;
   invocationId?: string | null;
+  /** AutoSpy competitor inventory: counted and capped on its own line. */
+  autospyCompetitor?: boolean;
 }
 
 export const GATE_UNAVAILABLE: AdmitResult = { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "gate_unavailable" };
@@ -56,7 +62,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
     return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "unpriced_product" };
   }
   if (provider === "marketcheck") {
-    const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product });
+    const policy = await checkCallPolicy(admin, { caller: a.caller, essential: a.essential === true, tenantId: a.tenantId ?? null, vin: a.vin ?? null, product, autospyCompetitor: a.autospyCompetitor === true });
     if (!policy.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "call_policy", policyReason: policy.reason };
     if (a.vin) a = { ...a, vin: normalizeVin(a.vin) };
   }
@@ -65,14 +71,25 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
     if (!store.admitted) return { admitted: false, eventId: null, monthCalls: null, cap: null, reserve: null, reason: "store_policy", policyReason: store.reason ?? null };
   }
   try {
-    const { data, error } = await admin.rpc("provider_call_admit", {
+    // provider_call_admit_v2 applies the MarketCheck launch gate (switch,
+    // emergency stop, exact gate version, approved caller and product, one
+    // server-verified rooftop, canary ceiling, tripwires) before the budget.
+    // The old provider_call_admit refuses MarketCheck.
+    const { data, error } = await admin.rpc("provider_call_admit_v2", {
       p_provider: provider,
       p_product: product,
       p_caller: a.caller,
+      p_gate_version: PROVIDER_GATE_VERSION,
       p_essential: a.essential === true,
       p_tenant_id: a.tenantId ?? null,
       p_vin: a.vin ?? null,
       p_estimated_cost_usd: a.estimatedCostUsd !== undefined ? a.estimatedCostUsd : provider === "marketcheck" ? MC_CALL_PRICE_USD[product] ?? null : null,
+      // The rooftop is resolved by the database from the VIN; a VIN-less
+      // request (syndication, dealer lookups) must name its store, which the
+      // database verifies against the tenant. The catalog product is what a
+      // launch plan approves.
+      p_store_id: a.storeId ?? null,
+      p_catalog_product: provider === "marketcheck" ? catalogProductForUrl(a.url) : null,
     });
     if (error) {
       console.warn(`provider budget gate unavailable (${a.caller}): refused: ${String(error.message || error).slice(0, 200)}`);
@@ -117,6 +134,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
       console.warn(`marketcheck account coordinator refused ${product} for ${a.caller}: ${account.reason}`);
       return { ...parsed, admitted: false, reason: "account_quota", accountReason: account.reason };
     }
+    if (a.autospyCompetitor && !account.requestId) return { ...parsed, admitted: false, reason: "account_quota", accountReason: "no_reservation" };
     return { ...parsed, accountRequestId: account.requestId };
   } catch (err) {
     console.warn(`provider budget gate threw (${a.caller}): refused: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`);
@@ -157,12 +175,20 @@ export async function recordProviderCall(
 // The account-wide coordinator (migration 0007): one atomic reservation per
 // request across every key on the account, with the protected reserve,
 // priority floors, dollar cap, rate limit, deduplication and the
-// billing-uncertain hold. Tolerates only the coordinator not existing yet;
-// any other failure refuses the call.
+// billing-uncertain hold. Fails closed: a missing coordinator, an error, an
+// unreadable answer or a launch-gate refusal all mean no call.
 export async function reserveAccountQuota(admin: RpcClient, a: AdmitArgs, eventId: number | null): Promise<{ reserved: boolean; requestId?: string; reason?: string }> {
   try {
     const dedupe = await requestDedupeKey(a.url, a.vin);
-    const { data, error } = await admin.rpc("provider_reserve", {
+    const ctx = { channel: a.channel ?? "rest", initiated_by: a.initiatedBy ?? null, purpose: a.purpose ?? null,
+      tool_name: a.toolName ?? null, invocation_id: a.invocationId ?? null };
+    // AutoSpy: own allowance, atomic, entitled store only; never tolerated missing.
+    const spy = a.autospyCompetitor === true && a.caller === AUTOSPY_COMPETITOR_CALLER;
+    const { data, error } = spy ? await admin.rpc("autospy_competitor_reserve", {
+      p_limit: readCallPolicy().autospyMonthlyLimit, p_store_id: a.storeId ?? null, p_product_key: catalogProductForUrl(a.url),
+      p_reason: a.reason ?? "autospy_competitor", p_dedupe_key: dedupe, p_estimated_cost_usd: a.estimatedCostUsd ?? null,
+      p_provider_event_id: eventId, p_context: ctx,
+    }) : await admin.rpc("provider_reserve", {
       p_account_ref: MARKETCHECK_ACCOUNT_REF,
       p_product_key: catalogProductForUrl(a.url),
       p_caller: a.caller,
@@ -176,14 +202,12 @@ export async function reserveAccountQuota(admin: RpcClient, a: AdmitArgs, eventI
       p_free_refresh: a.freeRefresh === true,
       p_provider_event_id: eventId,
       p_ttl_seconds: 300,
-      p_context: {
-        channel: a.channel ?? "rest", initiated_by: a.initiatedBy ?? null, purpose: a.purpose ?? null,
-        tool_name: a.toolName ?? null, invocation_id: a.invocationId ?? null,
-      },
+      p_context: ctx,
     });
     if (error) {
       const code = String((error as { code?: string }).code ?? "");
-      if (code === "PGRST202" || code === "42883") return { reserved: true, reason: "coordinator_not_installed" };
+      if (!spy && (code === "PGRST202" || code === "42883")) return { reserved: false, reason: "coordinator_not_installed" };
+      if (/launch_gate_closed/.test(String((error as { message?: string }).message ?? ""))) return { reserved: false, reason: "launch_gate_closed" };
       return { reserved: false, reason: "coordinator_unavailable" };
     }
     const d = (data ?? {}) as { reserved?: unknown; request_id?: unknown; reason?: unknown };
@@ -198,9 +222,7 @@ export async function reserveAccountQuota(admin: RpcClient, a: AdmitArgs, eventI
 // store's Files.com inventory is admitted only under that store's approved
 // policy: feed-only, paused, budget-blocked, unapproved products and exhausted
 // limits all refuse. A VIN with no store record is legacy tenant inventory and
-// is unaffected. The one tolerated failure is the gate not existing yet (the
-// migration that creates it also creates every store record, so nothing can
-// be store-owned without it); any other failure refuses the call.
+// is unaffected. Fails closed: a missing gate or any failure refuses the call.
 export async function admitStoreEnrichment(admin: RpcClient, a: AdmitArgs, product: string): Promise<{ admitted: boolean; reason?: string }> {
   try {
     const { data, error } = await admin.rpc("store_enrichment_admit", {
@@ -210,7 +232,10 @@ export async function admitStoreEnrichment(admin: RpcClient, a: AdmitArgs, produ
     });
     if (error) {
       const code = String((error as { code?: string }).code ?? "");
-      if (code === "PGRST202" || code === "42883") return { admitted: true, reason: "store_gate_not_installed" };
+      if (code === "PGRST202" || code === "42883") {
+        console.warn(`store enrichment gate not installed (${a.caller}): refused`);
+        return { admitted: false, reason: "store_gate_not_installed" };
+      }
       console.warn(`store enrichment gate unavailable (${a.caller}): refused`);
       return { admitted: false, reason: "gate_unavailable" };
     }

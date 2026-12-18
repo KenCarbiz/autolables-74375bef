@@ -218,6 +218,13 @@ export interface FactoryStickerRenderData {
         roadside: string | null;
         emissions: string | null;
     } | null;
+    labelCopy?: {
+        sourceSha256: string;
+        titleYear: string | null;
+        midYearChange: boolean;
+        modelLine: string | null;
+        optionCodes: string | null;
+    } | null;
     partsContent?: Array<{
         label: string;
         value: string;
@@ -364,6 +371,8 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
             ...opt("transmission", d.mechanical?.transmission ?? null),
             ...opt("drivetrain", d.mechanical?.drivetrain ?? null),
             ...opt("stockNumber", d.stockNumber ?? null),
+            ...opt("titleYear", d.labelCopy?.titleYear ?? null),
+            ...(d.labelCopy?.midYearChange ? { midYearChange: true } : {}),
         },
         equipment: {
             standard: groupStandardEquipment([d.standardEquipment, d.keyFeatures]),
@@ -440,6 +449,8 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
             ...opt("emissionsCode", d.factoryCodes?.emissions ?? null),
             ...opt("locationCode", d.factoryCodes?.location ?? null),
             ...opt("transportMethod", d.transportMethod ?? null),
+            ...opt("modelLine", d.labelCopy?.modelLine ?? null),
+            ...opt("optionCodes", d.labelCopy?.optionCodes ?? null),
             ...(d.partsContent && d.partsContent.length
                 ? { partsContent: d.partsContent.map((e) => ({ label: e.label, value: e.value, sourceVerified: true })) }
                 : {}),

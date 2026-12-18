@@ -11,10 +11,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import {
   MAX_LINK_DAYS, authorizePlatformAdmin, dealerSafeSnapshot, decideLinkAccess, linkExpiry, newLinkToken, sha256Hex, type StudioLink,
 } from "./policy.ts";
+import { handleStudioOnboardingRequest } from "./onboardingHandler.ts";
+import { parseStudioOnboardingQueue } from "./onboardingQueue.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ENABLED = Deno.env.get("AUTOSPY_STUDIO_ENABLED") === "true";
+const ONBOARDING_ENABLED = Deno.env.get("AUTOSPY_STUDIO_ONBOARDING_ENABLED") === "true";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -33,8 +36,23 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const path = new URL(req.url).pathname.replace(/^.*\/autospy-studio/, "") || "/";
   const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  if (path === "/onboarding/request") {
+    const result = await handleStudioOnboardingRequest(req, {
+      enabled: ONBOARDING_ENABLED,
+      request: async (input) => {
+        const { data, error } = await db.rpc("autospy_studio_onboarding_request_candidate", {
+          p_token_hash: input.tokenHash, p_command: input.commandId,
+          p_name: input.name, p_email: input.email, p_role: input.role, p_consent: input.consent,
+        });
+        if (error) throw new Error("request_unavailable");
+        return data;
+      },
+    });
+    return json(result.body, result.status);
+  }
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "invalid_request" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "invalid_request" }, 400);
 
   if (path === "/site") {
     const token = typeof body.token === "string" ? body.token : "";
@@ -45,7 +63,7 @@ Deno.serve(async (req) => {
     const d = decideLinkAccess({ token, tokenHash: hash, link, snapshotExists: !!snap, now: Date.now() });
     await db.from("autospy_studio_access_log").insert({ link_id: link?.id ?? null, allowed: d.ok, reason: d.ok ? "ok" : d.reason });
     if (!d.ok) return json({ error: d.status === 410 ? "link_expired" : "not_found" }, d.status);
-    return json({ snapshot: dealerSafeSnapshot((snap as { body: Record<string, unknown> }).body) });
+    return json({ snapshot: dealerSafeSnapshot((snap as { body: Record<string, unknown> }).body), onboardingAvailable: ONBOARDING_ENABLED });
   }
 
   const auth = req.headers.get("Authorization") ?? "";
@@ -61,6 +79,15 @@ Deno.serve(async (req) => {
   }
   const gate = authorizePlatformAdmin({ userId, hasPlatformRole: isAdmin });
   if (!gate.ok) return json({ error: gate.status === 401 ? "unauthorized" : "platform_admin_required" }, gate.status);
+
+  if (path === "/onboarding/list") {
+    if (!ONBOARDING_ENABLED) return json({ error: "onboarding_unavailable" }, 503);
+    if (Object.keys(body).length !== 1 || !("demoId" in body) || body.demoId !== null && (typeof body.demoId !== "string" || !body.demoId || body.demoId.length > 80)) return json({ error: "invalid_request" }, 400);
+    const { data, error } = await db.rpc("autospy_studio_onboarding_list_candidate", { p_actor: userId, p_demo: body.demoId });
+    if (error || data === null) return json({ error: "request_unavailable" }, 503);
+    const requests = parseStudioOnboardingQueue(data);
+    return requests ? json({ requests }) : json({ error: "request_unavailable" }, 503);
+  }
 
   if (path === "/snapshot") {
     const s = body.snapshot as Record<string, unknown> | undefined;
@@ -80,7 +107,7 @@ Deno.serve(async (req) => {
     const token = newLinkToken();
     const { data, error } = await db.from("autospy_studio_links").insert({ snapshot_id: snapshotId, demo_id: demoId, token_hash: await sha256Hex(token), label, expires_at: linkExpiry(Date.now(), days), created_by: userId }).select("*").single();
     if (error || !data) return json({ error: "store_failed" }, 500);
-    return json({ link: publicLink(toLink(data as Row)), token });
+    return json({ link: publicLink(toLink(data as Row)), token, onboardingAvailable: ONBOARDING_ENABLED });
   }
   if (path === "/links/revoke") {
     const { data, error } = await db.from("autospy_studio_links").update({ revoked_at: new Date().toISOString(), revoked_by: userId }).eq("id", String(body.id ?? "")).is("revoked_at", null).select("id");

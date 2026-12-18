@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Tag, ListChecks, CircleHelp } from "lucide-react";
 import type { ComparisonRow } from "@/lib/autospyStudio/types";
 import { money, vinTail, when } from "./format";
 import { ED } from "./tokens";
@@ -20,6 +21,7 @@ export function EvidencePanel({ row, variant = "editorial", sample }: { row: Com
   ];
   return (
     <div className="flex flex-col gap-4">
+      <h2 className={cn("flex items-center gap-2 font-semibold", ed ? `${ED.serif} text-2xl` : "text-lg")}><Tag className="size-5" aria-hidden="true" />Original offer</h2>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {items.map(([k, v]) => (
           <div key={k} className={k === "Offer terms" || k === "Listing" ? "sm:col-span-2" : ""}>
@@ -28,12 +30,20 @@ export function EvidencePanel({ row, variant = "editorial", sample }: { row: Com
           </div>
         ))}
       </dl>
-      <div>
+      <section className={cn("border-t pt-4", ed ? ED.rule : "border-adm-divider")}>
+        <h2 className={cn("flex items-center gap-2 font-semibold", ed ? `${ED.serif} text-2xl` : "text-lg")}><ListChecks className="size-5" aria-hidden="true" />Vehicle equipment</h2>
+        <dl className="my-3 grid grid-cols-2 gap-3">
+          {([["Trim", ev.build.trim], ["Drivetrain", ev.build.drivetrain], ["Engine", ev.build.powertrain], ["Body", ev.build.body], ["Option codes", ev.build.options?.length ? ev.build.options.join(", ") : null]] as [string, string | null][]).map(([k, v]) => <div key={k}><dt className={label}>{k}</dt><dd className={value}>{v || "Not reported"}</dd></div>)}
+        </dl>
         <p className={label}>{row.matched ? "Why it matched" : "Why it is not ranked"}</p>
         <ul className={cn("mt-1 list-disc pl-5", value)}>
           {row.matched ? row.matchReasons.map((r) => <li key={r}>{r}</li>) : <li>{row.noMatchReason}</li>}
         </ul>
-      </div>
+      </section>
+      <section className={cn("border-t pt-4", ed ? ED.rule : "border-adm-divider")}>
+        <h2 className={cn("flex items-center gap-2 font-semibold", ed ? `${ED.serif} text-2xl` : "text-lg")}><CircleHelp className="size-5" aria-hidden="true" />Unknown terms</h2>
+        <p className={cn(value, "mt-2")}>The snapshot does not establish verified mandatory charges, incentive qualifications or a comparable total price. Review the original terms before treating the advertised price as an actionable offer.</p>
+      </section>
     </div>
   );
 }

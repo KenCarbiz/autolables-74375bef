@@ -69,7 +69,7 @@ export default function AutospySubscription({ caps }: { caps: StaffCapabilities 
                   <td className="px-3 py-3">{PLAN[e.plan] ?? e.plan}</td>
                   <td className="px-3 py-3"><span className={`inline-flex rounded-md px-2.5 py-1 text-[14px] font-semibold ${(STATUS[e.status] ?? STATUS.expired).cls}`}>{(STATUS[e.status] ?? { label: e.status }).label}</span></td>
                   <td className="px-3 py-3 tabular-nums">{e.paidThrough ? fmtDateYear(e.paidThrough) : "Not reported"}{e.cancelAtPeriodEnd && <span className="block text-[14px] text-adm-muted">Does not renew</span>}</td>
-                  <td className="px-3 py-3">{e.source === "operator_pilot" ? "AutoLabels pilot" : "Billing"}</td>
+                  <td className="px-3 py-3">{e.source === "operator_pilot" ? "Complimentary (no billing)" : "Billing"}</td>
                 </tr>
               ))}
               {q.data && ents.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-adm-muted">No plan is recorded for this store.</td></tr>}

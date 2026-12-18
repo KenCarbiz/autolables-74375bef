@@ -41,6 +41,8 @@ export function CompetitorMap({
   label,
   fallback,
   variant = "admin",
+  originName,
+  showRadius = false,
 }: {
   origin: LatLngLiteral | null;
   radiusMiles: number;
@@ -52,6 +54,8 @@ export function CompetitorMap({
   label: string;
   fallback?: ReactNode;
   variant?: "admin" | "editorial";
+  originName?: string;
+  showRadius?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<GMap | null>(null);
@@ -129,11 +133,11 @@ export function CompetitorMap({
     home.current?.setMap(null);
     circle.current?.setMap(null);
     if (origin) {
-      home.current = new maps.Marker({ map: m, position: origin, icon: icon(maps, homeMarker), title: "Search origin", zIndex: 1000 });
+      home.current = new maps.Marker({ map: m, position: origin, icon: icon(maps, homeMarker), title: originName ?? "Search origin", zIndex: 1000 });
       circle.current = new maps.Circle({ map: m, center: origin, radius: radiusMiles * MILE, strokeColor: accent, strokeOpacity: 0.8, strokeWeight: 2, fillColor: accent, fillOpacity: 0.06, clickable: false });
     }
     fit();
-  }, [status, origin, radiusMiles, fit, accent]);
+  }, [status, origin, radiusMiles, fit, accent, originName]);
 
   // Competitor markers follow the results; icons follow selection.
   useEffect(() => {
@@ -186,9 +190,10 @@ export function CompetitorMap({
   }
 
   return (
-    <div className="relative h-full min-h-[320px] overflow-hidden rounded-xl border border-adm-border bg-[#E8EEF5]">
+    <div className={`relative h-full ${showRadius ? "min-h-[380px] sm:min-h-[440px]" : "min-h-[320px]"} overflow-hidden rounded-xl border border-adm-border bg-[#E8EEF5]`}>
       <div ref={el} className="absolute inset-0" role="region" aria-label={`Map: ${label}`} />
       <span className="pointer-events-none absolute left-3 top-3 rounded-lg border border-adm-border bg-white/95 px-3 py-1.5 text-[13px] font-medium">{label}</span>
+      {showRadius && <span className="pointer-events-none absolute right-3 top-14 flex items-center gap-2 rounded-lg border border-adm-border bg-white/95 px-3 py-2 text-xs font-semibold"><span aria-hidden="true" className="size-4 rounded-full border-2 border-dashed" style={{ borderColor: accent }} />{radiusMiles}-mile radius</span>}
       {status === "loading" && <span className="absolute inset-0 flex items-center justify-center text-[15px] text-adm-muted">Loading map…</span>}
       <div className="absolute bottom-8 right-3 flex flex-col gap-2">
         <button type="button" className={ctl} aria-label="Zoom in" onClick={() => zoom(1)}><Plus className="h-5 w-5" aria-hidden="true" /></button>

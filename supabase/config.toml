@@ -117,6 +117,16 @@ verify_jwt = false
 [functions.autospy]
 verify_jwt = false
 
+# Morning publications are read only through authenticated staff requests.
+# Keep gateway verification on in addition to the scoped server authority check.
+[functions.autospy-morning-reports]
+verify_jwt = true
+
+# In-app inbox reads and explicit acknowledgements require a user JWT and
+# independently re-check current recipient and delivery authority.
+[functions.autospy-morning-notifications]
+verify_jwt = true
+
 # autospy-studio serves the private prospect demo site with no JWT. Its admin
 # routes re-check has_role admin inside the function; /site checks the link.
 [functions.autospy-studio]

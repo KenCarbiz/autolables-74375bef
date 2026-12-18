@@ -1,19 +1,14 @@
-// POST /autospy/staff-projection: the scoped, staff-only read AutoFilm shows
-// beside its own inventory. Server to server with the same shared secret as
-// autofilm-feed. AutoFilm resolves its caller's rooftop from its own bearer and
-// sends only the tenant and store it already maps to; this side re-decides
-// access exactly as a dealer request would (release switches plus a paid
-// entitlement for that store) and answers entitled:false with nothing else
-// when it is not granted, so an unpaid store learns nothing. No customer,
-// recipient or other-tenant data is in the payload. Contract:
-// AutoFilm docs/integrations (autospy-staff/1).
+// POST /autospy/staff-projection: staff-only read AutoFilm shows beside its
+// inventory (secret shared with autofilm-feed). Access is re-decided as for a
+// dealer; not granted answers entitled:false only. No customer, recipient or
+// other-tenant data. Contract: AutoFilm docs/integrations (autospy-staff/1).
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
-import { releaseEnvEnabled, storeIdsFromProfile } from "./context.ts";
+import { loadTenantRooftops, releaseEnvEnabled } from "./context.ts";
 import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import type { MorningReport, PricePosition } from "./lib/contracts.ts";
 import { projectVehicle, type ProjectionVehicle } from "./lib/projection.ts";
-import { isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 
 const SCHEMA = "autospy-staff/1";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,14 +39,14 @@ async function staffGate(req: Request, admin: SupabaseClient, now: Date): Promis
   const storeId = typeof body.store_id === "string" ? body.store_id.trim() : "";
   if (!UUID.test(tenantId) || !storeId || storeId.length > 200) return { ok: false, res: json(400, { error: "tenant_id and store_id required" }) };
 
-  const [profile, controls, ents] = await Promise.all([
-    admin.from("onboarding_profiles").select("stores").eq("tenant_id", tenantId).maybeSingle(),
+  const [rooftops, controls, ents] = await Promise.all([
+    loadTenantRooftops(admin, tenantId),
     admin.from("autospy_release_controls").select("scope, enabled").in("scope", ["global", `tenant:${tenantId}`]),
     admin.from("autospy_entitlements").select("tenant_id, rooftop_id, oem, plan, status, paid_through, cancel_at_period_end, source").eq("tenant_id", tenantId).eq("rooftop_id", storeId),
   ]);
-  if (profile.error || controls.error || ents.error) return { ok: false, res: json(503, { error: "unavailable" }) };
-  const storeIds = storeIdsFromProfile(tenantId, profile.data?.stores);
-  if (!profile.data || !storeIds.includes(storeId)) return { ok: false, res: json(404, { error: "store_not_found" }) };
+  if (rooftops === null || controls.error || ents.error) return { ok: false, res: json(503, { error: "unavailable" }) };
+  const storeIds = rooftops.map((r) => r.id);
+  if (!storeIds.includes(storeId)) return { ok: false, res: json(404, { error: "store_not_found" }) };
 
   const rows = (controls.data ?? []) as { scope: string; enabled: boolean }[];
   const releaseEnabled = releaseEnvEnabled() && rows.some((c) => c.scope === "global" && c.enabled) && !rows.some((c) => c.scope !== "global" && c.enabled === false);
@@ -65,10 +60,8 @@ async function staffGate(req: Request, admin: SupabaseClient, now: Date): Promis
   return { ok: true, tenantId, storeId, body, decision };
 }
 
-// POST /autospy/staff-review: an AutoFilm employee asks a manager to review a
-// new vehicle's price. AutoFilm resolved the employee from its own bearer; this
-// side re-checks access and that the VIN is this store's own new vehicle. The
-// price never changes here. One open request per vehicle: a repeat returns it.
+// POST /autospy/staff-review: a manager review request for this store's own new
+// vehicle. The price never changes here. One open request per vehicle.
 export async function staffReview(req: Request, admin: SupabaseClient, now = new Date()): Promise<Response> {
   const g = await staffGate(req, admin, now);
   if (!g.ok) return g.res;
@@ -86,7 +79,11 @@ export async function staffReview(req: Request, admin: SupabaseClient, now = new
   const { data: listings, error: le } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS)
     .eq("tenant_id", tenantId).eq("vin", vin).is("archived_at", null).limit(20);
   if (le) return json(503, { error: "unavailable" });
-  const own = ((listings ?? []) as OwnListingRow[]).find((l) => listingInRooftop(l, storeId, tenantId) && isOwnSubject(l));
+  const { data: feedRows, error: fe } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+    .eq("store_id", storeId).not("listing_id", "is", null).limit(5000);
+  if (fe) return json(503, { error: "unavailable" });
+  const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+  const own = ((listings ?? []) as OwnListingRow[]).find((l) => listingInRooftop(l, storeId, tenantId) && isOwnSubject(l) && !held.has(l.id));
   if (!own) return json(404, { error: "vehicle_not_found" });
 
   const { data: open, error: oe } = await admin.from("autospy_review_requests").select("id, status, created_at")

@@ -18,6 +18,7 @@ export { dropComboComponents } from "../_shared/factorySticker/lib/pricing.ts";
 import { reconcileMsrp } from "../_shared/factorySticker/lib/autoPublish.ts";
 import type { MsrpAuditExtras } from "../_shared/factorySticker/lib/generationPlan.ts";
 import { originalWarrantyTerms } from "../_shared/factorySticker/lib/warrantyTerms.ts";
+import { OEM_LABEL_COPY_NOTE, copyPricesAgree, oemLabelCopyOf } from "./oemLabelCopy.ts";
 
 // deno-lint-ignore no-explicit-any
 type AnyRow = Record<string, any>;
@@ -177,20 +178,38 @@ export function normalizeForSticker(
     }
     return { name, code, msrp, included, contents, audit, printed: !!name && verified !== false && !dealerInstalled };
   };
-  const packages = (Array.isArray(sheet?.packages) ? sheet!.packages : []).map((p: AnyRow) => readItem(p, true))
+  // A reviewed manufacturer copy of this VIN's label supplies the price lines
+  // when its base, destination and total equal the decode's; otherwise the
+  // decode's lines stand and the disagreement holds the sticker.
+  const labelCopy = oemLabelCopyOf(mc.oem_label_copy, String(listing.vin || ""));
+  const copyLines = labelCopy && copyPricesAgree(labelCopy, {
+    baseMsrp: num(pricing.base_msrp) ?? num(mc.base_msrp),
+    destination: num(pricing.destination_charge),
+    total: num(pricing.total_msrp),
+  }) ? labelCopy.lines : null;
+  if (labelCopy && !copyLines) missing.push("oem_label_copy_price_conflict");
+  const copyRow = (l: { name: string; price: number | null; contents: string[] }) => ({
+    name: l.name, msrp: l.price ?? 0, verified: true, provider_type: "oem_label_copy", contents: l.contents,
+    ...(l.price === null ? { included: true } : {}),
+  });
+  // Copy lines stay one list in the copy's own print order, contents included.
+  const sheetPackages = copyLines ? [] : (Array.isArray(sheet?.packages) ? sheet!.packages : []);
+  const sheetOptions = copyLines ? copyLines.map(copyRow) : (Array.isArray(sheet?.options) ? sheet!.options : []);
+  const packages = sheetPackages.map((p: AnyRow) => readItem(p, true))
     .filter((p: { printed: boolean }) => p.printed)
     .map((p: { name: string; code: string | null; msrp: number | null; included: boolean; contents: string[] }) => ({
       name: p.name, code: p.code, msrp: p.msrp, contents: p.contents,
       ...(p.msrp === null && !p.included ? { unpriced: true } : {}),
     }));
-  const printedOptions = (Array.isArray(sheet?.options) ? sheet!.options : []).map((o: AnyRow) => readItem(o, false))
+  const printedOptions = sheetOptions.map((o: AnyRow) => readItem(o, false))
     .filter((o: { printed: boolean }) => o.printed);
   // A combined option and its listed parts are one charge: the parts leave
   // both the printed list and the audit, so neither counts it twice.
   const comboIdx = comboComponentIndexes(printedOptions);
   const options = printedOptions.filter((_: unknown, i: number) => !comboIdx.has(i))
-    .map((o: { name: string; code: string | null; msrp: number | null; included: boolean }) => ({
+    .map((o: { name: string; code: string | null; msrp: number | null; included: boolean; contents: string[] }) => ({
       name: o.name, code: o.code, msrp: o.msrp, ...(o.included ? { included: true } : {}),
+      ...(copyLines && o.contents.length ? { contents: o.contents } : {}),
     }));
   if (comboIdx.size) {
     const parts = new Set(printedOptions.filter((_: unknown, i: number) => comboIdx.has(i)).map((o: { audit: MsrpAuditItem | null }) => o.audit));
@@ -241,7 +260,8 @@ export function normalizeForSticker(
     providerOptionsTotal,
     referenceTotals,
     msrpLabel: str(cPricing.msrp_label) ?? str(sheet?.msrp_label) ?? str(mc.msrp_label),
-    exteriorColorMsrp: amount(exterior?.msrp),
+    // The copy's own paint line is this VIN's paint charge; the decode's colour price is not.
+    exteriorColorMsrp: copyLines ? null : amount(exterior?.msrp),
     codesWithoutDetail: (Array.isArray(completeness.codes_without_detail) ? completeness.codes_without_detail : [])
       .map((c: unknown) => String(c ?? "")).filter(Boolean),
     conflictedItems: canonicalItems
@@ -265,17 +285,23 @@ export function normalizeForSticker(
     exterior: colorOf(sheet?.colors?.exterior ?? mc.exterior_color),
     interior: colorOf(sheet?.colors?.interior ?? mc.interior_color),
   };
+  // The label copy names this VIN's colours as printed; it outranks the decode.
+  const copyColors = obj(mc.oem_label_copy);
+  if (labelCopy && str(copyColors?.exterior)) colors.exterior = { name: str(copyColors!.exterior), code: null };
+  if (labelCopy && str(copyColors?.interior)) colors.interior = { name: str(copyColors!.interior), code: null };
   const paintConflict = exteriorColorConflict(obj(sheet?.colors?.exterior), str(mc.exterior_color));
   if (paintConflict) {
     colors.exterior = { name: null, code: null };
     missing.push("exterior_color_conflict");
   }
 
-  const assembly = {
-    plant: str(sheet?.assembly?.plant),
-    city: str(sheet?.assembly?.city),
-    country: str(sheet?.assembly?.country),
-  };
+  const assembly = labelCopy?.finalAssembly
+    ? { plant: null, city: labelCopy.finalAssembly, country: null }
+    : {
+      plant: str(sheet?.assembly?.plant),
+      city: str(sheet?.assembly?.city),
+      country: str(sheet?.assembly?.country),
+    };
 
   const epaRow = (listing.epa_economy || null) as AnyRow | null;
   const epaCombined = epaRow && !epaRow.error ? num(epaRow.combined) : null;
@@ -340,7 +366,7 @@ export function normalizeForSticker(
   const mechanical = {
     engine: str(fact("engine")) ?? str(sheet?.mechanical?.engine),
     transmission: str(fact("transmission")) ?? str(sheet?.mechanical?.transmission),
-    drivetrain: drive.value,
+    drivetrain: labelCopy?.drivetrain ?? drive.value,
   };
   const standard = splitRatingMetadata(catMap(sheet?.standard));
   const stockNumber = str(mc.stock_no);
@@ -362,6 +388,7 @@ export function normalizeForSticker(
   if (generic) {
     disclaimers.push("Equipment shown is typical for this trim; VIN-specific decode was not available.");
   }
+  if (labelCopy) disclaimers.push(OEM_LABEL_COPY_NOTE);
 
   const confidence: NormalizeResult["confidence"] =
     !sheet || generic ? "LOW" : baseMsrp ? "HIGH" : "MEDIUM";
@@ -393,6 +420,17 @@ export function normalizeForSticker(
       bodyClass: str(fact("body_type")),
       epa,
       ...stickerSafety(listing.nhtsa_safety as Partial<NhtsaSafetyRecord> | null | undefined),
+      ...(labelCopy
+        ? {
+          labelCopy: {
+            sourceSha256: labelCopy.sourceSha256, titleYear: labelCopy.titleYear, midYearChange: labelCopy.midYearChange,
+            modelLine: labelCopy.modelLine, optionCodes: labelCopy.optionCodes,
+          },
+          ...(labelCopy.partsContent.length ? { partsContent: labelCopy.partsContent } : {}),
+          ...(labelCopy.transportMethod ? { transportMethod: labelCopy.transportMethod } : {}),
+          ...(labelCopy.emissions ? { factoryCodes: { emissions: labelCopy.emissions } } : {}),
+        }
+        : {}),
       dealer,
       passportUrl,
       barcodePayload: String(listing.vin || "").toUpperCase(),
