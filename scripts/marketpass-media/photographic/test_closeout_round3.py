@@ -31,7 +31,7 @@ def direct(outputs, historical, **kw):
     stored = {}
     for o in outputs:
         graph[o["sha256"]] = {"origin": "original-provider-generation", "derived_from": [REF], "provider_receipt_sha256": "6" * 64}
-        stored[o["sha256"]] = {"fingerprint": o.get("fingerprint"), "kind": "generated", "origin": "original-provider-generation", "provider_receipt_sha256": "6" * 64}
+        stored[o["sha256"]] = {"fingerprint": o.get("fingerprint"), "kind": "generated", "origin": "original-provider-generation", "provider_receipt_sha256": "6" * 64, "calibration_only": False}
     stored.update(kw.pop("stored_over", {}))
     args = dict(outputs=outputs, verified={VIN}, catalog_pinned={VIN: True}, deliverable_layouts=set(A.ALL), layout_ids=A.ALL,
                 historical_digests=historical, provider_only_vins=set(), accounts=frozenset({GEN, REV, OWN}), lineage_graph=graph,
@@ -160,7 +160,7 @@ class ServerRecordFingerprintsNotClaims(unittest.TestCase):
         full = fps_for(pinned)
         outs = [claim(l) for l in A.ALL]
         hidden = {k: v for k, v in outs[0].items() if k != "fingerprint"}
-        st = {outs[0]["sha256"]: {"fingerprint": dict(full[pinned[3]], file_sha256=outs[0]["sha256"]), "kind": "generated", "origin": "original-provider-generation"}}
+        st = {outs[0]["sha256"]: {"fingerprint": dict(full[pinned[3]], file_sha256=outs[0]["sha256"]), "kind": "generated", "origin": "original-provider-generation", "calibration_only": False}}
         complete, _, refused = direct([hidden] + outs[1:], set(pinned), historical_fingerprints=full, historical_fingerprints_required=716, stored_over=st)
         self.assertEqual(complete, [])
         self.assertIn("output-duplicates-historical-artwork", refused[0]["reasons"])
@@ -173,11 +173,15 @@ class CalibrationOutputsNeverCount(unittest.TestCase):
         full = fps_for(HS.load_full_historical())
         base = [claim(l) for l in A.ALL]
         self.assertEqual(direct(base, set(HIST), historical_fingerprints=full, historical_fingerprints_required=716)[0], [VIN])
-        for over in ({"purpose": "calibration-only"}, {"origin": "virtual-calibration"}, {"calibration_only": True}, {"calibration_only": "yes"}):
-            st = {base[0]["sha256"]: {"fingerprint": base[0]["fingerprint"], "kind": "generated", "origin": "original-provider-generation", **over}}
+        for over in ({"purpose": "calibration-only"}, {"origin": "virtual-calibration"}, {"calibration_only": True}, {"calibration_only": "yes"}, {"calibration_only": None}):
+            st = {base[0]["sha256"]: {"fingerprint": base[0]["fingerprint"], "kind": "generated", "origin": "original-provider-generation", "calibration_only": False, **over}}
             complete, _, refused = direct(base, set(HIST), historical_fingerprints=full, historical_fingerprints_required=716, stored_over=st)
             self.assertEqual(complete, [], over)
             self.assertIn("calibration-only-output-never-counts", refused[0]["reasons"])
+        no_flag = {base[0]["sha256"]: {"fingerprint": base[0]["fingerprint"], "kind": "generated", "origin": "original-provider-generation"}}
+        complete, _, refused = direct(base, set(HIST), historical_fingerprints=full, historical_fingerprints_required=716, stored_over=no_flag)
+        self.assertEqual(complete, [])
+        self.assertIn("calibration-only-output-never-counts", refused[0]["reasons"])
         c = dict(base[0], calibration_only=True)
         complete, _, refused = direct([c] + base[1:], set(HIST), historical_fingerprints=full, historical_fingerprints_required=716)
         self.assertEqual(complete, [])
@@ -368,8 +372,12 @@ class RootAttestationAndRehearsal(unittest.TestCase):
         self.assertIn("lineage-not-recorded", LG.refusal(d, {d: ok}, set(), registry={"7" * 64}))
         self.assertIsNone(LG.refusal(d, {d: ok}, set(), registry={d}))
         gen = {"origin": "original-provider-generation", "provider_receipt_sha256": "5" * 64}
-        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: gen}, set(), receipts={"6" * 64}))
-        self.assertIsNone(LG.refusal(d, {d: gen}, set(), receipts={"5" * 64}))
+        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: gen}, set(), receipts={"6" * 64: d}))
+        self.assertIsNone(LG.refusal(d, {d: gen}, set(), receipts={"5" * 64: d}))
+        # Fourth delta LOW-4: the receipt must be bound to this node's digest, and a bare set binds nothing.
+        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: gen}, set(), receipts={"5" * 64: "e" * 64}))
+        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: gen}, set(), receipts={"5" * 64}))
+        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: gen}, set(), receipts=None))
 
     def test_pilot_rehearsal_refuses_a_pinned_historical_digest_labelled_new(self):
         import pilot_rehearsal as PR
@@ -439,22 +447,25 @@ class FourthReviewFindings(unittest.TestCase):
         self.assertNotIn("'ri-sport-turned',0", e2e)
         self.assertNotIn("'building','infiniti-", e2e.replace("'building','infiniti-marketpass-rear-right'", ""))
 
-    def test_low9_an_edited_fingerprint_document_is_refused(self):
+    def test_low9_an_edited_fingerprint_document_is_refused_even_with_a_matching_self_checksum(self):
         import tempfile
         import historical_set as HS
         doc = json.loads(HS.FINGERPRINTS.read_text())
-        self.assertEqual(doc["fingerprints_sha256"], HS.fingerprints_digest(doc["fingerprints"]))
+        self.assertNotIn("fingerprints_sha256", doc)
+        pin = json.loads(HS.FINGERPRINT_PIN.read_text())
+        self.assertEqual(pin["fingerprints_sha256"], HS.fingerprints_digest(doc["fingerprints"]))
         pinned = sorted(HS.load_full_historical())
         edited = dict(doc, computed=1, fingerprints=fps_for(pinned[:1]))
+        edited["fingerprints_sha256"] = HS.fingerprints_digest(edited["fingerprints"])
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(edited, f)
         with self.assertRaises(ValueError):
             HS.load_historical_fingerprints(f.name)
-        edited["fingerprints_sha256"] = HS.fingerprints_digest(edited["fingerprints"])
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(edited, f)
-        self.assertEqual(len(HS.load_historical_fingerprints(f.name)), 1)
-
+        new_pin = dict(pin, computed=1, fingerprints_sha256=HS.fingerprints_digest(edited["fingerprints"]))
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as g:
+            json.dump(new_pin, g)
+        self.assertEqual(len(HS.load_historical_fingerprints(f.name, pin_path=g.name)), 1)
+        self.assertIn("no CI step recomputes", doc["pin_rule"])
 
 if __name__ == "__main__":
     unittest.main()

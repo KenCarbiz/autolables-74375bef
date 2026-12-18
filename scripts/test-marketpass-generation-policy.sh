@@ -38,12 +38,20 @@ echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
 # On the migrations alone (without the declared proposed prerequisites) the hardening must refuse to apply.
 psql_admin -c "CREATE DATABASE \"${DB}_pre\" TEMPLATE \"$DB\"" >/dev/null
 if psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_pre" -f "$HARD" >/dev/null 2>"$LOG"; then psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null; echo "ERROR hardening applied without its declared prerequisites"; exit 1; fi
-grep -q "requires 20261215230000, 20261216260000 and 20261216270000" "$LOG" || { cat "$LOG"; psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null; echo "ERROR wrong refusal"; exit 1; }
+grep -q "requires 20261215225000, 20261215230000, 20261216260000 and 20261216270000" "$LOG" || { cat "$LOG"; psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null; echo "ERROR wrong refusal"; exit 1; }
 psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null
-echo "ok  hardening refuses to apply without 20261215230000, 20261216260000 and 20261216270000"
+echo "ok  hardening refuses to apply without 20261215225000, 20261215230000, 20261216260000 and 20261216270000"
 for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+# A thirty-day authorization that exists before the hardening is applied must come out frozen (apply-time freeze).
+"${P[@]}" -c "SET session_replication_role=replica; INSERT INTO public.mp_generation_owners(user_id) VALUES('70000000-0000-4000-8000-0000000000f1') ON CONFLICT DO NOTHING;
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,status)
+ VALUES('70000000-0000-4000-8000-0000000000f2','70000000-0000-4000-8000-0000000000f1',ARRAY['infiniti'],1,10,10,clock_timestamp()+interval '29 days','pre-existing thirty day authorization','active');" >/dev/null
+[ "$("${P[@]}" -At -c "SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000f2'")" = active ] || { echo "ERROR seed authorization not active"; exit 1; }
 for round in 1 2 3; do "${P[@]}" -f "$HARD" >/dev/null 2>"$LOG" || { echo "ERROR applying $HARD (round $round)"; cat "$LOG"; exit 1; }; done
 echo "ok  hardening applied and replayed"
+[ "$("${P[@]}" -At -c "SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000f2'")" = frozen ] || { echo "ERROR the apply-time freeze left a thirty-day authorization active"; exit 1; }
+"${P[@]}" -c "SET session_replication_role=replica; DELETE FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000f2'; DELETE FROM public.mp_generation_owners WHERE user_id='70000000-0000-4000-8000-0000000000f1'" >/dev/null
+echo "ok  applying the hardening froze a pre-existing thirty-day authorization"
 OUT=$("${P[@]}" -f "$T/10_policy.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR 10_policy.sql failed"; exit 1; }
 echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 10_policy.sql"; exit 1; }
 N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)

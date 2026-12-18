@@ -43,7 +43,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 239
+    "line": 241
    },
    "safeguard": "Any authorized role may engage the emergency stop",
    "status": "different-design"
@@ -84,7 +84,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 44
+    "line": 46
    },
    "safeguard": "Authorization window is short",
    "status": "preserved"
@@ -344,7 +344,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 86
+    "line": 88
    },
    "safeguard": "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork",
    "status": "different-design"
@@ -358,7 +358,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 176
+    "line": 178
    },
    "safeguard": "A completion after the lease expired is refused",
    "status": "preserved"
@@ -372,7 +372,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 221
+    "line": 223
    },
    "safeguard": "Actual cost above the reservation is refused",
    "status": "different-design"

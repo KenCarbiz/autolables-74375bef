@@ -38,8 +38,10 @@ if(realPath&&existsSync(realPath)){
  var realGate=g,realSample=JSON.parse(readFileSync(realPath,"utf8")).records.map(r=>r.sha256);
 }
 
-const RECEIPT=h("synthetic-provider-receipt");
-const TRUST={registry:new Set([h("bg")]),receipts:new Set([RECEIPT])};
+// The test plays the server: each synthetic root gets its own receipt, bound to that root's digest.
+const RECEIPTS=new Map();
+const att=x=>{const r=h("receipt:"+x);RECEIPTS.set(r,x);return {origin:"original-provider-generation",providerReceiptSha256:r}};
+const TRUST={registry:new Set([h("bg")]),receipts:RECEIPTS};
 const R=createDestinationResolver(contract,gate,TRUST);
 
 // --- destination plan from the composition contract
@@ -70,7 +72,7 @@ function auth(req,over=x=>x){
  const as=r.head&&r.head.asset;
  if(as&&as.ancestry===undefined)as.ancestry=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string").map(x=>[x,[]]));
  if(as&&as.rootAttestations===undefined)as.rootAttestations=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string")
-  .map(x=>[x,{origin:"original-provider-generation",providerReceiptSha256:RECEIPT}]));
+  .map(x=>[x,att(x)]));
  return r;
 }
 const mod=f=>a=>{f(a);return a};
@@ -214,12 +216,15 @@ for(const q of ALL){
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations=null})));assert.equal(x.reason,"lineage-unverified")});
  check(()=>{const x=createDestinationResolver(contract,gate).resolve(q,auth(q));assert.equal(x.reason,"lineage-unverified")});
  check(()=>{const x=createDestinationResolver(contract,gate,{registry:new Set([RAW_BG]),receipts:new Set([h("other-receipt")])}).resolve(q,auth(q));assert.equal(x.reason,"lineage-unverified")});
- check(()=>{const x=createDestinationResolver(contract,gate,{registry:new Set(),receipts:new Set([RECEIPT])}).resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:RECEIPT};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
+ check(()=>{const x=createDestinationResolver(contract,gate,{registry:new Set(),receipts:RECEIPTS}).resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.rootAttestations={[s.sha256]:att(s.sha256),[s.sourceSha]:att(s.sourceSha),[s.lineage[0]]:att(s.lineage[0]),[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
   assert.equal(x.reason,"lineage-unverified")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations={}})));assert.equal(x.reason,"lineage-unverified")});
- check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:RECEIPT};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:h("other")}}})));
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.rootAttestations={[s.sha256]:att(s.sha256),[s.sourceSha]:att(s.sourceSha),[s.lineage[0]]:att(s.lineage[0]),[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:h("other")}}})));
   assert.equal(x.reason,"lineage-unverified")});
- check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:RECEIPT};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.rootAttestations={[s.sha256]:att(s.sha256),[s.sourceSha]:att(s.sourceSha),[s.lineage[0]]:att(s.lineage[0]),[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
+ // A receipt bound to another digest does not attest this root (the same receipt reused for every root).
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const one=att(s.sourceSha);s.rootAttestations={[s.sha256]:one,[s.sourceSha]:one,[s.lineage[0]]:one,[s.backgroundSha]:one}})));
+  assert.equal(x.reason,"lineage-unverified")});
   assert.notEqual(x.reason,"lineage-unverified")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[parent]:[s.sha256],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));assert.equal(x.reason,"lineage-unverified")});
  for(const v of [true,undefined,"yes"])check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.calibrationOnly=v})));assert.equal(x.reason,"calibration-only");assert.notEqual(x.kind,"eligible");assert.notEqual(x.sha256,auth(q).head.asset.sha256)});

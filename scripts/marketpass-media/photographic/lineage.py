@@ -28,12 +28,13 @@ def _root_attested(rec, d, allow_synthetic, registry=None, receipts=None):
     """A parentless record is a clean root only with its own server-side attestation, never by a bare label.
 
     An owner-supplied reference must carry a registry pin equal to the node itself and appear in the pinned registry digests;
-    a provider generation must carry a receipt digest that is one of the server's receipts. Without those sets nothing is
-    attested (fail closed)."""
+    a provider generation must carry a receipt digest that the server's receipts (a mapping receipt -> result digest) bind
+    to this very node. Without those, nothing is attested (fail closed)."""
     origin = rec.get("origin")
     if origin == "original-provider-generation":
         r = norm(rec.get("provider_receipt_sha256"))
-        return bool(SHA.fullmatch(r)) and receipts is not None and r in {norm(x) for x in receipts}
+        bound = {norm(k): norm(v) for k, v in receipts.items()} if isinstance(receipts, dict) else {}
+        return bool(SHA.fullmatch(r)) and bound.get(r) == d
     if origin == "owner-supplied-reference":
         return bool(rec.get("registry_id")) and norm(rec.get("registry_sha256")) == d and registry is not None and d in {norm(x) for x in registry}
     return origin == "synthetic-test" and allow_synthetic

@@ -23,14 +23,16 @@ export function loadHistoricalDigests(manifestBytes,pin){
 }
 
 // A parentless record is a clean root only with its own server-side attestation, never by an empty parent list:
-// a provider generation carries a provider receipt digest that is one of the server's receipts; an owner-supplied
-// reference carries its registry id and a registry digest equal to the node itself and pinned in the registry.
-// trust = {registry, receipts} (Sets or arrays of digests) comes from the server; without it nothing is attested.
+// a provider generation carries a provider receipt digest that the server's receipts bind to this very node; an
+// owner-supplied reference carries its registry id and a registry digest equal to the node itself and pinned in the
+// registry. trust = {registry: Set|array of digests, receipts: Map receipt -> result digest} comes from the server;
+// without it nothing is attested.
 // Same rule as lineage.py _root_attested.
 const has=(set,d)=>set instanceof Set?set.has(d):Array.isArray(set)&&set.includes(d);
+const boundTo=(receipts,r)=>receipts instanceof Map?receipts.get(r):undefined;
 export function rootAttested(record,digest,trust){
  if(!record||typeof record!=="object"||!trust||typeof trust!=="object")return false;
- if(record.origin==="original-provider-generation")return sha(record.providerReceiptSha256)&&has(trust.receipts,record.providerReceiptSha256);
+ if(record.origin==="original-provider-generation")return sha(record.providerReceiptSha256)&&boundTo(trust.receipts,record.providerReceiptSha256)===digest;
  if(record.origin==="owner-supplied-reference")return typeof record.registryId==="string"&&record.registryId.length>0&&record.registrySha256===digest&&has(trust.registry,digest);
  return false;
 }
@@ -82,7 +84,7 @@ export function lineageFromAncestry(rows,records={},trust=null){
 // ANCESTRY_SQL, the root records and the trusted registry digests and provider receipts. Not wired to a live worker.
 export function buildLineageGate({gate,ancestryRows,records,registry,receipts}){
  if(!gate||gate.ok!==true)throw Error("historical gate");
- if(!(registry instanceof Set||Array.isArray(registry))||!(receipts instanceof Set||Array.isArray(receipts)))throw Error("registry and receipts are required");
+ if(!(registry instanceof Set||Array.isArray(registry))||!(receipts instanceof Map))throw Error("registry and receipts are required");
  const l=lineageFromAncestry(ancestryRows,records??{},{registry,receipts});
  return Object.freeze({gate,parentsOf:l.parentsOf,rootAttested:l.rootAttested});
 }

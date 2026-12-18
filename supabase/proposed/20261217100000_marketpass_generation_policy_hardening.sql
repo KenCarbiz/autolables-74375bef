@@ -20,7 +20,8 @@
 --      seven days, including authorizations created before this policy.
 --  10. Every function this file creates or replaces has an explicit grant list:
 --      nothing inherits PUBLIC or the platform's default function privileges.
--- Requires 20261214100000, 20261214110000, 20261215100000, and the proposed 20261215230000 (destination activation),
+-- Requires 20261214100000, 20261214110000, 20261215100000, and the proposed 20261215225000 (approval policy),
+-- 20261215230000 (destination activation),
 -- 20261216260000 (review separation) and 20261216270000 (reviewer provisioning, for mp_reviewer_grant_any_active);
 -- applying without them is refused.
 -- The artwork library suites 80-97 run on this file too (scripts/test-marketpass-artwork-library.sh with
@@ -28,8 +29,9 @@
 
 DO $$ BEGIN
  IF to_regprocedure('public.mp_reviewer_grant_any_active(uuid)') IS NULL OR to_regclass('public.mp_reviewer_grants') IS NULL
+    OR (to_regprocedure('public.mp_admin_release_generation_budget(uuid)') IS NULL AND to_regprocedure('public.mp_admin_release_generation_budget_base(uuid)') IS NULL)
     OR to_regprocedure('public.mp_generation_destination_active(text)') IS NULL THEN
-  RAISE EXCEPTION 'policy hardening requires 20261215230000, 20261216260000 and 20261216270000 (destination activation, mp_reviewer_grant_any_active)' USING ERRCODE='55000';
+  RAISE EXCEPTION 'policy hardening requires 20261215225000, 20261215230000, 20261216260000 and 20261216270000 (approval policy, destination activation, mp_reviewer_grant_any_active)' USING ERRCODE='55000';
  END IF;
 END $$;
 
@@ -296,6 +298,22 @@ DROP TRIGGER IF EXISTS mp_generation_authorization_window_freeze ON public.mp_ge
 CREATE TRIGGER mp_generation_authorization_window_freeze BEFORE INSERT OR UPDATE ON public.mp_generation_authorizations
  FOR EACH ROW EXECUTE FUNCTION public.mp_generation_authorization_window_freeze();
 SELECT public.mp_generation_freeze_long_authorizations();
+-- A budget release (20261215225000) never activates an authorization longer than seven days: it raises and records no
+-- approval, so the authorization stays frozen instead of reporting active and then being unreleasable.
+DO $$ BEGIN
+ IF to_regprocedure('public.mp_admin_release_generation_budget_base(uuid)') IS NULL AND to_regprocedure('public.mp_admin_release_generation_budget(uuid)') IS NOT NULL THEN
+  ALTER FUNCTION public.mp_admin_release_generation_budget(uuid) RENAME TO mp_admin_release_generation_budget_base;
+ END IF;
+END $$;
+CREATE OR REPLACE FUNCTION public.mp_admin_release_generation_budget(p_authorization uuid) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ PERFORM public.mp_admin_require_super();
+ IF EXISTS(SELECT 1 FROM public.mp_generation_authorizations a WHERE a.id=p_authorization AND a.expires_at>a.created_at+interval '7 days') THEN
+  RAISE EXCEPTION 'authorization exceeds the seven-day window and stays frozen' USING ERRCODE='55000';
+ END IF;
+ RETURN public.mp_admin_release_generation_budget_base(p_authorization);
+END $$;
 
 -- 10. Explicit grants for every function created or replaced above. SECURITY DEFINER callers reach the internal ones as owner.
 DO $$
@@ -304,9 +322,9 @@ DECLARE f text; r text;
   'public.mp_generation_slot_identity(jsonb)','public.mp_generation_lineage_edges_immutable()','public.mp_generation_digest_excluded_direct(text)',
   'public.mp_generation_digest_excluded(text)','public.mp_generation_complete(uuid,uuid,text,integer,text)',
   'public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)','public.mp_generation_require_stopper()',
-  'public.mp_generation_authorization_window_freeze()','public.mp_generation_freeze_long_authorizations()'];
+  'public.mp_generation_authorization_window_freeze()','public.mp_generation_freeze_long_authorizations()','public.mp_admin_release_generation_budget_base(uuid)'];
  owner_cmd text[]:=ARRAY['public.mp_generation_authorize(text[],integer,integer,bigint,timestamptz,text)','public.mp_generation_record_lineage(text,text)',
-  'public.mp_generation_emergency_stop(text)'];
+  'public.mp_generation_emergency_stop(text)','public.mp_admin_release_generation_budget(uuid)'];
  server text[]:=ARRAY['public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)',
   'public.mp_generation_lineage_ancestry(text[])'];
 BEGIN

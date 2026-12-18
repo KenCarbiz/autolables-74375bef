@@ -178,7 +178,8 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
             why.append("claim-disagrees-with-server-record")
         if rec.get("kind") != "generated" or rec.get("origin") == "historical" or _norm(raw) in hist:
             why.append("historical-or-non-generated-asset")
-        flagged = ("calibration_only" in rec and rec["calibration_only"] is not False) or o.get("calibration_only") is True
+        # The server record must say calibration_only false explicitly; a record without the flag is not trusted as production.
+        flagged = rec.get("calibration_only") is not False or o.get("calibration_only") is True
         if flagged or CALIBRATION_ONLY & {rec.get("purpose"), rec.get("origin"), o.get("purpose"), o.get("origin")}:
             why.append("calibration-only-output-never-counts")
         if layout not in deliverable_layouts:
@@ -205,7 +206,7 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
         if lineage_graph is None:
             why.append("lineage-not-supplied")
         elif isinstance(raw, str):
-            receipts = {r.get("provider_receipt_sha256") for r in (stored or {}).values() if isinstance(r, dict) and r.get("provider_receipt_sha256")}
+            receipts = {r["provider_receipt_sha256"]: dg for dg, r in (stored or {}).items() if isinstance(r, dict) and r.get("provider_receipt_sha256")}
             lr = LG.refusal(raw, lineage_graph, hist, registry=registry_digests, receipts=receipts)
             if lr:
                 why.append(lr.split(":")[0])

@@ -108,7 +108,7 @@ class Lineage(unittest.TestCase):
         self.assertIsNone(LG.refusal("b" * 64, {"b" * 64: {"origin": "synthetic-test"}}, set(), allow_synthetic=True))
 
     def test_clean_chain_passes(self):
-        self.assertIsNone(LG.refusal("b" * 64, self.G, {self.H}, registry={"c" * 64}, receipts={"5" * 64}))
+        self.assertIsNone(LG.refusal("b" * 64, self.G, {self.H}, registry={"c" * 64}, receipts={"5" * 64: "b" * 64}))
         # Third review LOW: without the pinned registry and the server receipts nothing is attested.
         self.assertIn("lineage-not-recorded", LG.refusal("b" * 64, self.G, {self.H}))
 

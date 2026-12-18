@@ -33,6 +33,28 @@ class Manifest(unittest.TestCase):
         sport = [i for i in self.m["vehicle_images"] if i["spec"]["pose"] == "sport"]
         self.assertTrue(all(i["spec"]["steering"]["outer_deg"] == 15.0 and i["spec"]["steering"]["inner_deg"] > 15.0 for i in sport))
 
+    def test_vehicle_images_are_held_until_the_inventory_record_shows_new(self):
+        import copy
+        from pilot_generation_manifest import CONDITION_HOLD
+        from pilot_test_state import synthetic_state
+        for i in self.m["vehicle_images"]:
+            self.assertIsNone(i["vehicle_condition"]["value"])
+            self.assertIn(CONDITION_HOLD, {h.split(":", 1)[0] for h in i["open_holds"]})
+        st = synthetic_state()
+        m = build(st, allow_synthetic=True)
+        self.assertTrue(all(i["vehicle_condition"]["value"] == "new" for i in m["vehicle_images"]))
+        held = synthetic_state(holds=[h.split(":", 1)[0] for h in self.m["vehicle_images"][0]["holds"] if not h.startswith(CONDITION_HOLD)])
+        m = build(held, allow_synthetic=True)
+        self.assertTrue(all(CONDITION_HOLD in {h.split(":", 1)[0] for h in i["open_holds"]} and i["vehicle_condition"]["value"] is None
+                            for i in m["vehicle_images"]))
+        for note in ("condition: used", "condition: cpo", "test fixture", ""):
+            bad = copy.deepcopy(st)
+            for c in bad["cleared"]:
+                if c["hold"] == CONDITION_HOLD:
+                    c["note"] = note
+            with self.assertRaisesRegex(ValueError, "vehicle condition"):
+                build(bad, allow_synthetic=True)
+
     def test_plate_3x2_variants_are_crops_of_the_4x3_masters(self):
         for p in self.m["plates"]:
             self.assertEqual(p["canvas"], [1920, 1440])

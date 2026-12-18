@@ -23,10 +23,11 @@ def load_full_historical(sql_path=None, expected=None, set_sha=HISTORICAL_SET_SH
 
 
 FINGERPRINTS = HERE / "historical-fingerprints-v1.json"
+FINGERPRINT_PIN = HERE / "historical-fingerprints-pin.json"
 FP_KEYS = ("file_sha256", "canonical_pixel_sha256", "dhash64")
 
 
-def load_historical_fingerprints(path=None, pinned=None):
+def load_historical_fingerprints(path=None, pinned=None, pin_path=None):
     """Fingerprints of the historical assets, keyed by historical digest, from the pinned document.
 
     The document must name the pinned historical set digest, every key must be a pinned historical digest and every
@@ -45,8 +46,9 @@ def load_historical_fingerprints(path=None, pinned=None):
             raise ValueError("incomplete historical fingerprint record: " + k[:16])
     if doc.get("computed") != len(fps):
         raise ValueError("historical fingerprint count does not match the document")
-    if doc.get("fingerprints_sha256") != fingerprints_digest(fps):
-        raise ValueError("historical fingerprint map does not match its pinned digest")
+    pin = json.loads(Path(pin_path or FINGERPRINT_PIN).read_text())
+    if (pin.get("fingerprints_sha256"), pin.get("computed"), pin.get("historical_set_sha256")) != (fingerprints_digest(fps), len(fps), HISTORICAL_SET_SHA):
+        raise ValueError("historical fingerprint map does not match its pin (historical-fingerprints-pin.json)")
     return dict(fps)
 
 

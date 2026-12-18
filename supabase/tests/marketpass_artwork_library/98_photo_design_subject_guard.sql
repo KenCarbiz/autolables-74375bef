@@ -22,7 +22,17 @@ BEGIN
  PERFORM public.mp_admin_propose_photo_design('building','infiniti-inventory-frontal',0,pg_temp.spec('infiniti'),'guard test');
  PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions WHERE subject='infiniti-inventory-frontal' AND spec->>'oem'='infiniti'),
   'an infiniti building is accepted under an infiniti subject');
+ BEGIN
+  PERFORM public.mp_admin_propose_photo_design('building','hyundai-inventory-frontal',0,pg_temp.spec('hyundai'),'guard test');
+  RAISE EXCEPTION 'FAILED a hyundai building was accepted under a non-infiniti subject';
+ EXCEPTION WHEN SQLSTATE '22023' THEN RAISE NOTICE 'ok a non-INFINITI building is refused under any product subject'; END;
+ BEGIN
+  PERFORM public.mp_admin_propose_photo_design('building','synthetic-inventory-frontal',0,pg_temp.spec('synthetic'),'guard test');
+  RAISE EXCEPTION 'FAILED a synthetic subject was accepted outside a scratch test';
+ EXCEPTION WHEN SQLSTATE '22023' THEN RAISE NOTICE 'ok a synthetic subject is refused outside a scratch test'; END;
+ PERFORM set_config('mp.scratch_fixture','on',true);
  PERFORM public.mp_admin_propose_photo_design('building','synthetic-inventory-frontal',0,pg_temp.spec('synthetic'),'guard test');
- PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions WHERE subject='synthetic-inventory-frontal'),'a synthetic subject may carry a synthetic fixture');
+ PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM public.mp_photographic_design_revisions WHERE subject='synthetic-inventory-frontal'),'a synthetic subject is accepted only in a scratch test');
+ PERFORM set_config('mp.scratch_fixture','',true);
 END $$;
 ROLLBACK;

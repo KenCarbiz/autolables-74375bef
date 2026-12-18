@@ -22,7 +22,7 @@ REQ_OUT = HERE.parent / "out" / "infiniti-layout-requirements-v1.json"
 CAL_OUT = HERE.parent / "out" / "virtual-layout-calibration-v1.json"
 REP_OUT = HERE.parent / "out" / "generation-readiness-report-v1.json"
 CAL = json.loads(CAL_OUT.read_text())
-ALLOWED_TARGET_CLASSES = {IR.OWNER, IR.PRINTED, "layout-definition", VC.PROPOSED_RI}
+ALLOWED_TARGET_CLASSES = {IR.OWNER, IR.PRINTED, "layout-definition"}
 
 
 class Requirements(unittest.TestCase):
@@ -83,7 +83,10 @@ class VirtualScenes(unittest.TestCase):
         for lid, L in CAL["layouts"].items():
             for r in L["records"]:
                 self.assertTrue({e["class"] for e in r["design_targets"].values()} <= ALLOWED_TARGET_CLASSES, lid)
-                self.assertEqual(r["measured_virtual_geometry"]["class"], "measured-virtual-geometry")
+                self.assertTrue(all(e["class"] == VC.PROPOSED_RI for e in r["proposed_virtual_design"]["proposed_targets"].values()))
+                self.assertEqual(bool(r["proposed_virtual_design"]["proposed_targets"]), lid.startswith("RI"))
+                self.assertIn("no image is rendered", r["derived_virtual_geometry"]["method"])
+                self.assertEqual(r["derived_virtual_geometry"]["class"], "derived-virtual-geometry")
                 self.assertEqual(r["scale_vehicle"]["class"], "third-party-published-scale-placeholder")
         oem = CAL["physical_oem_evidence"]
         self.assertEqual(oem["class"], "physical-oem-evidence")
@@ -112,14 +115,14 @@ class VirtualScenes(unittest.TestCase):
             down = np.cross(fwd, right)
             f = cam["focal_mm"] / 36.0 * w
             cx, cy = w / 2 + cam["shift_x"] * w, h / 2 + cam["shift_y"] * h
-            for name, (x, y) in r["measured_virtual_geometry"]["tyre_contacts_px"].items():
+            for name, (x, y) in r["derived_virtual_geometry"]["tyre_contacts_px"].items():
                 ax = 1 if name.startswith("front") else -1
                 sd = 1 if "driver" in name else -1
                 P = np.array([ax * d["wheelbase_m"] / 2, sd * d["track_m"] / 2, 0.0]) - C
                 u = cx + f * (P @ right) / (P @ fwd)
                 v = cy + f * (P @ down) / (P @ fwd)
                 self.assertLess(abs(u - x) + abs(v - y), 2e-3, (lid, name))
-            self.assertAlmostEqual(r["measured_virtual_geometry"]["horizon_y_px"], cy + f * math.tan(p), delta=2e-3)
+            self.assertAlmostEqual(r["derived_virtual_geometry"]["horizon_y_px"], cy + f * math.tan(p), delta=2e-3)
 
     def test_marketpass_keeps_one_camera_and_customer_room_inherits_nothing(self):
         mp = [r["proposed_virtual_design"]["camera_solution"] for lid in ("MP-G01", "MP-G02") for r in CAL["layouts"][lid]["records"] if r["placement"] == "primary"]
@@ -137,8 +140,8 @@ class VirtualScenes(unittest.TestCase):
         planted = copy.deepcopy(recs)
         for r in planted:
             if r["layout"] == "RI-G01":
-                r["design_targets"]["camera_height_m"]["value"] = 1.24
-                r["design_targets"]["focal_mm"]["value"] = 70.0
+                r["proposed_virtual_design"]["proposed_targets"]["camera_height_m"]["value"] = 1.24
+                r["proposed_virtual_design"]["proposed_targets"]["focal_mm"]["value"] = 70.0
         found = VC.isolation_findings(planted)
         self.assertTrue(any("camera_height_m-equals-a-hyundai-value" in f for f in found))
         self.assertTrue(any("lens_equivalent_mm-equals-a-hyundai-value" in f for f in found))
@@ -146,8 +149,8 @@ class VirtualScenes(unittest.TestCase):
     def test_signature_is_straight_and_sport_turns_by_its_explicit_angle(self):
         for lid in ("RI-G01", "RI-G02"):
             by = {r["vehicle_profile"]: r for r in CAL["layouts"][lid]["records"]}
-            self.assertAlmostEqual(by["signature-straight"]["measured_virtual_geometry"]["front_steer_deg"], 0.0, places=4)
-            self.assertAlmostEqual(by["sport-turned"]["measured_virtual_geometry"]["front_steer_deg"], 18.0, places=3)
+            self.assertAlmostEqual(by["signature-straight"]["derived_virtual_geometry"]["front_steer_deg"], 0.0, places=4)
+            self.assertAlmostEqual(by["sport-turned"]["derived_virtual_geometry"]["front_steer_deg"], 18.0, places=3)
             self.assertNotIn(18.0, {12.0, 15.0, 22.0})
 
     def test_customer_room_targets_do_not_fit_the_spec_canvas_and_the_printed_roofline_is_unreachable(self):
@@ -162,19 +165,43 @@ class VirtualScenes(unittest.TestCase):
             self.assertIsNotNone(L["records"][0]["proposed_virtual_design"]["building"]["facade_yaw_for_printed_roofline_deg"])
 
 
-def synthetic_gate(lid, **over):
-    recs = CAL["layouts"][lid]["records"]
-    author, reviewer, owner = A.account("cal-author"), A.account("cal-reviewer"), A.account("cal-owner")
-    oem = copy.deepcopy(CAL["physical_oem_evidence"])
-    oem["dimensions"] = {k: 1.0 for k in VC.OEM_DIMENSIONS}
-    oem["transcription_reviewed"] = True
-    digests = sorted(r["record_sha256"] for r in recs)
-    args = dict(records=recs, oem=oem, author_id=author, accounts=frozenset({author, reviewer, owner}),
-                review={"outcome": "reproduced", "record_sha256": digests, "reviewer_id": reviewer},
-                authorization={"authorized": True, "scope": "private-calibration-candidate", "layout": lid, "record_sha256": digests, "owner_id": owner},
-                isolation=[])
-    args.update(over)
-    return VC.calibration_render_eligible(lid, **args), args
+GEN, OWNER, REVIEWER, TRANSCRIBER = A.account("cal-generator"), A.account("cal-owner"), A.account("cal-reviewer"), A.account("cal-transcriber")
+ROLES = {"generator_id": GEN, "owner_approval_id": OWNER}
+ACCOUNTS = frozenset({GEN, OWNER, REVIEWER, TRANSCRIBER})
+SYN_DIMS = {"wheelbase_m": 2.9, "length_m": 5.03, "width_m": 1.98, "height_m": 1.77, "track_m": 1.7, "front_overhang_m": 0.96, "tyre_radius_m": 0.38}
+
+
+def oem_dir(mutate=None):
+    """Synthetic pinned OEM dimension intake in a temporary repository directory (test only, not evidence)."""
+    import tempfile
+    root = Path(tempfile.mkdtemp(dir=VC.REPO / "scripts" / "marketpass-media"))
+    doc = root / "synthetic-dimension-sheet.txt"
+    doc.write_bytes(b"synthetic OEM dimension sheet for tests\n")
+    intake = {"schema": "mp-oem-dimension-intake-v1", "model": "synthetic",
+              "document": {"sha256": hashlib.sha256(doc.read_bytes()).hexdigest(), "path": str(doc.relative_to(VC.REPO))},
+              "dimensions": {k: {"value_m": v, "printed": f"{k} {v} m", "location": "page 1"} for k, v in SYN_DIMS.items()},
+              "transcription": {"reviewed_by_id": TRANSCRIBER}}
+    if mutate:
+        mutate(intake, doc)
+    (root / "synthetic.intake.json").write_text(json.dumps(intake))
+    return root
+
+
+def synthetic_gate(lid, oem=None, **over):
+    import shutil
+    d = oem or oem_dir()
+    try:
+        recs = [VC.scene(r["layout"], r["placement"], r["vehicle_profile"], oem_dir=d) for r in CAL["layouts"][lid]["records"]]
+        digests = sorted(r["record_sha256"] for r in recs)
+        args = dict(records=recs, oem_dir=d, roles=ROLES, accounts=ACCOUNTS,
+                    review={"outcome": "reproduced", "record_sha256": digests, "reviewer_id": REVIEWER},
+                    authorization={"authorized": True, "scope": "private-calibration-candidate", "layout": lid, "record_sha256": digests, "owner_id": OWNER},
+                    isolation=[])
+        args.update(over)
+        return VC.calibration_render_eligible(lid, **args), args
+    finally:
+        if oem is None:
+            shutil.rmtree(d, ignore_errors=True)
 
 
 class CalibrationRenderGate(unittest.TestCase):
@@ -194,25 +221,60 @@ class CalibrationRenderGate(unittest.TestCase):
         self.assertTrue(g["calibration_render_eligible"], g["unmet"])
         self.assertEqual(g["output_class"], "calibration-only")
 
+    def test_identities_come_from_the_registry_roles_not_the_records(self):
+        cases = {"generator-as-reviewer": dict(review_reviewer=GEN), "owner-as-reviewer": dict(review_reviewer=OWNER),
+                 "non-owner-authorizer": dict(authorizer=REVIEWER), "unregistered-reviewer": dict(review_reviewer=A.account("nobody")),
+                 "no-roles": dict(roles={"generator_id": None, "owner_approval_id": None})}
+        for name, c in cases.items():
+            _, base = synthetic_gate("MP-G01")
+            over = {}
+            if "review_reviewer" in c:
+                over["review"] = dict(base["review"], reviewer_id=c["review_reviewer"])
+            if "authorizer" in c:
+                over["authorization"] = dict(base["authorization"], owner_id=c["authorizer"])
+            if "roles" in c:
+                over["roles"] = c["roles"]
+            g, _ = synthetic_gate("MP-G01", **over)
+            self.assertFalse(g["calibration_render_eligible"], name)
+        with self.assertRaises(TypeError):
+            synthetic_gate("MP-G01", author_id=REVIEWER)
+
+    def test_oem_dimensions_are_loaded_and_checked_by_the_gate_itself(self):
+        import shutil
+        bad = {"tampered-bytes": lambda i, d: d.write_bytes(b"edited"),
+               "no-printed-text": lambda i, d: i["dimensions"]["wheelbase_m"].update(printed=""),
+               "no-location": lambda i, d: i["dimensions"]["length_m"].update(location=""),
+               "missing-dimension": lambda i, d: i["dimensions"].pop("track_m"),
+               "unregistered-transcriber": lambda i, d: i["transcription"].update(reviewed_by_id=A.account("nobody")),
+               "generator-transcriber": lambda i, d: i["transcription"].update(reviewed_by_id=GEN)}
+        for name, m in bad.items():
+            d = oem_dir(m)
+            try:
+                g, _ = synthetic_gate("MP-G01", oem=d)
+                self.assertIn("V5-oem-dimensions-from-pinned-evidence", g["unmet"], name)
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+        d = oem_dir()
+        try:
+            stale = list(CAL["layouts"]["MP-G01"]["records"])
+            g, _ = synthetic_gate("MP-G01", oem=d, records=stale)
+            self.assertIn("V5-oem-dimensions-from-pinned-evidence", g["unmet"])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        dims, why = VC.load_oem_dimension_intake()
+        self.assertIsNone(dims)
+        self.assertTrue(why[0].startswith("no pinned OEM dimension intake"))
+
     def test_each_missing_or_conflicting_requirement_blocks(self):
-        author, reviewer, owner = A.account("cal-author"), A.account("cal-reviewer"), A.account("cal-owner")
         _, base = synthetic_gate("MP-G01")
-        oem_missing = copy.deepcopy(base["oem"]); oem_missing["dimensions"]["wheelbase_m"] = None
-        oem_unreviewed = dict(base["oem"], transcription_reviewed=False)
-        cases = {"V5": dict(oem=oem_missing), "V5b": dict(oem=oem_unreviewed),
-                 "V6-self": dict(review=dict(base["review"], reviewer_id=author)),
-                 "V6-unregistered": dict(accounts=frozenset({author, owner})),
-                 "V6-other-records": dict(review=dict(base["review"], record_sha256=["0" * 64])),
+        cases = {"V6-other-records": dict(review=dict(base["review"], record_sha256=["0" * 64])),
                  "V7-none": dict(authorization=None), "V7-scope": dict(authorization=dict(base["authorization"], scope="production")),
-                 "V7-owner-is-reviewer": dict(authorization=dict(base["authorization"], owner_id=reviewer)),
                  "V7-other-layout": dict(authorization=dict(base["authorization"], layout="MP-G02")),
-                 "V8": dict(isolation=["marketpass-camera-differs-between-dusk-and-daylight:primary"])}
+                 "V8": dict(isolation=["MP-G01:x"])}
         for name, over in cases.items():
             g, _ = synthetic_gate("MP-G01", **over)
-            if name == "V8":
-                g, _ = synthetic_gate("MP-G01", isolation=["MP-G01:x"])
             self.assertFalse(g["calibration_render_eligible"], name)
-        tampered = copy.deepcopy(base["records"])
+        tampered = copy.deepcopy(CAL["layouts"]["MP-G01"]["records"])
         tampered[0]["proposed_virtual_design"]["camera_solution"]["camera_height_m"] = 0.65
         g, _ = synthetic_gate("MP-G01", records=tampered)
         self.assertIn("V1-deterministic-scene-recomputes-to-its-digests", g["unmet"])
@@ -249,7 +311,7 @@ def satisfied_inputs():
     gen, own, rev = A.account("g"), A.account("o"), A.account("r")
     x.update(ledger=ledger, fingerprints={h: {} for h in x["historical"]}, accounts=[gen, own, rev], roles={"generator_id": gen, "owner_approval_id": own},
              owner_spend_authorization={"id": "synthetic"}, missing_evidence=[], completed_coverage=1,
-             verified_configurations=[{"model": m} for m in GR.MODELS], calibration={}, master_sheet=True, super_admin_coverage=True, sql_cr_profiles=True)
+             verified_configurations=[{"model": m} for m in GR.MODELS], calibration={}, master_sheet=True, super_admin_coverage=True, sql_cr_profiles=True, sql_sport_angles_open=True)
     return x
 
 
@@ -272,6 +334,7 @@ class ReadinessReport(unittest.TestCase):
 
     def test_every_blocker_names_its_evidence_and_owner(self):
         r = GR.build()
+        self.assertIn("C10-infiniti-sport-angle-representable", r["blockers_by_owner"]["chatgpt"])
         for x in r["full_catalog"]["requirements"]:
             self.assertIn(x["owner"], GR.OWNERS)
             if x["status"] == "blocked":

@@ -21,9 +21,11 @@ export const POSE_CODES = Object.freeze({signature: "RI-01", sport: "RI-02"});
 const CODE_POSES = Object.freeze({"RI-01": "signature", "RI-02": "sport"});
 const VERIFIER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../scripts/marketpass-media/verify_pilot_inputs.py");
 export const SPEC_KEYS = Object.freeze(["backgroundVersion", "compositionCode", "configurationSha", "destination", "deviceProfile", "height", "manifestRevision", "oem", "width"]);
-// Under the proposed policy hardening (20261217100000) every spec names its vehicle condition. The binder sets it, never
-// the caller: it binds only configurations verified from an OEM window sticker, which describe a new vehicle.
+// Under the proposed policy hardening (20261217100000) every spec carries the vehicle condition from the dealer inventory
+// record (new, used or cpo). A window sticker does not show the condition (used and CPO units carry stickers too), so an
+// unknown condition is refused here, used and CPO are refused at admission, and only new is ever composed.
 export const HARDENED_SPEC_KEYS = Object.freeze([...SPEC_KEYS, "vehicleCondition"].sort());
+const CONDITIONS = new Set(["new", "used", "cpo"]);
 const specShape = (spec) => {
   const keys = JSON.stringify(Object.keys(spec).sort());
   if (keys === JSON.stringify(SPEC_KEYS)) return true;
@@ -81,8 +83,10 @@ function checkItem(item) {
   return {width: w, height: h};
 }
 
-export function bindVehicleItem({manifest, prompts, item, configurationSha, destination = "inventory", manifestRevision = NATIVE_MANIFEST_REVISION, policy = "migrations"}) {
+export function bindVehicleItem({manifest, prompts, item, configurationSha, destination = "inventory", manifestRevision = NATIVE_MANIFEST_REVISION, policy = "migrations",
+  inventoryCondition}) {
   if (policy !== "migrations" && policy !== "hardened") throw refuse("unknown spec policy");
+  if (policy === "hardened" && !CONDITIONS.has(inventoryCondition)) throw refuse("vehicle condition unknown: the dealer inventory record must state new, used or cpo");
   if (destination !== "inventory") throw refuse("only the inventory destination is bound");
   if (!SHA.test(configurationSha ?? "")) throw refuse("configurationSha must be a registered 64-hex digest");
   const id = typeof item === "string" ? item : item?.id;
@@ -93,7 +97,7 @@ export function bindVehicleItem({manifest, prompts, item, configurationSha, dest
   const {width, height} = checkItem(found);
   return Object.freeze({oem: found.oem, destination: "inventory", deviceProfile: found.spec.device_profile, width, height,
     backgroundVersion: "straight-on", compositionCode: POSE_CODES[found.spec.pose], configurationSha, manifestRevision,
-    ...(policy === "hardened" ? {vehicleCondition: "new"} : {})});
+    ...(policy === "hardened" ? {vehicleCondition: inventoryCondition} : {})});
 }
 
 // verifyInputs({manifest, prompts}) -> {ok, reason}: the digests of the manifest

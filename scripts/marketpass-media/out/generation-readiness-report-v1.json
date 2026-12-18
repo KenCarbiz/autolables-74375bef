@@ -1,6 +1,7 @@
 {
  "blockers_by_owner": {
   "chatgpt": [
+   "C10-infiniti-sport-angle-representable",
    "C7-master-visual-authority-sheet",
    "C8-super-admin-coverage-integration",
    "C9-customer-room-per-layout-camera-profile-in-sql"
@@ -33,6 +34,7 @@
  "full_catalog": {
   "blocked_by": [
    "C1-every-layout-generation-eligible",
+   "C10-infiniti-sport-angle-representable",
    "C2-verified-configuration-per-model",
    "C3-model-catalogs-pinned",
    "C4-emblem-licence",
@@ -567,6 +569,12 @@
    {
     "blocking": "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support",
     "id": "C9-customer-room-per-layout-camera-profile-in-sql",
+    "owner": "chatgpt",
+    "status": "blocked"
+   },
+   {
+    "blocking": "the proposed photographic design SQL accepts Sport steering of 12, 15, 20 or 22 deg only, every one a Hyundai pilot candidate; an INFINITI Sport angle cannot be represented",
+    "id": "C10-infiniti-sport-angle-representable",
     "owner": "chatgpt",
     "status": "blocked"
    }
@@ -1305,7 +1313,7 @@
    "virtual_calibration_render_eligible": false
   }
  },
- "report_sha256": "fa3123e9f6e11c457661d8e7b9cd4d73f02d1f62c807c356dd41d41c60817d80",
+ "report_sha256": "f3b35f51dfd8c25eba655ab440a0ff970a056b724c972ae2e7a2320ed66b4523",
  "schema": "mp-generation-readiness-report-v1",
  "standing": "readiness only; generation stays impossible while any blocker exists, and generation_authorized is false in this build regardless"
 }

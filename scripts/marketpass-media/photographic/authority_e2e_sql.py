@@ -79,6 +79,7 @@ def build():
          "DECLARE a text:='76000000-0000-4000-8000-00000000000a'; b text:='76000000-0000-4000-8000-00000000000b'; s jsonb; n int; st text;",
          "BEGIN",
          " INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;",
+         " PERFORM set_config('mp.scratch_fixture','on',true);  -- synthetic-* subjects are scratch-only; RI-01/RI-03 eligibility below is scratch-only",
          " PERFORM pg_temp.act(a);"]
     cams = [c for c in p["camera_targets"] if c["profile"] != "ri-signature-straight"]  # the scratch fixture already certifies ri-signature-straight
     for cam in cams:

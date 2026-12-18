@@ -56,6 +56,16 @@ for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_pro
   OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) && { echo "ERROR $t.sql passed although the seven-day policy should freeze its thirty-day authorization"; exit 1; }
   echo "$OUT" | grep -q "FAILED the owner's \$40 vehicle budget is active" || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed for another reason"; exit 1; }
   echo "ok  $t.sql conflicts with the policy hardening only on its thirty-day authorization (ChatGPT integration item)"
+  SIX=$(mktemp)
+  sed "s/interval '30 days'/interval '6 days'/g; s/interval ''30 days''/interval ''6 days''/g" "$T/$t.sql" >"$SIX"
+  grep -q "30 days" "$SIX" && { rm -f "$SIX"; echo "ERROR the six-day copy of $t.sql still holds a thirty-day interval"; exit 1; }
+  EXP=$(grep -o "PERFORM pg_temp.ok(" "$T/$t.sql" | wc -l)
+  OUT=$("${P[@]}" -f "$SIX" 2>&1) || { rm -f "$SIX"; echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR six-day copy of $t.sql failed under the hardening"; exit 1; }
+  rm -f "$SIX"
+  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR six-day copy of $t.sql"; exit 1; }
+  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+  [ "$N" -eq "$EXP" ] || { echo "ERROR six-day copy of $t.sql ran $N of $EXP assertions"; exit 1; }
+  echo "ok  $t.sql with six-day authorizations: all $N assertions pass under the policy hardening"
   continue
  fi
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }

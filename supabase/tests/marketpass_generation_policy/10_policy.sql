@@ -43,7 +43,7 @@ BEGIN;
 DO $$
 DECLARE own uuid:='70000000-0000-4000-8000-000000000001'; other uuid:='70000000-0000-4000-8000-000000000002';
  a uuid; d1 text:=repeat('a1',32); d2 text:=repeat('a2',32); d3 text:=repeat('a3',32); d4 text:=repeat('a4',32); free text:=repeat('b9',32);
- hist text:='004d223d3f38a6014ce1008d45d39e16754d012926a4782a20ab87820029bc06'; g text; jl uuid[]; res text; revw uuid:='70000000-0000-4000-8000-000000000003'; stranger uuid:='70000000-0000-4000-8000-000000000009'; stopv bigint; sj uuid; fj uuid;
+ hist text:='004d223d3f38a6014ce1008d45d39e16754d012926a4782a20ab87820029bc06'; g text; jl uuid[]; res text; revw uuid:='70000000-0000-4000-8000-000000000003'; stranger uuid:='70000000-0000-4000-8000-000000000009'; stopv bigint; sj uuid;
 BEGIN
  UPDATE public.mp_generation_control SET mode='mock',exclusion_manifest_sha=repeat('e0',32),exclusion_record_count=1,
   exclusion_set_sha=encode(sha256(convert_to(repeat('d1',32),'UTF8')),'hex'),exclusions_imported=true WHERE singleton;
@@ -86,6 +86,9 @@ BEGIN
  PERFORM pg_temp.ok(g<>'used-or-cpo-keeps-actual-photograph' AND g<>'vehicle-condition-required'
   AND g=public.mp_generation_spec_admissible_base(pg_temp.ispec('{"vehicleCondition":"new"}')),
   'a new spec is judged by the unchanged admission checks (' || g || ')');
+ g:=public.mp_generation_spec_admissible_base(pg_temp.ispec());
+ PERFORM pg_temp.ok(g<>'ok' AND g<>'vehicle-condition-required' AND public.mp_generation_spec_admissible(pg_temp.ispec())=g,
+  'when an earlier layer refuses a spec without a condition, its refusal is reported first (' || g || ')');
  PERFORM pg_temp.ok(public.mp_generation_spec_admissible(jsonb_build_object('destination','marketpass'))='destination-not-active:marketpass'
   AND (SELECT prosrc LIKE '%mp_generation_destination_active%' FROM pg_proc WHERE oid='public.mp_generation_spec_admissible(jsonb)'::regprocedure),
   'the destination check stays first in the top-level admission function');
@@ -166,16 +169,43 @@ BEGIN
  PERFORM pg_temp.ok(public.mp_generation_freeze_long_authorizations()>=1,'the freeze reports the authorizations it froze');
  PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a8')='frozen','the freeze marks every authorization longer than seven days frozen');
  sj:=pg_temp.queued('70000000-0000-4000-8000-0000000000a8','stale-claim',clock_timestamp()-interval '2 days');
- fj:=pg_temp.queued(a,'fresh-claim',clock_timestamp()-interval '1 day');
  PERFORM * FROM public.mp_generation_claim('w-claim',60);
  PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=sj)='cancelled'
   AND (SELECT last_error FROM public.mp_generation_jobs WHERE id=sj) LIKE 'authorization no longer active%',
   'the claim cancels the job behind a stale authorization instead of failing');
- PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=fj)<>'queued','the next job behind it is still reached by the same claim');
  INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
   VALUES('70000000-0000-4000-8000-0000000000a9',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '20 days','direct long authorization');
  PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a9')='frozen',
   'an authorization written longer than seven days is stored frozen');
+ UPDATE public.mp_generation_authorizations SET status='active' WHERE id='70000000-0000-4000-8000-0000000000a9';
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a9')='frozen',
+  'a direct update that sets a long authorization active leaves it frozen');
+ -- A budget release (20261215225000, two-admin mode here) never activates a long authorization.
+ INSERT INTO public.mp_test_global_admins(id) VALUES(own),(other);
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at,status)
+  VALUES('70000000-0000-4000-8000-0000000000aa',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '6 days','frozen six day authorization',clock_timestamp(),'frozen');
+ PERFORM set_config('session_replication_role','origin',true);
+ PERFORM pg_temp.act(other::text);
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000a8')$q$,'55000','seven-day window'),
+  'releasing a frozen authorization longer than seven days raises');
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a8')='frozen'
+  AND NOT EXISTS(SELECT 1 FROM public.mp_generation_authorization_approvals WHERE authorization_id='70000000-0000-4000-8000-0000000000a8'),
+  'the long authorization stays frozen and no approval is recorded');
+ res:=public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000aa');
+ PERFORM pg_temp.ok(res='active'
+  AND (SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000aa')='active',
+  'a frozen six-day authorization is released by a different Super Admin');
+ PERFORM pg_temp.act(stranger::text);
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_admin_release_generation_budget('70000000-0000-4000-8000-0000000000a8')$q$,'42501'),
+  'a caller who is not a Super Admin is refused before the window is disclosed');
+ PERFORM pg_temp.act(own::text);
+ DELETE FROM public.mp_test_global_admins;
+ jl:=pg_temp.job('70000000-0000-4000-8000-0000000000a8',clock_timestamp()+interval '5 minutes',4,'billed-frozen');
+ res:=public.mp_generation_complete(jl[1],jl[2],repeat('ab',32),4,'receipt-billed-frozen');
+ PERFORM pg_temp.ok(res='succeeded'
+  AND (SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a8')='frozen',
+  'a job already dispatched under a frozen long authorization still settles its billed charge, and the authorization stays frozen');
 
  -- 7. Completion records lineage edges, so exclusion of any ancestor reaches the output.
  PERFORM pg_temp.act(own::text);
@@ -264,11 +294,14 @@ BEGIN
   PERFORM pg_temp.ok(jid IS NOT NULL AND (SELECT state FROM public.mp_generation_jobs WHERE id=jid)='queued','a new-vehicle spec is enqueued under the hardening');
   PERFORM pg_temp.ok((SELECT slot_identity FROM public.mp_generation_jobs WHERE id=jid)=public.mp_generation_slot_identity(pg_temp.ispec()),
    'the enqueued slot identity ignores the vehicle condition');
+  sj:=pg_temp.queued('70000000-0000-4000-8000-0000000000a8','stale-positive',clock_timestamp()-interval '31 days');
   PERFORM set_config('session_replication_role','replica',true);
   UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '30 days' WHERE id=jid;
   PERFORM set_config('session_replication_role','origin',true);
   SELECT c.lease_token INTO lt FROM public.mp_generation_claim('w-positive',60) c WHERE c.job_id=jid;
-  PERFORM pg_temp.ok(lt IS NOT NULL AND (SELECT state FROM public.mp_generation_jobs WHERE id=jid)='leased','it is leased');
+  PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=sj)='cancelled'
+   AND lt IS NOT NULL AND (SELECT state FROM public.mp_generation_jobs WHERE id=jid)='leased',
+   'one claim cancels the older job behind the frozen long authorization and leases the job behind the fresh active one');
   PERFORM pg_temp.ok(public.mp_generation_mark_dispatched(jid,lt) IS NOT NULL,'the dispatch re-check admits it');
   PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=jid)='dispatched','and it is dispatched');
  END;

@@ -1,13 +1,18 @@
 -- PROPOSED, never applied to a hosted database. Requires 20261215220000.
--- An infiniti-* building subject can only carry an INFINITI building: a revision whose spec names any other OEM
--- (a Hyundai pilot value or a synthetic scratch fixture) is refused, so nothing non-INFINITI is certified under an
--- INFINITI subject. Customer Room per-layout camera profiles (cr-g01-dusk, cr-g02-daylight) are left to the owner of
--- 20261215220000.
+-- Every building revision is an INFINITI building (oem infiniti). The only exception is a scratch pipeline fixture: a
+-- synthetic-* subject, accepted only while the session sets mp.scratch_fixture to on (the scratch e2e test does; nothing in
+-- the product does, and PostgREST does not let a client set it). So nothing non-INFINITI is certified under a product
+-- subject, and a synthetic subject cannot be proposed outside a scratch test. Customer Room per-layout camera profiles
+-- (cr-g01-dusk, cr-g02-daylight) and an INFINITI Sport angle outside 12/15/20/22 deg are left to the owner of 20261215220000.
 CREATE OR REPLACE FUNCTION public.mp_photo_design_subject_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE scratch boolean:=coalesce(current_setting('mp.scratch_fixture',true),'')='on';
 BEGIN
- IF NEW.kind='building' AND NEW.subject LIKE 'infiniti-%' AND NEW.spec->>'oem' IS DISTINCT FROM 'infiniti' THEN
-  RAISE EXCEPTION 'an infiniti building subject must carry oem infiniti' USING ERRCODE='22023';
+ IF NEW.subject LIKE 'synthetic-%' AND NOT scratch THEN
+  RAISE EXCEPTION 'synthetic subjects exist only in scratch tests' USING ERRCODE='22023';
+ END IF;
+ IF NEW.kind='building' AND NEW.spec->>'oem' IS DISTINCT FROM 'infiniti' AND NOT (scratch AND NEW.subject LIKE 'synthetic-%') THEN
+  RAISE EXCEPTION 'a building revision must carry oem infiniti' USING ERRCODE='22023';
  END IF;
  RETURN NEW;
 END $$;

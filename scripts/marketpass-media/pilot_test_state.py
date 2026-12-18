@@ -4,7 +4,7 @@ the manifest builder refuses synthetic evidence unless a test passes
 allow_synthetic=True."""
 import hashlib
 
-from pilot_generation_manifest import OEMS, RUNTIME_HOLDS, build as build_manifest
+from pilot_generation_manifest import CONDITION_HOLD, CONDITION_NEW, OEMS, RUNTIME_HOLDS, build as build_manifest
 from pilot_prompts import build as build_prompts
 
 
@@ -25,7 +25,7 @@ def synthetic_state(items=None, holds=None):
             if pre in RUNTIME_HOLDS or (holds is not None and pre not in holds):
                 continue
             cleared.append({"item": it["id"], "hold": pre, "evidence_sha256": _h("synthetic-evidence:" + it["id"] + ":" + pre),
-                            "recorded_by": "synthetic-test", "note": "test fixture"})
+                            "recorded_by": "synthetic-test", "note": CONDITION_NEW if pre == CONDITION_HOLD else "test fixture"})
     return {"schema": "mp-pilot-evidence-state-v1", "standing": "synthetic test state", "cleared": cleared,
             "registered_configurations": {v["vin"]: _h("synthetic-configuration:" + v["vin"]) for v in base["vehicles"]},
             "authorized_references": {o: [_h("synthetic-reference:" + o)] for o in OEMS}}

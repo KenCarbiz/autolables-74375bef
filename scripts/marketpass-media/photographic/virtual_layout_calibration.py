@@ -8,9 +8,9 @@ classes of value that are never mixed:
   design_targets            what the scene is asked to show: owner design targets, numbers printed on the layout's
                             authenticated primary reference (illustrated, not measured), or, for Inventory where neither
                             exists, a labelled engineering proposal awaiting an owner decision
-  measured_virtual_geometry what the deterministic scene actually shows, measured from its projections by a fixed method
-                            (back-projection to the ground plane, vanishing points from projected edges); anyone can
-                            reproduce it from the scene record
+  derived_virtual_geometry  what the deterministic scene shows, computed from its numpy projections by a fixed method
+                            (back-projection to the ground plane, vanishing points from projected edges); no image is
+                            rendered, and anyone can reproduce every value from the scene record
   physical_oem_evidence     dimensions printed on a pinned OEM document with its SHA-256; anything not printed there is
                             missing, never filled from a third-party source
 
@@ -18,7 +18,7 @@ Pitch is positive upward (the optical axis above the horizontal), so a positive 
 point; the sheets print "+0.6" and "+0.4" without defining the sign, so this reading needs the owner's confirmation.
 
 The vehicle used for scale is the registry's QX60 record (third-party published dimensions, labelled); architectural
-dimensions are a proposed virtual design, never a measured dealership. Reprojection checks compare the measured virtual
+dimensions are a proposed virtual design, never a measured dealership. Reprojection checks compare the derived virtual
 geometry with the design targets within documented tolerances (infiniti_layout_requirements.TOL).
 
 calibration_render_eligible is a separate gate for a private calibration candidate. It never satisfies
@@ -110,12 +110,57 @@ def canvas(lid):
     return {"width": w, "height": h, "profile": spec.get("native_screen_profile"), "pinned": bool(prof and [prof["width"], prof["height"]] == [w, h])}
 
 
-def scale_vehicle():
+def scale_vehicle(oem_dir=None):
+    # The scene is built on the document's dimensions once its bytes and values check out; the transcription review is
+    # a separate gate requirement (V5), so an unreviewed intake changes the scene but never makes it eligible.
+    dims, _ = load_oem_dimension_intake(oem_dir, require_review=False) if oem_dir or OEM_DIM_DIR.exists() else (None, [])
+    if dims:
+        return {"dimensions": dims, "class": "physical-oem-evidence", "source": "evidence/oem-dimensions intake (pinned document)"}
     reg = json.loads((HERE / "approved-visual-references-v1.json").read_text())
     v = reg["vehicles"]["qx60"]
     return {"dimensions": {k: v[k] for k in OEM_DIMENSIONS}, "class": "third-party-published-scale-placeholder",
             "source": "approved-visual-references-v1.json vehicles.qx60 (third-party published; overhang and tyre radius estimated); never OEM evidence",
             "sources": v["sources"]}
+
+
+OEM_DIM_DIR = HERE.parent / "evidence" / "oem-dimensions"
+REPO = HERE.parents[2]
+
+
+def load_oem_dimension_intake(oem_dir=None, accounts=None, roles=None, require_review=True):
+    """The pinned OEM dimension evidence, read from evidence/oem-dimensions/*.intake.json and checked here, never taken from
+    a caller: the document bytes must be in the repository and hash to the pinned digest; every dimension needs its value,
+    the text printed on the document and where it is printed; the transcription needs a registered reviewer who is neither
+    the generator nor the owner. Returns (dimensions or None, reasons)."""
+    d = Path(oem_dir) if oem_dir else OEM_DIM_DIR
+    files = sorted(d.glob("*.intake.json")) if d.exists() else []
+    if not files:
+        return None, ["no pinned OEM dimension intake (" + str(d.relative_to(REPO) if d.is_relative_to(REPO) else d) + "/*.intake.json)"]
+    accounts = frozenset(ID.load_accounts() if accounts is None else accounts)
+    roles = ID.load_roles() if roles is None else roles
+    why = []
+    doc = json.loads(files[0].read_text())
+    if len(files) > 1:
+        why.append("more than one OEM dimension intake")
+    if doc.get("schema") != "mp-oem-dimension-intake-v1":
+        why.append("intake schema")
+    dd = doc.get("document") or {}
+    path = (REPO / str(dd.get("path", ""))).resolve() if dd.get("path") else None
+    if not path or not path.is_file():
+        why.append("document bytes not in the repository")
+    elif hashlib.sha256(path.read_bytes()).hexdigest() != dd.get("sha256") or not SHA.fullmatch(str(dd.get("sha256", ""))):
+        why.append("document bytes do not match the pinned digest")
+    dims = {}
+    for k in OEM_DIMENSIONS:
+        e = (doc.get("dimensions") or {}).get(k) or {}
+        if not isinstance(e.get("value_m"), (int, float)) or not str(e.get("printed") or "").strip() or not str(e.get("location") or "").strip():
+            why.append(f"{k}: value, printed text and location required")
+        else:
+            dims[k] = float(e["value_m"])
+    rid = (doc.get("transcription") or {}).get("reviewed_by_id")
+    if require_review and (not _registered(rid, accounts) or rid in (roles.get("generator_id"), roles.get("owner_approval_id"))):
+        why.append("transcription needs a registered reviewer who is neither the generator nor the owner")
+    return (dims if not why else None), why
 
 
 def oem_evidence():
@@ -348,7 +393,7 @@ def measure(lid, t, cam, b, pts, w, h, steer_deg, light, surf):
         shadow = {"azimuth_deg_vehicle_frame": sh_az, "length_m": float(np.linalg.norm((gt - gf)[:2])), "error_deg": err,
                   "tip_px": su, "foot_px": fu2}
     mirror = max(float(np.linalg.norm(V.posed_project(cam, [np.array(pts[n]) * np.array([1, 1, -1])], w, h)[0] - uv[n])) for n in contacts)
-    m = {"class": "measured-virtual-geometry", "method": "projections of the deterministic scene; contacts and facade base back-projected to z = 0; "
+    m = {"class": "derived-virtual-geometry", "method": "computed from the numpy projections of the scene record (no image is rendered); contacts and facade base back-projected to z = 0; "
                                                        "vanishing points intersected from projected edges; horizon from the ground plane's vanishing line",
          "camera_height_m": c[2], "focal_mm": K[0, 0] / w * V.SENSOR_W_MM, "pitch_deg": math.degrees(math.asin(R[2][2])),
          "horizon_tilt_deg": tilt, "camera_distance_m": float(np.linalg.norm(c[:2])),
@@ -389,7 +434,7 @@ def _round_tree(v):
 
 def _cmp(name, got, want, tol, gating=True, source=None):
     ok = got is not None and want is not None and abs(float(got) - float(want)) <= tol + 1e-9
-    return {"id": name, "measured": _r(got), "target": want, "tolerance": tol, "pass": bool(ok), "gating": gating,
+    return {"id": name, "derived": _r(got), "target": want, "tolerance": tol, "pass": bool(ok), "gating": gating,
             **({"tolerance_source": source} if source else {})}
 
 
@@ -439,10 +484,10 @@ def reprojection_checks(lid, t, m, w, h, profile):
     if _val(t, "sky_pct") is not None:
         out.append(_cmp("sky-pct", m["sky_pct"], _val(t, "sky_pct"), 2.0, source="reconciliation tolerance 2%"))
     if _val(t, "sky_min_pct") is not None:
-        out.append({"id": "sky-minimum", "measured": _r(m["sky_pct"]), "target": _val(t, "sky_min_pct"), "pass": m["sky_pct"] >= _val(t, "sky_min_pct"), "gating": True})
-    out.append({"id": "whole-vehicle-in-frame", "measured": _r(m["min_margin_norm"]), "target": tol["frame_margin_norm"],
+        out.append({"id": "sky-minimum", "derived": _r(m["sky_pct"]), "target": _val(t, "sky_min_pct"), "pass": m["sky_pct"] >= _val(t, "sky_min_pct"), "gating": True})
+    out.append({"id": "whole-vehicle-in-frame", "derived": _r(m["min_margin_norm"]), "target": tol["frame_margin_norm"],
                 "pass": m["min_margin_norm"] >= tol["frame_margin_norm"], "gating": True})
-    out.append({"id": "contacts-inside-canvas", "measured": None, "target": None, "gating": True,
+    out.append({"id": "contacts-inside-canvas", "derived": None, "target": None, "gating": True,
                 "pass": all(0 <= u <= w and 0 <= v <= h for u, v in m["tyre_contacts_px"].values())})
     if m["cast_shadow"] is not None:
         out.append(_cmp("cast-shadow-azimuth", m["cast_shadow_azimuth_error_deg"], 0.0, tol["shadow_direction_deg"]))
@@ -454,7 +499,7 @@ def reprojection_checks(lid, t, m, w, h, profile):
         a0, b0 = np.array(pts[common[0]]), np.array(mine[common[0]])
         dev = max(float(np.linalg.norm((np.array(mine[k]) - b0) - (np.array(pts[k]) - a0))) for k in common)
         owner_camera = all(t.get(k, {}).get("class") == IR.OWNER for k in ("camera_height_m", "focal_mm", "vehicle_yaw_deg"))
-        out.append({"id": "contact-configuration-vs-primary-reference", "measured": _r(dev), "target": 0.0, "tolerance": 0.03, "pass": dev <= 0.03,
+        out.append({"id": "contact-configuration-vs-primary-reference", "derived": _r(dev), "target": 0.0, "tolerance": 0.03, "pass": dev <= 0.03,
                     "gating": not owner_camera, "reference": rid, "points": common,
                     **({"not_gating_because": "the owner camera direction outranks positions drawn on an illustration (reconciliation rule 2); a deviation is a conflict for owner review"}
                        if owner_camera else {}),
@@ -467,14 +512,14 @@ DESIGN_REVIEW_CANVAS = {"width": 1920, "height": 1080, "profile": "design-review
                         "standing": "not a native canvas; shows whether the targets are consistent apart from the native-canvas decision"}
 
 
-def scene(lid, placement="primary", profile="signature-straight", canvas_override=None):
+def scene(lid, placement="primary", profile="signature-straight", canvas_override=None, oem_dir=None):
     t = design(lid)
     cv = dict(canvas_override) if canvas_override else canvas(lid)
     w, h = cv["width"], cv["height"]
     if placement == "right":
         t = dict(t, anchor_x_norm=_t(0.64, "layout-definition", "marketpass-virtual-scene-contract-v1 mp-ref02-desktop right anchor (proposed)"))
     steer = _val(t, "sport_steer_deg") if profile == "sport-turned" else 0.0
-    sv = scale_vehicle()
+    sv = scale_vehicle(oem_dir)
     pts = vehicle_points_posed(sv["dimensions"])
     cam = solve_camera(t, pts, w, h)
     if lid.startswith("MP"):
@@ -492,16 +537,18 @@ def scene(lid, placement="primary", profile="signature-straight", canvas_overrid
     checks = reprojection_checks(lid, t, m, w, h, profile)
     if profile == "sport-turned":
         checks.append(_cmp("sport-explicit-turn", m["front_steer_deg"], steer, 0.1))
-        checks.append({"id": "sport-not-straight", "measured": _r(m["front_steer_deg"]), "target": IR.TOL["sport_min_steer_deg"],
+        checks.append({"id": "sport-not-straight", "derived": _r(m["front_steer_deg"]), "target": IR.TOL["sport_min_steer_deg"],
                        "pass": abs(m["front_steer_deg"]) >= IR.TOL["sport_min_steer_deg"], "gating": True})
     else:
         checks.append(_cmp("signature-straight", m["front_steer_deg"], 0.0, 0.1))
     rec = {"layout": lid, "placement": placement, "vehicle_profile": profile, "canvas": cv,
-           "design_targets": t, "proposed_virtual_design": {"building": _round_tree(b), "lighting": light, "surface": surf,
+           "design_targets": {k: v for k, v in t.items() if v["class"] != PROPOSED_RI},
+           "proposed_virtual_design": {"proposed_targets": {k: v for k, v in t.items() if v["class"] == PROPOSED_RI},
+                                       "building": _round_tree(b), "lighting": light, "surface": surf,
                                                             "camera_solution": _round_tree(cam), "front_steer_deg": steer,
                                                             "class": "proposed-virtual-design",
                                                             "standing": "architectural dimensions are a proposed virtual design, never a measured dealership"},
-           "scale_vehicle": sv, "measured_virtual_geometry": _round_tree(m), "reprojection_checks": _round_tree(checks),
+           "scale_vehicle": sv, "derived_virtual_geometry": _round_tree(m), "reprojection_checks": _round_tree(checks),
            "reprojection_pass": all(c["pass"] for c in checks if c.get("gating")),
            "scene_sha256": hashlib.sha256(V.canonical(inputs).encode()).hexdigest()}
     rec["record_sha256"] = hashlib.sha256(V.canonical(_round_tree(rec)).encode()).hexdigest()
@@ -515,6 +562,11 @@ VARIANTS = {"MP-G01": [("primary", "signature-straight"), ("right", "signature-s
             "CR-G01": [("primary", "signature-straight")], "CR-G02": [("primary", "signature-straight")]}
 
 
+def all_targets(r):
+    """Design targets and engineering proposals together, for checks that must see every value the scene used."""
+    return {**r["design_targets"], **(r["proposed_virtual_design"].get("proposed_targets") or {})}
+
+
 def isolation_findings(records):
     """MarketPASS keeps one camera; Customer Room never inherits it; Inventory carries no Hyundai, MarketPASS or Customer Room camera."""
     f = []
@@ -526,7 +578,7 @@ def isolation_findings(records):
           "pitch_deg": IR.MP_OWNER["pitch_deg"]}
     crt = {}
     for lid in ("CR-G01", "CR-G02"):
-        t = next(r for r in records if r["layout"] == lid)["design_targets"]
+        t = all_targets(next(r for r in records if r["layout"] == lid))
         crt[lid] = {k: _val(t, k) for k in DT.CAMERA_KEYS}
     f += ["customer-room:" + p for p in DT.problems(crt, mp)]
     hy = F.hyundai_pilot_values()
@@ -535,11 +587,11 @@ def isolation_findings(records):
     for r in records:
         if not r["layout"].startswith("RI"):
             continue
-        t, c = r["design_targets"], r["proposed_virtual_design"]["camera_solution"]
+        t, c = all_targets(r), r["proposed_virtual_design"]["camera_solution"]
         vals = {"camera_height_m": _val(t, "camera_height_m"), "vehicle_yaw_deg": _val(t, "vehicle_yaw_deg"), "lens_equivalent_mm": _val(t, "focal_mm"),
                 "front_wheel_steer_deg": r["proposed_virtual_design"]["front_steer_deg"] or None, "camera_distance_m": c["distance_m"],
-                "facade_perspective_deg": _val(t, "facade_yaw_deg") or None, "horizon_y_norm": r["measured_virtual_geometry"]["horizon_y_norm"],
-                "vehicle_width_norm": r["measured_virtual_geometry"]["frame_width_pct"] / 100}
+                "facade_perspective_deg": _val(t, "facade_yaw_deg") or None, "horizon_y_norm": r["derived_virtual_geometry"]["horizon_y_norm"],
+                "vehicle_width_norm": r["derived_virtual_geometry"]["frame_width_pct"] / 100}
         for k, v in vals.items():
             if v is None:
                 continue
@@ -584,8 +636,9 @@ def build():
         layouts[lid] = {"records": mine, "canvas_compatibility": canvas_compatibility(lid),
                         **({"design_review_canvas_records": [scene(lid, canvas_override=DESIGN_REVIEW_CANVAS)]} if lid.startswith("CR") else {}),
                         "reprojection_pass": all(r["reprojection_pass"] for r in mine),
-                        "calibration_render_eligible": calibration_render_eligible(lid, mine, oem, isolation=iso)}
-    body = {"schema": SCHEMA, "classes": {"design_targets": list(CLASS_ORDER), "measured_virtual_geometry": "measured-virtual-geometry",
+                        "calibration_render_eligible": calibration_render_eligible(lid, mine, isolation=iso)}
+    body = {"schema": SCHEMA, "classes": {"design_targets": [c for c in CLASS_ORDER if c != PROPOSED_RI], "proposed_virtual_design": PROPOSED_RI,
+                                          "derived_virtual_geometry": "derived-virtual-geometry",
                                           "physical_oem_evidence": "physical-oem-evidence"},
             "physical_oem_evidence": oem, "layouts": layouts, "isolation_findings": iso,
             "tolerances": IR.TOL, "never_satisfies": NEVER_SATISFIES, "output_class": "calibration-only",
@@ -598,15 +651,18 @@ def _registered(i, accounts):
     return ID.is_account_id(i) and i in accounts
 
 
-def calibration_render_eligible(lid, records, oem, review=None, authorization=None, accounts=None, author_id=None, isolation=None):
+def calibration_render_eligible(lid, records, review=None, authorization=None, accounts=None, roles=None, isolation=None, oem_dir=None):
     """Gate for a PRIVATE calibration candidate render of one layout's virtual scene. Never a production state.
 
     Requires, each on its own evidence: the deterministic scene recomputes to its digests; every gating reprojection check
-    passes; the native canvas is pinned; every design target is an owner target or an authenticated-reference value (an
-    engineering proposal needs an owner decision); OEM dimensions come from a pinned document (missing blocks); the virtual
-    geometry was reproduced by a registered active reviewer who is not its author; and an owner authorization record names
-    this layout's scene digests for a private calibration candidate. The owner, reviewer and author are distinct accounts."""
+    passes; the native canvas is pinned; every target is an owner target or an authenticated-reference value (an engineering
+    proposal needs an owner decision); OEM dimensions come from the pinned intake that this gate loads and checks itself, and
+    the scene was built with them; the virtual geometry was reproduced by a registered active reviewer who is neither the
+    generator (the scene author) nor the owner; and the registry owner authorized this layout's scene digests for a private
+    calibration candidate. Identities come from the registry roles, never from the caller's records."""
     accounts = frozenset(ID.load_accounts() if accounts is None else accounts)
+    roles = ID.load_roles() if roles is None else roles
+    author, owner = roles.get("generator_id"), roles.get("owner_approval_id")
     reqs = []
 
     def req(rid, ok, detail=None):
@@ -614,7 +670,7 @@ def calibration_render_eligible(lid, records, oem, review=None, authorization=No
     fresh_ok = True
     for r in records:
         try:
-            fresh = scene(r["layout"], r["placement"], r["vehicle_profile"])
+            fresh = scene(r["layout"], r["placement"], r["vehicle_profile"], oem_dir=oem_dir)
         except Exception:
             fresh = None
         fresh_ok = fresh_ok and fresh is not None and fresh == r
@@ -624,24 +680,26 @@ def calibration_render_eligible(lid, records, oem, review=None, authorization=No
     req("V3-native-canvas-pinned", records and all(r["canvas"]["pinned"] for r in records),
         "canvas " + "x".join(map(str, [records[0]["canvas"]["width"], records[0]["canvas"]["height"]])) + " is not in the pinned native matrix" if records else None)
     owner_dec = (authorization or {}).get("design_decision_sha256")
-    weak = sorted({k for r in records for k, e in r["design_targets"].items() if e["class"] == PROPOSED_RI})
+    weak = sorted({k for r in records for k in (r["proposed_virtual_design"].get("proposed_targets") or {})})
     req("V4-design-targets-from-owner-or-authenticated-reference", records and (not weak or (owner_dec and owner_dec == design_digest(lid))),
         "engineering proposals need an owner decision: " + ",".join(weak))
-    missing = [k for k in OEM_DIMENSIONS if (oem.get("dimensions") or {}).get(k) is None]
-    req("V5-oem-dimensions-from-pinned-evidence", oem.get("document", {}).get("pinned") and not missing and oem.get("transcription_reviewed"),
-        "missing from the pinned OEM document: " + ",".join(missing) if missing else "OEM transcription not independently reviewed")
+    dims, why = load_oem_dimension_intake(oem_dir, accounts, roles)
+    built = dims is not None and all(all(abs(r["scale_vehicle"]["dimensions"][k] - dims[k]) <= 1e-6 for k in OEM_DIMENSIONS) for r in records)
+    req("V5-oem-dimensions-from-pinned-evidence", dims is not None and built,
+        "; ".join(why) if why else "the scene was not built with the pinned OEM dimensions")
     digests = sorted(r["record_sha256"] for r in records)
     rv = review or {}
+    rid = rv.get("reviewer_id")
     req("V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
-        rv.get("outcome") == "reproduced" and sorted(rv.get("record_sha256") or []) == digests and _registered(rv.get("reviewer_id"), accounts)
-        and _registered(author_id, accounts) and rv.get("reviewer_id") != author_id,
-        "no reproduction record by a registered active reviewer distinct from the registered author")
+        rv.get("outcome") == "reproduced" and sorted(rv.get("record_sha256") or []) == digests and _registered(rid, accounts)
+        and _registered(author, accounts) and _registered(owner, accounts) and rid not in (author, owner),
+        "no reproduction record by a registered active reviewer distinct from the registry generator (scene author) and owner")
     au = authorization or {}
     req("V7-owner-authorization-for-a-private-calibration-candidate",
         au.get("authorized") is True and au.get("scope") == "private-calibration-candidate" and au.get("layout") == lid
-        and sorted(au.get("record_sha256") or []) == digests and _registered(au.get("owner_id"), accounts)
-        and au.get("owner_id") not in (author_id, rv.get("reviewer_id")),
-        "no owner authorization record for this layout's scene digests")
+        and sorted(au.get("record_sha256") or []) == digests and _registered(owner, accounts) and au.get("owner_id") == owner
+        and owner not in (author, rid),
+        "no authorization by the registry owner for this layout's scene digests")
     if isolation is not None:
         req("V8-destination-isolation", not [x for x in isolation if lid in x or (lid.startswith("CR") and x.startswith("customer-room"))],
             ",".join(isolation))

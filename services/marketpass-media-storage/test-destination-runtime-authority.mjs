@@ -16,8 +16,9 @@ const id=n=>"c0000000-0000-4000-8000-"+String(n).padStart(12,"0");
 const HIST=[h("hist-a")];
 const mf=new TextEncoder().encode(JSON.stringify({record_count:1,records:[{sha256:HIST[0]}]}));
 const gate=loadHistoricalDigests(mf,{...realPin,manifest_sha256:h(mf),expected_records:1});
-const RECEIPT=h("synthetic-provider-receipt");
-const resolver=createDestinationResolver(contract,gate,{registry:new Set(),receipts:new Set([RECEIPT])});
+const RECEIPTS=new Map();
+const att=x=>{const r=h("receipt:"+x);RECEIPTS.set(r,x);return {origin:"original-provider-generation",providerReceiptSha256:r}};
+const resolver=createDestinationResolver(contract,gate,{registry:new Set(),receipts:RECEIPTS});
 let n=0;const check=async f=>{await f();n++};
 
 const NOW=Date.parse("2026-12-14T05:00:00.000Z"),LATER="2026-12-14T05:10:00.000Z",PAST="2026-12-14T04:59:00.000Z";
@@ -37,7 +38,7 @@ function world(slot,over=()=>{}){
   head:{...scope,backgroundVersion:slot.backgroundVersion,compositionCode:slot.compositionCode,deviceProfile:slot.deviceProfile,verified:true,current:true,
    head:{versionId:id(10),revision:"7",action:"assign",retired:false,asset:{tenant:id(1),store:id(2),stay:id(3),vin:VIN,family:p.family,pack:p.pack,
     compositionCode:slot.compositionCode,deviceProfile:slot.deviceProfile,backgroundVersion:slot.backgroundVersion,sha256:h("asset"+slot.destination+slot.backgroundVersion),
-    backgroundSha:h("bg"),sourceSha:h("src"),lineage:[],calibrationOnly:false,ancestry:{[h("asset"+slot.destination+slot.backgroundVersion)]:[],[h("bg")]:[],[h("src")]:[]},rootAttestations:Object.fromEntries([h("asset"+slot.destination+slot.backgroundVersion),h("bg"),h("src")].map(x=>[x,{origin:"original-provider-generation",providerReceiptSha256:RECEIPT}])),approved:true,current:true,approvedBy:id(20),intakeBy:id(21),approvalRevision:"a1",rightsCurrent:true,
+    backgroundSha:h("bg"),sourceSha:h("src"),lineage:[],calibrationOnly:false,ancestry:{[h("asset"+slot.destination+slot.backgroundVersion)]:[],[h("bg")]:[],[h("src")]:[]},rootAttestations:Object.fromEntries([h("asset"+slot.destination+slot.backgroundVersion),h("bg"),h("src")].map(x=>[x,att(x)])),approved:true,current:true,approvedBy:id(20),intakeBy:id(21),approvalRevision:"a1",rightsCurrent:true,
     verifiedBytes:true,sourceKind:"factory",appearanceVerified:true,configurationSha:CFG,actualStayVerified:false,disclosureApproved:false}}},
   fallbacks:{...scope,verified:true,current:true,actualPhoto:{authorized:true,tenant:id(1),store:id(2),stay:id(3),vin:VIN,sha256:h("photo")},neutral:null},
   hang:null,throwOn:null};

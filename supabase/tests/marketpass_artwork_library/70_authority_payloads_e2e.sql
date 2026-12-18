@@ -21,6 +21,7 @@ DO $$
 DECLARE a text:='76000000-0000-4000-8000-00000000000a'; b text:='76000000-0000-4000-8000-00000000000b'; s jsonb; n int; st text;
 BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;
+ PERFORM set_config('mp.scratch_fixture','on',true);  -- synthetic-* subjects are scratch-only; RI-01/RI-03 eligibility below is scratch-only
  PERFORM pg_temp.act(a);
  PERFORM public.mp_admin_propose_camera_targets('mp-locked-straight',0,'{"cameraHeightM": 0.61, "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a", "contractRepository": "KenCarbiz/marketpass-artwork", "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1", "lensEquivalentMm": 70, "orientation": "driver-side-front-three-quarter-nose-left", "rollDeg": 0, "sceneContractSha256": "e84ec9c0be12589f9b827e790d6a1db6c8b50dc1d3476334d28de5e7e625b4dd", "wheelSteeringDeg": 0, "yawDegFromHeadOn": 38}'::jsonb,'e2e camera');
  PERFORM public.mp_admin_propose_photo_design('building','infiniti-marketpass-rear-right',0,'{"facadeYawToImagePlaneDeg": 68.72, "family": "marketpass-rear-right", "heightM": 8.0, "oem": "infiniti", "projectedRooflineDeg": 15.051, "referenceSha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"}'::jsonb,'e2e payload');

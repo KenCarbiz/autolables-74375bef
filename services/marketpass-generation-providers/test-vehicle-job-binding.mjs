@@ -344,17 +344,22 @@ try {
 } finally {
   await new Promise((r) => server.close(r));
 }
-await t("under the hardened policy the binder, not the caller, sets vehicleCondition new and compose accepts only new", async () => {
+await t("under the hardened policy the dealer-inventory condition is carried to the spec, unknown is refused and only new is composed", async () => {
   const c = compose();
   for (const v of vehicles) {
-    const spec = bindVehicleItem({manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin), policy: "hardened"});
+    const base = {manifest, prompts, item: v.id, configurationSha: cfgOf(v.spec.vin), policy: "hardened"};
+    for (const unknown of [undefined, null, "", "demo", "certified"]) {
+      assert.throws(() => bindVehicleItem({...base, inventoryCondition: unknown}), /vehicle condition unknown/);
+    }
+    for (const used of ["used", "cpo"]) {
+      const spec = bindVehicleItem({...base, inventoryCondition: used});
+      assert.equal(spec.vehicleCondition, used);
+      await assert.rejects(c({...spec}, ctx(spec)), /wrong shape/);
+    }
+    const spec = bindVehicleItem({...base, inventoryCondition: "new"});
     assert.deepEqual(Object.keys(spec).sort(), [...HARDENED_SPEC_KEYS]);
-    assert.equal(spec.vehicleCondition, "new");
     const out = await c({...spec}, ctx(spec));
     assert.equal(out.prepared.body.configurationSha, spec.configurationSha);
-    for (const bad of ["used", "cpo", "demo", null]) {
-      await assert.rejects(c({...spec, vehicleCondition: bad}, ctx(spec)), /wrong shape/);
-    }
   }
   assert.throws(() => bindVehicleItem({manifest, prompts, item: vehicles[0].id, configurationSha: cfgOf(vehicles[0].spec.vin), policy: "caller-says-new"}), /unknown spec policy/);
   assert.equal(bindVehicleItem({manifest, prompts, item: vehicles[0].id, configurationSha: cfgOf(vehicles[0].spec.vin)}).vehicleCondition, undefined);

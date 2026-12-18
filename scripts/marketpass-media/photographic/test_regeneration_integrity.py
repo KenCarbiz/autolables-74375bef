@@ -65,7 +65,8 @@ def graph_for(outputs):
 
 def stored_for(outputs):
     """The server's own record of each output; in production these come from stored bytes and mp_generation_outputs rows."""
-    return {o["sha256"]: {"fingerprint": o.get("fingerprint"), "kind": o.get("kind"), "origin": o.get("origin"), "provider_receipt_sha256": "6" * 64}
+    return {o["sha256"]: {"fingerprint": o.get("fingerprint"), "kind": o.get("kind"), "origin": o.get("origin"), "provider_receipt_sha256": "6" * 64,
+                         "calibration_only": False}
             for o in outputs or [] if isinstance(o.get("sha256"), str)}
 
 

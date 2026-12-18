@@ -45,13 +45,18 @@ def load_inputs():
             "registry_accounts": len(reg.get("accounts") or []), "missing_evidence": manifest["missing_evidence"],
             "verified_configurations": manifest["verified_configurations"], "completed_coverage": manifest["completed_coverage"]["count"],
             "owner_spend_authorization": None, "worker_lineage_gate_required": worker_gate_required(),
-            "master_sheet": False, "super_admin_coverage": False, "sql_cr_profiles": sql_has_cr_profiles(),
+            "master_sheet": False, "super_admin_coverage": False, "sql_cr_profiles": sql_has_cr_profiles(), "sql_sport_angles_open": sql_sport_angles_open(),
             "calibration": {lid: L["calibration_render_eligible"]["calibration_render_eligible"] for lid, L in calib.get("layouts", {}).items()}}
 
 
 def sql_has_cr_profiles():
     sql = (HERE.parents[2] / "supabase" / "proposed" / "20261215220000_marketpass_photographic_design_authority.sql").read_text()
     return "cr-g01-dusk" in sql and "cr-g02-daylight" in sql
+
+
+def sql_sport_angles_open():
+    sql = (HERE.parents[2] / "supabase" / "proposed" / "20261215220000_marketpass_photographic_design_authority.sql").read_text()
+    return "o NOT IN (12,15,20,22)" not in sql
 
 
 def worker_gate_required():
@@ -106,7 +111,9 @@ def catalog_requirements(x, ledger):
            req("C8-super-admin-coverage-integration", x.get("super_admin_coverage", False), "chatgpt",
                "Super Admin coverage and final integration of the proposed SQL are owned by ChatGPT"),
            req("C9-customer-room-per-layout-camera-profile-in-sql", x.get("sql_cr_profiles", False), "chatgpt",
-               "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support")]
+               "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support"),
+           req("C10-infiniti-sport-angle-representable", x.get("sql_sport_angles_open", False), "chatgpt",
+               "the proposed photographic design SQL accepts Sport steering of 12, 15, 20 or 22 deg only, every one a Hyundai pilot candidate; an INFINITI Sport angle cannot be represented")]
     return out
 
 
