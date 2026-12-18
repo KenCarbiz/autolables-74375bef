@@ -1,0 +1,295 @@
+{
+ "schema": "mp-oem-configuration-candidates-v1",
+ "oem": "infiniti",
+ "verified": false,
+ "catalog_entries": 0,
+ "production_eligible": false,
+ "retrieval_method": "automated fetch through a summarizer: each reading is the tool's reading of the page, not verbatim text",
+ "rule": "Candidate facts only. Nothing here is a catalog entry, a configuration, a code or a verified fact. Configurations enter only through an owner-supplied INFINITI order guide or dealer data feed transcribed into a model code catalog and independently reviewed (import_oem_evidence.py), and per-VIN identity only through a window sticker or build record. The regeneration calculator keeps 0 verified configurations whatever this file says.",
+ "models": [
+  {
+   "model": "QX60",
+   "model_year": 2027,
+   "production_revision": "2027",
+   "existence": "named by OEM-origin and secondary 2027 sources",
+   "facts": [
+    {
+     "field": "trims",
+     "value_stated": "PURE, LUXE, SPORT, AUTOGRAPH",
+     "source_url": "https://www.kbb.com/infiniti/qx60/2027/specs/",
+     "source_tier": "secondary (KBB)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Trims: PURE, LUXE, SPORT, AUTOGRAPH"
+    },
+    {
+     "field": "drivetrain",
+     "value_stated": "PURE FWD or Intelligent AWD (option); SPORT and AUTOGRAPH AWD standard; LUXE not stated",
+     "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX60/2027/2027brochure.pdf",
+     "source_tier": "OEM-origin brochure (dealer CDN)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "FWD or INFINITI Intelligent AWD (option) on PURE",
+     "note": "KBB lists AWD for all four trims; the order guide decides"
+    },
+    {
+     "field": "exterior_colors",
+     "value_stated": "Deep Emerald*, Mineral Black*, Graphite Shadow, Warm Titanium*, Moonbow Blue*, Black Obsidian, Grand Blue*, Radiant White*, Harbor Gray* (*extra cost); no paint codes published",
+     "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX60/2027/2027brochure.pdf",
+     "source_tier": "OEM-origin brochure (dealer CDN)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "QX60 style color list",
+     "note": "the 2026 press kit listed ten colors including Deep Bordeaux; the 2027 brochure lists nine without it"
+    },
+    {
+     "field": "wheels",
+     "value_stated": "PURE 18 in machined charcoal 255/60R18; LUXE 20 in machined dark silver 255/50R20; SPORT 20 in gloss black; AUTOGRAPH 20 in machined dark gray tinted clear",
+     "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX60/2027/2027brochure.pdf",
+     "source_tier": "OEM-origin brochure (dealer CDN)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "PURE: 18-inch machined aluminum-alloy, charcoal",
+     "note": "the 2026 press kit gave PURE 20 in wheels"
+    },
+    {
+     "field": "appearance",
+     "value_stated": "SPORT gloss black roof rails and mirrors, unique grille, S badge, two-tone roof; AUTOGRAPH two-tone roof, black roof rails, dark trim; LUXE silver roof rails; PURE matte black body side moldings; accessory black or silver crossbars and dark chrome mirror covers",
+     "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX60/2027/2027brochure.pdf",
+     "source_tier": "OEM-origin brochure (dealer CDN)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "SPORT: Gloss black roof rails, gloss black mirrors"
+    },
+    {
+     "field": "packages_reference",
+     "value_stated": "AUTOGRAPH Technology Package; ProPILOT Assist 2.1; fixed second-row console (AUTOGRAPH)",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2026,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "AUTOGRAPH Technology Package",
+     "note": "model year 2026 reference only"
+    }
+   ],
+   "missing": [
+    "2027 order guide (dealer-only; owner supplies)",
+    "paint codes",
+    "color-by-trim availability matrix and two-tone combinations",
+    "2027 OEM newsroom press kit"
+   ]
+  },
+  {
+   "model": "QX65",
+   "model_year": 2027,
+   "production_revision": "2027",
+   "existence": "2027 INFINITI QX65 named by the OEM newsroom and infiniti.com",
+   "facts": [
+    {
+     "field": "official_name",
+     "value_stated": "2027 INFINITI QX65, all-new sportback SUV built in Smyrna, Tennessee",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "2027 INFINITI QX65"
+    },
+    {
+     "field": "title_on_infiniti_com",
+     "value_stated": "First-Ever 2027 INFINITI QX65 Luxury Sportback SUV",
+     "source_url": "https://www.infiniti.com/stories/qx65-reveal.html",
+     "source_tier": "OEM",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "First-Ever 2027 INFINITI QX65 Luxury Sportback SUV"
+    },
+    {
+     "field": "trims_msrp",
+     "value_stated": "LUXE $53,990; SPORT $55,690; AUTOGRAPH $62,590 (excluding $1,545 destination)",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "LUXE: $53,990",
+     "note": "an earlier release named only SPORT and AUTOGRAPH"
+    },
+    {
+     "field": "drivetrain",
+     "value_stated": "standard Intelligent AWD; 2.0 L VC-Turbo 268 hp; 9-speed",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "standard Intelligent All-Wheel Drive"
+    },
+    {
+     "field": "dimensions",
+     "value_stated": "L 198.5 (198.9 with plate); W 86.0 mirrors open; H 69.7; wheelbase 114.17; front track 66.9; rear track 66.9",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Wheelbase: 114.17 in",
+     "note": "suspicious: identical to the 2026 QX60 figures; confirm in the saved press kit before any use"
+    },
+    {
+     "field": "exterior_color",
+     "value_stated": "Sunfire Red only named; full palette not found",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Sunfire Red"
+    },
+    {
+     "field": "wheels",
+     "value_stated": "LUXE 20x8 machined P255/50R20; SPORT 20x8 gloss-black sport P255/50R20; AUTOGRAPH 21x8.5 machined P265/45R21",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "AUTOGRAPH: 21x8.5-in machined"
+    },
+    {
+     "field": "packages",
+     "value_stated": "SPORT Premium Package; AUTOGRAPH Tow Package; AUTOGRAPH Technology Package; SPORT gloss black accents; AUTOGRAPH satin chrome window trim and black roof",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Premium Package (SPORT)"
+    }
+   ],
+   "missing": [
+    "2027 order guide",
+    "full paint palette and codes",
+    "two-tone roof availability by color"
+   ]
+  },
+  {
+   "model": "QX80",
+   "model_year": 2027,
+   "production_revision": "2027",
+   "existence": "named by secondary sources only; no 2027 OEM press kit or specification sheet found",
+   "facts": [
+    {
+     "field": "trims",
+     "value_stated": "Pure, Luxe, Sport, Autograph; Pure, Luxe and Sport RWD or AWD, Autograph AWD only; 'no changes to QX80 for 2027'",
+     "source_url": "https://cars.com/articles/2027-infiniti-qx80-goes-on-sale-with-incentives-526163/",
+     "source_tier": "secondary (Cars.com)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Infiniti made no changes to the QX80 for 2027.",
+     "note": "KBB says 4WD for all trims; conflict"
+    },
+    {
+     "field": "dimensions",
+     "value_stated": "L 211.2; W 92.5 mirrors open; H 76.6; wheelbase 121.1",
+     "source_url": "https://www.kbb.com/infiniti/qx80/2027/specs/",
+     "source_tier": "secondary (KBB)",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "211.2\" L x 92.5\" W x 76.6\" H"
+    },
+    {
+     "field": "dimensions_reference",
+     "value_stated": "wheelbase 121.1; L 211.2; W 83.3 mirrors folded to 92.5 open; H 76.6-78.0 including rails; front track 68.0-68.1; rear 67.9-68.0",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx80-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2026,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Wheelbase: 121.1 in",
+     "note": "model year 2026 reference only"
+    },
+    {
+     "field": "wheels_reference",
+     "value_stated": "PURE 20x8 P275/60R20; LUXE, SPORT, AUTOGRAPH 22x8.5 P275/50R22 (SPORT sport design, AUTOGRAPH unique)",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx80-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2026,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "LUXE: 22 x 8.5-inch cast aluminum-alloy",
+     "note": "model year 2026 reference only"
+    },
+    {
+     "field": "colors_reference",
+     "value_stated": "SPORT: Mineral Black, Radiant White, Grand Blue, Dynamic Metal; optional Black Obsidian roof; other trims not listed",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx80-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2026,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Mineral Black, Radiant White, Grand Blue",
+     "note": "model year 2026 reference only"
+    },
+    {
+     "field": "packages_reference",
+     "value_stated": "Split-Bench Seat Package (PURE, LUXE); Radiant Illuminated Kick Plates; Two-Tone Roof (SPORT, AUTOGRAPH); ProPILOT 2.1 standard on AUTOGRAPH",
+     "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx80-press-kit",
+     "source_tier": "OEM newsroom",
+     "model_year_stated": 2026,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Split-Bench Seat Package",
+     "note": "model year 2026 reference only"
+    },
+    {
+     "field": "canada_2027",
+     "value_stated": "Luxe, Sport and Autograph all 4WD with 22 in wheels; Obsidian Black two-tone roof; ProPILOT 2.1 newly optional on Luxe",
+     "source_url": "https://www.auto123.com/en/news/amp/2027-infiniti-qx80-pricing-trims/73991/",
+     "source_tier": "secondary (Auto123), Canada market",
+     "model_year_stated": 2027,
+     "retrieved": "2026-12-18",
+     "status": "web-retrieved, independent review required",
+     "reading": "Obsidian Black two-tone roof",
+     "note": "Canadian market; not the US order guide"
+    }
+   ],
+   "missing": [
+    "any OEM 2027 QX80 press kit or specification sheet",
+    "2027 paint palette and codes",
+    "2027 wheel options",
+    "2027 order guide"
+   ]
+  },
+  {
+   "model": "QX80",
+   "model_year": 2027,
+   "production_revision": "2027.5",
+   "existence": "NOT CONFIRMED",
+   "facts": [],
+   "flag": "No source uses '2027.5' for any INFINITI model, and Cars.com states no changes for the 2027 QX80. The configuration scope keeps a 2027.5 QX80 entry only as a holding placeholder; it is unconfirmed, not assumed. The owner supplies the order guide or dealer bulletin for 2027.5, or confirms that it does not exist.",
+   "searched": [
+    "2027.5 INFINITI QX80 model year update",
+    "\"2027.5\" INFINITI QX80 OR QX60 OR QX65 mid-year"
+   ],
+   "missing": [
+    "any source for a 2027.5 QX80 production revision"
+   ]
+  }
+ ],
+ "owner_must_supply": [
+  "official 2027 order guides for QX60, QX65 and QX80 (dealer-only)",
+  "the source for a 2027.5 QX80, or confirmation that it does not exist",
+  "the official paint code list and color-by-trim matrix"
+ ],
+ "standing": "candidate-only evidence for independent review; never a verified catalog entry"
+}

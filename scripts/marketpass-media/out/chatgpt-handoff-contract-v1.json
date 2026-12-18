@@ -78,7 +78,7 @@
      "super-admin-regeneration-coverage"
     ],
     "digest_field": "manifest_sha256",
-    "embedded_digest": "f59eae65350575c5d9c3886b005906df296d889c56af99cfe36c83d02f66fb1c",
+    "embedded_digest": "c5b908fff172d020481459dc938d34919161197a0b841aff0434835ce3707c91",
     "fields": {
      "calculator.generation_attempts_and_projected_cost": "{price{...,evidence,formula}, backgrounds, per_verified_configuration, verified_catalog_today{configurations, attempts, cents, usd}, standing}",
      "calculator.historical_assets": "{records, bytes_available, bytes_never_received, fingerprinted, fingerprints_required, fail_closed}",
@@ -94,7 +94,7 @@
      "missing_evidence[]": "{kind, ...}"
     },
     "file": "scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json",
-    "file_sha256": "b3af74050d2d5a4ee0f2b0cea0215f6b9bbaea07598c80969405d530041e1484",
+    "file_sha256": "7ad66df696a962a88ea45b2e87a415eebc133c9ecffb1849dda1f2e377123762",
     "rule": "coverage is computed from approved outputs only; a projected cost is never authorized spend",
     "schema": "mp-infiniti-regeneration-requirement-v1",
     "top_level_keys": [
@@ -226,7 +226,7 @@
      "status": "web-retrieved, owner confirmation required"
     },
     "file": "scripts/marketpass-media/provider-price-evidence-v1.json",
-    "file_sha256": "4cee93e49dfab9707a08392ec2f7c50c1593f33c2a7cd66ed3c1ee07c71418ed",
+    "file_sha256": "e24ee9aaa739e24204416c405daf44c17042a06d370185ac2b2d3dc8cc8b67bd",
     "rule": "display as unconfirmed; never as a quote or authorization",
     "schema": "mp-provider-price-evidence-v1",
     "top_level_keys": [
@@ -236,9 +236,11 @@
      "missing_for_confirmation",
      "provider",
      "repository_evidence",
+     "retrieval_method",
      "retrievals",
      "rule",
      "schema",
+     "second_retrieval",
      "status"
     ]
    }
@@ -266,7 +268,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "6725024f9ce21bee36430af157649eba5b5a91a18c6f8ce95c2bf7f4222971df",
+ "contract_sha256": "f1f60c7cd7327cecf3030e37cad0c44c6371139b5dc65b6e3fd7b9a4569ad289",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {
