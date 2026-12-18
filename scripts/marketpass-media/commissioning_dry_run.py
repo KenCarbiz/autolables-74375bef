@@ -102,7 +102,8 @@ def load_state(log_path=None):
     pilot = _json(HERE / "out" / "pilot-generation-manifest-v1.json")
     model = pilot["price_estimate"]["model"]
     calibration = _json(HERE / "out" / "virtual-layout-calibration-v1.json")
-    authority = CA.load() if CA.OUT.exists() else {}
+    authority, stale = CA.load_verified()
+    authority = authority if authority is not None and not stale else {}
     selection = ((authority.get("authorities") or {}).get("records") or {}).get("owner_canvas_selection")
     return {
         "readiness": _json(HERE / "out" / "generation-readiness-report-v1.json"),
@@ -122,7 +123,7 @@ def load_state(log_path=None):
         "account_check": AR.validate(scope="first_image"), "account_check_full": AR.validate(scope="full_catalog"),
         "calibration_plan": RB.load_plan(), "mp_g01_prompt_accepted": False,
         "calibration_canvas_selection": selection, "calibration_canvas_choice": selection["profile"] if CA.selection_valid(selection) else None,
-        "calibration_canvas_engineering": bool((authority.get("engineering") or {}).get("complete")),
+        "calibration_canvas_engineering": bool((authority.get("engineering") or {}).get("complete")), "calibration_canvas_contract_problems": stale,
         "calibration_records_profile": sorted({r["canvas"]["profile"] for r in calibration["layouts"][CALIBRATION_LAYOUT]["records"]}),
     }
 
@@ -203,8 +204,9 @@ def steps(s):
                                       "the calibration-only MP-G01 plan is prepared from the approved design with no specification change "
                                       "(mp_g01_calibration_runbook.py)", "claude", bool(cp) and cp.get("output_class") == "calibration-only"
                                       and cp["design"]["spec_changes"].startswith("none") and cp["items"] == 1, None),
-                                  pre("calibration-canvas", "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is "
-                                      f"pinned at {cp['canvas']['virtual_calibration_profile']} {cp['canvas']['virtual_calibration_canvas']}", "ken",
+                                  pre("calibration-canvas", "the calibration candidate's native canvas is one the pinned model accepts exactly: the owner-selected "
+                                      f"calibration canvas ({choice or 'none recorded'}) or the canvas of the active virtual records "
+                                      f"({cp['canvas']['virtual_calibration_profile']} {cp['canvas']['virtual_calibration_canvas']})", "ken",
                                       canvas_ok(cp, s["provider_model"], choice),
                                       f"{s['provider_model']} refuses {cp['canvas']['virtual_calibration_canvas']} "
                                       f"({', '.join(cp['canvas']['virtual_canvas_violations_by_model'].get(s['provider_model'], ['no compatibility record']))}); "
@@ -213,13 +215,15 @@ def steps(s):
                                   pre("calibration-canvas-owner-selection", "the owner selected the MP-G01 private calibration canvas (a scoped record: "
                                       "not V7, spend authorization, prompt acceptance, independent certification or a production transformation)", "ken",
                                       CA.selection_valid(s["calibration_canvas_selection"]),
-                                      "no scoped owner canvas selection in out/calibration-canvas-authority-v1.json"),
+                                      "no scoped owner canvas selection in a verified out/calibration-canvas-authority-v1.json"
+                                      + (f" ({'; '.join(s['calibration_canvas_contract_problems'])})" if s.get("calibration_canvas_contract_problems") else "")),
                                   pre("calibration-canvas-engineering", "the proposed MP-G01 records on the selected canvas are recomputed from the authoritative "
                                       "scene: reprojection passes, normalized geometry equals the desktop records, owner targets met, destination isolation clean "
                                       "(calibration_canvas_authority.py)", "claude", s["calibration_canvas_engineering"],
                                       "the proposed calibration canvas records are missing or fail their engineering checks"),
-                                  pre("calibration-canvas-records-active", "the active MP-G01 calibration records are on the selected canvas: the owner adopts the "
-                                      "proposed records, and the V6 reproduction and V7 authorization name their digests", "ken",
+                                  pre("calibration-canvas-records-active", "the active MP-G01 calibration records are on the owner-selected canvas, which needs the "
+                                      "owner to adopt the proposed records; this checks the active records' canvas profile only, and V6 and V7 are separate gates "
+                                      "evaluated on the active records' digests", "ken",
                                       choice is not None and s["calibration_records_profile"] == [choice],
                                       f"the active MP-G01 records are on {', '.join(s['calibration_records_profile'])}; the proposed {choice} records stay "
                                       "alongside them, inactive, until the owner adopts them"),

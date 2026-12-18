@@ -784,6 +784,7 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
     pinned native profile the records were computed on (the layout's specification canvas when absent); its size is read
     from the pinned matrix, never from the caller."""
     override = pinned_canvas(canvas_profile) if canvas_profile else None
+    allowed = allowed_calibration_profiles(lid)
     accounts = frozenset(ID.load_accounts() if accounts is None else accounts)
     roles = ID.load_roles() if roles is None else roles
     author, owner = roles.get("generator_id"), roles.get("owner_approval_id")
@@ -806,8 +807,10 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
     req("V1-deterministic-scene-recomputes-to-its-digests", records and fresh_ok, "a record differs from a fresh derivation")
     bad = sorted({c["id"] for r in records for c in r["reprojection_checks"] if c.get("gating") and not c["pass"]})
     req("V2-reprojection-checks-pass", records and not bad, "failing: " + ",".join(bad))
-    req("V3-native-canvas-pinned", records and all(r["canvas"]["pinned"] for r in records),
-        "canvas " + "x".join(map(str, [records[0]["canvas"]["width"], records[0]["canvas"]["height"]])) + " is not in the pinned native matrix" if records else None)
+    req("V3-native-canvas-pinned", records and all(r["canvas"]["pinned"] for r in records)
+        and (canvas_profile is None or canvas_profile in allowed) and all(r["canvas"].get("profile") in allowed for r in records),
+        ("canvas profile " + str(canvas_profile or records[0]["canvas"].get("profile")) + " is not this layout's specification canvas or the owner's "
+         "selected calibration canvas (" + ", ".join(sorted(allowed)) + "), or is not in the pinned native matrix") if records else None)
     owner_dec = (authorization or {}).get("design_decision_sha256")
     weak = sorted({k for r in records for k in (r["proposed_virtual_design"].get("proposed_targets") or {})})
     req("V4-design-targets-from-owner-or-authenticated-reference", records and (not weak or (owner_dec and owner_dec == design_digest(lid))),
@@ -836,6 +839,17 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
     return {"layout": lid, "calibration_render_eligible": ok, "requirements": reqs, "unmet": [r["id"] for r in reqs if not r["met"]],
             "output_class": "calibration-only", "never_satisfies": NEVER_SATISFIES,
             "standing": "a private calibration candidate render only; it never counts toward generation eligibility, approval, delivery or coverage"}
+
+
+def allowed_calibration_profiles(lid):
+    """The canvases a layout may be calibrated on: its specification canvas, and the owner's selected calibration canvas when
+    the scoped selection record names this layout. Every other pinned profile is refused."""
+    import calibration_canvas_authority as CA
+    out = {canvas(lid)["profile"]} if lid in VARIANTS else set()
+    sel = CA.OWNER_CANVAS_SELECTION
+    if CA.selection_valid(sel) and sel["layout"] == lid:
+        out.add(sel["profile"])
+    return frozenset(out)
 
 
 def design_digest(lid):

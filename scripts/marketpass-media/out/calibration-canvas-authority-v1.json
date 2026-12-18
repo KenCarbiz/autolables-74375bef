@@ -317,7 +317,7 @@
   }
  },
  "certified": false,
- "contract_sha256": "adc32b93426ee036115fdbba5cdf22658ca5060bda33a97cd7f852c2448dbc36",
+ "contract_sha256": "d89c845c52d6824c90c87c7b65f62d284925688a828eb9a6adfed4d865dd0415",
  "cost_projection": {
   "basis": "estimateMaxCents in openai-image-provider.mjs (estimate-unconfirmed price proxy); planning only",
   "delta": "the HiDPI canvas raises the per-attempt ceiling estimate for MP-G01 calibration only; destination canvases and every other layout's projection are unchanged",
@@ -325,7 +325,12 @@
    "calculator_plate_cents_per_attempt": 75,
    "items": 1,
    "max_attempts": 3,
-   "per_attempt_delta_cents_vs_calculator": 12,
+   "operative_worst_case": "the runbook planning figure (calculator basis) is the one the dry run's worst-case-within-ceiling gate uses; the 2560x1440 proxy worst case above is a comparison only and gates nothing",
+   "operative_worst_case_cents": 675,
+   "per_attempt_delta_cents_like_for_like": 18,
+   "per_attempt_delta_cents_vs_inventory_plate_planning_price": 12,
+   "per_attempt_delta_like_for_like_basis": "estimateMaxCents at 2560x1440 against estimateMaxCents at the 1920x1440 Inventory plate canvas, both with one reference, high quality and the 32000-character ceiling",
+   "per_attempt_delta_vs_inventory_plate_planning_price_basis": "different canvas and basis: the calculator's Inventory plate planning price, not an estimateMaxCents figure",
    "previous_runbook_worst_case_cents": 675,
    "spend_ceiling_cents": 6000,
    "within_ceiling": true,
@@ -335,6 +340,7 @@
   "per_attempt_ceiling_cents": {
    "1920x1080": null,
    "1920x1080_note": "refused by the size rule (edge-not-multiple-of-16); no estimate exists",
+   "1920x1440_one_reference_inventory_plate_canvas": 69,
    "2560x1440_no_reference": 83,
    "2560x1440_one_reference": 87
   },

@@ -11,6 +11,7 @@ on:
       - claude/marketpass-photographic-closeout-20261217
       - claude/marketpass-generation-readiness-20261218
       - claude/marketpass-calibration-canvas-20261218
+      - claude/marketpass-calibration-canvas-followup-20261218
   pull_request:
     paths:
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
