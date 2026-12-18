@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {loadHistoricalDigests,lineageReachesHistorical} from "./historical-digest-gate.mjs";
+import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry} from "./historical-digest-gate.mjs";
 
 const h=s=>createHash("sha256").update(s).digest("hex");
 const HIST=h("historical"),A=h("a"),B=h("b"),C=h("c"),D=h("d");
@@ -9,8 +9,9 @@ const pin={schema:"mp-artwork-repository-pin-v1",manifest_sha256:createHash("sha
 const gate=loadHistoricalDigests(manifest,pin);
 assert.equal(gate.ok,true);
 const graph=m=>d=>m[d]??null;
+const ATT={rootAttested:()=>true};
 
-assert.deepEqual(lineageReachesHistorical(gate,[A],graph({[A]:[B],[B]:[C],[C]:[]})),{clean:true});
+assert.deepEqual(lineageReachesHistorical(gate,[A],graph({[A]:[B],[B]:[C],[C]:[]}),ATT),{clean:true});
 for(const depth of [1,2,5]){
   const m={};let prev=HIST;const chain=[];
   for(let i=0;i<depth;i++){chain.push(h("n"+i))}
@@ -23,7 +24,23 @@ assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[B],[B]:[A]})).reason,
 assert.equal(lineageReachesHistorical(gate,["zz"],graph({})).reason,"malformed-digest");
 assert.equal(lineageReachesHistorical(gate,[],graph({})).reason,"lineage-input");
 assert.equal(lineageReachesHistorical({ok:false},[A],graph({})).reason,"historical-gate");
-assert.equal(lineageReachesHistorical(gate,[A,D],graph({[A]:[],[D]:[HIST]})).clean,false);
+assert.equal(lineageReachesHistorical(gate,[A,D],graph({[A]:[],[D]:[HIST]}),ATT).clean,false);
 const diamond={[A]:[B,C],[B]:[D],[C]:[D],[D]:[]};
-assert.deepEqual(lineageReachesHistorical(gate,[A],graph(diamond)),{clean:true});
+assert.deepEqual(lineageReachesHistorical(gate,[A],graph(diamond),ATT),{clean:true});
+// A parentless node is not a clean root without a server attestation (a re-encoded historical picture with no recorded parents).
+assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[]})).reason,"lineage-not-recorded");
+assert.equal(lineageReachesHistorical(gate,[A],graph(diamond)).reason,"lineage-not-recorded");
+assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[]}),{rootAttested:()=>false}).reason,"lineage-not-recorded");
+assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[]}),{rootAttested:()=>"yes"}).reason,"lineage-not-recorded");
+assert.equal(rootAttested({origin:"original-provider-generation",providerReceiptSha256:B},A),true);
+assert.equal(rootAttested({origin:"original-provider-generation"},A),false);
+assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:A},A),true);
+assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:B},A),false);
+assert.equal(rootAttested({origin:"synthetic-test"},A),false);
+const anc=lineageFromAncestry([{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}],{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}});
+assert.deepEqual(lineageReachesHistorical(gate,[A],anc.parentsOf,anc),{clean:true});
+const anc2=lineageFromAncestry([{child_sha:A,parent_sha:B}],{});
+assert.equal(lineageReachesHistorical(gate,[A],anc2.parentsOf,anc2).reason,"lineage-record-missing");
+const anc3=lineageFromAncestry([{child_sha:A,parent_sha:HIST}],{});
+assert.equal(lineageReachesHistorical(gate,[A],anc3.parentsOf,anc3).reason,"lineage-reaches-historical-artwork");
 console.log("historical lineage: ok");

@@ -4,6 +4,7 @@ import {createOpenAIProviderPort} from "./openai-worker-port.mjs";
 import {REAL_DISPATCH_ENABLED, buildRequest} from "./openai-image-provider.mjs";
 import {prepareDispatch} from "../marketpass-media-storage/generation-provider-adapter.mjs";
 import {createGenerationWorker, registerMockProvider} from "../marketpass-media-storage/generation-worker.mjs";
+import {syntheticLineageGate} from "../marketpass-media-storage/lineage-test-fixtures.mjs";
 import {registerOpenAIPortForTest} from "./test-support/openai-loopback.mjs";
 
 const sharpSpec = process.env.ALX_SHARP_MODULE;
@@ -133,7 +134,7 @@ await t("only a mock registration wraps the port in the worker, and that wrapper
   const wrapped = registerOpenAIPortForTest(p);
   assert.equal(wrapped.lookupSupported, false);
   assert.throws(() => registerOpenAIPortForTest({generate() {}, lookup() {}, lookupSupported: false}), /not an OpenAI provider port/);
-  createGenerationWorker({execute: async () => [], provider: wrapped, storage: {kind: "private", put() {}, get() {}}, decoder: {kind: "image-decoder", decode() {}}, workerId: "w"});
+  createGenerationWorker({execute: async () => [], provider: wrapped, storage: {kind: "private", put() {}, get() {}}, decoder: {kind: "image-decoder", decode() {}}, workerId: "w", lineageGate: syntheticLineageGate()});
 });
 await t("a billed answer that is refused or fails conversion keeps its PNG, request id and usage-derived cents on the error", async () => {
   const above = ok({usage: {input_tokens: 0, output_tokens: 500000, input_tokens_details: {image_tokens: 0, text_tokens: 0}}});

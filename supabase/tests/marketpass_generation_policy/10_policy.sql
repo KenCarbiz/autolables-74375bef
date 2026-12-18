@@ -63,8 +63,15 @@ BEGIN
   AND public.mp_generation_spec_admissible(pg_temp.spec('{"vehicleCondition":"cpo"}'))='used-or-cpo-keeps-actual-photograph',
   'a used or CPO spec is never admissible');
  g:=public.mp_generation_spec_admissible(pg_temp.spec('{"vehicleCondition":"new"}'));
- PERFORM pg_temp.ok(g<>'used-or-cpo-keeps-actual-photograph' AND g=public.mp_generation_spec_admissible(pg_temp.spec()),
-  'a new spec is judged by the unchanged admission checks, the same as a spec with no condition (' || g || ')');
+ PERFORM pg_temp.ok(g<>'used-or-cpo-keeps-actual-photograph' AND g<>'vehicle-condition-required'
+  AND g=public.mp_generation_spec_admissible_base(pg_temp.spec('{"vehicleCondition":"new"}')),
+  'a new spec is judged by the unchanged admission checks (' || g || ')');
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.spec())='vehicle-condition-required',
+  'a spec without a vehicle condition fails closed, because it could be a used vehicle');
+ PERFORM pg_temp.ok(public.mp_generation_slot_identity(pg_temp.spec())=public.mp_generation_slot_identity(pg_temp.spec('{"vehicleCondition":"new"}'))
+  AND public.mp_generation_slot_identity(pg_temp.spec())=public.mp_generation_slot_identity(pg_temp.spec('{"vehicleCondition":"used"}'))
+  AND public.mp_generation_slot_identity(pg_temp.spec())<>public.mp_generation_slot_identity(pg_temp.spec('{"compositionCode":"MP-02"}')),
+  'the vehicle condition never splits slot identity, and a different composition still does');
  PERFORM pg_temp.ok(public.mp_generation_spec_admissible('{}'::jsonb)<>'ok' AND public.mp_generation_spec_admissible('[]'::jsonb)<>'ok',
   'malformed specs are still not admissible');
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT * FROM public.mp_generation_enqueue(%L,'key-used-0001',%L::jsonb)$q$,a,pg_temp.spec('{"vehicleCondition":"used"}')::text),'22023')
@@ -129,16 +136,78 @@ BEGIN
   AND (SELECT review_notes FROM public.mp_generation_outputs WHERE result_sha=repeat('8',64)) LIKE '%cost-exceeds-reservation%'
   AND (SELECT actual_cents FROM public.mp_generation_jobs WHERE id=jl[1])=9,'an output whose cost exceeds its reservation is registered rejected and its spend is settled');
 
+ -- 7. Completion records lineage edges, so exclusion of any ancestor reaches the output.
+ PERFORM pg_temp.act(own::text);
+ PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_generation_lineage_edges WHERE child_sha=repeat('8',64)
+   AND parent_sha IN (repeat('5',64),repeat('6',64),repeat('c',64),repeat('7',64)))=4,
+  'a private completion records an edge from the output to each of its four lineage digests');
+ PERFORM pg_temp.ok((SELECT array_agg(parent_sha ORDER BY parent_sha) FROM public.mp_generation_lineage_ancestry(ARRAY[repeat('8',64)]))
+   =ARRAY[repeat('5',64),repeat('6',64),repeat('7',64),repeat('c',64)],'the server ancestry read returns the recorded parents');
+ jl:=pg_temp.job(a,clock_timestamp()+interval '5 minutes',4,'excluded-bg');
+ UPDATE public.mp_generation_authorizations SET status='active' WHERE id=a;
+ res:=public.mp_generation_complete_private(jl[1],jl[2],repeat('9a',32),4,'receipt-6','mp-private/generation/'||repeat('9a',32)||'.webp',1000,3440,1440,
+   jsonb_build_object('backgroundSha',repeat('d1',32),'compositionSha',repeat('6',64),'configurationSha',repeat('c',64),'vehicleSourceSha',repeat('7',64)));
+ PERFORM pg_temp.ok(res LIKE '%-rejected' AND public.mp_generation_digest_excluded(repeat('9a',32))
+  AND (SELECT review_notes FROM public.mp_generation_outputs WHERE result_sha=repeat('9a',32)) LIKE '%lineage-excluded%',
+  'an output built on an excluded background is itself excluded and registered rejected');
+ PERFORM pg_temp.ok(NOT public.mp_generation_digest_excluded(repeat('8',64)),'an output with a clean lineage is not excluded');
+ INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES(repeat('6',64),'historical','synthetic: composition excluded later');
+ PERFORM pg_temp.ok(public.mp_generation_digest_excluded(repeat('8',64)),'excluding a composition later excludes every output built on it');
+
+ -- 9. An authorization longer than seven days never leases or dispatches.
+ -- A row created under the old thirty-day rule.
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at)
+  VALUES('70000000-0000-4000-8000-0000000000a7',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '29 days','stale thirty day authorization',clock_timestamp());
+ PERFORM set_config('session_replication_role','origin',true);
+ jl:=pg_temp.job('70000000-0000-4000-8000-0000000000a7',clock_timestamp()+interval '5 minutes',4,'stale');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$UPDATE public.mp_generation_jobs SET state='leased' WHERE id=%L$q$,jl[1]),'55000','seven-day'),
+  'a stale thirty-day authorization cannot lease a job');
+ PERFORM pg_temp.ok(public.mp_generation_complete(jl[1],jl[2],repeat('ab',32),4,'receipt-stale')='succeeded',
+  'a job already dispatched under an old authorization still settles its billed charge');
+
  -- 6. Emergency stop by any authorized role; release stays owner-only.
  INSERT INTO public.mp_generation_reviewers(user_id) VALUES(revw);
  PERFORM pg_temp.act(stranger::text);
  PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_generation_emergency_stop('unauthorized stop')$q$,'42501','authorized role'),'an unauthorized caller cannot stop generation');
  PERFORM pg_temp.act(revw::text);
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_generation_emergency_stop('reviewer without an active grant')$q$,'42501','authorized role'),
+  'a reviewer row without an active reviewer grant cannot stop generation');
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_reviewer_grants(user_id,granted_by,purpose,scopes,expires_at)
+  VALUES(revw,own,'synthetic grant for the stop test',ARRAY['artwork-engineering-certification'],clock_timestamp()+interval '30 days');
+ PERFORM set_config('session_replication_role','origin',true);
  stopv:=public.mp_generation_emergency_stop('reviewer saw a cost anomaly');
  PERFORM pg_temp.ok(stopv IS NOT NULL AND (SELECT emergency_stop FROM public.mp_generation_control),'an artwork reviewer can engage the emergency stop');
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_emergency_release(%s,'reviewer release attempt')$q$,stopv),'42501','owner'),'a reviewer cannot release the stop');
  PERFORM pg_temp.act(own::text);
  PERFORM pg_temp.ok(public.mp_generation_emergency_stop('owner stop again') IS NOT NULL,'the owner can still stop');
+ -- 10. No function created or replaced by the hardening inherits PUBLIC or platform default privileges.
+ PERFORM pg_temp.ok(NOT EXISTS(
+   SELECT 1 FROM (VALUES
+    ('public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)','service_role'),
+    ('public.mp_generation_lineage_ancestry(text[])','service_role'),
+    ('public.mp_generation_authorize(text[],integer,integer,bigint,timestamptz,text)','authenticated'),
+    ('public.mp_generation_record_lineage(text,text)','authenticated'),
+    ('public.mp_generation_emergency_stop(text)','authenticated'),
+    ('public.mp_generation_require_stopper()',NULL),('public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)',NULL),
+    ('public.mp_generation_complete(uuid,uuid,text,integer,text)',NULL),('public.mp_generation_spec_valid(jsonb)',NULL),
+    ('public.mp_generation_spec_admissible(jsonb)',NULL),('public.mp_generation_spec_admissible_base(jsonb)',NULL),
+    ('public.mp_generation_slot_identity(jsonb)',NULL),('public.mp_generation_digest_excluded(text)',NULL),
+    ('public.mp_generation_digest_excluded_direct(text)',NULL),('public.mp_generation_lineage_edges_immutable()',NULL),
+    ('public.mp_generation_authorization_window_guard()',NULL)) m(fn,allowed)
+   CROSS JOIN unnest(ARRAY['anon','authenticated','service_role']) r
+   WHERE to_regrole(r) IS NOT NULL AND has_function_privilege(r,m.fn,'EXECUTE')<>(r IS NOT DISTINCT FROM m.allowed)),
+  'each hardening function is executable by exactly its intended role and by no other client role');
+ PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid IN (
+    to_regprocedure('public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)'),
+    to_regprocedure('public.mp_generation_require_stopper()'),to_regprocedure('public.mp_generation_lineage_ancestry(text[])'),
+    to_regprocedure('public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)'),
+    to_regprocedure('public.mp_generation_slot_identity(jsonb)'),to_regprocedure('public.mp_generation_authorization_window_guard()'))
+   AND (p.proacl IS NULL OR EXISTS(SELECT 1 FROM aclexplode(p.proacl) x WHERE x.grantee=0))),'no hardening function carries a PUBLIC grant');
+ PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='public' AND p.proname LIKE 'mp\_generation\_%' AND to_regrole('anon') IS NOT NULL AND has_function_privilege('anon',p.oid,'EXECUTE')),
+  'anon cannot execute any mp_generation function');
  -- 4. The wrapper keeps the earlier admission layers.
  PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM pg_proc WHERE oid=to_regprocedure('public.mp_generation_spec_admissible_base(jsonb)')
    AND prosrc LIKE '%mp_generation_destination_active%'),'the previous admission wrapper chain is retained beneath the policy check');

@@ -3,7 +3,7 @@
 // not read bytes, sign URLs, write rows, publish, or dispatch generation. Every
 // authority input must come from a current server read, never from the browser.
 import {createHash} from "node:crypto";
-import {lineageReachesHistorical} from "./historical-digest-gate.mjs";
+import {lineageReachesHistorical,rootAttested} from "./historical-digest-gate.mjs";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -97,8 +97,11 @@ export function createDestinationResolver(contract,historical){
   if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))return fallback("historical-artwork");
   // Transitive: every parent of every digest must be a known record, and none may reach historical artwork.
   if(s.ancestry===null||typeof s.ancestry!=="object"||Array.isArray(s.ancestry))return fallback("lineage-unverified");
+  // A parentless digest is a clean root only with its server attestation (provider receipt, or a registry pin equal to it).
+  const att=s.rootAttestations;
+  if(att===null||typeof att!=="object"||Array.isArray(att))return fallback("lineage-unverified");
   const roots=[s.sha256,s.backgroundSha,...(s.sourceSha===null?[]:[s.sourceSha]),...s.lineage];
-  const walked=lineageReachesHistorical(historical,roots,d=>own(s.ancestry,d)?s.ancestry[d]:null);
+  const walked=lineageReachesHistorical(historical,roots,d=>own(s.ancestry,d)?s.ancestry[d]:null,{rootAttested:d=>own(att,d)&&rootAttested(att[d],d)});
   if(!walked.clean)return fallback(walked.reason==="lineage-reaches-historical-artwork"?"historical-artwork":"lineage-unverified");
   // A calibration candidate is private evidence for a render check, never deliverable artwork.
   if(s.calibrationOnly!==false)return fallback("calibration-only");

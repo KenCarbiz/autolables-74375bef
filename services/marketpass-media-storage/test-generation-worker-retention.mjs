@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {createGenerationWorker, registerMockProvider, failureNote, refusedKeyFor, REFUSED_KEY_PREFIX} from "./generation-worker.mjs";
 import {loadHistoricalDigests} from "./historical-digest-gate.mjs";
+import {syntheticLineageGate} from "./lineage-test-fixtures.mjs";
 import {loadSharpDecoder} from "./image-decoder.mjs";
 import {realWebp} from "./image-test-fixtures.mjs";
 
@@ -44,7 +45,7 @@ function store({failPuts = 0, corrupt = false, lie = false} = {}) {
 function run({generate, lookupSupported = false, storage = store(), lineage, lineageGate}) {
   const d = db(lineage), calls = {generate: 0};
   const provider = registerMockProvider({lookupSupported, generate: async (...a) => { calls.generate++; return generate(...a); }, lookup: async () => null});
-  const worker = createGenerationWorker({execute: d.execute, provider, storage: storage.store, decoder, workerId: "w-retain", ...(lineageGate ? {lineageGate} : {})});
+  const worker = createGenerationWorker({execute: d.execute, provider, storage: storage.store, decoder, workerId: "w-retain", lineageGate: lineageGate ?? syntheticLineageGate()});
   return {d, calls, storage, go: () => worker.runOnce({signal: new AbortController().signal})};
 }
 const billedError = (bytes = png, over = {}) => Object.assign(new Error("openai answer refused: charge-above-ceiling"),
@@ -70,7 +71,7 @@ await t("the bytes are kept before the job is failed", async () => {
   const order = [], st = store(), d = db();
   const put = st.store.put; st.store.put = async (...a) => { order.push("put"); return put(...a); };
   const worker = createGenerationWorker({execute: async (sql, p) => { if (sql.includes("mp_generation_fail")) order.push("fail"); return d.execute(sql, p); },
-    provider: registerMockProvider({lookupSupported: false, generate: async () => { throw billedError(); }, lookup: async () => null}), storage: st.store, decoder, workerId: "w-order"});
+    provider: registerMockProvider({lookupSupported: false, generate: async () => { throw billedError(); }, lookup: async () => null}), storage: st.store, decoder, workerId: "w-order", lineageGate: syntheticLineageGate()});
   await worker.runOnce({signal: new AbortController().signal});
   assert.deepEqual(order, ["put", "fail"]);
 });
@@ -126,7 +127,7 @@ await t("settle refusals that hold bytes keep them: digest mismatch, preflight, 
   }
   const d = db(), st = store();
   const w = createGenerationWorker({execute: d.execute, provider: registerMockProvider({lookupSupported: false, generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r"}), lookup: async () => null}),
-    storage: st.store, decoder: {kind: "image-decoder", decode: async () => { throw Error("boom"); }}, workerId: "w-dec2"});
+    storage: st.store, decoder: {kind: "image-decoder", decode: async () => { throw Error("boom"); }}, workerId: "w-dec2", lineageGate: syntheticLineageGate()});
   assert.equal((await w.runOnce({signal: new AbortController().signal})).state, "failed");
   assert.deepEqual([...st.objects.keys()], [refusedKeyFor(sh(good), "webp")]);
   assert.match(d.log.fails[0].note, /failed full decode: boom/);
@@ -185,24 +186,24 @@ const gateOf = (digests) => {
 await t("the worker refuses a job whose lineage reaches a historical digest, directly or through an ancestor, before dispatch", async () => {
   const gate = gateOf([HIST]);
   for (const parents of [{[LINEAGE.vehicleSourceSha]: [HIST]}, {[LINEAGE.backgroundSha]: ["e".repeat(64)], ["e".repeat(64)]: [HIST]}]) {
-    const lineageGate = {gate, parentsOf: (d) => parents[d] ?? []};
+    const lineageGate = {gate, parentsOf: (d) => parents[d] ?? [], rootAttested: () => true};
     const r = run({lineageGate, generate: async () => { throw Error("must not be called"); }});
     const out = await r.go();
     assert.equal(out.state, "failed"); assert.equal(r.calls.generate, 0); assert.equal(r.d.log.dispatched, 0);
     assert.match(r.d.log.fails[0].note, /lineage refused before dispatch: lineage-reaches-historical-artwork/);
   }
-  const direct = run({lineageGate: {gate: gateOf([LINEAGE.configurationSha]), parentsOf: () => []}, generate: async () => { throw Error("must not be called"); }});
+  const direct = run({lineageGate: {gate: gateOf([LINEAGE.configurationSha]), parentsOf: () => [], rootAttested: () => true}, generate: async () => { throw Error("must not be called"); }});
   assert.equal((await direct.go()).state, "failed");
 });
 await t("an unknown ancestor record fails closed and a clean lineage dispatches", async () => {
   const gate = gateOf([HIST]);
-  const unknown = run({lineageGate: {gate, parentsOf: () => null}, generate: async () => { throw Error("must not be called"); }});
+  const unknown = run({lineageGate: {gate, parentsOf: () => null, rootAttested: () => true}, generate: async () => { throw Error("must not be called"); }});
   assert.equal((await unknown.go()).state, "failed"); assert.match(unknown.d.log.fails[0].note, /lineage-record-missing/);
-  const clean = run({lineageGate: {gate, parentsOf: () => []}, generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r1"})});
+  const clean = run({lineageGate: {gate, parentsOf: () => [], rootAttested: () => true}, generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r1"})});
   assert.equal((await clean.go()).state, "succeeded"); assert.equal(clean.calls.generate, 1);
 });
 await t("a provider output whose digest is historical is refused and never registered", async () => {
-  const r = run({lineageGate: {gate: gateOf([sh(good)]), parentsOf: () => []}, generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r1"})});
+  const r = run({lineageGate: {gate: gateOf([sh(good)]), parentsOf: () => [], rootAttested: () => true}, generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r1"})});
   const out = await r.go();
   assert.equal(out.state, "failed"); assert.equal(r.d.log.completes, 0);
 });
@@ -211,5 +212,31 @@ await t("a worker built with an unverified gate or no parent lookup is refused a
   assert.throws(() => createGenerationWorker({...base, lineageGate: {gate: {ok: false}, parentsOf: () => []}}), /lineage gate/);
   assert.throws(() => createGenerationWorker({...base, lineageGate: {gate: gateOf([HIST])}}), /lineage gate/);
   assert.throws(() => createGenerationWorker({...base, lineageGate: {}}), /lineage gate/);
+});
+await t("a non-mock provider is refused at construction without the lineage gate, independently of the provider lock", () => {
+  const base = {execute: async () => [], storage: store().store, decoder, workerId: "w-nm"};
+  const gate = gateOf([HIST]);
+  for (const provider of [{kind: "mock", generate() {}, lookup() {}}, {kind: "live", generate() {}, lookup() {}}, {[Symbol.for("marketpass.openai-provider-port")]: true, generate() {}, lookup() {}}]) {
+    for (const lineageGate of [undefined, null, {}, {gate: {ok: false}, parentsOf: () => []}, {gate, parentsOf: null}]) {
+      assert.throws(() => createGenerationWorker({...base, provider, ...(lineageGate === undefined ? {} : {lineageGate})}), /lineage gate required for a non-mock provider/);
+    }
+    let err = null;
+    try { createGenerationWorker({...base, provider, lineageGate: {gate, parentsOf: () => [], rootAttested: () => true}}); } catch (e) { err = e; }
+    assert.ok(err); assert.match(err.message, /locked in this build/); assert.doesNotMatch(err.message, /lineage gate required/);
+  }
+  const mock = registerMockProvider({generate: async () => null, lookup: async () => null});
+  assert.equal(typeof createGenerationWorker({...base, provider: mock, lineageGate: {gate, parentsOf: () => [], rootAttested: () => true}}).runOnce, "function");
+});
+await t("every worker, a registered mock included, is refused at construction without a complete lineage gate", () => {
+  const base = {execute: async () => [], storage: store().store, decoder, workerId: "w-m", provider: registerMockProvider({generate: async () => null, lookup: async () => null})};
+  const gate = gateOf([HIST]);
+  for (const lineageGate of [undefined, null, {gate, parentsOf: () => []}, {gate, rootAttested: () => true}, {parentsOf: () => [], rootAttested: () => true}]) {
+    assert.throws(() => createGenerationWorker({...base, ...(lineageGate === undefined ? {} : {lineageGate})}), /lineage gate required/);
+  }
+});
+await t("a parentless lineage digest without a root attestation is refused before dispatch", async () => {
+  const r = run({lineageGate: {gate: gateOf([HIST]), parentsOf: () => [], rootAttested: () => false}, generate: async () => { throw Error("must not be called"); }});
+  assert.equal((await r.go()).state, "failed"); assert.equal(r.calls.generate, 0);
+  assert.match(r.d.log.fails[0].note, /lineage-not-recorded/);
 });
 console.log(n + " generation worker retention cases passed (mock storage, no database, no network)");

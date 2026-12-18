@@ -22,11 +22,23 @@ export function loadHistoricalDigests(manifestBytes,pin){
  return Object.freeze({ok:true,size:set.size,manifestSha256:pin.manifest_sha256,isHistorical:d=>set.has(d)});
 }
 
+// A parentless record is a clean root only with its own server-side attestation, never by an empty parent list:
+// a provider generation carries its provider receipt digest; an owner-supplied reference carries its registry id and a
+// registry digest equal to the node itself. Same rule as lineage.py _root_attested.
+export function rootAttested(record,digest){
+ if(!record||typeof record!=="object")return false;
+ if(record.origin==="original-provider-generation")return sha(record.providerReceiptSha256);
+ if(record.origin==="owner-supplied-reference")return typeof record.registryId==="string"&&record.registryId.length>0&&record.registrySha256===digest;
+ return false;
+}
+
 // Transitive exclusion: an artifact is refused when any ancestor, at any depth, is historical.
 // parentsOf(digest) returns the digests it was derived from, or null when the record is unknown.
-// An unknown record, a malformed digest, a cycle or a chain deeper than maxDepth is refused, never assumed clean.
-export function lineageReachesHistorical(gate,roots,parentsOf,maxDepth=64){
+// An unknown record, a malformed digest, a cycle, a chain deeper than maxDepth or a parentless node without a root
+// attestation (opts.rootAttested(digest) === true) is refused, never assumed clean.
+export function lineageReachesHistorical(gate,roots,parentsOf,opts={}){
  const refuse=reason=>Object.freeze({clean:false,reason});
+ const {maxDepth=64,rootAttested:attested=null}=typeof opts==="number"?{maxDepth:opts}:(opts??{});
  if(!gate||gate.ok!==true||typeof gate.isHistorical!=="function")return refuse("historical-gate");
  if(!Array.isArray(roots)||roots.length===0||typeof parentsOf!=="function")return refuse("lineage-input");
  const seen=new Set();
@@ -38,6 +50,7 @@ export function lineageReachesHistorical(gate,roots,parentsOf,maxDepth=64){
   if(depth>maxDepth)return "lineage-too-deep";
   const ps=parentsOf(d);
   if(!Array.isArray(ps))return "lineage-record-missing";
+  if(ps.length===0&&!(typeof attested==="function"&&attested(d)===true))return "lineage-not-recorded";
   seen.add(d);
   path.add(d);
   for(const p of ps){const r=walk(p,depth+1,path);if(r)return r}
@@ -46,4 +59,18 @@ export function lineageReachesHistorical(gate,roots,parentsOf,maxDepth=64){
  };
  for(const r of roots){const why=walk(r,0,new Set());if(why)return refuse(why)}
  return Object.freeze({clean:true});
+}
+
+// Builds a parent lookup from the server's ancestry rows (mp_generation_lineage_ancestry: child_sha, parent_sha).
+// A digest with no edge has no recorded parents ([]); it is clean only with a root attestation from `records`.
+export const ANCESTRY_SQL="SELECT child_sha,parent_sha FROM public.mp_generation_lineage_ancestry($1::text[])";
+export function lineageFromAncestry(rows,records={}){
+ const parents=new Map();
+ for(const r of Array.isArray(rows)?rows:[]){
+  if(!sha(r?.child_sha)||!sha(r?.parent_sha))continue;
+  if(!parents.has(r.child_sha))parents.set(r.child_sha,[]);
+  parents.get(r.child_sha).push(r.parent_sha);
+ }
+ return Object.freeze({parentsOf:d=>parents.get(d)??(Object.hasOwn(records,d)?[]:null),
+  rootAttested:d=>Object.hasOwn(records,d)&&rootAttested(records[d],d)});
 }

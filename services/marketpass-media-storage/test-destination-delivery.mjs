@@ -67,6 +67,8 @@ function auth(req,over=x=>x){
  const r=over(a)||a;
  const as=r.head&&r.head.asset;
  if(as&&as.ancestry===undefined)as.ancestry=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string").map(x=>[x,[]]));
+ if(as&&as.rootAttestations===undefined)as.rootAttestations=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string")
+  .map(x=>[x,{origin:"original-provider-generation",providerReceiptSha256:h("receipt:"+x)}]));
  return r;
 }
 const mod=f=>a=>{f(a);return a};
@@ -207,6 +209,12 @@ for(const q of ALL){
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));
   assert.equal(x.reason,"lineage-unverified");assert.notEqual(x.kind,"eligible")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.ancestry=null})));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations=null})));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations={}})));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:h("r")};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:h("other")}}})));
+  assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:h("r")};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
+  assert.notEqual(x.reason,"lineage-unverified")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[parent]:[s.sha256],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));assert.equal(x.reason,"lineage-unverified")});
  for(const v of [true,undefined,"yes"])check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.calibrationOnly=v})));assert.equal(x.reason,"calibration-only");assert.notEqual(x.kind,"eligible");assert.notEqual(x.sha256,auth(q).head.asset.sha256)});
 }

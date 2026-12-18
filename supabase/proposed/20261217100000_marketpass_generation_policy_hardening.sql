@@ -10,8 +10,16 @@
 --   5. A result whose actual cost exceeds its reservation is registered only as
 --      a rejected output; the spend is still settled and the authorization and
 --      budget freeze exactly as before, so no billed charge is lost.
---   6. Any authorized role (owner or artwork reviewer) may engage the emergency
---      stop, because stopping is fail-safe; releasing it stays owner-only.
+--   6. Any authorized role (owner, or artwork reviewer with an active grant) may
+--      engage the emergency stop, because stopping is fail-safe; releasing it stays owner-only.
+--   7. Completion records result -> parent lineage edges for every lineage digest,
+--      so transitive exclusion reaches outputs; the server reads ancestry from the edges.
+--   8. vehicleCondition is required and must be new for admission, and it never
+--      changes the slot identity.
+--   9. Spending is refused at lease and dispatch for any authorization longer than
+--      seven days, including authorizations created before this policy.
+--  10. Every function this file creates or replaces has an explicit grant list:
+--      nothing inherits PUBLIC or the platform's default function privileges.
 -- Requires 20261214100000, 20261214110000 and 20261215100000.
 
 -- 1. Seven-day authorization window.
@@ -62,8 +70,18 @@ BEGIN
  IF jsonb_typeof(p_spec)='object' AND p_spec ? 'vehicleCondition' AND p_spec->>'vehicleCondition' IN ('used','cpo') THEN
   RETURN 'used-or-cpo-keeps-actual-photograph';
  END IF;
+ -- An omitted condition could be a used vehicle; it fails closed.
+ IF jsonb_typeof(p_spec)='object' AND p_spec->>'vehicleCondition' IS DISTINCT FROM 'new' THEN
+  RETURN 'vehicle-condition-required';
+ END IF;
  RETURN public.mp_generation_spec_admissible_base(p_spec);
 END $$;
+
+-- The condition describes the vehicle being shown, not the slot: it never splits slot identity,
+-- so the one-approved-output-per-slot index and the approved-output refusal still hold.
+CREATE OR REPLACE FUNCTION public.mp_generation_slot_identity(p_spec jsonb) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
+ SELECT encode(sha256(convert_to('mp-generation-spec-v1|'||(CASE WHEN jsonb_typeof(p_spec)='object' THEN p_spec-'vehicleCondition' ELSE p_spec END)::text,'UTF8')),'hex') $$;
 
 -- 3. Transitive lineage exclusion. Edges are append-only.
 CREATE TABLE IF NOT EXISTS public.mp_generation_lineage_edges (
@@ -167,6 +185,20 @@ BEGIN
  SELECT * INTO j FROM public.mp_generation_jobs WHERE id=p_job AND lease_token=p_lease AND state='dispatched' AND lease_until>clock_timestamp();
  over:=FOUND AND p_actual_cents>j.reserved_cents;
  r:=public.mp_generation_complete_private_base(p_job,p_lease,p_result_sha,p_actual_cents,p_receipt,p_storage_key,p_byte_count,p_width,p_height,p_lineage);
+ IF r IS NOT NULL AND r NOT LIKE 'lease%' AND p_result_sha ~ '^[a-f0-9]{64}$' AND jsonb_typeof(p_lineage)='object' THEN
+  -- The output descends from every lineage digest; record it so exclusion of any ancestor reaches the output.
+  INSERT INTO public.mp_generation_lineage_edges(child_sha,parent_sha,recorded_by)
+   SELECT p_result_sha,v.value,a.owner_id FROM jsonb_each_text(p_lineage) v
+    JOIN public.mp_generation_jobs jj ON jj.id=p_job JOIN public.mp_generation_authorizations a ON a.id=jj.authorization_id
+   WHERE v.value ~ '^[a-f0-9]{64}$' AND v.value<>p_result_sha
+   ON CONFLICT DO NOTHING;
+  IF public.mp_generation_digest_excluded(p_result_sha) THEN
+   UPDATE public.mp_generation_outputs SET state='rejected',
+    review_notes=CASE WHEN review_notes LIKE '%lineage-excluded%' THEN review_notes ELSE coalesce(review_notes||'; ','')||'lineage-excluded' END
+    WHERE job_id=p_job AND result_sha=p_result_sha AND state IN ('pending-review','rejected');
+   IF FOUND AND r NOT LIKE '%-rejected' THEN r:=r||'-rejected'; END IF;
+  END IF;
+ END IF;
  IF r IS NOT NULL AND over THEN
   UPDATE public.mp_generation_outputs SET state='rejected',
    review_notes=CASE WHEN review_notes LIKE '%cost-exceeds-reservation%' THEN review_notes ELSE coalesce(review_notes||'; ','')||'cost-exceeds-reservation' END
@@ -192,7 +224,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v uuid:=(SELECT auth.uid());
 BEGIN
  IF v IS NULL OR NOT (EXISTS(SELECT 1 FROM public.mp_generation_owners o WHERE o.user_id=v)
-                      OR EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v)) THEN
+                      OR (EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v) AND public.mp_reviewer_grant_any_active(v))) THEN
   RAISE EXCEPTION 'authorized role required to stop generation' USING ERRCODE='42501';
  END IF;
  RETURN v;
@@ -209,4 +241,57 @@ BEGIN
  GET DIAGNOSTICS n=ROW_COUNT;
  PERFORM public.mp_generation_audit(NULL,NULL,'emergency-stop',v_actor::text,jsonb_build_object('reason',trim(p_reason),'revision',r,'requeued',n));
  RETURN r;
+END $$;
+
+-- 7. Ancestry for the server: every (child, parent) edge reachable from the given digests, read by the worker and delivery
+-- to build their parent lookup. Unknown digests simply have no edges; the callers treat a missing record as unverified.
+CREATE OR REPLACE FUNCTION public.mp_generation_lineage_ancestry(p_roots text[]) RETURNS TABLE(child_sha text,parent_sha text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ WITH RECURSIVE walk(sha) AS (
+  SELECT r FROM unnest(p_roots) r WHERE r ~ '^[a-f0-9]{64}$'
+  UNION
+  SELECT e.parent_sha FROM walk w JOIN public.mp_generation_lineage_edges e ON e.child_sha=w.sha)
+ SELECT e.child_sha,e.parent_sha FROM public.mp_generation_lineage_edges e JOIN walk w ON w.sha=e.child_sha ORDER BY 1,2 $$;
+
+-- 9. An authorization longer than seven days, whenever it was created, never leases or dispatches a job.
+-- A table constraint is not used: it would also refuse the settlement update of a job already billed under an old
+-- authorization. New authorizations are limited by mp_generation_authorize; this guard stops further spending.
+CREATE OR REPLACE FUNCTION public.mp_generation_authorization_window_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.mp_generation_authorizations a WHERE a.id=NEW.authorization_id AND a.expires_at>a.created_at+interval '7 days') THEN
+  RAISE EXCEPTION 'authorization exceeds the seven-day window' USING ERRCODE='55000';
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mp_generation_authorization_window ON public.mp_generation_jobs;
+CREATE TRIGGER mp_generation_authorization_window BEFORE UPDATE OF state ON public.mp_generation_jobs
+ FOR EACH ROW WHEN (NEW.state IN ('leased','dispatched') AND OLD.state IS DISTINCT FROM NEW.state)
+ EXECUTE FUNCTION public.mp_generation_authorization_window_guard();
+
+-- 10. Explicit grants for every function created or replaced above. SECURITY DEFINER callers reach the internal ones as owner.
+DO $$
+DECLARE f text; r text;
+ internal text[]:=ARRAY['public.mp_generation_spec_valid(jsonb)','public.mp_generation_spec_admissible(jsonb)','public.mp_generation_spec_admissible_base(jsonb)',
+  'public.mp_generation_slot_identity(jsonb)','public.mp_generation_lineage_edges_immutable()','public.mp_generation_digest_excluded_direct(text)',
+  'public.mp_generation_digest_excluded(text)','public.mp_generation_complete(uuid,uuid,text,integer,text)',
+  'public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)','public.mp_generation_require_stopper()',
+  'public.mp_generation_authorization_window_guard()'];
+ owner_cmd text[]:=ARRAY['public.mp_generation_authorize(text[],integer,integer,bigint,timestamptz,text)','public.mp_generation_record_lineage(text,text)',
+  'public.mp_generation_emergency_stop(text)'];
+ server text[]:=ARRAY['public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)',
+  'public.mp_generation_lineage_ancestry(text[])'];
+BEGIN
+ FOREACH f IN ARRAY internal||owner_cmd||server LOOP
+  EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC',f);
+  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I',f,r); END IF;
+  END LOOP;
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
+  FOREACH f IN ARRAY owner_cmd LOOP EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated',f); END LOOP;
+ END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+  FOREACH f IN ARRAY server LOOP EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role',f); END LOOP;
+ END IF;
 END $$;
