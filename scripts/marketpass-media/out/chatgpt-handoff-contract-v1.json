@@ -185,6 +185,38 @@
     "consumer": [
      "super-admin-regeneration-coverage"
     ],
+    "digest_field": "manifest_sha256",
+    "embedded_digest": "ad6c3d11c4dfa8b25745f63fc9f6c6d3832296ed7c9856112c3e9b6d73c3e007",
+    "fields": {
+     "fail_closed": "boolean",
+     "fail_closed_reasons[]": "string",
+     "historical_set_sha256": "pinned set digest",
+     "records[]": "{sha256, record_id, path, kind, canvas, audit_manifest{...}, bytes_status available|never-received, bytes_location{...} | recovery{source_repository, source_commit, source_manifest, source_path, expected_sha256}, fingerprint_status}",
+     "recovery_needed": "what recovers the never-received records",
+     "summary": "{records, bytes_available, bytes_never_received, fingerprinted, per_archive, identity_set_matches_pin}"
+    },
+    "file": "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json",
+    "file_sha256": "ff4f6bed3509d42c2c4bf103dfcce3df8be7c97ab3fbd14409424da2b9a523fd",
+    "rule": "historical records are audit and secondary measurement evidence only; show coverage as blocked while fail_closed is true",
+    "schema": "mp-historical-recovery-manifest-v1",
+    "top_level_keys": [
+     "eligible_as_input_or_coverage",
+     "fail_closed",
+     "fail_closed_reasons",
+     "historical_set_sha256",
+     "manifest_sha256",
+     "preserved",
+     "records",
+     "recovery_needed",
+     "schema",
+     "standing",
+     "summary"
+    ]
+   },
+   {
+    "consumer": [
+     "super-admin-regeneration-coverage"
+    ],
     "digest_field": null,
     "embedded_digest": null,
     "fields": {
@@ -233,7 +265,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "3cd979f776696b45379333710521d20669b05667d2fe4647f658d58255a244b0",
+ "contract_sha256": "950671194ca6bd054032bdbfbeb9fc0eb02540caff3282ede9304e2a37508384",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {
