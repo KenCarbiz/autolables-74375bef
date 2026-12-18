@@ -91,8 +91,10 @@ BEGIN
  RETURN v;
 END $$;
 
--- An independent reviewer with an active camera-calibration-certification grant reproduces the values from the evidence.
-CREATE OR REPLACE FUNCTION public.mp_oem_steering_calibration_review(p_id uuid, p_evidence_sha256 text) RETURNS text
+-- An independent reviewer with an active camera-calibration-certification grant reproduces the values from the evidence:
+-- the outer and inner wheel angles the reviewer measured must equal the proposal exactly.
+DROP FUNCTION IF EXISTS public.mp_oem_steering_calibration_review(uuid, text);
+CREATE OR REPLACE FUNCTION public.mp_oem_steering_calibration_review(p_id uuid, p_outer_deg numeric, p_inner_deg numeric, p_evidence_sha256 text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v_actor uuid := (SELECT auth.uid()); g uuid; r public.mp_oem_steering_calibration;
 BEGIN
@@ -104,6 +106,9 @@ BEGIN
  IF NOT FOUND OR r.status <> 'proposed' THEN RAISE EXCEPTION 'no proposed calibration' USING ERRCODE='22023'; END IF;
  IF r.proposed_by = v_actor THEN RAISE EXCEPTION 'the proposer cannot review' USING ERRCODE='42501'; END IF;
  IF p_evidence_sha256 IS DISTINCT FROM r.approved_evidence_sha256 THEN RAISE EXCEPTION 'evidence digest differs' USING ERRCODE='22023'; END IF;
+ IF p_outer_deg IS DISTINCT FROM r.outer_wheel_deg OR p_inner_deg IS DISTINCT FROM r.inner_wheel_deg THEN
+  RAISE EXCEPTION 'reproduced wheel angles differ from the proposal' USING ERRCODE='22023';
+ END IF;
  UPDATE public.mp_oem_steering_calibration SET status='reviewed', reviewer_id=v_actor, reviewer_grant_id=g, reviewed_at=clock_timestamp() WHERE id=p_id;
  RETURN 'reviewed';
 END $$;
@@ -122,27 +127,38 @@ BEGIN
  IF NOT public.mp_reviewer_still_independent(r.reviewer_id) OR public.mp_reviewer_active_grant(r.reviewer_id, 'camera-calibration-certification') IS DISTINCT FROM r.reviewer_grant_id THEN
   RAISE EXCEPTION 'the reviewer grant is no longer current' USING ERRCODE='42501';
  END IF;
+ -- Never a rollback: a revision at or below one already approved (now or earlier) for this scope cannot be approved.
+ IF EXISTS(SELECT 1 FROM public.mp_oem_steering_calibration c WHERE c.oem=r.oem AND c.vehicle_configuration_sha256=r.vehicle_configuration_sha256
+           AND c.photographic_profile=r.photographic_profile AND c.status IN ('approved','superseded') AND c.calibration_revision>=r.calibration_revision) THEN
+  RAISE EXCEPTION 'calibration revision must exceed every approved revision' USING ERRCODE='22023';
+ END IF;
+ UPDATE public.mp_oem_steering_calibration SET status='revoked'
+  WHERE oem=r.oem AND vehicle_configuration_sha256=r.vehicle_configuration_sha256 AND photographic_profile=r.photographic_profile
+    AND status IN ('proposed','reviewed') AND calibration_revision<r.calibration_revision;
  UPDATE public.mp_oem_steering_calibration SET status='superseded'
   WHERE oem=r.oem AND vehicle_configuration_sha256=r.vehicle_configuration_sha256 AND photographic_profile=r.photographic_profile AND status='approved';
  UPDATE public.mp_oem_steering_calibration SET status='approved', owner_id=v_actor, owner_approved_at=clock_timestamp() WHERE id=p_id;
  RETURN 'approved';
 END $$;
 
--- The only read the generation path uses: the approved values for this exact scope, or nothing (fail closed). A design
--- target such as the owner's 18 deg INFINITI Sport target is carried for comparison and never returned as a value.
+-- The only read the generation path uses: the approved values for this exact scope, or nothing (fail closed). The reviewer
+-- must still be independent with an active grant and the approver must still be an owner. A design target such as the
+-- owner's 18 deg INFINITI Sport outer-wheel target is carried for comparison and never returned as a value; outer and inner
+-- wheel angles are each measured and calibrated independently (an Ackermann-derived inner angle is a proposal only).
 CREATE OR REPLACE FUNCTION public.mp_oem_steering_calibration_effective(p_oem text, p_configuration_sha256 text, p_profile text)
 RETURNS TABLE(calibration_id uuid, calibration_revision integer, outer_wheel_deg numeric, inner_wheel_deg numeric, approved_evidence_sha256 text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  SELECT c.id, c.calibration_revision, c.outer_wheel_deg, c.inner_wheel_deg, c.approved_evidence_sha256
  FROM public.mp_oem_steering_calibration c
  WHERE c.oem=p_oem AND c.vehicle_configuration_sha256=p_configuration_sha256 AND c.photographic_profile=p_profile AND c.status='approved'
-   AND public.mp_reviewer_still_independent(c.reviewer_id) IS TRUE $$;
+   AND public.mp_reviewer_still_independent(c.reviewer_id) IS TRUE
+   AND EXISTS(SELECT 1 FROM public.mp_generation_owners o WHERE o.user_id=c.owner_id) $$;
 
 DO $$
 DECLARE f text; r text;
  fns text[] := ARRAY['public.mp_oem_steering_calibration_guard()',
   'public.mp_oem_steering_calibration_propose(text,text,text,integer,numeric,numeric,text,numeric)',
-  'public.mp_oem_steering_calibration_review(uuid,text)', 'public.mp_oem_steering_calibration_approve(uuid)',
+  'public.mp_oem_steering_calibration_review(uuid,numeric,numeric,text)', 'public.mp_oem_steering_calibration_approve(uuid)',
   'public.mp_oem_steering_calibration_effective(text,text,text)'];
 BEGIN
  FOREACH f IN ARRAY fns LOOP
@@ -153,7 +169,7 @@ BEGIN
  END LOOP;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_oem_steering_calibration_propose(text,text,text,integer,numeric,numeric,text,numeric) TO authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_oem_steering_calibration_review(uuid,text) TO authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_oem_steering_calibration_review(uuid,numeric,numeric,text) TO authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_oem_steering_calibration_approve(uuid) TO authenticated';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN

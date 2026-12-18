@@ -2,6 +2,8 @@
 import contextlib
 import copy
 import io
+import json
+import tempfile
 import sys
 import unittest
 from pathlib import Path
@@ -11,6 +13,25 @@ sys.path.insert(0, str(HERE))
 import commissioning_dry_run as D  # noqa: E402
 
 STATE = D.load_state()
+IMG = "a" * 64
+
+
+def chain(events):
+    """A synthetic pilot-plate-runner log with a valid hash chain (test only)."""
+    import hashlib
+    out, prev = [], D.ZERO
+    for i, (actor, ev) in enumerate(events, 1):
+        body = {"seq": i, "at": f"2026-12-18T00:00:{i:02d}Z", "actor": actor, "event": ev, "prev_sha256": prev}
+        h = hashlib.sha256(D._canonical(body).encode("ascii")).hexdigest()
+        out.append(json.dumps({**body, "sha256": h}))
+        prev = h
+    return "\n".join(out) + "\n"
+
+
+FULL = [("plate-runner", {"type": "attempt", "item": "cal-mp-g01", "outcome": "accepted", "day": "2026-12-18", "image": IMG}),
+        ("reviewer", {"type": "certified", "item": "cal-mp-g01", "image": IMG}),
+        ("owner", {"type": "reconciled", "day": "2026-12-18", "findings": []}),
+        ("owner", {"type": "approved", "item": "cal-mp-g01", "image": IMG})]
 
 
 def all_met(state):
@@ -26,7 +47,7 @@ def all_met(state):
     s["real_dispatch_enabled"] = True
     s["calibration_runner_scope"] = True
     s["owner_spend_authorization"] = {"id": "synthetic"}
-    s["logs"] = {"calibration": "synthetic.jsonl"}
+    s["logs"] = {"calibration": {"path": "synthetic", "entries": D.parse_log(chain(FULL)), "error": None}}
     s["emblems"]["entries"] = [{"synthetic": True}]
     s["regeneration"]["verified_configurations"] = [{"vin": "synthetic"}]
     s["regeneration"]["calculator"]["scope"]["totals"]["verified_configurations"] = 1
@@ -57,7 +78,7 @@ class DryRun(unittest.TestCase):
         self.assertFalse(r["dispatched"])
         self.assertTrue(r["refused"])
         orig = D.load_state
-        D.load_state = lambda: all_met(STATE)
+        D.load_state = lambda *a: all_met(STATE)
         try:
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
@@ -66,12 +87,40 @@ class DryRun(unittest.TestCase):
             D.load_state = orig
         self.assertEqual(code, D.REFUSED)
         self.assertEqual(buf.getvalue().count("REFUSED: dry run never dispatches"), 7)
-        D.load_state = lambda: all_met(STATE)
+        D.load_state = lambda *a: all_met(STATE)
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(D.main(["--step", "1"]), D.REFUSED, "a ready step is still refused")
         finally:
             D.load_state = orig
+
+    def test_steps_two_to_five_read_the_verified_batch_log(self):
+        def pres(events=None, text=None):
+            s = copy.deepcopy(STATE)
+            d = Path(tempfile.mkdtemp())
+            f = d / "cal.jsonl"
+            f.write_text(text if text is not None else chain(events))
+            s["logs"] = {"calibration": D.load_log(str(f))}
+            r = D.evaluate(s)
+            return {p["id"]: p["met"] for st in r["steps"] for p in st["preconditions"]}
+        none = {p["id"]: p["met"] for st in D.evaluate(STATE)["steps"] for p in st["preconditions"]}
+        for k in ("candidate-stored", "charged-day", "certified", "reconciled", "calibration-accepted"):
+            self.assertFalse(none[k], k)
+        stored = pres(FULL[:1])
+        self.assertTrue(stored["candidate-stored"] and stored["charged-day"])
+        self.assertFalse(stored["certified"] or stored["reconciled"] or stored["calibration-accepted"])
+        full = pres(FULL)
+        self.assertTrue(full["certified"] and full["reconciled"] and full["calibration-accepted"])
+        other_image = pres(FULL[:1] + [("reviewer", {"type": "certified", "item": "cal-mp-g01", "image": "b" * 64})] + FULL[2:])
+        self.assertFalse(other_image["certified"] or other_image["calibration-accepted"])
+        same_actor = pres(FULL[:3] + [("reviewer", {"type": "approved", "item": "cal-mp-g01", "image": IMG})])
+        self.assertFalse(same_actor["calibration-accepted"], "the certifier cannot also approve")
+        findings = pres(FULL[:2] + [("owner", {"type": "reconciled", "day": "2026-12-18", "findings": [{"finding": "daily-mismatch"}]})] + FULL[3:])
+        self.assertFalse(findings["reconciled"])
+        lines = chain(FULL).splitlines()
+        e = json.loads(lines[1]); e["event"]["image"] = "c" * 64; lines[1] = json.dumps(e)
+        edited = pres(text="\n".join(lines) + "\n")
+        self.assertFalse(any(edited[k] for k in ("candidate-stored", "certified", "reconciled", "calibration-accepted")), "an edited log satisfies nothing")
 
     def test_web_retrieved_price_never_satisfies_the_price_precondition(self):
         s = all_met(STATE)

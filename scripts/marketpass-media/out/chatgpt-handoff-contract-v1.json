@@ -265,7 +265,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "950671194ca6bd054032bdbfbeb9fc0eb02540caff3282ede9304e2a37508384",
+ "contract_sha256": "7debf55b9c854acc0017089afcd300a05ead4109bde932c446a9fd34313ef95a",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {
@@ -426,7 +426,7 @@
    "public.mp_oem_steering_calibration_effective(text,text,text)",
    "public.mp_oem_steering_calibration_guard()",
    "public.mp_oem_steering_calibration_propose(text,text,text,integer,numeric,numeric,text,numeric)",
-   "public.mp_oem_steering_calibration_review(uuid,text)"
+   "public.mp_oem_steering_calibration_review(uuid,numeric,numeric,text)"
   ],
   "global_list_unchanged": true,
   "must_not": [
@@ -436,13 +436,17 @@
   "readiness_requirement": "C10-oem-scoped-steering-calibration-authority",
   "reference_sql": {
    "file": "supabase/proposed/chatgpt-reference/20261218100000_marketpass_oem_steering_calibration.reference.sql",
-   "sha256": "991cb328cec3fcbb42f40db00300b389127550e223aa99bf8f92c4a9fe63c00d"
+   "sha256": "5994350c54fd7378ecc54e4df94bc283fd8f656e4924ef59623a1fb4a9d0727a"
   },
   "rules": [
    "one row per (oem, vehicle_configuration_sha256, photographic_profile, calibration_revision); values write-once",
    "proposed by a Super Admin, reviewed by an independent reviewer with an active camera-calibration-certification grant against the pinned evidence digest, approved by an owner; three distinct accounts",
    "only an approved row whose reviewer is still independent and active is effective; anything else returns no row (fail closed)",
    "a design target (the owner's INFINITI Sport 18 deg, an outer-wheel target) is carried for comparison and never returned as a value; outer_wheel_deg is the measured outer wheel and inner_wheel_deg the measured inner wheel",
+   "outer and inner wheel angles are calibrated independently: an Ackermann-derived inner angle (as in the virtual scene) is a proposal only, never a calibrated value",
+   "the reviewer submits the outer and inner angles reproduced from the evidence and they must equal the proposal exactly",
+   "no rollback: a revision at or below any approved or superseded revision of the same scope is refused, and approving a revision revokes lower proposed or reviewed ones",
+   "effective only while the reviewer is still independent with an active grant and the approver is still an owner",
    "a new revision supersedes the approved one only when it is itself approved; the old values are kept"
   ],
   "scope_columns": {
@@ -512,6 +516,7 @@
     "ours": 0.65,
     "pr234_field": "camera_targets.mp-standard.height_m",
     "pr234_value": 0.65,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -519,6 +524,7 @@
     "ours": 70,
     "pr234_field": "camera_targets.mp-standard.lens_mm",
     "pr234_value": 70,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -526,6 +532,7 @@
     "ours": 38,
     "pr234_field": "camera_targets.mp-standard.yaw_deg",
     "pr234_value": 38,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -533,6 +540,7 @@
     "ours": 0,
     "pr234_field": "camera_targets.mp-standard.steering_deg",
     "pr234_value": 0,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -540,6 +548,7 @@
     "ours": 0.61,
     "pr234_field": "camera_targets.mp-standard.superseded_height_m",
     "pr234_value": 0.61,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -548,6 +557,7 @@
     "ours": "owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18",
     "pr234_field": "camera_targets.mp-standard.supersession_source",
     "pr234_value": "Claude integration report 2026-12-18; design target only, final independent reconciliation required",
+    "semantic": "different",
     "status": "mismatch"
    },
    {
@@ -555,6 +565,7 @@
     "ours": 1.0,
     "pr234_field": "camera_targets.ri-infiniti.height_m",
     "pr234_value": 1,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -562,6 +573,7 @@
     "ours": 60.0,
     "pr234_field": "camera_targets.ri-infiniti.lens_mm",
     "pr234_value": 60,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -569,6 +581,7 @@
     "ours": 33.0,
     "pr234_field": "camera_targets.ri-infiniti.yaw_deg",
     "pr234_value": 33,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -576,6 +589,7 @@
     "ours": 0.0,
     "pr234_field": "camera_targets.ri-infiniti.signature_steering_deg",
     "pr234_value": 0,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -583,20 +597,24 @@
     "ours": 18.0,
     "pr234_field": "camera_targets.ri-infiniti.sport_steering_deg",
     "pr234_value": 18,
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "virtual_layout_calibration.front_wheels: outer_deg equals target_deg once the pinned OEM wheelbase and track exist; inner by Ackermann; both null and unresolved today",
-    "ours": "outer",
-    "pr234_field": "camera_targets.ri-infiniti.sport_steering_definition (outer wheel; inner unresolved)",
-    "pr234_value": "outer",
-    "status": "equal"
+    "note": "same meaning: the 18 deg target is the outer wheel (virtual_layout_calibration sets outer_deg to target_deg once pinned OEM wheelbase and track exist); the inner wheel is unresolved today; an Ackermann-derived inner angle is a proposal only and measured outer and inner angles are calibrated independently",
+    "our_source": "virtual-layout-calibration-v1.json layouts.RI-G01.records[sport-turned].proposed_virtual_design.front_wheels.status",
+    "ours": "unresolved: inner and outer wheel angles need pinned OEM wheelbase and track (V5); not invented",
+    "pr234_field": "camera_targets.ri-infiniti.sport_steering_definition",
+    "pr234_value": "outer wheel target; inner wheel unresolved pending pinned OEM track and wheelbase",
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "our_source": "customer_room_design_targets.TARGETS.CR-G01.camera_height_m",
     "ours": 1.25,
     "pr234_field": "camera_targets.cr-dusk.height_m",
     "pr234_value": 1.25,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -604,6 +622,7 @@
     "ours": 55.0,
     "pr234_field": "camera_targets.cr-dusk.lens_mm",
     "pr234_value": 55,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -611,6 +630,7 @@
     "ours": 30.0,
     "pr234_field": "camera_targets.cr-dusk.yaw_deg",
     "pr234_value": 30,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -618,6 +638,7 @@
     "ours": 0.6,
     "pr234_field": "camera_targets.cr-dusk.pitch_up_deg",
     "pr234_value": 0.6,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -625,6 +646,7 @@
     "ours": 0.0,
     "pr234_field": "camera_targets.cr-dusk.roll_deg",
     "pr234_value": 0,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -633,6 +655,7 @@
     "ours": 72.0,
     "pr234_field": "camera_targets.cr-dusk.mobile_vehicle_width_pct",
     "pr234_value": null,
+    "semantic": "absent",
     "status": "mismatch"
    },
    {
@@ -640,6 +663,7 @@
     "ours": 1.15,
     "pr234_field": "camera_targets.cr-day.height_m",
     "pr234_value": 1.15,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -647,6 +671,7 @@
     "ours": 50.0,
     "pr234_field": "camera_targets.cr-day.lens_mm",
     "pr234_value": 50,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -654,6 +679,7 @@
     "ours": 24.0,
     "pr234_field": "camera_targets.cr-day.yaw_deg",
     "pr234_value": 24,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -661,6 +687,7 @@
     "ours": 0.4,
     "pr234_field": "camera_targets.cr-day.pitch_up_deg",
     "pr234_value": 0.4,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -668,6 +695,7 @@
     "ours": 0.0,
     "pr234_field": "camera_targets.cr-day.roll_deg",
     "pr234_value": 0,
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -676,6 +704,7 @@
     "ours": 70.0,
     "pr234_field": "camera_targets.cr-day.mobile_vehicle_width_pct",
     "pr234_value": null,
+    "semantic": "absent",
     "status": "mismatch"
    },
    {
@@ -683,6 +712,7 @@
     "ours": "marketpass",
     "pr234_field": "layouts[MP-G01].destination",
     "pr234_value": "marketpass",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -690,6 +720,7 @@
     "ours": "dusk",
     "pr234_field": "layouts[MP-G01].lighting",
     "pr234_value": "dusk",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -697,14 +728,17 @@
     "ours": "ref-mp-dusk",
     "pr234_field": "layouts[MP-G01].reference",
     "pr234_value": "ref-mp-dusk",
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "infiniti-regeneration-requirement-v1.json layouts[MP-G01].background_family=marketpass-angled-dusk",
-    "ours": "angled",
+    "note": "our background family names the facade",
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[MP-G01].background_family",
+    "ours": "marketpass-angled-dusk",
     "pr234_field": "layouts[MP-G01].facade",
     "pr234_value": "angled",
-    "status": "equal"
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "note": "identifier naming: #234 mp-standard maps to our mp-locked-straight",
@@ -713,10 +747,9 @@
      "mp-locked-straight"
     ],
     "pr234_field": "layouts[MP-G01].camera",
-    "pr234_value": [
-     "mp-locked-straight"
-    ],
-    "status": "equal"
+    "pr234_value": "mp-standard",
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
     "our_source": "layouts[MP-G01].vehicle_profiles",
@@ -729,6 +762,7 @@
      "centered",
      "right"
     ],
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -736,6 +770,7 @@
     "ours": "marketpass",
     "pr234_field": "layouts[MP-G02].destination",
     "pr234_value": "marketpass",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -743,6 +778,7 @@
     "ours": "daylight",
     "pr234_field": "layouts[MP-G02].lighting",
     "pr234_value": "daylight",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -750,14 +786,17 @@
     "ours": "ref-mp-daylight",
     "pr234_field": "layouts[MP-G02].reference",
     "pr234_value": "ref-mp-daylight",
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "infiniti-regeneration-requirement-v1.json layouts[MP-G02].background_family=marketpass-angled-daylight",
-    "ours": "angled",
+    "note": "our background family names the facade",
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[MP-G02].background_family",
+    "ours": "marketpass-angled-daylight",
     "pr234_field": "layouts[MP-G02].facade",
     "pr234_value": "angled",
-    "status": "equal"
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "note": "identifier naming: #234 mp-standard maps to our mp-locked-straight",
@@ -766,10 +805,9 @@
      "mp-locked-straight"
     ],
     "pr234_field": "layouts[MP-G02].camera",
-    "pr234_value": [
-     "mp-locked-straight"
-    ],
-    "status": "equal"
+    "pr234_value": "mp-standard",
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
     "our_source": "layouts[MP-G02].vehicle_profiles",
@@ -782,6 +820,7 @@
      "centered",
      "right"
     ],
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -789,6 +828,7 @@
     "ours": "inventory",
     "pr234_field": "layouts[RI-G01].destination",
     "pr234_value": "inventory",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -797,6 +837,7 @@
     "ours": "neutral-daylight",
     "pr234_field": "layouts[RI-G01].lighting",
     "pr234_value": "daylight",
+    "semantic": "naming",
     "status": "mismatch"
    },
    {
@@ -804,14 +845,17 @@
     "ours": null,
     "pr234_field": "layouts[RI-G01].reference",
     "pr234_value": null,
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "infiniti-regeneration-requirement-v1.json layouts[RI-G01].background_family=inventory-straight-on-daylight",
-    "ours": "straight-on",
+    "note": "our background family names the facade",
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[RI-G01].background_family",
+    "ours": "inventory-straight-on-daylight",
     "pr234_field": "layouts[RI-G01].facade",
     "pr234_value": "straight-on",
-    "status": "equal"
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "note": "identifier naming: #234 ri-infiniti maps to our ri-signature-straight, ri-sport-turned",
@@ -821,30 +865,31 @@
      "ri-sport-turned"
     ],
     "pr234_field": "layouts[RI-G01].camera",
-    "pr234_value": [
-     "ri-signature-straight",
-     "ri-sport-turned"
-    ],
-    "status": "equal"
+    "pr234_value": "ri-infiniti",
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
-    "our_source": "layouts[RI-G01].vehicle_profiles keys",
+    "note": "our profile keys carry the steering state",
+    "our_source": "six-layout-authority-v1.json layouts[RI-G01].vehicle_profiles keys",
     "ours": [
-     "signature",
-     "sport"
+     "signature-straight",
+     "sport-turned"
     ],
     "pr234_field": "layouts[RI-G01].profiles",
     "pr234_value": [
      "signature",
      "sport"
     ],
-    "status": "equal"
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
     "our_source": "six-layout-authority-v1.json layouts[RI-G02].destination",
     "ours": "inventory",
     "pr234_field": "layouts[RI-G02].destination",
     "pr234_value": "inventory",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -853,6 +898,7 @@
     "ours": "neutral-daylight",
     "pr234_field": "layouts[RI-G02].lighting",
     "pr234_value": "daylight",
+    "semantic": "naming",
     "status": "mismatch"
    },
    {
@@ -860,14 +906,17 @@
     "ours": null,
     "pr234_field": "layouts[RI-G02].reference",
     "pr234_value": null,
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "infiniti-regeneration-requirement-v1.json layouts[RI-G02].background_family=inventory-angled-daylight",
-    "ours": "angled",
+    "note": "our background family names the facade",
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[RI-G02].background_family",
+    "ours": "inventory-angled-daylight",
     "pr234_field": "layouts[RI-G02].facade",
     "pr234_value": "angled",
-    "status": "equal"
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "note": "identifier naming: #234 ri-infiniti maps to our ri-signature-straight, ri-sport-turned",
@@ -877,30 +926,31 @@
      "ri-sport-turned"
     ],
     "pr234_field": "layouts[RI-G02].camera",
-    "pr234_value": [
-     "ri-signature-straight",
-     "ri-sport-turned"
-    ],
-    "status": "equal"
+    "pr234_value": "ri-infiniti",
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
-    "our_source": "layouts[RI-G02].vehicle_profiles keys",
+    "note": "our profile keys carry the steering state",
+    "our_source": "six-layout-authority-v1.json layouts[RI-G02].vehicle_profiles keys",
     "ours": [
-     "signature",
-     "sport"
+     "signature-straight",
+     "sport-turned"
     ],
     "pr234_field": "layouts[RI-G02].profiles",
     "pr234_value": [
      "signature",
      "sport"
     ],
-    "status": "equal"
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
     "our_source": "six-layout-authority-v1.json layouts[CR-G01].destination",
     "ours": "customer-room",
     "pr234_field": "layouts[CR-G01].destination",
     "pr234_value": "customer-room",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -908,6 +958,7 @@
     "ours": "dusk",
     "pr234_field": "layouts[CR-G01].lighting",
     "pr234_value": "dusk",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -915,14 +966,17 @@
     "ours": "ref-grid-a",
     "pr234_field": "layouts[CR-G01].reference",
     "pr234_value": "ref-grid-a",
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "layouts[CR-G01].visual_authority.primary.tile=CR-G01 (reference-annotations-v1.json ref-grid-a bbox position)",
-    "ours": "middle-left",
+    "note": "our tile CR-G01 is the middle-left tile of ref-grid-a (reference-annotations-v1.json bbox)",
+    "our_source": "six-layout-authority-v1.json layouts[CR-G01].visual_authority.primary.tile",
+    "ours": "CR-G01",
     "pr234_field": "layouts[CR-G01].tile",
     "pr234_value": "middle-left",
-    "status": "equal"
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "note": "identifier naming: #234 cr-dusk maps to our cr-g01-dusk",
@@ -931,16 +985,16 @@
      "cr-g01-dusk"
     ],
     "pr234_field": "layouts[CR-G01].camera",
-    "pr234_value": [
-     "cr-g01-dusk"
-    ],
-    "status": "equal"
+    "pr234_value": "cr-dusk",
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
     "our_source": "six-layout-authority-v1.json layouts[CR-G02].destination",
     "ours": "customer-room",
     "pr234_field": "layouts[CR-G02].destination",
     "pr234_value": "customer-room",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -948,6 +1002,7 @@
     "ours": "daylight",
     "pr234_field": "layouts[CR-G02].lighting",
     "pr234_value": "daylight",
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -955,14 +1010,17 @@
     "ours": "ref-grid-a",
     "pr234_field": "layouts[CR-G02].reference",
     "pr234_value": "ref-grid-a",
+    "semantic": "equal",
     "status": "equal"
    },
    {
-    "our_source": "layouts[CR-G02].visual_authority.primary.tile=CR-G02 (reference-annotations-v1.json ref-grid-a bbox position)",
-    "ours": "middle-right",
+    "note": "our tile CR-G02 is the middle-right tile of ref-grid-a (reference-annotations-v1.json bbox)",
+    "our_source": "six-layout-authority-v1.json layouts[CR-G02].visual_authority.primary.tile",
+    "ours": "CR-G02",
     "pr234_field": "layouts[CR-G02].tile",
     "pr234_value": "middle-right",
-    "status": "equal"
+    "semantic": "equivalent",
+    "status": "mismatch"
    },
    {
     "note": "identifier naming: #234 cr-day maps to our cr-g02-daylight",
@@ -971,10 +1029,9 @@
      "cr-g02-daylight"
     ],
     "pr234_field": "layouts[CR-G02].camera",
-    "pr234_value": [
-     "cr-g02-daylight"
-    ],
-    "status": "equal"
+    "pr234_value": "cr-day",
+    "semantic": "naming",
+    "status": "mismatch"
    },
    {
     "our_source": "infiniti-regeneration-requirement-v1.json permanent_requirements.historical_use and calculator.historical_assets",
@@ -989,6 +1046,7 @@
      "production_inputs": false,
      "secondary_measurement_only": true
     },
+    "semantic": "equal",
     "status": "equal"
    },
    {
@@ -996,20 +1054,66 @@
     "ours": false,
     "pr234_field": "generation_authorized",
     "pr234_value": false,
+    "semantic": "equal",
     "status": "equal"
    }
   ],
   "rule": "values are compared, never copied across; a value mismatch is resolved by the side that is wrong, with a test",
   "summary": {
    "compared": 60,
-   "equal": 55,
-   "mismatches": [
+   "literal_equal": 40,
+   "literal_mismatches": [
     "camera_targets.mp-standard.supersession_source",
+    "camera_targets.ri-infiniti.sport_steering_definition",
     "camera_targets.cr-dusk.mobile_vehicle_width_pct",
     "camera_targets.cr-day.mobile_vehicle_width_pct",
+    "layouts[MP-G01].facade",
+    "layouts[MP-G01].camera",
+    "layouts[MP-G02].facade",
+    "layouts[MP-G02].camera",
     "layouts[RI-G01].lighting",
-    "layouts[RI-G02].lighting"
-   ]
+    "layouts[RI-G01].facade",
+    "layouts[RI-G01].camera",
+    "layouts[RI-G01].profiles",
+    "layouts[RI-G02].lighting",
+    "layouts[RI-G02].facade",
+    "layouts[RI-G02].camera",
+    "layouts[RI-G02].profiles",
+    "layouts[CR-G01].tile",
+    "layouts[CR-G01].camera",
+    "layouts[CR-G02].tile",
+    "layouts[CR-G02].camera"
+   ],
+   "semantic": {
+    "absent": [
+     "camera_targets.cr-day.mobile_vehicle_width_pct",
+     "camera_targets.cr-dusk.mobile_vehicle_width_pct"
+    ],
+    "different": [
+     "camera_targets.mp-standard.supersession_source"
+    ],
+    "equivalent": [
+     "camera_targets.ri-infiniti.sport_steering_definition",
+     "layouts[CR-G01].tile",
+     "layouts[CR-G02].tile",
+     "layouts[MP-G01].facade",
+     "layouts[MP-G02].facade",
+     "layouts[RI-G01].facade",
+     "layouts[RI-G02].facade"
+    ],
+    "naming": [
+     "layouts[CR-G01].camera",
+     "layouts[CR-G02].camera",
+     "layouts[MP-G01].camera",
+     "layouts[MP-G02].camera",
+     "layouts[RI-G01].camera",
+     "layouts[RI-G01].lighting",
+     "layouts[RI-G01].profiles",
+     "layouts[RI-G02].camera",
+     "layouts[RI-G02].lighting",
+     "layouts[RI-G02].profiles"
+    ]
+   }
   }
  },
  "schema": "mp-chatgpt-handoff-contract-v1",

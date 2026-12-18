@@ -85,18 +85,30 @@ class HandoffContract(unittest.TestCase):
             self.assertEqual(parsed, H.PR234_SNAPSHOT)
         else:
             self.assertIn(why, ("commit not reachable in this checkout",))
-        self.assertEqual(sorted(r["summary"]["mismatches"]), sorted([
-            "camera_targets.mp-standard.supersession_source", "camera_targets.cr-dusk.mobile_vehicle_width_pct",
-            "camera_targets.cr-day.mobile_vehicle_width_pct", "layouts[RI-G01].lighting", "layouts[RI-G02].lighting"]))
+        sem = r["summary"]["semantic"]
+        self.assertEqual(sem["different"], ["camera_targets.mp-standard.supersession_source"])
+        self.assertEqual(sem["absent"], ["camera_targets.cr-day.mobile_vehicle_width_pct", "camera_targets.cr-dusk.mobile_vehicle_width_pct"])
+        self.assertIn("layouts[RI-G01].lighting", sem["naming"])
+        self.assertIn("camera_targets.ri-infiniti.sport_steering_definition", sem["equivalent"])
         rows = {x["pr234_field"]: x for x in r["rows"]}
+        snap = H.PR234_SNAPSHOT
+        self.assertEqual(rows["layouts[MP-G01].camera"]["pr234_value"], "mp-standard", "the #234 value is recorded literally")
+        self.assertEqual(rows["layouts[MP-G01].camera"]["status"], "mismatch")
+        self.assertEqual(rows["camera_targets.ri-infiniti.sport_steering_definition"]["pr234_value"], snap["camera_targets"]["ri-infiniti"]["sport_steering_definition"])
+        self.assertEqual(rows["layouts[CR-G01].tile"]["pr234_value"], "middle-left")
+        for x in r["rows"]:
+            self.assertEqual(x["status"] == "equal", x["semantic"] == "equal", x["pr234_field"])
         for f, x in rows.items():
-            if f.startswith("camera_targets.") and not f.endswith(("supersession_source", "mobile_vehicle_width_pct")):
+            if f.startswith("camera_targets.") and f.split(".")[-1] in ("height_m", "lens_mm", "yaw_deg", "pitch_up_deg", "roll_deg", "steering_deg", "superseded_height_m",
+                                                                         "signature_steering_deg", "sport_steering_deg"):
                 self.assertEqual(x["status"], "equal", f)
         self.assertEqual(rows["camera_targets.mp-standard.height_m"]["ours"], 0.65)
-        self.assertEqual(rows["camera_targets.ri-infiniti.sport_steering_definition (outer wheel; inner unresolved)"]["ours"], "outer")
         for lid in ("MP-G01", "MP-G02", "RI-G01", "RI-G02", "CR-G01", "CR-G02"):
-            self.assertEqual(rows[f"layouts[{lid}].camera"]["status"], "equal", lid)
+            self.assertEqual(rows[f"layouts[{lid}].camera"]["semantic"], "naming", lid)
             self.assertEqual(rows[f"layouts[{lid}].reference"]["status"], "equal", lid)
+        rules = " ".join(self.committed["oem_steering_calibration_authority"]["rules"])
+        self.assertIn("Ackermann-derived inner angle", rules)
+        self.assertIn("calibrated independently", rules)
 
     def test_suite_95_lines_hold_thirty_day_windows(self):
         q = self.committed["suite_95_thirty_day_intervals"]

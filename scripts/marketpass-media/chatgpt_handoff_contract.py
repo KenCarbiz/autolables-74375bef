@@ -122,6 +122,10 @@ def steering_contract():
                       "proposed by a Super Admin, reviewed by an independent reviewer with an active camera-calibration-certification grant against the pinned evidence digest, approved by an owner; three distinct accounts",
                       "only an approved row whose reviewer is still independent and active is effective; anything else returns no row (fail closed)",
                       "a design target (the owner's INFINITI Sport 18 deg, an outer-wheel target) is carried for comparison and never returned as a value; outer_wheel_deg is the measured outer wheel and inner_wheel_deg the measured inner wheel",
+                      "outer and inner wheel angles are calibrated independently: an Ackermann-derived inner angle (as in the virtual scene) is a proposal only, never a calibrated value",
+                      "the reviewer submits the outer and inner angles reproduced from the evidence and they must equal the proposal exactly",
+                      "no rollback: a revision at or below any approved or superseded revision of the same scope is refused, and approving a revision revokes lower proposed or reviewed ones",
+                      "effective only while the reviewer is still independent with an active grant and the approver is still an owner",
                       "a new revision supersedes the approved one only when it is itself approved; the old values are kept"],
             "must_not": ["add 18 deg (or any value) to the global Sport list o NOT IN (12,15,20,22) in " + rel(PHOTO_SQL),
                          "edit any base SQL file to adopt this; adopt it as a new proposed migration owned by ChatGPT"],
@@ -209,10 +213,14 @@ def pr234_file():
     return json.loads(r.stdout), None
 
 
-def _cmp(field, theirs, ours, source, note=None):
+def _cmp(field, theirs, ours, source, note=None, semantic=None):
+    """theirs and ours are literal values; status is literal equality. semantic says whether differing literals mean the same
+    thing (equivalent, naming), differ (different) or are missing on #234 (absent)."""
     same = theirs == ours or (isinstance(theirs, (int, float)) and isinstance(ours, (int, float)) and not isinstance(theirs, bool)
-                              and abs(float(theirs) - float(ours)) < 1e-9)
-    return {"pr234_field": field, "pr234_value": theirs, "ours": ours, "our_source": source, "status": "equal" if same else "mismatch", **({"note": note} if note else {})}
+                              and not isinstance(ours, bool) and abs(float(theirs) - float(ours)) < 1e-9)
+    sem = "equal" if same else (semantic or "different")
+    return {"pr234_field": field, "pr234_value": theirs, "ours": ours, "our_source": source, "status": "equal" if same else "mismatch",
+            "semantic": sem, **({"note": note} if note else {})}
 
 
 def pr234_reconciliation():
@@ -237,7 +245,7 @@ def pr234_reconciliation():
              _cmp("camera_targets.mp-standard.supersession_source", mp["supersession_source"],
                   "; ".join(led["marketpass_camera"]["design_target"]["current"]["sources"]),
                   "six-layout-authority-v1.json marketpass_camera.design_target.current.sources",
-                  "attribution differs: ours records the owner handoff and owner directive as the source of 0.65 m; #234 names a Claude report")]
+                  "attribution differs: ours records the owner handoff and owner directive as the source of 0.65 m; #234 names a Claude report", "different")]
     ri = ct["ri-infiniti"]
     sport = next(r for r in cal["layouts"]["RI-G01"]["records"] if r["vehicle_profile"] == "sport-turned")["proposed_virtual_design"]["front_wheels"]
     rows += [_cmp("camera_targets.ri-infiniti.height_m", ri["height_m"], IR.INV_OWNER["camera_height_m"], "infiniti_layout_requirements.INV_OWNER.camera_height_m"),
@@ -246,10 +254,13 @@ def pr234_reconciliation():
              _cmp("camera_targets.ri-infiniti.signature_steering_deg", ri["signature_steering_deg"], IR.INV_OWNER["wheel_steer_deg"], "infiniti_layout_requirements.INV_OWNER.wheel_steer_deg"),
              _cmp("camera_targets.ri-infiniti.sport_steering_deg", ri["sport_steering_deg"], sport["target_deg"],
                   "virtual-layout-calibration-v1.json layouts.RI-G01.records[sport-turned].proposed_virtual_design.front_wheels.target_deg"),
-             _cmp("camera_targets.ri-infiniti.sport_steering_definition (outer wheel; inner unresolved)",
-                  "outer" if ri["sport_steering_definition"].startswith("outer wheel target") and "inner wheel unresolved" in ri["sport_steering_definition"] else ri["sport_steering_definition"],
-                  "outer" if sport["outer_deg"] is None and sport["inner_deg"] is None and sport["status"].startswith("unresolved") else "resolved",
-                  "virtual_layout_calibration.front_wheels: outer_deg equals target_deg once the pinned OEM wheelbase and track exist; inner by Ackermann; both null and unresolved today")]
+             _cmp("camera_targets.ri-infiniti.sport_steering_definition", ri["sport_steering_definition"], sport["status"],
+                  "virtual-layout-calibration-v1.json layouts.RI-G01.records[sport-turned].proposed_virtual_design.front_wheels.status",
+                  "same meaning: the 18 deg target is the outer wheel (virtual_layout_calibration sets outer_deg to target_deg once pinned OEM "
+                  "wheelbase and track exist); the inner wheel is unresolved today; an Ackermann-derived inner angle is a proposal only and "
+                  "measured outer and inner angles are calibrated independently",
+                  "equivalent" if (ri["sport_steering_definition"].startswith("outer wheel target") and "inner wheel unresolved" in ri["sport_steering_definition"]
+                                   and sport["outer_deg"] is None and sport["inner_deg"] is None and sport["status"].startswith("unresolved")) else "different")]
     for pid, lid in (("cr-dusk", "CR-G01"), ("cr-day", "CR-G02")):
         t = DT.TARGETS[lid]
         c = ct[pid]
@@ -260,38 +271,40 @@ def pr234_reconciliation():
                  _cmp(f"camera_targets.{pid}.pitch_up_deg", c["pitch_up_deg"], t["pitch_deg"], src + ".pitch_deg (up-positive)"),
                  _cmp(f"camera_targets.{pid}.roll_deg", c["roll_deg"], t["roll_deg"], src + ".roll_deg"),
                  _cmp(f"camera_targets.{pid}.mobile_vehicle_width_pct", c.get("mobile_vehicle_width_pct"), t["vehicle_frame_width_pct"], src + ".vehicle_frame_width_pct",
-                      "absent in #234: the owner's mobile vehicle frame width (with +/-5%) is not recorded there")]
+                      "absent in #234: the owner's mobile vehicle frame width (with +/-5%) is not recorded there", "absent")]
     for L in theirs["layouts"]:
         ours = lay[L["id"]]
         va = ours["visual_authority"]["primary"] or {}
         rows.append(_cmp(f"layouts[{L['id']}].destination", L["destination"], ours["destination"], f"six-layout-authority-v1.json layouts[{L['id']}].destination"))
         rows.append(_cmp(f"layouts[{L['id']}].lighting", L["lighting"], ours["lighting"], f"six-layout-authority-v1.json layouts[{L['id']}].lighting",
-                         "naming only: ours calls the Inventory light neutral-daylight" if L["id"].startswith("RI") else None))
+                         "naming only: ours calls the Inventory light neutral-daylight" if L["id"].startswith("RI") else None, "naming"))
         rows.append(_cmp(f"layouts[{L['id']}].reference", L.get("reference"), va.get("image"), f"six-layout-authority-v1.json layouts[{L['id']}].visual_authority.primary.image"))
         if "facade" in L:
             fam = {"MP-G01": "marketpass-angled-dusk", "MP-G02": "marketpass-angled-daylight", "RI-G01": "inventory-straight-on-daylight",
                    "RI-G02": "inventory-angled-daylight"}[L["id"]]
-            rows.append(_cmp(f"layouts[{L['id']}].facade", L["facade"], "straight-on" if "straight-on" in fam else "angled",
-                             f"infiniti-regeneration-requirement-v1.json layouts[{L['id']}].background_family={fam}"))
+            rows.append(_cmp(f"layouts[{L['id']}].facade", L["facade"], fam, f"infiniti-regeneration-requirement-v1.json layouts[{L['id']}].background_family",
+                             "our background family names the facade", "equivalent" if L["facade"] in fam else "different"))
         if "tile" in L:
-            rows.append(_cmp(f"layouts[{L['id']}].tile", L["tile"], GRID_A_POSITION.get(va.get("tile")),
-                             f"layouts[{L['id']}].visual_authority.primary.tile={va.get('tile')} (reference-annotations-v1.json ref-grid-a bbox position)"))
+            rows.append(_cmp(f"layouts[{L['id']}].tile", L["tile"], va.get("tile"), f"six-layout-authority-v1.json layouts[{L['id']}].visual_authority.primary.tile",
+                             f"our tile {va.get('tile')} is the {GRID_A_POSITION.get(va.get('tile'))} tile of ref-grid-a (reference-annotations-v1.json bbox)",
+                             "equivalent" if GRID_A_POSITION.get(va.get("tile")) == L["tile"] else "different"))
         profiles = sorted({c["camera_profile"] for c in ours["compositions"].values()})
-        rows.append(_cmp(f"layouts[{L['id']}].camera", sorted(CAMERA_ID_MAP[L["camera"]]), profiles,
-                         f"six-layout-authority-v1.json layouts[{L['id']}].compositions.*.camera_profile",
-                         f"identifier naming: #234 {L['camera']} maps to our {', '.join(CAMERA_ID_MAP[L['camera']])}"))
+        rows.append(_cmp(f"layouts[{L['id']}].camera", L["camera"], profiles, f"six-layout-authority-v1.json layouts[{L['id']}].compositions.*.camera_profile",
+                         f"identifier naming: #234 {L['camera']} maps to our {', '.join(CAMERA_ID_MAP[L['camera']])}",
+                         "naming" if sorted(CAMERA_ID_MAP[L["camera"]]) == profiles else "different"))
         if "placements" in L:
             rows.append(_cmp(f"layouts[{L['id']}].placements", sorted(L["placements"]), sorted(p for v in ours["vehicle_profiles"].values() for p in v),
                              f"layouts[{L['id']}].vehicle_profiles"))
         if "profiles" in L:
-            rows.append(_cmp(f"layouts[{L['id']}].profiles", sorted(L["profiles"]), sorted(k.split("-")[0] for k in ours["vehicle_profiles"]),
-                             f"layouts[{L['id']}].vehicle_profiles keys"))
+            rows.append(_cmp(f"layouts[{L['id']}].profiles", L["profiles"], sorted(ours["vehicle_profiles"]), f"six-layout-authority-v1.json layouts[{L['id']}].vehicle_profiles keys",
+                             "our profile keys carry the steering state", "naming" if sorted(L["profiles"]) == sorted(k.split("-")[0] for k in ours["vehicle_profiles"]) else "different"))
     rows.append(_cmp("historical_policy", theirs["historical_policy"], {"coverage": False, "production_inputs": False, "secondary_measurement_only": True},
                      "infiniti-regeneration-requirement-v1.json permanent_requirements.historical_use and calculator.historical_assets"))
     rows.append(_cmp("generation_authorized", theirs["generation_authorized"], led["generation_authorized"], "six-layout-authority-v1.json generation_authorized"))
     mism = [r for r in rows if r["status"] == "mismatch"]
     return {"pin": PR234, "rows": rows, "camera_id_map": CAMERA_ID_MAP,
-            "summary": {"compared": len(rows), "equal": len(rows) - len(mism), "mismatches": [r["pr234_field"] for r in mism]},
+            "summary": {"compared": len(rows), "literal_equal": len(rows) - len(mism), "literal_mismatches": [r["pr234_field"] for r in mism],
+                        "semantic": {k: sorted(r["pr234_field"] for r in rows if r["semantic"] == k) for k in ("equivalent", "naming", "different", "absent")}},
             "rule": "values are compared, never copied across; a value mismatch is resolved by the side that is wrong, with a test"}
 
 
@@ -363,10 +376,12 @@ def markdown(c):
               "| Field | Meaning |", "|---|---|"] + [f"| `{k}` | {v} |" for k, v in f["fields"].items()] + ["", f"Rule: {f['rule']}.", ""]
     r = c["pr234_reconciliation"]
     L += ["## (g) Reconciliation with #234 `" + r["pin"]["path"] + "` @ " + r["pin"]["commit"] + " (sha256 `" + r["pin"]["sha256"] + "`)", "",
-          f"Compared {r['summary']['compared']} values: {r['summary']['equal']} equal, {len(r['summary']['mismatches'])} differ. Neither side is edited here.", "",
+          f"Compared {r['summary']['compared']} literal values: {r['summary']['literal_equal']} equal, {len(r['summary']['literal_mismatches'])} differ "
+          f"(naming {len(r['summary']['semantic']['naming'])}, equivalent wording {len(r['summary']['semantic']['equivalent'])}, "
+          f"different {len(r['summary']['semantic']['different'])}, absent on #234 {len(r['summary']['semantic']['absent'])}). Neither side is edited here.", "",
           "Camera identifiers: " + "; ".join(f"#234 `{k}` = our {', '.join('`' + x + '`' for x in v)}" for k, v in r["camera_id_map"].items()) + ".", "",
-          "| #234 field | #234 value | Ours | Our source | Status |", "|---|---|---|---|---|"]
-    L += [f"| `{x['pr234_field']}` | {json.dumps(x['pr234_value'])} | {json.dumps(x['ours'])} | {x['our_source']} | {x['status']}" + (f": {x['note']}" if x.get("note") and x["status"] != "equal" else "") + " |"
+          "| #234 field | #234 value (literal) | Ours (literal) | Our source | Literal | Meaning |", "|---|---|---|---|---|---|"]
+    L += [f"| `{x['pr234_field']}` | {json.dumps(x['pr234_value'])} | {json.dumps(x['ours'])} | {x['our_source']} | {x['status']} | {x['semantic']}" + (f": {x['note']}" if x.get("note") and x["status"] != "equal" else "") + " |"
           for x in r["rows"]]
     L += [""]
     g = c["integration"]

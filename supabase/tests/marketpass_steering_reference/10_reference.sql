@@ -13,7 +13,7 @@ BEGIN;
 DO $$
 DECLARE adm uuid:='71000000-0000-4000-8000-000000000001'; own uuid:='71000000-0000-4000-8000-000000000002';
  revw uuid:='71000000-0000-4000-8000-000000000003'; plain uuid:='71000000-0000-4000-8000-000000000004'; adm2 uuid:='71000000-0000-4000-8000-000000000005';
- cfg text:=repeat('c1',32); ev text:=repeat('e1',32); ev2 text:=repeat('e2',32); a uuid; b uuid; c uuid; n int; r record;
+ cfg text:=repeat('c1',32); ev text:=repeat('e1',32); ev2 text:=repeat('e2',32); a uuid; a2 uuid; b uuid; c uuid; n int; r record;
 BEGIN
  INSERT INTO public.mp_test_global_admins(id) VALUES(adm),(adm2);
  INSERT INTO public.mp_generation_owners(user_id) VALUES(own);
@@ -41,17 +41,20 @@ BEGIN
   'a proposed calibration is not effective (fail closed)');
 
  -- 3. Independent review by a reviewer with the camera-calibration-certification scope.
- PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,%L)$q$,a,ev),'42501','independent reviewer'),
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,17.5,21.2,%L)$q$,a,ev),'42501','independent reviewer'),
   'the proposing Super Admin cannot review');
  PERFORM pg_temp.act(plain::text);
- PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,%L)$q$,a,ev),'42501','camera-calibration-certification'),
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,17.5,21.2,%L)$q$,a,ev),'42501','camera-calibration-certification'),
   'a reviewer without the camera-calibration scope cannot review');
  PERFORM pg_temp.act(own::text);
- PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,%L)$q$,a,ev),'42501'),'the owner cannot review');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,17.5,21.2,%L)$q$,a,ev),'42501'),'the owner cannot review');
  PERFORM pg_temp.act(revw::text);
- PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,%L)$q$,a,ev2),'22023','evidence'),
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,17.5,21.2,%L)$q$,a,ev2),'22023','evidence'),
   'a review against different evidence is refused');
- PERFORM pg_temp.ok(public.mp_oem_steering_calibration_review(a,ev)='reviewed','the independent reviewer reproduces the values from the pinned evidence');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,17.5,21.3,%L)$q$,a,ev),'22023','wheel angles')
+  AND pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_review(%L,18,21.2,%L)$q$,a,ev),'22023','wheel angles'),
+  'the reviewer must reproduce both wheel angles exactly');
+ PERFORM pg_temp.ok(public.mp_oem_steering_calibration_review(a,17.5,21.2,ev)='reviewed','the independent reviewer reproduces the values from the pinned evidence');
  PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM public.mp_oem_steering_calibration_effective('infiniti',cfg,'ri-sport-turned')),
   'a reviewed but unapproved calibration is not effective');
 
@@ -89,7 +92,7 @@ BEGIN
  PERFORM pg_temp.act(adm2::text);
  b:=public.mp_oem_steering_calibration_propose('infiniti',cfg,'ri-sport-turned',2,17.8,21.6,ev2,18);
  PERFORM pg_temp.act(revw::text);
- PERFORM public.mp_oem_steering_calibration_review(b,ev2);
+ PERFORM public.mp_oem_steering_calibration_review(b,17.8,21.6,ev2);
  SELECT count(*) INTO n FROM public.mp_oem_steering_calibration_effective('infiniti',cfg,'ri-sport-turned');
  PERFORM pg_temp.ok(n=1 AND (SELECT calibration_id FROM public.mp_oem_steering_calibration_effective('infiniti',cfg,'ri-sport-turned'))=a,
   'the approved revision stays effective while the next revision is only reviewed');
@@ -99,6 +102,31 @@ BEGIN
   AND (SELECT status FROM public.mp_oem_steering_calibration WHERE id=a)='superseded'
   AND (SELECT outer_wheel_deg FROM public.mp_oem_steering_calibration WHERE id=a)=17.5,
   'approving revision 2 supersedes revision 1 and keeps its values');
+
+ -- 7b. No rollback: with revisions 3 and 4 reviewed, approving 4 then 3 is refused and 3 is revoked by the approval of 4.
+ PERFORM pg_temp.act(adm::text);
+ c:=public.mp_oem_steering_calibration_propose('infiniti',cfg,'ri-sport-turned',3,17.9,21.7,ev2,18);
+ a2:=public.mp_oem_steering_calibration_propose('infiniti',cfg,'ri-sport-turned',4,18.0,21.8,ev2,18);
+ PERFORM pg_temp.act(revw::text);
+ PERFORM public.mp_oem_steering_calibration_review(c,17.9,21.7,ev2);
+ PERFORM public.mp_oem_steering_calibration_review(a2,18.0,21.8,ev2);
+ PERFORM pg_temp.act(own::text);
+ PERFORM public.mp_oem_steering_calibration_approve(a2);
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_oem_steering_calibration WHERE id=c)='revoked','approving revision 4 revokes the lower reviewed revision 3');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_approve(%L)$q$,c),'22023'),
+  'a lower revision cannot be approved after a higher one');
+ PERFORM pg_temp.ok((SELECT calibration_id FROM public.mp_oem_steering_calibration_effective('infiniti',cfg,'ri-sport-turned'))=a2,'the highest approved revision stays effective');
+ PERFORM set_config('session_replication_role','replica',true);
+ UPDATE public.mp_oem_steering_calibration SET status='reviewed',owner_id=NULL,owner_approved_at=NULL WHERE id=c;
+ PERFORM set_config('session_replication_role','origin',true);
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_oem_steering_calibration_approve(%L)$q$,c),'22023','exceed'),
+  'even a lower revision left reviewed cannot be approved below the approved revision');
+ -- 7c. The approver must still be an owner for the calibration to be effective.
+ DELETE FROM public.mp_generation_owners WHERE user_id=own;
+ PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM public.mp_oem_steering_calibration_effective('infiniti',cfg,'ri-sport-turned')),
+  'a calibration approved by an account that is no longer an owner is not effective');
+ INSERT INTO public.mp_generation_owners(user_id) VALUES(own);
+ PERFORM pg_temp.ok((SELECT calibration_id FROM public.mp_oem_steering_calibration_effective('infiniti',cfg,'ri-sport-turned'))=a2,'restoring the owner restores the effective read');
 
  -- 8. A lapsed reviewer grant makes the calibration ineffective (fail closed).
  PERFORM set_config('session_replication_role','replica',true);

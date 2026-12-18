@@ -154,7 +154,10 @@ Run the dry run before every step and before every authorization request. It rea
 ```sh
 python3 scripts/marketpass-media/commissioning_dry_run.py                  # all seven steps
 python3 scripts/marketpass-media/commissioning_dry_run.py --step 1 --out /tmp/commissioning.json
+python3 scripts/marketpass-media/commissioning_dry_run.py --log <calibration batch log>   # steps 2-5 read it
 ```
+
+With `--log`, the dry run re-verifies the runner's hash chain and reads the latest accepted attempt, a `certified` record for that exact image, a clean `reconciled` record for its day and an `approved` record by an actor other than the certifier; a broken or edited log satisfies nothing. Keep running `$R verify-log --head <saved head>` as well: only the saved head detects a removed last line.
 
 A step starts only when its own dry-run entry shows `ready: true`, and then only through the command listed for it, under its own owner authorization (seven days or less, `mp_generation_authorize`). The $60 pilot ceiling is a spending cap, not dispatch authorization. Every identity below is an immutable registered account id; the generator, the independent reviewer and the owner are three different accounts.
 

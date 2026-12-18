@@ -28,8 +28,69 @@ def _json(p):
     return json.loads(Path(p).read_text())
 
 
-def load_state():
-    """Everything the dry run reads, from committed files. Tests replace parts of it to prove no precondition is a constant."""
+ZERO = "0" * 64
+
+
+def _canonical(v):
+    return json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+
+
+def parse_log(text):
+    """Entries of a pilot-plate-runner batch log, with the runner's hash chain re-verified (parseLog in pilot-plate-runner.mjs).
+    Raises ValueError on any break; a broken log satisfies nothing."""
+    import hashlib
+    entries, prev = [], ZERO
+    for i, line in enumerate([x for x in text.split("\n") if x != ""], 1):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            raise ValueError(f"log broken at seq {i}: not JSON")
+        if not isinstance(e, dict) or sorted(e) != ["actor", "at", "event", "prev_sha256", "seq", "sha256"] or e["seq"] != i or e["prev_sha256"] != prev \
+                or not isinstance(e.get("event"), dict) or not isinstance(e["event"].get("type"), str):
+            raise ValueError(f"log broken at seq {i}: malformed or out of order")
+        body = {k: e[k] for k in ("seq", "at", "actor", "event", "prev_sha256")}
+        if hashlib.sha256(_canonical(body).encode("ascii")).hexdigest() != e["sha256"]:
+            raise ValueError(f"log broken at seq {i}: entry was edited")
+        prev = e["sha256"]
+        entries.append(e)
+    return entries
+
+
+def calibration_progress(entries):
+    """What the calibration batch log records for its latest accepted image: stored, certified, reconciled, approved."""
+    out = {"stored": False, "certified": False, "reconciled": False, "approved": False, "image": None, "item": None}
+    if not entries:
+        return out
+    acc = [e for e in entries if e["event"]["type"] == "attempt" and e["event"].get("outcome") == "accepted" and e["event"].get("image")]
+    if not acc:
+        return out
+    last = acc[-1]
+    ev, img = last["event"], last["event"]["image"]
+    out.update(stored=True, image=img, item=ev.get("item"))
+    later = [e for e in entries if e["seq"] > last["seq"]]
+    cert = [e for e in later if e["event"]["type"] == "certified" and e["event"].get("item") == ev.get("item") and e["event"].get("image") == img]
+    out["certified"] = bool(cert)
+    out["reconciled"] = any(e["event"]["type"] == "reconciled" and e["event"].get("day") == ev.get("day") and e["event"].get("findings") == [] for e in later)
+    out["approved"] = bool(cert) and any(e["event"]["type"] == "approved" and e["event"].get("item") == ev.get("item") and e["event"].get("image") == img
+                                         and e["seq"] > cert[0]["seq"] and e["actor"] != cert[0]["actor"] for e in later)
+    return out
+
+
+def load_log(path):
+    if not path:
+        return {"path": None, "entries": [], "error": "no calibration batch log given (--log)"}
+    p = Path(path)
+    if not p.is_file():
+        return {"path": str(p), "entries": [], "error": "calibration batch log not found"}
+    try:
+        return {"path": str(p), "entries": parse_log(p.read_text()), "error": None}
+    except ValueError as e:
+        return {"path": str(p), "entries": [], "error": str(e)}
+
+
+def load_state(log_path=None):
+    """Everything the dry run reads, from committed files and the calibration batch log. Tests replace parts of it to prove
+    no precondition is a constant."""
     prov = (REPO / "services" / "marketpass-generation-providers" / "openai-image-provider.mjs").read_text()
     adapter = (REPO / "services" / "marketpass-media-storage" / "generation-provider-adapter.mjs").read_text()
     pilot = _json(HERE / "out" / "pilot-generation-manifest-v1.json")
@@ -48,7 +109,7 @@ def load_state():
         "real_dispatch_enabled": bool(re.search(r"export const REAL_DISPATCH_ENABLED = true;", prov)) and bool(re.search(r"export const REAL_DISPATCH_ENABLED = true;", adapter)),
         "provider_model": model, "provider_model_dated": bool(re.search(r"-\d{4}-\d{2}-\d{2}$", model)),
         "calibration_runner_scope": False,
-        "logs": {}, "owner_spend_authorization": None,
+        "logs": {"calibration": load_log(log_path)}, "owner_spend_authorization": None,
     }
 
 
@@ -99,7 +160,9 @@ def steps(s):
     calc = reg["calculator"]
     cost = calc["generation_attempts_and_projected_cost"]
     first_worst = cost["backgrounds"]["cents"]["max"] // max(1, cost["backgrounds"]["items"])
-    log1 = s["logs"].get("calibration")
+    log = s["logs"].get("calibration") or {"entries": [], "error": "no calibration batch log"}
+    prog = calibration_progress(log["entries"])
+    why = log.get("error")
     out = []
     out.append({"step": 1, "title": "First private INFINITI background calibration candidate (MP-G01, MarketPASS cinematic dusk)",
                 "preconditions": [pre("calibration-gate", f"{CALIBRATION_LAYOUT} calibration_render_eligible (V0-V8)", "external-evidence",
@@ -120,7 +183,7 @@ def steps(s):
                 "stop_conditions": ["any precondition unmet", "canary bills more than half its planning price", "uncertain outcome (wait for reconciliation)",
                                     "refused, moderated or failed QC after three attempts", "emergency stop", "quota or billing-limit error"]})
     out.append({"step": 2, "title": "Independent photographic inspection of the calibration candidate",
-                "preconditions": [pre("candidate-stored", "a calibration-only candidate is stored privately with its digest in the batch log", "claude", bool(log1), "no calibration log"),
+                "preconditions": [pre("candidate-stored", "a calibration-only candidate is stored privately with its digest in the batch log (accepted attempt)", "claude", prog["stored"], why or "no accepted attempt in the log"),
                                   pre("acceptance-protocol", "the real-render acceptance protocol and QC tolerances are committed", "claude",
                                       (HERE / "photographic" / "real-render-acceptance-protocol-v1.json").exists() and (HERE / "photographic" / "image-qc-tolerances-v1.json").exists(), None),
                                   pre("reviewer-grant", "the reviewer holds an active camera-calibration-certification grant and is not the generator or owner", "ken",
@@ -130,7 +193,7 @@ def steps(s):
                                     "no historical artwork, dealer name or fabricated signage; the output stays calibration-only"],
                 "stop_conditions": ["any tolerance missed (never lowered)", "reviewer is the generator or the owner", "reviewer grant lapses before the owner decision"]})
     out.append({"step": 3, "title": "Actual provider cost reconciliation",
-                "preconditions": [pre("charged-day", "the candidate's UTC day has closed and has an attempt in the log", "claude", bool(log1), "no calibration log"),
+                "preconditions": [pre("charged-day", "the candidate's UTC day has an accepted attempt in the log", "claude", prog["stored"], why or "no accepted attempt in the log"),
                                   pre("costs-reader", "read-only admin key for the OpenAI Costs API stored as a server secret (P2)", "ken",
                                       _cleared(s, "provider-model-not-ready"), "provider-model-not-ready is not cleared")],
                 "command": ["read the day's buckets with createOpenAICostsReader({adminKey, projectId}) (openai-costs.mjs, read-only; no CLI) and compare them with "
@@ -139,8 +202,8 @@ def steps(s):
                 "expected_checks": ["provider daily cents equal the ledger's cents for the day within one cent per attempt", "no provider charge without a ledger entry"],
                 "stop_conditions": ["any reconciliation finding", "a duplicate day", "an uncertain attempt left unsettled"]})
     out.append({"step": 4, "title": "Owner acceptance of the calibration candidate",
-                "preconditions": [pre("certified", "the independent reviewer certified the exact image digest", "ken", bool(log1), "no certification"),
-                                  pre("reconciled", "the day is reconciled with no findings", "ken", bool(log1), "no reconciliation"),
+                "preconditions": [pre("certified", "the independent reviewer certified the exact image digest after its accepted attempt", "ken", prog["certified"], why or "no certified record for the accepted image"),
+                                  pre("reconciled", "the attempt's day is reconciled with no findings", "ken", prog["reconciled"], why or "no clean reconciled record for the attempt's day"),
                                   pre("owner-account", "the owner is a registered account distinct from generator and reviewer", "ken",
                                       _req(rd, CALIBRATION_LAYOUT, "S2-reviewer-generator-owner-accounts-provisioned")[0], "no registered owner account")],
                 "command": [f"{RUNNER} record --oem infiniti --plan <calibration plan> --log <log> --type approved --actor <owner account id> --item <item> --image <webp_sha256>"],
@@ -152,7 +215,7 @@ def steps(s):
                                       rd["layouts"][lid]["first_background_generation"]["permitted"], rd["layouts"][lid]["first_background_generation"]["blocked_by"])
                                   for lid in [CALIBRATION_LAYOUT] + remaining]
                 + [pre("customer-room-sql-profiles", "cr-g01-dusk and cr-g02-daylight accepted in SQL (C9, ChatGPT)", "chatgpt", *_req(rd, None, "C9-customer-room-per-layout-camera-profile-in-sql")),
-                   pre("calibration-accepted", "the MP-G01 calibration candidate is owner-accepted (step 4)", "ken", bool(log1), "step 4 not done")],
+                   pre("calibration-accepted", "the MP-G01 calibration candidate is owner-accepted after certification by another actor (step 4)", "ken", prog["approved"], why or "no approved record")],
                 "command": ["python3 scripts/marketpass-media/plate_pilot.py",
                             f"{RUNNER} next --oem infiniti --plan <admitted plate plan> --log <log>",
                             f"{RUNNER} send --oem infiniti --plan <admitted plate plan> --log <log> --out <private dir> --references <registry>"],
@@ -193,7 +256,7 @@ def steps(s):
 
 
 def evaluate(state=None):
-    s = state or load_state()
+    s = state if state is not None else load_state()
     st = steps(s)
     return {"schema": "mp-commissioning-dry-run-v1", "steps": st, "dispatched": False, "refused": True,
             "standing": "dry run only: every step is refused here whatever its preconditions; nothing was sent, charged or written"}
@@ -203,8 +266,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--step", type=int, choices=range(1, 8))
     ap.add_argument("--out", help="write the full JSON report here")
+    ap.add_argument("--log", help="the calibration batch log (pilot-plate-runner JSONL); read only, its hash chain re-verified")
     a = ap.parse_args(argv)
-    r = evaluate()
+    r = evaluate(load_state(a.log))
     if a.step:
         r["steps"] = [x for x in r["steps"] if x["step"] == a.step]
     if a.out:
