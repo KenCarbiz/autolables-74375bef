@@ -407,6 +407,8 @@ class CalibrationRenderGate(unittest.TestCase):
                     dims, why = VC.load_oem_dimension_intake(d, ACCOUNTS, ROLES)
                     self.assertIsNone(dims, name)
                     self.assertTrue(why, name)
+                    if name == "window-sticker-digest":
+                        self.assertIn("the window sticker prints no exterior dimensions and is never a dimension document", why)
                 finally:
                     shutil.rmtree(d, ignore_errors=True)
         finally:
