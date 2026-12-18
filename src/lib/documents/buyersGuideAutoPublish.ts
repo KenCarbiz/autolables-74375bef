@@ -6,12 +6,11 @@
 // drafts the row, and stores the answer in data_snapshot:
 //
 //   forced        — the operating state's statute leaves exactly one lawful
-//                   value (CT/MA/NY/NJ mileage-and-price ladders, and the
+//                   value (MA/NY/NJ mileage-and-price ladders, and the
 //                   implied-warranty states). Nothing for a human to decide.
 //   citation      — the box was selected by a named statute even where the
-//                   ladder did not force a dealer warranty (e.g. the CT
-//                   §42-221 age exemption puts a 7-model-year-old car back on
-//                   As-Is). Also determined by law.
+//                   ladder did not force a dealer warranty. Connecticut
+//                   drafts are held for review regardless of this basis.
 //   default_ftc_warranty
 //                 — the dealership's own configured position for cars the
 //                   statute does not decide. That is a dealer decision made
@@ -55,7 +54,8 @@ export type BuyersGuideHoldCode =
   | "UNKNOWN_BOX"
   | "BOX_NOT_DETERMINED"
   | "WARRANTY_TERMS_MISSING"
-  | "HUMAN_REJECTED";
+  | "HUMAN_REJECTED"
+  | "CT_WARRANTY_REVIEW";
 
 export interface BuyersGuidePublishDecision {
   publish: boolean;
@@ -67,6 +67,7 @@ export interface BuyersGuidePublishDecision {
 }
 
 const HOLD_REASONS: Record<BuyersGuideHoldCode, string> = {
+    CT_WARRANTY_REVIEW: "Review the Connecticut warranty, sale date and eligibility before publishing. Auto-publish is held.",
   NOT_A_USED_VEHICLE:
     "The FTC Used Car Rule (16 CFR 455) governs used vehicles; a new vehicle has no Buyers Guide.",
   UNKNOWN_BOX:
@@ -95,6 +96,7 @@ export function evaluateBuyersGuideAutoPublish(
 ): BuyersGuidePublishDecision {
   const snap = snapshot ?? {};
   const holds: BuyersGuideHoldCode[] = [];
+    if (str(snap.operating_state) === "ct") holds.push("CT_WARRANTY_REVIEW");
   const box = isBuyersGuideBox(snap.box) ? snap.box : null;
 
   const forced = snap.forced === true || str(snap.forced) === "true";
