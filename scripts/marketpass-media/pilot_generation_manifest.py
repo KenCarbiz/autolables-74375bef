@@ -68,6 +68,9 @@ STATE = HERE / "pilot-evidence-state-v1.json"
 EVIDENCE_STORE = HERE / "evidence" / "pilot-state"
 # Holds that are the same for every item and may be cleared once for all ("*").
 WILDCARD_HOLDS = ("provider-model-not-ready", "staging-not-activated")
+CONDITION_HOLD = "vehicle-condition-unknown"
+CONDITION_NEW = "condition: new"
+UNKNOWN_CONDITION = {"value": None, "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO"}
 # Holds the controller and the runner enforce at run time rather than through
 # evidence: Ken's authorization of the exact plan, and the approved plate a
 # vehicle is composed on.
@@ -100,6 +103,9 @@ def load_state(state=None, *, allow_synthetic=False, evidence_store=None):
             raise ValueError("cleared hold entry")
         if c["recorded_by"].startswith("synthetic") and not allow_synthetic:
             raise ValueError("synthetic evidence outside a test")
+        if c["hold"] == CONDITION_HOLD and c["note"].strip() != CONDITION_NEW:
+            raise ValueError("vehicle condition: only a dealer inventory record that shows the unit as new clears this hold; "
+                             "used and CPO units keep the dealer's actual photograph")
         if c["item"] == "*" and c["hold"] not in WILDCARD_HOLDS:
             raise ValueError("only " + ", ".join(WILDCARD_HOLDS) + " may be cleared for every item")
         if not allow_synthetic and not _evidence_present(c["evidence_sha256"], store):
@@ -113,6 +119,13 @@ def load_state(state=None, *, allow_synthetic=False, evidence_store=None):
                                                                  for v in st["authorized_references"].values()):
         raise ValueError("authorized references")
     return st
+
+
+def condition_of(item_id, vehicle, state):
+    for c in state["cleared"]:
+        if c["item"] == item_id and c["hold"] == CONDITION_HOLD:
+            return {"value": "new", "source": "dealer inventory record " + c["evidence_sha256"]}
+    return vehicle["vehicle_condition"]
 
 
 def open_holds(item_id, holds, state):
@@ -183,7 +196,9 @@ def vehicles():
                                 "name_printed": qx["transcription"]["ext"],
                                 "discrepancies": ["premium paint option: sticker OPT carries E09 at $900; hosted provider decode lists E10 at $695; "
                                                   "research registry describes E09 as super-premium. Order guide decides."]},
-         "holds": ["model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+         "vehicle_condition": dict(UNKNOWN_CONDITION),
+         "holds": ["vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+                   "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
                    "independent-review: reviewer confirms the transcription"]},
         {"key": "tucson", "vin": tu["transcription"]["vin"], "title": tu["transcription"]["title"], "oem": "hyundai",
          "document_sha256": tu["document"]["sha256"], "classification": tu["document"]["classification"],
@@ -205,7 +220,9 @@ def vehicles():
                  "the decoder names it Phantom Black Pearl; the OEM sticker prints PHANTOM BLACK",
                  "the owner list scopes S3B to Santa Fe, Santa Fe Hybrid and Santa Cruz, not the 2026 Tucson"],
              "needed": "a photo of the paint code on the driver door-jamb label of this vehicle, or the Hyundai build record or 2026 Tucson order guide"},
-         "holds": ["paint-code-unverified (see paint_verification)",
+         "vehicle_condition": dict(UNKNOWN_CONDITION),
+         "holds": ["vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+                   "paint-code-unverified (see paint_verification)",
                    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
                    "independent-review: reviewer confirms the transcription"]},
     ]
@@ -252,7 +269,7 @@ def build(state=None, *, allow_synthetic=False, evidence_store=None):
                 iid = f"vehicle-{v['key']}-{pose}-{profile}"
                 spec_sha = canonical_digest(spec)
                 images.append({"id": iid, "oem": v["oem"], "spec": spec, "spec_sha256": spec_sha,
-                               "plate_reference": f"plate-{v['oem']}-straight-on",
+                               "plate_reference": f"plate-{v['oem']}-straight-on", "vehicle_condition": condition_of(iid, v, state),
                                "holds": v["holds"] + ["camera-calibration-uncertified: independent reviewer certifies the camera targets",
                                                       "emblem-artwork-missing: authorized " + v["oem"].upper() + " emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
                                                       "plate-not-yet-approved: plate-" + v["oem"] + "-straight-on"] + COMMON_HOLDS})

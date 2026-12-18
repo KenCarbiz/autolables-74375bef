@@ -11,7 +11,7 @@ import copy
 import hashlib
 
 from calibration_packet import build
-from virtual_calibration_scene import estimate_from_reference, project, render, solve, vehicle_points, virtual_capture
+from virtual_calibration_scene import camera_matrices, estimate_from_reference, horizon_y, project, render, solve, vehicle_points, virtual_capture
 
 VEH = {"wheelbase_m": 2.9, "length_m": 5.0, "width_m": 1.98, "height_m": 1.77, "track_m": 1.7, "front_overhang_m": 0.95, "tyre_radius_m": 0.38}
 CAM = {"azimuth_deg": 40.0, "camera_height_m": 0.9, "distance_m": 8.0, "focal_mm": 70.0, "target_x_m": 0.2, "target_y_m": 0.0, "target_z_m": 0.8}
@@ -28,6 +28,20 @@ def marks(cam=CAM, w=1536, h=1024, noise=0.0, names=None):
 
 
 class Scene(unittest.TestCase):
+    def test_horizon_row_equals_the_projection_of_a_distant_point_at_eye_height(self):
+        w, h = 1536, 1024
+        for cam in (CAM, dict(CAM, camera_height_m=0.4, target_z_m=1.2), dict(CAM, camera_height_m=2.5, target_z_m=0.2)):
+            K, R, c = camera_matrices(cam, w, h)
+            fwd = np.array([R[2][0], R[2][1], 0.0])
+            fwd /= np.linalg.norm(fwd)
+            far = c + 1e6 * fwd
+            (_, y), = project(cam, [far], w, h)
+            self.assertAlmostEqual(horizon_y(cam, w, h), float(y), delta=0.01)
+        down = dict(CAM, camera_height_m=2.5, target_z_m=0.2)
+        up = dict(CAM, camera_height_m=0.4, target_z_m=1.2)
+        self.assertLess(horizon_y(down, w, h), h / 2)
+        self.assertGreater(horizon_y(up, w, h), h / 2)
+
     def test_known_camera_is_recovered_when_focal_is_fixed(self):
         init = dict(CAM, azimuth_deg=50, camera_height_m=1.3, distance_m=6, target_x_m=0, target_z_m=0.6)
         r = estimate_from_reference(marks(), VEH, init, ("target_y_m", "focal_mm"))

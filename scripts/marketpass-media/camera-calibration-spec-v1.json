@@ -1,6 +1,6 @@
 {
   "schema": "mp-camera-calibration-spec-v1",
-  "revision": "2026-12-15-r1",
+  "revision": "2026-12-17-r2",
   "status": "measurement-required",
   "approved": false,
   "production_eligible": false,
@@ -122,11 +122,11 @@
       ],
       "design_targets": {
         "yaw_deg_from_head_on": 38,
-        "camera_height_m": 0.61,
+        "camera_height_m": 0.65,
         "lens_equivalent_mm": 70,
         "roll_deg": 0,
         "wheel_steering_deg": 0,
-        "standing": "proposed virtual design pairing (Ken, 2026-12-15 11:37): 0.61 m with 70 mm; under marketpass-artwork@9fa920f5; not a measurement",
+        "standing": "proposed virtual design target (owner 2026-12-17 22:13): 0.65 m with 70 mm, one camera for MP-G01 dusk and MP-G02 daylight; supersedes 0.61 m (Ken, 2026-12-15 11:37); under marketpass-artwork@9fa920f5; not a measurement",
         "derived_in_virtual_geometry": [
           "camera_distance_m",
           "pitch_deg"

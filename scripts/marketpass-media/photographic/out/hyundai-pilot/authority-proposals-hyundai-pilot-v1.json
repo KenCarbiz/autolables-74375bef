@@ -1,0 +1,218 @@
+{
+ "schema": "mp-hyundai-pilot-authority-proposals-v1",
+ "submittable": false,
+ "oem_scope": "hyundai-pilot-only",
+ "standing": "Hyundai pilot values under Hyundai-only profile ids and subjects; never submittable, never INFINITI geometry",
+ "camera_targets": [
+  {
+   "profile": "hyundai-ri-signature-straight",
+   "expected_revision": "current",
+   "targets": {
+    "contractRepository": "KenCarbiz/marketpass-artwork",
+    "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
+    "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
+    "sceneContractSha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
+    "orientation": "driver-side-front-three-quarter-nose-left",
+    "yawDegFromHeadOn": 25.5,
+    "cameraHeightM": 1.24,
+    "lensEquivalentMm": 70,
+    "rollDeg": 0,
+    "wheelSteeringDeg": 0
+   },
+   "reason": "HYUNDAI PILOT ONLY: Inventory common camera fitted on the owner's frontal and off-angle Hyundai pilot references (inventory_readiness.py); 1.24 m paired with 70 mm",
+   "oem_scope": "hyundai-pilot-only",
+   "submittable": false,
+   "note": "independent of MarketPASS and Customer Room; not INFINITI geometry and never certifiable for INFINITI"
+  },
+  {
+   "profile": "hyundai-ri-sport-turned",
+   "expected_revision": "current",
+   "targets": {
+    "contractRepository": "KenCarbiz/marketpass-artwork",
+    "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
+    "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
+    "sceneContractSha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
+    "orientation": "driver-side-front-three-quarter-nose-left",
+    "yawDegFromHeadOn": 25.5,
+    "cameraHeightM": 1.24,
+    "lensEquivalentMm": 70,
+    "rollDeg": 0,
+    "wheelSteeringDeg": 15
+   },
+   "reason": "HYUNDAI PILOT ONLY: Inventory common camera fitted on the owner's frontal and off-angle Hyundai pilot references (inventory_readiness.py); 1.24 m paired with 70 mm",
+   "oem_scope": "hyundai-pilot-only",
+   "submittable": false,
+   "note": "independent of MarketPASS and Customer Room; not INFINITI geometry and never certifiable for INFINITI"
+  }
+ ],
+ "buildings": [
+  {
+   "subject": "hyundai-inventory-frontal",
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
+   "spec": {
+    "family": "inventory-frontal",
+    "oem": "hyundai",
+    "facadeYawToImagePlaneDeg": 0.0,
+    "projectedRooflineDeg": 0.0,
+    "heightM": 4.7,
+    "referenceSha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+   },
+   "note": "illustration-derived; no original Inventory architecture exists in the pinned repository"
+  },
+  {
+   "subject": "hyundai-inventory-off-angle",
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
+   "spec": {
+    "family": "inventory-off-angle",
+    "oem": "hyundai",
+    "facadeYawToImagePlaneDeg": 18.63,
+    "projectedRooflineDeg": -1.47,
+    "heightM": 5.29,
+    "referenceSha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+   },
+   "note": "illustration-derived; no original Inventory architecture exists in the pinned repository"
+  }
+ ],
+ "steering": [
+  {
+   "subject": "hyundai-tucson-sport-15",
+   "lead": true,
+   "compare": false,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
+   "spec": {
+    "outerDeg": 15,
+    "innerDeg": 17.6447,
+    "rearDeg": 0,
+    "wheelbaseM": 2.756,
+    "trackM": 1.621
+   }
+  },
+  {
+   "subject": "hyundai-tucson-sport-20",
+   "lead": false,
+   "compare": true,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
+   "spec": {
+    "outerDeg": 20,
+    "innerDeg": 24.8494,
+    "rearDeg": 0,
+    "wheelbaseM": 2.756,
+    "trackM": 1.621
+   }
+  },
+  {
+   "subject": "hyundai-tucson-sport-12",
+   "lead": false,
+   "compare": false,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
+   "spec": {
+    "outerDeg": 12,
+    "innerDeg": 13.6542,
+    "rearDeg": 0,
+    "wheelbaseM": 2.756,
+    "trackM": 1.621
+   }
+  },
+  {
+   "subject": "hyundai-tucson-sport-22",
+   "lead": false,
+   "compare": false,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
+   "spec": {
+    "outerDeg": 22,
+    "innerDeg": 27.922,
+    "rearDeg": 0,
+    "wheelbaseM": 2.756,
+    "trackM": 1.621
+   }
+  }
+ ],
+ "compositions": [
+  {
+   "subject": "hyundai-RI-01",
+   "spec": {
+    "cameraProfile": "hyundai-ri-signature-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "hyundai-inventory-frontal",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "eacac013a995a90ad8d41efcd0a5c60df74f66eb04d3ee6642cb434de5321660"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only"
+  },
+  {
+   "subject": "hyundai-RI-02",
+   "spec": {
+    "cameraProfile": "hyundai-ri-sport-turned",
+    "cameraRevision": 1,
+    "buildingSubject": "hyundai-inventory-frontal",
+    "buildingRevision": 1,
+    "steeringSubject": "hyundai-tucson-sport-15",
+    "steeringRevision": 1,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "684504a4167c1c3cab92d5ad2870d18a99a149ae6e2cde49d8fa154691b73848"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only"
+  },
+  {
+   "subject": "hyundai-RI-03",
+   "spec": {
+    "cameraProfile": "hyundai-ri-signature-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "hyundai-inventory-off-angle",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "81830817b10394251628eda40b70dbe11deb7346c0d48bf66da73d7894a9d9f2"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only"
+  },
+  {
+   "subject": "hyundai-RI-04",
+   "spec": {
+    "cameraProfile": "hyundai-ri-sport-turned",
+    "cameraRevision": 1,
+    "buildingSubject": "hyundai-inventory-off-angle",
+    "buildingRevision": 1,
+    "steeringSubject": "hyundai-tucson-sport-15",
+    "steeringRevision": 1,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "c5431c6744e3c4fb9b437fc993207be3ef4c69566817a812a7e46794c5be7d53"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only"
+  }
+ ]
+}

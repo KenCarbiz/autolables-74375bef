@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {createHash} from "node:crypto";
 import {createGenerationWorker,registerMockProvider} from "./generation-worker.mjs";
+import {syntheticLineageGate} from "./lineage-test-fixtures.mjs";
 import {loadSharpDecoder,createSharpDecoder,preflightImage,IMAGE_LIMITS} from "./image-decoder.mjs";
 import {realWebp,realPng,animatedWebp} from "./image-test-fixtures.mjs";
 
@@ -26,7 +27,7 @@ function harness({decoder:dec=decoder,provider,store}){
   if(sql.includes("mp_generation_fail"))return [{outcome:"failed"}];
   throw Error("unexpected sql");
  };
- const worker=createGenerationWorker({execute,provider,storage:store,decoder:dec,workerId:"w"});
+ const worker=createGenerationWorker({execute,provider,storage:store,decoder:dec,workerId:"w",lineageGate:syntheticLineageGate()});
  return {calls,run:()=>worker.runOnce({signal:new AbortController().signal})};
 }
 const prov=(bytes,over={})=>registerMockProvider({async generate(){return {bytes,sha256:sh(bytes),actualCents:1,receipt:"r",...over};},async lookup(){return null;}});

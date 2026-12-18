@@ -247,52 +247,50 @@
     "contractRepository": "KenCarbiz/marketpass-artwork",
     "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
     "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
-    "sceneContractSha256": "e84ec9c0be12589f9b827e790d6a1db6c8b50dc1d3476334d28de5e7e625b4dd",
+    "sceneContractSha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
     "orientation": "driver-side-front-three-quarter-nose-left",
     "yawDegFromHeadOn": 38,
-    "cameraHeightM": 0.61,
+    "cameraHeightM": 0.65,
     "lensEquivalentMm": 70,
     "rollDeg": 0,
     "wheelSteeringDeg": 0
    },
-   "reason": "Owner design direction 2026-12-15 11:37: one standardized MarketPASS Signature camera; 0.61 m paired with 70 mm is a virtual design pairing",
+   "reason": "Owner design direction 2026-12-17 22:13: one standardized MarketPASS Signature camera for dusk and daylight; 0.65 m paired with 70 mm is a virtual design target (supersedes 0.61 m of 2026-12-15 11:37)",
    "note": "Customer Room has no camera row in this authority (independent, held); Inventory cameras keep their own revisions and inherit nothing"
+  }
+ ],
+ "customer_room_design_targets": [
+  {
+   "profile": "cr-g01-dusk",
+   "targets": {
+    "yawDegFromHeadOn": 30.0,
+    "cameraHeightM": 1.25,
+    "lensEquivalentMm": 55.0,
+    "pitchDeg": 0.6,
+    "rollDeg": 0.0,
+    "wheelSteeringDeg": 0,
+    "vehicleFrameWidthPct": 72.0
+   },
+   "class": "visual-design-target",
+   "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+   "submittable": false,
+   "note": "owner visual design target, not a measurement; not submittable: Customer Room is held and the proposed SQL has no per-layout Customer Room camera profile"
   },
   {
-   "profile": "ri-signature-straight",
-   "expected_revision": "current",
+   "profile": "cr-g02-daylight",
    "targets": {
-    "contractRepository": "KenCarbiz/marketpass-artwork",
-    "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
-    "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
-    "sceneContractSha256": "e84ec9c0be12589f9b827e790d6a1db6c8b50dc1d3476334d28de5e7e625b4dd",
-    "orientation": "driver-side-front-three-quarter-nose-left",
-    "yawDegFromHeadOn": 25.5,
-    "cameraHeightM": 1.24,
-    "lensEquivalentMm": 70,
-    "rollDeg": 0,
-    "wheelSteeringDeg": 0
+    "yawDegFromHeadOn": 24.0,
+    "cameraHeightM": 1.15,
+    "lensEquivalentMm": 50.0,
+    "pitchDeg": 0.4,
+    "rollDeg": 0.0,
+    "wheelSteeringDeg": 0,
+    "vehicleFrameWidthPct": 70.0
    },
-   "reason": "Inventory common camera fitted on the owner's frontal and off-angle Inventory references (inventory_readiness.py); 1.24 m paired with 70 mm",
-   "note": "independent of MarketPASS and Customer Room"
-  },
-  {
-   "profile": "ri-sport-turned",
-   "expected_revision": "current",
-   "targets": {
-    "contractRepository": "KenCarbiz/marketpass-artwork",
-    "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
-    "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
-    "sceneContractSha256": "e84ec9c0be12589f9b827e790d6a1db6c8b50dc1d3476334d28de5e7e625b4dd",
-    "orientation": "driver-side-front-three-quarter-nose-left",
-    "yawDegFromHeadOn": 25.5,
-    "cameraHeightM": 1.24,
-    "lensEquivalentMm": 70,
-    "rollDeg": 0,
-    "wheelSteeringDeg": 15
-   },
-   "reason": "Inventory common camera fitted on the owner's frontal and off-angle Inventory references (inventory_readiness.py); 1.24 m paired with 70 mm",
-   "note": "independent of MarketPASS and Customer Room"
+   "class": "visual-design-target",
+   "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+   "submittable": false,
+   "note": "owner visual design target, not a measurement; not submittable: Customer Room is held and the proposed SQL has no per-layout Customer Room camera profile"
   }
  ],
  "buildings": [
@@ -301,13 +299,13 @@
    "spec": {
     "family": "marketpass-rear-right",
     "oem": "infiniti",
-    "facadeYawToImagePlaneDeg": 68.72,
+    "facadeYawToImagePlaneDeg": 68.87,
     "projectedRooflineDeg": 15.051,
     "heightM": 8.0,
     "referenceSha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
    },
    "submittable": true,
-   "note": "owner-selected baseline (2026-12-15 13:59): 60 m facade, 8 m showroom; roofline, right corner, entrance, signage and scale reproduced from the illustration; The illustration draws the near facade base 0.117H below its horizon; a 0.61 m camera puts a facade of this size 0.044H below. The illustration was not drawn from a 0.61 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, roofline angle and scale are reproduced instead.",
+   "note": "owner-selected baseline (2026-12-15 13:59): 60 m facade, 8 m showroom; roofline, right corner, entrance, signage and scale reproduced from the illustration; The illustration draws the near facade base 0.117H below its horizon; a 0.65 m camera puts a facade of this size 0.047H below. The illustration was not drawn from a 0.65 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, roofline angle and scale are reproduced instead.",
    "comparison_heights_m": [
     5.0,
     6.0,
@@ -322,7 +320,8 @@
   },
   {
    "subject": "infiniti-customer-room-panoramic",
-   "submittable": true,
+   "submittable": false,
+   "note": "fitted on historical artwork (secondary, measurement-only evidence); never a submittable design value",
    "spec": {
     "family": "customer-room-panoramic",
     "oem": "infiniti",
@@ -331,89 +330,14 @@
     "heightM": 7.99,
     "referenceSha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
    }
-  },
-  {
-   "subject": "hyundai-inventory-frontal",
-   "submittable": true,
-   "spec": {
-    "family": "inventory-frontal",
-    "oem": "hyundai",
-    "facadeYawToImagePlaneDeg": 0.0,
-    "projectedRooflineDeg": 0.0,
-    "heightM": 4.7,
-    "referenceSha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
-   },
-   "note": "illustration-derived; no original Inventory architecture exists in the pinned repository"
-  },
-  {
-   "subject": "hyundai-inventory-off-angle",
-   "submittable": true,
-   "spec": {
-    "family": "inventory-off-angle",
-    "oem": "hyundai",
-    "facadeYawToImagePlaneDeg": 18.63,
-    "projectedRooflineDeg": -1.47,
-    "heightM": 5.29,
-    "referenceSha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
-   },
-   "note": "illustration-derived; no original Inventory architecture exists in the pinned repository"
   }
  ],
- "steering": [
-  {
-   "subject": "hyundai-tucson-sport-15",
-   "lead": true,
-   "compare": false,
-   "spec": {
-    "outerDeg": 15,
-    "innerDeg": 17.6447,
-    "rearDeg": 0,
-    "wheelbaseM": 2.756,
-    "trackM": 1.621
-   }
-  },
-  {
-   "subject": "hyundai-tucson-sport-20",
-   "lead": false,
-   "compare": true,
-   "spec": {
-    "outerDeg": 20,
-    "innerDeg": 24.8494,
-    "rearDeg": 0,
-    "wheelbaseM": 2.756,
-    "trackM": 1.621
-   }
-  },
-  {
-   "subject": "hyundai-tucson-sport-12",
-   "lead": false,
-   "compare": false,
-   "spec": {
-    "outerDeg": 12,
-    "innerDeg": 13.6542,
-    "rearDeg": 0,
-    "wheelbaseM": 2.756,
-    "trackM": 1.621
-   }
-  },
-  {
-   "subject": "hyundai-tucson-sport-22",
-   "lead": false,
-   "compare": false,
-   "spec": {
-    "outerDeg": 22,
-    "innerDeg": 27.922,
-    "rearDeg": 0,
-    "wheelbaseM": 2.756,
-    "trackM": 1.621
-   }
-  }
- ],
+ "steering": [],
  "compositions": [
   {
    "subject": "CR-01",
    "spec": {
-    "cameraProfile": "cr-independent",
+    "cameraProfile": "cr-g01-dusk",
     "cameraRevision": 1,
     "buildingSubject": "infiniti-customer-room-panoramic",
     "buildingRevision": 1,
@@ -424,17 +348,17 @@
     "placement": "reference-right",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "f161f60774911070c7da9d26977fe6675c81f3d25d930ce1a9cbcc4c6d860ded"
+    "proofSha256": "d1fcfe94497b7e183dff62f31da2e81bf710bc9d8d2320eeb6d526c534574ba3"
    },
-   "submittable": true,
+   "submittable": false,
    "certifiable": false,
-   "note": "proposal allowed; certification refused while Customer Room is held",
-   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+   "matches_owner_targets": true,
+   "note": "not submittable: Customer Room is held"
   },
   {
    "subject": "CR-02",
    "spec": {
-    "cameraProfile": "cr-independent",
+    "cameraProfile": "cr-g02-daylight",
     "cameraRevision": 1,
     "buildingSubject": "infiniti-customer-room-panoramic",
     "buildingRevision": 1,
@@ -445,12 +369,12 @@
     "placement": "reference-right",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "7ee2c40daf69f5b0a8af39d44fc29fb29505b6a1e078c08527c2492cd6a9de2f"
+    "proofSha256": "f7c771da7ef76121d864ca427bc06ddbdc16b0c20649ab6da214e1616be34cb7"
    },
-   "submittable": true,
+   "submittable": false,
    "certifiable": false,
-   "note": "proposal allowed; certification refused while Customer Room is held",
-   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+   "matches_owner_targets": true,
+   "note": "not submittable: Customer Room is held"
   },
   {
    "subject": "MP-01",
@@ -466,10 +390,11 @@
     "placement": "centered",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "61276268341ca985190224beb167c2467c48743d379e3ffc6e1a9a0f9d6e7dc1"
+    "proofSha256": "9a3a921706ebe4407b0ca9996929a7041541b3c05f751f1af52c31824c3b29d4"
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -487,10 +412,11 @@
     "placement": "right",
     "lighting": "dusk",
     "lightingRevision": 1,
-    "proofSha256": "6a10d762f0f48ff38d2c79ba5deccae5b96b339d2ccfa2ef17dd0b73ba5839a3"
+    "proofSha256": "fb54a5380e3346ebad9c290286391f24066feee1ae573110cabadfa6547620dc"
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -508,10 +434,11 @@
     "placement": "centered",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "f3eaa6d55a46d0741bb0631d94c732ae6d0758ae3289ad2fedb540baa67acd08"
+    "proofSha256": "4ef7135bf89493f3119f4cf88c3d0671152c7476895a276f7d00861bbfc41cac"
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -529,10 +456,11 @@
     "placement": "right",
     "lighting": "daylight",
     "lightingRevision": 1,
-    "proofSha256": "a3ff36a473996482a2e5db59ea2693e5c2306a2234b76ac3ffdb412a7e44aaf8"
+    "proofSha256": "331447202f8c874eb1f3c6b9edbdb2a430b13ee3d1c06427711e01df296c990f"
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -541,7 +469,7 @@
    "spec": {
     "cameraProfile": "ri-signature-straight",
     "cameraRevision": 1,
-    "buildingSubject": "hyundai-inventory-frontal",
+    "buildingSubject": "infiniti-inventory-frontal",
     "buildingRevision": 1,
     "steeringSubject": null,
     "steeringRevision": null,
@@ -550,40 +478,18 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "979f47426941a41b22530f0163f704fac74acb3481dc4155174f79b09b3cd920"
+    "proofSha256": "eacac013a995a90ad8d41efcd0a5c60df74f66eb04d3ee6642cb434de5321660"
    },
-   "submittable": true,
-   "certifiable": true,
-   "note": "",
-   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
   },
   {
    "subject": "RI-02",
    "spec": {
     "cameraProfile": "ri-sport-turned",
     "cameraRevision": 1,
-    "buildingSubject": "hyundai-inventory-frontal",
-    "buildingRevision": 1,
-    "steeringSubject": "hyundai-tucson-sport-15",
-    "steeringRevision": 1,
-    "nativeProfile": "inventory-oem-signature-3x2",
-    "nativeProfileRevision": 1,
-    "placement": "centered",
-    "lighting": "neutral-daylight",
-    "lightingRevision": 1,
-    "proofSha256": "be719f4782d34d9a2f5856b88df65ac37802424773b76b093a4c78095ea8335f"
-   },
-   "submittable": true,
-   "certifiable": true,
-   "note": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval",
-   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
-  },
-  {
-   "subject": "RI-03",
-   "spec": {
-    "cameraProfile": "ri-signature-straight",
-    "cameraRevision": 1,
-    "buildingSubject": "hyundai-inventory-off-angle",
+    "buildingSubject": "infiniti-inventory-frontal",
     "buildingRevision": 1,
     "steeringSubject": null,
     "steeringRevision": null,
@@ -592,33 +498,57 @@
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "9874d4e8dcd9dc81d59d8fc425e0272671d72056fed686dd1710eefb0f9195b8"
+    "proofSha256": "684504a4167c1c3cab92d5ad2870d18a99a149ae6e2cde49d8fa154691b73848"
    },
-   "submittable": true,
-   "certifiable": true,
-   "note": "",
-   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
+  },
+  {
+   "subject": "RI-03",
+   "spec": {
+    "cameraProfile": "ri-signature-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-inventory-off-angle",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "81830817b10394251628eda40b70dbe11deb7346c0d48bf66da73d7894a9d9f2"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
   },
   {
    "subject": "RI-04",
    "spec": {
     "cameraProfile": "ri-sport-turned",
     "cameraRevision": 1,
-    "buildingSubject": "hyundai-inventory-off-angle",
+    "buildingSubject": "infiniti-inventory-off-angle",
     "buildingRevision": 1,
-    "steeringSubject": "hyundai-tucson-sport-15",
-    "steeringRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
     "nativeProfile": "inventory-oem-signature-3x2",
     "nativeProfileRevision": 1,
     "placement": "centered",
     "lighting": "neutral-daylight",
     "lightingRevision": 1,
-    "proofSha256": "bd2e4cde518794ce867d611cdebc199e1c399ebcd353c6bf97086aef89267dcb"
+    "proofSha256": "c5431c6744e3c4fb9b437fc993207be3ef4c69566817a812a7e46794c5be7d53"
    },
-   "submittable": true,
-   "certifiable": true,
-   "note": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval",
-   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
   }
- ]
+ ],
+ "not_proposed": {
+  "ri-signature-straight": "no INFINITI Inventory camera exists",
+  "ri-sport-turned": "no INFINITI Inventory camera or Sport steering angle exists",
+  "inventory-buildings": "no INFINITI Inventory architecture exists",
+  "steering": "no INFINITI Sport steering angle exists"
+ }
 }

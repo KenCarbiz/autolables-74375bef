@@ -9,6 +9,7 @@
 // The worker never approves, publishes or delivers.
 import {createHash} from "node:crypto";
 import {IMAGE_LIMITS,preflightImage} from "./image-decoder.mjs";
+import {lineageReachesHistorical} from "./historical-digest-gate.mjs";
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -68,12 +69,19 @@ const parseLineage=l=>{
 //            lookup(dispatchKey,{signal}) -> same shape or null}
 // storage:  {kind:"private", put(key,bytes,{signal}) -> {private:true,sha256,byteCount},
 //            get(key,{signal}) -> {private:true,bytes}}
-export function createGenerationWorker({execute,provider,storage,decoder,workerId,leaseSeconds=60,statementTimeoutMs=3000}){
+export function createGenerationWorker({execute,provider,storage,decoder,workerId,leaseSeconds=60,statementTimeoutMs=3000,lineageGate}){
  if(typeof execute!=="function")throw new TypeError("execute");
- if(!provider||!MOCK_PROVIDERS.has(provider))
+ const mock=!!provider&&MOCK_PROVIDERS.has(provider);
+ const gateOk=!!lineageGate&&lineageGate.gate?.ok===true&&typeof lineageGate.gate.isHistorical==="function"&&typeof lineageGate.parentsOf==="function"
+  &&typeof lineageGate.rootAttested==="function";
+ // The transitive historical lineage gate is required for every worker. For a non-mock provider this check stands apart
+ // from the provider lock below, so lifting the lock can never admit a real provider without the gate.
+ if(!mock&&!gateOk)throw Error("lineage gate required for a non-mock provider; generation provider locked in this build: only a mock provider is accepted");
+ if(!mock)
   throw Error("generation provider locked in this build: only a mock provider is accepted");
  if(!storage||storage.kind!=="private"||typeof storage.put!=="function"||typeof storage.get!=="function")throw Error("private storage port required");
  if(!decoder||decoder.kind!=="image-decoder"||typeof decoder.decode!=="function")throw Error("image decoder port required");
+ if(!gateOk)throw Error("lineage gate required: a verified historical gate, a parent lookup and a root attestation");
  if(typeof workerId!=="string"||!/^[A-Za-z0-9._-]{1,64}$/.test(workerId)||!Number.isInteger(leaseSeconds)||leaseSeconds<5||leaseSeconds>900)throw new TypeError("worker");
  const run=(sql,params,o)=>{
   if(!isSignal(o?.signal))throw Error("signal required");
@@ -111,6 +119,7 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   const digest=digestOf(r.bytes);
   if(!sha(r.sha256)||r.sha256!==digest)return sfail(job,"provider digest does not match the encoded bytes",false,o);
   // Limits and exact native geometry are enforced before any pixel is decoded.
+  if(lineageGate.gate.isHistorical(digest))return sfail(job,"provider output is a historical artwork digest",false,o);
   const pre=preflightImage(r.bytes,IMAGE_LIMITS);
   if(!pre.ok)return sfail(job,"result refused before decode: "+pre.reason,false,o);
   if(pre.width!==job.spec?.width||pre.height!==job.spec?.height)return sfail(job,"encoded canvas is not the native slot geometry",false,o);
@@ -151,6 +160,10 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   // composer can refuse a request that disagrees with it; no charge exists yet.
   const dispatchLineage=parseLineage(one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage);
   if(!dispatchLineage)return Object.freeze({state:await fail(job,"job lineage unavailable before dispatch",false,o),job:job.job_id});
+  {
+   const x=lineageReachesHistorical(lineageGate.gate,LINEAGE_KEYS.map(k=>dispatchLineage[k]),lineageGate.parentsOf,{rootAttested:lineageGate.rootAttested});
+   if(!x.clean)return Object.freeze({state:await fail(job,"lineage refused before dispatch: "+x.reason,false,o),job:job.job_id});
+  }
   const key=one(await run(GENERATION_SQL.DISPATCH,[job.job_id,job.lease_token],o))?.dispatch_key;
   if(!key)return Object.freeze({state:"not-dispatched",job:job.job_id});
   let result;

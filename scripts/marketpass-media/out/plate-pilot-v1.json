@@ -1,5 +1,5 @@
 {
- "manifest_sha256": "0d96d27545f955968b1ab3337ee2f22cfd565146e2de6c71844022f6a382b272",
+ "manifest_sha256": "cebe1426f8e1e485d1667f29d18563d146d182a16b97ee695910de41af04700a",
  "oems": {
   "hyundai": {
    "not_required": [
@@ -20,7 +20,7 @@
      "plate-hyundai-straight-on"
     ],
     "label": "what-if; not an authorization",
-    "plan_sha256": "7365dc9ff65691eec0ac9f6e8581e50debd6bfe9afd1920cd4afcfc6dd09515b",
+    "plan_sha256": "08402b557c7e582f61d3aa64f656e254cecb2c929dd2392f740218e34109fc68",
     "worst_case_cents": 450
    },
    "plates": [
@@ -84,7 +84,7 @@
      "plate-infiniti-straight-on"
     ],
     "label": "what-if; not an authorization",
-    "plan_sha256": "010444f73e1d91cceebf31598fc27e08db19fb5aedf9dbc55d680939b9ffebbb",
+    "plan_sha256": "d243a0c398540d888a4064f0113544722eaf7eeeb9e7f44c08a4e2d189a34fd1",
     "worst_case_cents": 450
    },
    "plates": [
@@ -130,7 +130,7 @@
    ]
   }
  },
- "plate_pilot_sha256": "76039d6d55c35e6d0a93df7577b9d726eb0f4c683a7ba09888a83cd10b2f4ffe",
+ "plate_pilot_sha256": "df90b120b295cf0feb45407d84b7e4ec60f0dce2ae75a8499bb485aee3ef4d0e",
  "priority": [
   "infiniti",
   "hyundai"
