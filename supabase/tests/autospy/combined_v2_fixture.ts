@@ -1,5 +1,6 @@
 // Real collector + scratch PostgreSQL RPCs + current evidence + VIN projection.
 // No HTTP transport, vendor credentials, production connection or paid calls.
+import { certifiedRate, economicsCall, recordOwnerEvidence, FIXTURE_PAGE_MICROUSD } from "./syndicationEconomicsFixture.ts";
 import { runScopedCollectionV2, type ScopedConfig } from "../../../src/lib/autospy/scopedCollectionV2.ts";
 import { parseInventoryRow } from "../../../src/lib/autospy/provider.ts";
 import { buildVehiclePricing } from "../../../src/lib/autospy/vehiclePricingV2.ts";
@@ -39,7 +40,7 @@ const rpc: PersistenceRpc = async (name, a) => {
       params = [...prefix,q(a.p_dealer)]; break;
     case "autospy_v2_persist_scoped_run":
       params = [prefix[0],q(a.p_dealer),prefix[1],q(a.p_run_key),q(a.p_status),j(a.p_observations),j(a.p_events)]; break;
-    default: throw Error("unexpected_rpc");
+    default: { const e = economicsCall(name, a, q, arr); if (!e) throw Error("unexpected_rpc"); params = e.params; if (e.raw) { try { return { data: await sql("SELECT public."+name+"("+params.join(",")+");", true), error: null }; } catch (err) { return { data: null, error: String(err) }; } } }
   }
   try {
     const data = await sql("SELECT public."+name+"("+params.join(",")+");",true);
@@ -51,9 +52,10 @@ const bTenant="b0000000-0000-4000-8000-000000000002";
 const contract="combined-fixture";
 const now = new Date(await sql("SELECT clock_timestamp();"));
 const until = new Date(now.getTime()+86400000).toISOString();
-const rate = {contractRef:contract,path:"/v2/dealerships/inventory",microusd:100000,validUntil:until,evidenceRef:"synthetic-rate-only"};
+const rate = certifiedRate(contract,until,new Date(now.getTime()-60000).toISOString());
 const license = {contractRef:contract,sharedStorageAllowed:true,validUntil:until,retentionSeconds:86400};
 await sql("INSERT INTO public.autospy_v2_license(provider,contract_ref,shared_cache_allowed,valid_until,retention_seconds) VALUES ('marketcheck',"+q(contract)+",true,"+q(until)+",86400) ON CONFLICT(provider) DO UPDATE SET contract_ref=excluded.contract_ref,shared_cache_allowed=true,valid_until=excluded.valid_until,retention_seconds=86400; UPDATE public.autospy_release_controls SET enabled=true WHERE scope='global';");
+await recordOwnerEvidence(sql,q,contract,until);
 const build = {year:2027,make:"INFINITI",model:"QX60",trim:"LUXE",drivetrain:"AWD",powertrain:"gas",body_type:"SUV"};
 type Evidence = {dealerId:string;rows:(CompetitorEvidence & {msrpCents:number})[]};
 async function evidence(tenant:string, rooftop:string, watch:string, dealer:string):Promise<Evidence|null> {
@@ -65,7 +67,7 @@ async function scenario(count:5|10, tag:string, refused=false) {
   const dealers=Array.from({length:count},(_,i)=>tag+"-dealer-"+String(i+1).padStart(2,"0"));
   const providerIds=dealers.map(d=>d+"-provider");
   await sql("INSERT INTO public.autospy_directory(id,provider,provider_dealer_id,name,franchises) VALUES "+dealers.map((d,i)=>"("+[q(d),q("marketcheck"),q(providerIds[i]),q(d),q("{INFINITI}")].join(",")+")").join(",")+";");
-  for(const [tenant,store,watch,limit] of [[aTenant,aStore,aWatch,refused?0:1000000],[bTenant,bStore,bWatch,1000000]] as const){
+  for(const [tenant,store,watch,limit] of [[aTenant,aStore,aWatch,refused?0:10000000],[bTenant,bStore,bWatch,10000000]] as const){
     await sql("INSERT INTO public.autospy_entitlements(tenant_id,rooftop_id,oem,plan,status,paid_through,source) VALUES ("+[q(tenant),q(store),q("INFINITI"),q("autospy"),q("active"),q(until),q("operator_pilot")].join(",")+");"+
       "INSERT INTO public.autospy_watchlists(id,tenant_id,rooftop_id,oem,status) VALUES ("+[q(watch),q(tenant),q(store),q("INFINITI"),q("active")].join(",")+");"+
       "INSERT INTO public.autospy_v2_budget(tenant_id,rooftop_id,month_start,limit_microusd,enabled) VALUES ("+[q(tenant),q(store),"date_trunc('month',now() AT TIME ZONE 'UTC')::date",String(limit),"true"].join(",")+");");
@@ -87,7 +89,7 @@ async function scenario(count:5|10, tag:string, refused=false) {
     check(!result.error,tag+" historical fixture seeded "+i);
   }
   check(await evidence(aTenant,aStore,aWatch,dealers[0])===null,tag+" no fallback to historical evidence");
-  const config:ScopedConfig={watchlistId:aWatch,contractRef:contract,inventoryPageMicrousd:100000,maxIds:5,pageSize:20,maxPagesPerBatch:2,rate};
+  const config:ScopedConfig={watchlistId:aWatch,watchlistIds:[aWatch],contractRef:contract,inventoryPageMicrousd:FIXTURE_PAGE_MICROUSD,providerMaxAgeMs:172800000,maxIds:5,pageSize:20,maxPagesPerBatch:2,rate};
   let fetches=0;
   const deps={rpc,license,now,clock:()=>now,newId:()=>crypto.randomUUID(),transport:{get:async(path:string,params:Record<string,string>)=>{
     fetches++;
@@ -98,7 +100,7 @@ async function scenario(count:5|10, tag:string, refused=false) {
     return {status:200,body:{listings:rows,num_found:rows.length}};
   }}};
   const before=rpcCalls.length;
-  for(const microusd of [100001,1000000]){
+  for(const microusd of [1000001,5000000]){
     let rejected=false;try{await runScopedCollectionV2({...config,inventoryPageMicrousd:microusd,rate:{...rate,microusd}},deps)}catch(e){rejected=String(e).includes("invalid_certified_rate")}
     check(rejected,tag+" rate rejected "+microusd);
   }
@@ -118,9 +120,9 @@ async function scenario(count:5|10, tag:string, refused=false) {
   const expectedPages=Math.ceil(count/5);
   check(result.selected===count && result.claimed===count && fetches===expectedPages,tag+" complete scoped collection");
   check(Object.keys(result.summaries).length===count && Object.values(result.summaries).every(s=>s.persisted && s.status==="fresh" && s.rows===1),tag+" exact persisted current coverage");
-  check(await budget()===expectedPages*100000,tag+" exactly ten cents per page reserved");
+  check(await budget()===expectedPages*1000000,tag+" exactly the certified contract rate per page reserved");
   const allocation=JSON.parse(await sql("SELECT jsonb_object_agg(rooftop_id,reserved_microusd) FROM public.autospy_v2_budget WHERE rooftop_id IN ("+q(aStore)+","+q(bStore)+");"));
-  check(allocation[aStore]===expectedPages*100000-50000 && allocation[bStore]===50000,tag+" shared sponsor allocation preserves rooftop attribution");
+  check(allocation[aStore]===expectedPages*1000000-500000 && allocation[bStore]===500000,tag+" shared sponsor allocation preserves rooftop attribution");
   const current:(CompetitorEvidence & {msrpCents:number})[]=[];
   for(let i=0;i<count;i++){
     const e=await evidence(aTenant,aStore,aWatch,dealers[i]);
@@ -135,11 +137,11 @@ async function scenario(count:5|10, tag:string, refused=false) {
   const pricing=buildVehiclePricing({position:{subject:{tenantId:aTenant,rooftopId:aStore,oem:"INFINITI",listingInstanceId:subject.observation.listingInstanceId,vin:subject.observation.vin,build:subject.build,price:subject.observation.price},competitors:current,selectedDealerIds:dealers,freshDealerIds:dealers,calculatedAt:now.toISOString()},subjectFactory:null,subjectMsrpCents:5500000,competitorFactory:new Map(),competitorMsrpCents:new Map(current.map(e=>[e.vin,e.msrpCents])),maxObservationAgeMs:86400000});
   check(pricing.coverage.selectedDealers===count && pricing.coverage.freshDealers===count && pricing.advertised.rows.length===count && pricing.advertised.lowestCompetitor?.gapCents===600000 && pricing.verifiedFactory.rank===null,tag+" one subject VIN priced against current evidence without invented verified rank");
   const same=await runScopedCollectionV2(config,deps);
-  const shared=await runScopedCollectionV2({...config,watchlistId:bWatch},deps);
-  check(same.claimed===0 && shared.claimed===0 && fetches===expectedPages && await budget()===expectedPages*100000,tag+" same-day and shared-watchlist retries do not spend");
-  const reservation=rpcCalls.slice(before).find(c=>c.name==="autospy_v2_reserve_inventory_page");
+  const shared=await runScopedCollectionV2({...config,watchlistId:bWatch,watchlistIds:[bWatch]},deps);
+  check(same.claimed===0 && shared.claimed===0 && fetches===expectedPages && await budget()===expectedPages*1000000,tag+" same-day and shared-watchlist retries do not spend");
+  const reservation=rpcCalls.slice(before).find(c=>c.name==="autospy_v2_reserve_syndication_page");
   check(reservation,tag+" actual reservation captured");
-  check((await rpc(reservation.name,reservation.args)).data===false && await budget()===expectedPages*100000,tag+" reservation replay cannot debit twice");
+  check((await rpc(reservation.name,reservation.args)).data===false && await budget()===expectedPages*1000000,tag+" reservation replay cannot debit twice");
   await sql("UPDATE public.autospy_watchlist_members SET state='paused' WHERE watchlist_id="+q(aWatch)+" AND dealer_id="+q(dealers[0])+";");
   check(await evidence(aTenant,aStore,aWatch,dealers[0])===null,tag+" paused selection revokes current evidence");
 }

@@ -2,6 +2,7 @@
 // Apply proposed/autospy_v2_baseline_advance.sql twice before running this.
 // Pending members have no seeded observations and are never manually activated.
 // No HTTP transport, vendor credentials, production connection or paid calls.
+import { certifiedRate, economicsCall, recordOwnerEvidence, FIXTURE_PAGE_MICROUSD } from "./syndicationEconomicsFixture.ts";
 import { runScopedCollectionV2, type ScopedConfig } from "../../../src/lib/autospy/scopedCollectionV2.ts";
 import { parseInventoryRow } from "../../../src/lib/autospy/provider.ts";
 import { planObservationPersistence } from "../../../src/lib/autospy/persistenceV2.ts";
@@ -38,7 +39,7 @@ const rpc: PersistenceRpc = async (name, args) => {
       params = [...prefix, q(args.p_dealer)]; break;
     case "autospy_v2_persist_scoped_run":
       params = [prefix[0], q(args.p_dealer), prefix[1], q(args.p_run_key), q(args.p_status), j(args.p_observations), j(args.p_events)]; break;
-    default: throw Error("unexpected_rpc");
+    default: { const e = economicsCall(name, args, q, arr); if (!e) throw Error("unexpected_rpc"); params = e.params; if (e.raw) { try { return { data: await sql("SELECT public."+name+"("+params.join(",")+");", true), error: null }; } catch (err) { return { data: null, error: String(err) }; } } }
   }
   try {
     const data = await sql("SELECT public." + name + "(" + params.join(",") + ");", true);
@@ -50,13 +51,13 @@ const bTenant = "b0000000-0000-4000-8000-000000000002";
 const contract = "pending-baseline-fixture";
 const now = new Date(await sql("SELECT clock_timestamp();"));
 const until = new Date(now.getTime() + 86400000).toISOString();
-const rate = { contractRef: contract, path: "/v2/dealerships/inventory", microusd: 100000,
-  validUntil: until, evidenceRef: "synthetic-baseline-rate-only" };
+const rate = certifiedRate(contract, until, new Date(now.getTime() - 60000).toISOString());
 const license = { contractRef: contract, sharedStorageAllowed: true, validUntil: until, retentionSeconds: 86400 };
 await sql("INSERT INTO public.autospy_v2_license(provider,contract_ref,shared_cache_allowed,valid_until,retention_seconds) VALUES ('marketcheck'," +
   q(contract) + ",true," + q(until) + ",86400) ON CONFLICT(provider) DO UPDATE SET contract_ref=excluded.contract_ref," +
   "shared_cache_allowed=true,valid_until=excluded.valid_until,retention_seconds=86400;" +
   "UPDATE public.autospy_release_controls SET enabled=true WHERE scope='global';");
+await recordOwnerEvidence(sql, q, contract, until);
 
 async function setup(label: string, options: { count?: number; pausedLast?: boolean; sibling?: boolean; budget?: number } = {}) {
   const tag = "pending-" + label + "-" + crypto.randomUUID().slice(0, 8);
@@ -74,7 +75,7 @@ async function setup(label: string, options: { count?: number; pausedLast?: bool
       "INSERT INTO public.autospy_watchlists(id,tenant_id,rooftop_id,oem,status) VALUES (" +
       [q(scope.watch), q(scope.tenant), q(scope.store), q("CHEVROLET"), q("active")].join(",") + ");" +
       "INSERT INTO public.autospy_v2_budget(tenant_id,rooftop_id,month_start,limit_microusd,enabled) VALUES (" +
-      [q(scope.tenant), q(scope.store), "date_trunc('month',now() AT TIME ZONE 'UTC')::date", String(options.budget ?? 1000000), "true"].join(",") + ");");
+      [q(scope.tenant), q(scope.store), "date_trunc('month',now() AT TIME ZONE 'UTC')::date", String(options.budget ?? 10000000), "true"].join(",") + ");");
   }
   // Use the real pending default, with no historical or current observations.
   await sql("INSERT INTO public.autospy_watchlist_members(watchlist_id,dealer_id) VALUES " +
@@ -85,8 +86,8 @@ async function setup(label: string, options: { count?: number; pausedLast?: bool
     vin: "1GCPACEK1PZ" + String(i + 1).padStart(6, "0"), id: dealer + "-listing", inventory_type: "new",
     price: 50000 + i * 100, msrp: 55000, last_seen_at: new Date(now.getTime() - 3600000).toISOString(),
     build: { year: 2027, make: "CHEVROLET", model: "SILVERADO 1500", trim: "LT", drivetrain: "4WD", body_type: "TRUCK" } }));
-  const config: ScopedConfig = { watchlistId: watch, contractRef: contract, inventoryPageMicrousd: 100000,
-    maxIds: 10, pageSize: 20, maxPagesPerBatch: 2, rate };
+  const config: ScopedConfig = { watchlistId: watch, watchlistIds: [watch], contractRef: contract, inventoryPageMicrousd: FIXTURE_PAGE_MICROUSD,
+    providerMaxAgeMs: 172800000, maxIds: 10, pageSize: 20, maxPagesPerBatch: 2, rate };
   return { tag, watch, sibling, store, siblingStore, dealers, providerIds, listings, config };
 }
 type Fixture = Awaited<ReturnType<typeof setup>>;
@@ -181,6 +182,8 @@ async function firstBaselineAndFreshRun() {
     "UPDATE public.autospy_v2_run_observations m SET run_key='scratch-baseline:'||m.run_key FROM public.autospy_collection_runs r " +
     "WHERE m.run_key=r.run_key AND r.dealer_id IN (" + [first, second].map(q).join(",") + ") AND r.run_key='v2:'||r.dealer_id||':'||(now() AT TIME ZONE 'UTC')::date::text;" +
     "DELETE FROM public.autospy_collection_runs WHERE dealer_id IN (" + [first, second].map(q).join(",") + ") AND run_key='v2:'||dealer_id||':'||(now() AT TIME ZONE 'UTC')::date::text;" +
+    "UPDATE public.autospy_v2_page_ledger g SET run_day=g.run_day-1 FROM public.autospy_v2_daily_claim c WHERE c.claim_id=g.claim_id AND c.run_day=g.run_day " +
+    "AND c.watchlist_id=" + q(f.watch) + " AND g.run_day=(now() AT TIME ZONE 'UTC')::date;" +
     "UPDATE public.autospy_v2_daily_claim SET run_day=run_day-1 WHERE watchlist_id=" + q(f.watch) + " AND run_day=(now() AT TIME ZONE 'UTC')::date;COMMIT;");
   f.listings.forEach(listing => { listing.price -= 1000; listing.last_seen_at = new Date(now.getTime() - 300000).toISOString(); });
   const fresh = await collect(f);
