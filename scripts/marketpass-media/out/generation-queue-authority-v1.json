@@ -309,7 +309,7 @@
    }
   }
  },
- "evidence_sha256": "e1a96d0a13b4dfaf98058f115ca3f1bf65a8c68595829ff0ce5bfc79917b7908",
+ "evidence_sha256": "47a90e1cb8eaf50e15c07e7bcf6d7a5325bd4220673b4d9902cb2c3d0fe03178",
  "generation_tables_defined": [
   "mp_generation_authorization_approvals",
   "mp_generation_authorizations",
@@ -325,6 +325,7 @@
   "mp_generation_evidence_reviews",
   "mp_generation_excluded_digests",
   "mp_generation_jobs",
+  "mp_generation_lineage_edges",
   "mp_generation_native_profiles",
   "mp_generation_oem_backgrounds",
   "mp_generation_oem_catalogs",
@@ -345,10 +346,10 @@
   {
    "file": "services/marketpass-media-storage/generation-worker.mjs",
    "lines": [
-    21,
     22,
-    24,
-    25
+    23,
+    25,
+    26
    ],
    "references": 4,
    "role": "worker"

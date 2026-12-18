@@ -80,7 +80,7 @@ class GuardAndWorkflowTests(unittest.TestCase):
     def test_guard_checks_every_public_table_with_a_lease_column_against_an_explicit_allow_list(self):
         t = (self.ROOT / "scripts" / "test-marketpass-generation-queue-authority.sh").read_text()
         self.assertNotIn("like 'mp\\_%' and column_name", t)
-        self.assertIn("column_name in ('lease_token','lease_until')", t)
+        self.assertIn("column_name in ('lease_token','lease_until','lease_owner','lease_expires_at','locked_until','locked_by')", t)
         self.assertIn('ALLOWED_LEASING="mp_generation_jobs,mp_media_jobs"', t)
 
     def test_workflow_does_not_hide_queue_step_output_or_let_it_skip_the_library_step(self):

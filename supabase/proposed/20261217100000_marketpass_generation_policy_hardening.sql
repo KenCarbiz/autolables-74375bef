@@ -6,7 +6,7 @@
 --      vehicles are admissible for factory artwork generation.
 --   3. A digest derived, directly or through any chain of parents, from an
 --      excluded or historical digest is itself excluded.
---   4. A completion is refused once the lease has expired (#196 mp_gen_complete).
+--   4. A completion is refused once the lease has expired (the #196 completion function).
 --   5. A result whose actual cost exceeds its reservation is registered only as
 --      a rejected output; the spend is still settled and the authorization and
 --      budget freeze exactly as before, so no billed charge is lost.

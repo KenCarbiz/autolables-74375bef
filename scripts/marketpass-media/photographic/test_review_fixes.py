@@ -355,3 +355,25 @@ class SeparationOfGeneratorReviewerOwner(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(d, f)
         self.assertEqual(ID.load_accounts(f.name), frozenset({A.GENERATOR}))
+
+class WorkflowWiring(unittest.TestCase):
+    WF = (Path(__file__).resolve().parents[3] / ".github" / "workflows" / "marketpass-generation-machinery.yml").read_text()
+
+    def test_every_input_of_the_certified_chain_is_watched_and_every_new_test_is_run(self):
+        for needle in ("supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql", "supabase/tests/marketpass_generation_policy/**",
+                       "scripts/test-marketpass-generation-policy.sh", "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+                       "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql", "supabase/migrations/20261211105450_marketpass_historical_artwork.sql",
+                       "supabase/proposed/20261215_marketpass_staging/**", "scripts/marketpass-media/artwork-repository-pin.json",
+                       "scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json", "services/marketpass-media-storage/destination-delivery.mjs"):
+            self.assertIn("      - " + needle, self.WF, needle)
+        for run in ("test_customer_room_design_targets", "scripts/test-marketpass-generation-policy.sh", "test-destination-delivery.mjs", "test-generation-worker-retention.mjs"):
+            self.assertIn(run, self.WF, run)
+
+    def test_every_photographic_test_module_is_in_the_workflow_command(self):
+        here = Path(__file__).resolve().parent
+        line = next(l for l in self.WF.splitlines() if "python -m unittest test_photographic_geometry" in l)
+        excluded = {"test_review_fixes"} - {"test_review_fixes"}
+        for f in sorted(here.glob("test_*.py")):
+            if f.stem in excluded:
+                continue
+            self.assertIn(f.stem, line, f.stem)
