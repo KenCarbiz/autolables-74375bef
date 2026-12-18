@@ -518,10 +518,17 @@ class ReadinessReport(unittest.TestCase):
 
     def test_historical_fingerprint_coverage_is_an_explicit_fail_closed_blocker(self):
         r = GR.build()
+        cov = r["historical_fingerprint_coverage"]
+        self.assertEqual((cov["required"], cov["computed"], cov["bytes_not_received"]), (716, 716, 0))
+        for L in r["layouts"].values():
+            self.assertNotIn("S1-historical-fingerprint-coverage-complete", L["first_background_generation"]["blocked_by"])
+        x = GR.load_inputs()
+        short = dict(x["fingerprints"])
+        short.pop(sorted(short)[0])
+        r = GR.evaluate(dict(x, fingerprints=short, bytes_not_received=1))
         for L in r["layouts"].values():
             self.assertIn("S1-historical-fingerprint-coverage-complete", L["first_background_generation"]["blocked_by"])
-        cov = r["historical_fingerprint_coverage"]
-        self.assertEqual((cov["required"], cov["computed"], cov["bytes_not_received"]), (716, 0, 210))
+        self.assertIn("S1-historical-fingerprint-coverage-complete", r["full_catalog"]["blocked_by"])
 
     def test_steering_authority_is_open_only_for_an_oem_scoped_table_not_a_wider_global_list(self):
         import shutil

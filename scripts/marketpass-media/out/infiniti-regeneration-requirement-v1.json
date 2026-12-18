@@ -158,8 +158,8 @@
    "bytes_available": 506,
    "bytes_never_received": 210,
    "eligible_as_input_or_coverage": false,
-   "fail_closed": true,
-   "fingerprinted": 0,
+   "fail_closed": false,
+   "fingerprinted": 716,
    "fingerprints_required": 716,
    "preserved": true,
    "records": 716,
@@ -198,7 +198,6 @@
   },
   "missing_evidence": [
    "emblem-licence",
-   "historical-fingerprint-coverage",
    "infiniti-inventory-geometry",
    "infiniti-visual-reference",
    "model-catalog-for-configuration",
@@ -843,8 +842,8 @@
   "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
   "eligible_for_coverage": false,
   "fingerprint_coverage": {
-   "complete": false,
-   "computed": 0,
+   "complete": true,
+   "computed": 716,
    "required": 716,
    "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; while any is missing, coverage fails closed"
   },
@@ -1138,7 +1137,7 @@
    }
   }
  ],
- "manifest_sha256": "a4d7fd672cf76775b1030ff6b1e2568fbdcc989aa0e69a1aad8808e0f6bbdea0",
+ "manifest_sha256": "f59eae65350575c5d9c3886b005906df296d889c56af99cfe36c83d02f66fb1c",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -1232,10 +1231,6 @@
   {
    "detail": "estimate-unconfirmed",
    "kind": "provider-price-confirmation"
-  },
-  {
-   "detail": "0 of 716 historical assets fingerprinted from stored bytes; the private artwork repository is needed and some bytes were never received; coverage fails closed",
-   "kind": "historical-fingerprint-coverage"
   }
  ],
  "models": [

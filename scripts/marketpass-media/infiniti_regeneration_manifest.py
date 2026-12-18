@@ -353,7 +353,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
     missing.append({"kind": "provider-price-confirmation", "detail": price.get("basis")})
     if fp_covered < fp_required:
         missing.append({"kind": "historical-fingerprint-coverage", "detail": f"{fp_covered} of {fp_required} historical assets fingerprinted from stored bytes; "
-                        "the private artwork repository is needed and some bytes were never received; coverage fails closed"})
+                        "every pinned digest needs digest-matched bytes and a fingerprint from them; coverage fails closed"})
 
     pin = json.loads((HERE / "artwork-repository-pin.json").read_text())
     cells = {b["family"]: b["native_cells"] for b in backgrounds}

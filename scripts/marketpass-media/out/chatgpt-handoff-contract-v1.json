@@ -49,7 +49,7 @@
      "super-admin-regeneration-coverage"
     ],
     "digest_field": "report_sha256",
-    "embedded_digest": "f422f5eafbe7b6ebdccee71545ea930532eedb5932599960870c16910d368b2a",
+    "embedded_digest": "b08549c13b2af4528ceb1568072cae063348163e4fd5897a14bd7a1646a07506",
     "fields": {
      "blockers_by_owner": "{claude, chatgpt, external-evidence, ken}",
      "full_catalog": "{permitted, blocked_by[], requirements[]}",
@@ -59,7 +59,7 @@
      "layouts.<id>.virtual_calibration_render_eligible": "boolean (never counts toward generation)"
     },
     "file": "scripts/marketpass-media/out/generation-readiness-report-v1.json",
-    "file_sha256": "49637aee0b80c7a79822685e25eba1b895779afc1fe1b0c7db50480d3cc98655",
+    "file_sha256": "71cf026bc4bc376a3e719737688feb9130808aa489019cad7aaaeabca74659ff",
     "rule": "generation is permitted for a scope only when every requirement of that scope is satisfied",
     "schema": "mp-generation-readiness-report-v1",
     "top_level_keys": [
@@ -78,7 +78,7 @@
      "super-admin-regeneration-coverage"
     ],
     "digest_field": "manifest_sha256",
-    "embedded_digest": "a4d7fd672cf76775b1030ff6b1e2568fbdcc989aa0e69a1aad8808e0f6bbdea0",
+    "embedded_digest": "f59eae65350575c5d9c3886b005906df296d889c56af99cfe36c83d02f66fb1c",
     "fields": {
      "calculator.generation_attempts_and_projected_cost": "{price{...,evidence,formula}, backgrounds, per_verified_configuration, verified_catalog_today{configurations, attempts, cents, usd}, standing}",
      "calculator.historical_assets": "{records, bytes_available, bytes_never_received, fingerprinted, fingerprints_required, fail_closed}",
@@ -94,7 +94,7 @@
      "missing_evidence[]": "{kind, ...}"
     },
     "file": "scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json",
-    "file_sha256": "ea331e948b5422077b63706b545eaa1fce3e70c9c995173057f4679d2f54a00f",
+    "file_sha256": "b3af74050d2d5a4ee0f2b0cea0215f6b9bbaea07598c80969405d530041e1484",
     "rule": "coverage is computed from approved outputs only; a projected cost is never authorized spend",
     "schema": "mp-infiniti-regeneration-requirement-v1",
     "top_level_keys": [
@@ -186,7 +186,7 @@
      "super-admin-regeneration-coverage"
     ],
     "digest_field": "manifest_sha256",
-    "embedded_digest": "ad6c3d11c4dfa8b25745f63fc9f6c6d3832296ed7c9856112c3e9b6d73c3e007",
+    "embedded_digest": "512ee89c7877dcb5595071bd235df494b1836612427de7c5a0249d3e782d4fcb",
     "fields": {
      "fail_closed": "boolean",
      "fail_closed_reasons[]": "string",
@@ -196,18 +196,19 @@
      "summary": "{records, bytes_available, bytes_never_received, fingerprinted, per_archive, identity_set_matches_pin}"
     },
     "file": "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json",
-    "file_sha256": "ff4f6bed3509d42c2c4bf103dfcce3df8be7c97ab3fbd14409424da2b9a523fd",
+    "file_sha256": "a239deee677da9786ef105dc3c5cef3bf007e4ee564fb99d5eb227c8500f86c0",
     "rule": "historical records are audit and secondary measurement evidence only; show coverage as blocked while fail_closed is true",
     "schema": "mp-historical-recovery-manifest-v1",
     "top_level_keys": [
+     "byte_sources",
      "eligible_as_input_or_coverage",
      "fail_closed",
      "fail_closed_reasons",
+     "findings",
      "historical_set_sha256",
      "manifest_sha256",
      "preserved",
      "records",
-     "recovery_needed",
      "schema",
      "standing",
      "summary"
@@ -265,7 +266,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "7debf55b9c854acc0017089afcd300a05ead4109bde932c446a9fd34313ef95a",
+ "contract_sha256": "6725024f9ce21bee36430af157649eba5b5a91a18c6f8ce95c2bf7f4222971df",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {

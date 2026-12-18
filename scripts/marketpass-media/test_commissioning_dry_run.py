@@ -66,8 +66,9 @@ class DryRun(unittest.TestCase):
             for p in x["preconditions"]:
                 self.assertIn(p["owner"], ("claude", "chatgpt", "external-evidence", "ken"))
         s1 = set(r["steps"][0]["unmet"])
-        self.assertTrue({"calibration-gate", "accounts", "historical-fingerprints", "provider-price", "provider-project", "staging",
+        self.assertTrue({"calibration-gate", "accounts", "provider-price", "provider-project", "staging",
                          "live-provider-change", "owner-authorization", "runner-scope"} <= s1, s1)
+        self.assertNotIn("historical-fingerprints", s1, "all 716 historical digests are fingerprinted from digest-matched bytes")
         self.assertIn("customer-room-sql-profiles", r["steps"][4]["unmet"])
         self.assertTrue({"verified-configuration", "catalog-pinned", "emblem-licence", "steering-authority"} <= set(r["steps"][5]["unmet"]))
 

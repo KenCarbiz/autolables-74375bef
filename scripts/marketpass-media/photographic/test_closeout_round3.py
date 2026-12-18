@@ -100,19 +100,22 @@ class HistoricalFingerprintCoverageFailsClosed(unittest.TestCase):
     def test_the_manifest_requires_all_716_and_records_the_gap(self):
         m = json.loads((HERE.parent / "out" / "infiniti-regeneration-requirement-v1.json").read_text())
         cov = m["historical_assets"]["fingerprint_coverage"]
-        self.assertEqual((cov["required"], cov["computed"], cov["complete"]), (716, 0, False))
-        self.assertIn("historical-fingerprint-coverage", {e["kind"] for e in m["missing_evidence"]})
+        self.assertEqual((cov["required"], cov["computed"], cov["complete"]), (716, 716, True))
+        self.assertNotIn("historical-fingerprint-coverage", {e["kind"] for e in m["missing_evidence"]})
 
 
 class PinnedHistoricalFingerprintDocument(unittest.TestCase):
     """Third review H1: the real path loads a pinned fingerprint document keyed by the 716 digests and refuses until it is complete."""
 
-    def test_the_document_is_bound_to_the_pinned_set_and_currently_empty(self):
+    def test_the_document_is_bound_to_the_pinned_set_and_covers_every_digest_from_its_bytes(self):
         import historical_set as HS
         fps = HS.load_historical_fingerprints()
-        self.assertEqual(fps, {})
+        self.assertEqual(set(fps), set(HS.load_full_historical()))
         doc = json.loads(HS.FINGERPRINTS.read_text())
-        self.assertEqual((doc["historical_set_sha256"], doc["records_expected"]), (HS.HISTORICAL_SET_SHA, 716))
+        self.assertEqual((doc["historical_set_sha256"], doc["records_expected"], doc["computed"]), (HS.HISTORICAL_SET_SHA, 716, 716))
+        self.assertEqual((doc["missing"], doc["refused_digest_mismatch"]), ([], []))
+        rec = json.loads((HERE.parent / "historical-byte-recovery-v1.json").read_text())
+        self.assertEqual(set(rec["recovered"]), set(fps), "every fingerprint has digest-matched bytes on record")
 
     def test_a_document_for_another_set_or_with_foreign_or_partial_records_is_refused(self):
         import tempfile
@@ -130,13 +133,21 @@ class PinnedHistoricalFingerprintDocument(unittest.TestCase):
             with self.assertRaises(ValueError):
                 HS.load_historical_fingerprints(f.name)
 
-    def test_the_manifest_build_without_supplied_fingerprints_uses_the_document_and_refuses(self):
+    def test_the_manifest_build_without_supplied_fingerprints_uses_the_document_and_refuses_a_partial_one(self):
+        import historical_set as HS
         import test_regeneration_integrity as T
         c = T.calc(T.good_ledger(), T.registered(T.INTAKES), T.scope_with_catalog(), T.ALL_OUT, fresh=T.good_ledger(), hist_fps=None)
+        self.assertEqual(c["count"], 1, "the pinned document covers all 716 digests")
+        short = HS.load_historical_fingerprints()
+        short.pop(sorted(short)[0])
+        orig = T.R.load_historical_fingerprints
+        try:
+            T.R.load_historical_fingerprints = lambda: short
+            c = T.calc(T.good_ledger(), T.registered(T.INTAKES), T.scope_with_catalog(), T.ALL_OUT, fresh=T.good_ledger(), hist_fps=None)
+        finally:
+            T.R.load_historical_fingerprints = orig
         self.assertEqual(c["count"], 0)
         self.assertTrue(all("historical-fingerprint-coverage-incomplete" in r["reasons"] for r in c["refused_claims"]))
-        c = T.calc(T.good_ledger(), T.registered(T.INTAKES), T.scope_with_catalog(), T.ALL_OUT, fresh=T.good_ledger())
-        self.assertEqual(c["count"], 1)
 
     def test_a_same_size_historical_set_missing_one_pinned_digest_is_refused(self):
         import historical_set as HS

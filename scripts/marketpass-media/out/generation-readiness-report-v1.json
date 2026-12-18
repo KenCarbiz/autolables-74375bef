@@ -21,7 +21,6 @@
    "L-G7-primary-reference-is-a-pinned-non-historical-original",
    "L-G8-infiniti-inventory-calibration-slots-reviewed",
    "L-G9-authenticated-infiniti-visual-authority-bound",
-   "S1-historical-fingerprint-coverage-complete",
    "S5-provider-price-confirmed"
   ],
   "ken": [
@@ -52,7 +51,6 @@
    "L-G7-primary-reference-is-a-pinned-non-historical-original",
    "L-G8-infiniti-inventory-calibration-slots-reviewed",
    "L-G9-authenticated-infiniti-visual-authority-bound",
-   "S1-historical-fingerprint-coverage-complete",
    "S2-reviewer-generator-owner-accounts-provisioned",
    "S4-owner-spend-authorization",
    "S5-provider-price-confirmed"
@@ -60,10 +58,9 @@
   "permitted": false,
   "requirements": [
    {
-    "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
     "id": "S1-historical-fingerprint-coverage-complete",
     "owner": "external-evidence",
-    "status": "blocked"
+    "status": "satisfied"
    },
    {
     "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -582,8 +579,8 @@
  },
  "generation_authorized": false,
  "historical_fingerprint_coverage": {
-  "bytes_not_received": 210,
-  "computed": 0,
+  "bytes_not_received": 0,
+  "computed": 716,
   "fail_closed": true,
   "required": 716
  },
@@ -591,7 +588,6 @@
   "CR-G01": {
    "first_background_generation": {
     "blocked_by": [
-     "S1-historical-fingerprint-coverage-complete",
      "S2-reviewer-generator-owner-accounts-provisioned",
      "S4-owner-spend-authorization",
      "S5-provider-price-confirmed",
@@ -604,10 +600,9 @@
     "permitted": false,
     "requirements": [
      {
-      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
       "id": "S1-historical-fingerprint-coverage-complete",
       "owner": "external-evidence",
-      "status": "blocked"
+      "status": "satisfied"
      },
      {
       "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -715,7 +710,6 @@
   "CR-G02": {
    "first_background_generation": {
     "blocked_by": [
-     "S1-historical-fingerprint-coverage-complete",
      "S2-reviewer-generator-owner-accounts-provisioned",
      "S4-owner-spend-authorization",
      "S5-provider-price-confirmed",
@@ -728,10 +722,9 @@
     "permitted": false,
     "requirements": [
      {
-      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
       "id": "S1-historical-fingerprint-coverage-complete",
       "owner": "external-evidence",
-      "status": "blocked"
+      "status": "satisfied"
      },
      {
       "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -839,7 +832,6 @@
   "MP-G01": {
    "first_background_generation": {
     "blocked_by": [
-     "S1-historical-fingerprint-coverage-complete",
      "S2-reviewer-generator-owner-accounts-provisioned",
      "S4-owner-spend-authorization",
      "S5-provider-price-confirmed",
@@ -850,10 +842,9 @@
     "permitted": false,
     "requirements": [
      {
-      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
       "id": "S1-historical-fingerprint-coverage-complete",
       "owner": "external-evidence",
-      "status": "blocked"
+      "status": "satisfied"
      },
      {
       "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -954,7 +945,6 @@
   "MP-G02": {
    "first_background_generation": {
     "blocked_by": [
-     "S1-historical-fingerprint-coverage-complete",
      "S2-reviewer-generator-owner-accounts-provisioned",
      "S4-owner-spend-authorization",
      "S5-provider-price-confirmed",
@@ -965,10 +955,9 @@
     "permitted": false,
     "requirements": [
      {
-      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
       "id": "S1-historical-fingerprint-coverage-complete",
       "owner": "external-evidence",
-      "status": "blocked"
+      "status": "satisfied"
      },
      {
       "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -1069,7 +1058,6 @@
   "RI-G01": {
    "first_background_generation": {
     "blocked_by": [
-     "S1-historical-fingerprint-coverage-complete",
      "S2-reviewer-generator-owner-accounts-provisioned",
      "S4-owner-spend-authorization",
      "S5-provider-price-confirmed",
@@ -1084,10 +1072,9 @@
     "permitted": false,
     "requirements": [
      {
-      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
       "id": "S1-historical-fingerprint-coverage-complete",
       "owner": "external-evidence",
-      "status": "blocked"
+      "status": "satisfied"
      },
      {
       "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -1192,7 +1179,6 @@
   "RI-G02": {
    "first_background_generation": {
     "blocked_by": [
-     "S1-historical-fingerprint-coverage-complete",
      "S2-reviewer-generator-owner-accounts-provisioned",
      "S4-owner-spend-authorization",
      "S5-provider-price-confirmed",
@@ -1207,10 +1193,9 @@
     "permitted": false,
     "requirements": [
      {
-      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
       "id": "S1-historical-fingerprint-coverage-complete",
       "owner": "external-evidence",
-      "status": "blocked"
+      "status": "satisfied"
      },
      {
       "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
@@ -1313,7 +1298,7 @@
    "virtual_calibration_render_eligible": false
   }
  },
- "report_sha256": "f422f5eafbe7b6ebdccee71545ea930532eedb5932599960870c16910d368b2a",
+ "report_sha256": "b08549c13b2af4528ceb1568072cae063348163e4fd5897a14bd7a1646a07506",
  "schema": "mp-generation-readiness-report-v1",
  "standing": "readiness only; generation stays impossible while any blocker exists, and generation_authorized is false in this build regardless"
 }

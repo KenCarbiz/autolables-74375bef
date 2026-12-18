@@ -37,12 +37,12 @@ def load_inputs():
     import historical_set as HS
     ledger = json.loads((HERE / "out" / "six-layout-authority-v1.json").read_text())
     manifest = json.loads((HERE.parent / "out" / "infiniti-regeneration-requirement-v1.json").read_text())
-    pin = json.loads((HERE.parent / "artwork-repository-pin.json").read_text())
+    recovery = json.loads((HERE.parent / "out" / "historical-asset-recovery-manifest-v1.json").read_text())
     reg = json.loads((HERE / "reviewer-registry-v1.json").read_text())
     calib_path = HERE.parent / "out" / "virtual-layout-calibration-v1.json"
     calib = json.loads(calib_path.read_text()) if calib_path.exists() else {"layouts": {}}
     return {"ledger": ledger, "fingerprints": HS.load_historical_fingerprints(), "historical": sorted(HS.load_full_historical()),
-            "bytes_not_received": pin["held_bytes_not_received"], "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
+            "bytes_not_received": recovery["summary"]["bytes_never_received"], "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
             "registry_accounts": len(reg.get("accounts") or []), "missing_evidence": manifest["missing_evidence"],
             "verified_configurations": manifest["verified_configurations"], "completed_coverage": manifest["completed_coverage"]["count"],
             "owner_spend_authorization": None, "worker_lineage_gate_required": worker_gate_required(),
@@ -156,8 +156,8 @@ def shared_requirements(x):
     missing = {e["kind"] for e in x["missing_evidence"]}
     return [
         req("S1-historical-fingerprint-coverage-complete", covered >= need and need > 0, "external-evidence",
-            f"{covered} of {need} historical assets fingerprinted from stored bytes; {x['bytes_not_received']} assets have no bytes received and the private "
-            "artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint"),
+            f"{covered} of {need} historical assets fingerprinted from stored bytes; {x['bytes_not_received']} assets have no digest-matched bytes; "
+            "coverage fails closed until every pinned digest has a fingerprint"),
         req("S2-reviewer-generator-owner-accounts-provisioned", len(accounts) >= 3 and ID.separated(parties, accounts), "ken",
             f"{x['registry_accounts']} registered accounts; generator and owner-approval ids must be distinct registered active accounts "
             "(reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)"),
