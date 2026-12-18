@@ -29,6 +29,7 @@ on:
       - claude/project-thread-l1oolb
       - claude/marketpass-destination-delivery
       - claude/marketpass-intake-staging-edge-1797284303
+      - claude/marketpass-photographic-closeout-20261217
 permissions:
   contents: read
 concurrency:
