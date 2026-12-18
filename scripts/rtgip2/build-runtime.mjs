@@ -1,4 +1,4 @@
-// Deterministic build of supabase/functions/_shared/rtgip2-runtime.bundle.js from the runtime
+// Deterministic build of rtgip2-runtime.bundle.js (one identical copy in each rtgip function folder) from the runtime
 // source. `node scripts/rtgip2/build-runtime.mjs` writes it; `--check` fails when it is stale;
 // `--out <file>` writes the build somewhere else (the reproducibility test builds twice that way).
 // The runtime bundle carries the rtgip/3 modules (src/lib/rooftopos-parked/rtgip3/) through runtime.ts.
@@ -13,7 +13,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ENTRY = "src/lib/rooftopos-parked/rtgip2-autolabels/runtime-entry.ts";
-export const OUTFILE = path.join(ROOT, "supabase/functions/_shared/rtgip2-runtime.bundle.js");
+// One copy per function folder: Lovable uploads a function's own folder plus everything outside other function
+// folders, so a 150 KB bundle in _shared would count against every function's ~4.5 MB upload.
+export const FUNCTIONS = ["rtgip-inbound", "rtgip-dispatch", "rtgip-publish"];
+export const OUTFILES = FUNCTIONS.map((f) => path.join(ROOT, "supabase/functions", f, "rtgip2-runtime.bundle.js"));
+export const OUTFILE = OUTFILES[0];
 export const SHA_SUFFIX = ".sha256";
 export const bundleSha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 export const shaLine = (text, file) => `${bundleSha256(text)}  ${path.basename(file)}\n`;
@@ -77,19 +81,20 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const text = await buildRuntime(ENTRY);
   const sidecar = true;
   if (process.argv.includes("--check")) {
-    const stale =
-      !existsSync(outfile) ||
-      readFileSync(outfile, "utf8") !== text ||
-      (sidecar && (!existsSync(outfile + SHA_SUFFIX) || readFileSync(outfile + SHA_SUFFIX, "utf8") !== shaLine(text, outfile)));
-    if (stale) {
-      console.error(`${path.basename(outfile)} is stale: run node scripts/rtgip2/build-runtime.mjs`);
+    const stale = OUTFILES.filter((f) =>
+      !existsSync(f) ||
+      readFileSync(f, "utf8") !== text ||
+      (sidecar && (!existsSync(f + SHA_SUFFIX) || readFileSync(f + SHA_SUFFIX, "utf8") !== shaLine(text, f))));
+    if (stale.length) {
+      console.error(`${stale.map((f) => path.relative(ROOT, f)).join(", ")} stale: run node scripts/rtgip2/build-runtime.mjs`);
       process.exit(1);
     }
   } else {
     const at = process.argv.indexOf("--out");
-    const target = at > 0 ? path.resolve(process.argv[at + 1]) : outfile;
-    writeFileSync(target, text);
-    if (sidecar) writeFileSync(target + SHA_SUFFIX, shaLine(text, target));
+    for (const target of at > 0 ? [path.resolve(process.argv[at + 1])] : OUTFILES) {
+      writeFileSync(target, text);
+      if (sidecar) writeFileSync(target + SHA_SUFFIX, shaLine(text, target));
+    }
   }
   console.log(`${path.basename(outfile)} sha256 ${bundleSha256(text)} (esbuild ${ESBUILD_VERSION}, gateway origin ${process.env[GATEWAY_ORIGIN_VAR] || "placeholder"})`);
 }

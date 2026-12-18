@@ -26,7 +26,7 @@ interface Kat {
   vectors: Vector[];
 }
 const file = kat as unknown as Kat;
-const bundleUrl = new URL("../../functions/_shared/rtgip2-runtime.bundle.js", import.meta.url);
+const bundleUrl = new URL("../../functions/rtgip-inbound/rtgip2-runtime.bundle.js", import.meta.url);
 const B = (await import(bundleUrl.href)) as { RTGIP3: Record<string, Record<string, (...a: unknown[]) => unknown>> };
 const { sig, keys, core, receipt, query, v2 } = B.RTGIP3 as unknown as Record<string, Record<string, (...a: never[]) => Promise<V & Rec>>>;
 
@@ -110,7 +110,7 @@ async function verdict(v: Vector): Promise<V> {
 Deno.test("the bundle's sha256 is the digest its build published (the attestation verifier)", async () => {
   const bytes = await Deno.readFile(bundleUrl);
   const digest = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
-  const sidecar = await Deno.readTextFile(new URL("../../functions/_shared/rtgip2-runtime.bundle.js.sha256", import.meta.url));
+  const sidecar = await Deno.readTextFile(new URL("../../functions/rtgip-inbound/rtgip2-runtime.bundle.js.sha256", import.meta.url));
   must(sidecar === `${digest}  rtgip2-runtime.bundle.js\n`, `sidecar ${JSON.stringify(sidecar)} does not name ${digest}`);
   const want = Deno.env.get("RTGIP3_VERIFIER_DIGEST");
   if (want !== undefined) must(want === digest, `RTGIP3_VERIFIER_DIGEST ${want} is not this bundle (${digest})`);

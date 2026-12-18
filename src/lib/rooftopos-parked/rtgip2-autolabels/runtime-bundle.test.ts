@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -23,7 +23,8 @@ import { keySecretName3, type Sql } from "../rtgip2-runtime/runtime.ts";
 
 const root = (rel: string) => path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..", rel);
 const read = (rel: string) => readFileSync(root(rel), "utf8");
-const BUNDLE = "supabase/functions/_shared/rtgip2-runtime.bundle.js";
+const BUNDLE_COPIES = ["rtgip-inbound", "rtgip-dispatch", "rtgip-publish"].map((f) => `supabase/functions/${f}/rtgip2-runtime.bundle.js`);
+const BUNDLE = BUNDLE_COPIES[0];
 const PRODUCTION_REF = "onnbmmdbrsgytfozfozn";
 const OTHER_PRODUCTION_REFS = ["ptiwdwfdckfqivoocyvp", "eabnaohpjuewhwrfhkun", "panlppkjvcctebnkalyz"];
 const STAGING_REFS = ["uakiwvigsmrlyfpsalai", "zzwuxpbxkfxgtrnfxgia", "mubzldoczujeoatzdwko", "ldlmkelrxlfmrhdrtvqn"];
@@ -76,6 +77,14 @@ describe("the generated bundle", () => {
     expect(read(`${BUNDLE}.sha256`)).toBe(`${createHash("sha256").update(text).digest("hex")}  rtgip2-runtime.bundle.js\n`);
   });
 
+  it("ships one identical copy and sidecar in each rtgip function folder, none in _shared", () => {
+    for (const copy of BUNDLE_COPIES) {
+      expect(read(copy)).toBe(read(BUNDLE));
+      expect(read(`${copy}.sha256`)).toBe(read(`${BUNDLE}.sha256`));
+    }
+    expect(existsSync(root("supabase/functions/_shared/rtgip2-runtime.bundle.js"))).toBe(false);
+  });
+
   it("carries the compiled production switches as plain constants and never the postgres owner URL", () => {
     const text = read(BUNDLE);
     expect(text).toContain(`var RTGIP2_APP_RUNTIME_ENABLED = ${COMPILED_LITERAL};`);
@@ -118,7 +127,7 @@ describe("the function entry files", () => {
     it(`rtgip-${fn} passes the compiled literal and nothing else`, () => {
       const text = read(`supabase/functions/rtgip-${fn}/index.ts`);
       expect(text).toBe(
-        `import {\n  RTGIP2_APP_RUNTIME_ENABLED,\n  createEntryRuntime,\n} from "../_shared/rtgip2-runtime.bundle.js";\n\n` +
+        `import {\n  RTGIP2_APP_RUNTIME_ENABLED,\n  createEntryRuntime,\n} from "./rtgip2-runtime.bundle.js";\n\n` +
           `const runtime = createEntryRuntime({ compiledEnabled: RTGIP2_APP_RUNTIME_ENABLED });\n\n` +
           `Deno.serve((req: Request) => runtime.${fn}(req));\n`,
       );
@@ -233,7 +242,7 @@ describe("the rtgip_edge database URL", () => {
     for (const q of ["?sslmode=disable", "?sslmode=allow", "?sslmode=prefer", "?ssl=false", "?ssl=disable", "?sslmode=require&sslmode=disable"])
       expect(() => edgeDbUrl(base + q)).toThrow("rtgip_edge_db_url_invalid");
     expect(EDGE_DB_OPTIONS.ssl).toBe("require");
-    const bundle = readFileSync(root("supabase/functions/_shared/rtgip2-runtime.bundle.js"), "utf8");
+    const bundle = readFileSync(root(BUNDLE), "utf8");
     expect(bundle).toMatch(/ssl: "require"/);
   });
 

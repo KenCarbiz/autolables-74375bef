@@ -118,7 +118,7 @@ Totals: 67 included, 166 excluded.
 | 97 | M | `supabase/config.toml` | INCLUDED | production-compiled change on this branch |
 | 98 | M | `supabase/functions/_shared/functionAuth.test.ts` | INCLUDED | production-compiled change on this branch |
 | 99 | A | `supabase/functions/_shared/rtgip2-key-import.bundle.js` | EXCLUDED | rtgip/2 key import: production has no rtgip/2 keys and no key-import function (brief) |
-| 100 | A | `supabase/functions/_shared/rtgip2-runtime.bundle.js` | INCLUDED | production-compiled change on this branch |
+| 100 | A | `supabase/functions/rtgip-{inbound,dispatch,publish}/rtgip2-runtime.bundle.js` | INCLUDED | production-compiled change on this branch; one identical copy per function folder (edge upload budget) |
 | 101 | A | `supabase/functions/rtgip-dispatch/index.ts` | INCLUDED | identical to PR #51 |
 | 102 | A | `supabase/functions/rtgip-inbound/index.ts` | INCLUDED | identical to PR #51 |
 | 103 | A | `supabase/functions/rtgip-key-import/index.ts` | EXCLUDED | rtgip/2 key import: production has no rtgip/2 keys and no key-import function (brief) |
