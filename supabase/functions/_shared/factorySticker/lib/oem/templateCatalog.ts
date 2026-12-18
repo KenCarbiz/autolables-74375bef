@@ -44,6 +44,7 @@ export interface CatalogTemplate {
     approval: CatalogApproval;
     layoutStatus: CatalogLayoutStatus;
     existingMasterKey?: string;
+    exactConfigurationOnly?: true;
     blockers: readonly CatalogBlockerCode[];
 }
 export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
@@ -115,6 +116,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         match: { modelYears: [2026], modelPattern: "^escaladeiq", bodyClasses: ["SUV"], fuelClasses: ["ev"], },
         approval: "approved",
         layoutStatus: "approved",
+        exactConfigurationOnly: true,
         blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "missing_source_artwork", "parts_content_not_wired", "warranty_terms_not_wired", "carb_mdv_class_unverified"],
     },
     {
@@ -129,6 +131,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         match: { modelYears: [2026], modelPattern: "^silverado2500", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
         approval: "approved",
         layoutStatus: "approved",
+        exactConfigurationOnly: true,
         blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
     },
     {
@@ -171,6 +174,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         match: { modelYears: [2026], modelPattern: "^f250(superduty)?(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
         approval: "approved",
         layoutStatus: "approved",
+        exactConfigurationOnly: true,
         blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
     },
     {
@@ -185,6 +189,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         match: { modelYears: [2026], modelPattern: "^sierra3500", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
         approval: "approved",
         layoutStatus: "approved",
+        exactConfigurationOnly: true,
         blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
     },
     {
@@ -351,6 +356,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         match: { modelYears: [2026], modelPattern: "^(ram)?2500(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
         approval: "approved",
         layoutStatus: "approved",
+        exactConfigurationOnly: true,
         blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
     },
     {
@@ -365,6 +371,7 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
         match: { modelYears: [2026], modelPattern: "^(ram)?2500(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["gasoline"], decodeGasolineFuel: true, },
         approval: "approved",
         layoutStatus: "approved",
+        exactConfigurationOnly: true,
         blockers: ["font_substitution", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
     },
     {
@@ -683,7 +690,8 @@ export function brandWideTemplate(v: CatalogVehicleInput): CatalogTemplate | nul
         return null;
     if (fuel !== "hybrid" && fuel !== "phev" && fuel !== "ev" && ELECTRIFIED_NAME.test(`${v.model ?? ""} ${v.trim ?? ""}`))
         return null;
-    const pool = TEMPLATE_CATALOG.filter((t) => t.canonicalMake === make && isRoutable(t) && t.match.fuelClasses.includes(fuel));
+    const pool = TEMPLATE_CATALOG.filter((t) => t.canonicalMake === make && isRoutable(t) && t.match.fuelClasses.includes(fuel)
+        && !t.exactConfigurationOnly);
     if (!pool.length)
         return null;
     const body = normalizeBodyClass(v.bodyClass);

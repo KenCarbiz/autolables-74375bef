@@ -48,9 +48,13 @@ describe("every OEM template in the catalog is honoured by the automatic route",
   }
 
   for (const t of TEMPLATE_CATALOG.filter((x) => x.approval === "approved")) {
-    it(`${t.brand}: an older same-fuel vehicle of the make still gets the approved ${t.brand} design`, () => {
+    it(`${t.id}: ${t.exactConfigurationOnly ? "holds" : "serves"} an older same-fuel vehicle`, () => {
       const d = recordFor(t, 2021);
       const route = approvedTemplateRoute(d, theme);
+      if (t.exactConfigurationOnly) {
+        expect(route).toBeNull();
+        return;
+      }
       expect(route, templateBlocker(d).detail).not.toBeNull();
       expect(route!.key.startsWith(t.id.split("_2026")[0].split("_2025")[0]) || route!.kind === "make_master").toBe(true);
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRenderLayout, productionLayoutKey, templateRoutingFacts, type FactoryStickerRenderData } from "./contract";
+import { buildRenderLayout, productionLayoutKey, templateBlocker, templateRoutingFacts, type FactoryStickerRenderData } from "./contract";
 import { infinitiBenchmark, themeFor } from "./__fixtures__/renderData";
 import {
   TEMPLATE_CATALOG, evaluateCatalogTemplate, getCatalogTemplate, isRoutable, type CatalogFuelClass, type CatalogVehicleInput,
@@ -189,5 +189,17 @@ describe("Section 8: the generic layout's fuel panel follows the powertrain", ()
     const gas = generic("Regular", null);
     expect(gas).toContain("Gasoline Vehicle");
     expect(gas).not.toContain("MPGe");
+  });
+});
+
+describe("approved regulatory layouts in production", () => {
+  it("holds the light-duty Ram rather than rendering the 2500 CARB panel", () => {
+    const light = record({ make: "Ram", year: 2026, model: "1500", trim: "Big Horn",
+      body: "Pickup Truck", fuelType: "Regular Gasoline", drivetrain: "4WD" });
+    expect(templateBlocker(light)).toMatchObject({ code: "template_unavailable" });
+    expect(productionLayoutKey(light, theme)).toBeNull();
+
+    const heavy = { ...light, identity: { ...light.identity, model: "2500" } };
+    expect(productionLayoutKey(heavy, theme)).toBe("ram_2026_2500_gas");
   });
 });

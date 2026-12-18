@@ -1,10 +1,10 @@
 // Writes the owner-review evidence for the OEM catalog templates when
 // OEM_TEMPLATES_EVIDENCE_DIR is set (trailing slash required, e.g.
 // /mnt/project-files/window-sticker/oem-templates-28/): a sample package per
-// template that has a layout, and the 28-row coverage matrix. Reads only
-// fixtures and the reference PDFs; nothing is written to production.
+// template that has a layout, and the catalog coverage matrix. Reads only
+// fixtures and the reference files; nothing is written to production.
 
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as pdfLibModule from "pdf-lib";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -71,6 +71,8 @@ import { ASTON_MARTIN_VANTAGE_ROADSTER_GAS_ID } from "../render/variants/astonMa
 import { INFINITI_QX60_SPORT_ID } from "../render/variants/infinitiQx60Sport";
 import { NISSAN_PATHFINDER_PLATINUM_ID } from "../render/variants/nissanPathfinderPlatinum";
 import { pathfinderReferenceMatchData, qx60ReferenceMatchData } from "../render/__fixtures__/letterMasters";
+import { eqsReferenceMatchData, glaReferenceMatchData, mercedesRenderData } from "../render/__fixtures__/mercedes";
+import { MERCEDES_BENZ_EV_ID, MERCEDES_BENZ_GAS_ID } from "../render/variants/mercedesBenzLetter";
 import { NEW_TITLE, buildListing, loadFixture, passportUrlFor } from "./harness";
 import { normalizeForSticker } from "../../../../supabase/functions/factory-sticker-orchestrate/normalize";
 import {
@@ -991,7 +993,41 @@ const packages: PackageSpec[] = [{
   build: () => ({ real: [real()], realLabel, reference: reference as (first: FactoryStickerRenderData) => FactoryStickerRenderData }),
   mappingMd: evMappingFor(EV_DOCS[key]),
   differencesMd: (t) => evDifferencesFor(EV_DOCS[key], t),
+})), ...([
+  [MERCEDES_BENZ_GAS_ID, "mercedes-2019-gla", mercedesRenderData, glaReferenceMatchData],
+  [MERCEDES_BENZ_EV_ID, "mercedes-2022-eqs", spectreRenderData, eqsReferenceMatchData],
+] as const).map(([templateId, dirName, real, reference]): PackageSpec => ({
+  templateId,
+  dirName,
+  build: () => ({ real: [real()], realLabel: "layout stress record, not production visual proof", reference }),
+  mappingMd: "Price, equipment and identity come from the saved vehicle; EPA comes from the matched record. The reference transcription is comparison-only. The reproduction marking and Passport QR are intentional differences.",
+  differencesMd: () => "The owner-supplied raster is preserved unchanged. Its comparison wrapper does not establish the original page dimensions. Inspect logo, typography, columns, price and EPA areas together and check a separately generated production PDF before claiming visual parity.",
 }))];
+
+it("defines one reference evidence package for every built catalog layout", () => {
+  const built = TEMPLATE_CATALOG.filter((t) => Object.prototype.hasOwnProperty.call(CATALOG_LAYOUTS, t.id)).map((t) => t.id).sort();
+  expect(packages.map((p) => p.templateId).sort()).toEqual(built);
+});
+
+async function prepareReference(refSrc: string, refPdf: string, t: CatalogTemplate, outDir: string): Promise<boolean> {
+  if (/\.pdf$/i.test(refSrc)) {
+    copyFileSync(refSrc, refPdf);
+    return false;
+  }
+  const format = /\.(png|jpe?g)$/i.exec(refSrc)?.[1]?.toLowerCase();
+  if (!format) throw new Error(`Unsupported OEM reference format: ${refSrc}`);
+  const bytes = readFileSync(refSrc);
+  copyFileSync(refSrc, join(outDir, `reference-original.${format}`));
+  const doc = await pdfLibModule.PDFDocument.create();
+  const image = format === "png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+  const { widthPt, heightPt } = t.page;
+  const page = doc.addPage([widthPt, heightPt]);
+  const fit = Math.min(widthPt / image.width, heightPt / image.height);
+  const width = image.width * fit, height = image.height * fit;
+  page.drawImage(image, { x: (widthPt - width) / 2, y: (heightPt - height) / 2, width, height });
+  writeFileSync(refPdf, await doc.save());
+  return true;
+}
 
 const smallestFont = (m: LayoutModel): number =>
   Math.min(...m.pages.flatMap((p) => p.primitives.flatMap((x) => (x.kind === "text" ? [x.size] : []))));
@@ -1015,7 +1051,7 @@ const outOfBounds = (m: LayoutModel): string[] =>
   });
 
 async function writeSample(
-  spec: PackageSpec, outDir: string, refPdf: string, data: FactoryStickerRenderData, label: string, referenceOnly: boolean,
+  spec: PackageSpec, outDir: string, refPdf: string, data: FactoryStickerRenderData, label: string, referenceOnly: boolean, rasterReference: boolean,
 ): Promise<Record<string, unknown>> {
   const m = buildRenderLayout(data, theme, undefined, { sampleTemplateId: spec.templateId });
   if (!m.fit.ok) throw new Error(`${data.vin} did not fit: ${m.fit.detail}`);
@@ -1043,8 +1079,8 @@ async function writeSample(
     pages,
     pageSizePt: [Number(size[1]), Number(size[2])],
     pageSizeInches: [Number(size[1]) / 72, Number(size[2]) / 72],
-    referencePageSizePt: refUpright,
-    pageSizeEqualsReference: Math.abs(Number(size[1]) - refUpright[0]) < 0.02 && Math.abs(Number(size[2]) - refUpright[1]) < 0.02,
+    referencePageSizePt: rasterReference ? null : refUpright,
+    pageSizeEqualsReference: rasterReference ? null : Math.abs(Number(size[1]) - refUpright[0]) < 0.02 && Math.abs(Number(size[2]) - refUpright[1]) < 0.02,
     smallestFontPt: smallestFont(m),
     equipment: m.fit.ok ? { scope: m.fit.equipmentScope, ...m.fit.equipmentCounts, fontPt: m.fit.equipmentFontPt } : null,
     passportQr: qr ? { sizeInches: qr.size / 72, payload: qr.payload } : null,
@@ -1073,13 +1109,13 @@ describe.skipIf(!DIR)("OEM template evidence", () => {
       const t = TEMPLATE_CATALOG.find((x) => x.id === spec.templateId)!;
       const refSrc = join(root, "reference-pdfs", t.referencePdf);
       const refPdf = join(outDir, "reference.pdf");
-      copyFileSync(refSrc, refPdf);
+      const rasterReference = await prepareReference(refSrc, refPdf, t, outDir);
       const built = spec.build();
       const real = built.real;
       const matchData = built.reference(real[0]);
       const results: Array<Record<string, unknown>> = [];
-      for (const d of real) results.push(await writeSample(spec, outDir, refPdf, d, built.realLabel, false));
-      results.push(await writeSample(spec, outDir, refPdf, matchData, "reference-match (visual comparison only)", true));
+      for (const d of real) results.push(await writeSample(spec, outDir, refPdf, d, built.realLabel, false, rasterReference));
+      results.push(await writeSample(spec, outDir, refPdf, matchData, "reference-match (visual comparison only)", true, rasterReference));
 
       await sh("pdftoppm", ["-r", "100", "-png", "-singlefile", refPdf, join(outDir, "_ref100")]);
       if (t.page.widthPt > t.page.heightPt && /Page size:\s+([\d.]+) x ([\d.]+) pts/.test(await sh("pdfinfo", [refPdf]))) {
@@ -1088,7 +1124,7 @@ describe.skipIf(!DIR)("OEM template evidence", () => {
       }
       await sh("pdftoppm", ["-r", "100", "-png", "-singlefile", join(outDir, "reference-match.pdf"), join(outDir, "_match100")]);
       await sh("montage", [
-        "-label", "OEM reference (original PDF)", join(outDir, "_ref100.png"),
+        "-label", rasterReference ? "OEM reference (owner raster)" : "OEM reference (original PDF)", join(outDir, "_ref100.png"),
         "-label", "AutoLabels reference-match render", join(outDir, "_match100.png"),
         "-tile", "2x1", "-geometry", "+12+12", "-pointsize", "26", join(outDir, "side-by-side.png"),
       ]);
@@ -1097,7 +1133,8 @@ describe.skipIf(!DIR)("OEM template evidence", () => {
       writeFileSync(join(outDir, "data-source-mapping.md"), spec.mappingMd);
       writeFileSync(join(outDir, "differences.md"), spec.differencesMd(t));
       writeFileSync(join(outDir, "verification.json"), JSON.stringify({
-        template: t.id, rendererPath: "buildRenderLayout sampleTemplateId (pending approval; production routing excludes it)",
+        template: t.id, rendererPath: "buildRenderLayout sampleTemplateId (comparison only; not production routing)",
+        referenceFormat: rasterReference ? "owner_raster_wrapped_for_comparison" : "source_pdf",
         generatedBy: "src/lib/factorySticker/__acceptance__/oemTemplateEvidence.test.ts",
         vehicles: results,
       }, null, 2));
