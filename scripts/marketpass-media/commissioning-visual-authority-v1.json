@@ -76,21 +76,20 @@
   ],
   "camera_targets": {
     "mp-standard": {
-      "height_m": null,
-      "height_conflict_m": [
-        0.61,
-        0.65
-      ],
+      "height_m": 0.65,
       "lens_mm": 70,
       "yaw_deg": 38,
-      "steering_deg": 0
+      "steering_deg": 0,
+      "superseded_height_m": 0.61,
+      "supersession_source": "Claude integration report 2026-12-18; design target only, final independent reconciliation required"
     },
     "ri-infiniti": {
       "height_m": 1,
       "lens_mm": 60,
       "yaw_deg": 33,
       "signature_steering_deg": 0,
-      "sport_steering_deg": 18
+      "sport_steering_deg": 18,
+      "sport_steering_definition": "outer wheel target; inner wheel unresolved pending pinned OEM track and wheelbase"
     },
     "cr-dusk": {
       "height_m": 1.25,
