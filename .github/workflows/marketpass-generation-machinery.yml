@@ -9,6 +9,7 @@ on:
       - chatgpt/marketpass-final-consolidated-20261214
       - claude/marketpass-six-layout-authority-20261217
       - claude/marketpass-photographic-closeout-20261217
+      - claude/marketpass-generation-readiness-20261218
   pull_request:
     paths:
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
