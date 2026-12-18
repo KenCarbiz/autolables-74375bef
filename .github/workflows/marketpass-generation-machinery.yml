@@ -134,6 +134,7 @@ on:
       - supabase/proposed/20261215_marketpass_staging/**
       - scripts/marketpass-media/artwork-repository-pin.json
       - scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json
+      - scripts/marketpass-media/provider-price-evidence-v1.json
       - services/marketpass-media-storage/destination-delivery.mjs
       - services/marketpass-media-storage/test-destination-delivery.mjs
       - .github/workflows/marketpass-generation-machinery.yml

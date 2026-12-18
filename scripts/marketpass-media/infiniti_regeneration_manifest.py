@@ -52,9 +52,23 @@ VEHICLE_MASTERS = [
      "compositions": ["RI-01", "RI-03"]},
     {"id": "inventory-sport-turned", "destination": "inventory", "camera": "ri-sport-turned", "steering": "turned",
      "compositions": ["RI-02", "RI-04"]},
-    {"id": "customer-room-independent", "destination": "customer-room", "camera": "cr-independent", "steering": "straight",
-     "compositions": ["CR-01", "CR-02"], "held": "customer-room-design-pending"},
+    {"id": "customer-room-cr-g01-dusk", "destination": "customer-room", "camera": "cr-g01-dusk", "steering": "straight",
+     "compositions": ["CR-01"], "held": "customer-room-camera-profile-not-in-sql"},
+    {"id": "customer-room-cr-g02-daylight", "destination": "customer-room", "camera": "cr-g02-daylight", "steering": "straight",
+     "compositions": ["CR-02"], "held": "customer-room-camera-profile-not-in-sql"},
 ]
+# Retry assumptions for the attempt bounds. There is no seed, no idempotency key and no lookup of a request by our key
+# (openai-image-provider.mjs CAPABILITIES), so every retry is a new billed request and an uncertain attempt is never
+# retried blind. A refused or moderated answer counts against the item's attempts. Expected attempts are not modelled.
+RETRY_ASSUMPTIONS = {"min_attempts_per_item": 1, "max_attempts_per_item": MAX_ATTEMPTS,
+                     "rules": ["every attempt is a new billed provider request (no seed, idempotency key or lookup)",
+                               "a refused, moderated or failed-QC answer counts against the item's attempts",
+                               "an uncertain attempt waits for the daily cost reconciliation and is never retried blind",
+                               "the canary (first attempt of a batch) must bill at most half its planning price or the batch stops",
+                               "an item that uses all its attempts is not generated again without a new owner authorization"]}
+PRICE_EVIDENCE = HERE / "provider-price-evidence-v1.json"
+CANDIDATES = HERE / "oem-model-code-candidates-v1.json"
+CATALOG_INTAKE = HERE / "infiniti-2027-catalog-intake-v1.json"
 
 
 def _norm(x):
@@ -273,8 +287,11 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
                          for d in ("marketpass", "inventory")},
         "native_renditions": {d: sum(len(m["compositions"]) for m in VEHICLE_MASTERS if m["destination"] == d and "held" not in m)
                               * len(profiles_by_dest.get(d, [])) for d in ("marketpass", "inventory")},
-        "held_customer_room": {"vehicle_masters": 1, "transparent_layers": 1, "compositions": 2,
-                               "native_renditions": 2 * len(profiles_by_dest.get("customer-room", []))},
+        "held_customer_room": {"vehicle_masters": sum(1 for m in VEHICLE_MASTERS if m["destination"] == "customer-room"),
+                               "transparent_layers": sum(1 for m in VEHICLE_MASTERS if m["destination"] == "customer-room"),
+                               "compositions": sum(len(m["compositions"]) for m in VEHICLE_MASTERS if m["destination"] == "customer-room"),
+                               "native_renditions": sum(len(m["compositions"]) for m in VEHICLE_MASTERS if m["destination"] == "customer-room")
+                               * len(profiles_by_dest.get("customer-room", []))},
     }
     plate_c, veh_c = price["cents_per_attempt"]["plate"], price["cents_per_attempt"]["vehicle"]
     servable_bg = [b for b in backgrounds if b["destination"] not in held_dest]
@@ -379,8 +396,141 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
             "generation_authorized": False, "paid_dispatch": False, "historical_artwork_eligible": False,
             "pilot_ceiling_cents": PILOT_CEILING_CENTS,
             "standing": "requirement calculation only; nothing generated, dispatched or spent"}
+    body["calculator"] = calculator(base, exp, layouts, configs, pending, model_scope, price, pin, fp_covered, fp_required, missing)
     body["manifest_sha256"] = canonical_digest(body)
     return body
+
+
+def _usd(cents):
+    return round(cents / 100, 2)
+
+
+def catalog_scope(model_scope, configs, pending):
+    """Per production revision: what is verified (from a pinned catalog or a registered configuration) and what exists only as
+    unverified candidates. Combinations are never computed from candidates: the order guide decides which are orderable."""
+    cand = next((o for o in json.loads(CANDIDATES.read_text())["oems"] if o["oem"] == "infiniti"), {"model_codes": [], "paints": [], "options": []})
+    intake = {m["model"]: m for m in json.loads(CATALOG_INTAKE.read_text())["models"]}
+    rows = []
+    for m in [x for x in model_scope if x["oem"] == "infiniti"]:
+        codes = [c for c in cand["model_codes"] if c["model"] == m["model"] and str(c.get("production_revision")) == str(m["production_revision"])]
+        pinned = bool(m.get("catalog_sha256"))
+        verified_cfg = [c["vin"] for c in configs if c["model"] == m["model"]]
+        pub = intake.get(m["model"], {})
+        rows.append({
+            "model": m["model"], "model_year": m["model_year"], "production_revision": m["production_revision"], "catalog_sha256": m.get("catalog_sha256"),
+            "verified": {"catalog_pinned": pinned, "trims": 0 if not pinned else None, "paints": 0 if not pinned else None, "wheels": 0 if not pinned else None,
+                         "exterior_packages": 0 if not pinned else None, "configurations": len(verified_cfg), "configuration_vins": verified_cfg},
+            "unverifiable_candidates": {
+                "model_codes": [{"code": c["code"], "trim": c["trim"], "drivetrain": c["drivetrain"], "status": c["status"]} for c in codes],
+                "trim_names": sorted({c["trim"] for c in codes}),
+                "public_paint_names": pub.get("public_paints", []) if m["production_revision"] == str(m["model_year"]) else [],
+                "status": "researched candidates and public names only; never a catalog entry, configuration or generation identity"},
+            "pending_vins": [{"vin": p["vin"], "holds": p["holds"]} for p in pending if p["model"] == m["model"]],
+            "combinations": {"count": None, "rule": "not computed: orderable trim, paint, wheel and package combinations come only from the pinned order guide"},
+            "missing_evidence": ([] if pinned else ["oem-order-guide-or-dealer-data-feed for " + f"{m['model_year']} {m['model']} revision {m['production_revision']}"])
+                                + ([] if verified_cfg else ["window-sticker-or-build-record with an independently reviewed transcription"])})
+    shared = {"paint_candidates": len(cand.get("paints", [])), "option_candidates": len(cand.get("options", [])),
+              "status": "researched candidates shared across models; model, trim and revision eligibility not established"}
+    totals = {"production_revisions": len(rows), "catalogs_pinned": sum(r["verified"]["catalog_pinned"] for r in rows),
+              "verified_configurations": sum(r["verified"]["configurations"] for r in rows),
+              "unverifiable_model_code_candidates": sum(len(r["unverifiable_candidates"]["model_codes"]) for r in rows),
+              "pending_vins": sum(len(r["pending_vins"]) for r in rows)}
+    return rows, shared, totals
+
+
+def calculator(base, exp, layouts, configs, pending, model_scope, price, pin, fp_covered, fp_required, missing):
+    """The full INFINITI regeneration breakdown for planning. Every count is derived from the manifests and evidence; costs are
+    projections at the unconfirmed planning price and never authorized spend."""
+    ev = json.loads(PRICE_EVIDENCE.read_text())
+    plate_c, veh_c = price["cents_per_attempt"]["plate"], price["cents_per_attempt"]["vehicle"]
+    fam_layout = {v: k for k, v in FAMILY_OF.items()}
+    profiles = {d: sorted({c["deviceProfile"] for c in base if c["destination"] == d}) for d in sorted({c["destination"] for c in base})}
+    primary = []
+    for fam in sorted({c["family"] for c in base}):
+        cells = sorted((c for c in base if c["family"] == fam), key=lambda c: c["deviceProfile"])
+        lid = fam_layout.get(fam)
+        primary.append({"layout": lid, "family": fam, "destination": cells[0]["destination"], "state": layouts.get(lid, "held"),
+                        "native_background_compositions": [{"profile": c["deviceProfile"], "canvas": [c["width"], c["height"]]} for c in cells]})
+    bg_native = sum(len(b["native_background_compositions"]) for b in primary)
+    cr_profiles = len(profiles.get("customer-room", []))
+    servable = [m for m in VEHICLE_MASTERS if "held" not in m]
+    cr = [m for m in VEHICLE_MASTERS if m["destination"] == "customer-room"]
+    per_cfg = {
+        "vehicle_masters": {"marketpass_and_inventory": len(servable),
+                            "customer_room": {"min": len(cr), "max": len(cr) * cr_profiles,
+                                              "basis": "one per Customer Room camera profile (cr-g01-dusk, cr-g02-daylight); up to one per native profile because the "
+                                                       "owner handoff calibrates framing and distance independently for each native profile"},
+                            "min": len(servable) + len(cr), "max": len(servable) + len(cr) * cr_profiles},
+        "transparent_vehicle_layers": {"min": len(servable) + len(cr), "max": len(servable) + len(cr) * cr_profiles,
+                                       "rule": "one per vehicle master, derived from it; no provider call is assumed"},
+        "destination_compositions": {d: sum(len(m["compositions"]) for m in VEHICLE_MASTERS if m["destination"] == d) for d in ("marketpass", "inventory", "customer-room")},
+        "native_screen_renditions": {d: sum(len(m["compositions"]) for m in VEHICLE_MASTERS if m["destination"] == d) * len(profiles.get(d, []))
+                                     for d in ("marketpass", "inventory", "customer-room")},
+    }
+    variations = {}
+    for c in exp:
+        kind = c["id"].split("#", 1)[1].split(":", 1)[0] if "#" in c["id"] else "other"
+        variations.setdefault(f"{c['destination']}/{kind}", 0)
+        variations[f"{c['destination']}/{kind}"] += 1
+    variations = {"defined": dict(sorted(variations.items())), "approved": 0,
+                  "rule": "seasonal, placement and device-profile variations are held expansions; none is approved, so none enters the projection. "
+                          "Each one, once approved, is its own native background generation (no crop or rescale)."}
+    n_var = sum(variations["defined"].values())
+
+    def bounds(items, cents):
+        return {"items": items, "attempts": {"min": items, "max": items * MAX_ATTEMPTS},
+                "cents": {"min": items * cents, "max": items * cents * MAX_ATTEMPTS}}
+    backgrounds = bounds(bg_native, plate_c)
+    vehicle_min, vehicle_max = bounds(per_cfg["vehicle_masters"]["min"], veh_c), bounds(per_cfg["vehicle_masters"]["max"], veh_c)
+    per_config_cost = {"attempts": {"min": vehicle_min["attempts"]["min"], "max": vehicle_max["attempts"]["max"]},
+                       "cents": {"min": vehicle_min["cents"]["min"], "max": vehicle_max["cents"]["max"]}}
+    n_cfg = len(configs)
+    verified_total = {"configurations": n_cfg,
+                      "attempts": {"min": backgrounds["attempts"]["min"] + n_cfg * per_config_cost["attempts"]["min"],
+                                   "max": backgrounds["attempts"]["max"] + n_cfg * per_config_cost["attempts"]["max"]},
+                      "cents": {"min": backgrounds["cents"]["min"] + n_cfg * per_config_cost["cents"]["min"],
+                                "max": backgrounds["cents"]["max"] + n_cfg * per_config_cost["cents"]["max"]}}
+    verified_total["usd"] = {k: _usd(v) for k, v in verified_total["cents"].items()}
+    approvals = {"per_item": "an engineering certification by a registered independent reviewer and an owner approval, by three distinct registered account ids "
+                             "(generator, reviewer, owner); a lapsed reviewer grant voids the certification",
+                 "background_native_compositions": bg_native, "vehicle_masters_per_configuration": per_cfg["vehicle_masters"],
+                 "transparent_layers_per_configuration": per_cfg["transparent_vehicle_layers"],
+                 "destination_compositions_per_configuration": sum(per_cfg["destination_compositions"].values()),
+                 "layout_certifications": sorted(layouts), "catalog_transcription_reviews": sum(1 for m in model_scope if m["oem"] == "infiniti"),
+                 "per_vin_transcription_reviews": n_cfg + len(pending)}
+    rows, shared, totals = catalog_scope(model_scope, configs, pending)
+    pilot = {"ceiling_cents": PILOT_CEILING_CENTS, "standing": "a spending cap for the pilot only; not dispatch authorization and not an authorization of this projection",
+             "background_projection_exceeds_ceiling_at_max": backgrounds["cents"]["max"] > PILOT_CEILING_CENTS}
+    return {
+        "schema": "mp-infiniti-regeneration-calculator-v1",
+        "scope": {"oem": "infiniti", "order": ["2027 QX60", "2027 QX65", "2027 QX80", "2027.5 QX80"], "by_production_revision": rows,
+                  "shared_candidates": shared, "totals": totals},
+        "primary_background_masters": {"count": len(primary), "layouts": primary,
+                                       "native_background_compositions": bg_native,
+                                       "rule": "six new primary background masters, one per layout; every native profile is its own composition"},
+        "per_verified_configuration": per_cfg,
+        "seasonal_and_placement_variations": variations, "variations_defined_total": n_var,
+        "retry_assumptions": RETRY_ASSUMPTIONS,
+        "generation_attempts_and_projected_cost": {
+            "price": {"plate_cents_per_attempt": plate_c, "vehicle_cents_per_attempt": veh_c, "basis": price.get("basis"),
+                      "evidence": {"file": str(PRICE_EVIDENCE.relative_to(HERE.parents[1])), "status": ev["status"],
+                                   "retrieved": sorted({r["retrieved"] for r in ev["retrievals"]}), "urls": [r["url"] for r in ev["retrievals"]]},
+                      "formula": ev["cost_formula"]},
+            "backgrounds": backgrounds, "per_verified_configuration": per_config_cost,
+            "verified_catalog_today": verified_total,
+            "if_all_defined_variations_were_approved": bounds(n_var, plate_c),
+            "standing": "planning projection at an unconfirmed price; not authorized spend, not a quote, nothing dispatched"},
+        "pilot_ceiling": pilot,
+        "independent_approval_requirements": approvals,
+        "historical_assets": {"records": pin["expected_records"], "bytes_available": pin["uploaded_remote_verified"],
+                              "bytes_never_received": pin["held_bytes_not_received"],
+                              "split_consistent": pin["uploaded_remote_verified"] + pin["held_bytes_not_received"] == pin["expected_records"],
+                              "fingerprinted": fp_covered, "fingerprints_required": fp_required, "preserved": True, "eligible_as_input_or_coverage": False,
+                              "fail_closed": fp_covered < fp_required or pin["uploaded_remote_verified"] + pin["held_bytes_not_received"] != pin["expected_records"],
+                              "rule": "every record is preserved for audit and is secondary measurement-only evidence; while any identity or provenance is incomplete "
+                                      "coverage fails closed"},
+        "missing_evidence": sorted({m["kind"] for m in missing}),
+        "generation_authorized": False, "paid_dispatch": False}
 
 
 def load():
