@@ -17,15 +17,27 @@ class CanvasCompatibility(unittest.TestCase):
         self.assertEqual(json.loads(PC.OUT.read_text()), json.loads(json.dumps(PC.build())))
 
     def test_the_rule_is_the_provider_profile_rule(self):
+        self.assertEqual(PC.violations(1536, 382, dict(multiple=16, maxEdge=3840, maxRatio=3, minPixels=655360, maxPixels=8294400, productionMaxPixels=8294400)),
+                         ["edge-not-multiple-of-16", "aspect-beyond-3-to-1", "pixel-count-out-of-range"])
         got = PC.node_check([["gpt-image-2.6-sunburst", 1920, 1080], ["gpt-image-2.6-sunburst", 2560, 1440], ["gpt-image-2.6-sunburst", 1536, 382],
                              ["gpt-image-2.5-sunburst-2026-09-08", 3440, 1440], ["gpt-image-2.6-sunburst", 780, 576]])
         self.assertEqual([g["reason"] for g in got], ["edge-not-multiple-of-16", None, "edge-not-multiple-of-16", "experimental-size-for-model", "edge-not-multiple-of-16"])
+        self.assertTrue(all(g["limits"]["multiple"] == 16 for g in got))
 
     def test_incompatible_canvases_are_reported_never_rewritten(self):
         d = json.loads(PC.OUT.read_text())
         self.assertIn("MP-G01:mp-ref02-desktop", d["incompatible"])
         self.assertTrue(all(f"CR-G0{i}:{p}" in d["incompatible"] for i in (1, 2) for p in ("cr-desktop", "cr-desktop-wide", "cr-mobile", "cr-tablet")))
         self.assertEqual(d["by_layout"]["RI-G01"]["incompatible_profiles"], [])
+        cell = {(c["layout"], c["profile"]): c for c in d["cells"]}
+        self.assertEqual(cell[("CR-G01", "cr-desktop")]["models"]["gpt-image-2.6-sunburst"]["violations"],
+                         ["edge-not-multiple-of-16", "aspect-beyond-3-to-1", "pixel-count-out-of-range"], "every broken rule is reported")
+        self.assertEqual(cell[("CR-G01", "cr-mobile")]["models"]["gpt-image-2.6-sunburst"]["violations"], ["edge-not-multiple-of-16", "pixel-count-out-of-range"])
+        ultra = cell[("MP-G01", "mp-ref02-ultrawide")]["models"]
+        self.assertEqual((ultra["gpt-image-2.5-sunburst-2026-09-08"]["violations"], ultra["gpt-image-2.6-sunburst"]["ok"]), (["experimental-size-for-model"], True))
+        by = d["by_layout"]["MP-G01"]["compatible_profiles_by_model"]
+        self.assertNotIn("mp-ref02-ultrawide", by["gpt-image-2.5-sunburst-2026-09-08"])
+        self.assertIn("mp-ref02-ultrawide", by["gpt-image-2.6-sunburst"])
         req = json.loads((HERE / "out" / "infiniti-regeneration-requirement-v1.json").read_text())
         canv = {(L["layout"], c["profile"]): c["canvas"] for L in req["calculator"]["primary_background_masters"]["layouts"] for c in L["native_background_compositions"]}
         self.assertEqual({(c["layout"], c["profile"]): c["canvas"] for c in d["cells"]}, canv, "the canvases are the calculator's, unchanged")
@@ -48,6 +60,9 @@ class Runbook(unittest.TestCase):
         self.assertLessEqual(p["worst_case_cents"], p["spend_ceiling_cents"])
         self.assertIn("completed-coverage", p["never_satisfies"])
         self.assertIn("no dated snapshot", p["model"]["pinning_risk"])
+        self.assertEqual(p["canvas"]["selected_model"], "gpt-image-2.5-sunburst-2026-09-08")
+        self.assertEqual(p["canvas"]["compatible_native_profiles"], p["canvas"]["compatible_native_profiles_by_model"][p["canvas"]["selected_model"]])
+        self.assertNotIn("mp-ref02-ultrawide", p["canvas"]["compatible_native_profiles"])
 
     def test_refused_today_with_first_image_blockers_and_owners(self):
         b = json.loads(RB.OUT.read_text())

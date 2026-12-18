@@ -40,6 +40,10 @@ def plan(ledger, calibration, canvas, regeneration, pilot, price):
     pinned = next(c for c in cells if c["profile"] == profiles[0])
     cost = regeneration["calculator"]["generation_attempts_and_projected_cost"]["backgrounds"]
     per_item_worst = cost["cents"]["max"] // max(1, cost["items"])
+    selected = pilot["price_estimate"]["model"]
+    by_model = canvas["by_layout"][LAYOUT]["compatible_profiles_by_model"]
+    if selected not in by_model:
+        raise ValueError("the selected model has no canvas compatibility record")
     comp = L["compositions"]["MP-01"]
     p = comp["parameters"]
     return {
@@ -52,12 +56,12 @@ def plan(ledger, calibration, canvas, regeneration, pilot, price):
                    "camera_profile": comp["camera_profile"], "lighting": L["lighting"],
                    "camera": {k: p[k].get("value") for k in ("camera_height_position", "lens_focal_length", "vehicle_yaw_pitch_orientation", "wheel_steering")},
                    "content": "background only: no vehicle, no historical artwork, no dealer name, no fabricated signage"},
-        "canvas": {"virtual_calibration_profile": profiles[0], "virtual_calibration_canvas": pinned["canvas"],
-                   "provider_accepts_virtual_canvas": pinned["native_generation_possible"],
-                   "provider_reason": {m: v["reason"] for m, v in pinned["models"].items()},
-                   "compatible_native_profiles": canvas["by_layout"][LAYOUT]["compatible_profiles"],
-                   "decision": "the owner chooses a provider-compatible native MP-G01 profile for the calibration candidate and the virtual calibration is "
-                               "recomputed for it; nothing is generated larger and cropped or rescaled"},
+        "canvas": {"virtual_calibration_profile": profiles[0], "virtual_calibration_canvas": pinned["canvas"], "selected_model": selected,
+                   "provider_accepts_virtual_canvas": pinned["models"][selected]["ok"],
+                   "virtual_canvas_violations_by_model": {m: v["violations"] for m, v in pinned["models"].items()},
+                   "compatible_native_profiles": by_model[selected], "compatible_native_profiles_by_model": by_model,
+                   "decision": "the owner chooses a native MP-G01 profile that the selected model accepts exactly, and the virtual calibration is "
+                               "recomputed for it; nothing is generated larger and cropped or rescaled; a profile only another model accepts needs that model"},
         "model": {"candidates": [c["model"] for c in pilot["price_estimate"]["candidates"]],
                   "dated_snapshot_available": "gpt-image-2.5-sunburst-2026-09-08 only",
                   "pinning_risk": price["second_retrieval"]["pinning_risk"]},

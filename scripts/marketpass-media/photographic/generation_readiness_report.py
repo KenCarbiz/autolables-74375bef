@@ -45,7 +45,8 @@ def load_inputs():
     calib_path = HERE.parent / "out" / "virtual-layout-calibration-v1.json"
     calib = json.loads(calib_path.read_text()) if calib_path.exists() else {"layouts": {}}
     return {"ledger": ledger, "fingerprints": HS.load_historical_fingerprints(), "historical": sorted(HS.load_full_historical()),
-            "bytes_not_received": recovery["summary"]["bytes_never_received"], "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
+            "bytes_not_received": recovery["summary"]["bytes_never_received"],
+            "provenance_risks": recovery.get("provenance_risks", []), "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
             "registry_accounts": len(reg.get("accounts") or []),
             "account_check": AR.validate(reg, scope="first_image"), "account_check_full": AR.validate(reg, scope="full_catalog"), "missing_evidence": manifest["missing_evidence"],
             "verified_configurations": manifest["verified_configurations"], "completed_coverage": manifest["completed_coverage"]["count"],
@@ -197,6 +198,8 @@ def catalog_requirements(x, ledger):
            req("C6-completed-coverage-computed-from-approved-outputs", x["completed_coverage"] > 0, "external-evidence", "completed coverage is 0"),
            req("C11-reviewer-grant-covers-every-certification-scope", x["account_check_full"]["satisfied"], "ken",
                "; ".join(AR.unmet(x["account_check_full"])) or "the reviewer grant must cover every scope"),
+           req("C12-historical-bytes-on-a-pinned-ref", not x.get("provenance_risks"), "ken",
+               "; ".join(r["risk"] + ": " + r["action"] for r in x.get("provenance_risks", [])) or "historical byte provenance"),
            req("C7-master-visual-authority-sheet", x.get("master_sheet", False), "chatgpt", "the master visual authority sheet is owned by ChatGPT and is not in this branch"),
            req("C8-super-admin-coverage-integration", x.get("super_admin_coverage", False), "chatgpt",
                "Super Admin coverage and final integration of the proposed SQL are owned by ChatGPT"),

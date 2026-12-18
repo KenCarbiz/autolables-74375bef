@@ -45,6 +45,10 @@ def validate(registry=None, requirements=None, scope="first_image", now=None):
     active = {k for k, a in entries.items() if a.get("status") == "active"}
     roles = reg.get("roles") or {}
     ids = {"owner": roles.get("owner_approval_id"), "reviewer": roles.get("reviewer_id"), "generator": roles.get("generator_id")}
+    separation = []
+    present = [v for v in ids.values() if ID.is_account_id(v)]
+    if len(set(present)) < len(present):
+        separation.append("owner, reviewer and generator must be three different accounts")
     out = {}
     for role, rid in ids.items():
         unmet = []
@@ -68,13 +72,10 @@ def validate(registry=None, requirements=None, scope="first_image", now=None):
             rv["unmet"].append("the reviewer grant is revoked")
         if not need <= set(g.get("scopes") or []):
             rv["unmet"].append("the reviewer grant does not cover " + ", ".join(sorted(need - set(g.get("scopes") or []))))
-    separation = []
-    present = [v for v in ids.values() if ID.is_account_id(v)]
-    if len(present) == 3 and len(set(present)) < 3:
-        separation.append("owner, reviewer and generator must be three different accounts")
     satisfied = not separation and all(not r["unmet"] for r in out.values())
     return {"scope": scope, "roles": out, "separation": separation, "satisfied": satisfied,
-            "server_confirmation_required": True, "confirmation_queries": req["confirmation_queries"],
+            "server_confirmation_required": True,
+            "confirmation_queries": [req["confirmation_queries"][i] for i in req["confirmation_query_scope"][scope]],
             "standing": "a mirror check only; the server confirms every account before any step runs; nothing is created here"}
 
 

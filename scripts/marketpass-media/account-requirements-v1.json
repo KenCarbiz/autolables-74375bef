@@ -112,9 +112,25 @@
   }
  ],
  "confirmation_queries": [
-  "SELECT public.has_role('<owner id>','admin') AND public.mp_platform_owner()='<owner id>' AND public.mp_approval_mode()='single-owner' AND EXISTS(SELECT 1 FROM public.mp_generation_owners WHERE user_id='<owner id>');",
-  "SELECT public.mp_reviewer_still_independent('<reviewer id>') AND public.mp_reviewer_grant_active('<reviewer id>','camera-calibration-certification');",
-  "SELECT NOT public.has_role('<generator id>','admin') AND NOT EXISTS(SELECT 1 FROM public.mp_generation_reviewers WHERE user_id='<generator id>') AND NOT EXISTS(SELECT 1 FROM public.mp_generation_owners WHERE user_id='<generator id>');"
+  "SELECT public.has_role('<owner id>','admin') AND public.mp_platform_owner()='<owner id>' AND public.mp_approval_mode()='single-owner' AND EXISTS(SELECT 1 FROM public.mp_generation_owners WHERE user_id='<owner id>') AND NOT EXISTS(SELECT 1 FROM public.mp_reviewer_grants WHERE user_id='<owner id>') AND NOT EXISTS(SELECT 1 FROM public.mp_generation_reviewers WHERE user_id='<owner id>');",
+  "SELECT public.mp_reviewer_still_independent('<reviewer id>') AND public.mp_reviewer_grant_active('<reviewer id>','camera-calibration-certification') AND public.mp_reviewer_grant_active('<reviewer id>','qc-control-certification');",
+  "SELECT public.mp_reviewer_still_independent('<reviewer id>') AND public.mp_reviewer_grant_active('<reviewer id>','artwork-engineering-certification') AND public.mp_reviewer_grant_active('<reviewer id>','camera-calibration-certification') AND public.mp_reviewer_grant_active('<reviewer id>','oem-evidence-review') AND public.mp_reviewer_grant_active('<reviewer id>','qc-control-certification');",
+  "SELECT NOT public.has_role('<generator id>','admin') AND '<generator id>'::uuid IS DISTINCT FROM public.mp_platform_owner() AND NOT EXISTS(SELECT 1 FROM public.mp_generation_reviewers WHERE user_id='<generator id>') AND NOT EXISTS(SELECT 1 FROM public.mp_reviewer_grants WHERE user_id='<generator id>') AND NOT EXISTS(SELECT 1 FROM public.mp_generation_owners WHERE user_id='<generator id>');",
+  "SELECT count(DISTINCT x) = 3 FROM unnest(ARRAY['<owner id>','<reviewer id>','<generator id>']::uuid[]) x;"
  ],
- "owner_of_this_blocker": "ken"
+ "owner_of_this_blocker": "ken",
+ "confirmation_query_scope": {
+  "first_image": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "full_catalog": [
+   0,
+   2,
+   3,
+   4
+  ]
+ }
 }

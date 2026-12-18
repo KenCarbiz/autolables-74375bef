@@ -512,7 +512,7 @@ def satisfied_inputs():
     gen, own, rev = A.account("g"), A.account("o"), A.account("r")
     import account_requirements as AR
     reg = synthetic_registry(gen, own, rev)
-    x.update(account_check=AR.validate(reg, scope="first_image"), account_check_full=AR.validate(reg, scope="full_catalog"))
+    x.update(account_check=AR.validate(reg, scope="first_image"), account_check_full=AR.validate(reg, scope="full_catalog"), provenance_risks=[])
     x.update(ledger=ledger, fingerprints={h: {} for h in x["historical"]}, accounts=[gen, own, rev], roles={"generator_id": gen, "owner_approval_id": own},
              owner_spend_authorization={"id": "synthetic"}, missing_evidence=[], completed_coverage=1,
              verified_configurations=[{"model": m} for m in GR.MODELS], calibration={}, master_sheet=True, super_admin_coverage=True, sql_cr_profiles=True, sql_steering_scoped=True)
@@ -617,6 +617,9 @@ class ReadinessReport(unittest.TestCase):
             ry = GR.evaluate(y)
             self.assertFalse(GR.generation_permitted(ry, "MP-G01"), name)
             self.assertFalse(GR.generation_permitted(ry), name)
+        ry = GR.evaluate(dict(x, provenance_risks=[{"risk": "synthetic", "action": "synthetic"}]))
+        self.assertTrue(GR.generation_permitted(ry, "MP-G01"), "byte provenance is a full-catalog blocker, not a first-image blocker")
+        self.assertFalse(GR.generation_permitted(ry))
         y = copy.deepcopy(x)
         L = next(L for L in y["ledger"]["layouts"] if L["id"] == "CR-G02")
         L["readiness"]["generation_eligible"]["requirements"][0]["met"] = False
@@ -635,6 +638,9 @@ class ReadinessReport(unittest.TestCase):
         self.assertIn("calibration-V5-oem-dimensions-from-pinned-evidence", sep["first_image"]["by_owner"]["external-evidence"])
         self.assertIn("S2-reviewer-generator-owner-accounts-provisioned", sep["first_image"]["by_owner"]["ken"])
         self.assertIn("C7-master-visual-authority-sheet", sep["full_catalog_additional"]["by_owner"]["chatgpt"])
+        self.assertIn("C12-historical-bytes-on-a-pinned-ref", sep["full_catalog_additional"]["by_owner"]["ken"])
+        c12 = next(b for b in sep["full_catalog_additional"]["blockers"] if b["id"] == "C12-historical-bytes-on-a-pinned-ref")
+        self.assertIn("587fc9b916298847794ec2fcf93b8ddef170572c", c12["blocking"])
         for b in sep["first_image"]["blockers"] + sep["full_catalog_additional"]["blockers"]:
             self.assertIn(b["owner"], GR.OWNERS)
             self.assertTrue(b["blocking"], b["id"])

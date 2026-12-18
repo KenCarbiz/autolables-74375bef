@@ -2,6 +2,10 @@
  "by_layout": {
   "CR-G01": {
    "compatible_profiles": [],
+   "compatible_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [],
+    "gpt-image-2.6-sunburst": []
+   },
    "incompatible_profiles": [
     "cr-desktop",
     "cr-desktop-wide",
@@ -11,6 +15,10 @@
   },
   "CR-G02": {
    "compatible_profiles": [],
+   "compatible_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [],
+    "gpt-image-2.6-sunburst": []
+   },
    "incompatible_profiles": [
     "cr-desktop",
     "cr-desktop-wide",
@@ -25,6 +33,19 @@
     "mp-ref02-tablet",
     "mp-ref02-ultrawide"
    ],
+   "compatible_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet",
+     "mp-ref02-ultrawide"
+    ]
+   },
    "incompatible_profiles": [
     "mp-ref02-desktop"
    ]
@@ -36,6 +57,19 @@
     "mp-ref02-tablet",
     "mp-ref02-ultrawide"
    ],
+   "compatible_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet",
+     "mp-ref02-ultrawide"
+    ]
+   },
    "incompatible_profiles": [
     "mp-ref02-desktop"
    ]
@@ -45,6 +79,16 @@
     "inventory-oem-classic-3x2",
     "inventory-oem-classic-4x3"
    ],
+   "compatible_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "inventory-oem-classic-3x2",
+     "inventory-oem-classic-4x3"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "inventory-oem-classic-3x2",
+     "inventory-oem-classic-4x3"
+    ]
+   },
    "incompatible_profiles": []
   },
   "RI-G02": {
@@ -52,6 +96,16 @@
     "inventory-oem-classic-3x2",
     "inventory-oem-classic-4x3"
    ],
+   "compatible_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "inventory-oem-classic-3x2",
+     "inventory-oem-classic-4x3"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "inventory-oem-classic-3x2",
+     "inventory-oem-classic-4x3"
+    ]
+   },
    "incompatible_profiles": []
   }
  },
@@ -65,11 +119,19 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1",
+      "pixel-count-out-of-range"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1",
+      "pixel-count-out-of-range"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -84,11 +146,17 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -103,11 +171,17 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "pixel-count-out-of-range"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "pixel-count-out-of-range"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -122,11 +196,17 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -141,11 +221,19 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1",
+      "pixel-count-out-of-range"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1",
+      "pixel-count-out-of-range"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -160,11 +248,17 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -179,11 +273,17 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "pixel-count-out-of-range"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "pixel-count-out-of-range"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -198,11 +298,17 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16",
+      "aspect-beyond-3-to-1"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -217,11 +323,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -236,11 +342,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -255,11 +361,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -274,11 +380,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -293,11 +399,15 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -312,11 +422,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -331,11 +441,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -350,11 +460,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -369,11 +479,13 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "experimental-size-for-model"
+     "violations": [
+      "experimental-size-for-model"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -388,11 +500,15 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": false,
-     "reason": "edge-not-multiple-of-16"
+     "violations": [
+      "edge-not-multiple-of-16"
+     ]
     }
    },
    "native_generation_possible": false,
@@ -407,11 +523,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -426,11 +542,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -445,11 +561,11 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": true,
-     "reason": null
+     "violations": []
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -464,11 +580,13 @@
    "models": {
     "gpt-image-2.5-sunburst-2026-09-08": {
      "ok": false,
-     "reason": "experimental-size-for-model"
+     "violations": [
+      "experimental-size-for-model"
+     ]
     },
     "gpt-image-2.6-sunburst": {
      "ok": true,
-     "reason": null
+     "violations": []
     }
    },
    "native_generation_possible": true,
@@ -488,6 +606,34 @@
   "MP-G01:mp-ref02-desktop",
   "MP-G02:mp-ref02-desktop"
  ],
+ "incompatible_by_model": {
+  "gpt-image-2.5-sunburst-2026-09-08": [
+   "CR-G01:cr-desktop",
+   "CR-G01:cr-desktop-wide",
+   "CR-G01:cr-mobile",
+   "CR-G01:cr-tablet",
+   "CR-G02:cr-desktop",
+   "CR-G02:cr-desktop-wide",
+   "CR-G02:cr-mobile",
+   "CR-G02:cr-tablet",
+   "MP-G01:mp-ref02-desktop",
+   "MP-G01:mp-ref02-ultrawide",
+   "MP-G02:mp-ref02-desktop",
+   "MP-G02:mp-ref02-ultrawide"
+  ],
+  "gpt-image-2.6-sunburst": [
+   "CR-G01:cr-desktop",
+   "CR-G01:cr-desktop-wide",
+   "CR-G01:cr-mobile",
+   "CR-G01:cr-tablet",
+   "CR-G02:cr-desktop",
+   "CR-G02:cr-desktop-wide",
+   "CR-G02:cr-mobile",
+   "CR-G02:cr-tablet",
+   "MP-G01:mp-ref02-desktop",
+   "MP-G02:mp-ref02-desktop"
+  ]
+ },
  "models": [
   "gpt-image-2.5-sunburst-2026-09-08",
   "gpt-image-2.6-sunburst"

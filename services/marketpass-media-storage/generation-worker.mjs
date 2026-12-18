@@ -160,12 +160,17 @@ export function createGenerationWorker({execute,provider,storage,decoder,workerI
   // composer can refuse a request that disagrees with it; no charge exists yet.
   const dispatchLineage=parseLineage(one(await run(GENERATION_SQL.LINEAGE,[job.job_id,job.lease_token],o))?.lineage);
   if(!dispatchLineage)return Object.freeze({state:await fail(job,"job lineage unavailable before dispatch",false,o),job:job.job_id});
-  if(lineageGate.ancestry==="server"){
-   try{await lineageGate.refresh(LINEAGE_KEYS.map(k=>dispatchLineage[k]),(sql,params)=>run(sql,params,o));}
-   catch(e){return Object.freeze({state:await fail(job,"lineage ancestry unavailable before dispatch: "+(e?.message??e),false,o),job:job.job_id});}
-  }
   {
-   const x=lineageReachesHistorical(lineageGate.gate,LINEAGE_KEYS.map(k=>dispatchLineage[k]),lineageGate.parentsOf,{rootAttested:lineageGate.rootAttested});
+   const roots=LINEAGE_KEYS.map(k=>dispatchLineage[k]);
+   let lookup=lineageGate;
+   // A server gate returns this job's own lookup; nothing shared between concurrent jobs is consulted.
+   if(lineageGate.ancestry==="server"){
+    try{lookup=await lineageGate.refresh(roots,(sql,params)=>run(sql,params,o));}
+    catch(e){return Object.freeze({state:await fail(job,"lineage ancestry unavailable before dispatch: "+(e?.message??e),false,o),job:job.job_id});}
+    if(!lookup||typeof lookup.parentsOf!=="function"||typeof lookup.rootAttested!=="function")
+     return Object.freeze({state:await fail(job,"lineage ancestry unavailable before dispatch: no lookup",false,o),job:job.job_id});
+   }
+   const x=lineageReachesHistorical(lineageGate.gate,roots,lookup.parentsOf,{rootAttested:lookup.rootAttested});
    if(!x.clean)return Object.freeze({state:await fail(job,"lineage refused before dispatch: "+x.reason,false,o),job:job.job_id});
   }
   const key=one(await run(GENERATION_SQL.DISPATCH,[job.job_id,job.lease_token],o))?.dispatch_key;

@@ -34,8 +34,15 @@
   "the 210 Customer Room originals also match their digests at the public AutoFilm commit named by their audit manifest"
  ],
  "historical_set_sha256": "63bbd4bde9e1bc950caa2d4ccaf7becad1b6e25bbb68d58032748c42633edb86",
- "manifest_sha256": "512ee89c7877dcb5595071bd235df494b1836612427de7c5a0249d3e782d4fcb",
+ "manifest_sha256": "afb184d670c2eef8af3bbeb8cb5ceff1b04422aed400af9c8659fd27dba449cd",
  "preserved": true,
+ "provenance_risks": [
+  {
+   "action": "merge or tag that branch in KenCarbiz/marketpass-artwork, or keep an archived copy whose digests match, so the fingerprints stay reproducible from a pinned ref",
+   "owner": "ken",
+   "risk": "210 records' bytes exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b916298847794ec2fcf93b8ddef170572c (private repository PR #1, open, not merged)"
+  }
+ ],
  "records": [
   {
    "at_pinned_artwork_commit": true,
@@ -20484,5 +20491,9 @@
   "read_at_pinned_artwork_commit": 506,
   "read_only_from_unmerged_recovery_branch": 210,
   "records": 716
+ },
+ "supersedes": {
+  "artwork-repository-pin.json held_bytes_not_received": 210,
+  "corrected_split": "at the pinned commit the 506 are the QX65 and QX80 archive records (296) and the 210 Customer Room originals; the 210 held are the QX60 archive (193) and the Phase 1 originals (17). All 716 were recovered by digest (historical-byte-recovery-v1.json); the 210 held records exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b9"
  }
 }

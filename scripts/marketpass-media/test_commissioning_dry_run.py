@@ -149,10 +149,17 @@ class DryRun(unittest.TestCase):
     def test_the_calibration_canvas_must_be_one_the_model_accepts(self):
         cp = STATE["calibration_plan"]["canvas"]
         self.assertEqual((cp["virtual_calibration_canvas"], cp["provider_accepts_virtual_canvas"]), ([1920, 1080], False))
-        for choice, met in ((None, False), ("mp-ref02-desktop", False), ("not-a-profile", False), (cp["compatible_native_profiles"][0], True)):
+        self.assertEqual(STATE["provider_model"], "gpt-image-2.5-sunburst-2026-09-08")
+        for choice, met in ((None, False), ("mp-ref02-desktop", False), ("not-a-profile", False), ("mp-ref02-ultrawide", False), ("mp-ref02-desktop-hidpi", True)):
             s = copy.deepcopy(STATE)
             s["calibration_canvas_choice"] = choice
             self.assertEqual({p["id"]: p["met"] for p in D.evaluate(s)["steps"][0]["preconditions"]}["calibration-canvas"], met, choice)
+        s = copy.deepcopy(STATE)
+        s.update(calibration_canvas_choice="mp-ref02-ultrawide", provider_model="gpt-image-2.6-sunburst")
+        self.assertTrue({p["id"]: p["met"] for p in D.evaluate(s)["steps"][0]["preconditions"]}["calibration-canvas"],
+                        "ultrawide is compatible only with the model that accepts it")
+        s["provider_model"] = "unknown-model"
+        self.assertFalse({p["id"]: p["met"] for p in D.evaluate(s)["steps"][0]["preconditions"]}["calibration-canvas"])
 
     def test_accounts_need_the_requirements_check_as_well_as_the_readiness_report(self):
         s = all_met(STATE)

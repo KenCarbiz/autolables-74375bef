@@ -65,6 +65,22 @@ class Recovery(unittest.TestCase):
         self.assertTrue(any("no digest-matched bytes" in x for x in bad["fail_closed_reasons"]), "a location without a commit is not evidence")
         with self.assertRaises(ValueError):
             M.build(recovery=dict(rec, historical_set_sha256="0" * 64))
+        stale = M.build(pin={k: v for k, v in pin.items() if k != "superseded_by"})
+        self.assertTrue(any("not marked as superseded" in x for x in stale["fail_closed_reasons"]))
+
+    def test_the_pin_split_is_superseded_and_the_unmerged_branch_is_a_ken_action(self):
+        pin = json.loads(M.PIN.read_text())
+        self.assertEqual(pin["superseded_by"]["file"], "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json")
+        self.assertIn("QX60 archive (193)", pin["superseded_by"]["corrected_split"])
+        self.assertEqual(COMMITTED["supersedes"]["artwork-repository-pin.json held_bytes_not_received"], 210)
+        risks = COMMITTED["provenance_risks"]
+        self.assertEqual(len(risks), 1)
+        self.assertEqual(risks[0]["owner"], "ken")
+        self.assertIn("587fc9b916298847794ec2fcf93b8ddef170572c", risks[0]["risk"])
+        self.assertIn("210 records", risks[0]["risk"])
+        rec = json.loads(M.RECOVERY.read_text())
+        moved = {d: [dict(x, repository=pin["repository"], commit=pin["commit"]) for x in locs] for d, locs in rec["recovered"].items()}
+        self.assertEqual(M.build(recovery=dict(rec, recovered=moved))["provenance_risks"], [], "no risk once every byte is at the pinned commit")
 
     def test_an_edited_audit_manifest_is_refused(self):
         orig = M.AUDIT_PINS

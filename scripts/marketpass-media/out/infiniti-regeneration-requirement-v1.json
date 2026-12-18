@@ -854,6 +854,11 @@
    "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; while any is missing, coverage fails closed"
   },
   "held_bytes_not_received": 210,
+  "held_split_scope": "the 506/210 split describes the private repository at the pinned commit only",
+  "held_split_superseded_by": {
+   "corrected_split": "at the pinned commit the 506 are the QX65 and QX80 archive records (296) and the 210 Customer Room originals; the 210 held are the QX60 archive (193) and the Phase 1 originals (17). All 716 were recovered by digest (historical-byte-recovery-v1.json); the 210 held records exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b9",
+   "file": "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json"
+  },
   "manifest_sha256": "d834862b5547f037cbfa046bd56b12c74397b93de985de7770dfe70f8b57cea0",
   "preserved": true,
   "production_eligible": 0,
@@ -1143,7 +1148,7 @@
    }
   }
  ],
- "manifest_sha256": "c5b908fff172d020481459dc938d34919161197a0b841aff0434835ce3707c91",
+ "manifest_sha256": "a0451acba863fad9307300c058e392aba51ef39d8141a347f64c9870e7761739",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",

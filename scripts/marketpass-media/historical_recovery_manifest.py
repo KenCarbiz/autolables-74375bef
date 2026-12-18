@@ -125,6 +125,8 @@ def build(historical=None, fingerprints=None, pin=None, recovery=None):
         reasons.append(f"{never} records have no digest-matched bytes; they must be recovered from a pinned source and matched by digest")
     if fp < len(records):
         reasons.append(f"{fp} of {len(records)} records fingerprinted from stored bytes")
+    if (pin.get("superseded_by") or {}).get("file") != "scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json":
+        reasons.append("the repository pin's held split is not marked as superseded by this manifest")
     body = {"schema": SCHEMA, "historical_set_sha256": HISTORICAL_SET_SHA,
             "summary": {"records": len(records), "bytes_recovered_digest_match": got, "bytes_never_received": never,
                         "read_at_pinned_artwork_commit": at_pin, "read_only_from_unmerged_recovery_branch": sum(unmerged.values()),
@@ -135,6 +137,13 @@ def build(historical=None, fingerprints=None, pin=None, recovery=None):
                          + pin["commit"] + " the private repository holds the QX65 and QX80 archive records (296) and the 210 Customer Room "
                          "originals, while the QX60 archive (193) and the Phase 1 originals (17) are only on the unmerged recovery branch",
                          "the 210 Customer Room originals also match their digests at the public AutoFilm commit named by their audit manifest"],
+            "supersedes": {"artwork-repository-pin.json held_bytes_not_received": pin.get("held_bytes_not_received"),
+                           "corrected_split": (pin.get("superseded_by") or {}).get("corrected_split")},
+            "provenance_risks": [{"risk": f"{n} records' bytes exist only on the unmerged branch {UNMERGED_RECOVERY_REFS[c]['branch']} at {c} "
+                                          f"(private repository PR #{UNMERGED_RECOVERY_REFS[c]['pull_request']}, {UNMERGED_RECOVERY_REFS[c]['state']})",
+                                  "owner": "ken", "action": "merge or tag that branch in KenCarbiz/marketpass-artwork, or keep an archived copy whose digests match, "
+                                                            "so the fingerprints stay reproducible from a pinned ref"}
+                                 for c, n in sorted(unmerged.items())],
             "fail_closed": bool(reasons), "fail_closed_reasons": reasons,
             "records": records, "preserved": True, "eligible_as_input_or_coverage": False,
             "standing": "audit and recovery manifest only; no bytes committed, nothing approved, nothing generated"}

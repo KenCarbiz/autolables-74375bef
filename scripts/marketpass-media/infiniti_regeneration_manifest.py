@@ -374,6 +374,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
                 "coverage": "computed from approved outputs only; never asserted"},
             "historical_assets": {"repository": pin["repository"], "commit": pin["commit"], "manifest_sha256": pin["manifest_sha256"], "records": pin["expected_records"],
                                   "uploaded_remote_verified": pin["uploaded_remote_verified"], "held_bytes_not_received": pin["held_bytes_not_received"],
+                                  "held_split_scope": pin.get("held_bytes_not_received_scope"), "held_split_superseded_by": pin.get("superseded_by"),
                                   "approved": pin["approved"], "production_eligible": pin["production_eligible"], "preserved": True, "eligible_for_coverage": False,
                                   "fingerprint_coverage": {"required": fp_required, "computed": fp_covered, "complete": fp_covered >= fp_required,
                                                            "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; "

@@ -132,6 +132,11 @@
      "owner": "ken"
     },
     {
+     "blocking": "210 records' bytes exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b916298847794ec2fcf93b8ddef170572c (private repository PR #1, open, not merged): merge or tag that branch in KenCarbiz/marketpass-artwork, or keep an archived copy whose digests match, so the fingerprints stay reproducible from a pinned ref",
+     "id": "C12-historical-bytes-on-a-pinned-ref",
+     "owner": "ken"
+    },
+    {
      "blocking": "the master visual authority sheet is owned by ChatGPT and is not in this branch",
      "id": "C7-master-visual-authority-sheet",
      "owner": "chatgpt"
@@ -177,6 +182,7 @@
     ],
     "ken": [
      "C11-reviewer-grant-covers-every-certification-scope",
+     "C12-historical-bytes-on-a-pinned-ref",
      "C5-every-layout-deliverable",
      "L-G2-native-dimensions-pinned"
     ]
@@ -210,6 +216,7 @@
   ],
   "ken": [
    "C11-reviewer-grant-covers-every-certification-scope",
+   "C12-historical-bytes-on-a-pinned-ref",
    "C5-every-layout-deliverable",
    "L-G2-native-dimensions-pinned",
    "S2-reviewer-generator-owner-accounts-provisioned",
@@ -221,6 +228,7 @@
    "C1-every-layout-generation-eligible",
    "C10-oem-scoped-steering-calibration-authority",
    "C11-reviewer-grant-covers-every-certification-scope",
+   "C12-historical-bytes-on-a-pinned-ref",
    "C2-verified-configuration-per-model",
    "C3-model-catalogs-pinned",
    "C4-emblem-licence",
@@ -741,6 +749,12 @@
    {
     "blocking": "owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles",
     "id": "C11-reviewer-grant-covers-every-certification-scope",
+    "owner": "ken",
+    "status": "blocked"
+   },
+   {
+    "blocking": "210 records' bytes exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b916298847794ec2fcf93b8ddef170572c (private repository PR #1, open, not merged): merge or tag that branch in KenCarbiz/marketpass-artwork, or keep an archived copy whose digests match, so the fingerprints stay reproducible from a pinned ref",
+    "id": "C12-historical-bytes-on-a-pinned-ref",
     "owner": "ken",
     "status": "blocked"
    },
@@ -1491,7 +1505,7 @@
    "virtual_calibration_render_eligible": false
   }
  },
- "report_sha256": "4cef73ad6521d7e48f4338e239b77c050f4061b286c2567c88eab9b89da4e3c8",
+ "report_sha256": "7b7845583dd2e47fc9b05a033218d6584ae44e136fb9520699f364808e7f3f7f",
  "schema": "mp-generation-readiness-report-v1",
  "standing": "readiness only; generation stays impossible while any blocker exists, and generation_authorized is false in this build regardless"
 }

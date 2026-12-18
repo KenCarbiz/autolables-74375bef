@@ -130,6 +130,15 @@ def _cleared(state, hold):
     return any(c.get("hold") == hold and c.get("item") == "*" and re.fullmatch(r"[0-9a-f]{64}", str(c.get("evidence_sha256", ""))) for c in state["evidence_state"].get("cleared", []))
 
 
+def canvas_ok(plan, model, choice):
+    """The calibration canvas is one the selected model accepts exactly: the pinned virtual canvas, or the owner's choice."""
+    c = plan["canvas"]
+    by = c["compatible_native_profiles_by_model"].get(model)
+    if by is None:
+        return False
+    return (c["virtual_calibration_profile"] in by) or (choice in by)
+
+
 def pre(pid, description, owner, met, evidence):
     return {"id": pid, "description": description, "owner": owner, "met": bool(met), "evidence": evidence}
 
@@ -189,9 +198,11 @@ def steps(s):
                                       and cp["design"]["spec_changes"].startswith("none") and cp["items"] == 1, None),
                                   pre("calibration-canvas", "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is "
                                       f"pinned at {cp['canvas']['virtual_calibration_profile']} {cp['canvas']['virtual_calibration_canvas']}", "ken",
-                                      cp["canvas"]["provider_accepts_virtual_canvas"] or (choice in cp["canvas"]["compatible_native_profiles"]),
-                                      f"the provider refuses {cp['canvas']['virtual_calibration_canvas']} ({', '.join(sorted(set(cp['canvas']['provider_reason'].values()) - {None}))}); "
-                                      f"the owner chooses one of {', '.join(cp['canvas']['compatible_native_profiles'])} and the virtual calibration is recomputed for it"),
+                                      canvas_ok(cp, s["provider_model"], choice),
+                                      f"{s['provider_model']} refuses {cp['canvas']['virtual_calibration_canvas']} "
+                                      f"({', '.join(cp['canvas']['virtual_canvas_violations_by_model'].get(s['provider_model'], ['no compatibility record']))}); "
+                                      f"the owner chooses one of {', '.join(cp['canvas']['compatible_native_profiles_by_model'].get(s['provider_model'], []))} "
+                                      "and the virtual calibration is recomputed for it"),
                                   pre("mp-g01-prompt-accepted", "the owner accepts the frozen MP-G01 calibration prompt built from the approved design", "ken",
                                       s["mp_g01_prompt_accepted"], "no accepted MP-G01 calibration prompt"),
                                   pre("runner-scope", "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",

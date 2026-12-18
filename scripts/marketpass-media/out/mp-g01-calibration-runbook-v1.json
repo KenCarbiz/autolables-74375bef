@@ -20,7 +20,7 @@
     "owner": "ken"
    },
    {
-    "blocking": "the provider refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet, mp-ref02-ultrawide and the virtual calibration is recomputed for it",
+    "blocking": "gpt-image-2.5-sunburst-2026-09-08 refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet and the virtual calibration is recomputed for it",
     "description": "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is pinned at mp-ref02-desktop [1920, 1080]",
     "id": "calibration-canvas",
     "owner": "ken"
@@ -300,6 +300,7 @@
      "C1-every-layout-generation-eligible",
      "C10-oem-scoped-steering-calibration-authority",
      "C11-reviewer-grant-covers-every-certification-scope",
+     "C12-historical-bytes-on-a-pinned-ref",
      "C2-verified-configuration-per-model",
      "C3-model-catalogs-pinned",
      "C4-emblem-licence",
@@ -480,6 +481,13 @@
     "step": null
    },
    {
+    "blocking": "210 records' bytes exist only on the unmerged branch chatgpt/recover-held-originals-20261211 at 587fc9b916298847794ec2fcf93b8ddef170572c (private repository PR #1, open, not merged): merge or tag that branch in KenCarbiz/marketpass-artwork, or keep an archived copy whose digests match, so the fingerprints stay reproducible from a pinned ref",
+    "description": "readiness report requirement",
+    "id": "C12-historical-bytes-on-a-pinned-ref",
+    "owner": "ken",
+    "step": null
+   },
+   {
     "blocking": "the master visual authority sheet is owned by ChatGPT and is not in this branch",
     "description": "readiness report requirement",
     "id": "C7-master-visual-authority-sheet",
@@ -550,6 +558,7 @@
    ],
    "ken": [
     "C11-reviewer-grant-covers-every-certification-scope",
+    "C12-historical-bytes-on-a-pinned-ref",
     "C5-every-layout-deliverable",
     "L-G2-native-dimensions-pinned",
     "S2-reviewer-generator-owner-accounts-provisioned",
@@ -584,20 +593,37 @@
    "compatible_native_profiles": [
     "mp-ref02-desktop-hidpi",
     "mp-ref02-mobile",
-    "mp-ref02-tablet",
-    "mp-ref02-ultrawide"
+    "mp-ref02-tablet"
    ],
-   "decision": "the owner chooses a provider-compatible native MP-G01 profile for the calibration candidate and the virtual calibration is recomputed for it; nothing is generated larger and cropped or rescaled",
-   "provider_accepts_virtual_canvas": false,
-   "provider_reason": {
-    "gpt-image-2.5-sunburst-2026-09-08": "edge-not-multiple-of-16",
-    "gpt-image-2.6-sunburst": "edge-not-multiple-of-16"
+   "compatible_native_profiles_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "mp-ref02-desktop-hidpi",
+     "mp-ref02-mobile",
+     "mp-ref02-tablet",
+     "mp-ref02-ultrawide"
+    ]
    },
+   "decision": "the owner chooses a native MP-G01 profile that the selected model accepts exactly, and the virtual calibration is recomputed for it; nothing is generated larger and cropped or rescaled; a profile only another model accepts needs that model",
+   "provider_accepts_virtual_canvas": false,
+   "selected_model": "gpt-image-2.5-sunburst-2026-09-08",
    "virtual_calibration_canvas": [
     1920,
     1080
    ],
-   "virtual_calibration_profile": "mp-ref02-desktop"
+   "virtual_calibration_profile": "mp-ref02-desktop",
+   "virtual_canvas_violations_by_model": {
+    "gpt-image-2.5-sunburst-2026-09-08": [
+     "edge-not-multiple-of-16"
+    ],
+    "gpt-image-2.6-sunburst": [
+     "edge-not-multiple-of-16"
+    ]
+   }
   },
   "design": {
    "camera": {
@@ -700,7 +726,7 @@
   },
   {
    "description": "the calibration candidate's native canvas is one the pinned model accepts exactly; the virtual calibration is pinned at mp-ref02-desktop [1920, 1080]",
-   "evidence": "the provider refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet, mp-ref02-ultrawide and the virtual calibration is recomputed for it",
+   "evidence": "gpt-image-2.5-sunburst-2026-09-08 refuses [1920, 1080] (edge-not-multiple-of-16); the owner chooses one of mp-ref02-desktop-hidpi, mp-ref02-mobile, mp-ref02-tablet and the virtual calibration is recomputed for it",
    "id": "calibration-canvas",
    "met": false,
    "owner": "ken"

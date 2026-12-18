@@ -68,7 +68,8 @@ class HistoricalDigestNormalisationInCountCompleted(unittest.TestCase):
 
 def fps_for(digests):
     return {h: {"file_sha256": h, "canonical_pixel_sha256": hashlib.sha256(("hpx" + h).encode()).hexdigest(),
-                "dhash64": hashlib.sha256(("hdh" + h).encode()).hexdigest()[:16]} for h in digests}
+                "dhash64": hashlib.sha256(("hdh" + h).encode()).hexdigest()[:16],
+                "scene_dhash64": hashlib.sha256(("hsd" + h).encode()).hexdigest()[:16]} for h in digests}
 
 
 class HistoricalFingerprintCoverageFailsClosed(unittest.TestCase):
@@ -457,6 +458,25 @@ class FourthReviewFindings(unittest.TestCase):
         e2e = (HERE.parents[2] / "supabase" / "tests" / "marketpass_artwork_library" / "70_authority_payloads_e2e.sql").read_text()
         self.assertNotIn("'ri-sport-turned',0", e2e)
         self.assertNotIn("'building','infiniti-", e2e.replace("'building','infiniti-marketpass-rear-right'", ""))
+
+    def test_a_record_without_the_scene_hash_is_refused_even_with_a_matching_pin(self):
+        import tempfile
+        import historical_set as HS
+        base = json.loads(HS.FINGERPRINTS.read_text())
+        pinned = sorted(HS.load_full_historical())
+        full = fps_for(pinned[:1])
+        short = {pinned[0]: {k: v for k, v in full[pinned[0]].items() if k != "scene_dhash64"}}
+        for fps, ok in ((full, True), (short, False)):
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+                json.dump(dict(base, computed=1, fingerprints=fps), f)
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as g:
+                json.dump({"schema": "mp-historical-fingerprints-pin-v1", "historical_set_sha256": HS.HISTORICAL_SET_SHA, "computed": 1,
+                           "fingerprints_sha256": HS.fingerprints_digest(fps)}, g)
+            if ok:
+                self.assertEqual(len(HS.load_historical_fingerprints(f.name, pin_path=g.name)), 1)
+            else:
+                with self.assertRaises(ValueError):
+                    HS.load_historical_fingerprints(f.name, pin_path=g.name)
 
     def test_low9_an_edited_fingerprint_document_is_refused_even_with_a_matching_self_checksum(self):
         import tempfile

@@ -47,6 +47,30 @@ class Requirements(unittest.TestCase):
         self.assertFalse(v["satisfied"])
         self.assertTrue(any("artwork-engineering-certification" in u for u in AR.unmet(v)))
 
+    def test_separation_binds_on_the_ids_whatever_the_entries_say(self):
+        for role in ("reviewer_id", "generator_id"):
+            r = copy.deepcopy(registry())
+            r["roles"][role] = OWN
+            v = AR.validate(r, now=NOW)
+            self.assertFalse(v["satisfied"])
+            self.assertEqual(v["separation"], ["owner, reviewer and generator must be three different accounts"], role)
+        r = copy.deepcopy(registry())
+        r["roles"]["generator_id"] = REV
+        r["roles"]["owner_approval_id"] = None
+        self.assertTrue(AR.validate(r, now=NOW)["separation"], "two roles on one account are refused even with a role missing")
+
+    def test_confirmation_queries_check_every_required_scope_and_the_generator_fully(self):
+        first = " ".join(AR.validate(registry(), now=NOW, scope="first_image")["confirmation_queries"])
+        full = " ".join(AR.validate(registry(), now=NOW, scope="full_catalog")["confirmation_queries"])
+        req = AR.load_requirements()
+        for scope, text in (("first_image", first), ("full_catalog", full)):
+            for sc in req["roles"]["reviewer"]["scopes"][scope]:
+                self.assertIn(f"mp_reviewer_grant_active('<reviewer id>','{sc}')", text, (scope, sc))
+        gen = next(q for q in req["confirmation_queries"] if q.startswith("SELECT NOT public.has_role('<generator id>'"))
+        self.assertIn("mp_reviewer_grants WHERE user_id='<generator id>'", gen)
+        self.assertIn("IS DISTINCT FROM public.mp_platform_owner()", gen)
+        self.assertIn("count(DISTINCT x) = 3", first)
+
     def test_every_defect_is_refused(self):
         cases = {
             "same account twice": lambda r: r["roles"].update(reviewer_id=OWN),

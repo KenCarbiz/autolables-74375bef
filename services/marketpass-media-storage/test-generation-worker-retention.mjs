@@ -286,4 +286,34 @@ await t("the server construction path refuses a substituted manifest, missing tr
   assert.throws(() => createServerGenerationWorker({...base, historical: h, provider: {kind: "live", generate() {}, lookup() {}}}), /locked in this build/);
   assert.throws(() => createGenerationWorker({...base, lineageGate: {gate: gateOf([HIST]), parentsOf: () => [], rootAttested: () => true, ancestry: "server"}}), /lineage gate required/);
 });
+await t("two concurrent jobs on one server worker are each checked against their own ancestry", async () => {
+  const A = "71000000-0000-4000-8000-0000000000a1", B = "71000000-0000-4000-8000-0000000000b1";
+  const linB = {...LINEAGE, backgroundSha: "f".repeat(64)};
+  const trust = {records: Object.fromEntries([...Object.values(LINEAGE), linB.backgroundSha].map((d) => [d, {origin: "owner-supplied-reference", registryId: "syn-" + d.slice(0, 6), registrySha256: d}])),
+    registry: new Set([...Object.values(LINEAGE), linB.backgroundSha]), receipts: new Map()};
+  const queue = [A, B], fails = [], dispatched = [];
+  let release; const barrier = new Promise((r) => { release = r; }); let waiting = 0;
+  const execute = async (sql, params) => {
+    if (sql.includes("mp_generation_claim")) { const id = queue.shift(); return id ? [{job_id: id, lease_token: LEASE, dispatch_key: null, reconcile: false, attempt: 1, spec: SPEC, provider: "mock", model: "m", reserved_cents: 4}] : []; }
+    if (sql.includes("job_lineage")) return [{lineage: params[0] === A ? LINEAGE : linB}];
+    if (sql.includes("mp_generation_lineage_ancestry")) {
+      const rows = params[0].includes(LINEAGE.backgroundSha) ? [{child_sha: LINEAGE.backgroundSha, parent_sha: HIST}] : [];
+      if (++waiting === 2) release();
+      await barrier;
+      return rows;
+    }
+    if (sql.includes("mark_dispatched")) { dispatched.push(params[0]); return [{dispatch_key: "mpg:" + params[0]}]; }
+    if (sql.includes("complete_private")) return [{outcome: "succeeded"}];
+    if (sql.includes("mp_generation_fail")) { fails.push({job: params[0], note: params[2]}); return [{outcome: "failed"}]; }
+    throw Error("unexpected sql");
+  };
+  const h = manifest([HIST]);
+  const provider = registerMockProvider({lookupSupported: false, generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r"}), lookup: async () => null});
+  const w = createServerGenerationWorker({execute, provider, storage: store().store, decoder, workerId: "w-conc", historical: h, trust});
+  const sig = () => ({signal: new AbortController().signal});
+  const [ra, rb] = await Promise.all([w.runOnce(sig()), w.runOnce(sig())]);
+  assert.equal(ra.job, A); assert.equal(ra.state, "failed", "job A's own ancestry reaches a historical digest");
+  assert.match(fails.find((f) => f.job === A).note, /lineage-reaches-historical-artwork/);
+  assert.equal(rb.state, "succeeded"); assert.deepEqual(dispatched, [B]);
+});
 console.log(n + " generation worker retention cases passed (mock storage, no database, no network)");
