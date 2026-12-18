@@ -10,7 +10,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -345,6 +347,60 @@ class Acceptance(unittest.TestCase):
         self.assertIn("calibration-canvas-records-active", {b["id"] for b in D.evaluate(state)["blockers"]["first_image"]})
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(RB.main(["--out", "/dev/null"]), RB.REFUSED)
+
+
+class ReviewFixes(unittest.TestCase):
+    def test_the_gate_refuses_any_canvas_but_the_specification_canvas_or_the_owner_selection(self):
+        def v3(lid, profile):
+            recs = [VL.scene(lid, pl, pr, canvas_override=VL.pinned_canvas(profile)) for pl, pr in VL.VARIANTS[lid]]
+            g = VL.calibration_render_eligible(lid, recs, canvas_profile=profile)
+            return {r["id"]: r["met"] for r in g["requirements"]}["V3-native-canvas-pinned"]
+        for profile in ("mp-ref02-ultrawide", "mp-ref02-tablet", "inventory-oem-signature-4x3", "cr-mobile"):
+            self.assertFalse(v3("MP-G01", profile), profile)
+        self.assertFalse(v3("MP-G02", CA.CALIBRATION_PROFILE), "the owner selection names MP-G01 only")
+        self.assertTrue(v3("MP-G01", CA.CALIBRATION_PROFILE), "the owner-selected HiDPI canvas is accepted")
+        self.assertEqual(VL.allowed_calibration_profiles("MP-G01"), frozenset({"mp-ref02-desktop", CA.CALIBRATION_PROFILE}))
+
+    def test_classify_needs_an_explicit_false_calibration_flag_and_approvals_that_are_exactly_true(self):
+        real = CA.destination_canvases
+        patched = lambda: [dict(p, approved=True, production_eligible=True) if p["profile"] == CA.CALIBRATION_PROFILE else p for p in real()]  # noqa: E731
+        base = {"canvas_authority": "provider-generation", "canvas": [2560, 1440], "destination_profile": CA.CALIBRATION_PROFILE}
+        with mock.patch.object(CA, "destination_canvases", patched):
+            self.assertFalse(CA.classify(dict(base, owner_approval=True, independent_certification=True))["destination_asset"], "unflagged output")
+            self.assertFalse(CA.classify(dict(base, calibration_only=False, owner_approval="yes", independent_certification=1))["destination_asset"])
+            self.assertFalse(CA.classify(dict(base, calibration_only=None, owner_approval=True, independent_certification=True))["destination_asset"])
+            self.assertTrue(CA.classify(dict(base, calibration_only=False, owner_approval=True, independent_certification=True))["destination_asset"],
+                            "control: an explicit non-calibration output with exact approvals on an approved profile")
+        self.assertFalse(CA.classify(dict(base, calibration_only=False, owner_approval=True, independent_certification=True))["destination_asset"],
+                         "the real matrix approves no destination profile")
+
+    def test_the_dry_run_fails_closed_on_a_stale_or_edited_contract(self):
+        def state_with(doc):
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "contract.json"
+                if doc is not None:
+                    f.write_text(json.dumps(doc))
+                with mock.patch.object(CA, "OUT", f):
+                    s = D.load_state()
+            return s
+        ok = state_with(copy.deepcopy(COMMITTED))
+        self.assertEqual((ok["calibration_canvas_choice"], ok["calibration_canvas_engineering"], ok["calibration_canvas_contract_problems"]),
+                         (CA.CALIBRATION_PROFILE, True, []), "control: the committed contract verifies")
+        edited = copy.deepcopy(COMMITTED)
+        edited["proposed_hidpi_records"][0]["derived_virtual_geometry"]["horizon_y_norm"] = 0.6
+        rehashed = copy.deepcopy(edited)
+        rehashed["contract_sha256"] = CA._canonical_sha({k: v for k, v in rehashed.items() if k != "contract_sha256"})
+        reselected = copy.deepcopy(COMMITTED)
+        reselected["authorities"]["records"]["owner_canvas_selection"]["quote"] = "edited"
+        reselected["contract_sha256"] = CA._canonical_sha({k: v for k, v in reselected.items() if k != "contract_sha256"})
+        for name, doc, reason in (("edited", edited, "contract digest"), ("rehashed", rehashed, "does not hash to its digest"),
+                                  ("reselected", reselected, "owner canvas selection"), ("missing", None, "no calibration canvas authority contract")):
+            s = state_with(doc)
+            self.assertIsNone(s["calibration_canvas_choice"], name)
+            self.assertFalse(s["calibration_canvas_engineering"], name)
+            self.assertTrue(any(reason in w for w in s["calibration_canvas_contract_problems"]), (name, s["calibration_canvas_contract_problems"]))
+            unmet = set(D.evaluate(s)["steps"][0]["unmet"])
+            self.assertTrue({"calibration-canvas", "calibration-canvas-owner-selection", "calibration-canvas-engineering"} <= unmet, name)
 
 
 if __name__ == "__main__":

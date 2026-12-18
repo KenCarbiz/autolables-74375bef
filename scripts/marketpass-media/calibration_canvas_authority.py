@@ -96,11 +96,13 @@ def is_16_9(w, h):
     return w * 9 == h * 16
 
 
-# ---- classification and admission (pure; used by the runbook, the dry run and the acceptance tests)
+# ---- classification and admission (pure; exercised by the acceptance tests; the dry run and the runbook read only the
+# committed, verified contract)
 
 def classify(output):
     """The authority class of a produced or proposed image. Anything made on the calibration canvas, or marked
-    calibration-only, or carrying any transformation, is never a destination asset, whatever its pixel size."""
+    calibration-only, or carrying any transformation, is never a destination asset, whatever its pixel size. Like destination
+    delivery, a destination candidate must state calibration_only False explicitly and every approval must be exactly True."""
     o = output or {}
     if o.get("output_class") == CALIBRATION_ONLY or o.get("canvas_authority") == "virtual-calibration" or o.get("plan_scope") == "calibration":
         return {"class": CALIBRATION_ONLY, "destination_asset": False, "deliverable": False, "counts_toward_coverage": False,
@@ -110,8 +112,8 @@ def classify(output):
                 "reason": "transformation policy is native-only (transformation none)"}
     if o.get("canvas_authority") == "provider-generation":
         dest = {p["profile"]: p for p in destination_canvases()}.get(o.get("destination_profile"))
-        approved = bool(dest and dest["approved"] and dest["production_eligible"] and o.get("canvas") == dest["canvas"]
-                        and o.get("owner_approval") and o.get("independent_certification"))
+        approved = bool(dest and dest["approved"] is True and dest["production_eligible"] is True and o.get("canvas") == dest["canvas"]
+                        and o.get("calibration_only") is False and o.get("owner_approval") is True and o.get("independent_certification") is True)
         return {"class": "provider-native-original", "destination_asset": approved, "deliverable": False, "counts_toward_coverage": False,
                 "reason": "an approved destination asset needs an approved production-eligible destination profile of the exact canvas, "
                           "owner approval and independent certification; delivery and coverage are decided by their own gates"}
@@ -241,19 +243,29 @@ def node_estimates(queries):
 
 
 def cost_projection(runbook_plan, estimate=node_estimates):
-    q = [[MODEL, 2560, 1440, 1, "high", 32000], [MODEL, 2560, 1440, 0, "high", 32000], [MODEL, 1920, 1080, 1, "high", 32000]]
-    hidpi_ref, hidpi_none, desktop = estimate(q)
+    q = [[MODEL, 2560, 1440, 1, "high", 32000], [MODEL, 2560, 1440, 0, "high", 32000], [MODEL, 1920, 1080, 1, "high", 32000],
+         [MODEL, 1920, 1440, 1, "high", 32000]]
+    hidpi_ref, hidpi_none, desktop, plate_ref = estimate(q)
     attempts = runbook_plan["max_attempts"]
     calc = json.loads((HERE / "out" / "infiniti-regeneration-requirement-v1.json").read_text())["calculator"]["generation_attempts_and_projected_cost"]["price"]
     return {"basis": "estimateMaxCents in openai-image-provider.mjs (estimate-unconfirmed price proxy); planning only",
             "model": MODEL, "quality": "high", "prompt_chars_ceiling": 32000,
             "per_attempt_ceiling_cents": {"2560x1440_one_reference": hidpi_ref, "2560x1440_no_reference": hidpi_none,
+                                          "1920x1440_one_reference_inventory_plate_canvas": plate_ref,
                                           "1920x1080": desktop, "1920x1080_note": "refused by the size rule (edge-not-multiple-of-16); no estimate exists"},
             "first_image": {"items": 1, "max_attempts": attempts, "worst_case_cents_at_2560x1440": hidpi_ref * attempts,
+                            "per_attempt_delta_cents_like_for_like": hidpi_ref - plate_ref,
+                            "per_attempt_delta_like_for_like_basis": "estimateMaxCents at 2560x1440 against estimateMaxCents at the 1920x1440 Inventory "
+                                                                     "plate canvas, both with one reference, high quality and the 32000-character ceiling",
                             "calculator_plate_cents_per_attempt": calc["plate_cents_per_attempt"],
-                            "per_attempt_delta_cents_vs_calculator": hidpi_ref - calc["plate_cents_per_attempt"],
+                            "per_attempt_delta_cents_vs_inventory_plate_planning_price": hidpi_ref - calc["plate_cents_per_attempt"],
+                            "per_attempt_delta_vs_inventory_plate_planning_price_basis": "different canvas and basis: the calculator's Inventory plate "
+                                                                                         "planning price, not an estimateMaxCents figure",
                             "previous_runbook_worst_case_cents": runbook_plan["worst_case_cents"], "spend_ceiling_cents": runbook_plan["spend_ceiling_cents"],
-                            "within_ceiling": hidpi_ref * attempts <= runbook_plan["spend_ceiling_cents"]},
+                            "within_ceiling": hidpi_ref * attempts <= runbook_plan["spend_ceiling_cents"],
+                            "operative_worst_case_cents": runbook_plan["worst_case_cents"],
+                            "operative_worst_case": "the runbook planning figure (calculator basis) is the one the dry run's worst-case-within-ceiling gate "
+                                                    "uses; the 2560x1440 proxy worst case above is a comparison only and gates nothing"},
             "delta": "the HiDPI canvas raises the per-attempt ceiling estimate for MP-G01 calibration only; destination canvases and every other "
                      "layout's projection are unchanged",
             "spend_authorized": False, "standing": "projection at an unconfirmed price; not a quote, not authorized spend, nothing dispatched"}
@@ -393,12 +405,52 @@ def build():
         "standing": "proposal only; the owner canvas selection is recorded with its scope; nothing is certified, approved for production, activated, "
                     "generated, dispatched or charged",
     }
-    body["contract_sha256"] = _canonical_sha(VL._round_tree(body))
+    body = json.loads(json.dumps(body))
+    body["contract_sha256"] = _canonical_sha(body)
     return body, fx
 
 
 def load():
     return json.loads(OUT.read_text())
+
+
+def _record_digest(r):
+    return _canonical_sha({k: v for k, v in r.items() if k != "record_sha256"})
+
+
+def verify(doc):
+    """Reasons a committed contract cannot be relied on (empty when it can), checked with the standard library only: the
+    contract digest, the owner selection digest, each proposed record's own digest, and that the authorities, the equivalence
+    rows and the selection all name those same records on the selected canvas. A stale or edited contract fails closed."""
+    why = []
+    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
+        return ["contract schema"]
+    if _canonical_sha({k: v for k, v in doc.items() if k != "contract_sha256"}) != doc.get("contract_sha256"):
+        why.append("contract digest does not match its content")
+    rec = (doc.get("authorities") or {}).get("records") or {}
+    sel = rec.get("owner_canvas_selection")
+    if not selection_valid(sel) or _canonical_sha(sel) != rec.get("owner_canvas_selection_sha256"):
+        why.append("owner canvas selection record or its digest")
+    recs = doc.get("proposed_hidpi_records") or []
+    digests = [r.get("record_sha256") for r in recs]
+    if not recs or any(_record_digest(r) != r.get("record_sha256") for r in recs):
+        why.append("a proposed record does not hash to its digest")
+    if any(r.get("layout") != LAYOUT or (r.get("canvas") or {}).get("profile") != CALIBRATION_PROFILE
+           or [(r.get("canvas") or {}).get("width"), (r.get("canvas") or {}).get("height")] != (sel or {}).get("canvas") for r in recs):
+        why.append("proposed records are not on the selected calibration canvas")
+    if (doc.get("authorities") or {}).get("virtual_calibration_canvas", {}).get("record_sha256") != digests \
+            or sorted(e.get("hidpi_record_sha256") for e in doc.get("normalized_equivalence") or []) != sorted(digests):
+        why.append("the authorities or the equivalence rows name other records")
+    return why
+
+
+def load_verified(path=None):
+    """(contract, reasons): the committed contract with its verification; a missing file is a reason, never an empty pass."""
+    f = Path(path) if path else OUT
+    if not f.exists():
+        return None, ["no calibration canvas authority contract"]
+    doc = json.loads(f.read_text())
+    return doc, verify(doc)
 
 
 def main():
