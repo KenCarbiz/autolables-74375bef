@@ -3,6 +3,20 @@ name: MarketPASS isolated certification
 on:
   push:
     branches:
+      - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
+      - chatgpt/marketpass-admin-consolidation-20261215
+      - chatgpt/marketpass-admin-artwork-readiness-20261215
+      - chatgpt/customer-room-gateway-consolidation-20261215
+      - chatgpt/customer-room-native-object-lookup-20261215
+      - chatgpt/customer-room-reference-consolidation-20261215
+      - chatgpt/customer-room-native-custody-authority-20261215
+      - chatgpt/marketpass-staging-rollback-preservation-20261215
+      - chatgpt/customer-room-native-approval-registry-20261215
+      - chatgpt/customer-room-native-exchange-20261215
+      - chatgpt/marketpass-camera-lineage-20261215
+      - chatgpt/marketpass-oem-background-authority-20261215
+      - claude/marketpass-consolidated-completion-1797293570
       - marketpass/runtime-control-fence-20261210
       - claude/project-thread-enl5ki
       - claude/project-thread-ckoyu1
@@ -32,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Image decoder dependency (sharp, Apache-2.0)
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
       - name: Run all isolated media contracts
         shell: bash
         run: bash scripts/test-marketpass-media-contracts.sh

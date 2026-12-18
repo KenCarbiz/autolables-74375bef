@@ -17,6 +17,7 @@ on:
     branches:
       - main
       - 'claude/**'
+      - chatgpt/marketpass-generation-admin-integrated-20261215
   pull_request:
     branches:
       - main

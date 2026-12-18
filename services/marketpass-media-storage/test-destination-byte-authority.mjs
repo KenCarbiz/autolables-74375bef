@@ -43,6 +43,10 @@ await check(async()=>{const {a,calls}=make();const r=await a.authorize(eligible(
  assert.equal(r.reason,"profile-not-native");assert.equal(calls.length,0)});
 await check(async()=>{const {a}=make();assert.equal((await a.authorize(eligible(),scope({deviceProfile:"inventory-oem-classic-4x3"}),sig())).reason,"profile-not-native")});
 await check(async()=>{const {a}=make();assert.equal((await a.authorize(eligible(),scope({deviceProfile:"unknown-profile"}),sig())).reason,"profile-not-native")});
+// Identical ratios and even identical dimensions do not authorize another destination or profile.
+await check(async()=>{const {a,calls}=make();const r=await a.authorize(eligible(),scope({deviceProfile:"inventory-oem-classic-4x3",profile:"compact-4x3"}),sig());assert.equal(r.reason,"profile-not-native");assert.equal(calls.length,0)});
+await check(async()=>{const {a,calls}=make();const r=await a.authorize(eligible(),scope({deviceProfile:"mp-ref02-desktop",profile:"wide-16x9"}),sig());assert.equal(r.reason,"profile-not-native");assert.equal(calls.length,0)});
+await check(async()=>{const {a}=make({LOOKUP_SQL:r=>{r[0].width=960;r[0].height=640;return r}});assert.equal((await a.authorize(eligible(),scope(),sig())).reason,"native-dimensions")});
 // Channel must belong to the destination.
 for(const [d,c] of [["inventory","marketpass"],["marketpass","website-vdp"],["inventory","social"],["inventory","customer-room"],["social","social"]])
  await check(async()=>{const {a,calls}=make();assert.equal((await a.authorize(eligible(),scope({destination:d,channel:c}),sig())).reason,"destination-channel");assert.equal(calls.length,0)});

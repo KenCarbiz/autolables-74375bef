@@ -7,6 +7,17 @@
 // bytes, signs URLs, writes rows, publishes or dispatches generation.
 // Customer Room is held: no read is issued for it.
 import {DESTINATION_DELIVERY_CONTRACT} from "./destination-delivery.mjs";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+const specRoot=new URL("../../scripts/marketpass-media/",import.meta.url);
+const profileBytes=readFileSync(new URL("native-screen-profiles-r2.pinned.json",specRoot));
+const profileBlob=createHash("sha1").update("blob "+profileBytes.length+"\0").update(profileBytes).digest("hex");
+if(profileBlob!=="8c8d937cb76a3c9715b3b8b338da91a0c2d6ea6c")throw Error("native manifest pin mismatch");
+const pinnedProfiles=new Map(JSON.parse(profileBytes).profiles.map(p=>[p.id,p]));
+const candidate=JSON.parse(readFileSync(new URL("composition-contract-v1.json",specRoot),"utf8")).device_profiles.clean_start_candidate;
+if(candidate.native_manifest.git_blob!==profileBlob)throw Error("native contract pin mismatch");
+const expectedStoredProfile=Object.freeze({...candidate.stored_profile_map});
+
 
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const sha=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -43,16 +54,17 @@ const BILLING_SQL=`SELECT authority,verified,current,tenant_id,rooftop_id::text,
 export const DESTINATION_BYTE_SQL=Object.freeze({GRANT_SQL,EVIDENCE_SQL,LOOKUP_SQL,MAPPING_SQL,BILLING_SQL});
 
 // nativeProfiles: the pinned native screen profile manifest rows. A destination
-// device profile may be served from a stored delivery profile only when both
-// have exactly the same aspect ratio (one pixel of rounding). Ultrawide is
-// never served from 16:9, and no profile stands in for another.
+// device profile must have an explicit stored-profile mapping and belong to
+// the requested destination. Equal aspect ratio is not authority.
 export function createDestinationByteAuthority({execute,nativeProfiles,statementTimeoutMs=2000,now=Date.now}){
  if(typeof execute!=="function"||typeof now!=="function"||!Number.isInteger(statementTimeoutMs)||statementTimeoutMs<1||statementTimeoutMs>10000)throw new TypeError("destination byte authority");
  if(!Array.isArray(nativeProfiles)||!nativeProfiles.length)throw new TypeError("native profiles");
  const native=new Map();
  for(const p of nativeProfiles){
   if(!p||typeof p.id!=="string"||native.has(p.id)||!Number.isSafeInteger(p.width)||p.width<1||!Number.isSafeInteger(p.height)||p.height<1)throw new TypeError("native profiles");
-  native.set(p.id,Object.freeze({width:p.width,height:p.height}));
+  const pinned=pinnedProfiles.get(p.id);
+  if(!pinned||pinned.width!==p.width||pinned.height!==p.height)throw new TypeError("native profile geometry");
+  native.set(p.id,Object.freeze({width:p.width,height:p.height,family:pinned.family}));
  }
  const run=(sql,params,o)=>{
   if(!isSignal(o?.signal))throw Error("authority signal required");
@@ -60,9 +72,10 @@ export function createDestinationByteAuthority({execute,nativeProfiles,statement
   return execute(sql,params,Object.freeze({signal:o.signal,statementTimeoutMs}));
  };
  const one=rows=>Array.isArray(rows)&&rows.length===1&&rows[0]&&typeof rows[0]==="object"?rows[0]:null;
- const exactAspect=(deviceProfile,deliveryProfile)=>{
-  const n=native.get(deviceProfile),r=DELIVERY_PROFILES[deliveryProfile];
-  return !!n&&!!r&&Math.abs(n.height-n.width*r[1]/r[0])<=1;
+ const exactProfile=(destination,deviceProfile,deliveryProfile)=>{
+  const n=native.get(deviceProfile);
+  if(!n||!own(expectedStoredProfile,deviceProfile)||expectedStoredProfile[deviceProfile]!==deliveryProfile||candidate.excluded_initial_profiles.includes(deviceProfile))return false;
+  return destination==="marketpass"?n.family==="marketpass-signature":destination==="inventory"&&["inventory-oem-classic","inventory-oem-signature"].includes(n.family);
  };
 
  return Object.freeze({async authorize(eligibility,scope,o){
@@ -75,7 +88,7 @@ export function createDestinationByteAuthority({execute,nativeProfiles,statement
   const e=eligibility;
   if(!e||e.kind!=="eligible"||e.contract!==DESTINATION_DELIVERY_CONTRACT||e.requiresRuntimeAuthority!==true||e.bytesAuthorized!==false||!sha(e.sha256)||!uuid(e.versionId))return deny("not-eligible");
   if(!["tenant","store","stay","versionId"].every(k=>uuid(s[k]))||s.versionId!==e.versionId||!own(DELIVERY_PROFILES,s.profile))return deny("scope");
-  if(!exactAspect(s.deviceProfile,s.profile))return deny("profile-not-native");
+  if(!exactProfile(s.destination,s.deviceProfile,s.profile))return deny("profile-not-native");
   const g=s.grant;
   if(!g||!uuid(g.grantId)||!slug(g.environment)||!slug(g.accessRevision))return deny("grant-required");
   const audience=BYTE_AUDIENCE[s.destination];
@@ -92,6 +105,8 @@ export function createDestinationByteAuthority({execute,nativeProfiles,statement
    // The resolver's approved digest must be the exact object the primary lookup serves.
    if(!sha(lk.object_sha)||lk.object_sha!==e.sha256)return deny("digest-mismatch");
    if(text(lk.custody_seq)!==text(ev.custody_seq)||text(lk.snapshot_revision)!==text(ev.snapshot_revision)||lk.snapshot_sha!==ev.snapshot_sha)return deny("evidence-stale");
+   const nativeTarget=native.get(s.deviceProfile);
+   if(lk.width!==nativeTarget.width||lk.height!==nativeTarget.height)return deny("native-dimensions");
    const mp=one(await run(MAPPING_SQL,base,o));
    if(!mp||mp.verified!==true||mp.current!==true||mp.upstream_tenant_id!==s.tenant||!uuid(mp.upstream_rooftop_id))return deny("billing-mapping");
    const bills=await run(BILLING_SQL,[s.tenant,mp.upstream_rooftop_id,"autolabels"],o);

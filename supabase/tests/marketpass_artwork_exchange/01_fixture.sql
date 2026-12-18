@@ -10,12 +10,12 @@ CREATE FUNCTION pg_temp.noop() RETURNS void LANGUAGE sql AS 'SELECT';
 -- authority read needs: active autofilm and autolabels entitlements, an enabled
 -- AutoFilm mapping, an active autofilm/marketpass grant, snapshot serving on,
 -- and exterior appearance evidence for the factory master.
-CREATE FUNCTION alx_test.world()
+CREATE FUNCTION alx_test.world(p_width integer DEFAULT 1600,p_height integer DEFAULT 900)
 RETURNS TABLE(tenant uuid,store uuid,stay uuid,instance uuid,version uuid,rendition uuid,grant_id uuid,mapping uuid)
 LANGUAGE plpgsql AS $$
 DECLARE s record; g uuid; m uuid:=gen_random_uuid(); rv bigint; h text;
 BEGIN
- SELECT * INTO s FROM mpi_test.make_head();
+ SELECT * INTO s FROM mpi_test.make_head(p_width,p_height);
  SELECT q.revision INTO rv FROM public.mp_snapshot_state q WHERE q.stay_id=s.stay;
  h:=public.mp_publish_snapshot(s.tenant,s.store,s.stay,rv,'s1','p1','m1',jsonb_build_object('contractVersion','marketpass-shared-1.0.1',
   'vehicle',jsonb_build_object('vin','1HGCM82633A004352'),

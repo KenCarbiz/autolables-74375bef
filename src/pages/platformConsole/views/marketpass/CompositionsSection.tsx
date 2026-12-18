@@ -5,6 +5,7 @@ import { FAMILY_LABEL, type CameraProfile, type CompositionProgram } from "@/lib
 import type { CompositionCatalogEntry } from "@/lib/marketpass/studioDocument";
 import { compositionBindingWriteEnabled } from "@/lib/marketpass/adminTransport";
 import { buildCompositionBinding } from "@/lib/marketpass/compositionBinding";
+import { cameraGeometryIssue, RETAIL_CALIBRATION_PROPOSAL } from "@/lib/marketpass/cameraCalibration";
 import { Btn } from "./controls";
 import { useExec, type SectionProps } from "./CommandCenterSections";
 
@@ -27,15 +28,16 @@ function CameraCard({ k, props }: { k: CameraProfile; props: SectionProps }) {
   const exec = useExec(props);
   const [draft, setDraft] = useState<Draft>(() => draftOf(k));
   useEffect(() => setDraft(draftOf(k)), [k]);
-  const numbers = FIELDS.map(([f]) => draft[f].trim());
-  const complete = numbers.every((n) => n !== "" && Number.isFinite(Number(n))) && draft.specRef.trim() !== "";
+  const issue = cameraGeometryIssue(draft, k.wheels);
+  const complete = issue === null;
   const geometry = () => ({ ...Object.fromEntries(FIELDS.map(([f]) => [f, Number(draft[f])])), specRef: draft.specRef.trim() });
   const [label, tone] = CALIBRATION[k.calibration];
-  const apply = () => props.ask({
+  const apply = () => { if (!complete) return; props.ask({
     title: `Set the geometry of ${k.id}`, confirmLabel: "Apply geometry",
     body: <>Geometry comes from the versioned master-artwork specification. The server checks the {k.wheels === "straight" ? "straight-wheel" : "turned-wheel"} range and applies it only when the expected revision {k.revision} is still current.</>,
     run: async (reason) => { await exec(`Camera geometry for ${k.id}`, "camera-geometry", { profile: k.id, expectedRevision: k.revision, geometry: geometry(), reason }); },
   });
+  };
   const reset = () => props.ask({
     title: `Reset ${k.id} to pending`, confirmLabel: "Reset to pending", danger: true,
     body: <>The profile returns to pending-spec and every composition that uses it keeps original photography until a specification is applied again.</>,
@@ -59,6 +61,7 @@ function CameraCard({ k, props }: { k: CameraProfile; props: SectionProps }) {
           <input type="text" maxLength={256} value={draft.specRef} onChange={(e) => setDraft((d) => ({ ...d, specRef: e.target.value }))}
             className="mt-1 block h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[14px] font-normal" />
         </label>
+        {issue && <p className="text-[12px] text-[#52677C] sm:col-span-2">{issue}</p>}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Btn tone="primary" disabled={!complete} onClick={apply}>Apply geometry</Btn>
           <Btn tone="danger" disabled={k.calibration === "pending-spec"} onClick={reset}>Reset to pending</Btn>
@@ -166,6 +169,11 @@ export function CompositionsSection(props: SectionProps) {
         <p className="mt-3 flex items-start gap-2 text-[12px] text-[#52677C]"><Info size={20} aria-hidden className="shrink-0" />{program.historicalDigests} historical archive digests are preserved as records only. Historical archive artwork cannot become a new master. Binding counts are saved records, not a delivery check. If the requested slot has none or more than one eligible master, it uses the original dealer photo or approved neutral scenery.</p>
       </Panel>
       <BindingPreparation program={program} props={props} />
+      <Panel id="mp-calibration-evidence" title="Clean-start calibration evidence" helper="Planning targets are not measured geometry. No automatic calibration, binding or generation is authorized.">
+        <p className="mt-3 text-[13px] text-[#52677C]">Retail frontal daylight proposal: yaw {RETAIL_CALIBRATION_PROPOSAL.yaw}°, camera height {RETAIL_CALIBRATION_PROPOSAL.height} m, lens {RETAIL_CALIBRATION_PROPOSAL.lens} mm, steering {RETAIL_CALIBRATION_PROPOSAL.steering}°. Source: {RETAIL_CALIBRATION_PROPOSAL.revision}. These values are not copied into the live form.</p>
+        <p className="mt-2 text-[13px] text-[#52677C]">MarketPASS locked camera, retail turned wheels and separate Customer Room native compositions require reviewed measurements. Customer Room also requires design and overlay-safe-zone approval.</p>
+        <ul className="mt-2 grid gap-1 text-[12px] text-[#52677C] sm:grid-cols-2">{RETAIL_CALIBRATION_PROPOSAL.review.map(item => <li key={item}>{item.replace(/-/g," ")}</li>)}</ul>
+      </Panel>
       <Panel id="mp-camera-profiles" title="Camera profiles" helper="Geometry belongs to the camera profile, not to a building. A profile with no geometry stays pending the master-artwork specification.">
         <div className="mt-4 grid gap-3 xl:grid-cols-3">{program.cameraProfiles.map((k) => <CameraCard key={k.id} k={k} props={props} />)}</div>
       </Panel>

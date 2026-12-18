@@ -3,12 +3,18 @@ name: MarketPASS physical artwork intake certification
 on:
   push:
     branches:
+      - claude/marketpass-intake-staging-edge-1797284303
+      - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
+      - chatgpt/marketpass-admin-consolidation-20261215
+      - chatgpt/marketpass-admin-artwork-readiness-20261215
+      - claude/marketpass-consolidated-completion-1797293570
       - marketpass/physical-artwork-intake-candidate
       - claude/project-thread-267s89
       - codex/marketpass-private-intake-runtime-20261213
       - claude/project-thread-l1oolb
       - claude/marketpass-destination-delivery
-      - claude/marketpass-intake-staging-edge-1797284303
+      - claude/marketpass-backend-repair-20261214
 permissions:
   contents: read
 jobs:
@@ -34,6 +40,8 @@ jobs:
       - run: python scripts/marketpass-media/test_retail_artwork_retirement.py
       - run: python scripts/marketpass-media/test_intake_oem_exterior_references.py
       - run: python scripts/marketpass-media/test_oem_configuration_evidence.py
+      - run: python scripts/marketpass-media/test_import_oem_evidence.py
+      - run: python scripts/marketpass-media/test_historical_exclusion_manifest.py
       - name: Validate empty initial reviewed OEM registry
         run: |
           python - <<'PY'

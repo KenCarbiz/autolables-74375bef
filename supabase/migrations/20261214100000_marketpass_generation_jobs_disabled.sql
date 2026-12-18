@@ -204,10 +204,12 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_generation_revoke(p_authorization uuid,p_expected bigint,p_reason text) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_owner uuid:=public.mp_generation_require_owner(); r bigint; j record;
+DECLARE v_owner uuid; r bigint; j record;
 BEGIN
+ PERFORM public.mp_generation_require_enabled();
+ v_owner:=public.mp_generation_require_owner();
  UPDATE public.mp_generation_authorizations SET status='revoked',revision=revision+1
-  WHERE id=p_authorization AND revision=p_expected AND status IN ('active','frozen') RETURNING revision INTO r;
+  WHERE id=p_authorization AND owner_id=v_owner AND revision=p_expected AND status IN ('active','frozen') RETURNING revision INTO r;
  IF r IS NULL THEN RETURN NULL; END IF;
  FOR j IN SELECT id FROM public.mp_generation_jobs WHERE authorization_id=p_authorization AND state='queued' FOR UPDATE LOOP
   PERFORM public.mp_generation_release(j.id,'cancelled','authorization revoked');
@@ -278,9 +280,11 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.mp_generation_cancel(p_job uuid,p_reason text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE v_owner uuid:=public.mp_generation_require_owner(); j public.mp_generation_jobs%ROWTYPE;
+DECLARE v_owner uuid; j public.mp_generation_jobs%ROWTYPE;
 BEGIN
- SELECT * INTO j FROM public.mp_generation_jobs WHERE id=p_job FOR UPDATE;
+ PERFORM public.mp_generation_require_enabled();
+ v_owner:=public.mp_generation_require_owner();
+ SELECT * INTO j FROM public.mp_generation_jobs WHERE id=p_job AND EXISTS(SELECT 1 FROM public.mp_generation_authorizations a WHERE a.id=authorization_id AND a.owner_id=v_owner) FOR UPDATE;
  -- A dispatched job may already be billed; it is reconciled, never cancelled blind.
  IF NOT FOUND OR j.state NOT IN ('queued','leased') THEN RETURN false; END IF;
  PERFORM public.mp_generation_release(p_job,'cancelled','cancelled by owner: '||coalesce(p_reason,''));

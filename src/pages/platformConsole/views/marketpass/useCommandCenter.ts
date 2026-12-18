@@ -7,7 +7,7 @@ import { parseArtwork, parseArtworkDetail, parseCompositions, parseDiagnostics, 
 import { hasMatchingCompositionBindingReceipt } from "@/lib/marketpass/compositionBinding";
 
 export const COMMAND_CENTER_VIEW = "marketpass-command-center";
-export type CommandSection = "platform" | "rooftops" | "artwork" | "compositions" | "diagnostics" | "planning";
+export type CommandSection = "platform" | "rooftops" | "artwork" | "compositions" | "readiness" | "operations" | "diagnostics" | "planning";
 export interface CommandCenterFixture { transport: AdminTransport; section?: CommandSection }
 
 export type CommandCenterStatus = "not-connected" | "loading" | "denied" | "unavailable" | "invalid" | "ready";
