@@ -1,0 +1,61 @@
+{
+  "template": "lincoln_2026_nautilus_premiere",
+  "reference_vin": "5LMPJ8JA4TJ081447",
+  "source_sha256": "affa3916e7cf95ebdf5deeecd1342e248716dc89176ac19fc7fab203aad46125",
+  "dimensions_pt": [
+    1224,
+    792
+  ],
+  "regions": [
+    {
+      "reason": "required_notice",
+      "description": "AutoLabels top reproduction banner and page count",
+      "rect_pt": [
+        17,
+        8,
+        1207,
+        25
+      ]
+    },
+    {
+      "reason": "required_notice",
+      "description": "Dedicated reproduction and source disclosure panel, below equipment and above MSRP footer",
+      "rect_pt": [
+        35,
+        540,
+        665,
+        607
+      ]
+    },
+    {
+      "reason": "qr_replacement",
+      "description": "Original EPA footer smartphone QR and caption, not carried over",
+      "rect_pt": [
+        1084,
+        296,
+        1184,
+        365
+      ]
+    },
+    {
+      "reason": "oem_ad",
+      "description": "OEM app, warranty promotion and financing ad rail; replacement non-OEM AutoLabels information and MarketPASS",
+      "rect_pt": [
+        1007,
+        370,
+        1186,
+        756
+      ]
+    },
+    {
+      "reason": "qr_replacement",
+      "description": "Original manufacturer additional detail QR and call to action below MSRP, plus reproduction pricing note occupying that slot",
+      "rect_pt": [
+        449,
+        653,
+        674,
+        706
+      ]
+    }
+  ]
+}

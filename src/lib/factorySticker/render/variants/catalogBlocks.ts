@@ -75,7 +75,7 @@ const GAL = (r: FactoryStickerData["regulatory"]): number | undefined =>
   r.gallonsPer100Miles ?? (r.combinedMpg !== undefined && r.combinedMpg > 0 ? 100 / r.combinedMpg : undefined);
 
 /** Fuel economy and environment panel; (ox, oy) is its top-left corner in reference pixels. */
-export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: number, oy: number, opts: { flexFuel?: boolean; scale?: number } = {}): void {
+export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: number, oy: number, opts: { flexFuel?: boolean; scale?: number; externalPassportBadge?: boolean } = {}): void {
   const grow = (size: number): number => (opts.scale ? Math.max(1, 5.5 / (size * opts.scale)) : 1);
   const flex = opts.flexFuel === true && d.regulatory.flexFuel === true;
   const r = d.regulatory;
@@ -186,7 +186,7 @@ export function paintCatalogEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: 
   T(p, "fueleconomy.gov", X(12), footBottom - 36, 20, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", X(12), footBottom - 12, 7.5, "bold", { color: PAPER });
   const url = d.document.passportUrl.trim();
-  if (url) {
+  if (url && !opts.externalPassportBadge) {
     const qx = X(EPA_PANEL_W) - 4 - PASSPORT_QR_PT;
     const qy = footBottom - 3 - PASSPORT_QR_PT;
     R(p, qx, qy, PASSPORT_QR_PT, PASSPORT_QR_PT, PAPER);
@@ -203,15 +203,20 @@ export function isNhtsaRated(d: FactoryStickerData): boolean {
   return r.nhtsaStatus === "VERIFIED" && ratings.some((n) => n !== undefined && n > 0);
 }
 
-export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: { footSize?: number } = {}): void {
+export function paintCatalogSafety(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, opts: { footSize?: number; rowStretch?: number; lincolnGeometry?: boolean } = {}): void {
   const r = d.regulatory;
   if (isNhtsaRated(d)) {
-    const footerH = 60;
-    const headerH = 30;
+    const footerH = opts.lincolnGeometry ? 73 : 60;
+    const headerH = opts.lincolnGeometry ? 36 : 30;
     const body = Q(h) - headerH - footerH;
     paintSafetyPanel(p, d, Q(x), Q(y), Q(w), Q(h), {
-      headerH, footerH, subFrac: 0.29, valFrac: 0.57,
-      titleSize: opts.footSize !== undefined ? 16.6 : 19, labelSize: 14.5, noteSize: 10.2, footSize: opts.footSize ?? 11.6, stretch: Math.min(1.04, body / 244),
+      headerH, footerH, subFrac: opts.lincolnGeometry ? 0.276 : 0.29, valFrac: 0.57,
+      titleSize: opts.footSize !== undefined ? 16.6 : 19, labelSize: 14.5, noteSize: 10.2,
+      footSize: opts.footSize ?? 11.6, stretch: Math.min(opts.rowStretch ?? 1.04, body / 244),
+      ...(opts.lincolnGeometry ? {
+        regRowsPt: { 67: 50.5, 71: 57, 95: 70.5, 145: 104.5, 149: 111.5, 173: 124.5, 206: 151, 210: 159, 232: 172 },
+        starPitchPt: 18, starSizePt: 10.8, starXPt: 188, rulePt: 2.3,
+      } : {}),
     });
     return;
   }
