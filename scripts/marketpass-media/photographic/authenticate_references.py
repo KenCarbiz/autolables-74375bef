@@ -60,6 +60,29 @@ def inspect_png(path):
     return dims, problems
 
 
+C2PA_TERMS = ("OpenAI Media Service", "ChatGPT", "gpt-image", "trainedAlgorithmicMedia", "c2pa.watermarked.unbound")
+
+
+def content_credentials(path):
+    """Content Credentials (C2PA) found in the PNG caBX chunk: which generator terms the manifest names; not validated cryptographically."""
+    data = Path(path).read_bytes()
+    pos, found = 8, {"caBX_chunk_bytes": 0, "terms": []}
+    while pos + 8 <= len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        if kind == b"caBX":
+            body = data[pos + 8:pos + 8 + n]
+            found["caBX_chunk_bytes"] += n
+            found["terms"] = sorted(set(found["terms"]) | {t for t in C2PA_TERMS if t.encode() in body})
+            found["manifest_sha256"] = hashlib.sha256(body).hexdigest()
+        if kind == b"IEND":
+            break
+        pos += 12 + n
+    found["present"] = found["caBX_chunk_bytes"] > 0
+    found["standing"] = ("the manifest names an AI image generator; the file is a generated design illustration, never a photograph. "
+                         "Signature validity was not checked and is not needed: it is recorded as provenance, not as measurement evidence") if found["present"] else "no C2PA manifest"
+    return found
+
+
 def authenticate(directory, registry, annotations=None):
     by_sha = {r["sha256"].lower(): r for r in registry["references"]}
     meta = (annotations or {}).get("images", {})
@@ -80,6 +103,7 @@ def authenticate(directory, registry, annotations=None):
         row = {"supplied_filename": p.name, "sha256": digest, "bytes": p.stat().st_size, "dimensions": dims,
                "registry_id": reg["id"] if reg else None, "registry_file": reg["file"] if reg else None,
                "registry_dimensions": reg["size"] if reg else None, "registry_role": reg["role"] if reg else None,
+               "content_credentials": content_credentials(p),
                "authenticated": not why, "refusals": why,
                "classification": CLASSIFICATION if not why else None}
         if reg and reg["id"] in meta:

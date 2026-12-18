@@ -29,6 +29,7 @@ def ackermann_inner(outer, wb, tr):
 def build():
     refs = G.load_refs()
     specs = {p.stem.split(".")[0]: json.loads(p.read_text()) for p in sorted(OUT.glob("*.spec.json"))}
+    specs.update({p.name.split(".")[0]: json.loads(p.read_text()) for p in sorted((OUT / "hyundai-pilot").glob("*.spec.json"))})
     digests = json.loads((OUT / "proof-digests.json").read_text())
     scene_sha = __import__("hashlib").sha256((HERE.parent / "marketpass-virtual-scene-contract-v1.json").read_bytes()).hexdigest()
     ill = {r["id"]: r["sha256"] for r in refs["references"]}
@@ -42,8 +43,9 @@ def build():
     import compositions as C
     inv_cams = [{"profile": prof, "expected_revision": "current", "targets": dict(CONTRACT, sceneContractSha256=scene_sha, orientation="driver-side-front-three-quarter-nose-left",
                  yawDegFromHeadOn=C.INV_YAW, cameraHeightM=C.INV_HEIGHT, lensEquivalentMm=70, rollDeg=0, wheelSteeringDeg=steer),
-                 "reason": "Inventory common camera fitted on the owner's frontal and off-angle Inventory references (inventory_readiness.py); 1.24 m paired with 70 mm",
-                 "note": "independent of MarketPASS and Customer Room"} for prof, steer in (("ri-signature-straight", 0), ("ri-sport-turned", 15))]
+                 "reason": "HYUNDAI PILOT ONLY: Inventory common camera fitted on the owner's frontal and off-angle Hyundai pilot references (inventory_readiness.py); 1.24 m paired with 70 mm",
+                 "oem_scope": "hyundai-pilot-only",
+                 "note": "independent of MarketPASS and Customer Room; not INFINITI geometry and never certifiable for INFINITI"} for prof, steer in (("ri-signature-straight", 0), ("ri-sport-turned", 15))]
 
     def bfit(cid):
         return specs[cid]["evidence"]["4_reproduced_virtual_scene_parameter"]["building_fit"]
@@ -84,7 +86,7 @@ def build():
                    "nativeProfile": s["native_screen_profile"], "nativeProfileRevision": 1, "placement": s["vehicle_placement"], "lighting": s["lighting_profile"], "lightingRevision": 1,
                    "proofSha256": digests[f"{cid}.png"]}
         comps.append({"subject": cid, "spec": payload, "submittable": dest != "marketpass",
-                      "certifiable": dest == "inventory",
+                      "certifiable": False, "oem_scope": "hyundai-pilot-only" if dest == "inventory" else None,
                       "note": {"marketpass": "waits for the MarketPASS building (blocked above)", "customer-room": "proposal allowed; certification refused while Customer Room is held",
                                "inventory": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval" if cid in ("RI-02", "RI-04") else ""}[dest],
                       "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"})

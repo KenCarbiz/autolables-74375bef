@@ -1,0 +1,30 @@
+{
+ "class": "visual-design-target",
+ "schema": "mp-customer-room-design-targets-v1",
+ "source": "owner direction 2026-12-17 20:01",
+ "standing": "visual design targets for implementation planning; not measurements, not measured virtual geometry, not authorization to generate",
+ "targets": {
+  "CR-G01": {
+   "camera_height_m": 1.25,
+   "focal_mm": 55.0,
+   "lighting": "dusk",
+   "pitch_deg": 0.6,
+   "roll_deg": 0.0,
+   "vehicle_frame_width_pct": 72.0,
+   "vehicle_frame_width_tolerance_pct": 5.0,
+   "vehicle_yaw_deg": 30.0,
+   "visual_reference": "ref-grid-a#CR-G01"
+  },
+  "CR-G02": {
+   "camera_height_m": 1.15,
+   "focal_mm": 50.0,
+   "lighting": "daylight",
+   "pitch_deg": 0.4,
+   "roll_deg": 0.0,
+   "vehicle_frame_width_pct": 70.0,
+   "vehicle_frame_width_tolerance_pct": 5.0,
+   "vehicle_yaw_deg": 24.0,
+   "visual_reference": "ref-grid-a#CR-G02"
+  }
+ }
+}

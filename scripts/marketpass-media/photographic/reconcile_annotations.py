@@ -61,7 +61,7 @@ def all_rows(doc, registry):
     for r in rows:
         if r["layout"] is None:
             r["layout"] = next(l for l, v in doc["visual_authority"]["layouts"].items() if (v["primary"] or {}).get("image") == r["image"] or
-                               any(c["image"] == r["image"] and c["tile"] == r["tile"] for c in v["corroborating"] + v["excluded"])) \
+                               any(c["image"] == r["image"] and c["tile"] == r["tile"] for c in v["corroborating"] + v["excluded"] + v.get("superseded", []))) \
                 if r["tile"] == "whole" else r["tile"]
     return rows
 

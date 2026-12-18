@@ -273,8 +273,9 @@
     "rollDeg": 0,
     "wheelSteeringDeg": 0
    },
-   "reason": "Inventory common camera fitted on the owner's frontal and off-angle Inventory references (inventory_readiness.py); 1.24 m paired with 70 mm",
-   "note": "independent of MarketPASS and Customer Room"
+   "reason": "HYUNDAI PILOT ONLY: Inventory common camera fitted on the owner's frontal and off-angle Hyundai pilot references (inventory_readiness.py); 1.24 m paired with 70 mm",
+   "oem_scope": "hyundai-pilot-only",
+   "note": "independent of MarketPASS and Customer Room; not INFINITI geometry and never certifiable for INFINITI"
   },
   {
    "profile": "ri-sport-turned",
@@ -291,8 +292,9 @@
     "rollDeg": 0,
     "wheelSteeringDeg": 15
    },
-   "reason": "Inventory common camera fitted on the owner's frontal and off-angle Inventory references (inventory_readiness.py); 1.24 m paired with 70 mm",
-   "note": "independent of MarketPASS and Customer Room"
+   "reason": "HYUNDAI PILOT ONLY: Inventory common camera fitted on the owner's frontal and off-angle Hyundai pilot references (inventory_readiness.py); 1.24 m paired with 70 mm",
+   "oem_scope": "hyundai-pilot-only",
+   "note": "independent of MarketPASS and Customer Room; not INFINITI geometry and never certifiable for INFINITI"
   }
  ],
  "buildings": [
@@ -428,6 +430,7 @@
    },
    "submittable": true,
    "certifiable": false,
+   "oem_scope": null,
    "note": "proposal allowed; certification refused while Customer Room is held",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -449,6 +452,7 @@
    },
    "submittable": true,
    "certifiable": false,
+   "oem_scope": null,
    "note": "proposal allowed; certification refused while Customer Room is held",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -470,6 +474,7 @@
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -491,6 +496,7 @@
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -512,6 +518,7 @@
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -533,6 +540,7 @@
    },
    "submittable": false,
    "certifiable": false,
+   "oem_scope": null,
    "note": "waits for the MarketPASS building (blocked above)",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -553,7 +561,8 @@
     "proofSha256": "979f47426941a41b22530f0163f704fac74acb3481dc4155174f79b09b3cd920"
    },
    "submittable": true,
-   "certifiable": true,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only",
    "note": "",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -574,7 +583,8 @@
     "proofSha256": "be719f4782d34d9a2f5856b88df65ac37802424773b76b093a4c78095ea8335f"
    },
    "submittable": true,
-   "certifiable": true,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only",
    "note": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -595,7 +605,8 @@
     "proofSha256": "9874d4e8dcd9dc81d59d8fc425e0272671d72056fed686dd1710eefb0f9195b8"
    },
    "submittable": true,
-   "certifiable": true,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only",
    "note": "",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   },
@@ -616,7 +627,8 @@
     "proofSha256": "bd2e4cde518794ce867d611cdebc199e1c399ebcd353c6bf97086aef89267dcb"
    },
    "submittable": true,
-   "certifiable": true,
+   "certifiable": false,
+   "oem_scope": "hyundai-pilot-only",
    "note": "Sport compositions lead with 15 deg; a 20 deg variant is proposed for comparison before final visual approval",
    "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
   }

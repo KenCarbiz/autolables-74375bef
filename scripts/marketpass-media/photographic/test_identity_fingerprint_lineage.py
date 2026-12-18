@@ -74,6 +74,20 @@ class Fingerprint(unittest.TestCase):
         self.assertEqual(FP.same_image(a, b), [])
         self.assertGreater(FP.hamming(a["dhash64"], b["dhash64"]), FP.DHASH_THRESHOLD)
 
+    def test_the_scene_hash_separates_crops_of_one_annotated_sheet(self):
+        import json
+        d = json.loads((HERE / "reference-fingerprints-v1.json").read_text())["images"]
+        a, b = d["ref-grid-a#CR-G01"], d["ref-grid-a#CR-G02"]
+        self.assertLessEqual(FP.hamming(a["dhash64"], b["dhash64"]), 13)
+        self.assertGreater(FP.hamming(a["scene_dhash64"], b["scene_dhash64"]), FP.DHASH_THRESHOLD)
+        self.assertEqual(FP.same_image(a, b), [])
+        self.assertIn("8 to 13 bits", FP.__doc__)
+
+    def test_a_copy_matching_only_in_the_scene_region_is_caught(self):
+        a = {"file_sha256": "1" * 64, "canonical_pixel_sha256": "2" * 64, "dhash64": "0" * 16, "scene_dhash64": "f" * 16}
+        b = {"file_sha256": "3" * 64, "canonical_pixel_sha256": "4" * 64, "dhash64": "f" * 16, "scene_dhash64": "f" * 16}
+        self.assertIn("perceptual-hash", FP.same_image(a, b))
+
     def test_threshold_is_documented(self):
         self.assertIn("6 of 64", FP.__doc__)
         self.assertEqual(FP.DHASH_THRESHOLD, 6)

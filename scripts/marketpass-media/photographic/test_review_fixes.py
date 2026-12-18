@@ -80,7 +80,27 @@ class BorrowedHyundaiGeometryRemoved(unittest.TestCase):
             for c in L["compositions"].values():
                 for k in S.BORROWABLE:
                     p = c["parameters"][k]
-                    self.assertEqual((p["class"], p.get("value"), p["note"]), ("missing", None, "Hyundai pilot; not reused"), k)
+                    self.assertEqual((p["class"], p.get("value")), ("missing", None), k)
+
+    def test_no_infiniti_scoped_inventory_specification_carries_a_hyundai_number(self):
+        pilot = F.hyundai_pilot_values()
+        self.assertTrue(pilot and all(pilot.values()))
+        for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+            spec = SPECS[cid]
+            self.assertEqual(spec["oem"], "infiniti")
+            for name, v in S.spec_geometry(spec).items():
+                self.assertEqual([x for x in F._flat(v) if x != 0 and any(abs(x - h) <= F.HYUNDAI_TOLERANCE for h in pilot.get(name, ()))], [], (cid, name))
+            blob = json.dumps(spec["evidence"]).lower()
+            self.assertNotIn("hyundai", spec["building_profile_id"])
+            for h in pilot.get("camera_height_m", ()):
+                self.assertNotIn(str(h), blob.replace('"camera_height_m": null', ""))
+
+    def test_the_hyundai_pilot_keeps_its_own_labelled_files(self):
+        for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
+            f = HERE / "out" / "hyundai-pilot" / f"{cid}.hyundai-pilot.spec.json"
+            d = json.loads(f.read_text())
+            self.assertEqual((d["oem"], d["scope"]), ("hyundai", "hyundai-pilot-only"))
+            self.assertEqual(d["evidence"]["3_proposed_design_specification"]["camera_height_m"], 1.24)
 
     def test_an_infiniti_label_over_hyundai_numbers_is_nulled_too(self):
         specs, reg, ev = A.full(SPECS, REG)

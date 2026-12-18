@@ -12,11 +12,24 @@ EXCEPTION WHEN others THEN
 CREATE FUNCTION pg_temp.spec(p_extra jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
  SELECT jsonb_build_object('oem','infiniti','destination','marketpass','backgroundVersion','cinematic','compositionCode','MP-01',
   'deviceProfile','mp-ref02-ultrawide','width',3440,'height',1440,'configurationSha',repeat('c',64),'manifestRevision','2026-12-11-r2')||p_extra $$;
+CREATE FUNCTION pg_temp.job(p_auth uuid,p_lease_until timestamptz,p_reserved int,p_tag text) RETURNS uuid[] LANGUAGE plpgsql AS $$
+DECLARE j uuid:=gen_random_uuid(); l uuid:=gen_random_uuid();
+BEGIN
+ UPDATE public.mp_generation_authorizations SET reserved_cents=reserved_cents+p_reserved WHERE id=p_auth;
+ UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents+p_reserved;
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
+  state,attempt,lease_token,lease_until,worker_id,dispatch_key)
+ VALUES(j,p_auth,'key-'||p_tag||'-000001',encode(sha256(convert_to(p_tag,'UTF8')),'hex'),pg_temp.spec(),'infiniti',
+  date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,'mock','mock-1','p1',p_reserved,p_reserved,'dispatched',1,l,p_lease_until,'w1','dk-'||p_tag);
+ PERFORM set_config('session_replication_role','origin',true);
+ RETURN ARRAY[j,l];
+END $$;
 BEGIN;
 DO $$
 DECLARE own uuid:='70000000-0000-4000-8000-000000000001'; other uuid:='70000000-0000-4000-8000-000000000002';
  a uuid; d1 text:=repeat('a1',32); d2 text:=repeat('a2',32); d3 text:=repeat('a3',32); d4 text:=repeat('a4',32); free text:=repeat('b9',32);
- hist text:='004d223d3f38a6014ce1008d45d39e16754d012926a4782a20ab87820029bc06'; g text;
+ hist text:='004d223d3f38a6014ce1008d45d39e16754d012926a4782a20ab87820029bc06'; g text; jl uuid[]; res text; revw uuid:='70000000-0000-4000-8000-000000000003'; stranger uuid:='70000000-0000-4000-8000-000000000009'; stopv bigint;
 BEGIN
  UPDATE public.mp_generation_control SET mode='mock',exclusion_manifest_sha=repeat('e0',32),exclusion_record_count=1,
   exclusion_set_sha=encode(sha256(convert_to(repeat('d1',32),'UTF8')),'hex'),exclusions_imported=true WHERE singleton;
@@ -92,6 +105,40 @@ BEGIN
     OR has_function_privilege(r,'public.mp_generation_digest_excluded_direct(text)','EXECUTE')
     OR has_function_privilege(r,'public.mp_generation_spec_admissible_base(jsonb)','EXECUTE'))),
   'client roles cannot read the edge table or call the exclusion and base admission functions');
+ -- 5. Completion honours the lease and the reservation.
+ INSERT INTO public.mp_generation_price_book(provider,model,revision,unit_cents,unit_pixels,active) VALUES('mock','mock-1','p1',4,4194304,true);
+ INSERT INTO public.mp_generation_budget(period_start,cap_cents) VALUES(date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,400);
+ jl:=pg_temp.job(a,clock_timestamp()-interval '1 second',8,'expired');
+ PERFORM pg_temp.ok(public.mp_generation_complete(jl[1],jl[2],repeat('1',64),4,'receipt-1') IS NULL
+  AND (SELECT state FROM public.mp_generation_jobs WHERE id=jl[1])='dispatched','a completion after the lease expired is refused and the job stays dispatched');
+ jl:=pg_temp.job(a,clock_timestamp()+interval '5 minutes',8,'valid');
+ res:=public.mp_generation_complete(jl[1],jl[2],repeat('2',64),4,'receipt-2');
+ PERFORM pg_temp.ok(res='succeeded' AND (SELECT state FROM public.mp_generation_jobs WHERE id=jl[1])='succeeded','a completion inside the lease still succeeds');
+ jl:=pg_temp.job(a,clock_timestamp()+interval '5 minutes',8,'over');
+ res:=public.mp_generation_complete(jl[1],jl[2],repeat('3',64),9,'receipt-3');
+ PERFORM pg_temp.ok(res='succeeded-overage-frozen' AND (SELECT status FROM public.mp_generation_authorizations WHERE id=a)='frozen'
+  AND (SELECT frozen FROM public.mp_generation_budget LIMIT 1),'an overage is still settled, and the authorization and the budget freeze');
+ jl:=pg_temp.job(a,clock_timestamp()-interval '1 minute',8,'expired-private');
+ PERFORM pg_temp.ok(public.mp_generation_complete_private(jl[1],jl[2],repeat('4',64),4,'receipt-4','mp-private/generation/'||repeat('4',64)||'.webp',1000,3440,1440,
+   jsonb_build_object('backgroundSha',repeat('5',64),'compositionSha',repeat('6',64),'configurationSha',repeat('c',64),'vehicleSourceSha',repeat('7',64))) IS NULL,
+  'a private completion after the lease expired is refused');
+ jl:=pg_temp.job(a,clock_timestamp()+interval '5 minutes',8,'over-private');
+ res:=public.mp_generation_complete_private(jl[1],jl[2],repeat('8',64),9,'receipt-5','mp-private/generation/'||repeat('8',64)||'.webp',1000,3440,1440,
+   jsonb_build_object('backgroundSha',repeat('5',64),'compositionSha',repeat('6',64),'configurationSha',repeat('c',64),'vehicleSourceSha',repeat('7',64)));
+ PERFORM pg_temp.ok(res LIKE '%-rejected' AND (SELECT state FROM public.mp_generation_outputs WHERE result_sha=repeat('8',64))='rejected'
+  AND (SELECT review_notes FROM public.mp_generation_outputs WHERE result_sha=repeat('8',64)) LIKE '%cost-exceeds-reservation%'
+  AND (SELECT actual_cents FROM public.mp_generation_jobs WHERE id=jl[1])=9,'an output whose cost exceeds its reservation is registered rejected and its spend is settled');
+
+ -- 6. Emergency stop by any authorized role; release stays owner-only.
+ INSERT INTO public.mp_generation_reviewers(user_id) VALUES(revw);
+ PERFORM pg_temp.act(stranger::text);
+ PERFORM pg_temp.ok(pg_temp.raises($q$SELECT public.mp_generation_emergency_stop('unauthorized stop')$q$,'42501','authorized role'),'an unauthorized caller cannot stop generation');
+ PERFORM pg_temp.act(revw::text);
+ stopv:=public.mp_generation_emergency_stop('reviewer saw a cost anomaly');
+ PERFORM pg_temp.ok(stopv IS NOT NULL AND (SELECT emergency_stop FROM public.mp_generation_control),'an artwork reviewer can engage the emergency stop');
+ PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_emergency_release(%s,'reviewer release attempt')$q$,stopv),'42501','owner'),'a reviewer cannot release the stop');
+ PERFORM pg_temp.act(own::text);
+ PERFORM pg_temp.ok(public.mp_generation_emergency_stop('owner stop again') IS NOT NULL,'the owner can still stop');
  -- 4. The wrapper keeps the earlier admission layers.
  PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM pg_proc WHERE oid=to_regprocedure('public.mp_generation_spec_admissible_base(jsonb)')
    AND prosrc LIKE '%mp_generation_destination_active%'),'the previous admission wrapper chain is retained beneath the policy check');

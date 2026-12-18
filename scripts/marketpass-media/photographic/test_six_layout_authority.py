@@ -56,7 +56,8 @@ class SixLayoutLedgerTests(unittest.TestCase):
         lg = ledger()
         self.assertIn("customer-room-layouts-not-independent", kinds(lg))
         self.assertIn("incorrect-native-dimensions", kinds(lg, "CR-G01"))
-        self.assertIn("not-infiniti-geometry", kinds(lg, "RI-G01"))
+        self.assertNotIn("not-infiniti-geometry", kinds(lg, "RI-G01"))
+        self.assertIn("inventory-geometry-not-from-reviewed-framework", kinds(lg, "RI-G01"))
         self.assertIn("historical-artwork-as-measurement-reference", kinds(lg))
         shared = [f for f in lg["findings"] if f["kind"] == "geometry-shared-with-other-layout" and f["layout"] == "MP-G01"]
         self.assertTrue(shared and shared[0]["owner_direction"])

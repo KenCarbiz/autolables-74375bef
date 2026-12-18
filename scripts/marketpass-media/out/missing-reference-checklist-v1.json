@@ -474,10 +474,10 @@
    "blocker": null,
    "bound": true,
    "evidence_class": "visual-direction",
-   "file": "Architectural_Geometry_Calibration__INFINITI_QX60-3.png",
-   "image": "ref-cr-calibration-3#whole",
+   "file": "AutoFilm_MarketPASS_Calibration_Grid-2.png",
+   "image": "ref-grid-a#CR-G01",
    "layout": "CR-G01",
-   "sha256": "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6"
+   "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca"
   },
   {
    "authenticated": true,

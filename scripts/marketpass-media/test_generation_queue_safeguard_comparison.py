@@ -36,14 +36,25 @@ class Comparison(unittest.TestCase):
     def test_the_two_ported_safeguards_point_at_proposed_sql_only_and_nothing_is_closed(self):
         d = json.loads(OUT.read_text())
         rows = {r["id"]: r for r in d["rows"]}
-        for rid in ("used-cpo-source-policy", "authorization-window"):
+        for rid in ("authorization-window", "lease-expiry-at-completion"):
             self.assertEqual(rows[rid]["status"], "preserved", rid)
             self.assertTrue(rows[rid]["p197"]["file"].startswith("supabase/proposed/"), rid)
+        for rid in ("used-cpo-source-policy", "actual-cost-above-reservation", "emergency-stop-engage"):
+            self.assertEqual(rows[rid]["status"], "different-design", rid)
+        self.assertTrue(rows["emergency-stop-engage"]["p197"]["file"].startswith("supabase/proposed/"))
         self.assertEqual(d["needs_owner_decision"], [])
         self.assertEqual(d["counts"].get("missing", 0) + d["counts"].get("looser", 0), 0)
         self.assertTrue(d["verdict"]["every_unique_safeguard_preserved_or_stronger"])
         self.assertFalse(d["verdict"]["closed_by_this_script"])
         self.assertIn("without merging", d["verdict"]["recommendation"])
+
+    def test_review_corrected_rows_exist_and_cite_logic_not_grants(self):
+        rows = {r["id"]: r for r in json.loads(OUT.read_text())["rows"]}
+        self.assertGreaterEqual(len(rows), 29)
+        for rid in ("lease-expiry-at-completion", "actual-cost-above-reservation", "output-lineage-matches-job", "authorization-bound-to-owner", "claim-parameter-bounds"):
+            self.assertIn(rid, rows)
+        for rid, lines in (("independent-review", "299-309"), ("slot-supersession", "311-322"), ("cancel-semantics", "290-297")):
+            self.assertEqual(rows[rid]["p196"]["lines"], lines)
 
     def test_the_migrations_are_unchanged_by_the_port(self):
         f2 = (C.ROOT / C.F2).read_text()

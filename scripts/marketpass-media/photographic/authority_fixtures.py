@@ -81,9 +81,10 @@ def full(specs, registry, layouts=ALL):
                 e["4_reproduced_virtual_scene_parameter"]["camera"]["distance_m"] = 9.99
                 sp["anchors_normalized"]["horizon_norm"] = 0.371
                 sp["anchors_normalized"]["vehicle_centre_norm"] = SYNTHETIC_RI["vehicle_anchor_norm"]
-                e["4_reproduced_virtual_scene_parameter"].setdefault("measured_on_proof", {})["vehicle_width_norm"] = SYNTHETIC_RI["vehicle_width_norm"]
-                e["4_reproduced_virtual_scene_parameter"].setdefault("building_fit", {}).update(
-                    {"facade_yaw_deg_to_image_plane": SYNTHETIC_RI["facade_perspective_deg"], "vanishing_point_px": [123.5, 45.5]})
+                e["2_image_space_measurement"] = dict(e["2_image_space_measurement"], horizon_y_px=111.0, method="synthetic, test only")
+                e4 = e["4_reproduced_virtual_scene_parameter"]
+                e4["measured_on_proof"] = dict(e4.get("measured_on_proof") or {}, vehicle_width_norm=SYNTHETIC_RI["vehicle_width_norm"])
+                e4["building_fit"] = dict(e4.get("building_fit") or {}, facade_yaw_deg_to_image_plane=SYNTHETIC_RI["facade_perspective_deg"], vanishing_point_px=[123.5, 45.5], building_height_m=7.7)
                 bg = "frontal" if lid == "RI-G01" else "off-angle"
                 prof = "sport-turned" if steer == "turned" else "signature-straight"
                 framework.setdefault(lid, {"independently_reviewed": True, "unreviewed": [], "problems": [], "values": {}})["values"][f"inv-infiniti-{bg}-{prof}"] = \

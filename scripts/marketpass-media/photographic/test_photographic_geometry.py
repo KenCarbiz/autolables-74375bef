@@ -8,6 +8,13 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
+
+
+def spec_path(cid):
+    """Inventory values are Hyundai pilot values and live in their own labelled files; every other composition is read from out/."""
+    if cid.startswith("RI-"):
+        return HERE / "out" / "hyundai-pilot" / f"{cid}.hyundai-pilot.spec.json"
+    return HERE / "out" / f"{cid}.spec.json"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import geometry as G  # noqa: E402
@@ -161,7 +168,7 @@ class FinalDirective(unittest.TestCase):
 
     def test_sky_reported_unrounded_with_predicate(self):
         for cid in ("MP-01", "MP-03", "CR-01", "RI-01"):
-            m = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
+            m = json.loads(spec_path(cid).read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["measured_on_proof"]
             t = m["sky_test"]
             self.assertEqual(t["passes"], t["value"] >= t["threshold"])
             self.assertEqual(m["checks"]["sky_at_least_18_percent"], t["passes"])
@@ -212,7 +219,7 @@ class InventoryReadiness(unittest.TestCase):
         f70 = next(s for s in cam["focal_sweep"] if s["focal_mm"] == 70.0)
         self.assertAlmostEqual(f70["yaw_deg"], C.INV_YAW, delta=0.1); self.assertAlmostEqual(f70["height_m"], C.INV_HEIGHT, delta=0.01)
         for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
-            cam_spec = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]
+            cam_spec = json.loads(spec_path(cid).read_text())["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"]
             self.assertEqual((cam_spec["azimuth_deg"], cam_spec["camera_height_m"]), (C.INV_YAW, C.INV_HEIGHT))
 
     def test_native_3x2_and_4x3(self):

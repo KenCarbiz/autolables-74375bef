@@ -127,11 +127,11 @@ def classify(spec, native, illustrated, accounts=frozenset(), blocked=frozenset(
     out["lens_focal_length"] = top(flag(_cls("proposed-design", "evidence.3.lens_equivalent_mm", prop.get("lens_equivalent_mm")), ("focal_mm",))) \
         if prop.get("lens_equivalent_mm") is not None else _cls("missing", None)
     out["building_perspective_angle"] = top(_cls("reproduced-virtual", "evidence.4.building_fit", bfit.get("facade_yaw_deg_to_image_plane"),
-                                                 "fitted to image-space points marked by eye")) if bfit else _cls("missing", None)
+                                                 "fitted to image-space points marked by eye")) if bfit.get("facade_yaw_deg_to_image_plane") is not None else _cls("missing", None)
     out["architectural_proportions"] = top(_cls("image-space-estimate", "evidence.4.building_fit.building_height_m", bfit.get("building_height_m"),
-                                                "assumed facade height; no survey or architectural drawing")) if bfit else _cls("missing", None)
+                                                "assumed facade height; no survey or architectural drawing")) if bfit.get("building_height_m") is not None else _cls("missing", None)
     out["vehicle_distance_scale"] = top(_cls("reproduced-virtual", "evidence.4.camera.distance_m", cam.get("distance_m"),
-                                             "scale from third-party published vehicle dimensions, not OEM data")) if cam else _cls("missing", None)
+                                             "scale from third-party published vehicle dimensions, not OEM data")) if cam.get("distance_m") is not None else _cls("missing", None)
     steer = prop.get("steering_candidate_deg")
     out["wheel_steering"] = top(flag(_cls("proposed-design", "evidence.3.steering_candidate_deg", steer,
                                           "candidate only; nonzero steering needs verification" if steer else None),
@@ -230,7 +230,7 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                     params[k] = _cls("verified-physical", "shadow-reflection-ground-acceptance certified_measurement")
             profile = "sport-turned" if str(s.get("steering_profile", "")).startswith("sport") else "signature-straight"
             steer = params["wheel_steering"].get("value")
-            if profile == "sport-turned" and not steer:
+            if profile == "sport-turned" and steer is not None and not steer:
                 findings.append({"layout": L["id"], "composition": cid, "kind": "incorrect-wheel-steering", "detail": "sport profile without nonzero steering"})
             if profile == "signature-straight" and steer:
                 findings.append({"layout": L["id"], "composition": cid, "kind": "incorrect-wheel-steering", "detail": "signature profile with steering"})
@@ -323,12 +323,23 @@ def build(specs, registry, native_profiles, contract_sha256, evidence=None):
                                  "primary": {k: prim[k] for k in ("image", "tile", "sha256", "vehicle", "lighting")} if prim else None,
                                  "corroborating": [f"{c['image']}#{c['tile']}" for c in (v or {}).get("corroborating", [])],
                                  "blocker": (v or {}).get("blocker") or (None if v else "visual authority not evaluated"),
+                                 "superseded": (v or {}).get("superseded", []),
                                  "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"}
+        if L["destination"] == "customer-room":
+            import customer_room_design_targets as DT
+            t = DT.TARGETS[L["id"]]
+            L["design_target"] = {"class": DT.CLASS, "source": DT.SOURCE, "values": {k: v2 for k, v2 in t.items() if k != "visual_reference"}, "visual_reference": t["visual_reference"],
+                                  "standing": "design direction for implementation planning; not a measurement and not authorization to generate"}
         if L["id"] == "MP-G01" and prim and prim["image"] == "ref-mp-dusk":
             if any(c["reference"]["measurement"] == "mp-daylight" for c in L["compositions"].values()):
                 findings.append({"layout": "MP-G01", "kind": "marketpass-dusk-specification-measured-on-daylight-sheet",
                                  "detail": "MP-01 and MP-02 keep the daylight sheet as their measurement record so the single standardized camera record is unchanged; "
                                            "visual authority is the dusk sheet"})
+    import customer_room_design_targets as DT
+    mpcam = DT.marketpass_camera(next((s_ for s_ in specs.values() if s_.get("destination") == "marketpass"), {}))
+    for prob in DT.problems(DT.TARGETS, mpcam):
+        for lid in ([prob.split(":")[0]] if prob.split(":")[0] in DT.TARGETS else sorted(DT.TARGETS)):
+            findings.append({"layout": lid, "kind": "customer-room-design-target-inherits-marketpass-camera", "detail": prob})
     cam = MC.check(specs)
     owner_of = {c: L["id"] for L in layouts for c in L["compositions"]}
     for d in cam["divergences"]:

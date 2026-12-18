@@ -117,7 +117,7 @@ def layout_requirements(L, specs, findings, weakest, evidence):
         req("G4-steering-measured-on-matching-profile", "steering-measured-on-other-profile" not in kinds),
         req("G5-shadow-reflection-ground-plane-certified", surface.get("certified") is True,
             None if surface.get("certified") is True else "unmet: " + ",".join(surface.get("unmet", ["no acceptance record"]))),
-        req("G6-destination-isolation", "inherited-marketpass-geometry" not in kinds),
+        req("G6-destination-isolation", not ({"inherited-marketpass-geometry", "customer-room-design-target-inherits-marketpass-camera"} & kinds)),
         req("G7-primary-reference-is-a-pinned-non-historical-original", present and not (REFERENCE_KINDS & kinds),
             "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork"),
     ]

@@ -1,14 +1,16 @@
 {
  "authoritative": "mp_generation_* (#197 with #217 and #221)",
  "counts": {
-  "different-design": 3,
-  "preserved": 12,
+  "different-design": 5,
+  "preserved": 15,
   "stronger": 9
  },
  "different_design_noted": [
   "emergency-stop-engage",
   "private-output-key",
-  "role-separated-grants"
+  "role-separated-grants",
+  "used-cpo-source-policy",
+  "actual-cost-above-reservation"
  ],
  "needs_owner_decision": [],
  "p196": {
@@ -34,16 +36,16 @@
   },
   {
    "id": "emergency-stop-engage",
-   "note": "#196 let every generation role engage the stop; #197 engages it only for an owner, and requeues undispatched leases. Fewer parties can stop work",
+   "note": "#196 let planner, worker, reviewer and owner stop (grant at 347); #197 migrations let only an owner stop. Ported as proposed SQL: owner or artwork reviewer. A #197 worker is a service identity that never calls the stop, and there is no planner role, so the roles map differently",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
-    "lines": "170-174"
+    "lines": "170-175"
    },
    "p197": {
-    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
-    "line": 590
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 190
    },
-   "safeguard": "Emergency stop halts claims",
+   "safeguard": "Any authorized role may engage the emergency stop",
    "status": "different-design"
   },
   {
@@ -82,7 +84,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 19
+    "line": 25
    },
    "safeguard": "Authorization window is short",
    "status": "preserved"
@@ -256,7 +258,7 @@
    "id": "independent-review",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
-    "lines": "343"
+    "lines": "299-309"
    },
    "p197": {
     "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
@@ -269,7 +271,7 @@
    "id": "slot-supersession",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
-    "lines": "345-347"
+    "lines": "311-322"
    },
    "p197": {
     "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
@@ -282,7 +284,7 @@
    "id": "cancel-semantics",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
-    "lines": "345"
+    "lines": "290-297"
    },
    "p197": {
     "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
@@ -335,16 +337,85 @@
   },
   {
    "id": "used-cpo-source-policy",
-   "note": "ported as proposed SQL: optional spec key vehicleCondition; used and cpo are never admissible, checked at enqueue, lease and dispatch because each re-runs admission. A spec with no condition is judged as before",
+   "note": "enforced at delivery (services/marketpass-media-storage/destination-delivery.mjs condition branch; cross-platform-artwork.mjs) and, ported as proposed SQL, at generation admission through the optional vehicleCondition key. #197 has no actual-enhanced generation capability, so a used or CPO unit has no generation path at all",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
     "lines": "46,62-66"
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 57
+    "line": 63
    },
    "safeguard": "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork",
+   "status": "different-design"
+  },
+  {
+   "id": "lease-expiry-at-completion",
+   "note": "ported as proposed SQL into mp_generation_complete; the reconcile path leases the job again with a new token",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "247"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 141
+   },
+   "safeguard": "A completion after the lease expired is refused",
+   "status": "preserved"
+  },
+  {
+   "id": "actual-cost-above-reservation",
+   "note": "#196 raised and lost the result; #197 settles the real spend, freezes the authorization and budget, and (proposed SQL) registers the output as rejected, so the charge is never lost",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "249"
+   },
+   "p197": {
+    "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
+    "line": 172
+   },
+   "safeguard": "Actual cost above the reservation is refused",
+   "status": "different-design"
+  },
+  {
+   "id": "output-lineage-matches-job",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "252"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 517
+   },
+   "safeguard": "Output lineage must match the job",
+   "status": "preserved"
+  },
+  {
+   "id": "authorization-bound-to-owner",
+   "note": "checked at enqueue and re-checked before spend at claim",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "217"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql",
+    "line": 248
+   },
+   "safeguard": "A job runs only under the authorization of its owner",
+   "status": "preserved"
+  },
+  {
+   "id": "claim-parameter-bounds",
+   "note": "#197 bounds the lease and worker name; the batch limit does not exist because a claim takes one job",
+   "p196": {
+    "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
+    "lines": "213"
+   },
+   "p197": {
+    "file": "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql",
+    "line": 324
+   },
+   "safeguard": "Claim limits and lease length are bounded",
    "status": "preserved"
   }
  ],
@@ -357,7 +428,9 @@
   "unresolved": [
    "emergency-stop-engage",
    "private-output-key",
-   "role-separated-grants"
+   "role-separated-grants",
+   "used-cpo-source-policy",
+   "actual-cost-above-reservation"
   ]
  }
 }

@@ -190,7 +190,8 @@
      "tile": "whole",
      "vehicle": "infiniti"
     },
-    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
    }
   },
   {
@@ -235,7 +236,8 @@
      "tile": "whole",
      "vehicle": "infiniti"
     },
-    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
    }
   },
   {
@@ -276,7 +278,8 @@
     "corroborating": [],
     "evidence_class": "visual-direction",
     "primary": null,
-    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
    }
   },
   {
@@ -317,7 +320,8 @@
     "corroborating": [],
     "evidence_class": "visual-direction",
     "primary": null,
-    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
    }
   },
   {
@@ -356,18 +360,24 @@
     "bound": true,
     "corroborating": [
      "ref-cr-calibration-4#whole",
-     "ref-grid-a#CR-G01",
      "ref-grid-b#CR-G01"
     ],
     "evidence_class": "visual-direction",
     "primary": {
-     "image": "ref-cr-calibration-3",
+     "image": "ref-grid-a",
      "lighting": "dusk",
-     "sha256": "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6",
-     "tile": "whole",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G01",
      "vehicle": "infiniti"
     },
-    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": [
+     {
+      "image": "ref-cr-calibration-3",
+      "reason": "owner decision 2026-12-17 20:01: it composes like MarketPASS (0.65 m, 70 mm, yaw 38 deg, building right), which conflicts with Customer Room independence; CR-G01 follows the independent grid-a CR-G01 tile",
+      "tile": "whole"
+     }
+    ]
    }
   },
   {
@@ -413,11 +423,12 @@
      "tile": "CR-G02",
      "vehicle": "infiniti"
     },
-    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification"
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
    }
   }
  ],
- "manifest_sha256": "ffc703faa423d073b6d60dbbe01b5554e745a4fee1c0e87cd415376468b94b14",
+ "manifest_sha256": "a8cb76ce48f1476046e4436eb40aad88028bc21c0e74ef37876b800110864511",
  "missing_evidence": [
   {
    "kind": "oem-order-guide-or-dealer-data-feed",
@@ -479,10 +490,6 @@
    "kind": "model-catalog-for-configuration",
    "model": "QX60",
    "vin": "5N1AL1F83VC332112"
-  },
-  {
-   "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family",
-   "kind": "infiniti-inventory-geometry"
   },
   {
    "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
@@ -686,7 +693,7 @@
  },
  "sources": {
   "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
-  "ledger_sha256": "65fa2e0e8fa397b4dd93f5832cd63a6fcea22687cc47f618df4b620c1fe2996c"
+  "ledger_sha256": "df35e37fde1fa9c4920813fd8fc53db89d388a0e42a4da7c4cd71e9bd8b48263"
  },
  "standing": "requirement calculation only; nothing generated, dispatched or spent",
  "vehicle_master_kinds": [

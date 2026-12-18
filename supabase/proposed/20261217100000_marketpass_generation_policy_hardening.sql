@@ -6,6 +6,12 @@
 --      vehicles are admissible for factory artwork generation.
 --   3. A digest derived, directly or through any chain of parents, from an
 --      excluded or historical digest is itself excluded.
+--   4. A completion is refused once the lease has expired (#196 mp_gen_complete).
+--   5. A result whose actual cost exceeds its reservation is registered only as
+--      a rejected output; the spend is still settled and the authorization and
+--      budget freeze exactly as before, so no billed charge is lost.
+--   6. Any authorized role (owner or artwork reviewer) may engage the emergency
+--      stop, because stopping is fail-safe; releasing it stays owner-only.
 -- Requires 20261214100000, 20261214110000 and 20261215100000.
 
 -- 1. Seven-day authorization window.
@@ -121,4 +127,86 @@ DO $$ BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_generation_record_lineage(text,text),public.mp_generation_authorize(text[],integer,integer,bigint,timestamptz,text) TO authenticated'; END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
   EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_spec_admissible(jsonb),public.mp_generation_spec_admissible_base(jsonb),public.mp_generation_digest_excluded(text),public.mp_generation_digest_excluded_direct(text),public.mp_generation_record_lineage(text,text) FROM service_role'; END IF;
+END $$;
+
+-- 4. Expired-lease completion is refused. The reconcile path leases the job again with a new token.
+CREATE OR REPLACE FUNCTION public.mp_generation_complete(p_job uuid,p_lease uuid,p_result_sha text,p_actual_cents integer,p_receipt text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE j public.mp_generation_jobs%ROWTYPE; over boolean;
+BEGIN
+ PERFORM public.mp_generation_require_enabled();
+ IF p_result_sha IS NULL OR p_result_sha !~ '^[a-f0-9]{64}$' OR p_actual_cents IS NULL OR p_actual_cents<0 OR p_receipt IS NULL OR length(p_receipt) NOT BETWEEN 1 AND 256 THEN
+  RAISE EXCEPTION 'invalid completion' USING ERRCODE='22023';
+ END IF;
+ SELECT * INTO j FROM public.mp_generation_jobs WHERE id=p_job AND lease_token=p_lease AND state='dispatched' AND lease_until>clock_timestamp() FOR UPDATE;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ over:=p_actual_cents>j.reserved_cents;
+ UPDATE public.mp_generation_authorizations SET reserved_cents=reserved_cents-j.reserved_cents,settled_cents=settled_cents+p_actual_cents,
+  status=CASE WHEN over THEN 'frozen' ELSE status END,revision=revision+CASE WHEN over THEN 1 ELSE 0 END WHERE id=j.authorization_id;
+ UPDATE public.mp_generation_budget SET reserved_cents=reserved_cents-j.reserved_cents,settled_cents=settled_cents+p_actual_cents,
+  frozen=frozen OR over OR reserved_cents-j.reserved_cents+settled_cents+p_actual_cents>cap_cents WHERE period_start=j.period_start;
+ UPDATE public.mp_generation_jobs SET state='succeeded',reserved_cents=0,actual_cents=p_actual_cents,result_sha=p_result_sha,receipt_ref=p_receipt,
+  lease_token=NULL,lease_until=NULL WHERE id=p_job;
+ PERFORM public.mp_generation_audit(j.id,j.authorization_id,CASE WHEN over THEN 'overage' ELSE 'succeed' END,j.worker_id,
+  jsonb_build_object('resultSha',p_result_sha,'actualCents',p_actual_cents,'reservedCents',j.reserved_cents,'receipt',p_receipt));
+ RETURN CASE WHEN over THEN 'succeeded-overage-frozen' ELSE 'succeeded' END;
+END $$;
+REVOKE ALL ON FUNCTION public.mp_generation_complete(uuid,uuid,text,integer,text) FROM PUBLIC;
+
+-- 5. Reservation-bound output. The base function settles the spend; the wrapper then rejects an over-reservation output.
+DO $$ BEGIN
+ IF to_regprocedure('public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)') IS NULL THEN
+  ALTER FUNCTION public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb) RENAME TO mp_generation_complete_private_base;
+ END IF;
+END $$;
+CREATE OR REPLACE FUNCTION public.mp_generation_complete_private(p_job uuid,p_lease uuid,p_result_sha text,p_actual_cents integer,p_receipt text,
+ p_storage_key text,p_byte_count bigint,p_width integer,p_height integer,p_lineage jsonb)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE j public.mp_generation_jobs%ROWTYPE; r text; over boolean;
+BEGIN
+ SELECT * INTO j FROM public.mp_generation_jobs WHERE id=p_job AND lease_token=p_lease AND state='dispatched' AND lease_until>clock_timestamp();
+ over:=FOUND AND p_actual_cents>j.reserved_cents;
+ r:=public.mp_generation_complete_private_base(p_job,p_lease,p_result_sha,p_actual_cents,p_receipt,p_storage_key,p_byte_count,p_width,p_height,p_lineage);
+ IF r IS NOT NULL AND over THEN
+  UPDATE public.mp_generation_outputs SET state='rejected',
+   review_notes=CASE WHEN review_notes LIKE '%cost-exceeds-reservation%' THEN review_notes ELSE coalesce(review_notes||'; ','')||'cost-exceeds-reservation' END
+   WHERE job_id=p_job AND result_sha=p_result_sha AND state IN ('pending-review','rejected');
+  IF FOUND AND r NOT LIKE '%-rejected' THEN r:=r||'-rejected'; END IF;
+ END IF;
+ RETURN r;
+END $$;
+REVOKE ALL ON FUNCTION public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb),
+ public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb) FROM PUBLIC;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb) FROM anon'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb) FROM authenticated'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+  EXECUTE 'REVOKE ALL ON FUNCTION public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb) FROM service_role';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb) TO service_role';
+ END IF;
+END $$;
+
+-- 6. Emergency stop by any authorized role.
+CREATE OR REPLACE FUNCTION public.mp_generation_require_stopper() RETURNS uuid
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v uuid:=(SELECT auth.uid());
+BEGIN
+ IF v IS NULL OR NOT (EXISTS(SELECT 1 FROM public.mp_generation_owners o WHERE o.user_id=v)
+                      OR EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v)) THEN
+  RAISE EXCEPTION 'authorized role required to stop generation' USING ERRCODE='42501';
+ END IF;
+ RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.mp_generation_require_stopper() FROM PUBLIC;
+CREATE OR REPLACE FUNCTION public.mp_generation_emergency_stop(p_reason text) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE v_actor uuid:=public.mp_generation_require_stopper(); r bigint; n integer;
+BEGIN
+ IF p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 256 THEN RAISE EXCEPTION 'stop reason required' USING ERRCODE='22023'; END IF;
+ UPDATE public.mp_generation_control SET emergency_stop=true,stop_revision=stop_revision+1,stop_reason=trim(p_reason) WHERE singleton RETURNING stop_revision INTO r;
+ UPDATE public.mp_generation_jobs SET state='queued',attempt=greatest(attempt-1,0),lease_token=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()
+  WHERE state='leased';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ PERFORM public.mp_generation_audit(NULL,NULL,'emergency-stop',v_actor::text,jsonb_build_object('reason',trim(p_reason),'revision',r,'requeued',n));
+ RETURN r;
 END $$;

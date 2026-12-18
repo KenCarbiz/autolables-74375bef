@@ -109,7 +109,7 @@ def hyundai_pilot_values():
             if x != 0:
                 out.setdefault(name, set()).add(x)
     for cid in ("RI-01", "RI-02", "RI-03", "RI-04"):
-        p = HERE / "out" / f"{cid}.spec.json"
+        p = HERE / "out" / "hyundai-pilot" / f"{cid}.hyundai-pilot.spec.json"
         if not p.exists():
             continue
         sp = json.loads(p.read_text())

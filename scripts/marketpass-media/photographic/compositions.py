@@ -451,7 +451,13 @@ def build(out_dir):
         meas = render_proof(comp, sc, out / name)
         proofs[name] = hashlib.sha256((out / name).read_bytes()).hexdigest()
         specs.append(spec_for(comp, sc, meas, refs, proofs[name]))
+    import inventory_scope as IS
+    (out / "hyundai-pilot").mkdir(parents=True, exist_ok=True)
     for s in specs:
+        if s["composition_id"] in IS.RI:
+            pilot = IS.pilot_of(s)
+            (out / "hyundai-pilot" / f"{s['composition_id']}.hyundai-pilot.spec.json").write_text(json.dumps(pilot, indent=1) + "\n")
+            s = IS.scrub(pilot)
         (out / f"{s['composition_id']}.spec.json").write_text(json.dumps(s, indent=1) + "\n")
     _sheet(out, [c["id"] for c in COMPOSITIONS])
     proofs["ten-composition-sheet.png"] = hashlib.sha256((out / "ten-composition-sheet.png").read_bytes()).hexdigest()

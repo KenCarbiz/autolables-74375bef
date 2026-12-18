@@ -81,5 +81,29 @@ class CommittedEvidence(unittest.TestCase):
         self.assertIn("no value is promoted", json.loads(EVIDENCE.read_text())["standing"])
 
 
+
+class ContentCredentials(unittest.TestCase):
+    def test_the_committed_evidence_records_the_c2pa_generator_of_all_seven(self):
+        doc = json.loads((HERE.parent / "out" / "reference-authentication-v1.json").read_text())
+        self.assertEqual(len(doc["files"]), 7)
+        for f in doc["files"]:
+            cc = f["content_credentials"]
+            self.assertTrue(cc["present"], f["registry_id"])
+            self.assertTrue({"OpenAI Media Service", "ChatGPT", "gpt-image", "trainedAlgorithmicMedia"} <= set(cc["terms"]), f["registry_id"])
+            self.assertRegex(cc["manifest_sha256"], r"^[0-9a-f]{64}$")
+
+    def test_a_png_with_a_caBX_chunk_is_reported_and_one_without_is_not(self):
+        def chunk(k, b):
+            return struct.pack(">I", len(b)) + k + b + struct.pack(">I", zlib.crc32(k + b) & 0xFFFFFFFF)
+        base = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        end = chunk(b"IEND", b"")
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.png", Path(d) / "b.png"
+            a.write_bytes(base + chunk(b"caBX", b"xx ChatGPT gpt-image trainedAlgorithmicMedia") + end)
+            b.write_bytes(base + end)
+            self.assertTrue(AR.content_credentials(a)["present"])
+            self.assertIn("ChatGPT", AR.content_credentials(a)["terms"])
+            self.assertFalse(AR.content_credentials(b)["present"])
+
 if __name__ == "__main__":
     unittest.main()

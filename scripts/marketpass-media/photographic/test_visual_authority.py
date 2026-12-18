@@ -81,11 +81,11 @@ class CustomerRoomIdentity(unittest.TestCase):
             self.assertTrue(met(BY[lid], "generation_eligible", "G8"), lid)
             self.assertFalse(met(BY[lid], "generation_eligible", "G10"), lid)
         self.assertEqual(BY["CR-G02"]["held_at"], "generation_eligible")
-        self.assertEqual(BY["CR-G01"]["visual_authority"]["primary"]["image"], "ref-cr-calibration-3")
+        self.assertEqual((BY["CR-G01"]["visual_authority"]["primary"]["image"], BY["CR-G01"]["visual_authority"]["primary"]["tile"]), ("ref-grid-a", "CR-G01"))
         self.assertEqual((BY["CR-G02"]["visual_authority"]["primary"]["image"], BY["CR-G02"]["visual_authority"]["primary"]["tile"]), ("ref-grid-a", "CR-G02"))
 
     def test_the_two_layouts_differ_by_digest_pixel_digest_and_perceptual_hash(self):
-        a, b = FPS["images"]["ref-cr-calibration-3"], FPS["images"]["ref-grid-a#CR-G02"]
+        a, b = FPS["images"]["ref-grid-a#CR-G01"], FPS["images"]["ref-grid-a#CR-G02"]
         self.assertEqual(FP.same_image(a, b), [])
 
     def test_a_reencoded_copy_of_cr_g01_as_cr_g02_is_rejected(self):
@@ -100,7 +100,7 @@ class CustomerRoomIdentity(unittest.TestCase):
         im.save(jb, "JPEG", quality=90)
         copy_fp = FP.fingerprint(jb.getvalue())
         fps = copy.deepcopy(FPS)
-        fps["images"]["ref-cr-calibration-3"], fps["images"]["ref-grid-a#CR-G02"] = orig, copy_fp
+        fps["images"]["ref-grid-a#CR-G01"], fps["images"]["ref-grid-a#CR-G02"] = orig, copy_fp
         r = VA.evaluate(ANN, REG, AUTH, fps)["_customer_room_identity"]
         self.assertFalse(r["distinct"])
         self.assertIn("perceptual-hash", r["same"])

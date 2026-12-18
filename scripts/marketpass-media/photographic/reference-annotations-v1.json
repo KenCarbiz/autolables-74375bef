@@ -1797,22 +1797,33 @@
       "tile": "whole"
      },
      {
-      "image": "ref-grid-a",
-      "tile": "CR-G01"
-     },
-     {
       "image": "ref-grid-b",
       "tile": "CR-G01"
      }
     ],
+    "design_target": {
+     "class": "visual-design-target",
+     "file": "customer-room-design-targets-v1.json"
+    },
     "excluded": [],
     "primary": {
-     "image": "ref-cr-calibration-3",
-     "tile": "whole"
-    }
+     "image": "ref-grid-a",
+     "tile": "CR-G01"
+    },
+    "superseded": [
+     {
+      "image": "ref-cr-calibration-3",
+      "reason": "owner decision 2026-12-17 20:01: it composes like MarketPASS (0.65 m, 70 mm, yaw 38 deg, building right), which conflicts with Customer Room independence; CR-G01 follows the independent grid-a CR-G01 tile",
+      "tile": "whole"
+     }
+    ]
    },
    "CR-G02": {
     "corroborating": [],
+    "design_target": {
+     "class": "visual-design-target",
+     "file": "customer-room-design-targets-v1.json"
+    },
     "excluded": [
      {
       "image": "ref-grid-b",
