@@ -1,0 +1,140 @@
+{
+ "manifest_sha256": "cebe1426f8e1e485d1667f29d18563d146d182a16b97ee695910de41af04700a",
+ "oems": {
+  "hyundai": {
+   "not_required": [
+    "vehicle configuration (order guides)",
+    "paint codes",
+    "vehicle prompts and emblem artwork",
+    "the other OEM's references or evidence"
+   ],
+   "oem": "hyundai",
+   "plan_now": {
+    "dispatch_authorized": false,
+    "items": 0,
+    "plan_sha256": "d8bcccd5695271704869ebdc3e53ebc59544852f5ee47ab3bc5a15c52e04bf60"
+   },
+   "plan_when_prerequisites_clear": {
+    "items": [
+     "plate-hyundai-angled",
+     "plate-hyundai-straight-on"
+    ],
+    "label": "what-if; not an authorization",
+    "plan_sha256": "08402b557c7e582f61d3aa64f656e254cecb2c929dd2392f740218e34109fc68",
+    "worst_case_cents": 450
+   },
+   "plates": [
+    "plate-hyundai-straight-on",
+    "plate-hyundai-angled"
+   ],
+   "prerequisites": [
+    {
+     "clears_with": "P3",
+     "hold": "architecture-reference-missing",
+     "supplied_by": "Ken: authorized IREDI (INFINITI) or GDSI 2.0 (Hyundai) elevation, recorded in authorized_references"
+    },
+    {
+     "clears_with": "P5",
+     "hold": "camera-calibration-uncertified",
+     "supplied_by": "independent reviewer certifies the camera targets"
+    },
+    {
+     "clears_with": "batch",
+     "hold": "generation-execution-authorization",
+     "supplied_by": "Ken authorizes this batch's plan by its plan_sha256"
+    },
+    {
+     "clears_with": "P1/P2",
+     "hold": "provider-model-not-ready",
+     "supplied_by": "OpenAI confirms price, custom size and tokens per image; dedicated project with a limit at or below $60"
+    },
+    {
+     "clears_with": "P4",
+     "hold": "reviewer-not-provisioned",
+     "supplied_by": "Ken names the reviewer; mp_provision_reviewer grant"
+    },
+    {
+     "clears_with": "P8/P9",
+     "hold": "staging-not-activated",
+     "supplied_by": "hosted migrations and the live provider change, each under its own authorization"
+    }
+   ],
+   "runner": [
+    "node services/marketpass-generation-providers/pilot-plate-runner.mjs next --oem hyundai --plan <admitted plate plan> --log <log>",
+    "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --type authorize --oem hyundai --plan <plan> --log <log> --actor Ken",
+    "node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem hyundai --plan <plan> --log <log> --out <dir> --references <registry>"
+   ]
+  },
+  "infiniti": {
+   "not_required": [
+    "vehicle configuration (order guides)",
+    "paint codes",
+    "vehicle prompts and emblem artwork",
+    "the other OEM's references or evidence"
+   ],
+   "oem": "infiniti",
+   "plan_now": {
+    "dispatch_authorized": false,
+    "items": 0,
+    "plan_sha256": "216aa72976386d03768f0c885347759686efad344a399cebef32adb96bef08d3"
+   },
+   "plan_when_prerequisites_clear": {
+    "items": [
+     "plate-infiniti-angled",
+     "plate-infiniti-straight-on"
+    ],
+    "label": "what-if; not an authorization",
+    "plan_sha256": "d243a0c398540d888a4064f0113544722eaf7eeeb9e7f44c08a4e2d189a34fd1",
+    "worst_case_cents": 450
+   },
+   "plates": [
+    "plate-infiniti-straight-on",
+    "plate-infiniti-angled"
+   ],
+   "prerequisites": [
+    {
+     "clears_with": "P3",
+     "hold": "architecture-reference-missing",
+     "supplied_by": "Ken: authorized IREDI (INFINITI) or GDSI 2.0 (Hyundai) elevation, recorded in authorized_references"
+    },
+    {
+     "clears_with": "P5",
+     "hold": "camera-calibration-uncertified",
+     "supplied_by": "independent reviewer certifies the camera targets"
+    },
+    {
+     "clears_with": "batch",
+     "hold": "generation-execution-authorization",
+     "supplied_by": "Ken authorizes this batch's plan by its plan_sha256"
+    },
+    {
+     "clears_with": "P1/P2",
+     "hold": "provider-model-not-ready",
+     "supplied_by": "OpenAI confirms price, custom size and tokens per image; dedicated project with a limit at or below $60"
+    },
+    {
+     "clears_with": "P4",
+     "hold": "reviewer-not-provisioned",
+     "supplied_by": "Ken names the reviewer; mp_provision_reviewer grant"
+    },
+    {
+     "clears_with": "P8/P9",
+     "hold": "staging-not-activated",
+     "supplied_by": "hosted migrations and the live provider change, each under its own authorization"
+    }
+   ],
+   "runner": [
+    "node services/marketpass-generation-providers/pilot-plate-runner.mjs next --oem infiniti --plan <admitted plate plan> --log <log>",
+    "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --type authorize --oem infiniti --plan <plan> --log <log> --actor Ken",
+    "node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <plan> --log <log> --out <dir> --references <registry>"
+   ]
+  }
+ },
+ "plate_pilot_sha256": "df90b120b295cf0feb45407d84b7e4ec60f0dce2ae75a8499bb485aee3ef4d0e",
+ "priority": [
+  "infiniti",
+  "hyundai"
+ ],
+ "schema": "mp-plate-pilot-v1",
+ "standing": "preparation only; nothing admitted, sent or spent"
+}

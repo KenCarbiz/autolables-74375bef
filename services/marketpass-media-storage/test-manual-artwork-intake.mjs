@@ -43,12 +43,12 @@ function request(raw=fixture,{url=ENDPOINT,headers={},method="POST",signal}={}){
   authorization:TOKEN,origin:ORIGIN,"sec-fetch-site":"same-origin","content-type":"image/png",...headers,
  }});
 }
-function harness({raw=fixture,grant={},mapGrant=(g)=>g,mapReceipt=(r)=>r,corrupt=false}={}){
+function harness({raw=fixture,grant={},mapGrant=(g)=>g,mapReceipt=(r)=>r,mapIntent=(i)=>i,corrupt=false}={}){
  const g={verified:true,current:true,superAdmin:true,environment:"staging",source:"owner-supplied-fresh",historicalAndLineageChecked:true,
   kind:"oem-background",family:"retail-inventory",profile:"inventory-oem-classic-3x2",facade:"straight-on",width:1920,height:1280,
   mime:"image/png",ticketId:ID,tenantId:TENANT,actorId:ACTOR,expectedSha256:SHA(raw),slotRevision:"1",rightsRevision:"2",
-  rightsEvidenceRef:"fixture-owner-ref",catalogRevision:"3",sessionRevision:"4",expiresAt:new Date(Date.now()+3600000).toISOString(),...grant};
- const counts={auth:0,put:0,read:0,record:0}, uploads=new Map(), candidates=new Map();
+  rightsEvidenceRef:"fixture-owner-ref",catalogRevision:"3",evidenceRevision:"5",sessionId:"10000000-0000-4000-8000-000000000005",expiresAt:new Date(Date.now()+3600000).toISOString(),...grant};
+ const counts={auth:0,put:0,read:0,record:0,intent:0}, uploads=new Map(), candidates=new Map();
  const storage=createPrivateStorageAdapter({enabled:true,origin:"https://test-staging.supabase.co",tenant:TENANT,apiKey:"fixture-only",accessToken:"fixture-only"},async(url,init)=>{
   const key=url.slice(url.indexOf("marketpass-private-media/")+"marketpass-private-media/".length);
   assert.equal(key,TENANT+"/"+g.expectedSha256+".png");
@@ -63,12 +63,13 @@ function harness({raw=fixture,grant={},mapGrant=(g)=>g,mapReceipt=(r)=>r,corrupt
  });
  const ports={
   async readCurrentGrant({ticketId,request}){counts.auth++;assert.equal(ticketId,ID);return request.headers.get("authorization")===TOKEN?mapGrant(g,counts.auth):null;},
+  async recordIntent({grant,sha256,byteCount}){counts.intent++;return mapIntent({intentVersion:1,ticketId:grant.ticketId,tenantId:grant.tenantId,sha256,storageKey:grant.tenantId+"/"+sha256+".png",byteCount});},
   storageForTenant(tenant){assert.equal(tenant,TENANT);return storage;},
   async registerPending({grant,object}){
    counts.record++;assert.equal(object.sha256,grant.expectedSha256);assert.equal(object.width,1920);
    const row={receiptVersion:1,state:"pending-review",approved:false,deliveryEligible:false,ticketId:ID,tenantId:TENANT,actorId:ACTOR,
     candidateId:CANDIDATE,sha256:object.sha256,profile:grant.profile,slotRevision:grant.slotRevision,rightsRevision:grant.rightsRevision,
-    catalogRevision:grant.catalogRevision,sessionRevision:grant.sessionRevision,rightsEvidenceRef:grant.rightsEvidenceRef,replayed:candidates.has(ID)};
+    catalogRevision:grant.catalogRevision,evidenceRevision:grant.evidenceRevision,sessionId:grant.sessionId,rightsEvidenceRef:grant.rightsEvidenceRef,replayed:candidates.has(ID)};
    const result=mapReceipt(row);
    if(result.state==="pending-review"&&result.approved===false)candidates.set(ID,result);
    return result;
@@ -141,4 +142,25 @@ test("corrupt private readback or unrelated/approved receipts are not confirmed"
   const h=harness({mapReceipt});
   assert.deepEqual(await (await h.run(request())).json(),{error:"intake-unconfirmed"});
  }
+});
+
+test("the storage intent is recorded before any private write; a stale or mismatched intent writes nothing",async()=>{
+ const ok=harness();assert.equal((await ok.run(request())).status,201);assert.equal(ok.counts.intent,1);
+ const stale=harness({mapIntent:()=>({refused:"stale"})});
+ assert.equal((await stale.run(request())).status,409);assert.deepEqual([stale.counts.put,stale.counts.record],[0,0]);
+ for(const mapIntent of [i=>({...i,byteCount:i.byteCount+1}),i=>({...i,sha256:"0".repeat(64)}),i=>({...i,storageKey:"x/"+i.sha256+".png"}),i=>({...i,tenantId:ID}),()=>null]){
+  const h=harness({mapIntent});assert.equal((await h.run(request())).status,503);assert.deepEqual([h.counts.put,h.counts.record],[0,0]);
+ }
+ for(const grant of [{sessionId:"4"},{evidenceRevision:"0"}]){const g=harness({grant});assert.equal((await g.run(request())).status,404);assert.equal(g.counts.intent,0);}
+ const h=harness();
+ assert.equal((await createManualArtworkIntakeHandler(cfg,{...h.ports,recordIntent:undefined})(request())).status,404);
+});
+
+test("a database failure after the private write is reported unconfirmed; the same-ticket retry verifies the retained object and registers once",async()=>{
+ let fail=true;
+ const h=harness({mapReceipt:r=>{if(fail){fail=false;throw Error("connection reset");}return r;}});
+ assert.equal((await h.run(request())).status,503);
+ assert.equal(h.uploads.size,1);assert.equal(h.candidates.size,0);
+ const retry=await h.run(request());assert.equal(retry.status,201);
+ assert.equal(h.uploads.size,1);assert.equal(h.candidates.size,1);assert.equal(h.counts.put,2);assert.equal(h.counts.read,2);
 });

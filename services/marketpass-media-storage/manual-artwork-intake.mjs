@@ -72,14 +72,14 @@ function answer(status,result){return new Response(JSON.stringify(result),{statu
 function deny(){return new Response(null,{status:404,headers:{...HEADERS,"content-length":"0"}});}
 function cleanOrigin(value){try{return typeof value==="string"&&new URL(value).origin===value&&value.startsWith("https://")}catch{return false}}
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
-const fields=["ticketId","tenantId","actorId","expectedSha256","profile","facade","slotRevision","rightsRevision","rightsEvidenceRef","catalogRevision","sessionRevision","expiresAt"];
+const fields=["ticketId","tenantId","actorId","expectedSha256","profile","facade","slotRevision","rightsRevision","rightsEvidenceRef","catalogRevision","evidenceRevision","sessionId","expiresAt"];
 function snapshot(grant,ticketId,time){
  if(!grant||grant.verified!==true||grant.current!==true||grant.superAdmin!==true||grant.environment!=="staging"
   ||grant.source!=="owner-supplied-fresh"||grant.historicalAndLineageChecked!==true||grant.kind!=="oem-background"
   ||grant.family!=="retail-inventory"||grant.ticketId!==ticketId||!is(ID,grant.tenantId)||!is(ID,grant.actorId)
   ||!is(SHA,grant.expectedSha256)||!PROFILES.has(grant.profile)||PROFILES.get(grant.profile)!==grant.facade
   ||grant.width!==WIDTH||grant.height!==HEIGHT||grant.mime!==MIME
-  ||!["slotRevision","rightsRevision","catalogRevision","sessionRevision"].every(k=>is(REV,grant[k]))||!is(TEXT,grant.rightsEvidenceRef)
+  ||!["slotRevision","rightsRevision","catalogRevision","evidenceRevision"].every(k=>is(REV,grant[k]))||!is(ID,grant.sessionId)||!is(TEXT,grant.rightsEvidenceRef)
   ||typeof grant.expiresAt!=="string"||!(Date.parse(grant.expiresAt)>time))return null;
  return Object.freeze(Object.fromEntries(fields.map(k=>[k,grant[k]])));
 }
@@ -109,20 +109,21 @@ function pendingReceipt(row,grant,object){
  if(!row||row.receiptVersion!==1||row.state!=="pending-review"||row.approved!==false||row.deliveryEligible!==false
   ||row.ticketId!==grant.ticketId||row.tenantId!==grant.tenantId||row.actorId!==grant.actorId||row.sha256!==object.sha256
   ||row.profile!==grant.profile||row.slotRevision!==grant.slotRevision||row.rightsRevision!==grant.rightsRevision
-  ||row.catalogRevision!==grant.catalogRevision||row.sessionRevision!==grant.sessionRevision||row.rightsEvidenceRef!==grant.rightsEvidenceRef||!is(ID,row.candidateId)||typeof row.replayed!=="boolean")return null;
+  ||row.catalogRevision!==grant.catalogRevision||row.evidenceRevision!==grant.evidenceRevision||row.sessionId!==grant.sessionId||row.rightsEvidenceRef!==grant.rightsEvidenceRef||!is(ID,row.candidateId)||typeof row.replayed!=="boolean")return null;
  return {receiptVersion:1,state:"pending-review",ticketId:grant.ticketId,candidateId:row.candidateId,sha256:object.sha256,
   profile:grant.profile,width:object.width,height:object.height,replayed:row.replayed};
 }
 
-// Required trusted ports (not mounted): readCurrentGrant must authenticate the
-// live session, check platform Super Admin, ticket, scope, policy and current
-// references. storageForTenant returns the existing tenant-bound adapter.
-// registerPending must re-check authority and all ticket evidence/revisions
-// atomically with durable idempotency and the pending-only insert; no catalog
-// approval, renderer, generation, or delivery grant should be reachable.
+// Required trusted ports (manual-intake-runtime.mjs implements them; not mounted):
+// readCurrentGrant authenticates the live session and reads the current ticket;
+// recordIntent durably records the exact digest/size before any private write so
+// an unconfirmed write is always reconcilable; storageForTenant returns a
+// tenant-bound adapter whose bucket was verified private; registerPending
+// re-checks everything atomically and inserts the pending-only candidate. No
+// catalog approval, renderer, generation, or delivery grant is reachable.
 export function createManualArtworkIntakeHandler(config,ports){
  if(config?.enabled!==true||config.environment!=="staging"||!cleanOrigin(config.origin)
-   ||!["readCurrentGrant","storageForTenant","registerPending"].every(k=>typeof ports?.[k]==="function"))return async()=>deny();
+   ||!["readCurrentGrant","recordIntent","storageForTenant","registerPending"].every(k=>typeof ports?.[k]==="function"))return async()=>deny();
  return async function intake(request){
   if(!(request instanceof Request)||request.method!=="POST")return deny();
   const url=new URL(request.url),id=url.pathname.slice(ROOT.length),bearer=request.headers.get("authorization")??"";
@@ -143,8 +144,13 @@ export function createManualArtworkIntakeHandler(config,ports){
    }catch{return answer(422,{error:"invalid-file-or-ticket-digest"});}
    const beforeWrite=await read();
    if(signal.aborted||!beforeWrite||fields.some(k=>beforeWrite[k]!==grant[k]))return answer(409,{error:"stale-intake-ticket"});
-   const storage=await ports.storageForTenant(grant.tenantId);
-   if(signal.aborted)return answer(503,{error:"intake-unconfirmed"});
+   const intent=await ports.recordIntent({request,grant,sha256:grant.expectedSha256,byteCount:bytes.length,signal});
+   if(intent?.refused==="stale")return answer(409,{error:"stale-intake-ticket"});
+   if(!intent||intent.ticketId!==grant.ticketId||intent.tenantId!==grant.tenantId||intent.sha256!==grant.expectedSha256
+    ||intent.byteCount!==bytes.length||intent.storageKey!==grant.tenantId+"/"+grant.expectedSha256+".png"||signal.aborted)
+    return answer(503,{error:"intake-unconfirmed"});
+   const storage=await ports.storageForTenant(grant.tenantId,{signal});
+   if(!storage||signal.aborted)return answer(503,{error:"intake-unconfirmed"});
    const object=await preparePrivateMediaObject({tenant:grant.tenantId,bytes,mime:MIME,expectedSha:grant.expectedSha256,expectedWidth:WIDTH,expectedHeight:HEIGHT},{
     sha256:hash,decode:()=>decode, // fully decoded the same digest-pinned immutable input above
     putIfAbsent:(key,data,meta)=>storage.putIfAbsent(key,data,meta,{signal}),

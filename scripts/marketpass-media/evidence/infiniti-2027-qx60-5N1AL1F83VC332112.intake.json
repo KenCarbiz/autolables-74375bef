@@ -1,0 +1,116 @@
+{
+ "schema": "mp-oem-document-intake-v1",
+ "received": "2026-12-15",
+ "received_from": "Ken (owner), chat upload 5N1AL1F83VC332112-EN_1.pdf",
+ "document": {
+  "sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+  "bytes": 703993,
+  "pages": 1,
+  "text_layer": false,
+  "original_committed": false,
+  "classification": "oem-window-sticker-print",
+  "printed_disclaimer": "Not actual Monroney Label. Provided for informational purposes only ... may vary from actual vehicle content and/or Monroney label description ... Unofficial Copy",
+  "standing": "OEM-generated window-sticker reprint from the manufacturer's dealer system. The 'Unofficial Copy' text is the system's standard reprint disclaimer. Qualifies as oem-window-sticker source on owner attestation of provenance; independent reviewer confirms transcription before registration.",
+  "source_system": "INFINITI DBS (Nissan/INFINITI dealer business system), window-sticker reprint",
+  "owner_attestation": {
+   "by": "Ken (owner)",
+   "at": "2026-12-15T17:35-05:00",
+   "statement": "Pulled directly from the INFINITI DBS system; DBS always marks sticker reprints as unofficial."
+  }
+ },
+ "pilot_vehicle": "infiniti QX60 (owner selection 2026-12-15 15:08)",
+ "transcription": {
+  "transcribed_by": "claude (machine transcription from a 300 dpi render; every value below is printed verbatim on the document)",
+  "reviewed_by": null,
+  "vin": "5N1AL1F83VC332112",
+  "vin_check_digit_valid": true,
+  "vin_model_year": 2027,
+  "title": "2027 INFINITI QX60 LUXE AWD",
+  "mdl": "84217-332112 QBE-G",
+  "opt": "B-C03M92B10E09L11S55",
+  "ext": "RADIANT WHITE",
+  "int": "GRAPHITE",
+  "ems": "50 STATE EMISSIONS",
+  "msrp_base_usd": 59390.0,
+  "options": [
+   {
+    "name": "CARGO PACKAGE",
+    "usd": 455.0,
+    "contents": [
+     "Reversible Cargo Area Protector",
+     "Cargo Net",
+     "Underfloor Storage Dividers",
+     "Medic Kit",
+     "Clear Rear Bumper Protector"
+    ]
+   },
+   {
+    "name": "SPLASH GUARDS",
+    "usd": 250.0
+   },
+   {
+    "name": "PREMIUM PAINT",
+    "usd": 900.0
+   }
+  ],
+  "destination_usd": 1545.0,
+  "total_usd": 62540.0,
+  "standard_wheels": "20-Inch Aluminum-Alloy Wheels",
+  "powertrain": "2.0L Variable Compression Turbo Engine; 9-Speed Automatic Transmission; INFINITI Intelligent All-Wheel Drive",
+  "final_assembly": "SMYRNA, TN., USA",
+  "engine_origin": "JAPAN",
+  "transmission_origin": "US",
+  "dealer": "HARTE INFINITI, INC., 150 WESTON STREET, HARTFORD, CT 06120",
+  "transport_method": "TRUCK",
+  "document_number": "20260413222101AS70006",
+  "fuel_economy_mpg": {
+   "combined": 24,
+   "city": 21,
+   "highway": 27
+  }
+ },
+ "derived_without_catalog": {
+  "note": "positions in MDL/OPT are read structurally only; their meanings come from the 2027 QX60 order guide, never from memory",
+  "mdl_parts": {
+   "model_code_candidate": "84217",
+   "serial": "332112",
+   "paint_code_candidate": "QBE",
+   "trim_code_candidate": "G"
+  },
+  "opt_tokens": [
+   "C03",
+   "M92",
+   "B10",
+   "E09",
+   "L11",
+   "S55"
+  ],
+  "single_tone": "no roof colour printed; EXT is a single colour name"
+ },
+ "cross_check_against_hosted_provider_decode": {
+  "agrees": [
+   "year 2027",
+   "model QX60",
+   "grade LUXE",
+   "drivetrain AWD",
+   "paint QBE Radiant White",
+   "interior G Graphite",
+   "B10 splash guards 250",
+   "M92 cargo package 455",
+   "base 59390",
+   "destination 1545"
+  ],
+  "disagrees": [
+   "premium paint: decode E10 at $695; this document prints 900.00 and its OPT string carries E09, not E10",
+   "total: decode $62,335; this document $62,540 (the $205 paint difference)"
+  ],
+  "consequence": "the provider decode is wrong on this vehicle's paint option; only OEM documents set codes"
+ },
+ "status": {
+  "configuration_registered": false,
+  "holds": [
+   "model-catalog-missing: 2027 QX60 order guide needed to map 84217, E09, C03, L11, S55 and the wheel and powertrain codes",
+   "independent-review: the technical reviewer checks this transcription against the document before registration"
+  ]
+ }
+}
