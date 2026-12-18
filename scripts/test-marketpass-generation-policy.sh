@@ -57,4 +57,9 @@ echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 10_policy.sql"; exi
 N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
 [ "$N" -gt 0 ] || { echo "ERROR 10_policy.sql made no assertions"; exit 1; }
 echo "ok  10_policy.sql: $N assertions"
+OUT=$("${P[@]}" -f "$T/20_positive_path.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR 20_positive_path.sql failed"; exit 1; }
+echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR 20_positive_path.sql"; exit 1; }
+N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+[ "$N" -ge 23 ] || { echo "ERROR 20_positive_path.sql made $N assertions, expected at least 23"; exit 1; }
+echo "ok  20_positive_path.sql (enqueue, lease, dispatch, private completion with registered slot lineage): $N assertions"
 echo "marketpass generation policy hardening passed on $(psql_admin -At -c 'show server_version')"

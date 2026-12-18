@@ -2,7 +2,7 @@
 // provider, in-memory private storage: no database, no network, no spend.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {createGenerationWorker, registerMockProvider, failureNote, refusedKeyFor, REFUSED_KEY_PREFIX} from "./generation-worker.mjs";
+import {createGenerationWorker, createServerGenerationWorker, registerMockProvider, failureNote, refusedKeyFor, REFUSED_KEY_PREFIX} from "./generation-worker.mjs";
 import {loadHistoricalDigests} from "./historical-digest-gate.mjs";
 import {syntheticLineageGate} from "./lineage-test-fixtures.mjs";
 import {loadSharpDecoder} from "./image-decoder.mjs";
@@ -22,9 +22,10 @@ let n = 0;
 const t = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error("FAILED " + name); throw e; } };
 
 const LINEAGE = {backgroundSha: "a".repeat(64), compositionSha: "b".repeat(64), configurationSha: "c".repeat(64), vehicleSourceSha: "d".repeat(64)};
-function db(lineage = LINEAGE) {
-  const log = {fails: [], completes: 0, lineage: 0, dispatched: 0};
+function db(lineage = LINEAGE, ancestry = null) {
+  const log = {fails: [], completes: 0, lineage: 0, dispatched: 0, ancestry: []};
   const execute = async (sql, params) => {
+    if (sql.includes("mp_generation_lineage_ancestry")) { log.ancestry.push(params[0]); if (ancestry instanceof Error) throw ancestry; return ancestry ?? []; }
     if (sql.includes("mp_generation_claim")) return [{job_id: JOB, lease_token: LEASE, dispatch_key: null, reconcile: false, attempt: 1, spec: SPEC, provider: "openai", model: "m", reserved_cents: 4}];
     if (sql.includes("mark_dispatched")) log.dispatched++;
     if (sql.includes("mark_dispatched")) return [{dispatch_key: "mpg:" + JOB}];
@@ -247,5 +248,42 @@ await t("a parentless lineage digest without a root attestation is refused befor
   const r = run({lineageGate: {gate: gateOf([HIST]), parentsOf: () => [], rootAttested: () => false}, generate: async () => { throw Error("must not be called"); }});
   assert.equal((await r.go()).state, "failed"); assert.equal(r.calls.generate, 0);
   assert.match(r.d.log.fails[0].note, /lineage-not-recorded/);
+});
+const manifest = (digests) => {
+  const bytes = new TextEncoder().encode(JSON.stringify({record_count: digests.length, records: digests.map((d) => ({sha256: d}))}));
+  return {manifestBytes: bytes, pin: {schema: "mp-artwork-repository-pin-v1", manifest_sha256: sh(bytes), expected_records: digests.length}};
+};
+const RECEIPT = "e".repeat(64);
+const attested = {records: Object.fromEntries(Object.values(LINEAGE).map((d, i) => [d, {origin: "original-provider-generation", providerReceiptSha256: (i + 1).toString(16).repeat(64)}])),
+  registry: [], receipts: new Map(Object.values(LINEAGE).map((d, i) => [(i + 1).toString(16).repeat(64), d]))};
+function serverRun({ancestry, generate, historical = manifest([HIST]), trust = attested}) {
+  const d = db(LINEAGE, ancestry), calls = {generate: 0};
+  const provider = registerMockProvider({lookupSupported: false, generate: async (...a) => { calls.generate++; return generate(...a); }, lookup: async () => null});
+  const worker = createServerGenerationWorker({execute: d.execute, provider, storage: store().store, decoder, workerId: "w-server", historical, trust});
+  return {d, calls, go: () => worker.runOnce({signal: new AbortController().signal})};
+}
+await t("the server construction path reads each job's ancestry through the worker executor before dispatch", async () => {
+  const r = serverRun({ancestry: [], generate: async () => ({bytes: good, sha256: sh(good), actualCents: 4, receipt: "r1"})});
+  assert.equal((await r.go()).state, "succeeded"); assert.equal(r.calls.generate, 1);
+  assert.deepEqual(r.d.log.ancestry, ["{" + Object.values({backgroundSha: LINEAGE.backgroundSha, compositionSha: LINEAGE.compositionSha, configurationSha: LINEAGE.configurationSha, vehicleSourceSha: LINEAGE.vehicleSourceSha}).join(",") + "}"]);
+});
+await t("server ancestry that reaches a historical digest refuses before dispatch", async () => {
+  const r = serverRun({ancestry: [{child_sha: LINEAGE.backgroundSha, parent_sha: HIST}], generate: async () => { throw Error("must not be called"); }});
+  assert.equal((await r.go()).state, "failed"); assert.equal(r.calls.generate, 0); assert.equal(r.d.log.dispatched, 0);
+  assert.match(r.d.log.fails[0].note, /lineage-reaches-historical-artwork/);
+});
+await t("an unreadable ancestry or an unattested root refuses before dispatch", async () => {
+  const e = serverRun({ancestry: Error("statement timeout"), generate: async () => { throw Error("must not be called"); }});
+  assert.equal((await e.go()).state, "failed"); assert.match(e.d.log.fails[0].note, /lineage ancestry unavailable before dispatch/); assert.equal(e.d.log.dispatched, 0);
+  const u = serverRun({ancestry: [], trust: {records: {}, registry: [], receipts: new Map()}, generate: async () => { throw Error("must not be called"); }});
+  assert.equal((await u.go()).state, "failed"); assert.match(u.d.log.fails[0].note, /lineage-record-missing|lineage-not-recorded/); assert.equal(u.calls.generate, 0);
+});
+await t("the server construction path refuses a substituted manifest, missing trust or a non-mock provider", () => {
+  const base = {execute: async () => [], storage: store().store, decoder, workerId: "w-s", provider: registerMockProvider({generate: async () => null, lookup: async () => null}), trust: attested};
+  const h = manifest([HIST]);
+  assert.throws(() => createServerGenerationWorker({...base, historical: {manifestBytes: h.manifestBytes, pin: {...h.pin, manifest_sha256: "0".repeat(64)}}}), /historical gate refused/);
+  assert.throws(() => createServerGenerationWorker({...base, historical: h, trust: undefined}), /registry and receipts/);
+  assert.throws(() => createServerGenerationWorker({...base, historical: h, provider: {kind: "live", generate() {}, lookup() {}}}), /locked in this build/);
+  assert.throws(() => createGenerationWorker({...base, lineageGate: {gate: gateOf([HIST]), parentsOf: () => [], rootAttested: () => true, ancestry: "server"}}), /lineage gate required/);
 });
 console.log(n + " generation worker retention cases passed (mock storage, no database, no network)");

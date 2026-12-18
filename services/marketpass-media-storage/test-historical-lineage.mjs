@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry,buildLineageGate} from "./historical-digest-gate.mjs";
+import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry,buildLineageGate,createServerLineageGate,ANCESTRY_SQL} from "./historical-digest-gate.mjs";
 
 const h=s=>createHash("sha256").update(s).digest("hex");
 const HIST=h("historical"),A=h("a"),B=h("b"),C=h("c"),D=h("d");
@@ -54,4 +54,18 @@ const anc2=lineageFromAncestry([{child_sha:A,parent_sha:B}],{});
 assert.equal(lineageReachesHistorical(gate,[A],anc2.parentsOf,anc2).reason,"lineage-record-missing");
 const anc3=lineageFromAncestry([{child_sha:A,parent_sha:HIST}],{});
 assert.equal(lineageReachesHistorical(gate,[A],anc3.parentsOf,anc3).reason,"lineage-reaches-historical-artwork");
+{
+ const trust={records:{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}},registry:[],receipts:new Map([[D,C]])};
+ const sg=createServerLineageGate({gate,...trust});
+ assert.equal(lineageReachesHistorical(sg.gate,[A],sg.parentsOf,sg).reason,"lineage-record-missing","before any ancestry read every unattested digest is unknown");
+ const reads=[];
+ const n=await sg.refresh([A],async(sql,params)=>{reads.push([sql,params]);return [{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}];});
+ assert.equal(n,2);assert.deepEqual(reads,[[ANCESTRY_SQL,["{"+A+"}"]]]);
+ assert.deepEqual(lineageReachesHistorical(sg.gate,[A],sg.parentsOf,sg),{clean:true});
+ await sg.refresh([A],async()=>[{child_sha:A,parent_sha:HIST}]);
+ assert.equal(lineageReachesHistorical(sg.gate,[A],sg.parentsOf,sg).reason,"lineage-reaches-historical-artwork","each refresh replaces the ancestry");
+ await assert.rejects(sg.refresh(["not-a-digest"],async()=>[]),/roots/);
+ await assert.rejects(sg.refresh([A],async()=>null),/rows/);
+ assert.throws(()=>createServerLineageGate({gate,records:{}}),/registry and receipts/);
+}
 console.log("historical lineage: ok");

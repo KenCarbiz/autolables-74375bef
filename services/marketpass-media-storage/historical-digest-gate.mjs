@@ -81,10 +81,27 @@ export function lineageFromAncestry(rows,records={},trust=null){
 }
 
 // Builds the worker's lineage gate from the server: the verified historical gate, the ancestry rows read with
-// ANCESTRY_SQL, the root records and the trusted registry digests and provider receipts. Not wired to a live worker.
+// ANCESTRY_SQL, the root records and the trusted registry digests and provider receipts.
 export function buildLineageGate({gate,ancestryRows,records,registry,receipts}){
  if(!gate||gate.ok!==true)throw Error("historical gate");
  if(!(registry instanceof Set||Array.isArray(registry))||!(receipts instanceof Map))throw Error("registry and receipts are required");
  const l=lineageFromAncestry(ancestryRows,records??{},{registry,receipts});
  return Object.freeze({gate,parentsOf:l.parentsOf,rootAttested:l.rootAttested});
+}
+
+// The lineage gate a server worker is built with: it starts with no ancestry (every unattested digest is unknown and
+// refused) and, before each dispatch, the worker calls refresh(roots, read), which reads the job's ancestry with
+// ANCESTRY_SQL through the worker's own service-role executor and rebuilds the lookup with buildLineageGate. The roots
+// go as a PostgreSQL array literal, which a bound text[] parameter accepts from any driver.
+export function createServerLineageGate({gate,records,registry,receipts}){
+ let current=buildLineageGate({gate,ancestryRows:[],records,registry,receipts});
+ return Object.freeze({gate,ancestry:"server",
+  parentsOf:d=>current.parentsOf(d),rootAttested:d=>current.rootAttested(d),
+  async refresh(roots,read){
+   if(!Array.isArray(roots)||!roots.length||!roots.every(sha)||typeof read!=="function")throw Error("ancestry roots and a reader are required");
+   const rows=await read(ANCESTRY_SQL,["{"+roots.join(",")+"}"]);
+   if(!Array.isArray(rows))throw Error("ancestry read returned no rows array");
+   current=buildLineageGate({gate,ancestryRows:rows,records,registry,receipts});
+   return rows.length;
+  }});
 }
