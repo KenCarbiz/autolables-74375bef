@@ -735,6 +735,12 @@ const InventoryModern = () => {
         {picked.size > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[6px] border border-adm-border bg-adm-surface px-4 py-2 text-[14px]">
             <span className="font-semibold text-adm-ink">{picked.size} selected</span>
+            {(settings as unknown as Record<string, unknown>)?.lot_addendums_pilot === true && (
+              <button type="button" className="font-semibold text-adm-primary hover:underline"
+                onClick={() => navigate(`/lot-addendums?review=${encodeURIComponent(rows.filter((r) => picked.has(r.id) && !r.gv?.feedOnly).map((r) => r.id).join(","))}`)}>
+                Review addendums
+              </button>
+            )}
             <button type="button" className="font-semibold text-adm-primary hover:underline" onClick={exportPicked}>Export CSV</button>
             <button type="button" className="text-adm-muted hover:underline" onClick={() => setPicked(new Set())}>Clear selection</button>
             {rows.some((r) => picked.has(r.id) && r.gv?.feedOnly) && (

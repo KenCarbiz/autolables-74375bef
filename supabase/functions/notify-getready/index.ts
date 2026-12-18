@@ -172,6 +172,9 @@ Deno.serve(async (req) => {
 
   let anySent = false;
   const dispatched: { dept: string; ok: boolean; recipients: number }[] = [];
+  // One id per call, on every success and failure row, so the timeline can
+  // tell which work orders went out together and which never reached anyone.
+  const attemptId = crypto.randomUUID();
   for (const t of targets) {
     const readyUrl = `${appBase}/ready/${tok.token}?dept=${t.dept}`;
     let qrImgUrl = "";
@@ -201,15 +204,16 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ to: t.recipients, subject: t.subject, html }),
     }).catch(() => null);
     const ok = !!(sent && sent.ok);
-    if (ok) {
-      anySent = true;
-      try {
-        await admin.from("audit_log").insert({
-          action: "getready_dispatched", entity_type: "vehicle", entity_id: vin, store_id: tenantId,
-          details: { dept: t.dept, recipients: t.recipients.length },
-        });
-      } catch { /* best-effort */ }
-    }
+    if (ok) anySent = true;
+    try {
+      await admin.from("audit_log").insert({
+        action: ok ? "getready_dispatched" : "getready_dispatch_failed",
+        entity_type: "vehicle", entity_id: vin, store_id: tenantId,
+        details: ok
+          ? { dept: t.dept, recipients: t.recipients.length, attempt_id: attemptId }
+          : { dept: t.dept, recipients: t.recipients.length, attempt_id: attemptId, status: sent ? sent.status : null },
+      });
+    } catch { /* best-effort */ }
     dispatched.push({ dept: t.dept, ok, recipients: t.recipients.length });
   }
 
