@@ -8,6 +8,7 @@ export function catalogProductForUrl(url: string): string {
     if (path.includes("/comparables")) return "price_premium";
     return "price_base";
   }
+  if (path.includes("/options-packages") || (path.includes("/options/") && path.includes("packages"))) return "available_options_packages";
   if (path.includes("/decode/car/neovin/")) return "neovin";
   if (path.includes("/decode/car/")) return "basic_decode";
   if (path.includes("/history/car/")) return "vin_history";
@@ -15,7 +16,6 @@ export function catalogProductForUrl(url: string): string {
   if (path.includes("/search/car/recents")) return "recents";
   if (path.includes("/sales/car") || path.includes("/sold/car")) return "sales_stats";
   if (path.includes("/autorecalls/") || path.includes("/recall/car/")) return "autorecalls";
-  if (path.includes("/options/") && path.includes("packages")) return "available_options_packages";
   if (path.includes("/dealerships/inventory")) return "syndication";
   if (path.includes("/dealerships/") || path.includes("/dealers/") || path.includes("/dealer/")) return "dealership_directory";
   if (path.includes("/image/cache/car/")) return "cached_images";

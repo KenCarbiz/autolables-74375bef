@@ -53,7 +53,7 @@ export default function EnabledFeaturesPanel() {
       })}
 
       <div className="rounded-xl border border-border bg-muted/30 p-3 text-center">
-        <p className="text-xs text-muted-foreground">Need a higher plan? <a href="mailto:support@autolabels.io" className="font-semibold text-blue-600">Contact support</a> to upgrade your dealership.</p>
+        <p className="text-xs text-muted-foreground">Need a higher plan? <a href="mailto:support@autocurb.io" className="font-semibold text-blue-600">Contact support</a> to upgrade your dealership.</p>
       </div>
     </div>
   );

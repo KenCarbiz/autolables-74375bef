@@ -527,6 +527,12 @@ export default function PriceRulesView() {
               ))}
             </AdminSelect>
           </Field>
+          <Field label="When the website price disagrees" htmlFor="price-mismatch-policy" hint={settings.price_mismatch_policy === "withhold" ? "Customers see Contact Dealer for Price on a vehicle whose last website check disagreed, until the price is reconciled." : "Customers keep seeing the price on a vehicle whose last website check disagreed, without a checked date."}>
+            <AdminSelect id="price-mismatch-policy" value={settings.price_mismatch_policy === "withhold" ? "withhold" : "show"} onChange={(e) => updateSettings({ price_mismatch_policy: e.target.value === "withhold" ? "withhold" : "show" })}>
+              <option value="show">Keep showing the price</option>
+              <option value="withhold">Withhold the price until reconciled</option>
+            </AdminSelect>
+          </Field>
           {(() => {
             const label = settings.price_label || DEFAULT_PRICE_LABEL;
             const setLabel = (patch: Partial<typeof label>) => updateSettings({ price_label: { ...label, ...patch } });

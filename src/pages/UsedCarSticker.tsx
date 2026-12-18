@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { PublishPriceGate } from "@/components/inventory/PublishPriceGate";
 import { PrePrintedStickerFrame } from "@/components/sticker/PrePrintedStickerFrame";
 import { StickerFillBlock, type StickerFillData } from "@/components/sticker/StickerFillBlock";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import {
   Printer, Download, Car, Fuel, Gauge, Cog, Sparkles, MapPin, Tag,
   Shield, Star, Zap, Thermometer, Eye, Radio, Lock, ChevronDown, ChevronUp,
@@ -836,7 +836,7 @@ const UsedCarSticker = () => {
                 <p className="text-[7px] font-bold text-foreground">UPC: {trackingCode}</p>
                 <p className="text-[6px] text-muted-foreground mt-0.5">Scan QR for details & sign-off · This is NOT the FTC Buyers Guide</p>
               </div>
-              {signingUrl && <QRCodeSVG value={signingUrl} size={48} className="flex-shrink-0 ml-2" />}
+              {signingUrl && <PrintQr value={signingUrl} size={48} className="flex-shrink-0 ml-2" />}
             </div>
 
             {/* Footer */}

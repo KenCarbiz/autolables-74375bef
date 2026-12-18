@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRenderLayout, templateRoutingFacts, type FactoryStickerRenderData, type FactoryStickerTheme } from "../contract";
+import { buildRenderLayout, productionLayoutKey, templateRoutingFacts, type FactoryStickerRenderData, type FactoryStickerTheme } from "../contract";
 import { textBBox, type LayoutModel, type TextPrimitive } from "../layout";
 import { expectNoTextOverlap, pageStrings } from "../__fixtures__/layoutAsserts";
 import { WRANGLER_REFERENCE_VIN, wranglerListing, wranglerReferenceMatchData, wranglerRenderData } from "../__fixtures__/wrangler";
@@ -83,12 +83,13 @@ describe("Jeep Wrangler gasoline template", () => {
       expect(s).toContain("23");
       expect(s).toContain("Gasoline Vehicle");
       expect(s.join(" ")).toContain("388 grams CO2");
-      expect(s.filter((x) => x === "Not Available")).toHaveLength(5);
+      // The 2023 label basis supplies the 5-year comparison, so four fields remain unavailable.
+      expect(s.filter((x) => x === "Not Available")).toHaveLength(4);
       expect(s).toContain("Overall Vehicle Score");
       expect(s).not.toContain("Driver");
       expect(s).not.toContain("Passenger");
       expect(s).toContain("Rear seat");
-      expect(s).toContain("5-year fuel cost comparison");
+      expect(s.join(" ")).toMatch(/you (save|spend)/i);
       expect(s).not.toContain("0");
     });
 
@@ -276,7 +277,8 @@ describe("Jeep Wrangler gasoline template", () => {
         const routed = buildRenderLayout(ref, theme);
         expect([routed.width, routed.height]).toEqual([1224, 792]);
         expect(routed.fit.ok && routed.fit.figmaMaster).toBe(true);
-        expect(buildRenderLayout({ ...ref, identity: { ...ref.identity, year: "2025" } }, theme).width).toBe(792);
+        // Owner decision 2026-11-21: another model year of the make is served brand-wide by the template.
+        expect(productionLayoutKey({ ...ref, identity: { ...ref.identity, year: "2025" } }, theme)).toBe(JEEP_WRANGLER_GAS_ID);
       } finally {
         Object.assign(mutable, saved);
       }

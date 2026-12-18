@@ -12,10 +12,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { normalizeForSticker, type NormalizeResult } from "../../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 import {
-  planGeneration, assessRenderedSticker,
+  planGeneration, assessRenderedSticker, sourceCaptureUnconfirmed, staleSheetReasons,
   type GenerationPlan, type RenderAssessment, type StoredTemplateOverride,
 } from "../generationPlan.ts";
 import { planDocumentFiling, recordStatusFor, type FilingPlan, type FiledDocumentRow } from "../documentFiling.ts";
+import { NEOVIN_PARSER_ID, NEOVIN_PARSER_VERSION } from "../../../../supabase/functions/_shared/neovinExtract.ts";
 import { renderFactorySticker } from "../render/index.ts";
 import { buildRenderLayout, type FactoryStickerRenderResult } from "../render/contract.ts";
 import type { LayoutModel } from "../render/layout.ts";
@@ -66,9 +67,18 @@ export type Listing = Record<string, unknown> & {
 };
 
 /** The saved vehicle_listings row the orchestrator would have read. */
-export function buildListing(fx: Fixture, v: FixtureVehicle): Listing {
+export function buildListing(fx: Fixture, v: FixtureVehicle, opts: { legacyParser?: boolean } = {}): Listing {
+  // These sheets predate source_snapshot: their saved responses exist in
+  // production, but no sheet records which one. legacy_unknown says exactly that.
+  // They were written by the old extractor; the harness treats them as already
+  // rebuilt so it exercises the rest of the gate (the stale hold is tested in
+  // neovinStickerPipeline.test.ts). opts.legacyParser keeps them as stored.
   const sheet = v.bs
-    ? { ...v.bs, standard: expand(fx, v.sh ? `S${v.sh}` : null), key_features: expand(fx, v.kh ? `K${v.kh}` : null) }
+    ? {
+      ...v.bs, standard: expand(fx, v.sh ? `S${v.sh}` : null), key_features: expand(fx, v.kh ? `K${v.kh}` : null),
+      source_snapshot: { id: null, payload_hash: null, endpoint: null, request_tier: null, fetched_at: null, capture_status: "legacy_unknown" },
+      ...(opts.legacyParser ? {} : { parser: NEOVIN_PARSER_ID, parser_version: NEOVIN_PARSER_VERSION }),
+    }
     : undefined;
   return {
     vin: v.v, slug: v.s, ymm: v.y, trim: v.t, condition: "new",
@@ -138,6 +148,8 @@ export interface RunOptions {
   regeneration?: { reasonCode: string; reasonNotes?: string | null };
   storedOverride?: StoredTemplateOverride | null;
   dealerSettings?: Record<string, unknown>;
+  /** The dealership's effective MarketPASS Branding design, as index.ts reads it from marketpass_branding_settings. */
+  marketpassBranding?: string | null;
 }
 
 /**
@@ -165,6 +177,12 @@ export async function runOrchestrate(listing: Listing, store: Store, opts: RunOp
   const vin = listing.vin.toUpperCase().trim();
   const condRaw = String(listing.condition || "used").toLowerCase();
   const normalized = normalizeForSticker(listing, dealerSettings, passportUrl, NEW_TITLE);
+  if (opts.marketpassBranding) {
+    normalized.data.marketpassBranding = {
+      variantId: opts.marketpassBranding,
+      dealerName: String(dealerSettings.dealer_name || "").trim() || null,
+    };
+  }
   const plan = planGeneration({
     vin, condition: condRaw,
     corroboratingCondition: typeof mc.condition === "string" ? mc.condition : null,
@@ -194,6 +212,8 @@ export async function runOrchestrate(listing: Listing, store: Store, opts: RunOp
     };
   const assessment = assessRenderedSticker({
     vin, hasBuildSheet: true, normalized, plan, canonicalPassportUrl: passportUrl,
+    sourceCaptureUnconfirmed: sourceCaptureUnconfirmed(sheet, store.docs.some((d) => d.document_status === "published")),
+    staleSheetReasons: staleSheetReasons(sheet, NEOVIN_PARSER_VERSION),
     layout: {
       pages: rendered.layout.pages, widthPt: rendered.layout.widthPt,
       heightPt: rendered.layout.heightPt, drawnStrings: rendered.layout.drawnStrings,

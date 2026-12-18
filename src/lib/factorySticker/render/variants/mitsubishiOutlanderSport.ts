@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // 17x11 reproduction layout for the 2026 Mitsubishi Outlander Sport, translated
 // from the handoff geometry of "Mitsubishi_2026_Outlander_Sport_S" (Figma file
 // VehaYwRPRnGDHVPNxrppeA, master 1:393). The reference PDF stores a landscape
@@ -164,7 +165,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   const foot = panelBottom + 4;
   Tx(p, "fueleconomy.gov", DX(632), foot + 30, 21, "bold", { color: PAPER });
   Tx(p, "Calculate personalized estimates and compare vehicles", DX(632), foot + 58, 7.6, "bold", { color: PAPER });
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
   wrap(note, "bold", 6.6, 400).forEach((l, i) => Tx(p, l, DX(632), foot + 3 + i * 7.4, 6.6, "bold", { color: PAPER, lh: 7.4 }));
 }
 

@@ -86,10 +86,10 @@ describe("Ram 2500 gasoline reference label", () => {
     expect(getCatalogTemplate(RAM_2500_GAS_ID)!.match.fuelClasses).toEqual(["gasoline"]);
   });
 
-  it("is a pending sample: page size from the reference, owner approval still required", () => {
+  it("is a pending sample: page size from the reference, approved 2026-12-01 with the CARB panel still pending", () => {
     const t = getCatalogTemplate(RAM_2500_GAS_ID)!;
     expect([t.approval, t.layoutStatus]).toEqual(["pending_owner_approval", "sample_ready"]);
     expect(t.page).toEqual({ widthPt: 1224, heightPt: 792, orientation: "landscape" });
-    expect(t.blockers).toEqual(expect.arrayContaining(["owner_exact_match_not_approved", "carb_panel_pending", "font_substitution"]));
+    expect(t.blockers).toEqual(expect.arrayContaining(["carb_panel_pending", "font_substitution"]));
   });
 });

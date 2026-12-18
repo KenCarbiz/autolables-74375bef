@@ -1,4 +1,4 @@
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 
 // The vehicle data AutoLabels prints into the empty area of pre-printed
 // stock. Vehicle ID + QR always render; equipment and pricing are gated by
@@ -67,7 +67,7 @@ export function StickerFillBlock({
         </div>
         {data.qrUrl && (
           <div style={{ width: "clamp(36px, 16cqw, 110px)" }}>
-            <QRCodeSVG value={data.qrUrl} className="w-full h-auto" />
+            <PrintQr value={data.qrUrl} className="w-full h-auto" />
           </div>
         )}
       </div>

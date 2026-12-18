@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 import { paintVariantLogo } from "./shared.ts";
 // Dedicated 17x11 reproduction layout for the 2026 Hyundai Santa Fe Hybrid
 // SE AWD, translated from Figma master 25:605 (file bNby4OyBUWhkHvVTbldgy4).
@@ -8,7 +9,7 @@ import { paintVariantLogo } from "./shared.ts";
 
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, wrapText } from "../layout.ts";
-import { EPA_BLUE, INK, PAPER, roundedRectPath, u, type VariantLayoutBuilder } from "./shared.ts";
+import { EPA_BLUE, INK, PAPER, roundedRectPath, scoreMarker, scorePosition, u, type VariantLayoutBuilder } from "./shared.ts";
 import {
   D,
   assembleTabloid,
@@ -74,12 +75,14 @@ function paintInfoBox(p: Painter, d: FactoryStickerData): void {
   }
 }
 
-function ratingBar(p: Painter, x: number, y: number, w: number): void {
+function ratingBar(p: Painter, x: number, y: number, w: number, score?: number): void {
   bx(p, x, y, w, 17, EPA_BLUE);
   bx(p, x, y, 24, 17, INK);
   bx(p, x + w - 24, y, 24, 17, INK);
   tx(p, "1", x + 12, y + 1.5, 12.5, "bold", { align: "center", color: PAPER });
   tx(p, "10", x + w - 12, y + 1.5, 12.5, "bold", { align: "center", color: PAPER });
+  const cx = scorePosition(score, x + 12, x + w - 12);
+  if (cx !== null) scoreMarker(p, D(cx), D(y), score as number, D(15));
 }
 
 function paintEpa(p: Painter, d: FactoryStickerData): void {
@@ -98,7 +101,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
 
   const footer = (): void => {
     bx(p, X + 4, Y + 351, 568, 105, INK);
-    const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+    const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
     wrapD(note, "bold", 10.2, 545).forEach((line, i) => tx(p, line, X + 11, Y + 358 + i * 11.5, 10.2, "bold", { color: PAPER, lh: 11.5 }));
     tx(p, "fueleconomy.gov", X + 11, Y + 384, 29.5, "bold", { color: PAPER });
     tx(p, "Calculate personalized estimates and compare vehicles", X + 11, Y + 420, 10.5, "body", { color: PAPER });
@@ -149,13 +152,11 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   }
   if (r.greenhouseGasRating !== undefined && r.greenhouseGasRating > 0) {
     tx(p, "Fuel Economy & Greenhouse Gas Rating", X + 218, Y + 243, 10.4, "bold");
-    tx(p, String(r.greenhouseGasRating), X + 218, Y + 260, 22, "bold");
-    ratingBar(p, X + 218, Y + 287, 309);
+    ratingBar(p, X + 218, Y + 287, 309, r.greenhouseGasRating);
   }
   if (r.smogRating !== undefined && r.smogRating > 0) {
     tx(p, "Smog Rating", X + 446, Y + 243, 10.4, "bold");
-    tx(p, String(r.smogRating), X + 446, Y + 260, 22, "bold");
-    ratingBar(p, X + 541, Y + 287, 160);
+    ratingBar(p, X + 541, Y + 287, 160, r.smogRating);
   }
   footer();
 }

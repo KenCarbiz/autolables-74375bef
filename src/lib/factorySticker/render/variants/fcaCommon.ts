@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Shared 17x11 reproduction layout for the FCA label family (Jeep Wrangler, Chrysler
 // Voyager, Dodge Durango). The reference geometry is written in the reference
 // PDF's own points and mapped onto the page by Y(); a brand supplies only its
@@ -11,7 +12,7 @@
 
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, fuelCategoryLabel, formatMoney, measureText, type LayoutModel } from "../layout.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { INK, PAPER } from "./shared.ts";
 import { PASSPORT_QR_PT, R, T, Y, paintScale, scaleState, wrap } from "./hyundaiTucsonGas.ts";
 import {
@@ -118,7 +119,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   }
 
   const footerTop = panelBottom;
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}`;
   wrap(note, "bold", 7.5, 500).forEach((l, i) => T(p, l, 632.2, footerTop + 4 + i * 8.6, 7.5, "bold", { color: PAPER, lh: 8.6 }));
   T(p, "fueleconomy.gov", 630.1, Y(382), 22, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", 630.1, Y(414), 8, "bold", { color: PAPER });
@@ -282,7 +283,7 @@ export function paintPassport(p: Painter, url: string): void {
   if (!url) return;
   const y = Y(649);
   p.qr(PARTS_X + 2, y, PASSPORT_QR_PT, url, INK);
-  T(p, "VEHICLE PASSPORT", PARTS_X + PASSPORT_QR_PT + 10, y + 20, 9, "bold");
+  T(p, QR_PANEL_HEADING, PARTS_X + PASSPORT_QR_PT + 10, y + 20, 9, "bold");
   T(p, PASSPORT_QR_CAPTION, PARTS_X + PASSPORT_QR_PT + 10, y + 33, 8, "body");
 }
 

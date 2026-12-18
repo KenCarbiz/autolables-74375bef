@@ -302,6 +302,11 @@ const FAMILY_META: Record<VerificationSourceFamily, { label: string; type: strin
   dealer: { label: "Dealer-provided records", type: "Dealership-entered", provenance: "dealer_provided" },
 };
 
+/** The public name of the source family a check consulted. */
+export function verificationFamilyLabel(family: VerificationSourceFamily): string {
+  return FAMILY_META[family]?.label ?? FAMILY_META.dealer.label;
+}
+
 export const PROVENANCE_LABEL: Record<EvidenceProvenance, string> = {
   oem: "OEM",
   government: "Government",
@@ -656,7 +661,10 @@ function readRecall(listing: VehicleListing): RecallSignals {
  * Evaluates a fixed catalog of checks against real listing data, maps each to a
  * five-state customer status, and derives all counts from that single list.
  */
-export function deriveVerificationReport(d: PassportData, listing: VehicleListing): VerificationReport {
+/** The shared server assessment's Price Fairness, when it is served; it owns the market judgment. */
+export interface VerificationMarketAssessment { state: string; label: string; computedAt: string | null }
+
+export function deriveVerificationReport(d: PassportData, listing: VehicleListing, assessment?: VerificationMarketAssessment | null): VerificationReport {
   const reportTime = d.marketCheckedAt || (listing as unknown as { updated_at?: string }).updated_at || null;
   const isNew = String((listing as unknown as { condition?: string }).condition || "").toLowerCase() === "new";
   const recall = readRecall(listing);
@@ -928,9 +936,23 @@ export function deriveVerificationReport(d: PassportData, listing: VehicleListin
     };
   })());
 
-  // 7 — Market value (Live market data)
+  // 7 — Market value (Live market data). When the shared MarketPass
+  // assessment is served it owns the price judgment, so this row reports that
+  // result instead of a second, competing market figure.
   checks.push((() => {
     const s = src("live_market");
+    if (assessment) {
+      const rated = assessment.state === "assessed" || assessment.state === "qualified";
+      return {
+        key: "market", name: "Market value", ...s, material: false, highSeverity: false,
+        status: (rated ? "verified" : "unavailable") as VerificationStatus,
+        finding: rated ? `MarketPass Price Fairness: ${assessment.label}.` : null,
+        reviewNote: null,
+        evidence: [{ label: "MarketPass Price Fairness", value: assessment.label }],
+        facts: { assessedBy: "marketpass", priceFairnessState: assessment.state },
+        checkedAt: rated ? assessment.computedAt : null,
+      } as ReportCheck;
+    }
     const known = d.marketAvg != null;
     const status: VerificationStatus = known ? "verified" : "unavailable";
     const below = d.belowMarket != null && d.belowMarket > 0 ? d.belowMarket : null;
@@ -938,12 +960,12 @@ export function deriveVerificationReport(d: PassportData, listing: VehicleListin
       key: "market", name: "Market value", ...s, material: false, highSeverity: false,
       status,
       finding: !known ? null
-        : below != null ? `Compared against live market data — priced ${fmt$(below)} below the market average.`
-        : "Compared against live market data for similar vehicles.",
+        : below != null ? `Compared against a provider market estimate — priced ${fmt$(below)} below the estimated market value.`
+        : "Compared against a provider market estimate for similar vehicles.",
       reviewNote: null,
       evidence: [
-        { label: "Market average", value: d.marketAvg != null ? fmt$(d.marketAvg) : null },
-        { label: "Position", value: below != null ? `${fmt$(below)} below market` : known ? "At market" : null },
+        { label: "Estimated market value", value: d.marketAvg != null ? fmt$(d.marketAvg) : null },
+        { label: "Position", value: below != null ? `${fmt$(below)} est. below market` : known ? "Near estimated market value" : null },
         { label: "Source", value: FAMILY_META.live_market.label },
       ],
       facts: { scope: "vin", marketAvg: d.marketAvg, belowMarket: d.belowMarket, marketCheckedAt: d.marketCheckedAt ?? null },
@@ -962,7 +984,9 @@ export function deriveVerificationReport(d: PassportData, listing: VehicleListin
       finding: !known ? null
         : d.warrantyExpired
           ? "Factory warranty term has ended based on the in-service date and mileage on record."
-          : `Factory warranty coverage on record: ${d.warrantyStr}.`,
+          : !isNew && !d.warranty?.in_service_date
+            ? `Original factory warranty terms on record: ${d.warrantyStr}. Remaining coverage depends on the in-service date, which has not been confirmed.`
+            : `Factory warranty coverage on record: ${d.warrantyStr}.`,
       reviewNote: null,
       evidence: [
         { label: "Estimated coverage", value: d.warrantyStr },

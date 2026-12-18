@@ -42,6 +42,7 @@ const LATER_TEMPLATES = [
   "maserati_2026_granturismo_trofeo",
   "lincoln_2026_nautilus_premiere",
   "aston_martin_2026_vantage_roadster",
+  "mercedes_benz_2022_eqs", "mercedes_benz_2019_gla_250",
 ];
 const FRAGMENT_TEMPLATES = new Set(["mitsubishi_2026_outlander_sport_s", "chrysler_2026_voyager_lx", ...LATER_TEMPLATES]);
 

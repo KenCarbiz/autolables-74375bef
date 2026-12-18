@@ -84,6 +84,14 @@ Deno.serve(async (req) => {
         .select("tenant_id").eq("user_id", userId).eq("tenant_id", tenantId)
         .not("accepted_at", "is", null).maybeSingle();
       if (!membership) return json(403, { ok: false, error: "not a member of this tenant" });
+      // A paid sticker pull is only for a vehicle this dealership holds.
+      const [{ data: listed }, { data: filed }] = await Promise.all([
+        admin.from("vehicle_listings").select("id").eq("tenant_id", tenantId).eq("vin", vin).limit(5),
+        admin.from("vehicle_files").select("id").eq("tenant_id", tenantId).eq("vin", vin).limit(1),
+      ]);
+      const listedIds = ((listed || []) as Array<{ id: string }>).map((r) => r.id);
+      if (listedIds.length === 0 && !(filed || []).length) return json(403, { ok: false, error: "vin_not_in_inventory" });
+      if (vehicleId && !listedIds.includes(vehicleId)) return json(403, { ok: false, error: "vin_not_in_inventory" });
     }
   }
 

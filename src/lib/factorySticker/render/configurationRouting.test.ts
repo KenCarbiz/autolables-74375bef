@@ -75,7 +75,7 @@ describe("Section 8: a template applies only to the configuration it was built f
 
   it("an EV template never takes a gasoline or plug-in vehicle, and a gasoline template never takes an EV", () => {
     const evTemplates = TEMPLATE_CATALOG.filter((t) => t.match.fuelClasses.includes("ev"));
-    expect(evTemplates.map((t) => t.id).sort()).toEqual(["cadillac_2026_escalade_iql_premium_sport", "fiat_2025_500e_giorgio_armani", "rolls-royce_2026_spectre"].sort());
+    expect(evTemplates.map((t) => t.id).sort()).toEqual(["cadillac_2026_escalade_iql_premium_sport", "fiat_2025_500e_giorgio_armani", "mercedes_benz_2022_eqs", "rolls-royce_2026_spectre"].sort());
     for (const t of evTemplates) expect(t.match.fuelClasses).toEqual(["ev"]);
     for (const t of TEMPLATE_CATALOG.filter((x) => !x.match.fuelClasses.includes("ev"))) {
       const v = sourceConfig(t.id);

@@ -155,24 +155,33 @@ describe("EPA cost figures come from one timestamped retrieval", () => {
   pinCatalogPending();
 
   const base = tucsonListings()[0];
-  const norm = (epa: Record<string, unknown>) =>
-    normalizeForSticker({ ...base, epa_economy: { ...(base.epa_economy as Record<string, unknown>), ...epa } }, {}, canonicalPassportUrl("x"), "t").data;
+  const norm = (epa: Record<string, unknown>, ymm?: string) =>
+    normalizeForSticker({ ...base, ...(ymm ? { ymm } : {}), epa_economy: { ...(base.epa_economy as Record<string, unknown>), ...epa } }, {}, canonicalPassportUrl("x"), "t").data;
+  const ymm2024 = String(base.ymm).replace(/^\d{4}/, "2024");
+
+  it("prints the original label's cost for a model year whose EPA letter is on file", () => {
+    // 2026 letter: regular $3.30, average 29 MPG / $8,500. 26 MPG: 15000/26*3.30 = $1,903.85 -> $1,900; 8,500 - 9,519 -> -$1,000.
+    const epa = norm({ fiveYearCostDifference: 750 }).epa!;
+    expect(epa).toMatchObject({ annualFuelCost: 1900, fiveYearCostDifference: -1000 });
+    expect(epa.costBasis).toMatchObject({ kind: "original_label", modelYear: 2026, fuel: "regular", pricePerGallon: 3.3 });
+  });
 
   it("reads the 5-year comparison only from a timestamped row and keeps a spend as negative", () => {
-    expect(norm({ fiveYearCostDifference: -1000 }).epa).toMatchObject({ annualFuelCost: 2450, fiveYearCostDifference: -1000, checkedAt: "2026-11-05T14:22:47.944Z" });
-    expect(norm({ fiveYearCostDifference: 750 }).epa?.fiveYearCostDifference).toBe(750);
-    const untimed = norm({ fiveYearCostDifference: -1000, checkedAt: null }).epa;
+    expect(norm({ fiveYearCostDifference: -1000 }, ymm2024).epa).toMatchObject({ annualFuelCost: 2450, fiveYearCostDifference: -1000, checkedAt: "2026-11-05T14:22:47.944Z" });
+    expect(norm({ fiveYearCostDifference: 750 }, ymm2024).epa?.fiveYearCostDifference).toBe(750);
+    const untimed = norm({ fiveYearCostDifference: -1000, checkedAt: null }, ymm2024).epa;
     expect(untimed?.fiveYearCostDifference).toBeUndefined();
     expect(untimed?.checkedAt).toBeUndefined();
   });
 
-  it("prints a spend from the same row as the annual cost, with the retrieval date", () => {
+  it("prints a current estimate with its retrieval date and says it is not the original label", () => {
     const d = { ...tucsonRenderData(base) };
-    const m = buildRenderLayout({ ...d, epa: { ...d.epa!, fiveYearCostDifference: -1000 } }, theme, undefined, { sampleTemplateId: HYUNDAI_TUCSON_GAS_ID });
+    const m = buildRenderLayout({ ...d, epa: { ...d.epa!, annualFuelCost: 2450, fiveYearCostDifference: -1000, costBasis: { kind: "current_estimate", asOf: "2026-11-05T14:22:47.944Z" } } }, theme, undefined, { sampleTemplateId: HYUNDAI_TUCSON_GAS_ID });
     const all = m.drawnStrings.join(" ");
     expect(all).toContain("You spend");
     expect(all).toContain("$1,000");
     expect(all).toContain("$2,450");
-    expect(all).toContain("retrieved Nov 5, 2026");
+    expect(all).toContain("as of Nov 5, 2026, not the figures printed on the original label");
   });
 });
+

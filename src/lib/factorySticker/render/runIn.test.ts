@@ -76,7 +76,9 @@ describe("run-in equipment mode", () => {
 
     it("leaves priced options and packages as their own rows", () => {
       const strings = model.drawnStrings;
-      for (const opt of data.options) expect(strings.some((s) => s.includes(opt.name)), opt.name).toBe(true);
+      // The INFINITI master prints option names in capitals (as the INFINITI label does), and a long one may wrap.
+      const joined = strings.join(" ").toUpperCase();
+      for (const opt of data.options) expect(joined.includes(opt.name.toUpperCase()), opt.name).toBe(true);
       expect(strings.join(" ")).not.toMatch(new RegExp(`${data.options[0].name},`));
     });
   });
@@ -111,7 +113,7 @@ describe("equipment-priority composition (generic layout only)", () => {
     const prims = model.pages[0].primitives;
     const qr = prims.find((p) => p.kind === "qr" && p.payload === data.passportUrl);
     expect(qr && qr.kind === "qr" ? qr.size : 0).toBeGreaterThanOrEqual(57.6);
-    expect(model.drawnStrings).toContain("Scan for Vehicle Passport");
+    expect(model.drawnStrings).toContain("Go beyond the window sticker.");
     const barcode = prims.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" && barcode.x).toBeGreaterThan(500);
     expect(barcode && barcode.kind === "barcode" && barcode.payload).toBe(data.vin);

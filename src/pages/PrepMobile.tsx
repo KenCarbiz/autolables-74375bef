@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { useAudit } from "@/contexts/AuditContext";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
 import { useGetReady } from "@/hooks/useGetReady";
@@ -22,11 +23,19 @@ interface ListingLite {
 // QR-launched mobile prep flow. The sticker QR points at /prep/<VIN>; staff
 // and vendors sign in as tenant members, confirm the vehicle, and record a
 // locked work event in under a minute.
+const PREP_APPROVER_ROLES = new Set([
+  "owner", "admin", "general_manager", "gsm", "manager", "sales_manager",
+  "used_car_manager", "inventory_manager", "service_manager",
+]);
+
 const PrepMobile = () => {
   const { vin: vinParam } = useParams<{ vin: string }>();
   const [searchParams] = useSearchParams();
   const vin = (vinParam || searchParams.get("vin") || "").trim().toUpperCase();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const { member } = useEntitlements();
+  // Mirrors the prep_sign_offs guard in the database: only these roles approve.
+  const canApprovePrep = isAdmin || PREP_APPROVER_ROLES.has(String(member?.role || "").trim().toLowerCase());
   const { currentStore, tenant } = useTenant();
   const { settings } = useDealerSettings();
   const { log } = useAudit();
@@ -182,7 +191,7 @@ const PrepMobile = () => {
       servicePhotoTasks={servicePhotoTasks}
       uploadOpts={{ tenantId, storeId, vin }}
       defaultName={user?.email?.split("@")[0] ?? ""}
-      managerView
+      managerView={canApprovePrep}
       onSubmitEvent={handleSubmit}
       onExit={() => navigate("/prep")}
     />

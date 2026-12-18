@@ -1,0 +1,22 @@
+name: MarketPASS cross-platform contract certification
+# Isolated candidate only. No production credentials, deployment or provider.
+on:
+  push:
+    branches:
+      - marketpass/cross-platform-artwork-contract-candidate
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Image decoder dependency (sharp, Apache-2.0)
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
+      - run: bash scripts/test-marketpass-media-contracts.sh

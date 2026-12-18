@@ -14,6 +14,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { navSectionsForViewer } from "@/components/layout/adminNav";
 import { useNavDrawer } from "@/components/layout/useNavDrawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { StaffCapabilities } from "@/lib/autospy/contracts";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 // Development-only. Renders one reference screen from a fixture so the parity
@@ -38,18 +39,18 @@ const FixtureNote = ({ trigger, what }: { trigger: ReactElement; what: string })
   </Popover>
 );
 
-function FixtureChrome({ railWidth, children }: { railWidth: number; children: ReactNode }) {
+export function FixtureChrome({ railWidth, children, autospy, activePath = "/admin", storeName = "Example Motors" }: { railWidth: number; children: ReactNode; autospy?: StaffCapabilities | null; activePath?: string; storeName?: string }) {
   const location = useLocation();
   const drawer = useNavDrawer(location.pathname);
   const [searchNote, setSearchNote] = useState(false);
-  const sections = navSectionsForViewer({ role: "admin", isAdmin: true, badges: ZERO_BADGES, hasFeature: () => true });
+  const sections = navSectionsForViewer({ role: "admin", isAdmin: true, badges: ZERO_BADGES, hasFeature: () => true, autospy });
   return (
     <>
       {drawer.open && <div className="fixed inset-0 z-[45] bg-black/50 lg:hidden" onClick={drawer.closeDrawer} aria-hidden="true" />}
       <AppRail
         id="fixture-rail"
         sections={sections}
-        pathname="/admin"
+        pathname={activePath}
         onNavigate={drawer.closeDrawer}
         onClose={drawer.closeDrawer}
         modal={drawer.modal}
@@ -61,7 +62,7 @@ function FixtureChrome({ railWidth, children }: { railWidth: number; children: R
         <AppHeader
           groupName="Example Motors Group"
           storeLocation="Sampleville"
-          storeName="Example Motors"
+          storeName={storeName}
           renderRooftopMenu={(trigger) => <FixtureNote trigger={trigger} what="the rooftop switcher" />}
           onOpenSearch={() => setSearchNote(true)}
           isMac

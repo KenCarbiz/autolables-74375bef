@@ -1,0 +1,32 @@
+name: AutoSpy edge certification
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*_autospy_v2_*.sql'
+      - 'supabase/tests/autospy/**'
+      - 'supabase/functions/autospy-jobs/**'
+      - 'supabase/functions/autospy/**'
+      - 'supabase/functions/autospy-live-chevrolet/**'
+      - 'supabase/functions/_shared/**'
+      - 'src/lib/autospy/**'
+      - 'scripts/sync-edge-sticker-lib.mjs'
+      - '.github/workflows/autospy-edge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  autospy-edge-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # Only typecheck; never execute a live handler or grant provider access.
+      - name: Check actual collection jobs entry point
+        run: deno check --no-lock supabase/functions/autospy-jobs/index.ts
+      - name: Check actual authenticated staff entry point
+        run: deno check --no-lock supabase/functions/autospy/index.ts
+      - name: Check independently disabled Chevrolet read entry point
+        run: deno check --no-lock supabase/functions/autospy-live-chevrolet/index.ts

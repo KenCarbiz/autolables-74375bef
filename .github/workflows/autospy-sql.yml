@@ -1,0 +1,74 @@
+name: AutoSpy SQL certification
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'src/lib/autospy/**'
+      - 'supabase/functions/autospy-jobs/**'
+      - 'supabase/tests/autospy/**'
+      - 'scripts/test-autospy-sql.sh'
+      - 'scripts/test-autospy-competitor-reserve.sh'
+      - 'scripts/test-autospy-syndication-economics.sh'
+      - 'scripts/test-marketcheck-reserve-floor-acl.sh'
+      - 'supabase/proposed/marketcheck_reserve_contract_floor*.sql'
+      - 'supabase/manual/marketcheck_reserve_acl_readback.sql'
+      - 'supabase/proposed/autospy_v2_syndication_economics*.sql'
+      - 'supabase/proposed/autospy_v2_baseline_advance.sql'
+      - 'supabase/tests/autospy_economics/**'
+      - 'drizzle/migrations/0007_marketcheck_pilot_coordinator.sql'
+      - 'supabase/functions/_shared/providerBudget.ts'
+      - 'supabase/functions/_shared/marketcheck/callPolicy.ts'
+      - '.github/workflows/autospy-sql.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  autospy-sql:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run AutoSpy scratch database certification
+        run: bash scripts/test-autospy-sql.sh
+      - name: AutoSpy competitor reservation is atomic over the account coordinator
+        run: TEST_DB=autospy_reserve_test bash scripts/test-autospy-competitor-reserve.sh
+      - name: AutoSpy competitor reservation over the proposed provider_reserve cost floor
+        run: TEST_DB=autospy_reserve_floor_test RESERVE_FLOOR=1 bash scripts/test-autospy-competitor-reserve.sh
+      - name: Hosted-shaped effective ACL for the proposed provider_reserve cost floor
+        run: TEST_DB=marketcheck_floor_acl_test bash scripts/test-marketcheck-reserve-floor-acl.sh
+      - name: Apply proposed syndication economics (contract rate, verified rooftop ids, page ledger) in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_economics/fixture_owner_evidence.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Combined offline collector, current evidence and VIN projection
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/combined_v2_fixture.ts
+      - name: Syndication economics, concurrency race and rollback (fresh scratch database)
+        run: TEST_DB=autospy_economics_test bash scripts/test-autospy-syndication-economics.sh

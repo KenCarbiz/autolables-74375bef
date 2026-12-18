@@ -6,7 +6,7 @@ import { useConsoleFixture, useConsolePath } from "@/lib/platformConsole/dataSou
 import { ConsoleIcon } from "./icons";
 
 // Page frame for every console screen: one h1, environment and scope, the
-// compact nine-section navigation, and (fixture routes only) the banner that
+// compact section navigation, and (fixture routes only) the banner that
 // says the data is synthetic. Sits inside the existing app shell; it never
 // draws a second global rail or header.
 

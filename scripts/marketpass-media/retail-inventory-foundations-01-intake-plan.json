@@ -1,0 +1,91 @@
+{
+  "schema": "mp-retail-background-plan-v1",
+  "batch": "retail-inventory-foundations-01",
+  "surface": "retail-inventory",
+  "purpose": "Distinct straight-on daylight dealership background masters for inventory website/VDP. No images or approvals claimed.",
+  "approved": false,
+  "production_eligible": false,
+  "geometry": {
+    "building": "frontal, straight-on facade; level verticals and horizontal lines; no dramatic diagonal recession",
+    "camera_height_m": 1.25,
+    "lens_equivalent_mm": 70,
+    "vehicle_yaw_deg": 30,
+    "vehicle_placement": "centered, front three-quarter; consistent tire contact plane; preserve actual identity",
+    "lighting": "natural neutral daylight",
+    "foreground": "clear vehicle-placement area; no vehicles, people, or permanent signs in background master",
+    "composition": "landscape-3x2",
+    "width": 1920,
+    "height": 1280,
+    "alternate_profile": "landscape-4x3 requires separately composed master; never crop",
+    "crop": false,
+    "upscale": false
+  },
+  "records": [
+    {
+      "id": "infiniti-retail-daylight-3x2-01",
+      "oem": "infiniti",
+      "surface": "retail-inventory",
+      "planned_path": "artwork-candidates/backgrounds/retail-inventory-foundations-01/infiniti/daylight-3x2-01.png",
+      "status": "awaiting_original_bytes",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "byte_count": null,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "nissan-retail-daylight-3x2-01",
+      "oem": "nissan",
+      "surface": "retail-inventory",
+      "planned_path": "artwork-candidates/backgrounds/retail-inventory-foundations-01/nissan/daylight-3x2-01.png",
+      "status": "awaiting_original_bytes",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "byte_count": null,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "hyundai-retail-daylight-3x2-01",
+      "oem": "hyundai",
+      "surface": "retail-inventory",
+      "planned_path": "artwork-candidates/backgrounds/retail-inventory-foundations-01/hyundai/daylight-3x2-01.png",
+      "status": "awaiting_original_bytes",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "byte_count": null,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "volkswagen-retail-daylight-3x2-01",
+      "oem": "volkswagen",
+      "surface": "retail-inventory",
+      "planned_path": "artwork-candidates/backgrounds/retail-inventory-foundations-01/volkswagen/daylight-3x2-01.png",
+      "status": "awaiting_original_bytes",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "byte_count": null,
+      "approved": false,
+      "production_eligible": false
+    }
+  ],
+  "runtime_policy": {
+    "inventory_condition": "authoritative new only for generated representative vehicle composition; used/CPO retains actual vehicle photography",
+    "identity": "verified make, model year, model, trim, drivetrain where material, OEM paint and two-tone codes; no approximate matches",
+    "fallback": "original-dealer-photography",
+    "subscription_and_approval_required": true,
+    "never_cross_surface": true,
+    "review_required": [
+      "appearance",
+      "geometry",
+      "rights",
+      "vehicle identity",
+      "digest readback"
+    ]
+  }
+}

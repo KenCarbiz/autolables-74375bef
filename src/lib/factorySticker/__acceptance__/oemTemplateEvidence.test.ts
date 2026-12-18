@@ -1135,7 +1135,7 @@ describe.skipIf(!DIR)("OEM template evidence", () => {
         body: t.match.bodyClasses.join("/"),
         reference_status: t.referenceStatus,
         reference_pdf: `reference-pdfs/${t.referencePdf}`,
-        figma_frame: `${t.design.fileKey} node ${t.design.masterNodeId}`,
+        figma_frame: t.design ? `${t.design.fileKey} node ${t.design.masterNodeId}` : "",
         page_width_pt: t.page.widthPt,
         page_height_pt: t.page.heightPt,
         orientation: t.page.orientation,

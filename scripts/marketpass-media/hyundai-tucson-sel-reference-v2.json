@@ -1,0 +1,62 @@
+{
+  "schema": "mp-retail-vehicle-reference-v2",
+  "surface": "retail-inventory",
+  "oem": "hyundai",
+  "status": "reference-research-only",
+  "supersedes_reference_fields_in": "scripts/marketpass-media/hyundai-physical-certification-01.json",
+  "model_year": 2026,
+  "model": "Tucson",
+  "trim": "SEL",
+  "drivetrain": "AWD",
+  "paint_display_name": "Hampton Gray",
+  "paint_code": "NT2",
+  "paint_code_status": "corroborated-public-oem-parts-catalog",
+  "wheel_dimensions": "18 x 7.5J alloy",
+  "tire_size": "245/60R18",
+  "engine": "2.5L gasoline four-cylinder",
+  "transmission": "8-speed automatic",
+  "candidate_model_code": "85432A4S",
+  "candidate_model_code_status": "observed in dealer-hosted OEM window-sticker extracted text for matching trim and color; not verified as complete vehicle configuration code",
+  "candidate_option_group": "010",
+  "candidate_option_group_status": "observed in third-party specification label for matching year trim and color; not a verified appearance-package code",
+  "roof_paint_code": null,
+  "roof_paint_verified": false,
+  "wheel_code": null,
+  "appearance_package_code": null,
+  "powertrain_code": null,
+  "oem_configuration_code": null,
+  "authorized_vehicle_source_sha256": null,
+  "exact_identity_verified": false,
+  "physical_paint_match_verified": false,
+  "source_image_license_verified": false,
+  "production_eligible": false,
+  "approved": false,
+  "sources": [
+    {
+      "url": "https://www.hyundaiusa.com/us/en/vehicles/tucson/sel",
+      "supports": "OEM trim, color display name, 18-inch wheels, 2.5L engine and AWD option"
+    },
+    {
+      "url": "https://hyundaiparts.checkeredflag.com/v-2026-hyundai-tucson--sel--2-5l-l4-gas/exterior--touch-up",
+      "supports": "Genuine Hyundai paint accessory identifies Hampton Gray as NT2; paint code is not a digital RGB swatch"
+    },
+    {
+      "url": "https://www.hyundaioftrenton.com/inventory/new-2026-hyundai-tucson-sel-awd-awd-4d-sport-utility-5nmjbcde8th806095/",
+      "supports": "Dealer listing corroborates year, trim, Hampton Gray, AWD, 2.5L engine and 18 x 7.5J wheels"
+    },
+    {
+      "url": "https://monroneylabels.com/cars/15948824-2026-hyundai-tucson/window_sticker.pdf?cfl=3545148144",
+      "supports": "Third-party label text corroborates NT2, option group 010, tire size and wheel dimensions; PDF screenshot failed"
+    },
+    {
+      "url": "https://www.wyattjohnsonhyundai.com/api/vhcliaa/inventory/13444/window-sticker?dealerCode=TN056&make=Hyundai&sv=NQBOAE0ASgBCAEMARABFADUAVABIADYAMgA1ADkANQA2AA%3D%3D&vehicleType=N",
+      "supports": "Dealer-hosted OEM sticker extracted text identifies model code 85432A4S, exterior color, drivetrain and trim; PDF screenshot failed"
+    }
+  ],
+  "notes": [
+    "Do not copy a third-party vehicle photograph into inventory without usage rights.",
+    "Do not substitute option group 010 for a verified appearance package or model code 85432A4S for a complete OEM configuration identifier.",
+    "No physical source image or paint swatch approved. No actual inventory VIN binding."
+  ],
+  "fallback": "original-dealer-photography"
+}

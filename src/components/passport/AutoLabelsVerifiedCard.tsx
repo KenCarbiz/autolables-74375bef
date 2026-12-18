@@ -19,10 +19,10 @@ import type { VerificationReport, ReportCheck, VerificationStatus } from "@/lib/
 // ──────────────────────────────────────────────────────────────
 
 const C = {
-  navy: "#0D1B2A", muted: "#71819A", blue: "#2563EB",
-  green: "#16A34A", greenBg: "#ECFDF5",
+  navy: "#0D1B2A", muted: "#5D6B80", blue: "#2563EB",
+  green: "#15803D", greenBg: "#ECFDF5",
   amber: "#D97706", amberBg: "#FFFBEB", amberBorder: "#FDE68A",
-  gray: "#94A3B8", grayBg: "#F8FAFC", grayBorder: "#E2E8F0",
+  gray: "#627187", grayBg: "#F8FAFC", grayBorder: "#E2E8F0",
   red: "#DC2626", redBg: "#FEF2F2", redBorder: "#FECACA",
   border: "#DDE4ED",
 };
@@ -64,6 +64,7 @@ const attentionLine = (c: ReportCheck): string => {
       if (c.key === "odometer" && miles != null) return `${miles.toLocaleString("en-US")} mi reported · history not verified`;
       if (c.key === "vin" && c.facts?.formatValid) return "VIN on record · decode not verified";
       if (c.key === "title" && c.facts?.dealerPolicy) return "Not available · dealer policy only";
+      if (c.key === "market" && c.facts?.assessedBy === "marketpass") return "Not rated · see MarketPass";
       return "Not available · no source data";
     }
     default: return "";

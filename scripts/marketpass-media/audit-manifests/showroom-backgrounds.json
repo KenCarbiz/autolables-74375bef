@@ -1,0 +1,199 @@
+{
+  "schema": "mp-archive-audit-input-v1",
+  "sourceRepository": "carbizken/autofilm-starter-4d8f66db",
+  "sourceCommit": "801c809736a8e835e806447353429418570de72e",
+  "sourcePath": "docs/marketpass/signature-engine/phase1-reviewed-originals.json",
+  "sourceGitBlob": "a55e3a88217ffa9d7bf95093263b62acbf30eeff",
+  "archiveRoot": "paths exactly as supplied by the source manifest; do not infer alternate paths",
+  "records": [
+    {
+      "id": "assets/hyundai/candidate-01.png",
+      "path": "assets/hyundai/candidate-01.png",
+      "kind": "background-candidate",
+      "sha256": "5e804c81db95de2bcb4c470826b02ca95270ea9d88b97ce2993fadc3a7c0b8f6",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2507731,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/hyundai/candidate-02.png",
+      "path": "assets/hyundai/candidate-02.png",
+      "kind": "background-candidate",
+      "sha256": "87d4072881aa333b508495aa89cb250930e5972f8cf717117219a7bd791f8a40",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2608286,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/hyundai/candidate-03.png",
+      "path": "assets/hyundai/candidate-03.png",
+      "kind": "background-candidate",
+      "sha256": "cdf836807bdffeb036d7d3cef3c87f7be99d71d63879f85144f73f509ce2d782",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2631240,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/infiniti/candidate-01.png",
+      "path": "assets/infiniti/candidate-01.png",
+      "kind": "background-candidate",
+      "sha256": "730f67354173aa836677b4afe74221bb2791ac439053d5be26c6618cdb79dceb",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2609706,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/infiniti/candidate-02.png",
+      "path": "assets/infiniti/candidate-02.png",
+      "kind": "background-candidate",
+      "sha256": "d7a9d191cd1ecd6beca99c8779fe113fd3eed92700fa46194ecf294e7c40b3a3",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2662923,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/infiniti/candidate-03.png",
+      "path": "assets/infiniti/candidate-03.png",
+      "kind": "background-candidate",
+      "sha256": "9176a6d495990902b5f32c60ed84d5211ecc2efcc007a66bde503292c0c1166f",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2633279,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/nissan/candidate-01.png",
+      "path": "assets/nissan/candidate-01.png",
+      "kind": "background-candidate",
+      "sha256": "ca265c8afd54922591aea3db3a5cdd8126398e15056e7583dc87afc8ddad73db",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2701406,
+      "profile": null,
+      "review_state": "hold-baked-oem-mark"
+    },
+    {
+      "id": "assets/nissan/candidate-02.png",
+      "path": "assets/nissan/candidate-02.png",
+      "kind": "background-candidate",
+      "sha256": "eecc2ca808307c69c67cd03392d3bcc9e7890e56097fb1b86177b3d40287d714",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2397969,
+      "profile": null,
+      "review_state": "hold-baked-oem-mark"
+    },
+    {
+      "id": "assets/nissan/candidate-03.png",
+      "path": "assets/nissan/candidate-03.png",
+      "kind": "background-candidate",
+      "sha256": "4e706a41240eb4553cd90fae6d8710c946aa7b4a8b7b39b5f1adb316ae56551f",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2549830,
+      "profile": null,
+      "review_state": "hold-baked-oem-mark"
+    },
+    {
+      "id": "assets/volkswagen/candidate-01.png",
+      "path": "assets/volkswagen/candidate-01.png",
+      "kind": "background-candidate",
+      "sha256": "a1e5885ed7d6629cefbd7721be9ec08f317fe631c2e4c48a68661421e022078d",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2457657,
+      "profile": null,
+      "review_state": "hold-baked-oem-mark"
+    },
+    {
+      "id": "assets/volkswagen/candidate-02.png",
+      "path": "assets/volkswagen/candidate-02.png",
+      "kind": "background-candidate",
+      "sha256": "73d092b26a05c3b1f85a595484a183dd30d9e9ccc29ba8dd892b2dd5a9f32fa1",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2419479,
+      "profile": null,
+      "review_state": "hold-baked-oem-mark"
+    },
+    {
+      "id": "assets/volkswagen/candidate-03.png",
+      "path": "assets/volkswagen/candidate-03.png",
+      "kind": "background-candidate",
+      "sha256": "ec6e933ebc98a3f61f89fe970ee50389fb4d5542f4764ba9456ed4c6aa52a473",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2600359,
+      "profile": null,
+      "review_state": "hold-baked-oem-mark"
+    },
+    {
+      "id": "assets/infiniti/daylight-spring-candidate.png",
+      "path": "assets/infiniti/daylight-spring-candidate.png",
+      "kind": "background-candidate",
+      "sha256": "dbd128826af0bf394987286aa6c535d0383099ddab61e816e0433b7b2c409de2",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 3043956,
+      "profile": null,
+      "review_state": "draft-unmatched-geometry"
+    },
+    {
+      "id": "assets/nissan/blank-sign-dusk-candidate.png",
+      "path": "assets/nissan/blank-sign-dusk-candidate.png",
+      "kind": "background-candidate",
+      "sha256": "725d519d3a0ae1f7552f819e12d7baf66ac4914c20368d96e93e5183f03554b9",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2511580,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/universal/alpine-daylight-candidate.png",
+      "path": "assets/universal/alpine-daylight-candidate.png",
+      "kind": "background-candidate",
+      "sha256": "1211347d90c7d0ab27b1f745db4232476610c3d577ca6e69e418d497d20c40ec",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2734552,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "assets/universal/alpine-dusk-candidate.png",
+      "path": "assets/universal/alpine-dusk-candidate.png",
+      "kind": "background-candidate",
+      "sha256": "25198065493b70256d3838fefb9f3a4f7577459fb4eba021e82cb56d27f7bfd4",
+      "width": 1672,
+      "height": 941,
+      "byte_count": 2588065,
+      "profile": null,
+      "review_state": "draft-geometry-review"
+    },
+    {
+      "id": "reference/REF-02.jpeg",
+      "path": "reference/REF-02.jpeg",
+      "kind": "design-reference",
+      "sha256": "7f7cfc33d461f435d760b79881b2498c6fcd421e9307eb3b0ddca7ec27e8f87c",
+      "width": 1446,
+      "height": 1125,
+      "byte_count": 610658,
+      "profile": null,
+      "review_state": "reference-only"
+    }
+  ],
+  "production_eligible": false,
+  "remote_bytes_verified": false
+}

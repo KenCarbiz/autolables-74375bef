@@ -1,3 +1,4 @@
+import { originalLabelCost } from "../labelCostBasis";
 import { describe, expect, it, beforeAll } from "vitest";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,7 @@ import { REPRODUCTION_BANNER, REPRODUCTION_DISCLOSURE, FACTORY_BUILD_UNVERIFIED 
 import { isRatingMetadata } from "../oem/sourceCorrections";
 import { REGENERATION_REASONS } from "../regenerationReason";
 import { validateTemplateOverride } from "../oem/selection";
+import { dropComboComponents } from "../../../../supabase/functions/factory-sticker-orchestrate/normalize.ts";
 
 type Filed = Extract<Outcome, { kind: "filed" }>;
 
@@ -33,6 +35,10 @@ const sourceItems = (l: Listing): Set<string> => {
 const sourceOptionNames = (l: Listing): string[] => {
   const sheet = (l.mc_attributes.build_sheet ?? {}) as { options?: Array<{ name: string }> };
   return (sheet.options ?? []).map((o) => o.name);
+};
+const sourceOptionMsrps = (l: Listing): Array<number | null> => {
+  const sheet = (l.mc_attributes.build_sheet ?? {}) as { options?: Array<{ msrp?: number | null }> };
+  return (sheet.options ?? []).map((o) => (typeof o.msrp === "number" ? o.msrp : null));
 };
 
 const pageText = (o: Filed, page: number): string =>
@@ -74,7 +80,14 @@ const exactVariantRoute = (o: Outcome): boolean => {
 };
 
 const TRIM_TO_ITEMS = 56;
-const PUBLISHED_N = 35;
+// Was 35, then 37 once two 2027 QX60s whose decode lists a combined paint
+// option beside its parts reconciled (dropComboComponents). Fourteen of these
+// real build sheets state an exterior-color charge (e.g. 900) that no installed
+// paint item carries (Premium Paint 695, or no paint line at all); the combined
+// total agrees only because the provider built it from the same itemization, so
+// the paint charge is unproven and the MSRP audit holds them with
+// paint_charge_not_itemized.
+const PUBLISHED_N = 23;
 const HELD_N = 0;
 
 /**
@@ -160,7 +173,7 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
       expect(untraceable(o)).toEqual([]);
       const options = new Set(sourceOptionNames(o.listing).map(norm));
       for (const opt of o.normalized.data.options) expect(options.has(norm(opt.name)), opt.name).toBe(true);
-      expect(o.normalized.data.options).toHaveLength(options.size === 0 ? 0 : sourceOptionNames(o.listing).length);
+      expect(o.normalized.data.options).toHaveLength(options.size === 0 ? 0 : dropComboComponents(sourceOptionNames(o.listing).map((name, i) => ({ name, msrp: sourceOptionMsrps(o.listing)[i] ?? null }))).length);
       expect(o.normalized.data.generic).toBe(false);
     });
 
@@ -210,10 +223,14 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
         return;
       }
       const epa = o.normalized.data.epa!;
-      expect([epa.city, epa.highway, epa.combined, epa.annualFuelCost, epa.ghgScore, epa.fuelType, epa.co2TailpipeGpm]).toEqual(v.e);
+      // Annual cost prints on the original label's basis where the model
+      // year's EPA letter is on file (labelCostBasis.ts), else as saved.
+      const label = originalLabelCost(Number(String(o.normalized.data.identity?.year ?? "")) || null, v.e[2], v.e[5]);
+      const expected = label ? [...v.e.slice(0, 3), label.annualFuelCost, ...v.e.slice(4)] : v.e;
+      expect([epa.city, epa.highway, epa.combined, epa.annualFuelCost, epa.ghgScore, epa.fuelType, epa.co2TailpipeGpm]).toEqual(expected);
       const drawn = new Set(o.rendered.layout.drawnStrings);
       if (masterFor(o.normalized.data)) {
-        expect(drawn.has(`$${v.e[3].toLocaleString("en-US")}`)).toBe(true);
+        expect(drawn.has(`$${expected[3].toLocaleString("en-US")}`)).toBe(true);
       } else {
         expect(o.rendered.layout.drawnStrings.join(" ")).toContain(`emits ${v.e[6]} grams CO2`);
       }
@@ -226,7 +243,8 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
       const o = filedOf(vin);
       const v = fx.vehicles.find((x) => x.v === vin)!;
       const pricing = (v.bs!.pricing ?? {}) as { base_msrp?: number; destination_charge?: number; total_msrp?: number };
-      const optionSum = ((v.bs!.options ?? []) as Array<{ msrp?: number }>).reduce((a, x) => a + (x.msrp ?? 0), 0);
+      const optionSum = dropComboComponents(((v.bs!.options ?? []) as Array<{ name?: string; msrp?: number }>).map((x) => ({ name: String(x.name ?? ""), msrp: x.msrp ?? null })))
+        .reduce((a, x) => a + (x.msrp ?? 0), 0);
       expect(o.normalized.baseMsrp).toBe(pricing.base_msrp);
       expect(o.normalized.destinationCharge).toBe(pricing.destination_charge);
       expect(o.normalized.statedTotalMsrp).toBe(pricing.total_msrp);
@@ -317,19 +335,25 @@ describe("document versioning and publication controls through manual generation
       return o?.kind === "filed" && pred(o);
     });
 
-  const corrected = (l: Listing): Listing => ({
-    ...l,
-    mc_attributes: {
-      ...l.mc_attributes,
-      build_sheet: {
-        ...(l.mc_attributes.build_sheet as Record<string, unknown>),
-        colors: {
-          exterior: { code: "ZZZ", name: "Corrected Exterior Name" },
-          interior: { code: "G", name: "Corrected Interior Name" },
+  // A name correction only: the exterior color's stated charge is kept, so a
+  // vehicle held by the MSRP audit (paint_charge_not_itemized) stays held.
+  const corrected = (l: Listing): Listing => {
+    const sheet = l.mc_attributes.build_sheet as Record<string, unknown>;
+    const exterior = ((sheet.colors as Record<string, unknown> | undefined)?.exterior ?? {}) as Record<string, unknown>;
+    return {
+      ...l,
+      mc_attributes: {
+        ...l.mc_attributes,
+        build_sheet: {
+          ...sheet,
+          colors: {
+            exterior: { ...(exterior.msrp !== undefined ? { msrp: exterior.msrp } : {}), code: "ZZZ", name: "Corrected Exterior Name" },
+            interior: { code: "G", name: "Corrected Interior Name" },
+          },
         },
       },
-    },
-  });
+    };
+  };
 
   const invariants = (store: Store): void => {
     expect(publishedDocs(store).length).toBeLessThanOrEqual(1);

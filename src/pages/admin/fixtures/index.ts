@@ -23,6 +23,7 @@ import { WAVE_B_FEEDS_FIXTURES } from "./WaveBFeedsFixtures";
 import { WAVE_C_ROUTING_FIXTURES } from "./WaveCRoutingFixtures";
 import { WAVE_C_PUBLISHING_FIXTURES } from "./WaveCPublishingFixtures";
 import { WAVE_D_PRINT_FIXTURES } from "./WaveDPrintFixtures";
+import { MARKETPASS_IMAGE_STUDIO_FIXTURES } from "./MarketpassImageStudioFixtures";
 import { WAVE_D_DOCS_FIXTURES } from "./WaveDDocsFixtures";
 import { WAVE_E_FIXTURES } from "./WaveEFixtures";
 
@@ -85,6 +86,7 @@ export const ADMIN_FIXTURES: Record<string, AdminScreenFixture> = {
   ...WAVE_C_ROUTING_FIXTURES,
   ...WAVE_C_PUBLISHING_FIXTURES,
   ...WAVE_D_PRINT_FIXTURES,
+  ...MARKETPASS_IMAGE_STUDIO_FIXTURES,
   ...WAVE_D_DOCS_FIXTURES,
   ...WAVE_E_FIXTURES,
 };

@@ -1,0 +1,41 @@
+{
+  "schema": "mp-calibration-pilot-v1",
+  "revision": "2026-12-15-r1",
+  "camera": "mp-locked-straight",
+  "status": "estimate-and-virtual-proposal; not registrable",
+  "reference": {
+    "repository": "KenCarbiz/marketpass-artwork",
+    "path": "originals/marketpass-signature/infiniti/2027/qx65/autograph/deep-emerald/unknown/unknown/showroom/composite-hero/master-2027-qx65-autograph-deep-emerald-showroom-master-v4.webp",
+    "sha256": "83a32bc6422e5acc750acb230a54c8a93d2182130dc851776105b28eff3468b2",
+    "width": 1536, "height": 1024,
+    "use": "visual design reference for the approved driver-side front three-quarter, nose-left pose only; historical artwork, never a generation input or deliverable"
+  },
+  "annotation": {
+    "annotated_by": "claude",
+    "status": "estimated",
+    "method": "points marked by eye on the reference at full resolution; tyre contact is the lowest tread point, wheel centre the hub badge centre",
+    "points": {"front_driver_contact": [712, 832], "rear_driver_contact": [1340, 800], "front_passenger_contact": [240, 795],
+      "front_driver_wheel_centre": [742, 690], "rear_driver_wheel_centre": [1345, 652]}
+  },
+  "vehicle": {
+    "model": "2027 INFINITI QX65 AUTOGRAPH",
+    "wheelbase_m": 2.900, "length_m": 5.042, "width_m": 1.981, "height_m": 1.770, "track_m": 1.699, "front_overhang_m": 0.95, "tyre_radius_m": 0.38
+  },
+  "vehicle_sources": {
+    "wheelbase_m": {"status": "oem-cited", "value_in": 114.17, "source": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit"},
+    "length_m": {"status": "oem-cited", "value_in": 198.5, "note": "198.9 in with licence plate", "source": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit"},
+    "height_m": {"status": "oem-cited", "value_in": 69.7, "source": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit"},
+    "width_m": {"status": "third-party", "value_in": 78, "note": "body width without mirrors; the press kit gives 86.0 in with mirrors open", "source": "https://www.autoweb.com/infiniti/qx65/2027"},
+    "track_m": {"status": "third-party", "value_in": 66.9, "source": "https://www.auto-data.net/en/infiniti-qx65-2.0-vc-turbo-268hp-awd-automatic-56777"},
+    "front_overhang_m": {"status": "estimated", "note": "not published; needs the OEM dimension drawing"},
+    "tyre_radius_m": {"status": "estimated", "note": "AUTOGRAPH 21 x 8.5 in wheel per press kit; tyre size not confirmed"}
+  },
+  "init": {"azimuth_deg": 45, "camera_height_m": 1.2, "distance_m": 8, "focal_mm": 50, "target_x_m": 0, "target_y_m": 0, "target_z_m": 0.8},
+  "fixed": ["target_y_m", "focal_mm"],
+  "focal_candidates_mm": [35, 50, 70, 85, 120],
+  "proposal_focal_mm": 70,
+  "virtual_profiles": [
+    {"id": "mp-ref02-desktop", "width": 1920, "height": 1080},
+    {"id": "mp-ref02-mobile", "width": 1280, "height": 960}
+  ]
+}

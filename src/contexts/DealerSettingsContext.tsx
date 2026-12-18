@@ -1,3 +1,4 @@
+import type { MarketPassPilot } from "../../supabase/functions/public-listing-view/marketpassPilot";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -252,6 +253,11 @@ export interface DealerSettings {
   // the doc fee) and disclose the fee separately, or show the final website
   // sale price (fee included). Default: advertised_before_doc.
   price_display_mode: "advertised_before_doc" | "website_sale_price";
+  // When the nightly check finds the website price disagreeing with ours:
+  // "show" keeps the price (labelled unverified), "withhold" shows Contact
+  // Dealer for Price until it is reconciled. Read server-side by
+  // public-listing-view and autofilm-feed (_shared/priceProof.ts).
+  price_mismatch_policy: "show" | "withhold";
   // Customer-facing price LABEL — what the dealer calls their price on the
   // passport (e.g. "Our Price", "Best Price", "Harte Price"). Display text only;
   // it never changes the price value or the doc-fee inclusion above.
@@ -348,6 +354,7 @@ export interface DealerSettings {
    *  Surfaced on the passport as the dealer's own claim, never as a verified
    *  title-record check, and never over a reported brand. */
   title_policy_no_branded: boolean;
+  marketpass_public_pilot?: MarketPassPilot | null;
   // Vehicle Passport dealership-trust content (dealer-entered; rendered on the
   // public passport's "Why Buy From This Dealership" + "What Owners Say"). All
   // optional — each badge/review only shows when the dealer provides it.
@@ -480,6 +487,7 @@ export const DEFAULT_SETTINGS: DealerSettings = {
   doc_fee_state: "",
   financing_disclosure_apr: null,
   price_display_mode: "advertised_before_doc",
+  price_mismatch_policy: "show",
   price_label: DEFAULT_PRICE_LABEL,
   todays_price_mode: "payment_estimate",
   todays_price_custom: DEFAULT_TODAYS_PRICE_CUSTOM,

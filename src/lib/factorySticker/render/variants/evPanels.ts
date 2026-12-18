@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Electric-vehicle and plug-in-hybrid fuel-economy panel shared by the catalog
 // templates 14-18 (Fiat 500e, Rolls-Royce Spectre, Bentley Continental GT,
 // Lamborghini Urus). Geometry is written in the 700 x 453 px panel of the
@@ -20,7 +21,7 @@
 
 import type { FactoryStickerData } from "../../types.ts";
 import { Painter, formatMoney, measureText } from "../layout.ts";
-import { PASSPORT_QR_CAPTION } from "../../reproduction.ts";
+import { PASSPORT_QR_CAPTION, QR_PANEL_HEADING } from "../../reproduction.ts";
 import { INK, PAPER, EPA_BLUE } from "./shared.ts";
 import { PASSPORT_QR_PT, R, T, paintScale, scaleState, wrap } from "./hyundaiTucsonGas.ts";
 import { EPA_PANEL_H, EPA_PANEL_W, PX, type Grid } from "./catalogBlocks.ts";
@@ -229,7 +230,7 @@ export function paintEvEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: numbe
 
   const footTop = Yy(345);
   const footBottom = Yy(EPA_PANEL_H);
-  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.${mode === "phev" ? " This is a dual fueled automobile." : ""} MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)}${mode === "phev" ? " This is a dual fueled automobile." : ""} MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
   wrap(note, "bold", 6.4, W(540)).slice(0, 5).forEach((l, i) => T(p, l, X(12), footTop + 3 + i * 7.4, 6.4, "bold", { color: PAPER, lh: 7.4 }));
   T(p, "fueleconomy.gov", X(12), footBottom - 34, 19, "bold", { color: PAPER });
   T(p, "Calculate personalized estimates and compare vehicles", X(12), footBottom - 12, 7.5, "bold", { color: PAPER });
@@ -239,7 +240,7 @@ export function paintEvEpa(p: Painter, d: FactoryStickerData, g: Grid, ox: numbe
     const qy = footBottom - 3 - PASSPORT_QR_PT;
     R(p, qx, qy, PASSPORT_QR_PT, PASSPORT_QR_PT, PAPER);
     p.qr(qx, qy, PASSPORT_QR_PT, url, INK);
-    T(p, "VEHICLE PASSPORT", qx - 6, qy + 22, 8.5, "bold", { align: "right", color: PAPER });
+    T(p, QR_PANEL_HEADING, qx - 6, qy + 22, 8.5, "bold", { align: "right", color: PAPER });
     T(p, PASSPORT_QR_CAPTION, qx - 6, qy + 34, 7.5, "body", { align: "right", color: PAPER });
   }
 }

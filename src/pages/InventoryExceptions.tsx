@@ -84,6 +84,7 @@ const TYPE_LABEL: Record<string, string> = {
   // silently missing from window stickers until the decoder is updated, so
   // this one is worth reading as a decoder alarm, not a vehicle problem.
   provider_payload_drift: "Provider response changed",
+  neovin_capture_failed: "NeoVIN response not archived",
 };
 
 const fmtWhen = (iso: string | null | undefined) => {

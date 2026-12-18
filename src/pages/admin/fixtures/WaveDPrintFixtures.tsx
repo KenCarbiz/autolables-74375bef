@@ -54,5 +54,18 @@ const people: PeopleFixture = {
 export const WAVE_D_PRINT_FIXTURES: Record<string, AdminScreenFixture> = {
   "v3-print-profiles": { tabId: "print-calibration", fixture: { label: "Print profiles (v3)", now: NOW, views: { "print-profiles": print } } },
   "v3-print-wizard": { childPath: ADMIN_CHILD_ROUTES.printCalibration, fixture: { label: "Set up printer (v3)", now: NOW, views: { "print-profiles": print } } },
+  "v3-marketpass-branding": {
+    tabId: "marketpass-branding",
+    fixture: {
+      label: "MarketPASS Branding (v3)", now: NOW,
+      views: {
+        "marketpass-branding": {
+          tenant_id: "example-tenant", tenant_name: "Example INFINITI", override_id: "v-oem-admin", override_revision: 2,
+          system_id: null, system_revision: 0, effective_id: "v-oem-admin", source: "dealership",
+          can_edit_dealership: true, can_edit_system: false,
+        },
+      },
+    },
+  },
   "v3-service-catalog": { childPath: ADMIN_CHILD_ROUTES.serviceCatalog, fixture: { label: "Service catalog (v3)", now: NOW, views: { "service-catalog": catalog, people } } },
 };

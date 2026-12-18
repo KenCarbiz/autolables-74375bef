@@ -61,7 +61,8 @@ export type CatalogBlockerCode =
   | "warranty_terms_not_wired"
   | "ev_figures_not_wired"
   | "missing_oem_gasoline_reference"
-  | "reference_altered_vehicle";
+  | "reference_altered_vehicle"
+  | "third_party_sample_reference";
 
 export interface CatalogMatchRule {
   modelYears: readonly number[];
@@ -87,12 +88,13 @@ export interface CatalogTemplate {
   /** Normalized make: upper-case letters and digits only. */
   canonicalMake: string;
   source: { modelYear: number; model: string; trim: string };
-  referenceStatus: "2026_factory_example" | "2026_marked_online_copy" | "2025_reference_only";
+  /** owner_supplied_sample: a photographed or captured sticker the owner sent, not an OEM PDF. */
+  referenceStatus: "2026_factory_example" | "2026_marked_online_copy" | "2025_reference_only" | "owner_supplied_sample";
   /** Page size of the reference PDF; a rendered page must equal it. */
   page: { widthPt: number; heightPt: number; orientation: "landscape" | "portrait" };
   referencePdf: string;
-  /** Informational only. Figma is never a runtime dependency. */
-  design: { fileKey: string; masterNodeId: string };
+  /** Informational only. Figma is never a runtime dependency; absent when the layout was built from an owner-supplied image. */
+  design?: { fileKey: string; masterNodeId: string };
   match: CatalogMatchRule;
   approval: CatalogApproval;
   layoutStatus: CatalogLayoutStatus;
@@ -154,9 +156,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Buick_2026_Envista_Avenir.pdf",
     design: { fileKey: "sCNlNdmOzOx1C7jxt3wMBq", masterNodeId: "2:466" },
     match: { modelYears: [2026], modelPattern: "^envista$", bodyClasses: ["SUV"], fuelClasses: ["gasoline"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "parts_content_not_wired", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "parts_content_not_wired", "warranty_terms_not_wired"],
   },
   {
     id: "cadillac_2026_escalade_iql_premium_sport",
@@ -168,9 +170,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Cadillac_2026_Escalade_IQL_Premium_Sport.pdf",
     design: { fileKey: "yd9IzgDohOuwez6hPc60WK", masterNodeId: "1:824" },
     match: { modelYears: [2026], modelPattern: "^escaladeiq", bodyClasses: ["SUV"], fuelClasses: ["ev"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "missing_source_artwork", "parts_content_not_wired", "warranty_terms_not_wired", "carb_mdv_class_unverified"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "missing_source_artwork", "parts_content_not_wired", "warranty_terms_not_wired", "carb_mdv_class_unverified"],
   },
   {
     id: "chevrolet_2026_silverado_2500_high_country",
@@ -182,9 +184,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Chevrolet_2026_Silverado_2500_High_Country.pdf",
     design: { fileKey: "6lFZHEOempaeguzjr0sSOb", masterNodeId: "1:824" },
     match: { modelYears: [2026], modelPattern: "^silverado2500", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
   },
   {
     id: "chrysler_2026_voyager_lx",
@@ -224,9 +226,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Ford_2026_F250.pdf",
     design: { fileKey: "2g3UZx8tx8OFgwft6XAssG", masterNodeId: "1:824" },
     match: { modelYears: [2026], modelPattern: "^f250(superduty)?(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "carb_panel_pending", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
   },
   {
     id: "gmc_2026_sierra_3500_denali_ultimate",
@@ -238,9 +240,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "GMC_2026_Sierra_3500_Denali_Ultimate.pdf",
     design: { fileKey: "1KkxbDPYNy2r10UcZTBPlB", masterNodeId: "1:824" },
     match: { modelYears: [2026], modelPattern: "^sierra3500", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "parts_content_not_wired", "warranty_terms_not_wired"],
   },
   {
     id: "genesis_2026_gv80_3.5t_prestige",
@@ -266,9 +268,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Honda_2026_Odyssey_Touring.pdf",
     design: { fileKey: "bYlV3mnBv5YlIpZauBSaib", masterNodeId: "2:821" },
     match: { modelYears: [2026], modelPattern: "^odyssey$", bodyClasses: ["MINIVAN"], fuelClasses: ["gasoline"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "no_text_layer_in_reference", "reference_stored_rotated", "missing_source_artwork", "epa_panel_scaled", "parts_content_not_wired", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "no_text_layer_in_reference", "reference_stored_rotated", "missing_source_artwork", "epa_panel_scaled", "parts_content_not_wired", "warranty_terms_not_wired"],
   },
   {
     id: "hyundai_2026_tucson_se_awd",
@@ -350,9 +352,35 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Maserati_2026_GranTurismo_Trofeo.pdf",
     design: { fileKey: "r7OzwGrxQWEyF5GA5sJKYH", masterNodeId: "1:323" },
     match: { modelYears: [2026], modelPattern: "^granturismo$", bodyClasses: ["COUPE"], fuelClasses: ["gasoline"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "parts_content_not_wired", "warranty_terms_not_wired", "reference_msrp_unreconciled"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "parts_content_not_wired", "warranty_terms_not_wired", "reference_msrp_unreconciled"],
+  },
+  {
+    id: "mercedes_benz_2022_eqs",
+    brand: "Mercedes-Benz",
+    canonicalMake: "MERCEDESBENZ",
+    source: { modelYear: 2022, model: "EQS", trim: "EQS 450+" },
+    referenceStatus: "owner_supplied_sample",
+    page: { widthPt: 792, heightPt: 612, orientation: "landscape" },
+    referencePdf: "Mercedes-Benz_2022_EQS_owner_sample.jpg",
+    match: { modelYears: [2022], modelPattern: "^eqs(sedan)?$", bodyClasses: ["SEDAN"], fuelClasses: ["ev"], },
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["third_party_sample_reference", "font_substitution", "ocr_unverified", "parts_content_not_wired"],
+  },
+  {
+    id: "mercedes_benz_2019_gla_250",
+    brand: "Mercedes-Benz",
+    canonicalMake: "MERCEDESBENZ",
+    source: { modelYear: 2019, model: "GLA", trim: "GLA 250" },
+    referenceStatus: "owner_supplied_sample",
+    page: { widthPt: 792, heightPt: 612, orientation: "landscape" },
+    referencePdf: "Mercedes-Benz_2019_GLA_250_owner_sample.png",
+    match: { modelYears: [2019], modelPattern: "^gla(class)?$", bodyClasses: ["SUV"], fuelClasses: ["gasoline"], },
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["third_party_sample_reference", "font_substitution", "ocr_unverified", "parts_content_not_wired"],
   },
   {
     id: "mitsubishi_2026_outlander_sport_s",
@@ -378,9 +406,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Ram_2026_2500_Limited.pdf",
     design: { fileKey: "KQDfedj4ysiDgipy9fYPjs", masterNodeId: "1:824" },
     match: { modelYears: [2026], modelPattern: "^(ram)?2500(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["diesel"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "carb_panel_pending", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
   },
   {
     id: "ram_2026_2500_gas",
@@ -392,9 +420,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "../gas-hd-references/Ram_2026_2500_Big_Horn_Gas_3C6UR5DJ7TG302125.pdf",
     design: { fileKey: "KQDfedj4ysiDgipy9fYPjs", masterNodeId: "1:824" },
     match: { modelYears: [2026], modelPattern: "^(ram)?2500(pickup)?$", bodyClasses: ["PICKUP"], fuelClasses: ["gasoline"], decodeGasolineFuel: true, },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "carb_panel_pending", "warranty_terms_not_wired"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "sample_machine_readable_artwork_not_reproduced", "carb_panel_pending", "warranty_terms_not_wired"],
   },
   {
     id: "rolls-royce_2026_spectre",
@@ -406,9 +434,9 @@ export const TEMPLATE_CATALOG: readonly CatalogTemplate[] = [
     referencePdf: "Rolls-Royce_2026_Spectre.pdf",
     design: { fileKey: "rvEUVoSjTWaiDa6HckLQ4O", masterNodeId: "1:735" },
     match: { modelYears: [2026], modelPattern: "^spectre$", bodyClasses: ["COUPE"], fuelClasses: ["ev"], },
-    approval: "pending_owner_approval",
-    layoutStatus: "sample_ready",
-    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "owner_exact_match_not_approved", "reference_stored_rotated", "no_text_layer_in_reference", "missing_source_artwork", "ev_figures_not_wired", "parts_content_not_wired", "warranty_terms_not_wired", "reference_msrp_unreconciled"],
+    approval: "approved",
+    layoutStatus: "approved",
+    blockers: ["font_substitution", "ocr_unverified", "sample_machine_readable_artwork_not_reproduced", "reference_stored_rotated", "no_text_layer_in_reference", "missing_source_artwork", "ev_figures_not_wired", "parts_content_not_wired", "warranty_terms_not_wired", "reference_msrp_unreconciled"],
   },
   {
     id: "subaru_2026_forester_wilderness",
@@ -669,7 +697,7 @@ export function evaluateCatalogTemplate(
 export type CatalogFlag = "template_configuration_unsupported" | "template_pending_owner_approval" | "epa_match_conflict";
 
 export interface CatalogResolution {
-  status: "approved_match" | "pending_match" | "configuration_unsupported" | "no_catalog_for_make";
+  status: "approved_match" | "brand_match" | "pending_match" | "configuration_unsupported" | "no_catalog_for_make";
   template: CatalogTemplate | null;
   flags: CatalogFlag[];
   /** Same-make templates considered. */
@@ -680,6 +708,28 @@ export interface CatalogResolution {
 /** A template production routing may use: owner-approved with a finished layout. */
 export const isRoutable = (t: CatalogTemplate): boolean =>
   t.approval === "approved" && t.layoutStatus === "approved";
+
+/** A model or trim named as electrified is never put on a gasoline or diesel layout, whatever the fuel row says. */
+const ELECTRIFIED_NAME = /hybrid|plug-?in|phev|\bev\b|electric|4xe|e-?tron|\brecharge\b|\b\d{3}h\b/i;
+
+/** First model year on the current EPA fuel economy label design. */
+export const BRAND_WIDE_MIN_MODEL_YEAR = 2013;
+
+/**
+ * Owner decision (2026-11-21): an approved template also serves every other
+ * vehicle of its make with the same fuel class, from the current EPA label
+ * era on. A template whose body class matches the vehicle is preferred.
+ */
+export function brandWideTemplate(v: CatalogVehicleInput): CatalogTemplate | null {
+  const make = token(v.make);
+  const fuel = v.fuelClass;
+  if (!make || !fuel || v.modelYear === null || v.modelYear < BRAND_WIDE_MIN_MODEL_YEAR) return null;
+  if (fuel !== "hybrid" && fuel !== "phev" && fuel !== "ev" && ELECTRIFIED_NAME.test(`${v.model ?? ""} ${v.trim ?? ""}`)) return null;
+  const pool = TEMPLATE_CATALOG.filter((t) => t.canonicalMake === make && isRoutable(t) && t.match.fuelClasses.includes(fuel));
+  if (!pool.length) return null;
+  const body = normalizeBodyClass(v.bodyClass);
+  return (body ? pool.find((t) => t.match.bodyClasses.includes(body)) : undefined) ?? pool[0];
+}
 
 export function resolveCatalogTemplate(v: CatalogVehicleInput): CatalogResolution {
   const make = token(v.make);
@@ -697,6 +747,10 @@ export function resolveCatalogTemplate(v: CatalogVehicleInput): CatalogResolutio
   const candidates = sameMake.map((t) => t.id);
   const approved = matches.find(isRoutable);
   if (approved) return { status: "approved_match", template: approved, flags: [], candidates, reasons: [] };
+  const brand = brandWideTemplate(v);
+  if (brand) {
+    return { status: "brand_match", template: brand, flags: [], candidates, reasons: [`${brand.id}: serves the make for ${v.fuelClass} vehicles`] };
+  }
   if (matches.length) {
     return {
       status: "pending_match", template: matches[0], flags: ["template_pending_owner_approval"], candidates,

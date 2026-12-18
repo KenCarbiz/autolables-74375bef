@@ -153,7 +153,7 @@ export const AUTOCURB_BRAND = {
   // Social / contact
   contact: {
     website: "https://autolabels.io",
-    email: "hello@autolabels.io",
+    email: "sales@autocurb.io",
   },
 } as const;
 

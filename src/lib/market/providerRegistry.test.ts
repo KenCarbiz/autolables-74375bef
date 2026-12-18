@@ -68,12 +68,14 @@ describe("contract status is honest", () => {
     expect(PROVIDER_CAPABILITIES.some((c) => c.contract === "verified")).toBe(false);
   });
 
-  it("labels change-order capabilities whose path has not been read as unlocated", () => {
-    for (const k of ["available_options_packages"]) {
-      expect(capability(k)?.contract, k).toBe("unlocated");
-      expect(capability(k)?.status, k).toBe("not_active");
-      expect(capability(k)?.contractSource, k).toBe("owner-change-order-2026-10-27");
-    }
+  it("uses the documented VIN-scoped Available Options Packages path and keeps it inactive", () => {
+    const c = capability("available_options_packages")!;
+    expect(c.path).toBe("/v2/decode/car/neovin/{vin}/options-packages");
+    expect(c.contract).toBe("documented");
+    expect(c.status).toBe("not_active");
+    expect(c.cacheKey).toEqual(["vin"]);
+    expect(capabilityForPath("https://api.marketcheck.com/v2/decode/car/neovin/1N4AZ1CP0LC000001/options-packages?api_key=x")?.key).toBe("available_options_packages");
+    expect(capabilityForPath("/v2/decode/car/neovin/1N4AZ1CP0LC000001/specs")?.key).toBe("neovin");
   });
 
   it("records where every entry's contract facts were read", () => {
@@ -134,19 +136,24 @@ describe("cost resolution uses configurable pricing", () => {
     }
   });
 
-  it("carries the 2026-10-27 revisions and drops the old MDS / Sales Stats / recents assumptions", () => {
+  it("carries the 2026-12-01 reconciliation, keeping the higher of the public and owner figures", () => {
     expect(MC_CALL_PRICE_USD.market_days_supply).toBe(0.002);
     expect(MC_CALL_PRICE_USD.sales_stats).toBe(0.002);
-    expect(MC_CALL_PRICE_USD.recent_inventory).toBe(0.0025);
+    expect(MC_CALL_PRICE_USD.recent_inventory).toBe(0.006);
+    expect(MC_CALL_PRICE_USD.price_prediction).toBe(0.07);
+    expect(MC_CALL_PRICE_USD.price_premium).toBe(0.09);
+    expect(MC_CALL_PRICE_USD.price_premium_plus).toBe(0.13);
+    expect(capability("price_premium")?.billingProduct).toBe("price_premium");
+    expect(capability("price_premium_plus")?.billingProduct).toBe("price_premium_plus");
     expect(MC_CALL_PRICE_USD.marketmatch).toBe(0.35);
     expect(MC_CALL_PRICE_USD.auction).toBe(0.008);
     expect(MC_CALL_PRICE_USD.fsbo).toBe(0.01);
     expect(MC_CALL_PRICE_USD.vindata_generate).toBe(0.49);
-    expect(MC_CALL_PRICE_USD.available_options_packages).toBe(0.002);
+    expect(MC_CALL_PRICE_USD.available_options_packages).toBe(0.02);
     expect(capability("mds")?.defaultCostUsd).toBe(0.002);
     expect(capability("sales_stats")?.defaultCostUsd).toBe(0.002);
-    expect(capability("recents")?.defaultCostUsd).toBe(0.0025);
-    expect(MC_PRICE_SOURCE).toMatch(/2026-10-27/);
+    expect(capability("recents")?.defaultCostUsd).toBe(0.006);
+    expect(MC_PRICE_SOURCE).toMatch(/2026-12-01/);
   });
 
   it("is null for an unknown capability", () => {

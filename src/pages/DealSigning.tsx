@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { VehicleFile } from "@/types/vehicleFile";
 import { useDealToken } from "@/hooks/useDealToken";
-import { buildConsentRecord, fetchClientIp, hashPayload } from "@/lib/esign";
+import { buildConsentRecord, ESIGN_CONSENT_TEXT, fetchClientIp, hashPayload } from "@/lib/esign";
 import { supabase } from "@/integrations/supabase/client";
 
 const VEHICLE_FILES_KEY = "vehicle_files";
@@ -49,6 +49,7 @@ const DealSigning = () => {
   const [ackBuyersGuide, setAckBuyersGuide] = useState(false);
   const [ackK208, setAckK208] = useState(false);
   const [ackSticker, setAckSticker] = useState(false);
+  const [esignConsent, setEsignConsent] = useState(false);
   const [deliveryMileage, setDeliveryMileage] = useState("");
 
   useEffect(() => {
@@ -126,6 +127,7 @@ const DealSigning = () => {
     if (hasK208 && !ackK208) { toast.error("Please acknowledge the K-208 inspection form."); return; }
     if (!ackSticker) { toast.error("Please acknowledge the window sticker/addendum."); return; }
     if (!deliveryMileage.trim()) { toast.error("Please enter mileage at delivery."); return; }
+    if (!esignConsent) { toast.error("Please consent to electronic records and signatures."); return; }
 
     setSubmitting(true);
 
@@ -490,6 +492,15 @@ const DealSigning = () => {
               </p>
             </div>
           </button>
+
+          <div className="rounded-lg border border-border bg-muted/30 p-3">
+            <p className="text-[11px] font-semibold text-foreground mb-1">Electronic records and signatures</p>
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-sans text-[10px] leading-relaxed text-muted-foreground">{ESIGN_CONSENT_TEXT}</pre>
+          </div>
+          <label className="flex items-start gap-2 text-xs text-foreground leading-snug cursor-pointer">
+            <input type="checkbox" checked={esignConsent} onChange={(e) => setEsignConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>I consent to use electronic records and signatures for this transaction, as described above.</span>
+          </label>
         </div>
 
         {/* Customer Section */}

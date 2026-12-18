@@ -13,6 +13,7 @@
 // refusal (or a budget that cannot be read) answers { error:"budget_refused" }
 // and nothing is sent to Firecrawl.
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
+import { loadTenantDomains, urlHostOnDomains } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,6 +54,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   let tenantId: string | null = null;
+  let memberTenantIds: string[] | null = null;
   if (jwt !== serviceKey) {
     try {
       const { data: userRes, error: userErr } = await admin.auth.getUser(jwt);
@@ -61,10 +63,10 @@ Deno.serve(async (req: Request) => {
         .from("tenant_members")
         .select("tenant_id")
         .eq("user_id", userRes.user.id)
-        .not("accepted_at", "is", null)
-        .limit(1);
+        .not("accepted_at", "is", null);
       if (!mem || mem.length === 0) return json(403, { error: "no tenant membership" });
       tenantId = mem[0].tenant_id;
+      memberTenantIds = mem.map((m: { tenant_id: string }) => m.tenant_id);
     } catch {
       return json(401, { error: "invalid token" });
     }
@@ -77,6 +79,14 @@ Deno.serve(async (req: Request) => {
     const { url } = await req.json().catch(() => ({ url: "" }));
     if (!url || typeof url !== "string" || !isPublicHttpUrl(url)) {
       return json(400, { error: "invalid_url" });
+    }
+    // A signed-in member may only render pages on a website their dealership
+    // has on file. The platform (service role) is not bound by this.
+    if (memberTenantIds) {
+      const domains = await loadTenantDomains(admin, memberTenantIds);
+      if (!urlHostOnDomains(url, domains)) {
+        return json(403, { error: "url_not_on_dealership_site" });
+      }
     }
 
     const gate = await admitProviderCall(admin, {

@@ -1,0 +1,56 @@
+{
+  "schema": "mp-retail-fresh-generation-evidence-v1",
+  "policy_revision": "retail-new-only-v1",
+  "surface": "retail-inventory",
+  "oem": "infiniti",
+  "architecture_program": "INFINITI-global-retail-2023",
+  "asset_role": "empty-background-plate",
+  "generation": {
+    "job_id": "7e4bb7a1-6259-43c8-8157-09b55e8b3988",
+    "parent_generation_id": null,
+    "edit_operation": null,
+    "prior_generated_image_inputs_declared": [],
+    "origin": "fresh text-directed generation",
+    "capture_or_factory_dimension_evidence": false
+  },
+  "original": {
+    "filename": "a_crisp_ultra_realistic_architectural_exterior_sh.png",
+    "sha256": "44a14fbcc371441fabc715c87151161d6dbe66c7a57e0854610257a77b8de059",
+    "byte_count": 2489180,
+    "width": 1536,
+    "height": 1024,
+    "format": "PNG",
+    "mode": "RGB",
+    "frames": 1,
+    "orientation": 1,
+    "local_decode_verified": true,
+    "source_modified": false
+  },
+  "required_native_geometry": {
+    "width": 1920,
+    "height": 1280
+  },
+  "review": {
+    "state": "fresh-reference-candidate-hold",
+    "findings": [
+      "First fresh render after retail retirement policy. Original bytes decoded and hashed locally.",
+      "No parent generation or edit operation in generation metadata. No prior generated reference requested.",
+      "Native 3:2 aspect ratio correct but width and height below the current master gate; no resizing or upscaling.",
+      "Frontal exterior is a research candidate, not certified INFINITI factory architecture. Authorized dimensioned facility reference, material/proportion review, signage rights and scene calibration still required.",
+      "No vehicle or shadow layer generated against this unapproved plate."
+    ],
+    "holds": [
+      "native-master-resolution",
+      "factory-dimension-evidence",
+      "independent-oem-appearance-review",
+      "rights-and-provenance",
+      "github-original-binary-transfer"
+    ]
+  },
+  "original_bytes_committed": false,
+  "remote_bytes_verified": false,
+  "approved": false,
+  "production_eligible": false,
+  "delivery_authorized": false,
+  "fallback": "original-dealer-photography"
+}

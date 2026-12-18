@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Dedicated reproduction layouts for the US Letter reference variants
 // (INFINITI 2026 QX60 SPORT AWD, Nissan 2026 Pathfinder Platinum 4WD).
 //
@@ -22,6 +23,13 @@
 //     layout (or a review hold) decides, never a second page
 
 import type { FactoryStickerData, StandardEquipmentGroup } from "../../types.ts";
+import {
+  marketpassBrandingVariant,
+  outcomeOf,
+  paintMarketpassBranding,
+  planMarketpassBranding,
+  type MarketpassBrandingPlan,
+} from "../marketpassBranding/paint.ts";
 import {
   PAGE_HEIGHT,
   PAGE_WIDTH,
@@ -57,6 +65,9 @@ import {
   PASSPORT_QR_CAPTION,
   REPRODUCTION_BANNER,
   reproductionDisclosureLines,
+  QR_PANEL_HEADING,
+  QR_PANEL_POWERED_MARK,
+  QR_PANEL_POWERED_PREFIX,
 } from "../../reproduction.ts";
 
 export const LETTER_VARIANT_LAYOUT_VERSION = "1.0.0";
@@ -78,6 +89,8 @@ export interface LetterVariantConfig {
   /** Section that receives groups no other section claims. */
   fallbackSection: string;
   ownershipHeading: string;
+  /** Option and package names print in capitals, as the brand's label does. */
+  upperOptionNames?: boolean;
 }
 
 const MECHANICAL = /mechanical|performance|engine|powertrain|drivetrain|chassis|suspension|functional|towing|capacit/;
@@ -95,6 +108,7 @@ export const INFINITI_QX60_CONFIG: LetterVariantConfig = {
   ],
   fallbackSection: "comfort",
   ownershipHeading: "TOTAL OWNERSHIP EXPERIENCE",
+  upperOptionNames: true,
 };
 
 // Nissan's master inherits INFINITI's slot names positionally: its
@@ -327,7 +341,7 @@ function disclosureHeight(lines: string[]): number {
 
 function titleLines(d: FactoryStickerData, displayMake: string): [string, string] {
   const v = d.vehicle;
-  const first = [v.year > 0 ? String(v.year) : "", displayMake, v.model].filter(Boolean).join(" ");
+  const first = [v.titleYear ?? (v.year > 0 ? String(v.year) : ""), displayMake, v.model].filter(Boolean).join(" ");
   const second = [v.trim ?? "", v.drivetrain ?? ""].filter(Boolean).join(" ").toUpperCase();
   return [first, second];
 }
@@ -371,7 +385,7 @@ function priceAmount(price: number | undefined, status: string): string | null {
 }
 
 /** Returns the bottom of the pricing content; above PRICE_BOTTOM means it fits. */
-function paintPricing(p: Painter | null, d: FactoryStickerData): number {
+function paintPricing(p: Painter | null, d: FactoryStickerData, upper = false): number {
   const eq = d.equipment;
   const pr = d.pricing;
   const rows: PriceRow[] = [
@@ -403,7 +417,8 @@ function paintPricing(p: Painter | null, d: FactoryStickerData): number {
     draw("Options Included by Manufacturer", PRICE_X, top, "bold");
     top += ITEM_LH;
     for (const r of rows) {
-      const wrapped = wrapFigma(r.label.join(" "), "bold", size, labelW);
+      const label = r.label.join(" ");
+      const wrapped = wrapFigma(upper ? label.toUpperCase() : label, "bold", size, labelW);
       const rowTop = top;
       wrapped.forEach((line) => {
         draw(line, PRICE_X, top, "bold");
@@ -449,7 +464,7 @@ function pricingColumnQr(pricingBottom: number): QrPlacement | null {
 
 function paintPassportQr(p: Painter, passportUrl: string, q: QrPlacement): void {
   const cx = PRICE_X + PRICE_W / 2;
-  txt(p, "VEHICLE PASSPORT", cx, q.y - QR_HEAD, 10.4, "bold", { align: "center" });
+  txt(p, QR_PANEL_HEADING, cx, q.y - QR_HEAD, 10.4, "bold", { align: "center" });
   p.qr(u(q.x), u(q.y), u(q.size), passportUrl, INK);
   txt(p, PASSPORT_QR_CAPTION, cx, q.y + q.size + 3, 10.4, "body", { align: "center" });
 }
@@ -474,7 +489,7 @@ function paintEpa(p: Painter, d: FactoryStickerData, footerQrUrl: string): void 
     ).entries()) {
       txt(p, line, X + 44, Y + 80 + i * 20, 16, "bold", { lh: 20 });
     }
-    paintEpaFooter(p, footerQrUrl);
+    paintEpaFooter(p, footerQrUrl, costNoteOf(d));
     return;
   }
 
@@ -516,33 +531,33 @@ function paintEpa(p: Painter, d: FactoryStickerData, footerQrUrl: string): void 
   const ry = Y + 219;
   const hasGhg = r.greenhouseGasRating !== undefined && r.greenhouseGasRating > 0;
   const hasSmog = r.smogRating !== undefined && r.smogRating > 0;
-  if (hasGhg) {
-    txt(p, "Fuel Economy & Greenhouse Gas Rating", rx, ry, 12, "bold");
-    txt(p, String(r.greenhouseGasRating), rx, ry + 16, 22, "bold");
-    scale(p, rx, ry + 42, 282);
+  // A missing score prints words, never a bare track or a zero.
+  txt(p, "Fuel Economy & Greenhouse Gas Rating", rx, ry, 12, "bold");
+  if (hasGhg) scale(p, rx, ry + 52, 282, r.greenhouseGasRating);
+  else txt(p, "Not Available", rx, ry + 22, 15, "bold");
+  txt(p, "Smog Rating", rx + 294, ry, 12, "bold");
+  if (hasSmog) scale(p, rx + 294, ry + 52, 146, r.smogRating);
+  else txt(p, "Not Available", rx + 294, ry + 22, 15, "bold");
+  if (r.co2TailpipeGpm !== undefined) {
+    txt(p, `CO2 emissions: ${Math.round(r.co2TailpipeGpm)} g/mile`, rx, ry + 76, 11, "body");
   }
-  if (hasSmog) {
-    txt(p, "Smog Rating", rx + 294, ry, 12, "bold");
-    txt(p, String(r.smogRating), rx + 294, ry + 16, 22, "bold");
-    scale(p, rx + 294, ry + 42, 146);
-  }
-  paintEpaFooter(p, footerQrUrl);
+  paintEpaFooter(p, footerQrUrl, costNoteOf(d));
 }
 
 
 
-function paintEpaFooter(p: Painter, passportUrl: string): void {
+function paintEpaFooter(p: Painter, passportUrl: string, costNote: string): void {
   const X = RIGHT_X + 4;
   const Y = BODY_Y + 319;
   box(p, X, Y, 642, 95, INK);
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label.";
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNote}`;
   wrapFigma(note, "bold", 10.4, 500).forEach((line, i) => txt(p, line, X + 6, Y + 4 + i * 11, 10.4, "bold", { color: PAPER, lh: 11 }));
   txt(p, "fueleconomy.gov", X + 6, Y + 40, 27, "bold", { color: PAPER });
   txt(p, "Calculate personalized estimates and compare vehicles", X + 6, Y + 72, 10.4, "body", { color: PAPER });
   if (passportUrl) {
     const slotX = X + 512;
     box(p, slotX, Y, 130, 95, PAPER);
-    txt(p, "VEHICLE PASSPORT", slotX + 65, Y + 3, 10.4, "bold", { align: "center" });
+    txt(p, QR_PANEL_HEADING, slotX + 65, Y + 3, 10.4, "bold", { align: "center" });
     const qr = PASSPORT_QR_FOOTER;
     p.qr(u(slotX + 65 - qr / 2), u(Y + 16), u(qr), passportUrl, INK);
     txt(p, PASSPORT_QR_CAPTION, slotX + 65, Y + 82, 10.4, "body", { align: "center" });
@@ -595,7 +610,89 @@ function paintSafety(p: Painter, d: FactoryStickerData): void {
   ].forEach((line, i) => txt(p, line, X + 8 + 203, Y + 250 + i * 17, 13, "bold", { align: "center", color: PAPER, lh: 17 }));
 }
 
+/** True when the origin box has verified parts content or assembly/origin facts to print. */
+function originHasContent(d: FactoryStickerData): boolean {
+  const entries = (d.factory.partsContent ?? []).filter((e) => e.sourceVerified);
+  return !!d.factory.finalAssemblyPoint || entries.some((e) => !/assembly/i.test(e.label) || /engine|transmission/i.test(e.label));
+}
+
+const MARKETPASS_ORANGE = "#C2410C";
+/** 1.1in including the quiet zone, in Figma units (2 per point). */
+const ORIGIN_PANEL_QR = 158.4;
+
+/**
+ * MarketPASS panel in the origin box when the car has no verified parts
+ * content or origin facts to print there (the box is never left blank).
+ * Dealer/AutoFilm content only: no government or OEM wording.
+ */
+function paintMarketPassPanel(p: Painter, passportUrl: string): void {
+  const X = RIGHT_X + 426;
+  const Y = BODY_Y + 421;
+  box(p, X, Y, 224, 322, PAPER, 4);
+  const cx = X + 112;
+  const w1 = measureText("Market", "bold", pt(26)) * 2;
+  const w2 = measureText("PASS", "bold", pt(26)) * 2;
+  const left = cx - (w1 + w2) / 2;
+  const top = Y + 18;
+  txt(p, "Market", left, top, 26, "bold");
+  txt(p, "PASS", left + w1, top, 26, "bold", { color: MARKETPASS_ORANGE });
+  const qy = top + 38;
+  p.qr(u(cx - ORIGIN_PANEL_QR / 2), u(qy), u(ORIGIN_PANEL_QR), passportUrl, INK);
+  let ty = qy + ORIGIN_PANEL_QR + 8;
+  for (const l of wrapFigma(PASSPORT_QR_CAPTION, "bold", 13, 206)) {
+    txt(p, l, cx, ty, 13, "bold", { align: "center" });
+    ty += 16;
+  }
+  const [a, b] = QR_PANEL_POWERED_MARK;
+  const wp = measureText(QR_PANEL_POWERED_PREFIX, "body", pt(11)) * 2;
+  const wa = measureText(a, "bold", pt(11)) * 2;
+  const wb = measureText(b, "bold", pt(11)) * 2;
+  let bx = cx - (wp + wa + wb) / 2;
+  ty += 6;
+  txt(p, QR_PANEL_POWERED_PREFIX, bx, ty, 11, "body");
+  bx += wp;
+  txt(p, a, bx, ty, 11, "bold");
+  txt(p, b, bx + wa, ty, 11, "bold", { color: MARKETPASS_ORANGE });
+}
+
+// MarketPASS Branding boxes on this master, in points. Vertical and square
+// designs take the origin box beside the safety ratings (only when it has no
+// verified origin facts to print); wide designs take the open pricing column
+// under the price list. Both are inset 1.5pt from the ruled edges.
+const BRANDING_INSET = 1.5;
+
+function planLetterBranding(
+  input: VariantRenderInput,
+  d: FactoryStickerData,
+  pricingBottom: number,
+  passportUrl: string,
+): MarketpassBrandingPlan | null {
+  const sel = input.layout.marketpassBranding;
+  if (!sel?.variantId) return null;
+  const variant = marketpassBrandingVariant(sel.variantId);
+  if (variant && variant.shape !== "wide") {
+    if (originHasContent(d)) {
+      return {
+        ok: false, variantId: sel.variantId, reason: "shape_not_supported",
+        detail: "This vehicle prints verified origin facts in the box a vertical or square design uses; choose a wide design for it.",
+      };
+    }
+    const X = RIGHT_X + 426;
+    const Y = BODY_Y + 421;
+    return planMarketpassBranding(sel.variantId,
+      { x: u(X) + BRANDING_INSET, y: u(Y) + BRANDING_INSET, w: u(224) - 2 * BRANDING_INSET, h: u(322) - 2 * BRANDING_INSET },
+      passportUrl, sel, ["vertical", "square"]);
+  }
+  const top = pricingBottom + QR_GAP;
+  // Top-aligned under the price list: the box is no taller than the widest-aspect design needs.
+  return planMarketpassBranding(sel.variantId,
+    { x: u(PRICE_X), y: u(top), w: u(PRICE_W), h: Math.max(0, Math.min(u(PRICE_BOTTOM - top), u(PRICE_W) / 2)) },
+    passportUrl, sel, ["wide"]);
+}
+
 function paintOrigin(p: Painter, d: FactoryStickerData): void {
+  // Nothing verified to print: no empty bordered box.
+  if (!originHasContent(d)) return;
   const X = RIGHT_X + 426;
   const Y = BODY_Y + 421;
   box(p, X, Y, 224, 322, PAPER, 4);
@@ -626,6 +723,10 @@ function paintOrigin(p: Painter, d: FactoryStickerData): void {
     top += 14;
   }
   const assembly = d.factory.finalAssemblyPoint;
+  if (!usCan && !other.length && !engine && !trans) {
+    paintDelivery(p, d, X, Y);
+    return;
+  }
   if (assembly || engine || trans) {
     line("FOR THIS VEHICLE:", 12.6, 15.5);
     if (assembly) {
@@ -638,6 +739,29 @@ function paintOrigin(p: Painter, d: FactoryStickerData): void {
       if (trans) line(`TRANSMISSION: ${trans.value}`, 12.6, 15.5);
     }
   }
+}
+
+/**
+ * The imported-vehicle form of the box (the QX80 label's DELIVERY panel):
+ * no parts-content facts, only where and how this vehicle was delivered.
+ */
+function paintDelivery(p: Painter, d: FactoryStickerData, X: number, Y: number): void {
+  box(p, X + 4, Y + 4, 216, 21, INK);
+  txt(p, "DELIVERY", X + 112, Y + 6, 16, "bold", { align: "center", color: PAPER });
+  let top = Y + 34;
+  const head = (s: string): void => { txt(p, s, X + 10, top, 12.6, "bold"); top += 15.5; };
+  const body = (s: string): void => {
+    for (const l of wrapFigma(s.toUpperCase(), "body", 12.6, 200)) { txt(p, l, X + 18, top, 12.6, "body"); top += 15.5; }
+  };
+  const v = d.vehicle;
+  if (v.exteriorColor || v.interiorColor) {
+    head("VEHICLE COLORS:");
+    if (v.exteriorColor) body(`EXT: ${v.exteriorColor}`);
+    if (v.interiorColor) body(`INT: ${v.interiorColor}`);
+    top += 8;
+  }
+  if (d.factory.finalAssemblyPoint) { head("FINAL ASSEMBLY POINT:"); body(d.factory.finalAssemblyPoint); top += 8; }
+  if (d.factory.transportMethod) { head("TRANSPORT METHOD:"); body(d.factory.transportMethod); }
 }
 
 function paintOwnership(p: Painter, d: FactoryStickerData, config: LetterVariantConfig): void {
@@ -682,6 +806,13 @@ function paintIdentity(p: Painter, d: FactoryStickerData, barcodePayload: string
   txt(p, "VIN:", X, top, 15, "bold");
   txt(p, d.vehicle.vin, X + 42, top, 15, "bold");
   top += 22;
+  for (const [label, value] of [["MDL", d.factory.modelLine], ["OPT", d.factory.optionCodes]] as const) {
+    if (!value) continue;
+    for (const l of wrapFigma(`${label}: ${value}`, "body", 10.4, 300)) {
+      txt(p, l, X, top, 10.4, "body", { lh: 11 });
+      top += 11;
+    }
+  }
   const v = d.vehicle;
   const color = (label: string, name?: string, code?: string): string | null =>
     name ? `${label}: ${name.toUpperCase()}${code ? ` (${code})` : ""}` : null;
@@ -714,10 +845,16 @@ export function buildLetterVariantLayout(
   const config = LETTER_VARIANT_CONFIGS[variantKey];
   if (!config) return null;
   const d = input.layout.data;
-  const pricingBottom = paintPricing(null, d);
+  const pricingBottom = paintPricing(null, d, config.upperOptionNames);
   if (pricingBottom > PRICE_BOTTOM) return null;
   const passportUrl = d.document.passportUrl.trim();
-  const columnQr = passportUrl ? pricingColumnQr(pricingBottom) : null;
+  const branding = passportUrl ? planLetterBranding(input, d, pricingBottom, passportUrl) : null;
+  const brandingPlan = branding?.ok ? branding : null;
+  // The vacant origin box is the preferred QR spot; otherwise the pricing
+  // column, then the EPA footer slot. One QR per sticker: a printed
+  // MarketPASS Branding design carries it instead.
+  const originPanel = !!passportUrl && !brandingPlan && !originHasContent(d);
+  const columnQr = passportUrl && !originPanel && !brandingPlan ? pricingColumnQr(pricingBottom) : null;
 
   const groups = input.equipmentGroups.length
     ? input.equipmentGroups
@@ -729,6 +866,9 @@ export function buildLetterVariantLayout(
   const attempts = [false, true].flatMap((runIn) => LETTER_STYLES.map((style) => ({ style, runIn })));
   for (const { style, runIn } of attempts) {
     const blocks = runIn ? flowRunInLines(sections, COL1_W, style.px) : flowLines(sections, COL1_W, style.px);
+    if (d.vehicle.midYearChange && blocks.length) {
+      blocks[0].lines.unshift({ text: "MID-YEAR CHANGE", font: "body", indent: 0, gapBefore: 0, heading: false });
+    }
     if (input.equipmentNote && blocks.length) {
       wrapText(input.equipmentNote, "body", pt(style.px), u(COL1_W - 8)).forEach((text, i) =>
         blocks[blocks.length - 1].lines.push({ text, font: "body", indent: 0, gapBefore: i === 0 ? 12 : 0, heading: false }));
@@ -741,11 +881,13 @@ export function buildLetterVariantLayout(
     paintBanner(p, "PAGE 1 OF 1");
     paintHeader(p, d, config, input.displayMake);
     paintEquipment(p, placed, style);
-    paintPricing(p, d);
+    paintPricing(p, d, config.upperOptionNames);
     if (columnQr) paintPassportQr(p, passportUrl, columnQr);
-    paintEpa(p, d, columnQr ? "" : passportUrl);
+    paintEpa(p, d, columnQr || originPanel || brandingPlan ? "" : passportUrl);
     paintSafety(p, d);
-    paintOrigin(p, d);
+    if (originPanel) paintMarketPassPanel(p, passportUrl);
+    else if (!(brandingPlan && brandingPlan.shape !== "wide")) paintOrigin(p, d);
+    if (brandingPlan) paintMarketpassBranding(p, brandingPlan, passportUrl);
     paintOwnership(p, d, config);
     paintIdentity(p, d, input.layout.barcodePayload, footerTop);
     paintDisclosureAt(p, disclosure, footerTop);
@@ -759,6 +901,7 @@ export function buildLetterVariantLayout(
       printedEquipment: printedItems(placed),
       fontFamilies: { heading: "Helvetica-Bold", body: "Helvetica", numeric: "Courier" },
       fit: fitOk(2, pt(style.px), runIn ? "run_in" : "list"),
+      ...(branding ? { marketpassBranding: outcomeOf(branding) } : {}),
     };
     validateModel(model);
     return model;

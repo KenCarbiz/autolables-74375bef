@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { LegalFooterLinks } from "@/components/legal/LegalPage";
 import Logo from "@/components/brand/Logo";
 import Seo from "@/components/Seo";
 import {
@@ -138,7 +139,7 @@ const About = () => {
               num="02"
               icon={FileText}
               verb="Stick"
-              body="Build a fully-compliant dealer addendum with products, pricing, FTC disclosures, and state-specific doc fees in under a minute."
+              body="Build a dealer addendum with products, pricing, FTC-aligned disclosures, and state-specific doc fees. The dealer reviews and is responsible for the result."
             />
             <VerbCard
               num="03"
@@ -200,7 +201,7 @@ const About = () => {
             <Feature
               icon={ShieldCheck}
               title="State-law ready"
-              body="California SB 766 disclosures, multi-language support, 2-year record retention — built in."
+              body="California SB 766 disclosure support and multi-language support. Records are kept while the dealer account is active and as the law requires."
             />
             <Feature
               icon={Zap}
@@ -220,7 +221,7 @@ const About = () => {
             <Feature
               icon={FileText}
               title="Buyers Guide"
-              body="FTC As-Is / Implied / Warranty guides in English + Spanish. Satisfies federal and state requirements."
+              body="FTC As-Is / Implied / Warranty guides in English + Spanish, built to the federal form and the state forms listed in the product."
             />
             <Feature
               icon={BarChart3}
@@ -279,6 +280,8 @@ const About = () => {
             <button onClick={() => navigate("/login")} className="hover:text-foreground">Sign in</button>
           </div>
         </div>
+        <LegalFooterLinks className="max-w-6xl mx-auto mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground" linkClassName="hover:text-foreground" />
+        <p className="max-w-6xl mx-auto mt-2 text-xs text-muted-foreground">AutoLabels.io is operated by AutoCurb LLC.</p>
       </footer>
     </div>
   );

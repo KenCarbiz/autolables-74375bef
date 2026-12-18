@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BLOCKED_VARIANT_REQUESTS, CATALOG_ENTRY_COUNT, TEMPLATE_CATALOG, evaluateCatalogTemplate, hasBuiltCatalogTemplates, getCatalogTemplate, isRoutable, normalizeBodyClass,
+  BLOCKED_VARIANT_REQUESTS, BRAND_WIDE_MIN_MODEL_YEAR, CATALOG_ENTRY_COUNT, brandWideTemplate, TEMPLATE_CATALOG, evaluateCatalogTemplate, hasBuiltCatalogTemplates, getCatalogTemplate, isRoutable, normalizeBodyClass,
   resolveCatalogTemplate, type CatalogVehicleInput,
 } from "./templateCatalog";
 import { pinCatalogPending } from "../render/__fixtures__/catalogState";
@@ -32,10 +32,27 @@ const OWNER_APPROVED_2026_11_08: readonly string[] = [
   "volvo_2025_xc60_b5_awd_plus",
 ];
 
-describe("owner decision of 2026-11-08", () => {
-  it("approves exactly the 17 templates that were ready for review; the rest stay held", () => {
+// Ken approved the remaining ten built templates on 2026-12-01, to be used across each OEM brand.
+const OWNER_APPROVED_2026_12_01: readonly string[] = [
+  "buick_2026_envista_avenir",
+  "cadillac_2026_escalade_iql_premium_sport",
+  "chevrolet_2026_silverado_2500_high_country",
+  "ford_2026_f250",
+  "gmc_2026_sierra_3500_denali_ultimate",
+  "honda_2026_odyssey_touring",
+  "maserati_2026_granturismo_trofeo",
+  "ram_2026_2500_gas",
+  "ram_2026_2500_limited",
+  "rolls-royce_2026_spectre",
+];
+// Ken approved the two Mercedes-Benz Letter templates on 2026-12-02.
+const OWNER_APPROVED_2026_12_02: readonly string[] = ["mercedes_benz_2019_gla_250", "mercedes_benz_2022_eqs"];
+const OWNER_APPROVED = [...OWNER_APPROVED_2026_11_08, ...OWNER_APPROVED_2026_12_01, ...OWNER_APPROVED_2026_12_02].sort();
+
+describe("owner decisions of 2026-11-08, 2026-12-01 and 2026-12-02", () => {
+  it("approves every built template; only the unbuilt variant requests stay held", () => {
     for (const t of TEMPLATE_CATALOG) {
-      if (OWNER_APPROVED_2026_11_08.includes(t.id)) {
+      if (OWNER_APPROVED.includes(t.id)) {
         expect([t.approval, t.layoutStatus], t.id).toEqual(["approved", "approved"]);
         expect(isRoutable(t), t.id).toBe(true);
         expect(t.blockers, t.id).not.toContain("owner_exact_match_not_approved");
@@ -44,7 +61,7 @@ describe("owner decision of 2026-11-08", () => {
         expect(t.blockers, t.id).toContain("owner_exact_match_not_approved");
       }
     }
-    expect(TEMPLATE_CATALOG.filter(isRoutable).map((t) => t.id).sort()).toEqual([...OWNER_APPROVED_2026_11_08]);
+    expect(TEMPLATE_CATALOG.filter(isRoutable).map((t) => t.id).sort()).toEqual(OWNER_APPROVED);
     for (const b of BLOCKED_VARIANT_REQUESTS) expect([b.id, b.approval, b.layoutStatus]).toEqual([b.id, "pending_owner_approval", "not_started"]);
   });
 
@@ -57,25 +74,26 @@ describe("owner decision of 2026-11-08", () => {
 describe("template catalog", () => {
   pinCatalogPending();
 
-  it("holds the 28 handoff templates and the Ram 2500 gasoline template built from its verified label: 27 pending owner approval, 2 superseded by approved masters, none approved", () => {
-    expect(TEMPLATE_CATALOG).toHaveLength(29);
-    expect(new Set(TEMPLATE_CATALOG.map((t) => t.id)).size).toBe(29);
+  it("holds the 28 handoff templates, the Ram 2500 gasoline template built from its verified label and the two Mercedes-Benz owner-sample templates: 29 pending owner approval, 2 superseded by approved masters, none approved", () => {
+    expect(TEMPLATE_CATALOG).toHaveLength(31);
+    expect(new Set(TEMPLATE_CATALOG.map((t) => t.id)).size).toBe(31);
     for (const t of TEMPLATE_CATALOG) {
       const superseded = t.id === "infiniti_2026_qx60_sport" || t.id === "nissan_2026_pathfinder_platinum";
       expect(t.approval).toBe(superseded ? "superseded_by_approved_master" : "pending_owner_approval");
       expect(isRoutable(t)).toBe(false);
-      if (!OWNER_APPROVED_2026_11_08.includes(t.id)) expect(t.blockers).toContain("owner_exact_match_not_approved");
-      expect(t.design.fileKey).toMatch(/^[A-Za-z0-9]{22}$/);
+      if (!OWNER_APPROVED.includes(t.id)) expect(t.blockers).toContain("owner_exact_match_not_approved");
+      if (t.design) expect(t.design.fileKey).toMatch(/^[A-Za-z0-9]{22}$/);
+      else expect(t.referenceStatus).toBe("owner_supplied_sample");
     }
   });
 
-  it("keeps three gasoline heavy-duty requests blocked: 32 entries, none built; only verified labels clear the reference blocker", () => {
-    expect(CATALOG_ENTRY_COUNT).toBe(32);
+  it("keeps three gasoline heavy-duty requests blocked: 34 entries, none built; only verified labels clear the reference blocker", () => {
+    expect(CATALOG_ENTRY_COUNT).toBe(34);
     expect(BLOCKED_VARIANT_REQUESTS.map((b) => b.id)).toEqual([
       "ford_2026_f250_gas", "chevrolet_2026_silverado_2500hd_gas", "gmc_2026_sierra_3500hd_gas",
     ]);
     const ids = new Set([...TEMPLATE_CATALOG, ...BLOCKED_VARIANT_REQUESTS].map((t) => t.id));
-    expect(ids.size).toBe(32);
+    expect(ids.size).toBe(34);
     for (const b of BLOCKED_VARIANT_REQUESTS) {
       expect(b.approval).toBe("pending_owner_approval");
       expect(b.layoutStatus).toBe("not_started");
@@ -242,7 +260,7 @@ describe("template catalog", () => {
       expect(t.approval, id).toBe("pending_owner_approval");
       expect(t.page, id).toEqual({ widthPt: 1224, heightPt: 792, orientation: "landscape" });
       expect(t.blockers, id).not.toContain("layout_not_built");
-      if (!OWNER_APPROVED_2026_11_08.includes(id)) expect(t.blockers, id).toContain("owner_exact_match_not_approved");
+      if (!OWNER_APPROVED.includes(id)) expect(t.blockers, id).toContain("owner_exact_match_not_approved");
       expect(t.blockers, id).not.toContain("missing_source_artwork");
     }
   });
@@ -263,5 +281,47 @@ describe("template catalog", () => {
     expect(status(veh("Dodge", "Durango", { fuelClass: "phev" }))).toBe("configuration_unsupported");
     expect(status(veh("Buick", "Envista"))).toBe("pending_match");
     expect(status(veh("Buick", "Envista", { bodyClass: "Sedan" }))).toBe("configuration_unsupported");
+  });
+});
+
+describe("brand-wide routing (owner decision 2026-11-21)", () => {
+  const kia = (over: Partial<CatalogVehicleInput> = {}): CatalogVehicleInput => ({
+    make: "Kia", modelYear: 2024, model: "Telluride", trim: "SX", bodyClass: "SUV",
+    fuelClass: "gasoline", drivetrain: "AWD", ...over,
+  });
+
+  it("serves another model and year of the make with its approved same-fuel template", () => {
+    const r = resolveCatalogTemplate(kia());
+    expect(r.status).toBe("brand_match");
+    expect(r.template?.id).toBe("kia_2026_sorento_lx");
+    expect(r.flags).toEqual([]);
+    expect(brandWideTemplate(kia({ model: "Forte", bodyClass: "Sedan", modelYear: 2021 }))?.id).toBe("kia_2026_sorento_lx");
+  });
+
+  it("keeps the exact approved match ahead of the brand-wide route", () => {
+    expect(resolveCatalogTemplate(kia({ modelYear: 2026, model: "Sorento", trim: "LX" })).status).toBe("approved_match");
+  });
+
+  it("never crosses fuel classes, label eras, electrified names or unapproved templates", () => {
+    expect(brandWideTemplate(kia({ fuelClass: "ev", model: "EV9" }))).toBeNull();
+    expect(brandWideTemplate(kia({ fuelClass: "hybrid" }))).toBeNull();
+    expect(brandWideTemplate(kia({ fuelClass: null }))).toBeNull();
+    expect(brandWideTemplate(kia({ modelYear: BRAND_WIDE_MIN_MODEL_YEAR - 1 }))).toBeNull();
+    expect(brandWideTemplate(kia({ model: "Sorento Hybrid" }))).toBeNull();
+    expect(brandWideTemplate(kia({ make: "Lexus", model: "NX 350h" }))).toBeNull();
+    expect(brandWideTemplate(kia({ make: "Mazda", model: "CX-5" }))).toBeNull();
+    expect(brandWideTemplate(kia({ make: "Honda", model: "Pilot" }))?.id).toBe("honda_2026_odyssey_touring");
+  });
+
+  it("only ever returns routable templates of the vehicle's own make and fuel class", () => {
+    for (const t of TEMPLATE_CATALOG) {
+      for (const fuel of ["gasoline", "hybrid", "phev", "ev", "diesel"] as const) {
+        const got = brandWideTemplate({ make: t.brand, modelYear: 2022, model: "Other", trim: null, bodyClass: null, fuelClass: fuel, drivetrain: null });
+        if (!got) continue;
+        expect(isRoutable(got)).toBe(true);
+        expect(got.canonicalMake).toBe(t.canonicalMake);
+        expect(got.match.fuelClasses).toContain(fuel);
+      }
+    }
   });
 });

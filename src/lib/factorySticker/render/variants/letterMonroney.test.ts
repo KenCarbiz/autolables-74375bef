@@ -182,7 +182,7 @@ describe("Letter reference variant layouts", () => {
       it("draws the owner-authorized logo artwork in the master logo slot", () => {
         const imgs = model.pages[0].primitives.filter((p) => p.kind === "image");
         expect(imgs).toHaveLength(1);
-        expect(imgs[0].kind === "image" && imgs[0].assetId).toMatch(/^figma-(infiniti|nissan)-logo-v1$/);
+        expect(imgs[0].kind === "image" && imgs[0].assetId).toMatch(/^(infiniti-official-logo-v2|figma-nissan-logo-v1)$/);
       });
 
       it("falls back to the generic layout under a template override", () => {

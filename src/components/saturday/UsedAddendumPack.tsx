@@ -1,7 +1,7 @@
 // Used Vehicle Addendum Pack -- 4.5x11 supplemental stickers
 // Tenant-safe visual variants powered by SaturdaySticker data.
 
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import type { SaturdaySticker } from "./types";
 
 type AddendumData = SaturdaySticker & {
@@ -116,7 +116,7 @@ function Benefits({ data, theme, compact = false }: Props & { theme: Theme; comp
 function QRPanel({ data, theme }: Props & { theme: Theme }) {
   return (
     <section className="mt-3 grid grid-cols-[0.95in_1fr] items-center gap-3 rounded-[14px] border bg-white p-3" style={{ borderColor: theme.border }}>
-      <div className="rounded-lg bg-white p-1"><QRCodeSVG value={safeUrl(data.qrUrl)} size={82} bgColor="#fff" fgColor="#111827" level="M" /></div>
+      <div className="rounded-lg bg-white p-1"><PrintQr value={safeUrl(data.qrUrl)} size={82} bgColor="#fff" fgColor="#111827" level="M" /></div>
       <div><div className="text-[10px] font-black uppercase leading-tight" style={{ color: theme.navy }}>Scan Full Vehicle Passport</div><div className="mt-1 text-[8.5px] leading-tight text-muted-foreground">Photos, disclosures, pricing support, market data, and digital signing.</div></div>
     </section>
   );

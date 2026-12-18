@@ -1,3 +1,4 @@
+import { AutospyBriefingStrip } from "@/components/autospy/BriefingStrip";
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -262,6 +263,7 @@ const SalesManagerHome = () => {
   return (
     <div className="px-4 py-4 sm:px-6 sm:py-6 flex flex-col gap-6 text-adm-ink max-w-[1600px]">
       <PageHeader title="Customer opportunities" scope={`${currentStore?.name || tenant?.name || "Your dealership"} | Sales desk`} description={<>Shoppers who acted on a vehicle in the last {WINDOW_DAYS} days, and leads nobody has worked yet. Every line is something a customer did: no scores, no predictions.</>} />
+      <AutospyBriefingStrip />
 
       <section className="space-y-3">
         {isLoading || leadsLoading ? (

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   projectVinDecodeReceipts, VIN_DECODE_RECEIPT_SELECT, VIN_DECODE_RECEIPT_LIMIT,
-} from "../../../supabase/functions/_shared/vinDecodeReceipt.ts";
+} from "../../../supabase/functions/public-listing-view/vinDecodeReceipt.ts";
 import { PUBLIC_VIEW_DENY } from "../../../supabase/functions/_shared/lotFeedRow.ts";
 import { resolveVinDecode } from "./verificationSummary";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
@@ -55,8 +55,8 @@ describe("VIN decode receipts: minimal, exact-VIN, read-only", () => {
     expect(block).not.toMatch(/fetch\(|marketcheck|neovin\/|functions\.invoke/i);
     // A failure ships no receipts rather than raw rows.
     expect(block).toMatch(/catch \{ row\.vin_decode_receipts = \[\]; \}/);
-    // The receipts are attached before the final deny sweep, which stays in place.
-    expect(view.indexOf("vin_decode_receipts")).toBeLessThan(view.indexOf("for (const k of PUBLIC_VIEW_DENY) delete"));
+    // The receipts are attached before the allowlist projection, which names the key.
+    expect(view.indexOf("vin_decode_receipts")).toBeLessThan(view.indexOf("shipped = projectPublicListing(row)"));
     expect(PUBLIC_VIEW_DENY.has("vin_decode_receipts")).toBe(false);
   });
 

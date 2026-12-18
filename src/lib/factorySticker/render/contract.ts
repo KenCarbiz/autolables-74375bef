@@ -15,6 +15,7 @@ import type {
   StickerPackage,
   VehicleCondition,
 } from "../types.ts";
+import { fuelCostNote, type FuelCostBasis } from "../labelCostBasis.ts";
 import { resolveOem } from "../oem/identity.ts";
 import { classifyStandardItem } from "../equipment.ts";
 import {
@@ -38,6 +39,7 @@ import {
 import type { FactoryBuildProvenance } from "../reproduction.ts";
 import { realizePdf, type PdfLibModule } from "./toPdf.ts";
 import { layoutToSvg } from "./previewSvg.ts";
+import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 
 // 1.5.0: the Letter masters print the Passport QR at 0.90in (quiet zone included)
 // in the pricing column, and the payload is the canonical autolabels.io URL.
@@ -50,7 +52,7 @@ import { layoutToSvg } from "./previewSvg.ts";
 // review-required fit failure with no PDF. Reproduction banner + disclosure
 // (reproduction.ts DISCLOSURE_VERSION) are unchanged. Part of the generation
 // fingerprint, so existing documents regenerate as new versions.
-export const RENDERER_VERSION = "1.5.0";
+export const RENDERER_VERSION = "1.7.1";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data
@@ -147,7 +149,14 @@ export interface FactoryStickerRenderData {
     /** Manufacturer-labeled import costs; only when on the source price record. */
     importCharge?: number | null;
   };
-  packages: Array<{ name: string; code: string | null; msrp: number | null; contents: string[] }>;
+  packages: Array<{
+    name: string;
+    code: string | null;
+    msrp: number | null;
+    contents: string[];
+    /** The source supplied no price: prints as not priced, never as INCLUDED or $0. */
+    unpriced?: boolean;
+  }>;
   options: Array<{
     name: string;
     code: string | null;
@@ -215,6 +224,8 @@ export interface FactoryStickerRenderData {
     atvType?: string | null;
     /** When the saved fueleconomy.gov row was retrieved; its annual and 5-year cost figures share this one snapshot. */
     checkedAt?: string | null;
+    /** Which basis annualFuelCost and fiveYearCostDifference use: the original label's EPA assumptions, or the dated current estimate. */
+    costBasis?: FuelCostBasis | null;
   } | null;
   /** NHTSA star ratings; null field = Not Rated. Omit the block entirely when unverified. */
   safety?: {
@@ -249,13 +260,25 @@ export interface FactoryStickerRenderData {
     zip: string | null;
     phone: string | null;
   };
-  /** Verified factory warranty summary lines; omit entirely when unverified. */
+  /** Verified factory warranty summary lines; omit entirely when unverified.
+   *  These are the ORIGINAL new-vehicle terms, never coverage remaining. */
   warranty?: {
     basic: string | null;
     powertrain: string | null;
     corrosion: string | null;
     roadside: string | null;
     emissions: string | null;
+  } | null;
+  /**
+   * Facts from a reviewed manufacturer informational copy of this VIN's label
+   * (oemLabelCopy.ts); absent when there is none.
+   */
+  labelCopy?: {
+    sourceSha256: string;
+    titleYear: string | null;
+    midYearChange: boolean;
+    modelLine: string | null;
+    optionCodes: string | null;
   } | null;
   /** Verified AALA parts-content disclosures; omit entirely when unverified. */
   partsContent?: Array<{ label: string; value: string }> | null;
@@ -269,6 +292,12 @@ export interface FactoryStickerRenderData {
   /** Authenticated original factory-build evidence. Absent or unverified
    *  prints "Original factory build specifications have not been verified." */
   factoryBuild?: FactoryBuildProvenance | null;
+  /**
+   * Dealer-selected MarketPASS Branding design (catalog id) and the retailer
+   * name its co-brand slot prints. Absent or null keeps each template's own
+   * MarketPASS panel, so existing documents render exactly as before.
+   */
+  marketpassBranding?: { variantId: string; dealerName?: string | null } | null;
 }
 
 export interface FactoryStickerRenderResult {
@@ -283,6 +312,8 @@ export interface FactoryStickerRenderResult {
     /** ok:false means REVIEW_REQUIRED: pdfBytes and previewSvg are empty. */
     fit: LayoutFit;
     printedEquipment: string[];
+    /** Present when a MarketPASS Branding design was requested: whether it printed, and why not. */
+    marketpassBranding?: MarketpassBrandingOutcome;
   };
 }
 
@@ -369,7 +400,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
     ...(p.code !== null ? { code: p.code } : {}),
     name: p.name,
     ...(p.msrp !== null ? { price: p.msrp } : {}),
-    priceStatus: p.msrp !== null ? "PRICED" : "INCLUDED",
+    priceStatus: p.msrp !== null ? "PRICED" : p.unpriced ? "UNAVAILABLE" : "INCLUDED",
     features: p.contents,
   }));
   const options: StickerOption[] = d.options.map((o) => ({
@@ -407,6 +438,8 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
       ...opt("transmission", d.mechanical?.transmission ?? null),
       ...opt("drivetrain", d.mechanical?.drivetrain ?? null),
       ...opt("stockNumber", d.stockNumber ?? null),
+      ...opt("titleYear", d.labelCopy?.titleYear ?? null),
+      ...(d.labelCopy?.midYearChange ? { midYearChange: true } : {}),
     },
     equipment: {
       standard: groupStandardEquipment([d.standardEquipment, d.keyFeatures]),
@@ -450,6 +483,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
             ...opt("fiveYearCostDifference", d.epa.fiveYearCostDifference ?? null),
             ...opt("epaClassNote", d.epa.classNote ?? null),
             ...opt("epaRetrievedAt", d.epa.checkedAt ?? null),
+            fuelCostNote: fuelCostNote(d.epa.costBasis ?? { kind: "current_estimate", asOf: d.epa.checkedAt ?? null }),
             ...(isFlexFuelEpa(d.epa) ? { flexFuel: true as const } : {}),
           }
         : { epaStatus: "UNAVAILABLE" as const }),
@@ -485,6 +519,8 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
       ...opt("emissionsCode", d.factoryCodes?.emissions ?? null),
       ...opt("locationCode", d.factoryCodes?.location ?? null),
       ...opt("transportMethod", d.transportMethod ?? null),
+      ...opt("modelLine", d.labelCopy?.modelLine ?? null),
+      ...opt("optionCodes", d.labelCopy?.optionCodes ?? null),
       ...(d.partsContent && d.partsContent.length
         ? { partsContent: d.partsContent.map((e) => ({ label: e.label, value: e.value, sourceVerified: true })) }
         : {}),
@@ -532,6 +568,15 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
     barcodePayload: d.barcodePayload,
     generic: d.generic,
     factoryBuild: d.factoryBuild ?? null,
+    ...(d.marketpassBranding?.variantId
+      ? {
+          marketpassBranding: {
+            variantId: d.marketpassBranding.variantId,
+            manufacturerName: d.identity.make,
+            dealerName: d.marketpassBranding.dealerName ?? null,
+          },
+        }
+      : {}),
   };
 }
 
@@ -646,6 +691,11 @@ export interface BuildRenderOptions {
    * path never passes it.
    */
   sampleTemplateId?: string;
+  /**
+   * false renders a vehicle that only a brand-wide catalog route would serve
+   * on the generic brand-profile layout. Exact matches and masters are unaffected.
+   */
+  brandWide?: boolean;
 }
 
 export function buildRenderLayout(
@@ -655,7 +705,8 @@ export function buildRenderLayout(
   options: BuildRenderOptions = {},
 ): LayoutModel {
   const baseInput = adaptRenderData(data);
-  const route = resolveVariantRoute(data, theme, baseInput, options.sampleTemplateId ?? null);
+  const source = data;
+  const route = resolveVariantRoute(data, theme, baseInput, options.sampleTemplateId ?? null, options.brandWide !== false);
   const isCatalog = !!route && !!CATALOG_LAYOUTS[route.variantKey];
   if (isCatalog) data = withCatalogEpaGuard(withCatalogNeovin(withCatalogEquipment(data, route!.variantKey)));
   const input = isCatalog ? adaptRenderData(data) : baseInput;
@@ -711,7 +762,8 @@ export function buildRenderLayout(
 
   const viaVariant = route ? tryTarget("variant") : null;
   if (viaVariant) return viaVariant;
-  if (route?.masterRouted) return masterHold(route.variantKey, policy, buildStickerLayout(input, genericTheme));
+  if (route?.fallbackToGeneric) return buildRenderLayout(source, theme, policy, { brandWide: false });
+  if (route?.masterRouted && !route.fallbackToGeneric) return masterHold(route.variantKey, policy, buildStickerLayout(input, genericTheme));
   const viaGeneric = tryTarget("generic");
   return viaGeneric ?? state.hold ?? buildStickerLayout(input, genericTheme);
 }
@@ -736,6 +788,8 @@ interface VariantRoute {
   variantKey: string;
   masterRouted: boolean;
   build: VariantLayoutBuilder;
+  /** Brand-wide catalog route: content that does not fit the template renders on the generic layout instead of holding for review. */
+  fallbackToGeneric?: boolean;
 }
 
 /**
@@ -751,6 +805,7 @@ function resolveVariantRoute(
   theme: FactoryStickerTheme,
   input: StickerLayoutInput,
   sampleTemplateId: string | null = null,
+  brandWide = true,
 ): VariantRoute | null {
   if (sampleTemplateId) {
     const build = CATALOG_LAYOUTS[sampleTemplateId];
@@ -777,14 +832,79 @@ function resolveVariantRoute(
   if (!exact && !master && !input.generic) {
     const resolved = catalogResolutionFor(data);
     const build = resolved.template ? CATALOG_LAYOUTS[resolved.template.id] : undefined;
-    return resolved.status === "approved_match" && resolved.template && build
-      ? { variantKey: resolved.template.id, masterRouted: true, build } : null;
+    if (!resolved.template || !build) return null;
+    if (resolved.status === "approved_match") return { variantKey: resolved.template.id, masterRouted: true, build };
+    if (resolved.status === "brand_match" && brandWide) return { variantKey: resolved.template.id, masterRouted: true, build, fallbackToGeneric: true };
+    return null;
   }
   if (!exact && (!master || input.generic)) return null;
   const variantKey = exact ? match.variant!.key : master!.variantKey;
   const build = VARIANT_LAYOUTS[variantKey];
   if (!build) return null;
   return { variantKey, masterRouted: !exact, build };
+}
+
+/**
+ * The owner-approved template automatic generation would render on, or null
+ * when only the generic layout is left. The generic layout and another
+ * make's design never count as a factory sticker for automatic generation.
+ */
+export interface ApprovedTemplateRoute {
+  key: string;
+  kind: "exact_variant" | "make_master" | "catalog_exact" | "catalog_brand";
+  /** A master or catalog route: success also needs the rendered page to carry the figmaMaster mark. */
+  masterRouted: boolean;
+}
+
+export function approvedTemplateRoute(data: FactoryStickerRenderData, theme: FactoryStickerTheme): ApprovedTemplateRoute | null {
+  const route = resolveVariantRoute(data, { ...theme, templateOverrideKey: null }, adaptRenderData(data));
+  if (!route) return null;
+  if (!route.masterRouted) return { key: route.variantKey, kind: "exact_variant", masterRouted: false };
+  if (CATALOG_LAYOUTS[route.variantKey] && getCatalogTemplate(route.variantKey)) {
+    return { key: route.variantKey, kind: route.fallbackToGeneric ? "catalog_brand" : "catalog_exact", masterRouted: true };
+  }
+  return { key: route.variantKey, kind: "make_master", masterRouted: true };
+}
+
+export interface TemplateBlocker {
+  code: "template_unavailable";
+  /** Each missing approval or template, named. */
+  missing: string[];
+  detail: string;
+}
+
+/** Why no approved template serves this vehicle, naming the approval or template that is missing. */
+export function templateBlocker(data: FactoryStickerRenderData): TemplateBlocker {
+  const make = data.identity.make.trim().toUpperCase() || "UNKNOWN MAKE";
+  const year = Number(data.identity.year);
+  const fuel = catalogFuelClass(data) ?? fuelClassOf(data.epa?.fuelType);
+  const missing: string[] = [];
+  if (data.generic) missing.push("the build data is a generic trim match, not this VIN's own build");
+  if (!fuel) missing.push("no fuel type on the record (EPA or NeoVIN), so no powertrain-matched template can be chosen");
+  const exact = resolveReferenceVariant({
+    make: data.identity.make, modelYear: Number.isFinite(year) ? year : null, model: data.identity.model,
+    trim: data.identity.trim, drivetrain: data.mechanical?.drivetrain ?? null, fuelType: data.epa?.fuelType ?? null,
+  });
+  if (exact.status === "matched" && exact.variant && MASTER_APPROVAL[exact.variant.key] === "pending_owner_approval") {
+    missing.push(`${exact.variant.key} matches this vehicle but is pending owner approval`);
+  }
+  const master = MAKE_WIDE_MASTERS[make];
+  if (master) {
+    if (MASTER_APPROVAL[master.variantKey] !== "approved") missing.push(`${master.variantKey} (${make} master) is pending owner approval`);
+    else if (!master.makeWide) missing.push(`${master.variantKey} serves only its own configuration, not every ${make}`);
+    else if (fuel && !master.fuel.includes(fuel)) missing.push(`${master.variantKey} is approved for ${master.fuel.join("/")} only; no approved ${make} ${fuel} template exists`);
+  }
+  const catalog = catalogResolutionFor(data);
+  if (catalog.status === "pending_match" && catalog.template) {
+    missing.push(`${catalog.template.id} matches this vehicle but is ${catalog.template.approval}`);
+  } else if (catalog.status === "configuration_unsupported") {
+    missing.push(...catalog.reasons.slice(0, 3).map((r) => `catalog: ${r}`));
+  } else if ((catalog.status === "approved_match" || catalog.status === "brand_match") && catalog.template && !CATALOG_LAYOUTS[catalog.template.id]) {
+    missing.push(`the layout for ${catalog.template.id} is not built`);
+  }
+  if (!master && catalog.status === "no_catalog_for_make") missing.push(`no approved ${make} template exists in the catalog`);
+  if (!missing.length) missing.push(`no approved ${make}${fuel ? ` ${fuel}` : ""} template serves this configuration`);
+  return { code: "template_unavailable", missing, detail: missing.join("; ") };
 }
 
 /** The layout production routing picks for this record: a variant or catalog key, or null for the generic layout. */
@@ -856,6 +976,15 @@ export async function runRenderPipeline(
   pdfLib: PdfLibModule,
 ): Promise<FactoryStickerRenderResult> {
   const model = buildRenderLayout(data, theme);
+  const requested = data.marketpassBranding?.variantId;
+  const branding: MarketpassBrandingOutcome | undefined = requested
+    ? model.marketpassBranding ?? {
+      requested,
+      applied: false,
+      reason: "template_not_adapted",
+      detail: "This template keeps its own MarketPASS panel until a reserved MarketPASS Branding box is approved for it.",
+    }
+    : undefined;
   const layout = {
     pages: model.pages.length,
     drawnStrings: model.drawnStrings,
@@ -863,6 +992,7 @@ export async function runRenderPipeline(
     heightPt: model.height,
     fit: model.fit,
     printedEquipment: model.printedEquipment,
+    ...(branding ? { marketpassBranding: branding } : {}),
   };
   if (!model.fit.ok) {
     return { pdfBytes: new Uint8Array(0), previewSvg: "", layout };

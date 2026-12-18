@@ -10,7 +10,7 @@ import { join } from "node:path";
 // ingest-orchestrate and marketcheck-sync both carry Deno globals and remote
 // imports, so they are read as text here. The behaviour that CAN be executed
 // is exercised directly in
-// supabase/functions/_shared/intake-autoprovision.test.ts. Runtime behaviour
+// src/lib/ingest/intakeAutoprovision.test.ts. Runtime behaviour
 // of the two functions below is unverified in this repo: nothing here runs an
 // edge function.
 
@@ -143,7 +143,7 @@ describe("the sweep reconciles state, not a replay of what was queued", () => {
     // Re-running an in-flight, review, terminal or published record is the
     // dedicated sweep's decision, not this one's.
     expect(orchestrate).toMatch(
-      /STICKER_RETRYABLE = new Set\(\["PENDING_DATA", "FAILED_RETRYABLE", "READY_TO_GENERATE"\]\)/);
+      /STICKER_RETRYABLE = new Set\(\["PENDING_DATA", "FAILED_RETRYABLE", "READY_TO_GENERATE", "ARCHIVED"\]\)/);
     for (const terminal of ["FAILED_PERMANENT", "SUPERSEDED", "PUBLISHED", "APPROVED"]) {
       expect(orchestrate).not.toContain(`STICKER_RETRYABLE.add("${terminal}")`);
     }

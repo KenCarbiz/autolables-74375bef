@@ -15,10 +15,11 @@
 //     is matched. No EPA data is better than another vehicle's EPA data.
 // Pure apart from the injected EPA client, so tests drive it with fixtures.
 
-export const EPA_MATCHER_VERSION = "epa-match-v4";
-// Matchers whose stored records were checked against the car (powertrain,
-// drive, engine, transmission); the sweep does not redo or clear them.
-export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v3", "epa-match-v4"];
+export const EPA_MATCHER_VERSION = "epa-match-v7";
+// Matchers whose stored records the sweep does not redo. v3-v6 rewarded a
+// partial variant name ("Sport" inside "Red Sport"), so their records are
+// matched again under v7.
+export const VERIFIED_MATCHERS: readonly string[] = ["epa-match-v7"];
 
 export type Powertrain = "ev" | "phev" | "hybrid" | "mild_hybrid" | "gas" | "diesel";
 export type Drive = "4" | "2";
@@ -34,6 +35,13 @@ export interface ListingFacts {
   /** "manual" or "auto" from the decode; the EPA menu often lists both for one engine. */
   trans?: Trans | null;
   cylinders?: number | null;
+  /**
+   * City and highway MPG stated by this VIN's own decode. Used only to choose
+   * between EPA records that all fit the car but differ in MPG (a turbo and a
+   * non-turbo engine of the same size, a trim-specific hybrid rating): the
+   * record whose figures equal the decode's is this car's.
+   */
+  decodedMpg?: { city: number; highway: number } | null;
 }
 
 export type Trans = "manual" | "auto";
@@ -55,6 +63,8 @@ export interface EpaClient {
   models(year: string, make: string): Promise<MenuItem[]>;
   options(year: string, make: string, model: string): Promise<MenuItem[]>;
   vehicle(id: string): Promise<EpaVehicle | null>;
+  /** GET /vehicle/emissions/{id}: one entry per certification. Optional so match-only clients still type-check. */
+  emissions?(id: string): Promise<Record<string, unknown>[]>;
 }
 
 export type MatchRefusal =
@@ -76,6 +86,8 @@ export interface MatchResult {
     drive: Drive | null;
     liters: string | null;
     candidates: number;
+    /** True when the decode's own MPG chose between records that disagreed. */
+    decode_mpg?: true;
   };
 }
 
@@ -162,6 +174,13 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
     const first = norm(f.model.split(/\s+/)[0] ?? "");
     models = first ? all.filter((m) => norm(m.split(/\s+/)[0] ?? "") === first) : [];
   }
+  // A family name such as "C-Class" never appears on EPA's menu, which lists
+  // the badge ("C300 4matic"). Fall back to the trim only when it reads as a
+  // badge (letters and a number), so a trim like "S" or "XLT" never widens it.
+  const badge = norm(f.trim ?? "");
+  if (!models.length && badge.length >= 3 && /[a-z]/.test(badge) && /\d/.test(badge)) {
+    models = all.filter((m) => norm(m).startsWith(badge));
+  }
   if (!models.length) return { refused: "no_model_match" };
 
   const trimWords = new Set(words(f.trim ?? ""));
@@ -183,14 +202,24 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
       if (f.powertrain && named && compatible(f.powertrain, named)) score += 3;
       if (f.drive && drive === f.drive) score += 2;
       if (f.liters && liters === f.liters) score += 2;
-      for (const token of m.split(/\s+/)) {
-        const extra = words(token).filter((w) =>
-          !(target.includes(norm(w)) || driveOf(w)) &&
-          !(namedPowertrain(w) && f.powertrain && named && compatible(f.powertrain, named)));
-        if (!extra.length) continue;
+      const extraOf = (token: string) => words(token).filter((w) =>
+        !(target.includes(norm(w)) || driveOf(w)) &&
+        !(namedPowertrain(w) && f.powertrain && named && compatible(f.powertrain, named)));
+      // Words the EPA model name adds beyond the listing's model ("Red Sport",
+      // "Pickup") name one variant together. A trim that carries only some of
+      // them ("SPORT" against "Red Sport") is a different variant, not a
+      // closer one: the 2019 Q50 3.0t Sport took Red Sport 400's 26 highway
+      // MPG from exactly that partial match.
+      const phrase = m.split(/\s+/).filter((t) => !t.includes("/")).flatMap(extraOf);
+      if (trimWords.size && phrase.length) {
+        const hits = phrase.filter((w) => trimWords.has(w)).length;
+        if (hits > 0 && hits < phrase.length) continue;
+        score += hits === phrase.length ? 2 * hits : -phrase.length;
+      }
+      for (const token of m.split(/\s+/).filter((t) => t.includes("/"))) {
+        const extra = extraOf(token);
         // "Sport/SE/SEL" lists alternative trims: one of them matching is a match.
-        if (token.includes("/")) score += extra.some((w) => trimWords.has(w)) ? 2 : -1;
-        else for (const w of extra) score += trimWords.has(w) ? 2 : -1;
+        if (extra.length && trimWords.size) score += extra.some((w) => trimWords.has(w)) ? 2 : -1;
       }
       candidates.push({ model: m, option: o, score, named });
     }
@@ -211,10 +240,12 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
   pool.sort((a, b) => b.score - a.score || (a.model + a.option.text < b.model + b.option.text ? -1 : 1));
   const top = pool.filter((c) => c.score === pool[0].score);
 
-  const verified: { c: Candidate; v: EpaVehicle; rp: Powertrain }[] = [];
+  const decoded = f.decodedMpg && f.decodedMpg.city > 0 && f.decodedMpg.highway > 0 ? f.decodedMpg : null;
+  const fetchLimit = decoded ? maxFetches * 2 : maxFetches;
+  let verified: { c: Candidate; v: EpaVehicle; rp: Powertrain }[] = [];
   let fetches = 0;
   for (const c of top) {
-    if (fetches >= maxFetches) return { refused: "ambiguous_option" };
+    if (fetches >= fetchLimit) return { refused: "ambiguous_option" };
     fetches++;
     const v = await api.vehicle(c.option.value);
     if (!v || v.id == null) continue;
@@ -223,6 +254,11 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
     verified.push({ c, v, rp });
   }
   if (!verified.length) return { refused: "powertrain_unverified" };
+  let decodeChose = false;
+  if (decoded && new Set(verified.map((x) => mpgKey(x.v))).size > 1) {
+    const same = verified.filter((x) => Number(x.v.city08) === decoded.city && Number(x.v.highway08) === decoded.highway);
+    if (same.length && new Set(same.map((x) => mpgKey(x.v))).size === 1) { verified = same; decodeChose = true; }
+  }
   if (new Set(verified.map((x) => mpgKey(x.v))).size > 1) return { refused: "ambiguous_option" };
   if (!f.powertrain && new Set(verified.map((x) => x.rp)).size > 1) return { refused: "ambiguous_powertrain" };
 
@@ -238,6 +274,7 @@ export async function matchEpa(f: ListingFacts, api: EpaClient, maxFetches = 6):
       drive: f.drive,
       liters: f.liters,
       candidates: candidates.length,
+      ...(decodeChose ? { decode_mpg: true as const } : {}),
     },
   };
 }

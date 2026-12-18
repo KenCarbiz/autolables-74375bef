@@ -11,9 +11,11 @@ import {
 } from "../_shared/rooftopMatch.ts";
 import { classifyCondition } from "../_shared/vehicleCondition.ts";
 import { isDue, overdueBy, skipReason, hoursSinceSlot, CATCH_UP_HOURS } from "../_shared/syncSchedule.ts";
+import { scheduledTenantBody, shouldFanOutScheduledSync } from "../_shared/syncDispatch.ts";
 import { describeShape, shapeHash, type JsonType } from "../_shared/payloadShape.ts";
 import { classifyPinnedFeed, type PinnedFeedOutcome } from "../_shared/pinnedFeedOutcome.ts";
 import { resolveListingFeeBasis } from "../_shared/factorySticker/lib/market/listingFeeBasis.ts";
+import { mergeFeedMcAttributes } from "../_shared/mcAttributesMerge.ts";
 
 /**
  * What we want the search feed to answer for us, and cannot answer from stored
@@ -93,27 +95,8 @@ const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHEC
 // scope like `source` is passed, which is why a domain-only query returns no
 // cars. Syndication is keyed on MarketCheck's internal dealer_id.
 // Keys on mc_attributes that belong to the VIN decode (marketcheck-specs), not
-// to the syndication feed. The feed never carries them, so they must survive a
-// sync verbatim or the decode is lost and re-billed.
-const DECODE_OWNED_KEYS = [
-  "build_sheet",
-  "base_msrp", "delivery_charges", "total_msrp",
-  // Lifted by marketcheck-specs from the NeoVIN payload (warranty, options
-  // subtotal, MSRP variants, confidence, dimensions, country, EV range,
-  // taxonomy). The feed never carries them, so they survive only by name.
-  "installed_options_msrp", "factory_warranty", "msrp_variants", "msrp_label",
-  "neovin_confidence", "dimensions_raw", "country", "electric_range", "taxonomy",
-  "specs_source", "specs_strict_attempted", "specs_decoded_at",
-  "specs_attempts", "specs_attempted_at", "specs_no_build_sheet",
-] as const;
-
-function decodeOwned(prior: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const k of DECODE_OWNED_KEYS) {
-    if (prior[k] !== undefined && prior[k] !== null) out[k] = prior[k];
-  }
-  return out;
-}
+// to the syndication feed, and the decode-over-feed rule for mechanical facts,
+// live in one pure, tested merge: _shared/mcAttributesMerge.ts.
 
 const MC_BASE = "https://api.marketcheck.com/v2";
 const SYND_ENDPOINT = `${MC_BASE}/dealerships/inventory`;
@@ -599,6 +582,26 @@ serve(async (req) => {
   return json(200, { ok: true, http: res.status, dealers });
   }
 
+  const keepAlive = (work: Promise<unknown>) => {
+    // deno-lint-ignore no-explicit-any
+    const er = (globalThis as any).EdgeRuntime;
+    if (er && typeof er.waitUntil === "function") er.waitUntil(work);
+  };
+  const followup = (path: string, timeoutMs: number) => {
+    const work = fetch(`${supabaseUrl}/functions/v1/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
+      body: "{}", signal: AbortSignal.timeout(timeoutMs),
+    }).then((r) => r.body?.cancel()).catch(() => undefined);
+    keepAlive(work);
+  };
+  if (isBatchCron && !body.tenant_id) {
+    const hour = new Date().getUTCHours();
+    const sweepHour = Number(Deno.env.get("ENRICH_SWEEP_HOUR_UTC") || "8");
+    if (hour === sweepHour) followup("enrich-sweep", 15000);
+    if (hour === 14) followup("get-ready-nudges", 20000);
+  }
+
   // ── Pick configs: allowed + enabled, and either a website domain OR a
   // resolved dealer_id (a dealer chosen from the finder has an id but may have
   // no domain). Manual run targets one tenant and bypasses the schedule (force).
@@ -670,6 +673,40 @@ serve(async (req) => {
       tenant_id: sk.tenant_id, started_at: now.toISOString(), status: "skipped",
       error_summary: sk.overdue_hours > 0 ? `overdue by ${sk.overdue_hours}h (${sk.reason})` : `skipped: ${sk.reason}`,
       raw: { reason: sk.reason, overdue_hours: sk.overdue_hours, last_run_at: sk.last_run_at },
+    });
+  }
+
+  if (shouldFanOutScheduledSync(body, isBatchCron) && due.length > 0) {
+    const dispatch = async (cfg: SyncConfig) => {
+      const startedAt = new Date().toISOString();
+      try {
+        const r = await fetch(`${supabaseUrl}/functions/v1/marketcheck-sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
+          body: JSON.stringify(scheduledTenantBody(cfg.tenant_id)),
+        });
+        await r.body?.cancel();
+        if (!r.ok) {
+          await logSyncRun({
+            tenant_id: cfg.tenant_id, started_at: startedAt, status: "failed",
+            http_status: r.status, error_summary: `scheduled dispatch returned HTTP ${r.status}`,
+            raw: { dispatch: "tenant", http: r.status },
+            errors: [{ code: "dispatch_http", message: `HTTP ${r.status}` }],
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        await logSyncRun({
+          tenant_id: cfg.tenant_id, started_at: startedAt, status: "failed",
+          error_summary: msg, raw: { dispatch: "tenant", exception: msg },
+          errors: [{ code: "dispatch_exception", message: msg }],
+        });
+      }
+    };
+    keepAlive(Promise.all(due.map((cfg) => dispatch(cfg))));
+    return json(202, {
+      ok: true, dispatched: due.length, tenants_due: due.length,
+      tenants_considered: reachable.length, skipped,
     });
   }
 
@@ -1070,7 +1107,10 @@ serve(async (req) => {
         const condition = classifyCondition({ inventoryType: l.inventory_type, certified: l.is_certified });
         if (condition === "new") newTypeSeen++;
         segAccepted[segmentOf(condition)]++;
-        const miles = typeof l.miles === "number" ? Math.round(l.miles) : 0;
+        // A feed row without miles is "unknown", never 0. vehicle_files.mileage
+        // is NOT NULL DEFAULT 0, so the key is omitted from the write below
+        // instead of sent as 0; a migration to make it nullable is not applied.
+        const miles: number | null = typeof l.miles === "number" && Number.isFinite(l.miles) ? Math.round(l.miles) : null;
         if (stockNo) {
           const arr = stockMap.get(stockNo) || [];
           if (!arr.includes(vin)) arr.push(vin);
@@ -1102,14 +1142,14 @@ serve(async (req) => {
         if (vf) {
           await admin.from("vehicle_files").update({
             year: String(b.year || ""), make: b.make || "", model: b.model || "",
-            trim: b.trim || "", stock_number: stockNo, condition, mileage: miles,
+            trim: b.trim || "", stock_number: stockNo, condition, ...(miles != null ? { mileage: miles } : {}),
             feed_source: "marketcheck",
           }).eq("id", vf.id);
         } else {
           const { error } = await admin.from("vehicle_files").insert({
             tenant_id: cfg.tenant_id, vin,
             year: String(b.year || ""), make: b.make || "", model: b.model || "",
-            trim: b.trim || "", stock_number: stockNo, condition, mileage: miles,
+            trim: b.trim || "", stock_number: stockNo, condition, ...(miles != null ? { mileage: miles } : {}),
             feed_source: "marketcheck",
           });
           if (!error) { tenantNew++; newVehicles++; }
@@ -1120,6 +1160,7 @@ serve(async (req) => {
         // vehicle_files); including it fails the whole write.
         const { data: vl } = await admin.from("vehicle_listings")
           .select("id").eq("tenant_id", cfg.tenant_id).eq("vin", vin).maybeSingle();
+        let rowId: string | null = (vl as { id?: string } | null)?.id ?? null;
         const patch: Record<string, unknown> = {
           tenant_id: cfg.tenant_id, vin, condition, feed_source: "marketcheck",
           // Keep the VDP url even when the feed carried no price, so the
@@ -1190,6 +1231,7 @@ serve(async (req) => {
             ...patch, store_id: cfg.tenant_id, slug: makeSlug(vin, ymm || undefined), status: "draft", sticker_snapshot: {},
           }).select("id").maybeSingle();
           if (!ins.error) {
+            rowId = ins.data?.id ?? null;
             listingsUpserted++;
             tenantNewListings++;
             newListings++;
@@ -1212,10 +1254,15 @@ serve(async (req) => {
           // Preserve options/features previously decoded by "Pull factory
           // options" (marketcheck-specs) — the syndication feed usually omits
           // them, so writing null on every sync was wiping that decoded data.
-          const { data: priorRow } = await admin.from("vehicle_listings")
-            .select("mc_attributes").eq("tenant_id", cfg.tenant_id).eq("vin", vin).maybeSingle();
+          // Read and write the one row this sync addressed (rowId). Keyed on
+          // (tenant, vin), a second row for the VIN made maybeSingle error,
+          // priorMc came back empty, and the write below then rebuilt every
+          // row for the VIN without its build sheet.
+          let priorSel = admin.from("vehicle_listings").select("mc_attributes").eq("tenant_id", cfg.tenant_id);
+          priorSel = rowId ? priorSel.eq("id", rowId) : priorSel.eq("vin", vin);
+          const { data: priorRow } = await priorSel.maybeSingle();
           const priorMc = (priorRow?.mc_attributes || {}) as Record<string, unknown>;
-          const mcAttrs = {
+          const feedAttrs = {
             ...(b as Record<string, unknown>),
             msrp: toPrice(l.msrp), exterior_color: l.exterior_color || null,
             interior_color: l.interior_color || null,
@@ -1251,28 +1298,31 @@ serve(async (req) => {
             // OEM equipment / options & packages when present in the feed.
             features: ((l.extra?.features ?? l.features) ?? priorMc.features) ?? null,
             options: ((l.extra?.options ?? l.options) ?? priorMc.options) ?? null,
-            // Everything the VIN decode owns. mcAttrs is rebuilt from
-            // scratch rather than spread over the prior value, so a key
-            // that is not named here is DESTROYED on every sync.
-            //
-            // Carrying only options/features forward was not enough: the
-            // syndication feed never carries a build sheet, so every night
-            // this wiped build_sheet and the lifted factory pricing that
-            // marketcheck-specs had written. The window sticker gates on
-            // exactly that key, so the whole fleet fell back to
-            // "awaiting_build_sheet: no saved NeoVIN build sheet on this
-            // listing yet" — while vehicle_facts, which is an append-only
-            // ledger, kept showing the same vehicle's MSRP as VERIFIED.
-            //
-            // It also wiped specs_attempts/specs_decoded_at, so the sweeps
-            // saw an undecoded VIN again and RE-PAID the provider for an
-            // answer we already had, every single night.
-            ...decodeOwned(priorMc),
           };
+          // Everything the VIN decode owns survives, and a mechanical fact
+          // the decode holds is never overwritten by the feed (a disagreement
+          // is recorded in field_conflicts). The object is rebuilt from
+          // scratch rather than spread over the prior value, so a key the
+          // merge does not name is DESTROYED on every sync.
+          //
+          // Carrying only options/features forward was not enough: the
+          // syndication feed never carries a build sheet, so every night
+          // this wiped build_sheet and the lifted factory pricing that
+          // marketcheck-specs had written. The window sticker gates on
+          // exactly that key, so the whole fleet fell back to
+          // "awaiting_build_sheet: no saved NeoVIN build sheet on this
+          // listing yet" — while vehicle_facts, which is an append-only
+          // ledger, kept showing the same vehicle's MSRP as VERIFIED.
+          //
+          // It also wiped specs_attempts/specs_decoded_at, so the sweeps
+          // saw an undecoded VIN again and RE-PAID the provider for an
+          // answer we already had, every single night.
+          const mcAttrs = mergeFeedMcAttributes(priorMc, feedAttrs, new Date().toISOString());
           const enrich: Record<string, unknown> = { mc_attributes: mcAttrs };
           if (gallery.length) { enrich.photos = gallery; enrich.photo_count = gallery.length; }
-          await admin.from("vehicle_listings").update(enrich)
-            .eq("tenant_id", cfg.tenant_id).eq("vin", vin);
+          let enrichUpd = admin.from("vehicle_listings").update(enrich).eq("tenant_id", cfg.tenant_id);
+          enrichUpd = rowId ? enrichUpd.eq("id", rowId) : enrichUpd.eq("vin", vin);
+          await enrichUpd;
         } catch { /* photos / mc_attributes columns may not be migrated yet */ }
 
         // Keep the complete feed payload on the car and append a value
@@ -1406,7 +1456,7 @@ serve(async (req) => {
 
             const prevMilesRaw = priorListing.mileage;
             const prevMiles = prevMilesRaw == null ? null : Number(prevMilesRaw);
-            if (miles > 0 && prevMiles != null && prevMiles !== miles) {
+            if (miles != null && miles > 0 && prevMiles != null && prevMiles !== miles) {
               const rolledBack = miles < prevMiles - 50;
               const type = rolledBack ? "mileage_rollback" : "mileage_change";
               const base = { severity: rolledBack ? "high" : "low", requires_new_document: rolledBack };
@@ -1809,7 +1859,7 @@ serve(async (req) => {
       // enrichment feature) would otherwise stay empty forever. Top up the queue
       // with this tenant's never-enriched VINs, capped per run, so the nightly
       // steadily backfills the whole lot instead of only churning fresh cars.
-      if (enrichQueue.length < ENRICH_CAP) {
+      if (body.enrich !== false && enrichQueue.length < ENRICH_CAP) {
         const { data: stale } = await admin.from("vehicle_listings")
           .select("vin").eq("tenant_id", cfg.tenant_id).is("enriched_at", null)
           .limit(ENRICH_CAP - enrichQueue.length);
@@ -1893,11 +1943,9 @@ serve(async (req) => {
   // concurrently pushed past MarketCheck's rate limit and comps/history came
   // back partial. Process one VIN at a time so each gets the full dataset.
   //
-  // This inline pass is bounded by the edge wall-clock (hence ENRICH_CAP ≈ 10),
-  // so it only chips away a slice per run — that is the NIGHTLY cron path. A
-  // manual "Re-pull full inventory" passes enrich:false because the browser
-  // then orchestrates a complete, rate-limit-safe enrich loop over EVERY VIN
-  // (no wall-clock limit, with live progress) — see MarketcheckDataHealthCard.
+  // Scheduled fan-out passes enrich:false so ingestion never waits on this
+  // sequential pass; enrich-sweep handles those vehicles independently. Manual
+  // admin syncs retain the bounded inline pass unless they explicitly opt out.
   const runInlineEnrich = body.enrich !== false;
   let enriched = 0;
   for (const e of runInlineEnrich ? enrichQueue : []) {
@@ -1910,34 +1958,6 @@ serve(async (req) => {
       if (r.ok) enriched++;
     } catch { /* best-effort — a failed enrich leaves the listing's prior data intact */ }
   }
-
-  // Once-daily full enrichment sweep. The inline pass above only covers new /
-  // re-priced cars (kept for immediacy); this self-chaining sweep backfills the
-  // entire inventory one VIN at a time on the shared MarketCheck key. Fire in a
-  // single configurable UTC hour; the sweep's cursor makes repeat triggers safe.
-  try {
-    const sweepHour = Number(Deno.env.get("ENRICH_SWEEP_HOUR_UTC") || "8");
-    if (new Date().getUTCHours() === sweepHour) {
-      fetch(`${supabaseUrl}/functions/v1/enrich-sweep`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
-        body: "{}", signal: AbortSignal.timeout(15000),
-      }).catch(() => { /* best-effort */ });
-    }
-  } catch { /* best-effort */ }
-
-  // Once-daily Get-Ready nudge digest. This runs hourly, so fire only in a single
-  // UTC hour; the nudge function self-throttles per tenant. Reuses our valid
-  // service-role context instead of a separate cron with its own auth.
-  try {
-    if (new Date().getUTCHours() === 14) {
-      fetch(`${supabaseUrl}/functions/v1/get-ready-nudges`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}`, "x-cron-secret": cronSecret },
-        body: "{}", signal: AbortSignal.timeout(20000),
-      }).catch(() => { /* best-effort */ });
-    }
-  } catch { /* best-effort */ }
 
   drainArtifactPosts();
   return json(200, {

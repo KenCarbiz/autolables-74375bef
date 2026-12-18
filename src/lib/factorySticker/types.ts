@@ -20,6 +20,10 @@ export interface StickerVehicle {
   fuelType?: string;
   /** Verified evidence of CARB medium-duty class (see FactoryStickerRenderData.carbMediumDutyEvidence). */
   carbMediumDutyEvidence?: string;
+  /** Title year as a manufacturer label copy prints it ("2027.5"); only from a reviewed copy of this VIN. */
+  titleYear?: string;
+  /** The copy marks this build as a mid-year change. */
+  midYearChange?: boolean;
 }
 
 export type EquipmentCategory =
@@ -71,7 +75,9 @@ export type ReconciliationStatus =
   | "MATCHED"
   | "MINOR_VARIATION"
   | "REVIEW_REQUIRED"
-  | "INSUFFICIENT_DATA";
+  | "INSUFFICIENT_DATA"
+  /** A total calculated from components with no source total to check it against. */
+  | "CALCULATED_UNVERIFIED";
 
 export interface StickerPricing {
   currency: "USD";
@@ -89,6 +95,8 @@ export interface StickerPricing {
   sourceReportedTotalMsrp?: number;
   reconciliationDifference?: number;
   reconciliationStatus: ReconciliationStatus;
+  /** MSRP audit reason codes (pricing.ts auditFactoryMsrp); absent when there are none. */
+  reconciliationReasons?: string[];
 }
 
 export type EpaStatus = "VERIFIED" | "UNAVAILABLE" | "NOT_APPLICABLE";
@@ -104,6 +112,8 @@ export interface StickerRegulatory {
   /** Tailpipe CO2 grams per mile exactly as saved from the EPA row. */
   co2TailpipeGpm?: number;
   fiveYearCostDifference?: number;
+  /** The cost sentence under the fuel economy box; names the basis of annualFuelCost and fiveYearCostDifference. */
+  fuelCostNote?: string;
   greenhouseGasRating?: number;
   smogRating?: number;
   evRangeMiles?: number;
@@ -158,6 +168,9 @@ export interface StickerFactory {
   dealerCode?: string;
   emissionsCode?: string;
   locationCode?: string;
+  /** Label model line ("84617-346379 XKJ-P") and option-code string, from a reviewed label copy only. */
+  modelLine?: string;
+  optionCodes?: string;
   partsContent?: PartsContentEntry[];
 }
 

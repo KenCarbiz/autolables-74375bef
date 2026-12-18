@@ -1,3 +1,4 @@
+import { costNoteOf } from "./shared.ts";
 // Shared drawing for the Stellantis 17 x 11 plug-in hybrid reproduction
 // layouts (Jeep 2024 Grand Cherokee 4xe, Chrysler 2024 Pacifica Select PHEV).
 //
@@ -31,11 +32,12 @@ import {
   type LayoutFont,
   type LayoutModel,
 } from "../layout.ts";
-import { INK, PAPER, pt, roundedRectPath, txt, u, wrapFigma, type VariantRenderInput } from "./shared.ts";
+import { INK, PAPER, pt, roundedRectPath, scorePosition, txt, u, wrapFigma, type VariantRenderInput } from "./shared.ts";
 import {
   PASSPORT_QR_CAPTION,
   REPRODUCTION_BANNER,
   reproductionDisclosureLines,
+  QR_PANEL_HEADING,
 } from "../../reproduction.ts";
 
 export const STELLANTIS_PHEV_LAYOUT_VERSION = "1.0.0";
@@ -470,10 +472,15 @@ function scoreScale(
   T(p, "1", x + capW / 2, y + (h - digitPx) / 2 + 1, digitPx, "bold", { align: "center", color: PAPER });
   T(p, "10", x + w - capW / 2, y + (h - digitPx) / 2 + 1, digitPx, "bold", { align: "center", color: PAPER });
   T(p, "Best", x + w - capW / 2, y + h + 1, bestPx, "body", { align: "center" });
-  if (score !== undefined) {
-    const t = (Math.min(10, Math.max(1, score)) - 1) / 9;
-    const cx = x + capW + 6 + t * (w - 2 * capW - 12);
-    T(p, String(Math.round(score)), cx, y - markPx - 2, markPx, "bold", { align: "center" });
+  // Marker center = left + (right - left) * (score - 1) / 9 between the end
+  // indicator centers; only an integer 1..10 is a score.
+  const cx = scorePosition(score, x + capW / 2, x + w - capW / 2);
+  if (cx !== null) {
+    // Digit stays in its approved spot; a notch on the bar marks the score.
+    const tip = h * 0.5;
+    const tw = h * 0.8;
+    T(p, String(score), cx, y - markPx - 2, markPx, "bold", { align: "center" });
+    p.path(`M0 0 L${u(tw)} 0 L${u(tw / 2)} ${u(tip)} Z`, u(cx - tw / 2 + INNER_X), u(y + INNER_Y), u(tw), u(tip), INK);
   }
 }
 
@@ -591,7 +598,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
   const co2 = "The best emits 0 grams per mile (tailpipe only). Producing and distributing fuel also creates emissions; learn more at fueleconomy.gov.";
   wrapFigma(co2, "body", 12.144, 560).forEach((line, i) => T(p, line, 1379.41, 577.83 + i * 12.2, 12.144, "body"));
 
-  const note = "Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. Cost estimates are current EPA estimates and may differ from those printed on the original label. This is a dual fueled automobile. MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.";
+  const note = `Actual results will vary for many reasons, including driving conditions and how you drive and maintain your vehicle. ${costNoteOf(d)} This is a dual fueled automobile. MPGe is miles per gasoline gallon equivalent. Vehicle emissions are a significant cause of climate change and smog.`;
   wrapFigma(note, "bold", 13.011, 700).slice(0, 4).forEach((line, i) =>
     T(p, line, 1096.77, 619.21 + i * 13.02, 13.011, "bold", { color: PAPER }));
   T(p, "fueleconomy.gov", 1093.06, 677, 38.167, "bold", { color: PAPER });
@@ -602,7 +609,7 @@ function paintEpa(p: Painter, d: FactoryStickerData): void {
     const X = 1857;
     const Y = 614;
     R(p, X, Y, 164, 117, PAPER);
-    T(p, "VEHICLE PASSPORT", X + 82, Y + 5, 12.5, "bold", { align: "center" });
+    T(p, QR_PANEL_HEADING, X + 82, Y + 5, 12.5, "bold", { align: "center" });
     const qr = 70;
     p.qr(u(X + 82 - qr / 2 + INNER_X), u(Y + 21 + INNER_Y), u(qr), url, INK);
     T(p, PASSPORT_QR_CAPTION, X + 82, Y + 98, 11, "body", { align: "center" });
@@ -654,8 +661,8 @@ function epaBoxes(p: Painter, d: FactoryStickerData): void {
 
 function bigStars(p: Painter, x: number, y: number, count: number): void {
   const s = u(22);
-  for (let i = 0; i < count; i++) {
-    p.path(starPath(s), u(x + INNER_X) + i * u(23.6), u(y + INNER_Y), s, s, INK);
+  for (let i = 0; i < 5; i++) {
+    p.path(starPath(s), u(x + INNER_X) + i * u(23.6), u(y + INNER_Y), s, s, i < count ? INK : null, INK, Math.max(0.4, s / 22));
   }
 }
 

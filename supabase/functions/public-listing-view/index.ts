@@ -1,11 +1,23 @@
+import { decideMarketPassResponse } from "../_shared/factorySticker/lib/intelligence/marketPass/handler.ts";
+import { loadStoredVehicleEvidence } from "../_shared/marketpassEvidence.ts";
+import type { MarketPassRow } from "../_shared/factorySticker/lib/intelligence/marketPass/rowEvidence.ts";
+import { asPublicMarketPass } from "../_shared/factorySticker/lib/intelligence/marketPass/publicContract.ts";
+import { buildMarketPassPageView } from "../_shared/factorySticker/lib/marketPass/pageView.ts";
+import { loadMarketPassSources } from "./marketpassSources.ts";
+import { publicMarketPassPilot } from "./marketpassPilot.ts";
+import { packetVisible } from "../_shared/factorySticker/lib/packetModules.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { normalizeReceiptVin, projectVinDecodeReceipts, VIN_DECODE_RECEIPT_LIMIT, VIN_DECODE_RECEIPT_SELECT } from "../_shared/vinDecodeReceipt.ts";
+import { htmlEscape } from "../_shared/http.ts";
+import { resolveAllowedOrigin } from "../_shared/security.ts";
+import { normalizeReceiptVin, projectVinDecodeReceipts, VIN_DECODE_RECEIPT_LIMIT, VIN_DECODE_RECEIPT_SELECT } from "./vinDecodeReceipt.ts";
 import { resolveCustomerPassportRouting, type PassportAgent } from "../_shared/passport-routing.ts";
 import { matchIihsAward, type IihsAward } from "../_shared/iihs-awards.ts";
 import { resolvePassportVersion } from "../_shared/passport-version.ts";
 import { projectPublicPaymentEstimator } from "../_shared/paymentEstimatorProjection.ts";
-import { PUBLIC_VIEW_DENY, scrubTitleVerification, applyRecallProjection } from "../_shared/lotFeedRow.ts";
+import { applyPriceProof, resolvePriceMismatchPolicy, DEFAULT_PRICE_MISMATCH_POLICY, type PriceMismatchPolicy } from "../_shared/priceProof.ts";
+import { scrubTitleVerification, applyRecallProjection } from "../_shared/lotFeedRow.ts";
+import { projectPublicListing } from "../_shared/publicListingProjection.ts";
 import {
   PUBLIC_MARKET_FLAGS_FIELD, projectPublicMarketFlags,
 } from "../_shared/factorySticker/lib/market/publicClaim.ts";
@@ -79,7 +91,7 @@ serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return json(500, { error: "supabase not configured" });
 
-    const { slug, session } = await req.json().catch(() => ({}));
+    const { slug, session, internal, marketPassPage, expectedTenantId } = await req.json().catch(() => ({}));
     if (!slug || typeof slug !== "string") return json(400, { error: "slug required" });
     const sessionId = typeof session === "string" ? session.slice(0, 80) : "";
 
@@ -92,8 +104,14 @@ serve(async (req) => {
     // them made their own cars read as "sold or unpublished".
     const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    // A server-to-server read (marketpass-assessment ?view=page) that needs the
+    // row exactly as the Passport receives it. It carries the service-role key,
+    // so it is trusted: it is not a shopper view, so it is not throttled, not
+    // counted, and never notifies the dealer.
+    const isInternal = internal === true && bearer === serviceKey;
+    if (marketPassPage === "revision" && !isInternal) return json(401, { error: "unauthorized" });
     let isAuthenticated = false;
-    if (bearer && bearer !== anonKey) {
+    if (!isInternal && bearer && bearer !== anonKey) {
       const { data: who } = await admin.auth.getUser(bearer).catch(() => ({ data: null }));
       isAuthenticated = !!who?.user;
     }
@@ -105,7 +123,7 @@ serve(async (req) => {
     const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
     const oneHrAgo = new Date(Date.now() - 60 * 60_000).toISOString();
 
-    const [fiveMinRes, oneHrRes] = isAuthenticated ? [{ count: 0 }, { count: 0 }] : await Promise.all([
+    const [fiveMinRes, oneHrRes] = isAuthenticated || isInternal ? [{ count: 0 }, { count: 0 }] : await Promise.all([
       admin
         .from("audit_log")
         .select("id", { head: true, count: "exact" })
@@ -122,7 +140,7 @@ serve(async (req) => {
     const fiveMinCount = fiveMinRes.count ?? 0;
     const oneHrCount = oneHrRes.count ?? 0;
 
-    if (!isAuthenticated && (fiveMinCount >= 60 || oneHrCount >= 300)) {
+    if (!isAuthenticated && !isInternal && (fiveMinCount >= 60 || oneHrCount >= 300)) {
       return json(429, { error: "rate_limited", retry_after: 60 }, { "Retry-After": "60" });
     }
 
@@ -151,11 +169,20 @@ serve(async (req) => {
         row = Array.isArray(retry.data) ? retry.data[0] : retry.data;
       }
     }
-    if (!row) return json(404, { error: "not_found" });
+    if (!row || (isInternal && expectedTenantId && row.tenant_id !== expectedTenantId)) {
+      return json(404, { error: "not_found" });
+    }
+    if (marketPassPage === "revision") {
+      const { data: profile } = await admin.from("dealer_profiles").select("settings").eq("tenant_id", row.tenant_id).maybeSingle();
+      const { revision } = await loadMarketPassSources(admin, row, profile?.settings ?? {});
+      return json(200, { marketPassSourcesRevision: revision });
+    }
 
     // Dealer's price_label setting ({ preset, custom? }), captured here and
     // resolved to a display string after the dealer name is known below.
+    let assessmentSettings: unknown = {};
     let priceLabelSetting: Record<string, unknown> | null = null;
+    let priceMismatchPolicy: PriceMismatchPolicy = DEFAULT_PRICE_MISMATCH_POLICY;
 
     // ── Attach the dealer's passport sticky-button config (service role reads
     // dealer_profiles past RLS) so the anonymous passport can render it.
@@ -164,9 +191,11 @@ serve(async (req) => {
         const { data: prof } = await admin
           .from("dealer_profiles").select("settings").eq("tenant_id", row.tenant_id).maybeSingle();
         const s = (prof?.settings ?? {}) as Record<string, unknown>;
+        assessmentSettings = s;
         if (s.sticky_bottom_buttons) row.sticky_bottom_buttons = s.sticky_bottom_buttons;
         // Price-drop watch opt-in is on unless the dealer turned it off.
         row.price_drop_watch = s.price_drop_watch_enabled !== false;
+        priceMismatchPolicy = resolvePriceMismatchPolicy(s, row.store_id);
         // Customer-facing price display mode (advertised_before_doc default vs
         // website_sale_price). Lets the passport show the dealer's chosen price.
         if (s.price_display_mode) row.price_display_mode = s.price_display_mode;
@@ -476,21 +505,36 @@ serve(async (req) => {
       row.price_label = resolved;
     } catch { /* label optional — passport defaults to "Our Price" */ }
 
-    // ── Attach real captured price/market history for this VIN (Passport V2
-    // Price History). Read-only, service role; the MOST RECENT 60 snapshots
-    // (an ascending fetch freezes long-listed cars in their oldest window),
-    // re-sorted oldest→newest for the client.
+    // Start the same stored reads AutoFilm uses for cache invalidation.
+    const pilot = publicMarketPassPilot(assessmentSettings, row);
+    const marketPassSources = marketPassPage === true || pilot ? loadMarketPassSources(admin, row, assessmentSettings) : null;
     try {
-      if (row.vin) {
+      if (marketPassPage === true) {
+        delete row.value_history;
+      } else if (row.vin) {
         const { data: hist } = await admin
           .from("vehicle_value_history")
           .select("captured_at, market_value, listing_price, below_market, position")
           .eq("vin", String(row.vin).toUpperCase())
+          .eq("tenant_id", row.tenant_id)
           .order("captured_at", { ascending: false })
           .limit(60);
         if (Array.isArray(hist) && hist.length) row.value_history = hist.reverse();
       }
     } catch { /* history optional — Passport shows a pending state */ }
+
+    // Never trust feed-supplied inspection or recon evidence. Only the scoped
+    // signed/estimate reads below may attach it; it feeds the assessment only
+    // and is not in the public projection.
+    delete row.signed_inspection;
+    delete row.recon_evidence;
+    if (row.vin && row.tenant_id) {
+      try {
+        const ev = await loadStoredVehicleEvidence(admin, String(row.tenant_id), String(row.vin));
+        row.signed_inspection = ev.signedInspection;
+        row.recon_evidence = ev.recon;
+      } catch { /* the assessment shows an unknown condition */ }
+    }
 
     // ── Customer-safe reconditioning & inspection summary (iPacket parity).
     // The service/prep/detail/install sign-offs are tenant-scoped; expose only
@@ -550,7 +594,7 @@ serve(async (req) => {
           : null;
 
         const recon = {
-          inspection: inspRow ? { type: inspectionType, passed: (inspRow.result || "").toLowerCase() !== "fail", date: inspRow.signed_at || null } : null,
+          inspection: inspRow ? { type: inspectionType, passed: String(inspRow.result || "").toLowerCase() === "pass" ? true : String(inspRow.result || "").toLowerCase() === "fail" ? false : null, date: inspRow.signed_at || null } : null,
           detailed: detailRows.length > 0,
           detailDate: detailRows[0]?.signed_at || null,
           workItems: Array.from(new Set(items)).slice(0, 24),
@@ -575,7 +619,7 @@ serve(async (req) => {
     // Package data from each sibling's build_sheet lets the client position
     // alternatives as higher/lower-equipped.
     try {
-      if (row.tenant_id) {
+      if (row.tenant_id && marketPassPage !== true) {
         const { data: sibs } = await admin
           .from("vehicle_listings")
           .select("slug, ymm, trim, price, mileage, condition, hero_image_url, mc_attributes, key_specs")
@@ -630,7 +674,7 @@ serve(async (req) => {
     } catch { /* alternatives optional — module hides when absent */ }
 
     // ── Bump view count + record audit event
-    await Promise.all([
+    if (!isInternal) await Promise.all([
       admin.rpc("increment_listing_view", { _slug: lookupSlug }),
       admin.from("audit_log").insert({
         action: "listing_viewed",
@@ -649,7 +693,7 @@ serve(async (req) => {
     // (or, with no session, once per VIN / 6h) so the salesperson gets a real
     // heads-up without being buried by repeat opens, refreshes, or scrapers.
     try {
-      if (row.tenant_id) {
+      if (row.tenant_id && !isInternal && marketPassPage !== true) {
         const { data: prof } = await admin
           .from("dealer_profiles").select("settings").eq("tenant_id", row.tenant_id).maybeSingle();
         const s = (prof?.settings ?? {}) as Record<string, unknown>;
@@ -670,15 +714,15 @@ serve(async (req) => {
             const priceNum = typeof row.price === "number" ? row.price : Number(row.price);
             const priceStr = Number.isFinite(priceNum) && priceNum > 0
               ? `$${Math.round(priceNum).toLocaleString("en-US")}` : "";
-            const origin = (req.headers.get("origin") || "").replace(/\/$/, "");
-            const packetUrl = `${origin || "https://autolabels.io"}/v/${encodeURIComponent(row.slug || vinU)}`;
+            const origin = resolveAllowedOrigin([req.headers.get("origin")], "https://autolabels.io");
+            const packetUrl = `${origin}/v/${encodeURIComponent(row.slug || vinU)}`;
             const stockStr = (row.mc_attributes && (row.mc_attributes as Record<string, unknown>).stock_no) || row.stock_number || "";
             const html = `
               <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0F172A">
                 <p style="font-size:15px;margin:0 0 4px">A shopper just opened the digital packet for:</p>
-                <h2 style="font-size:20px;margin:8px 0 2px">${title}</h2>
+                <h2 style="font-size:20px;margin:8px 0 2px">${htmlEscape(title)}</h2>
                 ${priceStr ? `<p style="font-size:15px;color:#2563EB;font-weight:700;margin:0 0 2px">${priceStr}</p>` : ""}
-                <p style="font-size:13px;color:#475569;margin:0 0 16px">VIN ${vinU}${stockStr ? ` &middot; Stock ${stockStr}` : ""}</p>
+                <p style="font-size:13px;color:#475569;margin:0 0 16px">VIN ${htmlEscape(vinU)}${stockStr ? ` &middot; Stock ${htmlEscape(stockStr)}` : ""}</p>
                 <a href="${packetUrl}" style="display:inline-block;background:#2563EB;color:#fff;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px">View the packet</a>
                 <p style="font-size:12px;color:#94A3B8;margin:18px 0 0">You're receiving this because packet-view alerts are on for this dealership. Turn them off in AutoLabels &rarr; Admin.</p>
               </div>`;
@@ -728,7 +772,9 @@ serve(async (req) => {
           .order("model_year", { ascending: false, nullsFirst: false })
           .limit(6);
         const rows = (held || []) as { storage_path: string; model_year?: number | null }[];
-        const pick = (yr ? rows.find((r) => r.model_year === yr) : rows[0]) || rows[0];
+        // Only the copy for the year the link is labelled with. Falling back to
+        // the newest held copy served a 2025 PDF under a 2023 label.
+        const pick = yr ? rows.find((r) => r.model_year === yr) : rows.find((r) => r.model_year == null) ?? rows[0];
         if (!pick?.storage_path) return null;
         // Signed per request, never stored: a signed URL kept on the row is
         // what made published cars serve dead links once it aged out.
@@ -765,7 +811,7 @@ serve(async (req) => {
           rows.find((r) => r.year != null && yr != null && Math.abs(r.year - yr) <= 2) ||
           rows.find((r) => r.year == null);
         if (pick) {
-          const held = await hostedDoc("brochure", mk, md, yr);
+          const held = await hostedDoc("brochure", mk, md, pick.year);
           row.oem_brochure = {
             url: held?.url ?? pick.url, title: pick.title, year: pick.year,
             hosted: !!held, manufacturer_url: pick.url,
@@ -799,7 +845,7 @@ serve(async (req) => {
           rows.find((r) => r.year != null && yr != null && Math.abs(r.year - yr) <= 2) ||
           rows.find((r) => r.year == null);
         if (pick) {
-          const held = await hostedDoc("owners_manual", mk, md, yr);
+          const held = await hostedDoc("owners_manual", mk, md, pick.year);
           row.oem_owners_manual = {
             url: held?.url ?? pick.url, title: pick.title, year: pick.year,
             hosted: !!held, manufacturer_url: pick.url,
@@ -846,82 +892,10 @@ serve(async (req) => {
       }
     } catch { /* curation is best-effort shaping; never block the shopper view */ }
 
-    // ── Anonymous payload whitelist. The RPC returns the raw row; before it
-    // ships to a shopper, drop anything that identifies competitors or helps
-    // find a cheaper car (below-price comps, cheaper counts, wholesale/trade
-    // values, other dealers' names/VINs/URLs).
-    try {
-      const ourPrice = (() => { const n = Number(row.price); return Number.isFinite(n) && n > 0 ? n : null; })();
-      if (Array.isArray(row.comparables)) {
-        row.comparables = (row.comparables as Record<string, unknown>[])
-          .filter((c) => {
-            const p = Number(c?.price);
-            if (!Number.isFinite(p) || p <= 0) return false;
-            return ourPrice == null || p >= ourPrice;
-          })
-          .map((c) => ({
-            price: c.price ?? null, miles: c.miles ?? null, ymm: c.ymm ?? null,
-            trim: c.trim ?? null, dist: c.dist ?? null, dom: c.dom ?? null, image: c.image ?? null,
-          }));
-      }
-      // The OFFER. Same shaping as comparables, but no price floor: these are
-      // the dealer's own cars, and a cheaper one of theirs is a sale, not a
-      // leak. Cannibalisation is already excluded upstream.
-      if (Array.isArray(row.group_similar)) {
-        row.group_similar = (row.group_similar as Record<string, unknown>[])
-          .filter((c) => { const p = Number(c?.price); return Number.isFinite(p) && p > 0; })
-          .map((c) => ({
-            price: c.price ?? null, miles: c.miles ?? null, ymm: c.ymm ?? null,
-            trim: c.trim ?? null, dist: c.dist ?? null, dom: c.dom ?? null, image: c.image ?? null,
-          }));
-      }
-      if (row.market_meta && typeof row.market_meta === "object") {
-        const mm = row.market_meta as Record<string, unknown>;
-        delete mm.cheaper_count;
-        delete mm.rank_basis;
-      }
-      if (row.market_payload && typeof row.market_payload === "object") {
-        const mp = row.market_payload as Record<string, unknown>;
-        row.market_payload = {
-          marketValue: mp.marketValue ?? null, low: mp.low ?? null, high: mp.high ?? null,
-          belowMarket: mp.belowMarket ?? null, position: mp.position ?? null,
-          source: mp.source ?? null, checked_at: mp.checked_at ?? null,
-        };
-      }
-      if (row.blackbook && typeof row.blackbook === "object") {
-        const bb = row.blackbook as Record<string, unknown>;
-        // tradein ships as an independent-guide value row; wholesale (and the
-        // raw provider payload) stays stripped from the anonymous view.
-        row.blackbook = { available: bb.available === true, retail: bb.retail ?? null, tradein: bb.tradein ?? null, checked_at: bb.checked_at ?? null };
-      }
-      if (row.history_payload && typeof row.history_payload === "object") {
-        const hp = row.history_payload as Record<string, unknown>;
-        row.history_payload = {
-          available: hp.available === true,
-          entries: (Array.isArray(hp.entries) ? hp.entries as Record<string, unknown>[] : []).map((e) => ({
-            miles: e.miles ?? null,
-            seller_type: e.seller_type ?? null,
-            inventory_type: e.inventory_type ?? null,
-            first_seen: e.first_seen ?? null,
-            last_seen: e.last_seen ?? null,
-          })),
-          owners: hp.owners ?? null,
-          inServiceDate: null,
-          firstSeen: hp.firstSeen ?? null,
-          checked_at: hp.checked_at ?? null,
-          source: hp.source ?? null,
-        };
-      }
-    } catch {
-      // Fail CLOSED: if sanitation breaks, the raw payloads must not ship.
-      delete row.comparables; delete row.market_meta; delete row.market_payload;
-      delete row.blackbook; delete row.history_payload;
-    }
-
     // ── VIN decode receipts. The Passport's identity check verifies only
     // against a decoder's own record of the VIN it decoded. Stored snapshots
     // only: a read, never a decoder call and never a write. See
-    // _shared/vinDecodeReceipt.ts for what ships and what is dropped.
+    // vinDecodeReceipt.ts for what ships and what is dropped.
     try {
       const vinKey = normalizeReceiptVin(row.vin);
       row.vin_decode_receipts = [];
@@ -937,53 +911,72 @@ serve(async (req) => {
       }
     } catch { row.vin_decode_receipts = []; }
 
-    // ── Final deny sweep. The last thing that touches the payload. ─────────
+    // ── Explicit public projection. The last thing that touches the payload.
     //
     // get_vehicle_listing_by_slug is `SELECT * FROM vehicle_listings`, so every
-    // column that table has ever grown arrives here and ships unless something
-    // names it. The named deletes above could not hold that line: install_token
-    // was never among them, and it is not merchandising data — it is the sole
-    // credential for the anon `install_proofs_upload` storage policy and for
-    // record_install_proof(), both of which are EXECUTE/INSERT-granted to anon
-    // and keyed on the token alone. Every published and archived listing was
-    // therefore handing a working capability to anyone who opened its passport,
-    // and install_proofs rows written with it come back out through the recon
-    // block above as verified installed equipment.
-    //
-    // The denylist is shared with the sister-app feeds (autofilm-feed,
-    // vehicle-lookup) so there is one place to add a field and no second list
-    // to remember. What it drops here: the credential (install_token), the
-    // internal actors (created_by, assigned_agent_id), the recall-override
-    // audit trail incl. free-text notes (recall_override_by / _at / _notes),
-    // the price-scraper diagnostics (price_parse_notes), and the raw
-    // MarketCheck dump (mc_raw — verbatim, incl. the competitor-facing `dealer`
-    // block; the passport reads the curated mc_attributes and never this).
-    //
-    // What it deliberately does NOT drop: blackbook, market_payload and
-    // comparables. They are on the feed denylist as a licensing question, not
-    // as a secret, and the locked passport's Market Intelligence and Market
-    // Comparison modules render all three. They ship as the shopper-safe
-    // projections built directly above — competitor identity, wholesale values
-    // and cheaper-car counts already stripped. See PUBLIC_VIEW_SANITIZED in
-    // _shared/lotFeedRow.ts, which is where that exemption is spelled out and
-    // the only reason a denied field can fall out of scope.
-    for (const k of PUBLIC_VIEW_DENY) delete (row as Record<string, unknown>)[k];
+    // column that table has ever grown arrives here. The previous guard named
+    // what to delete (install_token, then Black Book, then cheaper_count ...)
+    // and anything unnamed shipped: price_percentile, comp_price_cut_*,
+    // last_visit_plan, the whole mc_attributes fee block and ref_price all
+    // reached anonymous shoppers that way. Now a key ships only if
+    // _shared/publicListingProjection.ts names it (with the customer surface
+    // that reads it), the market and provider containers are projected key by
+    // key, and free-form dealer content is scrubbed of dealer-only key names at
+    // every depth. Comparables are no longer filtered by our own price: the
+    // cohort is chosen upstream without reference to it.
+    // Price proof last, on the fully enriched row, so a withheld mismatched
+    // price also takes the price-history series attached above.
+    applyPriceProof(row, priceMismatchPolicy);
+
+    let shipped: Record<string, unknown>;
+    try {
+      shipped = projectPublicListing(row);
+    } catch {
+      return json(500, { error: "projection_failed" });
+    }
 
     // The title attestation is shown to the shopper, but the employee who
-    // signed it is not. The deny sweep above works on whole columns and this
-    // one has to survive with its inside changed, so it is scrubbed rather
-    // than dropped -- the same treatment history_payload gets.
-    if ((row as Record<string, unknown>).title_verification) {
-      (row as Record<string, unknown>).title_verification =
-        scrubTitleVerification((row as Record<string, unknown>).title_verification);
+    // signed it is not.
+    if (shipped.title_verification) {
+      shipped.title_verification = scrubTitleVerification(shipped.title_verification);
     }
 
     // Recall last, on the finished row: the shopper's copy carries a clear
     // status and a zero count only where a VIN-level check produced them, and
     // the model line's campaign context ships labelled as model-level.
-    applyRecallProjection(row as Record<string, unknown>);
+    applyRecallProjection(shipped);
 
-    return json(200, { listing: row });
+    // Compute after price proof: a withheld price cannot survive inside an assessment.
+    // The public contract has its own field-by-field allowlist; raw settings/evidence never ship.
+    const decision = decideMarketPassResponse({
+      row: row as unknown as MarketPassRow, settings: assessmentSettings,
+      caller: { userId: null, memberTenantIds: [] }, audience: "public", nowMs: Date.now(),
+    });
+    const assessment = decision.status === 200 ? decision.body : null;
+    if (!marketPassSources) return json(200, { listing: shipped, marketpass: assessment });
+
+    // The mirror uses the shared, already governed listing and public evidence.
+    // Joining owned inventory is a database read under the same public policy.
+    const sources = await marketPassSources;
+    const proof = shipped.price_proof as { state?: string } | undefined;
+    const pageInput = { ...shipped, value_history: proof && proof.state !== "conflict" && proof.state !== "hidden"
+      && packetVisible(shipped, "marketValue") ? sources.observations : [] };
+    const page = buildMarketPassPageView(pageInput, {
+      assessment: asPublicMarketPass(assessment, String(row.vin)),
+      priceHistorySource: pageInput.value_history.length ? sources.historyChannel : null,
+    });
+    page.similarVehicles = sources.inventory;
+    // Leave the canonical listing envelope usable for legacy routes and action
+    // pages. Explicit mirror reads only need the governed inventory offers.
+    if (marketPassPage === true) {
+      delete shipped.comparables;
+      delete shipped.group_similar;
+      delete shipped.dealer_similar;
+    }
+    return json(200, {
+      listing: shipped, marketpass: assessment, marketPassPage: page, marketPassPilot: pilot,
+      ...(isInternal ? { marketPassSourcesRevision: sources.revision } : {}),
+    });
   } catch (err) {
     return json(500, { error: err instanceof Error ? err.message : "unknown error" });
   }

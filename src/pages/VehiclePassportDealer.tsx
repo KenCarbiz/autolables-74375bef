@@ -14,6 +14,7 @@ import { DealerPageIcon, DealerPageIconBadge, type DealerPageIconKey, type Deale
 import { OemAuthorizedBadge, resolveOemBrand, oemDisplayName } from "@/components/brand/OemLogoRegistry";
 import { oemDealerPageCopy } from "@/lib/oem/oemDealerPageCopy";
 import { DealerHeroImage, DealerMapPreview } from "@/components/artwork/DealerPageArtwork";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // ──────────────────────────────────────────────────────────────
 // VehiclePassportDealer — the "Why Buy From {Tenant}" trust page, built to
@@ -475,7 +476,7 @@ const VehiclePassportDealer = () => {
         <footer className="pt-1 pb-6 text-center">
           <div className="flex items-center justify-center gap-2 mb-2"><Logo variant="full" size={18} /></div>
           <p className="text-[12px] font-semibold inline-flex items-center gap-1.5">Dealer Verified <DealerPageIcon iconKey="dealer-verified" size={14} color="#16A34A" /></p>
-          <div className="flex items-center justify-center gap-4 text-[11px] font-semibold text-[#64748B] mt-2"><a href="/privacy" className="hover:text-[#2563EB]">Privacy</a><span className="text-slate-300">·</span><a href="/terms" className="hover:text-[#2563EB]">Terms</a></div>
+          <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-[#64748B] mt-2">{LEGAL_LINKS.map((l) => (<a key={l.path} href={l.path} className="hover:text-[#2563EB]">{l.label}</a>))}</nav>
         </footer>
       </main>
 

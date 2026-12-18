@@ -1,0 +1,265 @@
+{
+ "schema": "mp-photographic-composition-spec-v1",
+ "revision": "2026-12-15-r1",
+ "composition_id": "RI-04",
+ "destination": "inventory",
+ "oem": "hyundai",
+ "camera_profile_id": "ri-sport-turned",
+ "camera_revision": null,
+ "building_profile_id": "inventory-off-angle:hyundai",
+ "building_revision": null,
+ "vehicle_orientation": "driver-side-front-three-quarter-nose-left",
+ "steering_profile": "sport-candidate-15",
+ "native_screen_profile": "inventory-oem-signature-3x2",
+ "canvas": [
+  1920,
+  1280
+ ],
+ "vehicle_placement": "centered",
+ "lighting_profile": "neutral-daylight",
+ "seasonal_profile": "neutral",
+ "ground_plane": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+ "anchors_normalized": {
+  "vehicle_bbox_norm": [
+   0.2813,
+   0.4033,
+   0.7187,
+   0.7343
+  ],
+  "vehicle_centre_norm": [
+   0.5,
+   0.5688
+  ],
+  "building_anchor_norm": [
+   0.5117,
+   0.4145
+  ],
+  "building_bbox_norm": [
+   0.1866,
+   0.2603,
+   0.7236,
+   0.5627
+  ],
+  "horizon_norm": 0.4918
+ },
+ "safe_areas_normalized": {
+  "card_badges": [
+   0.0,
+   0.0,
+   1.0,
+   0.08
+  ]
+ },
+ "proposed_tolerances": {
+  "vehicle_yaw_deg": 2.0,
+  "horizon_norm": 0.02,
+  "vehicle_width_norm": 0.04,
+  "roofline_deg": 1.5,
+  "status": "proposed, not certified"
+ },
+ "evidence": {
+  "1_original_approved_visual_reference": {
+   "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+   "reference": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+   "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+   "measurement_id": "ri-offangle"
+  },
+  "2_image_space_measurement": {
+   "vehicle_points_px": {
+    "front_driver_contact": [
+     517,
+     292
+    ],
+    "rear_driver_contact": [
+     620,
+     262
+    ],
+    "front_passenger_contact": [
+     370,
+     277
+    ],
+    "front_driver_wheel_centre": [
+     515,
+     257
+    ],
+    "rear_driver_wheel_centre": [
+     620,
+     240
+    ]
+   },
+   "building_points_px": {
+    "corner_roof": [
+     320,
+     26
+    ],
+    "corner_base": [
+     320,
+     205
+    ],
+    "main_far_roof": [
+     665,
+     78
+    ],
+    "main_far_base": [
+     650,
+     198
+    ],
+    "side_far_roof": [
+     248,
+     80
+    ]
+   },
+   "horizon_y_px": 182,
+   "method": "marked by eye; estimate"
+  },
+  "3_proposed_design_specification": {
+   "vehicle_yaw_deg": 25.5,
+   "camera_height_m": 1.24,
+   "lens_equivalent_mm": 70,
+   "roll_deg": 0,
+   "pitch_deg": 0,
+   "steering_candidate_deg": 15,
+   "status": "Inventory common camera from the owner's Inventory references (25.5 deg, 1.24 m paired with 70 mm); proposal for owner approval, not a measurement",
+   "steering_candidates_deg": [
+    12,
+    15,
+    20,
+    22
+   ]
+  },
+  "4_reproduced_virtual_scene_parameter": {
+   "camera": {
+    "azimuth_deg": 25.5,
+    "camera_height_m": 1.24,
+    "focal_mm": 70.0,
+    "pitch_deg": 0.0,
+    "distance_m": 16.5078,
+    "shift_x": 0.02126,
+    "shift_y": -0.00816
+   },
+   "building_fit": {
+    "kind": "corner",
+    "rms_px": 14.711825,
+    "facade_yaw_deg_to_image_plane": 18.63,
+    "facade_yaw_deg_vehicle_frame": 134.13,
+    "projected_roofline_deg": -1.47,
+    "building_height_m": 5.29,
+    "vanishing_point_px": [
+     4920.3,
+     166.7
+    ],
+    "vanishing_point_sigma_x_px": 3131.1
+   },
+   "vehicle_fit_rms_px_on_reference": 7.35,
+   "framing": {
+    "vertical_shift_change": 0.0,
+    "sky_and_controls_compatible": true,
+    "note": "sky already sufficient"
+   },
+   "architecture_reconstruction": null,
+   "measured_on_proof": {
+    "vehicle_bbox_norm": [
+     0.2813,
+     0.4033,
+     0.7187,
+     0.7343
+    ],
+    "vehicle_centre_norm": [
+     0.5,
+     0.5688
+    ],
+    "building_anchor_norm": [
+     0.5117,
+     0.4145
+    ],
+    "building_bbox_norm": [
+     0.1866,
+     0.2603,
+     0.7236,
+     0.5627
+    ],
+    "horizon_norm": 0.4918,
+    "projected_roofline_deg": -1.47,
+    "vanishing_point_px": [
+     12073.7,
+     629.6
+    ],
+    "vehicle_width_norm": 0.4373,
+    "vehicle_height_norm": 0.331,
+    "sky_norm": 0.2603,
+    "sky_norm_unrounded": 0.260303583,
+    "sky_test": {
+     "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+     "value": 0.260303583,
+     "threshold": 0.18,
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+    },
+    "sky_above_roofline_at_building_centre_norm": 0.2669,
+    "checks": {
+     "vehicle_inside_canvas": true,
+     "sky_at_least_18_percent": true,
+     "vehicle_above_controls_limit": true
+    },
+    "wheel_centres_px": {
+     "front_driver": [
+      1035.4,
+      847.3
+     ],
+     "front_passenger": [
+      684.0,
+      837.6
+     ],
+     "rear_driver": [
+      1285.0,
+      816.2
+     ],
+     "rear_passenger": [
+      972.3,
+      809.0
+     ]
+    },
+    "tyre_contacts_px": {
+     "front_driver": [
+      1035.4,
+      939.9
+     ],
+     "front_passenger": [
+      684.0,
+      926.1
+     ],
+     "rear_driver": [
+      1285.0,
+      895.6
+     ],
+     "rear_passenger": [
+      972.3,
+      885.3
+     ]
+    },
+    "steering_deg": {
+     "outer": 15.0,
+     "inner": 17.64
+    }
+   }
+  },
+  "validation_against_originals": {
+   "note": "no original approved inventory artwork with architecture exists in the pinned repository; calibrated on the annotated illustrations only"
+  },
+  "5_verified_physical_measurement": null,
+  "6_independently_approved_photographic_composition": null
+ },
+ "evidence_sha256": {
+  "proof_png": "c5431c6744e3c4fb9b437fc993207be3ef4c69566817a812a7e46794c5be7d53"
+ },
+ "independent_reviewer": null,
+ "approval_status": "not-approved",
+ "production_eligible": false,
+ "holds": [
+  "G4 photographic reference approval",
+  "G5 calibration",
+  "G6 native visual acceptance"
+ ],
+ "scope": "hyundai-pilot-only",
+ "standing": "Hyundai pilot values; never INFINITI geometry and never an input to an INFINITI specification"
+}
