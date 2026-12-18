@@ -21,6 +21,8 @@ for m in 0004_filescom_inventory_connector 0006_multistore_inventory_network 000
   $P -d "$DB" -f "drizzle/migrations/$m.sql" >/dev/null
 done
 for f in supabase/migrations/*_autospy_*.sql; do $P -d "$DB" -f "$f" >/dev/null 2>&1; done
+# With RESERVE_FLOOR=1 the same races run over the proposed cost-floor wrapper.
+if [ "${RESERVE_FLOOR:-0}" = 1 ]; then $P -d "$DB" -f supabase/proposed/marketcheck_reserve_contract_floor.sql >/dev/null; echo "ok  proposed provider_reserve cost floor installed"; fi
 Q="psql -v ON_ERROR_STOP=1 -qtA -d $DB"
 T=e0000000-0000-4000-8000-000000000001
 G=e0000000-0000-4000-8000-0000000000a1

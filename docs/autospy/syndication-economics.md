@@ -66,6 +66,7 @@ VALUES ('<contract ref>', 'dealer_inventory_syndication', '/v2/dealerships/inven
 ## Apply order (each step needs the owner's approval)
 
 1. `supabase/proposed/marketcheck_reserve_contract_floor.sql` (after drizzle 0007 and 0088).
+   Then run `supabase/manual/marketcheck_reserve_acl_readback.sql`: the wrapper's executors must be service_role (plus the owner), the core's the owner only, and no runtime role may create in `public`.
 2. `supabase/proposed/autospy_v2_syndication_economics.sql` (after drizzle 0076, the baseline advance).
 3. `supabase/manual/autospy_sandbox_exec_revoke.sql`, because Lovable's `sandbox_exec` receives SELECT and INSERT on every new public table.
 4. Record the owner evidence above.
@@ -94,6 +95,12 @@ until step 4 is done. That is intended.
   rollback and reapply. PostgreSQL 16.15 and 17.12.
 - `scripts/test-marketcheck-launch-sql.sh` with `40_reserve_contract_floor.sql`:
   235 checks on PostgreSQL 16 and 17.
+- `scripts/test-marketcheck-reserve-floor-acl.sh`: hosted-shaped effective ACL with a
+  NOSUPERUSER installer, Supabase and Lovable default privileges and preserved
+  PUBLIC, anon and sandbox_exec grants; no role but service_role reaches the
+  wrapper and none reaches the core; rollback restores service_role only.
+- `RESERVE_FLOOR=1 scripts/test-autospy-competitor-reserve.sh`: the AutoSpy
+  consumer's races still hold over the wrapper.
 - `scripts/test-autospy-runtime-boundary.sh` and the Deno fixtures
   (`combined_v2_fixture.ts`, `combined_live_chevrolet_fixture.ts`,
   `pending_baseline_fixture.ts`) drive the real collector against the proposal

@@ -9,6 +9,9 @@ on:
       - 'scripts/test-autospy-sql.sh'
       - 'scripts/test-autospy-competitor-reserve.sh'
       - 'scripts/test-autospy-syndication-economics.sh'
+      - 'scripts/test-marketcheck-reserve-floor-acl.sh'
+      - 'supabase/proposed/marketcheck_reserve_contract_floor*.sql'
+      - 'supabase/manual/marketcheck_reserve_acl_readback.sql'
       - 'supabase/proposed/autospy_v2_syndication_economics*.sql'
       - 'supabase/proposed/autospy_v2_baseline_advance.sql'
       - 'supabase/tests/autospy_economics/**'
@@ -52,6 +55,10 @@ jobs:
         run: bash scripts/test-autospy-sql.sh
       - name: AutoSpy competitor reservation is atomic over the account coordinator
         run: TEST_DB=autospy_reserve_test bash scripts/test-autospy-competitor-reserve.sh
+      - name: AutoSpy competitor reservation over the proposed provider_reserve cost floor
+        run: TEST_DB=autospy_reserve_floor_test RESERVE_FLOOR=1 bash scripts/test-autospy-competitor-reserve.sh
+      - name: Hosted-shaped effective ACL for the proposed provider_reserve cost floor
+        run: TEST_DB=marketcheck_floor_acl_test bash scripts/test-marketcheck-reserve-floor-acl.sh
       - name: Apply proposed syndication economics (contract rate, verified rooftop ids, page ledger) in scratch only
         run: |
           psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
