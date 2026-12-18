@@ -25,8 +25,6 @@ sys.path.insert(0, str(HERE))
 import customer_room_design_targets as DT  # noqa: E402
 import infiniti_layout_requirements as IR  # noqa: E402
 import provider_canvas_compatibility as PC  # noqa: E402
-import virtual_calibration_scene as V  # noqa: E402
-import virtual_layout_calibration as VL  # noqa: E402
 
 SCHEMA = "mp-calibration-canvas-authority-v1"
 VERSION = "1.0.0-proposed"
@@ -64,7 +62,14 @@ def _sha(b):
 
 
 def _canonical_sha(v):
-    return hashlib.sha256(V.canonical(v).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode()).hexdigest()
+
+
+def _scene():
+    # The virtual scene needs numpy; the dry run and the runbook read only the committed contract and stay standard-library.
+    import virtual_calibration_scene as V
+    import virtual_layout_calibration as VL
+    return V, VL
 
 
 def selection_valid(rec):
@@ -130,6 +135,7 @@ def admit_provider_canvas(requested, returned):
 # ---- proposed HiDPI records and normalized geometry
 
 def hidpi_records():
+    _, VL = _scene()
     cv = VL.pinned_canvas(CALIBRATION_PROFILE)
     return [VL.scene(LAYOUT, pl, pr, canvas_override=cv) for pl, pr in VL.VARIANTS[LAYOUT]]
 
@@ -286,6 +292,7 @@ def customer_room_comparison(check=PC.node_check):
 # ---- synthetic schematic fixtures (virtual geometry only; not artwork, not a render, no resampling)
 
 def schematic_svg(r):
+    V, VL = _scene()
     w, h = r["canvas"]["width"], r["canvas"]["height"]
     cam, b = r["proposed_virtual_design"]["camera_solution"], r["proposed_virtual_design"]["building"]
     fpts, _ = VL.facade(cam, b)
@@ -319,6 +326,7 @@ def fixtures(desktop, hidpi):
 # ---- the contract
 
 def build():
+    _, VL = _scene()
     cal = json.loads((HERE / "out" / "virtual-layout-calibration-v1.json").read_text())
     desktop = cal["layouts"][LAYOUT]["records"]
     hidpi = hidpi_records()

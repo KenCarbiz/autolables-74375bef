@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -69,6 +70,13 @@ class Fresh(unittest.TestCase):
             self.assertEqual((CA.FIXTURES / name).read_text(), text, name)
             self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), COMMITTED["fixtures"]["sha256"][name])
         self.assertEqual(sorted(p.name for p in CA.FIXTURES.iterdir()), sorted(fx))
+
+    def test_the_dry_run_and_runbook_need_only_the_standard_library(self):
+        for script, args in (("commissioning_dry_run.py", ["--step", "1"]), ("mp_g01_calibration_runbook.py", ["--out", "/dev/null"])):
+            env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")}
+            r = subprocess.run([sys.executable, "-S", script, *args], cwd=HERE, env=env, capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 3, script + ": " + r.stderr[-400:])
+            self.assertIn("REFUSED", r.stdout)
 
     def test_nothing_is_certified_ready_or_dispatched(self):
         self.assertEqual((COMMITTED["status"], COMMITTED["certified"], COMMITTED["generation_ready"], COMMITTED["real_dispatch"]), ("proposed", False, False, False))
