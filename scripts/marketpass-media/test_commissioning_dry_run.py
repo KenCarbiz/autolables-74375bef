@@ -66,6 +66,18 @@ class DryRun(unittest.TestCase):
             D.load_state = orig
         self.assertEqual(code, D.REFUSED)
         self.assertEqual(buf.getvalue().count("REFUSED: dry run never dispatches"), 7)
+        D.load_state = lambda: all_met(STATE)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(D.main(["--step", "1"]), D.REFUSED, "a ready step is still refused")
+        finally:
+            D.load_state = orig
+
+    def test_web_retrieved_price_never_satisfies_the_price_precondition(self):
+        s = all_met(STATE)
+        s["price_evidence"]["status"] = "web-retrieved, owner confirmation required"
+        pre = {p["id"]: p["met"] for p in D.evaluate(s)["steps"][0]["preconditions"]}
+        self.assertFalse(pre["provider-price"])
 
     def test_each_precondition_reads_its_source(self):
         base = {p["id"]: p["met"] for p in D.evaluate(STATE)["steps"][0]["preconditions"]}
