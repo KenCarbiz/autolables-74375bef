@@ -78,6 +78,26 @@ class HandoffContract(unittest.TestCase):
         self.assertFalse(GR.sql_has_cr_profiles(), "C9 stays open until ChatGPT adopts the profiles in its own migration")
         self.assertNotIn("cr-g01-dusk", H.PHOTO_SQL.read_text())
 
+    def test_pr234_reconciliation_pins_its_source_and_every_difference(self):
+        r = self.committed["pr234_reconciliation"]
+        parsed, why = H.pr234_file()
+        if parsed is not None:
+            self.assertEqual(parsed, H.PR234_SNAPSHOT)
+        else:
+            self.assertIn(why, ("commit not reachable in this checkout",))
+        self.assertEqual(sorted(r["summary"]["mismatches"]), sorted([
+            "camera_targets.mp-standard.supersession_source", "camera_targets.cr-dusk.mobile_vehicle_width_pct",
+            "camera_targets.cr-day.mobile_vehicle_width_pct", "layouts[RI-G01].lighting", "layouts[RI-G02].lighting"]))
+        rows = {x["pr234_field"]: x for x in r["rows"]}
+        for f, x in rows.items():
+            if f.startswith("camera_targets.") and not f.endswith(("supersession_source", "mobile_vehicle_width_pct")):
+                self.assertEqual(x["status"], "equal", f)
+        self.assertEqual(rows["camera_targets.mp-standard.height_m"]["ours"], 0.65)
+        self.assertEqual(rows["camera_targets.ri-infiniti.sport_steering_definition (outer wheel; inner unresolved)"]["ours"], "outer")
+        for lid in ("MP-G01", "MP-G02", "RI-G01", "RI-G02", "CR-G01", "CR-G02"):
+            self.assertEqual(rows[f"layouts[{lid}].camera"]["status"], "equal", lid)
+            self.assertEqual(rows[f"layouts[{lid}].reference"]["status"], "equal", lid)
+
     def test_suite_95_lines_hold_thirty_day_windows(self):
         q = self.committed["suite_95_thirty_day_intervals"]
         lines = H.SUITE95.read_text().splitlines()

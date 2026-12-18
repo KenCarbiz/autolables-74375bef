@@ -233,7 +233,7 @@
    "removed_lines": 0
   }
  ],
- "contract_sha256": "09a1a2487a9ae6af54472ec960cee73c5c483dbb2c8716a66df56ac840f7169b",
+ "contract_sha256": "3cd979f776696b45379333710521d20669b05667d2fe4647f658d58255a244b0",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {
@@ -410,7 +410,7 @@
    "one row per (oem, vehicle_configuration_sha256, photographic_profile, calibration_revision); values write-once",
    "proposed by a Super Admin, reviewed by an independent reviewer with an active camera-calibration-certification grant against the pinned evidence digest, approved by an owner; three distinct accounts",
    "only an approved row whose reviewer is still independent and active is effective; anything else returns no row (fail closed)",
-   "a design target (the owner's INFINITI Sport 18 deg) is carried for comparison and never returned as a value",
+   "a design target (the owner's INFINITI Sport 18 deg, an outer-wheel target) is carried for comparison and never returned as a value; outer_wheel_deg is the measured outer wheel and inner_wheel_deg the measured inner wheel",
    "a new revision supersedes the approved one only when it is itself approved; the old values are kept"
   ],
   "scope_columns": {
@@ -448,6 +448,535 @@
     "owner_id",
     "owner_approved_at",
     "status"
+   ]
+  }
+ },
+ "pr234_reconciliation": {
+  "camera_id_map": {
+   "cr-day": [
+    "cr-g02-daylight"
+   ],
+   "cr-dusk": [
+    "cr-g01-dusk"
+   ],
+   "mp-standard": [
+    "mp-locked-straight"
+   ],
+   "ri-infiniti": [
+    "ri-signature-straight",
+    "ri-sport-turned"
+   ]
+  },
+  "pin": {
+   "branch": "chatgpt/marketpass-commissioning-authority-20261218",
+   "commit": "059d0488",
+   "path": "scripts/marketpass-media/commissioning-visual-authority-v1.json",
+   "pr": 234,
+   "sha256": "22f653b96b57e2c058c200049ad226ebbc593c206a3606414062eca2920cb156"
+  },
+  "rows": [
+   {
+    "our_source": "marketpass-virtual-scene-contract-v1.json cameras.marketpass-signature.design_targets.camera_height_m",
+    "ours": 0.65,
+    "pr234_field": "camera_targets.mp-standard.height_m",
+    "pr234_value": 0.65,
+    "status": "equal"
+   },
+   {
+    "our_source": "...design_targets.lens_equivalent_mm",
+    "ours": 70,
+    "pr234_field": "camera_targets.mp-standard.lens_mm",
+    "pr234_value": 70,
+    "status": "equal"
+   },
+   {
+    "our_source": "...design_targets.yaw_deg_from_head_on",
+    "ours": 38,
+    "pr234_field": "camera_targets.mp-standard.yaw_deg",
+    "pr234_value": 38,
+    "status": "equal"
+   },
+   {
+    "our_source": "...design_targets.wheel_steering_deg",
+    "ours": 0,
+    "pr234_field": "camera_targets.mp-standard.steering_deg",
+    "pr234_value": 0,
+    "status": "equal"
+   },
+   {
+    "our_source": "...design_target_history[0].camera_height_m",
+    "ours": 0.61,
+    "pr234_field": "camera_targets.mp-standard.superseded_height_m",
+    "pr234_value": 0.61,
+    "status": "equal"
+   },
+   {
+    "note": "attribution differs: ours records the owner handoff and owner directive as the source of 0.65 m; #234 names a Claude report",
+    "our_source": "six-layout-authority-v1.json marketpass_camera.design_target.current.sources",
+    "ours": "owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18",
+    "pr234_field": "camera_targets.mp-standard.supersession_source",
+    "pr234_value": "Claude integration report 2026-12-18; design target only, final independent reconciliation required",
+    "status": "mismatch"
+   },
+   {
+    "our_source": "infiniti_layout_requirements.INV_OWNER.camera_height_m",
+    "ours": 1.0,
+    "pr234_field": "camera_targets.ri-infiniti.height_m",
+    "pr234_value": 1,
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti_layout_requirements.INV_OWNER.focal_mm",
+    "ours": 60.0,
+    "pr234_field": "camera_targets.ri-infiniti.lens_mm",
+    "pr234_value": 60,
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti_layout_requirements.INV_OWNER.vehicle_yaw_deg",
+    "ours": 33.0,
+    "pr234_field": "camera_targets.ri-infiniti.yaw_deg",
+    "pr234_value": 33,
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti_layout_requirements.INV_OWNER.wheel_steer_deg",
+    "ours": 0.0,
+    "pr234_field": "camera_targets.ri-infiniti.signature_steering_deg",
+    "pr234_value": 0,
+    "status": "equal"
+   },
+   {
+    "our_source": "virtual-layout-calibration-v1.json layouts.RI-G01.records[sport-turned].proposed_virtual_design.front_wheels.target_deg",
+    "ours": 18.0,
+    "pr234_field": "camera_targets.ri-infiniti.sport_steering_deg",
+    "pr234_value": 18,
+    "status": "equal"
+   },
+   {
+    "our_source": "virtual_layout_calibration.front_wheels: outer_deg equals target_deg once the pinned OEM wheelbase and track exist; inner by Ackermann; both null and unresolved today",
+    "ours": "outer",
+    "pr234_field": "camera_targets.ri-infiniti.sport_steering_definition (outer wheel; inner unresolved)",
+    "pr234_value": "outer",
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G01.camera_height_m",
+    "ours": 1.25,
+    "pr234_field": "camera_targets.cr-dusk.height_m",
+    "pr234_value": 1.25,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G01.focal_mm",
+    "ours": 55.0,
+    "pr234_field": "camera_targets.cr-dusk.lens_mm",
+    "pr234_value": 55,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G01.vehicle_yaw_deg",
+    "ours": 30.0,
+    "pr234_field": "camera_targets.cr-dusk.yaw_deg",
+    "pr234_value": 30,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G01.pitch_deg (up-positive)",
+    "ours": 0.6,
+    "pr234_field": "camera_targets.cr-dusk.pitch_up_deg",
+    "pr234_value": 0.6,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G01.roll_deg",
+    "ours": 0.0,
+    "pr234_field": "camera_targets.cr-dusk.roll_deg",
+    "pr234_value": 0,
+    "status": "equal"
+   },
+   {
+    "note": "absent in #234: the owner's mobile vehicle frame width (with +/-5%) is not recorded there",
+    "our_source": "customer_room_design_targets.TARGETS.CR-G01.vehicle_frame_width_pct",
+    "ours": 72.0,
+    "pr234_field": "camera_targets.cr-dusk.mobile_vehicle_width_pct",
+    "pr234_value": null,
+    "status": "mismatch"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G02.camera_height_m",
+    "ours": 1.15,
+    "pr234_field": "camera_targets.cr-day.height_m",
+    "pr234_value": 1.15,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G02.focal_mm",
+    "ours": 50.0,
+    "pr234_field": "camera_targets.cr-day.lens_mm",
+    "pr234_value": 50,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G02.vehicle_yaw_deg",
+    "ours": 24.0,
+    "pr234_field": "camera_targets.cr-day.yaw_deg",
+    "pr234_value": 24,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G02.pitch_deg (up-positive)",
+    "ours": 0.4,
+    "pr234_field": "camera_targets.cr-day.pitch_up_deg",
+    "pr234_value": 0.4,
+    "status": "equal"
+   },
+   {
+    "our_source": "customer_room_design_targets.TARGETS.CR-G02.roll_deg",
+    "ours": 0.0,
+    "pr234_field": "camera_targets.cr-day.roll_deg",
+    "pr234_value": 0,
+    "status": "equal"
+   },
+   {
+    "note": "absent in #234: the owner's mobile vehicle frame width (with +/-5%) is not recorded there",
+    "our_source": "customer_room_design_targets.TARGETS.CR-G02.vehicle_frame_width_pct",
+    "ours": 70.0,
+    "pr234_field": "camera_targets.cr-day.mobile_vehicle_width_pct",
+    "pr234_value": null,
+    "status": "mismatch"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[MP-G01].destination",
+    "ours": "marketpass",
+    "pr234_field": "layouts[MP-G01].destination",
+    "pr234_value": "marketpass",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[MP-G01].lighting",
+    "ours": "dusk",
+    "pr234_field": "layouts[MP-G01].lighting",
+    "pr234_value": "dusk",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[MP-G01].visual_authority.primary.image",
+    "ours": "ref-mp-dusk",
+    "pr234_field": "layouts[MP-G01].reference",
+    "pr234_value": "ref-mp-dusk",
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[MP-G01].background_family=marketpass-angled-dusk",
+    "ours": "angled",
+    "pr234_field": "layouts[MP-G01].facade",
+    "pr234_value": "angled",
+    "status": "equal"
+   },
+   {
+    "note": "identifier naming: #234 mp-standard maps to our mp-locked-straight",
+    "our_source": "six-layout-authority-v1.json layouts[MP-G01].compositions.*.camera_profile",
+    "ours": [
+     "mp-locked-straight"
+    ],
+    "pr234_field": "layouts[MP-G01].camera",
+    "pr234_value": [
+     "mp-locked-straight"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "layouts[MP-G01].vehicle_profiles",
+    "ours": [
+     "centered",
+     "right"
+    ],
+    "pr234_field": "layouts[MP-G01].placements",
+    "pr234_value": [
+     "centered",
+     "right"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[MP-G02].destination",
+    "ours": "marketpass",
+    "pr234_field": "layouts[MP-G02].destination",
+    "pr234_value": "marketpass",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[MP-G02].lighting",
+    "ours": "daylight",
+    "pr234_field": "layouts[MP-G02].lighting",
+    "pr234_value": "daylight",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[MP-G02].visual_authority.primary.image",
+    "ours": "ref-mp-daylight",
+    "pr234_field": "layouts[MP-G02].reference",
+    "pr234_value": "ref-mp-daylight",
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[MP-G02].background_family=marketpass-angled-daylight",
+    "ours": "angled",
+    "pr234_field": "layouts[MP-G02].facade",
+    "pr234_value": "angled",
+    "status": "equal"
+   },
+   {
+    "note": "identifier naming: #234 mp-standard maps to our mp-locked-straight",
+    "our_source": "six-layout-authority-v1.json layouts[MP-G02].compositions.*.camera_profile",
+    "ours": [
+     "mp-locked-straight"
+    ],
+    "pr234_field": "layouts[MP-G02].camera",
+    "pr234_value": [
+     "mp-locked-straight"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "layouts[MP-G02].vehicle_profiles",
+    "ours": [
+     "centered",
+     "right"
+    ],
+    "pr234_field": "layouts[MP-G02].placements",
+    "pr234_value": [
+     "centered",
+     "right"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[RI-G01].destination",
+    "ours": "inventory",
+    "pr234_field": "layouts[RI-G01].destination",
+    "pr234_value": "inventory",
+    "status": "equal"
+   },
+   {
+    "note": "naming only: ours calls the Inventory light neutral-daylight",
+    "our_source": "six-layout-authority-v1.json layouts[RI-G01].lighting",
+    "ours": "neutral-daylight",
+    "pr234_field": "layouts[RI-G01].lighting",
+    "pr234_value": "daylight",
+    "status": "mismatch"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[RI-G01].visual_authority.primary.image",
+    "ours": null,
+    "pr234_field": "layouts[RI-G01].reference",
+    "pr234_value": null,
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[RI-G01].background_family=inventory-straight-on-daylight",
+    "ours": "straight-on",
+    "pr234_field": "layouts[RI-G01].facade",
+    "pr234_value": "straight-on",
+    "status": "equal"
+   },
+   {
+    "note": "identifier naming: #234 ri-infiniti maps to our ri-signature-straight, ri-sport-turned",
+    "our_source": "six-layout-authority-v1.json layouts[RI-G01].compositions.*.camera_profile",
+    "ours": [
+     "ri-signature-straight",
+     "ri-sport-turned"
+    ],
+    "pr234_field": "layouts[RI-G01].camera",
+    "pr234_value": [
+     "ri-signature-straight",
+     "ri-sport-turned"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "layouts[RI-G01].vehicle_profiles keys",
+    "ours": [
+     "signature",
+     "sport"
+    ],
+    "pr234_field": "layouts[RI-G01].profiles",
+    "pr234_value": [
+     "signature",
+     "sport"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[RI-G02].destination",
+    "ours": "inventory",
+    "pr234_field": "layouts[RI-G02].destination",
+    "pr234_value": "inventory",
+    "status": "equal"
+   },
+   {
+    "note": "naming only: ours calls the Inventory light neutral-daylight",
+    "our_source": "six-layout-authority-v1.json layouts[RI-G02].lighting",
+    "ours": "neutral-daylight",
+    "pr234_field": "layouts[RI-G02].lighting",
+    "pr234_value": "daylight",
+    "status": "mismatch"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[RI-G02].visual_authority.primary.image",
+    "ours": null,
+    "pr234_field": "layouts[RI-G02].reference",
+    "pr234_value": null,
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti-regeneration-requirement-v1.json layouts[RI-G02].background_family=inventory-angled-daylight",
+    "ours": "angled",
+    "pr234_field": "layouts[RI-G02].facade",
+    "pr234_value": "angled",
+    "status": "equal"
+   },
+   {
+    "note": "identifier naming: #234 ri-infiniti maps to our ri-signature-straight, ri-sport-turned",
+    "our_source": "six-layout-authority-v1.json layouts[RI-G02].compositions.*.camera_profile",
+    "ours": [
+     "ri-signature-straight",
+     "ri-sport-turned"
+    ],
+    "pr234_field": "layouts[RI-G02].camera",
+    "pr234_value": [
+     "ri-signature-straight",
+     "ri-sport-turned"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "layouts[RI-G02].vehicle_profiles keys",
+    "ours": [
+     "signature",
+     "sport"
+    ],
+    "pr234_field": "layouts[RI-G02].profiles",
+    "pr234_value": [
+     "signature",
+     "sport"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[CR-G01].destination",
+    "ours": "customer-room",
+    "pr234_field": "layouts[CR-G01].destination",
+    "pr234_value": "customer-room",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[CR-G01].lighting",
+    "ours": "dusk",
+    "pr234_field": "layouts[CR-G01].lighting",
+    "pr234_value": "dusk",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[CR-G01].visual_authority.primary.image",
+    "ours": "ref-grid-a",
+    "pr234_field": "layouts[CR-G01].reference",
+    "pr234_value": "ref-grid-a",
+    "status": "equal"
+   },
+   {
+    "our_source": "layouts[CR-G01].visual_authority.primary.tile=CR-G01 (reference-annotations-v1.json ref-grid-a bbox position)",
+    "ours": "middle-left",
+    "pr234_field": "layouts[CR-G01].tile",
+    "pr234_value": "middle-left",
+    "status": "equal"
+   },
+   {
+    "note": "identifier naming: #234 cr-dusk maps to our cr-g01-dusk",
+    "our_source": "six-layout-authority-v1.json layouts[CR-G01].compositions.*.camera_profile",
+    "ours": [
+     "cr-g01-dusk"
+    ],
+    "pr234_field": "layouts[CR-G01].camera",
+    "pr234_value": [
+     "cr-g01-dusk"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[CR-G02].destination",
+    "ours": "customer-room",
+    "pr234_field": "layouts[CR-G02].destination",
+    "pr234_value": "customer-room",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[CR-G02].lighting",
+    "ours": "daylight",
+    "pr234_field": "layouts[CR-G02].lighting",
+    "pr234_value": "daylight",
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json layouts[CR-G02].visual_authority.primary.image",
+    "ours": "ref-grid-a",
+    "pr234_field": "layouts[CR-G02].reference",
+    "pr234_value": "ref-grid-a",
+    "status": "equal"
+   },
+   {
+    "our_source": "layouts[CR-G02].visual_authority.primary.tile=CR-G02 (reference-annotations-v1.json ref-grid-a bbox position)",
+    "ours": "middle-right",
+    "pr234_field": "layouts[CR-G02].tile",
+    "pr234_value": "middle-right",
+    "status": "equal"
+   },
+   {
+    "note": "identifier naming: #234 cr-day maps to our cr-g02-daylight",
+    "our_source": "six-layout-authority-v1.json layouts[CR-G02].compositions.*.camera_profile",
+    "ours": [
+     "cr-g02-daylight"
+    ],
+    "pr234_field": "layouts[CR-G02].camera",
+    "pr234_value": [
+     "cr-g02-daylight"
+    ],
+    "status": "equal"
+   },
+   {
+    "our_source": "infiniti-regeneration-requirement-v1.json permanent_requirements.historical_use and calculator.historical_assets",
+    "ours": {
+     "coverage": false,
+     "production_inputs": false,
+     "secondary_measurement_only": true
+    },
+    "pr234_field": "historical_policy",
+    "pr234_value": {
+     "coverage": false,
+     "production_inputs": false,
+     "secondary_measurement_only": true
+    },
+    "status": "equal"
+   },
+   {
+    "our_source": "six-layout-authority-v1.json generation_authorized",
+    "ours": false,
+    "pr234_field": "generation_authorized",
+    "pr234_value": false,
+    "status": "equal"
+   }
+  ],
+  "rule": "values are compared, never copied across; a value mismatch is resolved by the side that is wrong, with a test",
+  "summary": {
+   "compared": 60,
+   "equal": 55,
+   "mismatches": [
+    "camera_targets.mp-standard.supersession_source",
+    "camera_targets.cr-dusk.mobile_vehicle_width_pct",
+    "camera_targets.cr-day.mobile_vehicle_width_pct",
+    "layouts[RI-G01].lighting",
+    "layouts[RI-G02].lighting"
    ]
   }
  },
