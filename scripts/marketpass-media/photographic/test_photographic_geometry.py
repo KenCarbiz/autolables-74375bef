@@ -444,6 +444,20 @@ class ProofDigestReproduction(unittest.TestCase):
         self.assertEqual(CO._plain_text("roofline -0.0 deg, +0.00, -0.5, 10-0"), "roofline 0.0 deg, 0.00, -0.5, 10-0")
         self.assertEqual(CO._plain({"a": -0.0, "b": [-0.0, "x"]}), {"a": 0.0, "b": [0.0, "x"]})
         self.assertEqual(str(CO._plain(-0.0)), "0.0")
+        from PIL import Image
+        d = Path(tempfile.mkdtemp())
+        try:
+            im = Image.new("RGBA", (8, 4), (10, 20, 30, 255))
+            im.save(d / "a.png", compress_level=1)
+            im.save(d / "b.png", compress_level=9)
+            self.assertNotEqual((d / "a.png").read_bytes(), (d / "b.png").read_bytes())
+            self.assertEqual(CO.proof_digest(d / "a.png"), CO.proof_digest(d / "b.png"), "the proof digest is over pixels, not encoder bytes")
+            im.putpixel((0, 0), (10, 20, 31, 255))
+            im.save(d / "c.png")
+            self.assertNotEqual(CO.proof_digest(d / "a.png"), CO.proof_digest(d / "c.png"), "one changed pixel changes the digest")
+        finally:
+            import shutil
+            shutil.rmtree(d, ignore_errors=True)
         sc = CO.scene_for(next(c for c in CO.COMPOSITIONS if c["id"] == "MP-03"), G.load_refs())
         for k, v in sc["camera"].items():
             if isinstance(v, float):
@@ -462,6 +476,7 @@ class ProofDigestReproduction(unittest.TestCase):
         d = Path(tempfile.mkdtemp())
         try:
             _, proofs = CO.build(d)
+            self.maxDiff = None
             self.assertEqual(json.loads((HERE / "out" / "proof-digests.json").read_text()), proofs)
             for f in sorted(d.glob("*.spec.json")) + sorted((d / "hyundai-pilot").glob("*.json")):
                 rel = f.relative_to(d)

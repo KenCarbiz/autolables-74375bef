@@ -119,6 +119,16 @@ class _Draw:
         return call
 
 
+def proof_digest(path):
+    """SHA-256 of the decoded image: mode, size and raw pixel bytes. The PNG encoder (zlib-ng in the Pillow wheel) selects
+    CPU-specific code paths whose compressed bytes differ between machines for identical pixels, so a file digest of a
+    proof is not reproducible across machines; the pixels are."""
+    with Image.open(path) as im:
+        im.load()
+        head = f"{im.mode}:{im.size[0]}x{im.size[1]}:".encode()
+        return hashlib.sha256(head + im.tobytes()).hexdigest()
+
+
 def font(size):
     # Pillow's embedded font only: proof bytes must not depend on the fonts installed on the machine that renders them.
     f = ImageFont.load_default(size)
@@ -512,7 +522,7 @@ def build(out_dir):
         sc = scene_for(comp, refs)
         name = f"{comp['id']}.png"
         meas = render_proof(comp, sc, out / name)
-        proofs[name] = hashlib.sha256((out / name).read_bytes()).hexdigest()
+        proofs[name] = proof_digest(out / name)
         specs.append(spec_for(comp, sc, meas, refs, proofs[name]))
     import inventory_scope as IS
     (out / "hyundai-pilot").mkdir(parents=True, exist_ok=True)
@@ -526,9 +536,9 @@ def build(out_dir):
             s = DT.scope_spec(s["composition_id"], s)
         (out / f"{s['composition_id']}.spec.json").write_text(json.dumps(_plain(s), indent=1) + "\n")
     _sheet(out, [c["id"] for c in COMPOSITIONS])
-    proofs["ten-composition-sheet.png"] = hashlib.sha256((out / "ten-composition-sheet.png").read_bytes()).hexdigest()
+    proofs["ten-composition-sheet.png"] = proof_digest(out / "ten-composition-sheet.png")
     steer = steering_sheet(out, refs)
-    proofs["sport-steering-comparison-sheet.png"] = hashlib.sha256((out / "sport-steering-comparison-sheet.png").read_bytes()).hexdigest()
+    proofs["sport-steering-comparison-sheet.png"] = proof_digest(out / "sport-steering-comparison-sheet.png")
     (out / "steering-candidates.json").write_text(json.dumps({"schema": "mp-sport-steering-comparison-v1", "shown_default": SHOWN_STEERING, "emphasis": list(EMPHASIS),
         "layout": "15 and 20 deg large for frontal (RI-02) and off-angle (RI-04); 12 and 22 deg small below", "candidates": steer,
         "geometry": "Ackermann: both front wheels steer about vertical axes through the wheel centres, outer wheel at the candidate angle, inner wheel steeper; rear wheels aligned with the body; body yaw unchanged",
