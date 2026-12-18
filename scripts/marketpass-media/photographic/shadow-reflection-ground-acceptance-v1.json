@@ -1,0 +1,888 @@
+{
+ "certified_measurement_rule": [
+  "id",
+  "value",
+  "original_reference_filename",
+  "original_reference_sha256",
+  "measurer",
+  "independent_reviewer",
+  "date"
+ ],
+ "layouts": {
+  "CR-G01": {
+   "certified_measurement": [],
+   "proposed": [
+    {
+     "aspect": "shadow",
+     "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+     "id": "contact_shadow_under_every_tyre",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+     "id": "shadow_direction_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+     "id": "shadow_softness_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Paint reflections show the surrounding scene, not a studio.",
+     "id": "body_reflection_matches_environment",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Glass reflections place the horizon where the ground plane does.",
+     "id": "glass_reflection_horizon_consistent",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+     "id": "ground_reflection_matches_surface",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "One ground plane (z = 0) carries the vehicle and the building.",
+     "id": "ground_plane_shared_by_vehicle_and_building",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+     "proposed_value_source": "out/CR-01.spec.json ground_plane",
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "The horizon sits at the camera eye level.",
+     "id": "horizon_at_camera_eye_level",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": 0.5915,
+     "proposed_value_source": "out/CR-01.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Ground texture and markings recede with the same perspective as the camera.",
+     "id": "surface_texture_perspective_scale",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:single",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for CR-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    }
+   ],
+   "required_parameters": [
+    "contact_shadow_under_every_tyre",
+    "shadow_direction_matches_lighting",
+    "shadow_softness_matches_lighting",
+    "body_reflection_matches_environment",
+    "glass_reflection_horizon_consistent",
+    "ground_reflection_matches_surface",
+    "ground_plane_shared_by_vehicle_and_building",
+    "horizon_at_camera_eye_level",
+    "surface_texture_perspective_scale",
+    "tyre_contact_points_aligned_to_ground_plane:single"
+   ]
+  },
+  "CR-G02": {
+   "certified_measurement": [],
+   "proposed": [
+    {
+     "aspect": "shadow",
+     "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+     "id": "contact_shadow_under_every_tyre",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+     "id": "shadow_direction_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+     "id": "shadow_softness_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Paint reflections show the surrounding scene, not a studio.",
+     "id": "body_reflection_matches_environment",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Glass reflections place the horizon where the ground plane does.",
+     "id": "glass_reflection_horizon_consistent",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+     "id": "ground_reflection_matches_surface",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "One ground plane (z = 0) carries the vehicle and the building.",
+     "id": "ground_plane_shared_by_vehicle_and_building",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+     "proposed_value_source": "out/CR-02.spec.json ground_plane",
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "The horizon sits at the camera eye level.",
+     "id": "horizon_at_camera_eye_level",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": 0.5915,
+     "proposed_value_source": "out/CR-02.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Ground texture and markings recede with the same perspective as the camera.",
+     "id": "surface_texture_perspective_scale",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:single",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for CR-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    }
+   ],
+   "required_parameters": [
+    "contact_shadow_under_every_tyre",
+    "shadow_direction_matches_lighting",
+    "shadow_softness_matches_lighting",
+    "body_reflection_matches_environment",
+    "glass_reflection_horizon_consistent",
+    "ground_reflection_matches_surface",
+    "ground_plane_shared_by_vehicle_and_building",
+    "horizon_at_camera_eye_level",
+    "surface_texture_perspective_scale",
+    "tyre_contact_points_aligned_to_ground_plane:single"
+   ]
+  },
+  "MP-G01": {
+   "certified_measurement": [],
+   "proposed": [
+    {
+     "aspect": "shadow",
+     "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+     "id": "contact_shadow_under_every_tyre",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+     "id": "shadow_direction_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+     "id": "shadow_softness_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Paint reflections show the surrounding scene, not a studio.",
+     "id": "body_reflection_matches_environment",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Glass reflections place the horizon where the ground plane does.",
+     "id": "glass_reflection_horizon_consistent",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+     "id": "ground_reflection_matches_surface",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "One ground plane (z = 0) carries the vehicle and the building.",
+     "id": "ground_plane_shared_by_vehicle_and_building",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+     "proposed_value_source": "out/MP-01.spec.json ground_plane",
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "The horizon sits at the camera eye level.",
+     "id": "horizon_at_camera_eye_level",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": 0.7173,
+     "proposed_value_source": "out/MP-01.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Ground texture and markings recede with the same perspective as the camera.",
+     "id": "surface_texture_perspective_scale",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:signature-straight",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for MP-G01 (dusk) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    }
+   ],
+   "required_parameters": [
+    "contact_shadow_under_every_tyre",
+    "shadow_direction_matches_lighting",
+    "shadow_softness_matches_lighting",
+    "body_reflection_matches_environment",
+    "glass_reflection_horizon_consistent",
+    "ground_reflection_matches_surface",
+    "ground_plane_shared_by_vehicle_and_building",
+    "horizon_at_camera_eye_level",
+    "surface_texture_perspective_scale",
+    "tyre_contact_points_aligned_to_ground_plane:signature-straight"
+   ]
+  },
+  "MP-G02": {
+   "certified_measurement": [],
+   "proposed": [
+    {
+     "aspect": "shadow",
+     "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+     "id": "contact_shadow_under_every_tyre",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+     "id": "shadow_direction_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+     "id": "shadow_softness_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Paint reflections show the surrounding scene, not a studio.",
+     "id": "body_reflection_matches_environment",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Glass reflections place the horizon where the ground plane does.",
+     "id": "glass_reflection_horizon_consistent",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+     "id": "ground_reflection_matches_surface",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "One ground plane (z = 0) carries the vehicle and the building.",
+     "id": "ground_plane_shared_by_vehicle_and_building",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+     "proposed_value_source": "out/MP-03.spec.json ground_plane",
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "The horizon sits at the camera eye level.",
+     "id": "horizon_at_camera_eye_level",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": 0.7173,
+     "proposed_value_source": "out/MP-03.spec.json anchors_normalized.horizon_norm (image-space proposal, not measured)",
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Ground texture and markings recede with the same perspective as the camera.",
+     "id": "surface_texture_perspective_scale",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:signature-straight",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for MP-G02 (daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    }
+   ],
+   "required_parameters": [
+    "contact_shadow_under_every_tyre",
+    "shadow_direction_matches_lighting",
+    "shadow_softness_matches_lighting",
+    "body_reflection_matches_environment",
+    "glass_reflection_horizon_consistent",
+    "ground_reflection_matches_surface",
+    "ground_plane_shared_by_vehicle_and_building",
+    "horizon_at_camera_eye_level",
+    "surface_texture_perspective_scale",
+    "tyre_contact_points_aligned_to_ground_plane:signature-straight"
+   ]
+  },
+  "RI-G01": {
+   "certified_measurement": [],
+   "proposed": [
+    {
+     "aspect": "shadow",
+     "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+     "id": "contact_shadow_under_every_tyre",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+     "id": "shadow_direction_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+     "id": "shadow_softness_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Paint reflections show the surrounding scene, not a studio.",
+     "id": "body_reflection_matches_environment",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Glass reflections place the horizon where the ground plane does.",
+     "id": "glass_reflection_horizon_consistent",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+     "id": "ground_reflection_matches_surface",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "One ground plane (z = 0) carries the vehicle and the building.",
+     "id": "ground_plane_shared_by_vehicle_and_building",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+     "proposed_value_source": "out/RI-01.spec.json ground_plane",
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "The horizon sits at the camera eye level.",
+     "id": "horizon_at_camera_eye_level",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": null,
+     "proposed_value_source": "Hyundai pilot; not reused",
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Ground texture and markings recede with the same perspective as the camera.",
+     "id": "surface_texture_perspective_scale",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:signature-straight",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:sport-turned",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for RI-G01 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    }
+   ],
+   "required_parameters": [
+    "contact_shadow_under_every_tyre",
+    "shadow_direction_matches_lighting",
+    "shadow_softness_matches_lighting",
+    "body_reflection_matches_environment",
+    "glass_reflection_horizon_consistent",
+    "ground_reflection_matches_surface",
+    "ground_plane_shared_by_vehicle_and_building",
+    "horizon_at_camera_eye_level",
+    "surface_texture_perspective_scale",
+    "tyre_contact_points_aligned_to_ground_plane:signature-straight",
+    "tyre_contact_points_aligned_to_ground_plane:sport-turned"
+   ]
+  },
+  "RI-G02": {
+   "certified_measurement": [],
+   "proposed": [
+    {
+     "aspect": "shadow",
+     "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+     "id": "contact_shadow_under_every_tyre",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+     "id": "shadow_direction_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "shadow",
+     "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+     "id": "shadow_softness_matches_lighting",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure shadow direction, softness and contact darkness on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Paint reflections show the surrounding scene, not a studio.",
+     "id": "body_reflection_matches_environment",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Glass reflections place the horizon where the ground plane does.",
+     "id": "glass_reflection_horizon_consistent",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "reflection",
+     "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+     "id": "ground_reflection_matches_surface",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure reflection content and strength on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "layout lighting profile"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "One ground plane (z = 0) carries the vehicle and the building.",
+     "id": "ground_plane_shared_by_vehicle_and_building",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+     "proposed_value_source": "out/RI-03.spec.json ground_plane",
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "The horizon sits at the camera eye level.",
+     "id": "horizon_at_camera_eye_level",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "proposed_value": null,
+     "proposed_value_source": "Hyundai pilot; not reused",
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Ground texture and markings recede with the same perspective as the camera.",
+     "id": "surface_texture_perspective_scale",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:signature-straight",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    },
+    {
+     "aspect": "ground_plane",
+     "criterion": "Tyre contact points lie on the ground plane for this vehicle profile.",
+     "id": "tyre_contact_points_aligned_to_ground_plane:sport-turned",
+     "measurement_required": {
+      "by": "named measurer; separate independent reviewer",
+      "from": "an approved original reference for this layout",
+      "what": "Measure horizon height, contact points and texture recession on the original reference."
+     },
+     "rationale": "Required for RI-G02 (neutral-daylight) so the vehicle and background read as one photograph.",
+     "source": "spec.ground_plane"
+    }
+   ],
+   "required_parameters": [
+    "contact_shadow_under_every_tyre",
+    "shadow_direction_matches_lighting",
+    "shadow_softness_matches_lighting",
+    "body_reflection_matches_environment",
+    "glass_reflection_horizon_consistent",
+    "ground_reflection_matches_surface",
+    "ground_plane_shared_by_vehicle_and_building",
+    "horizon_at_camera_eye_level",
+    "surface_texture_perspective_scale",
+    "tyre_contact_points_aligned_to_ground_plane:signature-straight",
+    "tyre_contact_points_aligned_to_ground_plane:sport-turned"
+   ]
+  }
+ },
+ "revision": "2026-12-17-r1",
+ "schema": "mp-surface-acceptance-spec-v1",
+ "standing": "specification only; proposed entries are not evidence; no certified measurement has been supplied"
+}

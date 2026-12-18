@@ -1,0 +1,13 @@
+{
+ "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
+ "computed": 0,
+ "fingerprints": {},
+ "historical_set_sha256": "63bbd4bde9e1bc950caa2d4ccaf7becad1b6e25bbb68d58032748c42633edb86",
+ "method": "image_fingerprint.py over the stored bytes and decoded pixels of each historical asset, read server-side from the pinned artwork repository",
+ "pin_rule": "the digest of the fingerprint map is pinned outside this document in historical-fingerprints-pin.json; no CI step recomputes fingerprints from bytes, because the bytes are in the private artwork repository; a populated map must be produced server-side by image_fingerprint.py from the stored bytes and the pin updated in review",
+ "records_expected": 716,
+ "repository": "KenCarbiz/marketpass-artwork",
+ "schema": "mp-historical-fingerprints-v1",
+ "standing": "fingerprints are evidence only when computed from stored bytes; none are asserted",
+ "status": "not computed: the private artwork repository is not readable from this build, and 210 of 716 assets have no bytes received; coverage fails closed until every pinned digest has a fingerprint"
+}

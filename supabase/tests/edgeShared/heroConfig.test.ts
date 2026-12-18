@@ -7,6 +7,7 @@ import {
 } from "../../functions/autofilm-feed/heroConfig.ts";
 import { mergeFeedMcAttributes } from "../../functions/_shared/mcAttributesMerge.ts";
 import { detailVersion } from "../../functions/_shared/lotFeedRow.ts";
+import { extractNeovin } from "../../functions/_shared/neovinExtract.ts";
 import { QX80_PARTIAL_BUILD_SPECS } from "./__fixtures__/neovinResponses.ts";
 import { qx60Payload, qx65Payload, qx80Payload, scenario, TEST_RULES, TENANT } from "./__fixtures__/heroConfigFixtures.ts";
 
@@ -166,6 +167,50 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
     for (const b of [noList, gap, partial]) expect(b.configurationVerified).toBe(false);
   });
 
+  it("a known appearance option cannot hide an installed code with missing detail", async () => {
+    const p = qx60Payload({ options_packages: "TST1,UNKNOWN" });
+    expect(extractNeovin(p).completeness.gaps).toContain("installed_code_without_detail");
+    const b = await T(scenario(p));
+    expect(b.appearanceCodes).toBeNull();
+    expect(b.configurationVerified).toBe(false);
+    expect(b.evidence.blockers).toContain("appearance_installed_list_incomplete");
+    for (const identity of Object.values(b.identities)) expect(identity.sha).toBeNull();
+  });
+
+  it("a known appearance option still requires an affirmative installed list", async () => {
+    const b = await T(scenario(qx60Payload({ options_packages: undefined })));
+    expect(b.appearanceCodes).toBeNull();
+    expect(b.configurationVerified).toBe(false);
+    expect(b.evidence.blockers).toContain("appearance_installed_list_incomplete");
+  });
+
+  it("an unmapped installed item conflict cannot hide behind a known appearance option", async () => {
+    const p = qx60Payload({
+      options_packages: "TST1,OTHER",
+      installed_options: [
+        { code: "TSTP", name: "Test Paint", type: "Paint", verified: true },
+        { code: "OTHER", name: "Other option", type: "O", verified: true, msrp: "100" },
+        { code: "OTHER", name: "Other option", type: "O", verified: true, msrp: "200" },
+      ],
+    });
+    expect(extractNeovin(p).completeness.gaps).toContain("installed_item_conflict");
+    const b = await T(scenario(p));
+    expect(b.appearanceCodes).toBeNull();
+    expect(b.configurationVerified).toBe(false);
+    expect(b.evidence.blockers).toContain("appearance_installed_list_incomplete");
+  });
+
+  it("a proven appearance item does not require a known price", async () => {
+    const p = qx60Payload({ installed_options_details: [
+      { code: "TST1", name: "Test Appearance Package", type: "P", verified: true },
+    ] });
+    expect(extractNeovin(p).completeness.gaps).toEqual(["installed_item_unpriced"]);
+    const b = await T(scenario(p));
+    expect(b.appearanceCodes).toEqual(["TAPP1"]);
+    expect(b.configurationVerified).toBe(true);
+    expect(b.evidence.blockers).toEqual([]);
+  });
+
   it("a mapped item the provider marks verified:false is a conflict, not installed", async () => {
     const p = qx60Payload({ installed_options_details: [{ code: "TST1", name: "Test Appearance Package", type: "P", verified: false }] });
     const b = await T(scenario(p));
@@ -292,8 +337,8 @@ describe("A: identity with reviewed evidence (test-only rules)", () => {
       captureStatus: "stored", parser: "neovin-sheet", parserVersion: 2, truthSnapshotVersion: 3,
     });
     expect(b.evidence.binding.rulesRevision).toContain("test-reviewed-1");
-    // hero-3: custody and contradictory tier checks invalidate cached detail once.
-    expect(b.evidence.binding.rulesRevision).toMatch(/^hero-3;/);
+    // hero-4: complete installed appearance evidence invalidates cached detail once.
+    expect(b.evidence.binding.rulesRevision).toMatch(/^hero-4;/);
   });
 });
 

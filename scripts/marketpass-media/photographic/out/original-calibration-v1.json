@@ -1,0 +1,1704 @@
+{
+ "schema": "mp-original-calibration-v1",
+ "revision": "2026-12-15-r2",
+ "standing": "image-space estimates on the original approved artwork; independent of the annotated illustrations; nothing verified, certified or registered",
+ "vehicle_dimensions_status": "published third-party figures; no verified vehicle dimensions exist in this repository; sensitivity reported below",
+ "landmark_sigma_px": {
+  "front_driver_contact": 4.0,
+  "rear_driver_contact": 4.0,
+  "front_passenger_contact": 10.0,
+  "front_driver_wheel_centre": 3.0,
+  "rear_driver_wheel_centre": 3.0
+ },
+ "horizon_sigma_px": 12.0,
+ "normalization": "rms over the five landmarks; divided by canvas width and by the diagonal of the fitted vehicle bounding box",
+ "new_original_references": {
+  "orig-qx80-autograph-radiant-white": {
+   "repo_path": "originals/marketpass-signature/infiniti/2027/qx80/autograph/radiant-white/unknown/unknown/showroom/composite-hero/master-2027-qx80-autograph-radiant-white-showroom-master-v4.webp",
+   "sha256_prefix": "c06cb05013e9"
+  },
+  "orig-qx80-sport-radiant-white": {
+   "repo_path": "originals/marketpass-signature/infiniti/2027/qx80/sport/radiant-white/unknown/unknown/showroom/composite-hero/master-2027-qx80-sport-radiant-white-showroom-master-v4.webp",
+   "sha256_prefix": "37e4c9fea22f"
+  },
+  "orig-qx80-pure-radiant-white": {
+   "repo_path": "originals/marketpass-signature/infiniti/2027/qx80/pure/radiant-white/unknown/unknown/showroom/composite-hero/master-2027-qx80-pure-radiant-white-showroom-master-v4.webp",
+   "sha256_prefix": "990294a6bebf"
+  },
+  "orig-cr-qx65-white-dealership": {
+   "repo_path": "originals/customer-room-signature/infiniti/unknown/qx65/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx65-white-dealership.webp",
+   "sha256_prefix": "adb93019c9c4"
+  }
+ },
+ "families": {
+  "marketpass": {
+   "references": [
+    "orig-qx65-autograph-deep-emerald",
+    "orig-qx65-sport-grand-blue",
+    "orig-qx65-luxe-radiant-white",
+    "orig-qx80-autograph-radiant-white",
+    "orig-qx80-sport-radiant-white",
+    "orig-qx80-pure-radiant-white"
+   ],
+   "used_for_common_profile": [
+    "orig-qx65-autograph-deep-emerald",
+    "orig-qx65-sport-grand-blue",
+    "orig-qx65-luxe-radiant-white",
+    "orig-qx80-autograph-radiant-white",
+    "orig-qx80-sport-radiant-white",
+    "orig-qx80-pure-radiant-white"
+   ],
+   "focal_sweep": [
+    {
+     "focal_mm": 50.0,
+     "yaw_deg": 38.83,
+     "height_m": 0.502,
+     "yaw_sd_deg": 0.57,
+     "height_sd_m": 0.037,
+     "rms_px": 32.4,
+     "rms_fraction_of_width": 0.01988,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.01584
+    },
+    {
+     "focal_mm": 70.0,
+     "yaw_deg": 37.96,
+     "height_m": 0.609,
+     "yaw_sd_deg": 0.53,
+     "height_sd_m": 0.044,
+     "rms_px": 29.51,
+     "rms_fraction_of_width": 0.01721,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.01415
+    },
+    {
+     "focal_mm": 85.0,
+     "yaw_deg": 37.52,
+     "height_m": 0.689,
+     "yaw_sd_deg": 0.52,
+     "height_sd_m": 0.051,
+     "rms_px": 28.88,
+     "rms_fraction_of_width": 0.01642,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.01365
+    },
+    {
+     "focal_mm": 105.0,
+     "yaw_deg": 37.11,
+     "height_m": 0.796,
+     "yaw_sd_deg": 0.52,
+     "height_sd_m": 0.061,
+     "rms_px": 28.55,
+     "rms_fraction_of_width": 0.01589,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.01333
+    },
+    {
+     "focal_mm": 135.0,
+     "yaw_deg": 36.68,
+     "height_m": 0.955,
+     "yaw_sd_deg": 0.54,
+     "height_sd_m": 0.077,
+     "rms_px": 28.41,
+     "rms_fraction_of_width": 0.01555,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.01315
+    }
+   ],
+   "common_at_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 37.96,
+    "height_m": 0.609,
+    "yaw_sd_deg": 0.53,
+    "height_sd_m": 0.044,
+    "rms_px": 29.51,
+    "rms_fraction_of_width": 0.01721,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.01415,
+    "per_reference": [
+     {
+      "ref": "orig-qx65-autograph-deep-emerald",
+      "vehicle": "qx65",
+      "distance_m": 8.26,
+      "shift": [
+       0.0433,
+       0.0795
+      ],
+      "rms_px": 14.74,
+      "rms_fraction_of_width": 0.0096,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00769,
+      "weighted_chi2": 26.15,
+      "per_landmark_px": {
+       "front_driver_contact": 11.7,
+       "rear_driver_contact": 2.6,
+       "front_passenger_contact": 29.4,
+       "front_driver_wheel_centre": 8.1,
+       "rear_driver_wheel_centre": 3.3
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        734.0,
+        869.0
+       ],
+       "rear_driver_contact": [
+        1359.7,
+        798.1
+       ],
+       "front_passenger_contact": [
+        224.2,
+        831.3
+       ],
+       "front_driver_wheel_centre": [
+        734.0,
+        697.0
+       ],
+       "rear_driver_wheel_centre": [
+        1359.7,
+        670.3
+       ]
+      },
+      "vehicle_bbox_px": [
+       -131.4,
+       -8.7,
+       1572.7,
+       869.0
+      ],
+      "horizon_row_px": 593.4
+     },
+     {
+      "ref": "orig-qx65-sport-grand-blue",
+      "vehicle": "qx65",
+      "distance_m": 8.16,
+      "shift": [
+       0.0295,
+       0.0658
+      ],
+      "rms_px": 15.58,
+      "rms_fraction_of_width": 0.01014,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00802,
+      "weighted_chi2": 42.44,
+      "per_landmark_px": {
+       "front_driver_contact": 16.5,
+       "rear_driver_contact": 8.0,
+       "front_passenger_contact": 27.4,
+       "front_driver_wheel_centre": 10.9,
+       "rear_driver_wheel_centre": 2.3
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        711.1,
+        859.2
+       ],
+       "rear_driver_contact": [
+        1344.3,
+        786.4
+       ],
+       "front_passenger_contact": [
+        194.8,
+        820.5
+       ],
+       "front_driver_wheel_centre": [
+        711.1,
+        684.6
+       ],
+       "rear_driver_wheel_centre": [
+        1344.3,
+        657.2
+       ]
+      },
+      "vehicle_bbox_px": [
+       -166.6,
+       -33.2,
+       1558.9,
+       859.2
+      ],
+      "horizon_row_px": 579.4
+     },
+     {
+      "ref": "orig-qx65-luxe-radiant-white",
+      "vehicle": "qx65",
+      "distance_m": 8.22,
+      "shift": [
+       0.0127,
+       0.0701
+      ],
+      "rms_px": 45.98,
+      "rms_fraction_of_width": 0.02993,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.02385,
+      "weighted_chi2": 182.51,
+      "per_landmark_px": {
+       "front_driver_contact": 25.8,
+       "rear_driver_contact": 11.3,
+       "front_passenger_contact": 97.1,
+       "front_driver_wheel_centre": 16.9,
+       "rear_driver_wheel_centre": 7.9
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        686.3,
+        861.2
+       ],
+       "rear_driver_contact": [
+        1315.1,
+        789.4
+       ],
+       "front_passenger_contact": [
+        173.7,
+        823.0
+       ],
+       "front_driver_wheel_centre": [
+        686.3,
+        688.0
+       ],
+       "rear_driver_wheel_centre": [
+        1315.1,
+        661.1
+       ]
+      },
+      "vehicle_bbox_px": [
+       -184.4,
+       -22.8,
+       1528.9,
+       861.2
+      ],
+      "horizon_row_px": 583.8
+     },
+     {
+      "ref": "orig-qx80-autograph-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 9.36,
+      "shift": [
+       0.0509,
+       0.1106
+      ],
+      "rms_px": 32.14,
+      "rms_fraction_of_width": 0.02092,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.01805,
+      "weighted_chi2": 75.79,
+      "per_landmark_px": {
+       "front_driver_contact": 8.1,
+       "rear_driver_contact": 15.7,
+       "front_passenger_contact": 69.1,
+       "front_driver_wheel_centre": 5.9,
+       "rear_driver_wheel_centre": 6.6
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        744.2,
+        864.1
+       ],
+       "rear_driver_contact": [
+        1331.8,
+        806.4
+       ],
+       "front_passenger_contact": [
+        284.8,
+        834.7
+       ],
+       "front_driver_wheel_centre": [
+        744.2,
+        711.1
+       ],
+       "rear_driver_wheel_centre": [
+        1331.8,
+        690.3
+       ]
+      },
+      "vehicle_bbox_px": [
+       -37.4,
+       32.5,
+       1536.8,
+       864.1
+      ],
+      "horizon_row_px": 625.2
+     },
+     {
+      "ref": "orig-qx80-sport-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 8.74,
+      "shift": [
+       0.0509,
+       0.0847
+      ],
+      "rms_px": 11.67,
+      "rms_fraction_of_width": 0.0076,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00608,
+      "weighted_chi2": 16.99,
+      "per_landmark_px": {
+       "front_driver_contact": 8.9,
+       "rear_driver_contact": 8.3,
+       "front_passenger_contact": 22.6,
+       "front_driver_wheel_centre": 3.4,
+       "rear_driver_wheel_centre": 3.5
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        735.2,
+        858.7
+       ],
+       "rear_driver_contact": [
+        1363.6,
+        791.8
+       ],
+       "front_passenger_contact": [
+        241.8,
+        824.2
+       ],
+       "front_driver_wheel_centre": [
+        735.2,
+        692.2
+       ],
+       "rear_driver_wheel_centre": [
+        1363.6,
+        668.1
+       ]
+      },
+      "vehicle_bbox_px": [
+       -111.4,
+       -53.8,
+       1578.1,
+       858.7
+      ],
+      "horizon_row_px": 598.7
+     },
+     {
+      "ref": "orig-qx80-pure-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 9.2,
+      "shift": [
+       0.0716,
+       0.1061
+      ],
+      "rms_px": 38.49,
+      "rms_fraction_of_width": 0.02506,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.02122,
+      "weighted_chi2": 104.48,
+      "per_landmark_px": {
+       "front_driver_contact": 12.4,
+       "rear_driver_contact": 3.3,
+       "front_passenger_contact": 83.8,
+       "front_driver_wheel_centre": 9.9,
+       "rear_driver_wheel_centre": 10.8
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        773.8,
+        864.6
+       ],
+       "rear_driver_contact": [
+        1371.3,
+        804.7
+       ],
+       "front_passenger_contact": [
+        306.1,
+        834.0
+       ],
+       "front_driver_wheel_centre": [
+        773.8,
+        708.3
+       ],
+       "rear_driver_wheel_centre": [
+        1371.3,
+        686.8
+       ]
+      },
+      "vehicle_bbox_px": [
+       -23.4,
+       13.7,
+       1578.7,
+       864.6
+      ],
+      "horizon_row_px": 620.6
+     }
+    ]
+   },
+   "monte_carlo_at_70mm": {
+    "draws": 25,
+    "yaw_sd_deg": 0.15,
+    "height_sd_m": 0.012,
+    "yaw_range_deg": [
+     37.65,
+     38.2
+    ],
+    "height_range_m": [
+     0.598,
+     0.637
+    ]
+   },
+   "compatibility_at_70mm": [
+    {
+     "ref": "orig-qx65-autograph-deep-emerald",
+     "individual": {
+      "yaw_deg": 37.44,
+      "yaw_sd_deg": 0.78,
+      "height_m": 0.619,
+      "rms_px": 11.22
+     },
+     "under_family_profile_rms_px": 14.74,
+     "flags": [],
+     "compatible": true
+    },
+    {
+     "ref": "orig-qx65-sport-grand-blue",
+     "individual": {
+      "yaw_deg": 39.33,
+      "yaw_sd_deg": 0.96,
+      "height_m": 0.643,
+      "rms_px": 14.41
+     },
+     "under_family_profile_rms_px": 15.58,
+     "flags": [],
+     "compatible": true
+    },
+    {
+     "ref": "orig-qx65-luxe-radiant-white",
+     "individual": {
+      "yaw_deg": 43.46,
+      "yaw_sd_deg": 0.85,
+      "height_m": 0.663,
+      "rms_px": 10.14
+     },
+     "under_family_profile_rms_px": 45.98,
+     "flags": [
+      "yaw differs from family by +5.5 deg (> 3 sigma 2.5)",
+      "family profile at least doubles this reference's residual and exceeds 0.6% of width"
+     ],
+     "compatible": false
+    },
+    {
+     "ref": "orig-qx80-autograph-radiant-white",
+     "individual": {
+      "yaw_deg": 35.58,
+      "yaw_sd_deg": 0.99,
+      "height_m": 0.536,
+      "rms_px": 20.77
+     },
+     "under_family_profile_rms_px": 32.14,
+     "flags": [],
+     "compatible": true
+    },
+    {
+     "ref": "orig-qx80-sport-radiant-white",
+     "individual": {
+      "yaw_deg": 37.35,
+      "yaw_sd_deg": 0.61,
+      "height_m": 0.575,
+      "rms_px": 7.39
+     },
+     "under_family_profile_rms_px": 11.67,
+     "flags": [],
+     "compatible": true
+    },
+    {
+     "ref": "orig-qx80-pure-radiant-white",
+     "individual": {
+      "yaw_deg": 34.6,
+      "yaw_sd_deg": 0.52,
+      "height_m": 0.622,
+      "rms_px": 9.04
+     },
+     "under_family_profile_rms_px": 38.49,
+     "flags": [
+      "yaw differs from family by -3.4 deg (> 3 sigma 1.6)",
+      "family profile at least doubles this reference's residual and exceeds 0.6% of width"
+     ],
+     "compatible": false
+    }
+   ],
+   "marker_agreement": [
+    {
+     "ref": "orig-qx65-autograph-deep-emerald",
+     "per_landmark_px": {
+      "front_driver_contact": 8.0,
+      "rear_driver_contact": 7.6,
+      "front_passenger_contact": 15.0,
+      "front_driver_wheel_centre": 3.2,
+      "rear_driver_wheel_centre": 1.4
+     },
+     "max_px": 15.0
+    },
+    {
+     "ref": "orig-qx65-sport-grand-blue",
+     "per_landmark_px": {
+      "front_driver_contact": 12.8,
+      "rear_driver_contact": 2.0,
+      "front_passenger_contact": 29.7,
+      "front_driver_wheel_centre": 1.4,
+      "rear_driver_wheel_centre": 2.0
+     },
+     "max_px": 29.7
+    },
+    {
+     "ref": "orig-qx65-luxe-radiant-white",
+     "per_landmark_px": {
+      "front_driver_contact": 10.4,
+      "rear_driver_contact": 3.2,
+      "front_passenger_contact": 32.6,
+      "front_driver_wheel_centre": 0.0,
+      "rear_driver_wheel_centre": 2.2
+     },
+     "max_px": 32.6
+    }
+   ],
+   "at_provisional_27deg_1_10m_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 27.0,
+    "height_m": 1.1,
+    "yaw_sd_deg": null,
+    "height_sd_m": null,
+    "rms_px": 107.94,
+    "rms_fraction_of_width": 0.06896,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.05165,
+    "per_reference": [
+     {
+      "ref": "orig-qx65-autograph-deep-emerald",
+      "vehicle": "qx65",
+      "distance_m": 7.09,
+      "shift": [
+       -0.0056,
+       -0.1682
+      ],
+      "rms_px": 102.4,
+      "rms_fraction_of_width": 0.06666,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.04945,
+      "weighted_chi2": 3224.13,
+      "per_landmark_px": {
+       "front_driver_contact": 117.2,
+       "rear_driver_contact": 85.3,
+       "front_passenger_contact": 125.0,
+       "front_driver_wheel_centre": 85.3,
+       "rear_driver_wheel_centre": 92.3
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        813.9,
+        947.2
+       ],
+       "rear_driver_contact": [
+        1288.3,
+        750.8
+       ],
+       "front_passenger_contact": [
+        75.4,
+        871.4
+       ],
+       "front_driver_wheel_centre": [
+        813.9,
+        737.4
+       ],
+       "rear_driver_wheel_centre": [
+        1288.3,
+        608.8
+       ]
+      },
+      "vehicle_bbox_px": [
+       -332.0,
+       -105.2,
+       1451.1,
+       947.2
+      ],
+      "horizon_row_px": 339.7
+     },
+     {
+      "ref": "orig-qx65-sport-grand-blue",
+      "vehicle": "qx65",
+      "distance_m": 7.07,
+      "shift": [
+       -0.0186,
+       -0.181
+      ],
+      "rms_px": 118.39,
+      "rms_fraction_of_width": 0.07707,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.05701,
+      "weighted_chi2": 3803.64,
+      "per_landmark_px": {
+       "front_driver_contact": 126.8,
+       "rear_driver_contact": 96.6,
+       "front_passenger_contact": 164.8,
+       "front_driver_wheel_centre": 91.3,
+       "rear_driver_wheel_centre": 95.7
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        794.1,
+        936.1
+       ],
+       "rear_driver_contact": [
+        1269.5,
+        738.6
+       ],
+       "front_passenger_contact": [
+        53.4,
+        859.8
+       ],
+       "front_driver_wheel_centre": [
+        794.1,
+        725.6
+       ],
+       "rear_driver_wheel_centre": [
+        1269.5,
+        596.3
+       ]
+      },
+      "vehicle_bbox_px": [
+       -355.6,
+       -120.1,
+       1432.5,
+       936.1
+      ],
+      "horizon_row_px": 326.6
+     },
+     {
+      "ref": "orig-qx65-luxe-radiant-white",
+      "vehicle": "qx65",
+      "distance_m": 7.21,
+      "shift": [
+       -0.033,
+       -0.1692
+      ],
+      "rms_px": 143.08,
+      "rms_fraction_of_width": 0.09315,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.07052,
+      "weighted_chi2": 4674.8,
+      "per_landmark_px": {
+       "front_driver_contact": 134.6,
+       "rear_driver_contact": 100.9,
+       "front_passenger_contact": 229.4,
+       "front_driver_wheel_centre": 103.2,
+       "rear_driver_wheel_centre": 103.8
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        770.5,
+        932.8
+       ],
+       "rear_driver_contact": [
+        1238.2,
+        743.6
+       ],
+       "front_passenger_contact": [
+        46.5,
+        860.1
+       ],
+       "front_driver_wheel_centre": [
+        770.5,
+        727.6
+       ],
+       "rear_driver_wheel_centre": [
+        1238.2,
+        603.7
+       ]
+      },
+      "vehicle_bbox_px": [
+       -350.0,
+       -94.5,
+       1399.7,
+       932.8
+      ],
+      "horizon_row_px": 338.7
+     },
+     {
+      "ref": "orig-qx80-autograph-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 7.8,
+      "shift": [
+       0.0031,
+       -0.1163
+      ],
+      "rms_px": 89.8,
+      "rms_fraction_of_width": 0.05847,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.04533,
+      "weighted_chi2": 2235.12,
+      "per_landmark_px": {
+       "front_driver_contact": 95.5,
+       "rear_driver_contact": 78.2,
+       "front_passenger_contact": 122.0,
+       "front_driver_wheel_centre": 68.9,
+       "rear_driver_wheel_centre": 73.8
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        810.9,
+        937.2
+       ],
+       "rear_driver_contact": [
+        1274.1,
+        767.3
+       ],
+       "front_passenger_contact": [
+        128.2,
+        874.2
+       ],
+       "front_driver_wheel_centre": [
+        810.9,
+        744.2
+       ],
+       "rear_driver_wheel_centre": [
+        1274.1,
+        634.6
+       ]
+      },
+      "vehicle_bbox_px": [
+       -250.6,
+       -103.9,
+       1434.7,
+       937.2
+      ],
+      "horizon_row_px": 392.9
+     },
+     {
+      "ref": "orig-qx80-sport-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 7.42,
+      "shift": [
+       0.0021,
+       -0.1532
+      ],
+      "rms_px": 103.87,
+      "rms_fraction_of_width": 0.06762,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.04935,
+      "weighted_chi2": 3101.54,
+      "per_landmark_px": {
+       "front_driver_contact": 114.5,
+       "rear_driver_contact": 87.5,
+       "front_passenger_contact": 136.5,
+       "front_driver_wheel_centre": 83.0,
+       "rear_driver_wheel_centre": 87.6
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        812.0,
+        936.5
+       ],
+       "rear_driver_contact": [
+        1295.6,
+        746.7
+       ],
+       "front_passenger_contact": [
+        88.2,
+        865.2
+       ],
+       "front_driver_wheel_centre": [
+        812.0,
+        730.4
+       ],
+       "rear_driver_wheel_centre": [
+        1295.6,
+        607.8
+       ]
+      },
+      "vehicle_bbox_px": [
+       -322.4,
+       -182.5,
+       1460.2,
+       936.5
+      ],
+      "horizon_row_px": 355.1
+     },
+     {
+      "ref": "orig-qx80-pure-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 7.61,
+      "shift": [
+       0.0218,
+       -0.1282
+      ],
+      "rms_px": 77.97,
+      "rms_fraction_of_width": 0.05076,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.03824,
+      "weighted_chi2": 1949.1,
+      "per_landmark_px": {
+       "front_driver_contact": 91.5,
+       "rear_driver_contact": 68.4,
+       "front_passenger_contact": 88.6,
+       "front_driver_wheel_centre": 65.8,
+       "rear_driver_wheel_centre": 71.8
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        840.9,
+        942.4
+       ],
+       "rear_driver_contact": [
+        1313.8,
+        763.2
+       ],
+       "front_passenger_contact": [
+        138.8,
+        875.6
+       ],
+       "front_driver_wheel_centre": [
+        840.9,
+        743.3
+       ],
+       "rear_driver_wheel_centre": [
+        1313.8,
+        627.6
+       ]
+      },
+      "vehicle_bbox_px": [
+       -254.8,
+       -135.1,
+       1476.4,
+       942.4
+      ],
+      "horizon_row_px": 380.7
+     }
+    ]
+   },
+   "at_owner_38deg_0_61m_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 38.0,
+    "height_m": 0.61,
+    "yaw_sd_deg": null,
+    "height_sd_m": null,
+    "rms_px": 29.57,
+    "rms_fraction_of_width": 0.01729,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.01423,
+    "per_reference": [
+     {
+      "ref": "orig-qx65-autograph-deep-emerald",
+      "vehicle": "qx65",
+      "distance_m": 8.27,
+      "shift": [
+       0.0435,
+       0.0791
+      ],
+      "rms_px": 15.06,
+      "rms_fraction_of_width": 0.00981,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00787,
+      "weighted_chi2": 26.46,
+      "per_landmark_px": {
+       "front_driver_contact": 11.6,
+       "rear_driver_contact": 2.7,
+       "front_passenger_contact": 30.3,
+       "front_driver_wheel_centre": 8.0,
+       "rear_driver_wheel_centre": 3.3
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        733.9,
+        868.9
+       ],
+       "rear_driver_contact": [
+        1359.7,
+        798.0
+       ],
+       "front_passenger_contact": [
+        225.0,
+        831.2
+       ],
+       "front_driver_wheel_centre": [
+        733.9,
+        697.0
+       ],
+       "rear_driver_wheel_centre": [
+        1359.7,
+        670.3
+       ]
+      },
+      "vehicle_bbox_px": [
+       -130.2,
+       -7.5,
+       1572.8,
+       868.9
+      ],
+      "horizon_row_px": 593.0
+     },
+     {
+      "ref": "orig-qx65-sport-grand-blue",
+      "vehicle": "qx65",
+      "distance_m": 8.17,
+      "shift": [
+       0.0297,
+       0.0655
+      ],
+      "rms_px": 15.39,
+      "rms_fraction_of_width": 0.01002,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00793,
+      "weighted_chi2": 41.65,
+      "per_landmark_px": {
+       "front_driver_contact": 16.4,
+       "rear_driver_contact": 8.0,
+       "front_passenger_contact": 27.0,
+       "front_driver_wheel_centre": 10.8,
+       "rear_driver_wheel_centre": 2.3
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        711.0,
+        859.1
+       ],
+       "rear_driver_contact": [
+        1344.3,
+        786.3
+       ],
+       "front_passenger_contact": [
+        195.7,
+        820.3
+       ],
+       "front_driver_wheel_centre": [
+        711.0,
+        684.7
+       ],
+       "rear_driver_wheel_centre": [
+        1344.3,
+        657.2
+       ]
+      },
+      "vehicle_bbox_px": [
+       -165.4,
+       -32.0,
+       1559.1,
+       859.1
+      ],
+      "horizon_row_px": 579.0
+     },
+     {
+      "ref": "orig-qx65-luxe-radiant-white",
+      "vehicle": "qx65",
+      "distance_m": 8.23,
+      "shift": [
+       0.0129,
+       0.0698
+      ],
+      "rms_px": 45.61,
+      "rms_fraction_of_width": 0.02969,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.02368,
+      "weighted_chi2": 179.75,
+      "per_landmark_px": {
+       "front_driver_contact": 25.7,
+       "rear_driver_contact": 11.3,
+       "front_passenger_contact": 96.3,
+       "front_driver_wheel_centre": 16.7,
+       "rear_driver_wheel_centre": 7.8
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        686.2,
+        861.1
+       ],
+       "rear_driver_contact": [
+        1315.2,
+        789.4
+       ],
+       "front_passenger_contact": [
+        174.5,
+        822.9
+       ],
+       "front_driver_wheel_centre": [
+        686.2,
+        688.1
+       ],
+       "rear_driver_wheel_centre": [
+        1315.2,
+        661.1
+       ]
+      },
+      "vehicle_bbox_px": [
+       -183.2,
+       -21.7,
+       1529.1,
+       861.1
+      ],
+      "horizon_row_px": 583.4
+     },
+     {
+      "ref": "orig-qx80-autograph-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 9.37,
+      "shift": [
+       0.0511,
+       0.1103
+      ],
+      "rms_px": 32.41,
+      "rms_fraction_of_width": 0.0211,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.01822,
+      "weighted_chi2": 76.99,
+      "per_landmark_px": {
+       "front_driver_contact": 8.1,
+       "rear_driver_contact": 15.8,
+       "front_passenger_contact": 69.7,
+       "front_driver_wheel_centre": 5.9,
+       "rear_driver_wheel_centre": 6.6
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        744.1,
+        864.0
+       ],
+       "rear_driver_contact": [
+        1331.8,
+        806.4
+       ],
+       "front_passenger_contact": [
+        285.5,
+        834.6
+       ],
+       "front_driver_wheel_centre": [
+        744.1,
+        711.2
+       ],
+       "rear_driver_wheel_centre": [
+        1331.8,
+        690.4
+       ]
+      },
+      "vehicle_bbox_px": [
+       -36.3,
+       33.5,
+       1537.0,
+       864.0
+      ],
+      "horizon_row_px": 624.9
+     },
+     {
+      "ref": "orig-qx80-sport-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 8.75,
+      "shift": [
+       0.0511,
+       0.0844
+      ],
+      "rms_px": 11.99,
+      "rms_fraction_of_width": 0.00781,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00625,
+      "weighted_chi2": 17.36,
+      "per_landmark_px": {
+       "front_driver_contact": 8.8,
+       "rear_driver_contact": 8.4,
+       "front_passenger_contact": 23.4,
+       "front_driver_wheel_centre": 3.3,
+       "rear_driver_wheel_centre": 3.5
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        735.1,
+        858.6
+       ],
+       "rear_driver_contact": [
+        1363.7,
+        791.7
+       ],
+       "front_passenger_contact": [
+        242.6,
+        824.1
+       ],
+       "front_driver_wheel_centre": [
+        735.1,
+        692.2
+       ],
+       "rear_driver_wheel_centre": [
+        1363.7,
+        668.1
+       ]
+      },
+      "vehicle_bbox_px": [
+       -110.2,
+       -52.6,
+       1578.2,
+       858.6
+      ],
+      "horizon_row_px": 598.4
+     },
+     {
+      "ref": "orig-qx80-pure-radiant-white",
+      "vehicle": "qx80",
+      "distance_m": 9.21,
+      "shift": [
+       0.0717,
+       0.1058
+      ],
+      "rms_px": 38.84,
+      "rms_fraction_of_width": 0.02529,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.02143,
+      "weighted_chi2": 106.23,
+      "per_landmark_px": {
+       "front_driver_contact": 12.5,
+       "rear_driver_contact": 3.4,
+       "front_passenger_contact": 84.6,
+       "front_driver_wheel_centre": 9.9,
+       "rear_driver_wheel_centre": 10.9
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        773.7,
+        864.5
+       ],
+       "rear_driver_contact": [
+        1371.4,
+        804.6
+       ],
+       "front_passenger_contact": [
+        306.9,
+        833.8
+       ],
+       "front_driver_wheel_centre": [
+        773.7,
+        708.4
+       ],
+       "rear_driver_wheel_centre": [
+        1371.4,
+        686.8
+       ]
+      },
+      "vehicle_bbox_px": [
+       -22.3,
+       14.8,
+       1578.8,
+       864.5
+      ],
+      "horizon_row_px": 620.3
+     }
+    ]
+   },
+   "at_previous_38deg_1_10m_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 38.0,
+    "height_m": 1.1,
+    "yaw_sd_deg": null,
+    "height_sd_m": null,
+    "rms_px": 39.39,
+    "rms_fraction_of_width": 0.02519,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.02127
+   },
+   "reviewer_markings_common_at_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 39.86,
+    "height_m": 0.655,
+    "yaw_sd_deg": 0.6,
+    "height_sd_m": 0.049,
+    "rms_px": 19.52,
+    "rms_fraction_of_width": 0.0113,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.00932
+   },
+   "without_front_passenger_contact_at_70mm": {
+    "note": "the partly hidden front-passenger contact is the weakest landmark and the main yaw lever; this repeats the fits with it effectively removed",
+    "family": {
+     "yaw_deg": 39.61,
+     "height_m": 0.652,
+     "yaw_sd_deg": 0.66
+    },
+    "individual_yaw_deg": {
+     "orig-qx65-autograph-deep-emerald": 40.05,
+     "orig-qx65-sport-grand-blue": 41.47,
+     "orig-qx65-luxe-radiant-white": 44.01,
+     "orig-qx80-autograph-radiant-white": 36.41,
+     "orig-qx80-sport-radiant-white": 38.64,
+     "orig-qx80-pure-radiant-white": 36.27
+    }
+   },
+   "per_image_yaw_spread_deg": [
+    34.6,
+    43.46
+   ],
+   "proposed_camera_profile": {
+    "yaw_deg": 37.96,
+    "yaw_spread_over_focal_sweep_deg": [
+     36.68,
+     38.83
+    ],
+    "height_and_focal": "paired; not separable from these images: 50 mm -> 0.50 m, 70 mm -> 0.61 m, 85 mm -> 0.69 m, 105 mm -> 0.80 m, 135 mm -> 0.95 m",
+    "roll_deg": 0.0,
+    "pitch_deg": 0.0,
+    "standing": "proposed from original artwork for owner decision; not verified; not registered; independent reproduction required before any certification"
+   }
+  },
+  "customer-room": {
+   "references": [
+    "orig-cr-qx60-white-dealership",
+    "orig-cr-qx80-white-dealership",
+    "orig-cr-qx65-white-dealership"
+   ],
+   "used_for_common_profile": [
+    "orig-cr-qx60-white-dealership",
+    "orig-cr-qx80-white-dealership"
+   ],
+   "focal_sweep": [
+    {
+     "focal_mm": 50.0,
+     "yaw_deg": 28.72,
+     "height_m": 0.771,
+     "yaw_sd_deg": 0.6,
+     "height_sd_m": 0.05,
+     "rms_px": 3.49,
+     "rms_fraction_of_width": 0.0016,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00624
+    },
+    {
+     "focal_mm": 70.0,
+     "yaw_deg": 28.25,
+     "height_m": 0.77,
+     "yaw_sd_deg": 0.77,
+     "height_sd_m": 0.064,
+     "rms_px": 4.11,
+     "rms_fraction_of_width": 0.00189,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00739
+    },
+    {
+     "focal_mm": 85.0,
+     "yaw_deg": 28.05,
+     "height_m": 0.766,
+     "yaw_sd_deg": 0.85,
+     "height_sd_m": 0.07,
+     "rms_px": 4.45,
+     "rms_fraction_of_width": 0.00204,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00801
+    },
+    {
+     "focal_mm": 105.0,
+     "yaw_deg": 27.87,
+     "height_m": 0.761,
+     "yaw_sd_deg": 0.92,
+     "height_sd_m": 0.076,
+     "rms_px": 4.77,
+     "rms_fraction_of_width": 0.00219,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00862
+    },
+    {
+     "focal_mm": 135.0,
+     "yaw_deg": 27.7,
+     "height_m": 0.754,
+     "yaw_sd_deg": 1.0,
+     "height_sd_m": 0.082,
+     "rms_px": 5.09,
+     "rms_fraction_of_width": 0.00234,
+     "rms_fraction_of_vehicle_bbox_diagonal": 0.00921
+    }
+   ],
+   "common_at_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 28.25,
+    "height_m": 0.77,
+    "yaw_sd_deg": 0.77,
+    "height_sd_m": 0.064,
+    "rms_px": 4.11,
+    "rms_fraction_of_width": 0.00189,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.00739,
+    "per_reference": [
+     {
+      "ref": "orig-cr-qx60-white-dealership",
+      "vehicle": "qx60",
+      "distance_m": 34.56,
+      "shift": [
+       0.2246,
+       0.0864
+      ],
+      "rms_px": 4.43,
+      "rms_fraction_of_width": 0.00204,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00798,
+      "weighted_chi2": 7.11,
+      "per_landmark_px": {
+       "front_driver_contact": 1.5,
+       "rear_driver_contact": 6.3,
+       "front_passenger_contact": 4.1,
+       "front_driver_wheel_centre": 5.5,
+       "rear_driver_wheel_centre": 2.9
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        1581.8,
+        523.5
+       ],
+       "rear_driver_contact": [
+        1744.9,
+        516.3
+       ],
+       "front_passenger_contact": [
+        1394.0,
+        521.1
+       ],
+       "front_driver_wheel_centre": [
+        1581.8,
+        474.5
+       ],
+       "rear_driver_wheel_centre": [
+        1744.9,
+        470.9
+       ]
+      },
+      "vehicle_bbox_px": [
+       1314.8,
+       292.4,
+       1818.7,
+       523.5
+      ],
+      "horizon_row_px": 424.5
+     },
+     {
+      "ref": "orig-cr-qx80-white-dealership",
+      "vehicle": "qx80",
+      "distance_m": 36.43,
+      "shift": [
+       0.2316,
+       0.0952
+      ],
+      "rms_px": 3.77,
+      "rms_fraction_of_width": 0.00174,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.0068,
+      "weighted_chi2": 3.82,
+      "per_landmark_px": {
+       "front_driver_contact": 3.4,
+       "rear_driver_contact": 5.0,
+       "front_passenger_contact": 4.8,
+       "front_driver_wheel_centre": 2.8,
+       "rear_driver_wheel_centre": 1.9
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        1593.7,
+        524.8
+       ],
+       "rear_driver_contact": [
+        1757.9,
+        518.0
+       ],
+       "front_passenger_contact": [
+        1411.2,
+        522.6
+       ],
+       "front_driver_wheel_centre": [
+        1593.7,
+        477.3
+       ],
+       "rear_driver_wheel_centre": [
+        1757.9,
+        473.9
+       ]
+      },
+      "vehicle_bbox_px": [
+       1333.9,
+       283.8,
+       1833.9,
+       524.8
+      ],
+      "horizon_row_px": 430.9
+     }
+    ]
+   },
+   "monte_carlo_at_70mm": {
+    "draws": 25,
+    "yaw_sd_deg": 0.76,
+    "height_sd_m": 0.023,
+    "yaw_range_deg": [
+     27.06,
+     29.91
+    ],
+    "height_range_m": [
+     0.727,
+     0.802
+    ]
+   },
+   "compatibility_at_70mm": [
+    {
+     "ref": "orig-cr-qx60-white-dealership",
+     "individual": {
+      "yaw_deg": 28.24,
+      "yaw_sd_deg": 1.28,
+      "height_m": 0.799,
+      "rms_px": 4.35
+     },
+     "under_family_profile_rms_px": 4.97,
+     "flags": [],
+     "compatible": true
+    },
+    {
+     "ref": "orig-cr-qx80-white-dealership",
+     "individual": {
+      "yaw_deg": 28.27,
+      "yaw_sd_deg": 1.02,
+      "height_m": 0.738,
+      "rms_px": 3.84
+     },
+     "under_family_profile_rms_px": 4.04,
+     "flags": [],
+     "compatible": true
+    },
+    {
+     "ref": "orig-cr-qx65-white-dealership",
+     "individual": {
+      "yaw_deg": 31.3,
+      "yaw_sd_deg": 1.23,
+      "height_m": 2.801,
+      "rms_px": 3.17
+     },
+     "under_family_profile_rms_px": 4.28,
+     "flags": [
+      "building is a two-facade corner, not the family's receding rear-right building: incompatible architecture; vehicle-only evidence"
+     ],
+     "compatible": false
+    }
+   ],
+   "marker_agreement": [
+    {
+     "ref": "orig-cr-qx60-white-dealership",
+     "per_landmark_px": {
+      "front_driver_contact": 5.0,
+      "rear_driver_contact": 3.6,
+      "front_passenger_contact": 1.0,
+      "front_driver_wheel_centre": 4.2,
+      "rear_driver_wheel_centre": 0.0
+     },
+     "max_px": 5.0
+    },
+    {
+     "ref": "orig-cr-qx80-white-dealership",
+     "per_landmark_px": {
+      "front_driver_contact": 3.6,
+      "rear_driver_contact": 3.2,
+      "front_passenger_contact": 3.2,
+      "front_driver_wheel_centre": 5.1,
+      "rear_driver_wheel_centre": 2.8
+     },
+     "max_px": 5.1
+    }
+   ],
+   "at_owner_28_3deg_0_73m_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 28.3,
+    "height_m": 0.73,
+    "yaw_sd_deg": null,
+    "height_sd_m": null,
+    "rms_px": 4.23,
+    "rms_fraction_of_width": 0.00194,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.0076,
+    "per_reference": [
+     {
+      "ref": "orig-cr-qx60-white-dealership",
+      "vehicle": "qx60",
+      "distance_m": 34.58,
+      "shift": [
+       0.2247,
+       0.0932
+      ],
+      "rms_px": 4.57,
+      "rms_fraction_of_width": 0.0021,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00824,
+      "weighted_chi2": 7.66,
+      "per_landmark_px": {
+       "front_driver_contact": 1.9,
+       "rear_driver_contact": 6.4,
+       "front_passenger_contact": 4.2,
+       "front_driver_wheel_centre": 5.8,
+       "rear_driver_wheel_centre": 3.0
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        1581.7,
+        523.2
+       ],
+       "rear_driver_contact": [
+        1745.0,
+        516.4
+       ],
+       "front_passenger_contact": [
+        1394.1,
+        520.9
+       ],
+       "front_driver_wheel_centre": [
+        1581.7,
+        474.3
+       ],
+       "rear_driver_wheel_centre": [
+        1745.0,
+        471.0
+       ]
+      },
+      "vehicle_bbox_px": [
+       1314.8,
+       292.1,
+       1818.9,
+       523.2
+      ],
+      "horizon_row_px": 429.4
+     },
+     {
+      "ref": "orig-cr-qx80-white-dealership",
+      "vehicle": "qx80",
+      "distance_m": 36.45,
+      "shift": [
+       0.2316,
+       0.1017
+      ],
+      "rms_px": 3.86,
+      "rms_fraction_of_width": 0.00178,
+      "rms_fraction_of_vehicle_bbox_diagonal": 0.00696,
+      "weighted_chi2": 4.19,
+      "per_landmark_px": {
+       "front_driver_contact": 3.8,
+       "rear_driver_contact": 5.1,
+       "front_passenger_contact": 4.6,
+       "front_driver_wheel_centre": 3.1,
+       "rear_driver_wheel_centre": 2.0
+      },
+      "projected_px": {
+       "front_driver_contact": [
+        1593.7,
+        524.5
+       ],
+       "rear_driver_contact": [
+        1758.0,
+        518.1
+       ],
+       "front_passenger_contact": [
+        1411.3,
+        522.4
+       ],
+       "front_driver_wheel_centre": [
+        1593.7,
+        477.0
+       ],
+       "rear_driver_wheel_centre": [
+        1758.0,
+        474.0
+       ]
+      },
+      "vehicle_bbox_px": [
+       1333.9,
+       283.5,
+       1834.0,
+       524.5
+      ],
+      "horizon_row_px": 435.6
+     }
+    ]
+   },
+   "vehicle_only_common_at_70mm": {
+    "focal_mm": 70.0,
+    "yaw_deg": 28.42,
+    "height_m": 1.561,
+    "yaw_sd_deg": 0.37,
+    "height_sd_m": 0.123,
+    "rms_px": 2.96,
+    "rms_fraction_of_width": 0.00136,
+    "rms_fraction_of_vehicle_bbox_diagonal": 0.00536
+   },
+   "without_front_passenger_contact_at_70mm": {
+    "note": "the partly hidden front-passenger contact is the weakest landmark and the main yaw lever; this repeats the fits with it effectively removed",
+    "family": {
+     "yaw_deg": 29.11,
+     "height_m": 0.787,
+     "yaw_sd_deg": 1.45
+    },
+    "individual_yaw_deg": {
+     "orig-cr-qx60-white-dealership": 29.74,
+     "orig-cr-qx80-white-dealership": 28.47
+    }
+   },
+   "per_image_yaw_spread_deg": [
+    28.24,
+    28.27
+   ],
+   "proposed_camera_profile": {
+    "yaw_deg": 28.25,
+    "yaw_spread_over_focal_sweep_deg": [
+     27.7,
+     28.72
+    ],
+    "height_and_focal": "paired; not separable from these images: 50 mm -> 0.77 m, 70 mm -> 0.77 m, 85 mm -> 0.77 m, 105 mm -> 0.76 m, 135 mm -> 0.75 m",
+    "roll_deg": 0.0,
+    "pitch_deg": 0.0,
+    "standing": "proposed from original artwork for owner decision; not verified; not registered; independent reproduction required before any certification"
+   }
+  }
+ },
+ "qx65_error_explanation": {
+  "provisional": {
+   "yaw_deg": 27.0,
+   "height_m": 1.1,
+   "focal_mm": 70.0
+  },
+  "at_provisional": {
+   "rms_px": 122.44,
+   "rms_fraction_of_width": 0.07896
+  },
+  "at_provisional_reviewer_markings": {
+   "rms_px": 122.49
+  },
+  "dimension_sensitivity_at_provisional": [
+   {
+    "dimension": "wheelbase_m",
+    "scale": 0.9,
+    "rms_px": 136.72
+   },
+   {
+    "dimension": "wheelbase_m",
+    "scale": 1.1,
+    "rms_px": 108.82
+   },
+   {
+    "dimension": "track_m",
+    "scale": 0.9,
+    "rms_px": 107.82
+   },
+   {
+    "dimension": "track_m",
+    "scale": 1.1,
+    "rms_px": 137.77
+   },
+   {
+    "dimension": "tyre_radius_m",
+    "scale": 0.9,
+    "rms_px": 122.11
+   },
+   {
+    "dimension": "tyre_radius_m",
+    "scale": 1.1,
+    "rms_px": 123.09
+   }
+  ],
+  "track_scale_scan_at_provisional": [
+   {
+    "track_scale": 0.4,
+    "rms_px": 123.82
+   },
+   {
+    "track_scale": 0.55,
+    "rms_px": 97.44
+   },
+   {
+    "track_scale": 0.7,
+    "rms_px": 89.96
+   },
+   {
+    "track_scale": 0.85,
+    "rms_px": 101.39
+   },
+   {
+    "track_scale": 1.0,
+    "rms_px": 122.44
+   },
+   {
+    "track_scale": 1.3,
+    "rms_px": 166.43
+   },
+   {
+    "track_scale": 1.6,
+    "rms_px": 199.45
+   },
+   {
+    "track_scale": 2.0,
+    "rms_px": 226.41
+   }
+  ],
+  "best_track_scale_at_provisional": {
+   "track_scale": 0.7,
+   "rms_px": 89.96
+  },
+  "camera_free_70mm": {
+   "focal_mm": 70.0,
+   "yaw_deg": 39.91,
+   "height_m": 0.64,
+   "yaw_sd_deg": 0.73,
+   "height_sd_m": 0.06,
+   "rms_px": 26.55,
+   "rms_fraction_of_width": 0.01678,
+   "rms_fraction_of_vehicle_bbox_diagonal": 0.01385
+  },
+  "camera_free_135mm": {
+   "focal_mm": 135.0,
+   "yaw_deg": 38.9,
+   "height_m": 1.028,
+   "yaw_sd_deg": 0.71,
+   "height_sd_m": 0.102,
+   "rms_px": 25.26,
+   "rms_fraction_of_width": 0.01549,
+   "rms_fraction_of_vehicle_bbox_diagonal": 0.01311
+  },
+  "conclusion": "The provisional camera leaves 122 px (7.9% of width) on three QX65 originals with either marker. Changing any published dimension by +/-10% moves it by at most 15 px, and even the best track scale at 27 deg (0.7x the published track, physically implausible) leaves 90 px. Freeing the camera brings it to 27 px at 39.9 deg. The error is explained by the camera yaw, not by vehicle dimensions or marking; camera height is not separable from focal length."
+ }
+}

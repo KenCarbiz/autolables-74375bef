@@ -60,7 +60,7 @@ export interface ReviewedAppearance {
 export const PRODUCTION_RULES: ReviewedRules = { revision: "reviewed-0", versionCodeField: null, codeMaps: {} };
 
 export const heroConfigRevision = (rules: ReviewedRules = PRODUCTION_RULES): string =>
-  `hero-3;${NEOVIN_PARSER_ID}-${NEOVIN_PARSER_VERSION};${rules.revision}`;
+  `hero-4;${NEOVIN_PARSER_ID}-${NEOVIN_PARSER_VERSION};${rules.revision}`;
 
 const DRIVE: Record<string, string> = {
   "AWD": "AWD", "ALL WHEEL DRIVE": "AWD", "ALL-WHEEL DRIVE": "AWD",
@@ -313,8 +313,12 @@ export async function deriveHeroConfiguration(input: HeroConfigInput): Promise<V
       fields.appearanceCodes = { status: "missing", source: "reviewed_map" };
       if (hits.some((k) => conflictedCodes.has(k)) || unverifiedMapped(am)) conflict("appearanceCodes", vals, hits);
       else if (excluded(am).length) {  }
+      // A known option is not proof of the complete appearance: missing or
+      // conflicting installed detail can hide another visible option. Price
+      // gaps alone do not invalidate established equipment identity.
+      else if (!complete) blockers.push("appearance_installed_list_incomplete");
       else if (vals.length) { out.appearanceCodes = vals; fields.appearanceCodes = { status: "verified", source: `reviewed_map.${hits.join("+")}` }; }
-      else if (complete) { out.appearanceCodes = []; fields.appearanceCodes = { status: "verified", source: "reviewed_map.none_installed" }; }
+      else { out.appearanceCodes = []; fields.appearanceCodes = { status: "verified", source: "reviewed_map.none_installed" }; }
     }
   }
 
