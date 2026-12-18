@@ -70,6 +70,10 @@ on:
       - scripts/marketpass-media/out/generation-queue-authority-v1.json
       - scripts/marketpass-media/out/missing-reference-checklist-v1.json
       - scripts/test-marketpass-generation-queue-authority.sh
+      - scripts/test-marketpass-commissioning-rehearsal.sh
+      - scripts/test-marketpass-generation-policy.sh
+      - scripts/marketpass-media/commissioning-rehearsal.mjs
+      - supabase/tests/marketpass_generation_policy/**
       - scripts/marketpass-media/virtual_calibration_scene.py
       - scripts/marketpass-media/marketpass_virtual_scene.py
       - scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json
@@ -285,3 +289,20 @@ jobs:
         env:
           MP_WITH_POLICY_HARDENING: '1'
         run: bash scripts/test-marketpass-artwork-library.sh ${{ matrix.postgres }} | tee /tmp/libh.out && ! grep -q "ERROR" /tmp/libh.out
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        if: always()
+        with:
+          python-version: '3.12'
+      - name: Install sharp for the rehearsal image fixtures
+        if: always()
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
+      - name: Synthetic end-to-end commissioning rehearsal (mock providers only; real dispatch proven impossible)
+        if: always()
+        shell: bash
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: bash scripts/test-marketpass-commissioning-rehearsal.sh ${{ matrix.postgres }}
