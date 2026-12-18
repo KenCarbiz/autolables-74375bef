@@ -6,6 +6,8 @@ import {
   toSignalHouseNumber,
 } from "../_shared/signalhouse.ts";
 import { isAllowedRedirectUrl } from "../_shared/security.ts";
+import { checkSuppression, gateHttpStatus } from "../_shared/messaging_gate.ts";
+import { decideGrant, type GrantDecision } from "../_shared/consentGrant.ts";
 
 // ──────────────────────────────────────────────────────────────
 // send-sms · forwards a signing-link SMS to Signal House.
@@ -16,7 +18,7 @@ import { isAllowedRedirectUrl } from "../_shared/security.ts";
 // Contract:
 //   POST /functions/v1/send-sms
 //   Authorization: Bearer <user or service jwt>
-//   Body (signed-in user): { to, template: "addendum_signing_link", signing_url, vehicle_info }
+//   Body (signed-in user): { to, template: "addendum_signing_link", signing_url, vehicle_info, dealer_name }
 //   Body (service role):   { to, body }
 //   Returns: { success: boolean, sid?: string, error?: string }
 // ──────────────────────────────────────────────────────────────
@@ -26,6 +28,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+// "shadow" logs the grant ledger decision and never blocks. No live customer
+// has a grant yet; flip to "enforce" only after the ledger backfill is verified.
+const CONSENT_GRANT_ENFORCEMENT: "shadow" | "enforce" = "shadow";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -52,7 +58,7 @@ serve(async (req) => {
     callerUserId = userRes.user.id;
   }
 
-  let payload: { to?: string; body?: string; template?: string; signing_url?: string; vehicle_info?: string } = {};
+  let payload: { to?: string; body?: string; template?: string; signing_url?: string; vehicle_info?: string; dealer_name?: string } = {};
   try { payload = await req.json(); } catch { /* empty */ }
   const to = toSignalHouseNumber(payload.to || "");
   let body = "";
@@ -66,11 +72,13 @@ serve(async (req) => {
     // older { body } shape is accepted only when it is exactly that text.
     let signingUrl = typeof payload.signing_url === "string" ? payload.signing_url.trim() : "";
     let vehicleInfo = typeof payload.vehicle_info === "string" ? payload.vehicle_info : "";
+    let dealerName = typeof payload.dealer_name === "string" ? payload.dealer_name : "";
     if (!payload.template && typeof payload.body === "string") {
-      const m = payload.body.trim().match(/^Review & sign your (.{0,80}) addendum: (https:\/\/\S+)$/);
+      const m = payload.body.trim().match(/^(.{1,60}): Review & sign your (.{0,80}) addendum: (https:\/\/\S+) Reply STOP to opt out\.$/);
       if (!m) return json({ success: false, error: "template_required" }, 403);
-      vehicleInfo = m[1];
-      signingUrl = m[2];
+      dealerName = m[1];
+      vehicleInfo = m[2];
+      signingUrl = m[3];
     } else if (payload.template !== "addendum_signing_link") {
       return json({ success: false, error: "template_required" }, 403);
     }
@@ -80,7 +88,13 @@ serve(async (req) => {
       return json({ success: false, error: "invalid_signing_url" }, 400);
     }
     const vehicle = vehicleInfo.replace(/[^A-Za-z0-9 .'&\/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "vehicle";
-    body = `Review & sign your ${vehicle} addendum: ${new URL(signingUrl).origin}${path}`;
+    // Every customer text names the sending dealer first and ends with the
+    // opt-out line (src/lib/smsTemplates.ts builds the same text).
+    const dealer = dealerName.replace(/[^A-Za-z0-9 .'&,\/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (["", "your dealership", "dealership"].includes(dealer.toLowerCase())) {
+      return json({ success: false, error: "dealer_name_required" }, 400);
+    }
+    body = `${dealer}: Review & sign your ${vehicle} addendum: ${new URL(signingUrl).origin}${path} Reply STOP to opt out.`;
     const parts = path.split("/");
     linkKind = parts[1];
     linkToken = parts[2];
@@ -92,6 +106,7 @@ serve(async (req) => {
   // Mirrors send-email: user-JWT callers may only text phone numbers
   // already stored against a tenant they are an accepted member of.
   // Service-role callers (cron, internal jobs) bypass this gate.
+  let callerTenantIds: string[] = [];
   if (!isServiceRole && callerUserId) {
     const { data: memberships } = await admin
       .from("tenant_members")
@@ -99,6 +114,7 @@ serve(async (req) => {
       .eq("user_id", callerUserId)
       .not("accepted_at", "is", null);
     const tenantIds = (memberships || []).map((m: { tenant_id: string }) => m.tenant_id);
+    callerTenantIds = tenantIds;
     if (tenantIds.length === 0) {
       return json({ success: false, error: "caller has no tenant memberships" }, 403);
     }
@@ -139,6 +155,27 @@ serve(async (req) => {
         message: "user-JWT senders may only text contacts within their tenants",
       }, 403);
     }
+  }
+
+  // Runs for every caller, service role included, immediately before the
+  // provider call. A blocked or unverifiable recipient is never reported sent.
+  const gate = await checkSuppression(admin, { phone: to });
+  if (!gate.allow) {
+    return json({ success: false, error: "suppressed", reason: gate.reason }, gateHttpStatus(gate));
+  }
+
+  let grant: GrantDecision = { ok: false, reason: "sender_unmapped" };
+  try {
+    for (const tenantId of callerTenantIds) {
+      grant = await decideGrant(admin, { phone: to, tenantId, channel: "sms", purpose: "inquiry" });
+      if (grant.ok) break;
+    }
+  } catch {
+    grant = { ok: false, reason: "lookup_unavailable" };
+  }
+  console.log(`[send-sms] consent_grant mode=${CONSENT_GRANT_ENFORCEMENT} ok=${grant.ok} reason=${grant.reason}`);
+  if (CONSENT_GRANT_ENFORCEMENT === "enforce" && !grant.ok) {
+    return json({ success: false, error: "consent_required", reason: grant.reason }, 403);
   }
 
   try {

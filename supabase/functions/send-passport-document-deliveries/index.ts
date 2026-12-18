@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { isServiceOrCron } from "../_shared/supabase.ts";
+import { checkSuppression } from "../_shared/messaging_gate.ts";
 
 type DeliveryOutboxRow = {
   id: string;
@@ -109,23 +110,9 @@ const buildDocumentLinks = (request: DeliveryRequest) => {
   });
 };
 
-const buildTradeUrl = (settings: PassportSettings | null, request: DeliveryRequest) => {
-  const handoffUrl = request.autocurb_handoff?.trade_url;
-  if (typeof handoffUrl === "string" && handoffUrl) return handoffUrl;
-  if (!settings?.autocurb_trade_enabled || !settings.autocurb_trade_url) return null;
-  const url = new URL(settings.autocurb_trade_url);
-  if (request.vehicle_id) url.searchParams.set("interest_vehicle_id", request.vehicle_id);
-  if (request.vin) url.searchParams.set("interest_vin", request.vin);
-  if (request.stock) url.searchParams.set("interest_stock", request.stock);
-  if (request.tenant_id) url.searchParams.set("tenant_id", request.tenant_id);
-  url.searchParams.set("passport_request_id", request.id);
-  return url.toString();
-};
-
 const buildHtml = (request: DeliveryRequest, settings: PassportSettings | null) => {
   const vehicleLabel = getVehicleLabel(request);
   const docLinks = buildDocumentLinks(request);
-  const tradeUrl = buildTradeUrl(settings, request);
   const intro = template(settings?.email_intro_template || "Here is the vehicle information packet you requested.", {
     customer_name: request.customer_name || "",
     vehicle: vehicleLabel,
@@ -150,7 +137,6 @@ const buildHtml = (request: DeliveryRequest, settings: PassportSettings | null) 
         <div style="display:grid;gap:10px;">
           ${docLinks.map((doc) => `<a href="${doc.url}" style="display:block;border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;text-decoration:none;border-radius:12px;padding:14px;font-weight:800;">${htmlEscape(doc.title)}</a>`).join("")}
         </div>
-        ${tradeUrl ? `<div style="margin-top:22px;padding:18px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:14px;"><h2 style="margin:0 0 6px;font-size:16px;color:#166534;">Have a trade?</h2><p style="margin:0 0 12px;color:#166534;font-size:13px;">Get a trade value with AutoCurb. We will carry over the vehicle you are interested in so the store has the full context.</p><a href="${tradeUrl}" style="display:inline-block;background:#16a34a;color:white;text-decoration:none;border-radius:10px;padding:12px 16px;font-weight:900;">Get My Trade Value</a></div>` : ""}
         <p style="margin-top:22px;color:#64748b;font-size:12px;line-height:1.5;">You received this because you requested vehicle information from a vehicle passport or window sticker QR code.</p>
       </div>
     </div>
@@ -183,7 +169,17 @@ const resendSend = async (payload: { to: string | string[]; subject: string; htm
   return json as { id?: string };
 };
 
-const sendEmail = async (request: DeliveryRequest, settings: PassportSettings | null, row: DeliveryOutboxRow) => {
+const sendEmail = async (
+  supabase: ReturnType<typeof createClient>,
+  request: DeliveryRequest,
+  settings: PassportSettings | null,
+  row: DeliveryOutboxRow,
+) => {
+  const gate = await checkSuppression(supabase, { email: row.recipient || request.customer_email });
+  if (!gate.allow) {
+    if (gate.reason === "lookup_unavailable") throw new DeferError("Suppression list is unavailable");
+    throw new CancelSignal("Recipient has opted out of email");
+  }
   const dealerName = String(request.vehicle_of_interest?.dealerName || request.vehicle_of_interest?.dealer_name || "the dealership");
   const subjectTemplate = row.subject || settings?.email_subject_template || "Your vehicle information packet from {{dealer_name}}";
   const subject = template(subjectTemplate, {
@@ -364,7 +360,7 @@ serve(async (req) => {
 
         const result = row.channel === "sales_notification"
           ? await sendSalesNotification(supabase, requestRecord, settings, row)
-          : await sendEmail(requestRecord, settings, row);
+          : await sendEmail(supabase, requestRecord, settings, row);
         const now = new Date().toISOString();
 
         await supabase

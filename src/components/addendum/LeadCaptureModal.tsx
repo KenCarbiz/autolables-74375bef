@@ -9,6 +9,7 @@ import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { toast } from "sonner";
 import LegalNotice from "@/components/legal/LegalNotice";
 import { STAFF_SMS_CONSENT_VERSION, STAFF_SMS_CONSENT_LABEL } from "@/lib/payment/disclosure";
+import { recordStaffSmsAttestation } from "@/lib/consentCapture";
 
 interface LeadCaptureModalProps {
   open: boolean;
@@ -53,7 +54,10 @@ const LeadCaptureModal = ({ open, addendumId, signingUrl, vehicleInfo, vehicleVi
       status: "new",
       notes: staffConfirmedTextConsent ? `[sms_consent=${STAFF_SMS_CONSENT_VERSION}]` : "",
     });
-    if (saved) setCaptured(true);
+    if (saved) {
+      setCaptured(true);
+      if (staffConfirmedTextConsent && saved.id) void recordStaffSmsAttestation({ leadId: saved.id, attestationText: STAFF_SMS_CONSENT_LABEL });
+    }
     return saved;
   };
 

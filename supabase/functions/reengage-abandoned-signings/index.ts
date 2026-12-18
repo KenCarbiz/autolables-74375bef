@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { prepareCommercialEmail } from "../_shared/commercialEmail.ts";
+import { checkSuppression } from "../_shared/messaging_gate.ts";
 
 // ──────────────────────────────────────────────────────────────
 // reengage-abandoned-signings
@@ -7,11 +9,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 // Scheduled edge function (deploy with a Supabase cron trigger, or
 // hit it hourly from any external scheduler). Finds every addendum
 // where the shopper opened the link >24h ago, never signed, and
-// wasn't re-engaged in the last 72h, then emails them their link.
+// was never re-engaged, then emails the signer on the addendum one
+// reminder with their link.
 //
 // Every send is dedup'd by writing a signing_link_reengaged audit
-// event so a subsequent run won't pick the same token up again until
-// the 72h cooldown elapses.
+// event; find_abandoned_signings never returns an addendum that has one,
+// so each signer receives at most one reminder. Recipients are checked
+// against the suppression ledger, and the message carries the dealer's
+// postal address and a signed unsubscribe link. A send that cannot carry
+// both is held, not sent.
 //
 // Contract:
 //   POST /functions/v1/reengage-abandoned-signings
@@ -87,8 +93,16 @@ serve(async (req) => {
   const candidates = (data as Candidate[]) || [];
   const origin = req.headers.get("origin") || "https://autolabels.io";
 
+  const { data: profiles } = await admin.from("dealer_profiles").select("tenant_id, settings");
+  const settingsByTenant = new Map<string, Record<string, unknown>>();
+  for (const p of (profiles || []) as { tenant_id: string; settings: Record<string, unknown> }[]) {
+    settingsByTenant.set(p.tenant_id, p.settings || {});
+  }
+  const unsubscribeSecret = Deno.env.get("EMAIL_UNSUBSCRIBE_SECRET");
+
   let sent = 0;
   let failed = 0;
+  let held = 0;
 
   for (const c of candidates) {
     if (!c.customer_email || !c.signing_token) continue;
@@ -102,8 +116,38 @@ serve(async (req) => {
       <p>No rush — your link is still good. Pick up where you left off:</p>
       <p><a href="${signingUrl}" style="display:inline-block;padding:12px 18px;background:#0f172a;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">Finish signing</a></p>
       <p style="font-size:12px;color:#555">Or paste this URL into your browser: ${signingUrl}</p>
-      <p style="font-size:11px;color:#888">If you've changed your mind, no action is needed \u2014 we won't keep emailing you about this vehicle.</p>
+      <p style="font-size:11px;color:#888">This is the only reminder we will send about this addendum. If you have changed your mind, no action is needed.</p>
     `;
+
+    const gate = await checkSuppression(admin, { email: c.customer_email });
+    if (!gate.allow) { held += 1; continue; }
+
+    const prepared = await prepareCommercialEmail({
+      html,
+      recipient: c.customer_email,
+      tenantId: c.tenant_id,
+      settings: c.tenant_id ? settingsByTenant.get(c.tenant_id) : null,
+      functionsBaseUrl: `${SUPABASE_URL}/functions/v1`,
+      secret: unsubscribeSecret,
+    });
+    if (!prepared.ok) { held += 1; continue; }
+
+    // The dedupe row is written before the send: if it cannot be written the
+    // addendum is skipped, so a failure can never produce a second reminder.
+    // A transient provider failure therefore costs the reminder, by design.
+    const { error: claimError } = await admin.rpc("record_signing_reengagement", {
+      _addendum_id: c.addendum_id,
+      _channel: "email",
+      _details: {
+        to: c.customer_email,
+        opened_at: c.opened_at,
+      },
+    });
+    if (claimError) {
+      console.error("reengage-abandoned-signings dedupe write failed", claimError);
+      held += 1;
+      continue;
+    }
 
     const emailRes = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
       method: "POST",
@@ -114,25 +158,12 @@ serve(async (req) => {
       body: JSON.stringify({
         to: c.customer_email,
         subject: `Still interested in the ${ymm}?`,
-        html,
+        html: prepared.html,
+        headers: prepared.headers,
       }),
     }).catch(() => null);
 
-    const ok = !!emailRes && emailRes.ok;
-    if (ok) sent += 1; else failed += 1;
-
-    // Always log the attempt so the 72h cooldown kicks in even if
-    // the provider transiently failed. Better to under-send than to
-    // keep retrying every cron tick on the same bad address.
-    await admin.rpc("record_signing_reengagement", {
-      _addendum_id: c.addendum_id,
-      _channel: "email",
-      _details: {
-        to: c.customer_email,
-        opened_at: c.opened_at,
-        email_ok: ok,
-      },
-    }).catch(() => { /* best-effort */ });
+    if (emailRes && emailRes.ok) sent += 1; else failed += 1;
   }
 
   return json(200, {
@@ -140,6 +171,7 @@ serve(async (req) => {
     picked: candidates.length,
     sent,
     failed,
+    held,
   });
 });
 
