@@ -65,7 +65,7 @@ def graph_for(outputs):
 
 def stored_for(outputs):
     """The server's own record of each output; in production these come from stored bytes and mp_generation_outputs rows."""
-    return {o["sha256"]: {"fingerprint": o.get("fingerprint"), "kind": o.get("kind"), "origin": o.get("origin")}
+    return {o["sha256"]: {"fingerprint": o.get("fingerprint"), "kind": o.get("kind"), "origin": o.get("origin"), "provider_receipt_sha256": "6" * 64}
             for o in outputs or [] if isinstance(o.get("sha256"), str)}
 
 
@@ -84,7 +84,7 @@ def calc(ledger=None, intakes=None, scope=None, outputs=None, **kw):
                    PRICE, DEMAND, scope if scope is not None else copy.deepcopy(SCOPE), outputs=outputs, provider_only_vins=kw.get("pv", PROVIDER_VINS),
                    historical_digests=kw.get("hist", HISTORICAL), fresh_ledger=kw.get("fresh", REAL_FRESH), accounts=kw.get("accounts", ACCOUNTS),
                    lineage_graph=kw.get("graph", graph_for(outputs)), historical_fingerprints=kw.get("hist_fps", FULL_HIST_FPS),
-                   stored=kw.get("stored", stored_for(outputs)))["completed_coverage"]
+                   stored=kw.get("stored", stored_for(outputs)), registry_digests=kw.get("registry", {REF}))["completed_coverage"]
 
 
 ALL_OUT = [out(l) for l in A.ALL]

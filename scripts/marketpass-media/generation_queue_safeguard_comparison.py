@@ -33,7 +33,8 @@ ROWS = [
     ("default-off", "Generation is off until the owner turns it on", "13-18", F1, r"mode text NOT NULL DEFAULT 'disabled'", "preserved",
      "#196 defaulted emergency_stop true; #197 defaults mode to disabled and also keeps emergency_stop false by default, locked by the mode"),
     ("emergency-stop-engage", "Any authorized role may engage the emergency stop", "170-175", HARD, r"FUNCTION public\.mp_generation_require_stopper", "different-design",
-     "#196 let planner, worker, reviewer and owner stop (grant at 347); #197 migrations let only an owner stop. Ported as proposed SQL: owner or artwork reviewer. A #197 worker is a service identity that never calls the stop, and there is no planner role, so the roles map differently"),
+     "#196 let planner, worker, reviewer and owner stop (grant at 347); #197 migrations let only an owner stop. Ported as proposed SQL: the owner (checked first), "
+     "or an artwork reviewer who also holds an active reviewer grant (mp_reviewer_grant_any_active). A #197 worker is a service identity that never calls the stop, and there is no planner role, so the roles map differently"),
     ("emergency-stop-release", "Only the owner releases the stop", "176-181", F2, r"FUNCTION public\.mp_generation_emergency_release", "stronger",
      "#197 also refuses release unless the audit chain verifies"),
     ("owner-authorization", "Spending needs an unexpired owner authorization", "24-31,140-150", F1, r"CREATE TABLE IF NOT EXISTS public\.mp_generation_authorizations", "preserved", None),
@@ -69,7 +70,10 @@ ROWS = [
     ("rollback-refusal", "Rollback refused once evidence exists", "rollback script", ROLLBACK, r"rollback refused", "stronger",
      "the staging rollback refuses unconditionally, because a job count cannot prove absence of evidence"),
     ("used-cpo-source-policy", "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork", "46,62-66", HARD, r"used-or-cpo-keeps-actual-photograph", "different-design",
-     "enforced at delivery (services/marketpass-media-storage/destination-delivery.mjs condition branch; cross-platform-artwork.mjs) and, ported as proposed SQL, at generation admission through the optional vehicleCondition key. #197 has no actual-enhanced generation capability, so a used or CPO unit has no generation path at all"),
+     "enforced at delivery (services/marketpass-media-storage/destination-delivery.mjs condition branch; cross-platform-artwork.mjs), which stays the real barrier; "
+     "ported as proposed SQL at generation admission, where vehicleCondition is required and must be new (used and CPO refused, missing fails closed). "
+     "The condition is declared by the spec producer (vehicle-job-binding.mjs sets new under the hardened policy), so admission alone cannot prove a vehicle is new. "
+     "#197 has no actual-enhanced generation capability, so a used or CPO unit has no generation path at all"),
     ("lease-expiry-at-completion", "A completion after the lease expired is refused", "247", HARD, r"lease_until>clock_timestamp\(\) FOR UPDATE", "preserved",
      "ported as proposed SQL into mp_generation_complete; the reconcile path leases the job again with a new token"),
     ("actual-cost-above-reservation", "Actual cost above the reservation is refused", "249", HARD, r"cost-exceeds-reservation", "different-design",

@@ -111,18 +111,21 @@ def _flat(v):
         yield float(v)
 
 
-def hyundai_pilot_values():
-    """Every number in the Hyundai-measured Inventory specifications, by framework parameter, used to flag silent reuse."""
+def hyundai_pilot_values(pilot_dir=None, steering_file=None):
+    """Every number in the Hyundai-measured Inventory specifications, by framework parameter, used to flag silent reuse,
+    plus every Hyundai Sport steering candidate (12, 15, 20 and 22 deg on the Tucson). A missing file or one not marked
+    oem hyundai raises, so reuse can never be checked against a partial set."""
     out = {}
+    pilot_dir = Path(pilot_dir) if pilot_dir else HERE / "out" / "hyundai-pilot"
 
     def add(name, v):
         for x in _flat(v):
             if x != 0:
                 out.setdefault(name, set()).add(x)
     for cid in HYUNDAI_PILOT_FILES:
-        p = HERE / "out" / "hyundai-pilot" / f"{cid}.hyundai-pilot.spec.json"
+        p = pilot_dir / f"{cid}.hyundai-pilot.spec.json"
         if not p.exists():
-            raise FileNotFoundError("Hyundai pilot specification missing; reuse cannot be checked: " + str(p.relative_to(HERE)))
+            raise FileNotFoundError("Hyundai pilot specification missing; reuse cannot be checked: " + p.name)
         sp = json.loads(p.read_text())
         if sp.get("oem") != "hyundai":
             raise ValueError("Hyundai pilot specification is not marked oem hyundai: " + p.name)
@@ -138,6 +141,11 @@ def hyundai_pilot_values():
         add("vehicle_width_norm", proof.get("vehicle_width_norm"))
         add("facade_perspective_deg", fit.get("facade_yaw_deg_to_image_plane"))
         add("facade_vanishing_points_px", fit.get("vanishing_point_px") or proof.get("vanishing_point_px"))
+    sc = json.loads(Path(steering_file or HERE / "out" / "steering-candidates.json").read_text())
+    cands = [c["steering_deg"]["outer"] for c in sc.get("candidates", [])]
+    if not cands:
+        raise ValueError("Hyundai Sport steering candidates missing")
+    add("front_wheel_steer_deg", cands)
     return out
 
 

@@ -23,12 +23,15 @@ export function loadHistoricalDigests(manifestBytes,pin){
 }
 
 // A parentless record is a clean root only with its own server-side attestation, never by an empty parent list:
-// a provider generation carries its provider receipt digest; an owner-supplied reference carries its registry id and a
-// registry digest equal to the node itself. Same rule as lineage.py _root_attested.
-export function rootAttested(record,digest){
- if(!record||typeof record!=="object")return false;
- if(record.origin==="original-provider-generation")return sha(record.providerReceiptSha256);
- if(record.origin==="owner-supplied-reference")return typeof record.registryId==="string"&&record.registryId.length>0&&record.registrySha256===digest;
+// a provider generation carries a provider receipt digest that is one of the server's receipts; an owner-supplied
+// reference carries its registry id and a registry digest equal to the node itself and pinned in the registry.
+// trust = {registry, receipts} (Sets or arrays of digests) comes from the server; without it nothing is attested.
+// Same rule as lineage.py _root_attested.
+const has=(set,d)=>set instanceof Set?set.has(d):Array.isArray(set)&&set.includes(d);
+export function rootAttested(record,digest,trust){
+ if(!record||typeof record!=="object"||!trust||typeof trust!=="object")return false;
+ if(record.origin==="original-provider-generation")return sha(record.providerReceiptSha256)&&has(trust.receipts,record.providerReceiptSha256);
+ if(record.origin==="owner-supplied-reference")return typeof record.registryId==="string"&&record.registryId.length>0&&record.registrySha256===digest&&has(trust.registry,digest);
  return false;
 }
 
@@ -64,7 +67,7 @@ export function lineageReachesHistorical(gate,roots,parentsOf,opts={}){
 // Builds a parent lookup from the server's ancestry rows (mp_generation_lineage_ancestry: child_sha, parent_sha).
 // A digest with no edge has no recorded parents ([]); it is clean only with a root attestation from `records`.
 export const ANCESTRY_SQL="SELECT child_sha,parent_sha FROM public.mp_generation_lineage_ancestry($1::text[])";
-export function lineageFromAncestry(rows,records={}){
+export function lineageFromAncestry(rows,records={},trust=null){
  const parents=new Map();
  for(const r of Array.isArray(rows)?rows:[]){
   if(!sha(r?.child_sha)||!sha(r?.parent_sha))continue;
@@ -72,5 +75,14 @@ export function lineageFromAncestry(rows,records={}){
   parents.get(r.child_sha).push(r.parent_sha);
  }
  return Object.freeze({parentsOf:d=>parents.get(d)??(Object.hasOwn(records,d)?[]:null),
-  rootAttested:d=>Object.hasOwn(records,d)&&rootAttested(records[d],d)});
+  rootAttested:d=>Object.hasOwn(records,d)&&rootAttested(records[d],d,trust)});
+}
+
+// Builds the worker's lineage gate from the server: the verified historical gate, the ancestry rows read with
+// ANCESTRY_SQL, the root records and the trusted registry digests and provider receipts. Not wired to a live worker.
+export function buildLineageGate({gate,ancestryRows,records,registry,receipts}){
+ if(!gate||gate.ok!==true)throw Error("historical gate");
+ if(!(registry instanceof Set||Array.isArray(registry))||!(receipts instanceof Set||Array.isArray(receipts)))throw Error("registry and receipts are required");
+ const l=lineageFromAncestry(ancestryRows,records??{},{registry,receipts});
+ return Object.freeze({gate,parentsOf:l.parentsOf,rootAttested:l.rootAttested});
 }

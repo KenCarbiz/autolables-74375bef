@@ -45,4 +45,11 @@ def load_historical_fingerprints(path=None, pinned=None):
             raise ValueError("incomplete historical fingerprint record: " + k[:16])
     if doc.get("computed") != len(fps):
         raise ValueError("historical fingerprint count does not match the document")
+    if doc.get("fingerprints_sha256") != fingerprints_digest(fps):
+        raise ValueError("historical fingerprint map does not match its pinned digest")
     return dict(fps)
+
+
+def fingerprints_digest(fps):
+    """Digest of the fingerprint map; an edited map no longer matches the document's pin."""
+    return hashlib.sha256(json.dumps(fps, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

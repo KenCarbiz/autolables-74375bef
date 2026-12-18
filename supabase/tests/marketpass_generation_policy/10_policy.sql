@@ -25,11 +25,25 @@ BEGIN
  PERFORM set_config('session_replication_role','origin',true);
  RETURN ARRAY[j,l];
 END $$;
+CREATE FUNCTION pg_temp.ispec(p_extra jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
+ SELECT pg_temp.spec(jsonb_build_object('destination','inventory','deviceProfile','inventory-oem-signature-3x2','width',1920,'height',1280,
+  'compositionCode','RI-01','backgroundVersion','straight-on')||p_extra) $$;
+CREATE FUNCTION pg_temp.queued(p_auth uuid,p_tag text,p_next timestamptz) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE j uuid:=gen_random_uuid();
+BEGIN
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_generation_jobs(id,authorization_id,idempotency_key,identity_sha,spec,oem,period_start,provider,model,price_revision,estimate_cents,reserved_cents,
+  state,attempt,next_attempt_at)
+ VALUES(j,p_auth,'key-'||p_tag||'-000001',encode(sha256(convert_to(p_tag,'UTF8')),'hex'),pg_temp.spec(),'infiniti',
+  date_trunc('month',clock_timestamp() AT TIME ZONE 'UTC')::date,'mock','mock-1','p1',0,0,'queued',0,p_next);
+ PERFORM set_config('session_replication_role','origin',true);
+ RETURN j;
+END $$;
 BEGIN;
 DO $$
 DECLARE own uuid:='70000000-0000-4000-8000-000000000001'; other uuid:='70000000-0000-4000-8000-000000000002';
  a uuid; d1 text:=repeat('a1',32); d2 text:=repeat('a2',32); d3 text:=repeat('a3',32); d4 text:=repeat('a4',32); free text:=repeat('b9',32);
- hist text:='004d223d3f38a6014ce1008d45d39e16754d012926a4782a20ab87820029bc06'; g text; jl uuid[]; res text; revw uuid:='70000000-0000-4000-8000-000000000003'; stranger uuid:='70000000-0000-4000-8000-000000000009'; stopv bigint;
+ hist text:='004d223d3f38a6014ce1008d45d39e16754d012926a4782a20ab87820029bc06'; g text; jl uuid[]; res text; revw uuid:='70000000-0000-4000-8000-000000000003'; stranger uuid:='70000000-0000-4000-8000-000000000009'; stopv bigint; sj uuid; fj uuid;
 BEGIN
  UPDATE public.mp_generation_control SET mode='mock',exclusion_manifest_sha=repeat('e0',32),exclusion_record_count=1,
   exclusion_set_sha=encode(sha256(convert_to(repeat('d1',32),'UTF8')),'hex'),exclusions_imported=true WHERE singleton;
@@ -59,15 +73,22 @@ BEGIN
   AND NOT public.mp_generation_spec_valid(pg_temp.spec('{"vehicleCondition":null}'))
   AND NOT public.mp_generation_spec_valid(pg_temp.spec('{"sourceKind":"actual"}')),
   'an unknown condition value or another extra key is invalid');
- PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.spec('{"vehicleCondition":"used"}'))='used-or-cpo-keeps-actual-photograph'
-  AND public.mp_generation_spec_admissible(pg_temp.spec('{"vehicleCondition":"cpo"}'))='used-or-cpo-keeps-actual-photograph',
-  'a used or CPO spec is never admissible');
- g:=public.mp_generation_spec_admissible(pg_temp.spec('{"vehicleCondition":"new"}'));
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_generation_destination_activations(destination,active,reason,requested_by,status,decided_by,decided_at,approval_mode)
+  VALUES('inventory',true,'scratch activation for the policy test',own,'approved',own,clock_timestamp(),'single-owner');
+ PERFORM set_config('session_replication_role','origin',true);
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.ispec('{"vehicleCondition":"used"}'))='used-or-cpo-keeps-actual-photograph'
+  AND public.mp_generation_spec_admissible(pg_temp.ispec('{"vehicleCondition":"cpo"}'))='used-or-cpo-keeps-actual-photograph',
+  'a used or CPO spec for an active destination is never admissible');
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.spec('{"vehicleCondition":"used"}'))='destination-not-active:marketpass',
+  'an inactive destination is still refused before any other check');
+ g:=public.mp_generation_spec_admissible(pg_temp.ispec('{"vehicleCondition":"new"}'));
  PERFORM pg_temp.ok(g<>'used-or-cpo-keeps-actual-photograph' AND g<>'vehicle-condition-required'
-  AND g=public.mp_generation_spec_admissible_base(pg_temp.spec('{"vehicleCondition":"new"}')),
+  AND g=public.mp_generation_spec_admissible_base(pg_temp.ispec('{"vehicleCondition":"new"}')),
   'a new spec is judged by the unchanged admission checks (' || g || ')');
- PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.spec())='vehicle-condition-required',
-  'a spec without a vehicle condition fails closed, because it could be a used vehicle');
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(jsonb_build_object('destination','marketpass'))='destination-not-active:marketpass'
+  AND (SELECT prosrc LIKE '%mp_generation_destination_active%' FROM pg_proc WHERE oid='public.mp_generation_spec_admissible(jsonb)'::regprocedure),
+  'the destination check stays first in the top-level admission function');
  PERFORM pg_temp.ok(public.mp_generation_slot_identity(pg_temp.spec())=public.mp_generation_slot_identity(pg_temp.spec('{"vehicleCondition":"new"}'))
   AND public.mp_generation_slot_identity(pg_temp.spec())=public.mp_generation_slot_identity(pg_temp.spec('{"vehicleCondition":"used"}'))
   AND public.mp_generation_slot_identity(pg_temp.spec())<>public.mp_generation_slot_identity(pg_temp.spec('{"compositionCode":"MP-02"}')),
@@ -136,6 +157,26 @@ BEGIN
   AND (SELECT review_notes FROM public.mp_generation_outputs WHERE result_sha=repeat('8',64)) LIKE '%cost-exceeds-reservation%'
   AND (SELECT actual_cents FROM public.mp_generation_jobs WHERE id=jl[1])=9,'an output whose cost exceeds its reservation is registered rejected and its spend is settled');
 
+ -- 9. Stale authorizations are frozen, and a job behind one is still reached by the claim.
+ PERFORM set_config('session_replication_role','replica',true);
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at)
+  VALUES('70000000-0000-4000-8000-0000000000a8',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '29 days','stale thirty day authorization (claim)',clock_timestamp());
+ PERFORM set_config('session_replication_role','origin',true);
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a8')='active','a pre-existing thirty-day authorization is active before the freeze');
+ PERFORM pg_temp.ok(public.mp_generation_freeze_long_authorizations()>=1,'the freeze reports the authorizations it froze');
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a8')='frozen','the freeze marks every authorization longer than seven days frozen');
+ sj:=pg_temp.queued('70000000-0000-4000-8000-0000000000a8','stale-claim',clock_timestamp()-interval '2 days');
+ fj:=pg_temp.queued(a,'fresh-claim',clock_timestamp()-interval '1 day');
+ PERFORM * FROM public.mp_generation_claim('w-claim',60);
+ PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=sj)='cancelled'
+  AND (SELECT last_error FROM public.mp_generation_jobs WHERE id=sj) LIKE 'authorization no longer active%',
+  'the claim cancels the job behind a stale authorization instead of failing');
+ PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=fj)<>'queued','the next job behind it is still reached by the same claim');
+ INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason)
+  VALUES('70000000-0000-4000-8000-0000000000a9',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '20 days','direct long authorization');
+ PERFORM pg_temp.ok((SELECT status FROM public.mp_generation_authorizations WHERE id='70000000-0000-4000-8000-0000000000a9')='frozen',
+  'an authorization written longer than seven days is stored frozen');
+
  -- 7. Completion records lineage edges, so exclusion of any ancestor reaches the output.
  PERFORM pg_temp.act(own::text);
  PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_generation_lineage_edges WHERE child_sha=repeat('8',64)
@@ -154,18 +195,6 @@ BEGIN
  INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES(repeat('6',64),'historical','synthetic: composition excluded later');
  PERFORM pg_temp.ok(public.mp_generation_digest_excluded(repeat('8',64)),'excluding a composition later excludes every output built on it');
 
- -- 9. An authorization longer than seven days never leases or dispatches.
- -- A row created under the old thirty-day rule.
- PERFORM set_config('session_replication_role','replica',true);
- INSERT INTO public.mp_generation_authorizations(id,owner_id,oems,max_jobs,max_job_cents,max_total_cents,expires_at,reason,created_at)
-  VALUES('70000000-0000-4000-8000-0000000000a7',own,ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '29 days','stale thirty day authorization',clock_timestamp());
- PERFORM set_config('session_replication_role','origin',true);
- jl:=pg_temp.job('70000000-0000-4000-8000-0000000000a7',clock_timestamp()+interval '5 minutes',4,'stale');
- PERFORM pg_temp.ok(pg_temp.raises(format($q$UPDATE public.mp_generation_jobs SET state='leased' WHERE id=%L$q$,jl[1]),'55000','seven-day'),
-  'a stale thirty-day authorization cannot lease a job');
- PERFORM pg_temp.ok(public.mp_generation_complete(jl[1],jl[2],repeat('ab',32),4,'receipt-stale')='succeeded',
-  'a job already dispatched under an old authorization still settles its billed charge');
-
  -- 6. Emergency stop by any authorized role; release stays owner-only.
  INSERT INTO public.mp_generation_reviewers(user_id) VALUES(revw);
  PERFORM pg_temp.act(stranger::text);
@@ -182,6 +211,10 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises(format($q$SELECT public.mp_generation_emergency_release(%s,'reviewer release attempt')$q$,stopv),'42501','owner'),'a reviewer cannot release the stop');
  PERFORM pg_temp.act(own::text);
  PERFORM pg_temp.ok(public.mp_generation_emergency_stop('owner stop again') IS NOT NULL,'the owner can still stop');
+ -- The owner path never reaches the reviewer-grant function (M-NEW-1): it works even when that function is absent.
+ ALTER FUNCTION public.mp_reviewer_grant_any_active(uuid) RENAME TO mp_reviewer_grant_any_active_hidden;
+ PERFORM pg_temp.ok(public.mp_generation_emergency_stop('owner stop without the grant function') IS NOT NULL,'the owner stop does not depend on the reviewer-grant function');
+ ALTER FUNCTION public.mp_reviewer_grant_any_active_hidden(uuid) RENAME TO mp_reviewer_grant_any_active;
  -- 10. No function created or replaced by the hardening inherits PUBLIC or platform default privileges.
  PERFORM pg_temp.ok(NOT EXISTS(
    SELECT 1 FROM (VALUES
@@ -195,7 +228,7 @@ BEGIN
     ('public.mp_generation_spec_admissible(jsonb)',NULL),('public.mp_generation_spec_admissible_base(jsonb)',NULL),
     ('public.mp_generation_slot_identity(jsonb)',NULL),('public.mp_generation_digest_excluded(text)',NULL),
     ('public.mp_generation_digest_excluded_direct(text)',NULL),('public.mp_generation_lineage_edges_immutable()',NULL),
-    ('public.mp_generation_authorization_window_guard()',NULL)) m(fn,allowed)
+    ('public.mp_generation_authorization_window_freeze()',NULL),('public.mp_generation_freeze_long_authorizations()',NULL)) m(fn,allowed)
    CROSS JOIN unnest(ARRAY['anon','authenticated','service_role']) r
    WHERE to_regrole(r) IS NOT NULL AND has_function_privilege(r,m.fn,'EXECUTE')<>(r IS NOT DISTINCT FROM m.allowed)),
   'each hardening function is executable by exactly its intended role and by no other client role');
@@ -203,7 +236,7 @@ BEGIN
     to_regprocedure('public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)'),
     to_regprocedure('public.mp_generation_require_stopper()'),to_regprocedure('public.mp_generation_lineage_ancestry(text[])'),
     to_regprocedure('public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)'),
-    to_regprocedure('public.mp_generation_slot_identity(jsonb)'),to_regprocedure('public.mp_generation_authorization_window_guard()'))
+    to_regprocedure('public.mp_generation_slot_identity(jsonb)'),to_regprocedure('public.mp_generation_authorization_window_freeze()'),to_regprocedure('public.mp_generation_freeze_long_authorizations()'))
    AND (p.proacl IS NULL OR EXISTS(SELECT 1 FROM aclexplode(p.proacl) x WHERE x.grantee=0))),'no hardening function carries a PUBLIC grant');
  PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
    WHERE n.nspname='public' AND p.proname LIKE 'mp\_generation\_%' AND to_regrole('anon') IS NOT NULL AND has_function_privilege('anon',p.oid,'EXECUTE')),
@@ -211,5 +244,33 @@ BEGIN
  -- 4. The wrapper keeps the earlier admission layers.
  PERFORM pg_temp.ok(EXISTS(SELECT 1 FROM pg_proc WHERE oid=to_regprocedure('public.mp_generation_spec_admissible_base(jsonb)')
    AND prosrc LIKE '%mp_generation_destination_active%'),'the previous admission wrapper chain is retained beneath the policy check');
+ -- 8. With every earlier layer satisfied (stubbed here, rolled back), a missing condition fails closed and new is admissible.
+ CREATE OR REPLACE FUNCTION public.mp_generation_spec_admissible_base(p_spec jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT 'ok'::text $f$;
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.ispec())='vehicle-condition-required','a spec without a vehicle condition fails closed, because it could be a used vehicle');
+ PERFORM pg_temp.ok(public.mp_generation_spec_admissible(pg_temp.ispec('{"vehicleCondition":"new"}'))='ok','a new spec is admissible when every other layer is');
+ -- The positive path for a new spec under the hardening: enqueue, lease and dispatch (completion needs registered slot lineage, out of scope here).
+ PERFORM set_config('session_replication_role','replica',true);
+ UPDATE public.mp_generation_control SET emergency_stop=false WHERE singleton;
+ UPDATE public.mp_generation_budget SET frozen=false,cap_cents=100000;
+ PERFORM set_config('session_replication_role','origin',true);
+ PERFORM pg_temp.act(own::text);
+ DECLARE au uuid; jid uuid; lt uuid; n int:=0; BEGIN
+  au:=public.mp_generation_authorize(ARRAY['infiniti'],5,50,100,clock_timestamp()+interval '2 days','positive path');
+  -- The single-owner approval policy (20261215225000) activates an authorization only after its approval record; scratch shortcut.
+  PERFORM set_config('session_replication_role','replica',true);
+  UPDATE public.mp_generation_authorizations SET status='active' WHERE id=au;
+  PERFORM set_config('session_replication_role','origin',true);
+  SELECT e.job_id INTO jid FROM public.mp_generation_enqueue(au,'key-positive-0001',pg_temp.ispec('{"vehicleCondition":"new"}')) e;
+  PERFORM pg_temp.ok(jid IS NOT NULL AND (SELECT state FROM public.mp_generation_jobs WHERE id=jid)='queued','a new-vehicle spec is enqueued under the hardening');
+  PERFORM pg_temp.ok((SELECT slot_identity FROM public.mp_generation_jobs WHERE id=jid)=public.mp_generation_slot_identity(pg_temp.ispec()),
+   'the enqueued slot identity ignores the vehicle condition');
+  PERFORM set_config('session_replication_role','replica',true);
+  UPDATE public.mp_generation_jobs SET next_attempt_at=clock_timestamp()-interval '30 days' WHERE id=jid;
+  PERFORM set_config('session_replication_role','origin',true);
+  SELECT c.lease_token INTO lt FROM public.mp_generation_claim('w-positive',60) c WHERE c.job_id=jid;
+  PERFORM pg_temp.ok(lt IS NOT NULL AND (SELECT state FROM public.mp_generation_jobs WHERE id=jid)='leased','it is leased');
+  PERFORM pg_temp.ok(public.mp_generation_mark_dispatched(jid,lt) IS NOT NULL,'the dispatch re-check admits it');
+  PERFORM pg_temp.ok((SELECT state FROM public.mp_generation_jobs WHERE id=jid)='dispatched','and it is dispatched');
+ END;
 END $$;
 ROLLBACK;

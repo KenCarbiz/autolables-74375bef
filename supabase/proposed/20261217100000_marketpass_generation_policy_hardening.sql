@@ -20,7 +20,18 @@
 --      seven days, including authorizations created before this policy.
 --  10. Every function this file creates or replaces has an explicit grant list:
 --      nothing inherits PUBLIC or the platform's default function privileges.
--- Requires 20261214100000, 20261214110000 and 20261215100000.
+-- Requires 20261214100000, 20261214110000, 20261215100000, and the proposed 20261215230000 (destination activation),
+-- 20261216260000 (review separation) and 20261216270000 (reviewer provisioning, for mp_reviewer_grant_any_active);
+-- applying without them is refused.
+-- The artwork library suites 80-97 run on this file too (scripts/test-marketpass-artwork-library.sh with
+-- MP_WITH_POLICY_HARDENING=1), so admission keeps the destination check ahead of the vehicle-condition check.
+
+DO $$ BEGIN
+ IF to_regprocedure('public.mp_reviewer_grant_any_active(uuid)') IS NULL OR to_regclass('public.mp_reviewer_grants') IS NULL
+    OR to_regprocedure('public.mp_generation_destination_active(text)') IS NULL THEN
+  RAISE EXCEPTION 'policy hardening requires 20261215230000, 20261216260000 and 20261216270000 (destination activation, mp_reviewer_grant_any_active)' USING ERRCODE='55000';
+ END IF;
+END $$;
 
 -- 1. Seven-day authorization window.
 CREATE OR REPLACE FUNCTION public.mp_generation_authorize(
@@ -66,15 +77,21 @@ DO $$ BEGIN
 END $$;
 CREATE OR REPLACE FUNCTION public.mp_generation_spec_admissible(p_spec jsonb) RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE r text;
 BEGIN
+ -- An inactive destination is inadmissible before any other check (the 20261215230000 contract).
+ IF NOT public.mp_generation_destination_active(p_spec->>'destination') THEN
+  RETURN 'destination-not-active:'||coalesce(p_spec->>'destination','(none)'); END IF;
  IF jsonb_typeof(p_spec)='object' AND p_spec ? 'vehicleCondition' AND p_spec->>'vehicleCondition' IN ('used','cpo') THEN
   RETURN 'used-or-cpo-keeps-actual-photograph';
  END IF;
- -- An omitted condition could be a used vehicle; it fails closed.
- IF jsonb_typeof(p_spec)='object' AND p_spec->>'vehicleCondition' IS DISTINCT FROM 'new' THEN
-  RETURN 'vehicle-condition-required';
- END IF;
- RETURN public.mp_generation_spec_admissible_base(p_spec);
+ -- The earlier admission layers answer next; an otherwise admissible spec without a condition could
+ -- be a used vehicle, so it fails closed. The condition is declared by the spec producer (vehicle-job-binding.mjs sets
+ -- new); delivery's condition branch stays the barrier for used and CPO photography.
+ r:=public.mp_generation_spec_admissible_base(p_spec);
+ IF r<>'ok' THEN RETURN r; END IF;
+ IF p_spec->>'vehicleCondition' IS DISTINCT FROM 'new' THEN RETURN 'vehicle-condition-required'; END IF;
+ RETURN r;
 END $$;
 
 -- The condition describes the vehicle being shown, not the slot: it never splits slot identity,
@@ -223,11 +240,11 @@ CREATE OR REPLACE FUNCTION public.mp_generation_require_stopper() RETURNS uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE v uuid:=(SELECT auth.uid());
 BEGIN
- IF v IS NULL OR NOT (EXISTS(SELECT 1 FROM public.mp_generation_owners o WHERE o.user_id=v)
-                      OR (EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v) AND public.mp_reviewer_grant_any_active(v))) THEN
-  RAISE EXCEPTION 'authorized role required to stop generation' USING ERRCODE='42501';
- END IF;
- RETURN v;
+ IF v IS NULL THEN RAISE EXCEPTION 'authorized role required to stop generation' USING ERRCODE='42501'; END IF;
+ -- The owner path is decided first and never reaches the reviewer-grant function.
+ IF EXISTS(SELECT 1 FROM public.mp_generation_owners o WHERE o.user_id=v) THEN RETURN v; END IF;
+ IF EXISTS(SELECT 1 FROM public.mp_generation_reviewers r WHERE r.user_id=v) AND public.mp_reviewer_grant_any_active(v) THEN RETURN v; END IF;
+ RAISE EXCEPTION 'authorized role required to stop generation' USING ERRCODE='42501';
 END $$;
 REVOKE ALL ON FUNCTION public.mp_generation_require_stopper() FROM PUBLIC;
 CREATE OR REPLACE FUNCTION public.mp_generation_emergency_stop(p_reason text) RETURNS bigint
@@ -253,21 +270,32 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
   SELECT e.parent_sha FROM walk w JOIN public.mp_generation_lineage_edges e ON e.child_sha=w.sha)
  SELECT e.child_sha,e.parent_sha FROM public.mp_generation_lineage_edges e JOIN walk w ON w.sha=e.child_sha ORDER BY 1,2 $$;
 
--- 9. An authorization longer than seven days, whenever it was created, never leases or dispatches a job.
--- A table constraint is not used: it would also refuse the settlement update of a job already billed under an old
--- authorization. New authorizations are limited by mp_generation_authorize; this guard stops further spending.
-CREATE OR REPLACE FUNCTION public.mp_generation_authorization_window_guard() RETURNS trigger
+-- 9. An authorization longer than seven days, whenever it was created, never leases or dispatches a job. Such rows are
+-- frozen once here (and frozen again by a trigger if one is ever written active), so the claim and dispatch paths
+-- cancel their jobs as "authorization no longer active" and move on to the next job instead of failing the queue.
+-- Settlement of jobs already billed under them is unaffected.
+DROP TRIGGER IF EXISTS mp_generation_authorization_window ON public.mp_generation_jobs;
+DROP FUNCTION IF EXISTS public.mp_generation_authorization_window_guard();
+CREATE OR REPLACE FUNCTION public.mp_generation_freeze_long_authorizations() RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE n integer;
+BEGIN
+ UPDATE public.mp_generation_authorizations SET status='frozen',revision=revision+1
+  WHERE status='active' AND expires_at>created_at+interval '7 days';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n>0 THEN PERFORM public.mp_generation_audit(NULL,NULL,'freeze-long-authorizations','policy-hardening',jsonb_build_object('frozen',n)); END IF;
+ RETURN n;
+END $$;
+CREATE OR REPLACE FUNCTION public.mp_generation_authorization_window_freeze() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog AS $$
 BEGIN
- IF EXISTS(SELECT 1 FROM public.mp_generation_authorizations a WHERE a.id=NEW.authorization_id AND a.expires_at>a.created_at+interval '7 days') THEN
-  RAISE EXCEPTION 'authorization exceeds the seven-day window' USING ERRCODE='55000';
- END IF;
+ IF NEW.status='active' AND NEW.expires_at>NEW.created_at+interval '7 days' THEN NEW.status:='frozen'; END IF;
  RETURN NEW;
 END $$;
-DROP TRIGGER IF EXISTS mp_generation_authorization_window ON public.mp_generation_jobs;
-CREATE TRIGGER mp_generation_authorization_window BEFORE UPDATE OF state ON public.mp_generation_jobs
- FOR EACH ROW WHEN (NEW.state IN ('leased','dispatched') AND OLD.state IS DISTINCT FROM NEW.state)
- EXECUTE FUNCTION public.mp_generation_authorization_window_guard();
+DROP TRIGGER IF EXISTS mp_generation_authorization_window_freeze ON public.mp_generation_authorizations;
+CREATE TRIGGER mp_generation_authorization_window_freeze BEFORE INSERT OR UPDATE ON public.mp_generation_authorizations
+ FOR EACH ROW EXECUTE FUNCTION public.mp_generation_authorization_window_freeze();
+SELECT public.mp_generation_freeze_long_authorizations();
 
 -- 10. Explicit grants for every function created or replaced above. SECURITY DEFINER callers reach the internal ones as owner.
 DO $$
@@ -276,7 +304,7 @@ DECLARE f text; r text;
   'public.mp_generation_slot_identity(jsonb)','public.mp_generation_lineage_edges_immutable()','public.mp_generation_digest_excluded_direct(text)',
   'public.mp_generation_digest_excluded(text)','public.mp_generation_complete(uuid,uuid,text,integer,text)',
   'public.mp_generation_complete_private_base(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)','public.mp_generation_require_stopper()',
-  'public.mp_generation_authorization_window_guard()'];
+  'public.mp_generation_authorization_window_freeze()','public.mp_generation_freeze_long_authorizations()'];
  owner_cmd text[]:=ARRAY['public.mp_generation_authorize(text[],integer,integer,bigint,timestamptz,text)','public.mp_generation_record_lineage(text,text)',
   'public.mp_generation_emergency_stop(text)'];
  server text[]:=ARRAY['public.mp_generation_complete_private(uuid,uuid,text,integer,text,text,bigint,integer,integer,jsonb)',

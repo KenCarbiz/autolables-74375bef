@@ -116,9 +116,15 @@ def historical_fingerprint_coverage(historical_fingerprints, hist):
     return [f for f in (historical_fingerprints or ()) if ok(f)], 0
 
 
+def pinned_reference_digests(historical):
+    """Owner-supplied references that may root a lineage: registry digests that are not historical artwork."""
+    reg = json.loads((HERE / "photographic" / "approved-visual-references-v1.json").read_text())
+    return {r["sha256"].lower() for r in reg["references"]} - {_norm(h) for h in historical} - {i["sha256"].lower() for i in reg["original_photographic_references"]["items"]}
+
+
 def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layout_ids, historical_digests, provider_only_vins,
                     accounts=frozenset(), lineage_graph=None, historical_fingerprints=(), stored=None, historical_required=0,
-                    historical_fingerprints_required=0):
+                    historical_fingerprints_required=0, registry_digests=None):
     """Accept or refuse each claimed output; a configuration is complete only with an accepted output on every layout.
 
     Digests must be raw lowercase 64-hex and are compared to historical digests after normalisation. A digest may back
@@ -199,7 +205,8 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
         if lineage_graph is None:
             why.append("lineage-not-supplied")
         elif isinstance(raw, str):
-            lr = LG.refusal(raw, lineage_graph, hist)
+            receipts = {r.get("provider_receipt_sha256") for r in (stored or {}).values() if isinstance(r, dict) and r.get("provider_receipt_sha256")}
+            lr = LG.refusal(raw, lineage_graph, hist, registry=registry_digests, receipts=receipts)
             if lr:
                 why.append(lr.split(":")[0])
         if (vin, layout) in seen:
@@ -214,7 +221,7 @@ def count_completed(outputs, verified, catalog_pinned, deliverable_layouts, layo
 
 
 def build(background, intakes, ledger, price, demand, model_scope, outputs=None, provider_only_vins=None, historical_digests=None, fresh_ledger=None,
-          accounts=None, lineage_graph=None, historical_fingerprints=None, stored=None, historical_fingerprints_required=None):
+          accounts=None, lineage_graph=None, historical_fingerprints=None, stored=None, historical_fingerprints_required=None, registry_digests=None):
     base = [c for c in background["base"] if c["oem"] == "infiniti"]
     exp = [c for c in background["expansions"] if c["oem"] == "infiniti"]
     families = sorted({c["family"] for c in base})
@@ -297,7 +304,7 @@ def build(background, intakes, ledger, price, demand, model_scope, outputs=None,
         outputs, verified_vins, {c["vin"]: c["catalog_pinned"] for c in configs}, deliverable, [L["id"] for L in ledger["layouts"]],
         set(historical_digests or ()), set(provider_only_vins or ()) - verified_vins,
         frozenset(ID.load_accounts() if accounts is None else accounts), lineage_graph, historical_fingerprints, stored,
-        pinned_records, fp_required)
+        pinned_records, fp_required, registry_digests if registry_digests is not None else pinned_reference_digests(set(historical_digests or ())))
     fp_covered = historical_fingerprint_coverage(historical_fingerprints, {_norm(h) for h in (historical_digests or ())})[1]
     missing = []
     for m in model_scope:

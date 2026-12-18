@@ -27,15 +27,15 @@ def norm(d):
 def _root_attested(rec, d, allow_synthetic, registry=None, receipts=None):
     """A parentless record is a clean root only with its own server-side attestation, never by a bare label.
 
-    An owner-supplied reference must carry a registry pin equal to the node itself and, when the pinned registry digests are
-    supplied, appear in them; a provider generation must carry a receipt digest that, when the server receipts are supplied,
-    is one of them."""
+    An owner-supplied reference must carry a registry pin equal to the node itself and appear in the pinned registry digests;
+    a provider generation must carry a receipt digest that is one of the server's receipts. Without those sets nothing is
+    attested (fail closed)."""
     origin = rec.get("origin")
     if origin == "original-provider-generation":
         r = norm(rec.get("provider_receipt_sha256"))
-        return bool(SHA.fullmatch(r)) and (receipts is None or r in {norm(x) for x in receipts})
+        return bool(SHA.fullmatch(r)) and receipts is not None and r in {norm(x) for x in receipts}
     if origin == "owner-supplied-reference":
-        return bool(rec.get("registry_id")) and norm(rec.get("registry_sha256")) == d and (registry is None or d in {norm(x) for x in registry})
+        return bool(rec.get("registry_id")) and norm(rec.get("registry_sha256")) == d and registry is not None and d in {norm(x) for x in registry}
     return origin == "synthetic-test" and allow_synthetic
 
 

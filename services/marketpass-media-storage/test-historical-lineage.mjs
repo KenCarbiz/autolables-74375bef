@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry} from "./historical-digest-gate.mjs";
+import {loadHistoricalDigests,lineageReachesHistorical,rootAttested,lineageFromAncestry,buildLineageGate} from "./historical-digest-gate.mjs";
 
 const h=s=>createHash("sha256").update(s).digest("hex");
 const HIST=h("historical"),A=h("a"),B=h("b"),C=h("c"),D=h("d");
@@ -32,12 +32,21 @@ assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[]})).reason,"lineage-
 assert.equal(lineageReachesHistorical(gate,[A],graph(diamond)).reason,"lineage-not-recorded");
 assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[]}),{rootAttested:()=>false}).reason,"lineage-not-recorded");
 assert.equal(lineageReachesHistorical(gate,[A],graph({[A]:[]}),{rootAttested:()=>"yes"}).reason,"lineage-not-recorded");
-assert.equal(rootAttested({origin:"original-provider-generation",providerReceiptSha256:B},A),true);
-assert.equal(rootAttested({origin:"original-provider-generation"},A),false);
-assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:A},A),true);
-assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:B},A),false);
-assert.equal(rootAttested({origin:"synthetic-test"},A),false);
-const anc=lineageFromAncestry([{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}],{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}});
+const T={registry:new Set([A]),receipts:new Set([B])};
+assert.equal(rootAttested({origin:"original-provider-generation",providerReceiptSha256:B},A,T),true);
+assert.equal(rootAttested({origin:"original-provider-generation",providerReceiptSha256:B},A),false);
+assert.equal(rootAttested({origin:"original-provider-generation",providerReceiptSha256:C},A,T),false);
+assert.equal(rootAttested({origin:"original-provider-generation"},A,T),false);
+assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:A},A,T),true);
+assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:A},A,{registry:new Set(),receipts:new Set()}),false);
+assert.equal(rootAttested({origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:B},A,T),false);
+assert.equal(rootAttested({origin:"synthetic-test"},A,T),false);
+const anc=lineageFromAncestry([{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}],{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}},{registry:[],receipts:[D]});
+const untrusted=lineageFromAncestry([{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}],{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}});
+assert.equal(lineageReachesHistorical(gate,[A],untrusted.parentsOf,untrusted).reason,"lineage-not-recorded");
+const built=buildLineageGate({gate,ancestryRows:[{child_sha:A,parent_sha:B},{child_sha:B,parent_sha:C}],records:{[C]:{origin:"original-provider-generation",providerReceiptSha256:D}},registry:[],receipts:[D]});
+assert.deepEqual(lineageReachesHistorical(built.gate,[A],built.parentsOf,built),{clean:true});
+assert.throws(()=>buildLineageGate({gate,ancestryRows:[],records:{}}),/registry and receipts/);
 assert.deepEqual(lineageReachesHistorical(gate,[A],anc.parentsOf,anc),{clean:true});
 const anc2=lineageFromAncestry([{child_sha:A,parent_sha:B}],{});
 assert.equal(lineageReachesHistorical(gate,[A],anc2.parentsOf,anc2).reason,"lineage-record-missing");

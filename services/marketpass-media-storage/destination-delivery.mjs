@@ -29,7 +29,7 @@ const SOURCE_KINDS=["factory","actual-enhanced","representative"];
 
 export const DESTINATION_DELIVERY_CONTRACT="mp-destination-delivery-1.0.0-candidate";
 
-export function createDestinationResolver(contract,historical){
+export function createDestinationResolver(contract,historical,trust=null){
  if(!contract||contract.schema!=="mp-composition-contract-v1"||!Array.isArray(contract.compositions)||!contract.device_profiles?.by_family)throw Error("composition contract");
  if(!historical||historical.ok!==true||typeof historical.isHistorical!=="function"||!(historical.size>0))throw Error("historical digest gate");
  const plan={};
@@ -101,7 +101,7 @@ export function createDestinationResolver(contract,historical){
   const att=s.rootAttestations;
   if(att===null||typeof att!=="object"||Array.isArray(att))return fallback("lineage-unverified");
   const roots=[s.sha256,s.backgroundSha,...(s.sourceSha===null?[]:[s.sourceSha]),...s.lineage];
-  const walked=lineageReachesHistorical(historical,roots,d=>own(s.ancestry,d)?s.ancestry[d]:null,{rootAttested:d=>own(att,d)&&rootAttested(att[d],d)});
+  const walked=lineageReachesHistorical(historical,roots,d=>own(s.ancestry,d)?s.ancestry[d]:null,{rootAttested:d=>own(att,d)&&rootAttested(att[d],d,trust)});
   if(!walked.clean)return fallback(walked.reason==="lineage-reaches-historical-artwork"?"historical-artwork":"lineage-unverified");
   // A calibration candidate is private evidence for a render check, never deliverable artwork.
   if(s.calibrationOnly!==false)return fallback("calibration-only");

@@ -21,6 +21,14 @@ export const POSE_CODES = Object.freeze({signature: "RI-01", sport: "RI-02"});
 const CODE_POSES = Object.freeze({"RI-01": "signature", "RI-02": "sport"});
 const VERIFIER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../scripts/marketpass-media/verify_pilot_inputs.py");
 export const SPEC_KEYS = Object.freeze(["backgroundVersion", "compositionCode", "configurationSha", "destination", "deviceProfile", "height", "manifestRevision", "oem", "width"]);
+// Under the proposed policy hardening (20261217100000) every spec names its vehicle condition. The binder sets it, never
+// the caller: it binds only configurations verified from an OEM window sticker, which describe a new vehicle.
+export const HARDENED_SPEC_KEYS = Object.freeze([...SPEC_KEYS, "vehicleCondition"].sort());
+const specShape = (spec) => {
+  const keys = JSON.stringify(Object.keys(spec).sort());
+  if (keys === JSON.stringify(SPEC_KEYS)) return true;
+  return keys === JSON.stringify(HARDENED_SPEC_KEYS) && spec.vehicleCondition === "new";
+};
 const SHA = /^[a-f0-9]{64}$/;
 const PROFILE = /^inventory-oem-(classic|signature)-(3x2|4x3)$/;
 const POSES = new Set(["signature", "sport"]);
@@ -73,7 +81,8 @@ function checkItem(item) {
   return {width: w, height: h};
 }
 
-export function bindVehicleItem({manifest, prompts, item, configurationSha, destination = "inventory", manifestRevision = NATIVE_MANIFEST_REVISION}) {
+export function bindVehicleItem({manifest, prompts, item, configurationSha, destination = "inventory", manifestRevision = NATIVE_MANIFEST_REVISION, policy = "migrations"}) {
+  if (policy !== "migrations" && policy !== "hardened") throw refuse("unknown spec policy");
   if (destination !== "inventory") throw refuse("only the inventory destination is bound");
   if (!SHA.test(configurationSha ?? "")) throw refuse("configurationSha must be a registered 64-hex digest");
   const id = typeof item === "string" ? item : item?.id;
@@ -83,7 +92,8 @@ export function bindVehicleItem({manifest, prompts, item, configurationSha, dest
   if (typeof manifestRevision !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(manifestRevision)) throw refuse("manifest revision invalid");
   const {width, height} = checkItem(found);
   return Object.freeze({oem: found.oem, destination: "inventory", deviceProfile: found.spec.device_profile, width, height,
-    backgroundVersion: "straight-on", compositionCode: POSE_CODES[found.spec.pose], configurationSha, manifestRevision});
+    backgroundVersion: "straight-on", compositionCode: POSE_CODES[found.spec.pose], configurationSha, manifestRevision,
+    ...(policy === "hardened" ? {vehicleCondition: "new"} : {})});
 }
 
 // verifyInputs({manifest, prompts}) -> {ok, reason}: the digests of the manifest
@@ -112,7 +122,7 @@ export function createVehicleComposer({manifest, prompts, approvedPromptsSha256,
   if (typeof model !== "string" || !Number.isSafeInteger(cents) || cents < 1) throw refuse("manifest has no vehicle price estimate");
 
   return async function compose(spec, {dispatchKey, model: jobModel, lineage} = {}) {
-    if (!spec || typeof spec !== "object" || JSON.stringify(Object.keys(spec).sort()) !== JSON.stringify(SPEC_KEYS)) throw refuse("job spec has the wrong shape");
+    if (!spec || typeof spec !== "object" || !specShape(spec)) throw refuse("job spec has the wrong shape");
     if (spec.destination !== "inventory") throw refuse("only the inventory destination is composed");
     if (spec.backgroundVersion !== "straight-on") throw refuse("background version is not straight-on");
     if (!SHA.test(spec.configurationSha ?? "")) throw refuse("configurationSha is not a digest");

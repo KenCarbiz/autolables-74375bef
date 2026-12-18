@@ -36,14 +36,14 @@
   },
   {
    "id": "emergency-stop-engage",
-   "note": "#196 let planner, worker, reviewer and owner stop (grant at 347); #197 migrations let only an owner stop. Ported as proposed SQL: owner or artwork reviewer. A #197 worker is a service identity that never calls the stop, and there is no planner role, so the roles map differently",
+   "note": "#196 let planner, worker, reviewer and owner stop (grant at 347); #197 migrations let only an owner stop. Ported as proposed SQL: the owner (checked first), or an artwork reviewer who also holds an active reviewer grant (mp_reviewer_grant_any_active). A #197 worker is a service identity that never calls the stop, and there is no planner role, so the roles map differently",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
     "lines": "170-175"
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 222
+    "line": 239
    },
    "safeguard": "Any authorized role may engage the emergency stop",
    "status": "different-design"
@@ -84,7 +84,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 33
+    "line": 44
    },
    "safeguard": "Authorization window is short",
    "status": "preserved"
@@ -337,14 +337,14 @@
   },
   {
    "id": "used-cpo-source-policy",
-   "note": "enforced at delivery (services/marketpass-media-storage/destination-delivery.mjs condition branch; cross-platform-artwork.mjs) and, ported as proposed SQL, at generation admission through the optional vehicleCondition key. #197 has no actual-enhanced generation capability, so a used or CPO unit has no generation path at all",
+   "note": "enforced at delivery (services/marketpass-media-storage/destination-delivery.mjs condition branch; cross-platform-artwork.mjs), which stays the real barrier; ported as proposed SQL at generation admission, where vehicleCondition is required and must be new (used and CPO refused, missing fails closed). The condition is declared by the spec producer (vehicle-job-binding.mjs sets new under the hardened policy), so admission alone cannot prove a vehicle is new. #197 has no actual-enhanced generation capability, so a used or CPO unit has no generation path at all",
    "p196": {
     "file": "supabase/proposed/20261214010000_marketpass_generation_queue.sql",
     "lines": "46,62-66"
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 71
+    "line": 86
    },
    "safeguard": "Used and CPO vehicles keep the dealer's actual photograph; only new vehicles use factory artwork",
    "status": "different-design"
@@ -358,7 +358,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 159
+    "line": 176
    },
    "safeguard": "A completion after the lease expired is refused",
    "status": "preserved"
@@ -372,7 +372,7 @@
    },
    "p197": {
     "file": "supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql",
-    "line": 204
+    "line": 221
    },
    "safeguard": "Actual cost above the reservation is refused",
    "status": "different-design"

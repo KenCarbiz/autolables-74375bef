@@ -31,11 +31,11 @@ def direct(outputs, historical, **kw):
     stored = {}
     for o in outputs:
         graph[o["sha256"]] = {"origin": "original-provider-generation", "derived_from": [REF], "provider_receipt_sha256": "6" * 64}
-        stored[o["sha256"]] = {"fingerprint": o.get("fingerprint"), "kind": "generated", "origin": "original-provider-generation"}
+        stored[o["sha256"]] = {"fingerprint": o.get("fingerprint"), "kind": "generated", "origin": "original-provider-generation", "provider_receipt_sha256": "6" * 64}
     stored.update(kw.pop("stored_over", {}))
     args = dict(outputs=outputs, verified={VIN}, catalog_pinned={VIN: True}, deliverable_layouts=set(A.ALL), layout_ids=A.ALL,
                 historical_digests=historical, provider_only_vins=set(), accounts=frozenset({GEN, REV, OWN}), lineage_graph=graph,
-                historical_fingerprints=(), stored=stored, historical_required=0)
+                historical_fingerprints=(), stored=stored, historical_required=0, registry_digests={REF})
     args.update(kw)
     return R.count_completed(**args)
 
@@ -352,24 +352,19 @@ class LowFindings(unittest.TestCase):
         self.assertIsNone(F.hyundai_match("camera_height_m", 1.0, hy))
         tmp = Path(tempfile.mkdtemp())
         shutil.copytree(HERE / "out" / "hyundai-pilot", tmp / "hp")
-        moved = HERE / "out" / "hyundai-pilot" / "RI-03.hyundai-pilot.spec.json"
-        keep = moved.read_bytes()
-        try:
-            moved.unlink()
-            with self.assertRaises(FileNotFoundError):
-                F.hyundai_pilot_values()
-        finally:
-            moved.write_bytes(keep)
-        self.assertEqual(F.hyundai_pilot_values(), hy)
-
+        self.assertEqual(F.hyundai_pilot_values(tmp / "hp"), hy)
+        (tmp / "hp" / "RI-03.hyundai-pilot.spec.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            F.hyundai_pilot_values(tmp / "hp")
 
 class RootAttestationAndRehearsal(unittest.TestCase):
     def test_owner_reference_root_must_pin_the_node_itself_and_appear_in_the_registry(self):
         import lineage as LG
         d = "c" * 64
         ok = {"origin": "owner-supplied-reference", "registry_id": "ref-x", "registry_sha256": d}
-        self.assertIsNone(LG.refusal(d, {d: ok}, set()))
-        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: dict(ok, registry_sha256="7" * 64)}, set()))
+        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: ok}, set()))
+        self.assertIsNone(LG.refusal(d, {d: ok}, set(), registry={d}))
+        self.assertIn("lineage-not-recorded", LG.refusal(d, {d: dict(ok, registry_sha256="7" * 64)}, set(), registry={d, "7" * 64}))
         self.assertIn("lineage-not-recorded", LG.refusal(d, {d: ok}, set(), registry={"7" * 64}))
         self.assertIsNone(LG.refusal(d, {d: ok}, set(), registry={d}))
         gen = {"origin": "original-provider-generation", "provider_receipt_sha256": "5" * 64}
@@ -381,6 +376,84 @@ class RootAttestationAndRehearsal(unittest.TestCase):
         import historical_set as HS
         h = sorted(HS.load_full_historical())[0]
         self.assertEqual(PR.destination_decision({"origin": "new", "state": "approved", "composite_sha256": h.upper()}, "inventory")["reason"], "historical-not-new-asset")
+
+
+class FourthReviewFindings(unittest.TestCase):
+    def test_low3a_load_evidence_passes_registry_roles_and_blocks_all_716(self):
+        from unittest import mock
+        import six_layout_authority as S
+        import surface_acceptance as SA
+        import infiniti_inventory_calibration as F
+        import identity as ID
+        import historical_set as HS
+        seen = {}
+        roles = {"generator_id": A.account("g"), "owner_approval_id": A.account("o")}
+        real_sa, real_f = SA.evaluate, F.evaluate
+
+        def sa(*a, **k):
+            seen["sa"] = (a, k)
+            return real_sa(*a, **k)
+
+        def fe(*a, **k):
+            seen["f"] = (a, k)
+            return real_f(*a, **k)
+        with mock.patch.object(SA, "evaluate", sa), mock.patch.object(F, "evaluate", fe), mock.patch.object(ID, "load_roles", lambda *a: roles):
+            S.load_evidence(S.load(None)[1])
+        sa_args, sa_kw = seen["sa"]
+        self.assertEqual((list(sa_args) + [sa_kw.get("roles")])[4] if len(sa_args) > 4 else sa_kw.get("roles"), roles)
+        self.assertEqual(seen["f"][1].get("roles"), roles)
+        self.assertTrue(HS.load_full_historical() <= set(seen["f"][1]["blocked_digests"]))
+
+    def test_low3b_a_pilot_file_not_marked_hyundai_is_refused(self):
+        import infiniti_inventory_calibration as F
+        import tempfile
+        import shutil
+        tmp = Path(tempfile.mkdtemp())
+        shutil.copytree(HERE / "out" / "hyundai-pilot", tmp / "hp")
+        f = tmp / "hp" / "RI-02.hyundai-pilot.spec.json"
+        d = json.loads(f.read_text())
+        d["oem"] = "infiniti"
+        f.write_text(json.dumps(d))
+        with self.assertRaises(ValueError):
+            F.hyundai_pilot_values(tmp / "hp")
+
+    def test_low3c_scope_spec_removes_the_superseded_camera_from_the_generator_output(self):
+        import customer_room_design_targets as DT
+        for cid, lid in DT.COMPOSITION.items():
+            old = json.loads((HERE / "out" / f"{cid}.spec.json").read_text())
+            old["camera_profile_id"] = "cr-independent (held)"
+            old["evidence"]["3_proposed_design_specification"].update(vehicle_yaw_deg=28.3, camera_height_m=0.73, lens_equivalent_mm=70, pitch_deg=0)
+            old["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"] = {"azimuth_deg": 28.3, "camera_height_m": 0.73, "focal_mm": 70.0, "pitch_deg": 0.0,
+                                                                                  "distance_m": 34.27, "shift_x": 0.22, "shift_y": 0.09}
+            new = DT.scope_spec(cid, old)
+            self.assertEqual(DT.spec_problems(cid, new), [])
+            self.assertTrue(all(v is None for v in new["evidence"]["4_reproduced_virtual_scene_parameter"]["camera"].values()))
+            self.assertEqual(new["evidence"]["3_proposed_design_specification"]["camera_height_m"], DT.TARGETS[lid]["camera_height_m"])
+
+    def test_low6_every_hyundai_sport_candidate_is_a_hyundai_value_and_pilot_steering_is_not_submittable(self):
+        import infiniti_inventory_calibration as F
+        self.assertTrue({12.0, 15.0, 20.0, 22.0} <= F.hyundai_pilot_values()["front_wheel_steer_deg"])
+        h = json.loads((HERE / "out" / "hyundai-pilot" / "authority-proposals-hyundai-pilot-v1.json").read_text())
+        self.assertTrue(h["steering"] and all(x["submittable"] is False for x in h["steering"]))
+        e2e = (HERE.parents[2] / "supabase" / "tests" / "marketpass_artwork_library" / "70_authority_payloads_e2e.sql").read_text()
+        self.assertNotIn("'ri-sport-turned',0", e2e)
+        self.assertNotIn("'building','infiniti-", e2e.replace("'building','infiniti-marketpass-rear-right'", ""))
+
+    def test_low9_an_edited_fingerprint_document_is_refused(self):
+        import tempfile
+        import historical_set as HS
+        doc = json.loads(HS.FINGERPRINTS.read_text())
+        self.assertEqual(doc["fingerprints_sha256"], HS.fingerprints_digest(doc["fingerprints"]))
+        pinned = sorted(HS.load_full_historical())
+        edited = dict(doc, computed=1, fingerprints=fps_for(pinned[:1]))
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(edited, f)
+        with self.assertRaises(ValueError):
+            HS.load_historical_fingerprints(f.name)
+        edited["fingerprints_sha256"] = HS.fingerprints_digest(edited["fingerprints"])
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(edited, f)
+        self.assertEqual(len(HS.load_historical_fingerprints(f.name)), 1)
 
 
 if __name__ == "__main__":

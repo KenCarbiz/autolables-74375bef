@@ -21,39 +21,36 @@ def q(v):
     return "'" + json.dumps(v, sort_keys=True).replace("'", "''") + "'::jsonb"
 
 
-# Scratch pipeline fixtures for the pieces that have no submittable INFINITI payload (Inventory camera, buildings and Sport
-# steering; Customer Room, which the proposed SQL still keys on the single held profile). Synthetic numbers, labelled, never
-# Hyundai pilot values and never evidence; they exist so the scratch test can prove the dependency and hold rules.
+# Scratch pipeline fixtures for the pieces that have no submittable INFINITI payload. Inventory buildings are proposed under
+# synthetic-* subjects with oem "synthetic" (never an infiniti-* subject); Customer Room is proposed under the single held
+# profile the proposed SQL accepts. No Inventory Sport camera or steering is proposed at all: none exists for INFINITI, and
+# every Sport angle the SQL accepts (12, 15, 20, 22 deg) is a Hyundai pilot candidate. RI-02 and RI-04 therefore stay
+# uncertified. Synthetic numbers, labelled, never evidence.
 SYNTH_SHA = "5" * 64
 SYNTHETIC = {
-    "camera": {"profile": "ri-sport-turned", "targets": {"contractRepository": "KenCarbiz/marketpass-artwork", "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
-               "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1", "sceneContractSha256": SYNTH_SHA,
-               "orientation": "driver-side-front-three-quarter-nose-left", "yawDegFromHeadOn": 33, "cameraHeightM": 2.11, "lensEquivalentMm": 85, "rollDeg": 0,
-               "wheelSteeringDeg": 20}},
-    "buildings": [{"subject": "infiniti-inventory-frontal", "spec": {"family": "inventory-frontal", "oem": "synthetic", "facadeYawToImagePlaneDeg": 0.0,
+    "buildings": [{"subject": "synthetic-inventory-frontal", "spec": {"family": "inventory-frontal", "oem": "synthetic", "facadeYawToImagePlaneDeg": 0.0,
                    "projectedRooflineDeg": 0.0, "heightM": 7.7, "referenceSha256": SYNTH_SHA}},
-                  {"subject": "infiniti-inventory-off-angle", "spec": {"family": "inventory-off-angle", "oem": "synthetic", "facadeYawToImagePlaneDeg": 7.5,
+                  {"subject": "synthetic-inventory-off-angle", "spec": {"family": "inventory-off-angle", "oem": "synthetic", "facadeYawToImagePlaneDeg": 7.5,
                    "projectedRooflineDeg": -2.5, "heightM": 7.7, "referenceSha256": SYNTH_SHA}},
-                  {"subject": "infiniti-customer-room-panoramic", "spec": {"family": "customer-room-panoramic", "oem": "synthetic", "facadeYawToImagePlaneDeg": 12.0,
+                  {"subject": "synthetic-customer-room-panoramic", "spec": {"family": "customer-room-panoramic", "oem": "synthetic", "facadeYawToImagePlaneDeg": 12.0,
                    "projectedRooflineDeg": 3.6, "heightM": 7.0, "referenceSha256": SYNTH_SHA}}],
-    "steering": [{"subject": "synthetic-sport-20", "spec": {"outerDeg": 20, "innerDeg": None, "rearDeg": 0, "wheelbaseM": 2.9, "trackM": 1.7}}],
 }
+NO_SPORT_STEERING = "synthetic-sport-not-proposed"
 
 
 def synthetic_items():
-    import math
-    st = SYNTHETIC["steering"][0]["spec"]
-    st["innerDeg"] = round(math.degrees(math.atan(st["wheelbaseM"] / (st["wheelbaseM"] / math.tan(math.radians(st["outerDeg"])) - st["trackM"]))), 4)
     return SYNTHETIC
 
 
 def pipeline_composition(c):
-    """The composition payload the scratch pipeline proposes: Inventory uses the synthetic Sport steering; Customer Room the held profile."""
+    """The composition payload the scratch pipeline proposes, with synthetic building subjects; Sport has no steering revision."""
     spec = dict(c["spec"])
     if c["subject"].startswith("RI-"):
-        spec["steeringSubject"], spec["steeringRevision"] = ("synthetic-sport-20", 1) if c["subject"] in ("RI-02", "RI-04") else (None, None)
+        spec["buildingSubject"] = "synthetic-inventory-frontal" if c["subject"] in ("RI-01", "RI-02") else "synthetic-inventory-off-angle"
+        spec["steeringSubject"], spec["steeringRevision"] = (NO_SPORT_STEERING, 1) if c["subject"] in ("RI-02", "RI-04") else (None, None)
     if c["subject"].startswith("CR-"):
         spec["cameraProfile"] = "cr-independent"
+        spec["buildingSubject"] = "synthetic-customer-room-panoramic"
     return spec
 
 
@@ -83,10 +80,10 @@ def build():
          "BEGIN",
          " INSERT INTO public.mp_test_global_admins(id) VALUES (a::uuid),(b::uuid) ON CONFLICT DO NOTHING;",
          " PERFORM pg_temp.act(a);"]
-    cams = [c for c in p["camera_targets"] if c["profile"] != "ri-signature-straight"] + [syn["camera"]]  # the scratch fixture already certifies ri-signature-straight
+    cams = [c for c in p["camera_targets"] if c["profile"] != "ri-signature-straight"]  # the scratch fixture already certifies ri-signature-straight
     for cam in cams:
         L.append(f" PERFORM public.mp_admin_propose_camera_targets('{cam['profile']}',0,{q(cam['targets'])},'e2e camera');")
-    groups = [("building", [b for b in p["buildings"] if b["submittable"]] + syn["buildings"]), ("steering", syn["steering"]), ("lighting", p["lighting"]),
+    groups = [("building", [b for b in p["buildings"] if b["submittable"]] + syn["buildings"]), ("lighting", p["lighting"]),
               ("season", p["seasons"]), ("native-profile", p["native_profiles"])]
     for kind, items in groups:
         for it in items:
@@ -104,7 +101,9 @@ def build():
             L.append(f" PERFORM pg_temp.ok(pg_temp.cert('{kind}','{it['subject']}')='certified','{kind} {it['subject']} certifies with an independent package');")
     for c in p["compositions"]:
         sid = c["subject"]
-        if sid.startswith("CR-"):
+        if sid in ("RI-02", "RI-04"):
+            L.append(f" BEGIN PERFORM pg_temp.cert('composition','{sid}'); RAISE EXCEPTION 'FAILED {sid} certified without a Sport camera'; EXCEPTION WHEN SQLSTATE '55000' THEN RAISE NOTICE 'ok {sid} stays uncertified: no INFINITI Sport camera or steering exists'; END;")
+        elif sid.startswith("CR-"):
             L.append(f" BEGIN PERFORM pg_temp.cert('composition','{sid}'); RAISE EXCEPTION 'FAILED {sid} certified while held'; EXCEPTION WHEN SQLSTATE '55000' THEN RAISE NOTICE 'ok {sid} stays held'; END;")
 
         else:
@@ -113,8 +112,7 @@ def build():
           " PERFORM pg_temp.ok(jsonb_array_length(s->'compositions')=10,'all ten compositions are in the Super Admin projection');",
           " SELECT count(*) INTO n FROM jsonb_array_elements(s->'compositions') c WHERE (c->>'eligible')::boolean;",
           " PERFORM pg_temp.ok(n=2,'only RI-01 and RI-03 are eligible (scratch-calibrated Signature camera); MarketPASS and Sport wait for verified calibration');",
-          " PERFORM pg_temp.ok((SELECT bool_and(c->'blockers' ? 'camera-not-calibrated:ri-sport-turned') FROM jsonb_array_elements(s->'compositions') c WHERE c->>'composition' IN ('RI-02','RI-04')),",
-          "  'RI-02 and RI-04 are certified but wait for the Sport camera calibration');",
+          " PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM public.mp_camera_design_targets WHERE camera_profile='ri-sport-turned'),'no Sport camera targets exist under the INFINITI profile id');",
           " PERFORM pg_temp.ok((SELECT bool_and(c->'blockers' ? 'camera-not-calibrated:mp-locked-straight') FROM jsonb_array_elements(s->'compositions') c WHERE c->>'composition' LIKE 'MP-%'),",
           "  'MarketPASS compositions are blocked by the unverified camera calibration');",
           " PERFORM pg_temp.ok(public.mp_resolve_composition('{\"destination\":\"inventory\",\"condition\":\"new\",\"inventory\":{\"building\":\"off-angle\",\"wheels\":\"straight\"}}')->>'composition'='RI-03',",

@@ -19,7 +19,7 @@ PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supaba
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
-cleanup(){ psql_admin -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE)" >/dev/null 2>&1 || true; rm -f "$LOG"; }
+cleanup(){ psql_admin -c "DROP DATABASE IF EXISTS \"${DB}_pre\" WITH (FORCE)" >/dev/null 2>&1 || true; psql_admin -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE)" >/dev/null 2>&1 || true; rm -f "$LOG"; }
 trap cleanup EXIT
 MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
 [ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
@@ -35,6 +35,12 @@ $(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 <
 20261215100000_marketpass_consolidated_authority.sql"
 for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
+# On the migrations alone (without the declared proposed prerequisites) the hardening must refuse to apply.
+psql_admin -c "CREATE DATABASE \"${DB}_pre\" TEMPLATE \"$DB\"" >/dev/null
+if psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_pre" -f "$HARD" >/dev/null 2>"$LOG"; then psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null; echo "ERROR hardening applied without its declared prerequisites"; exit 1; fi
+grep -q "requires 20261215230000, 20261216260000 and 20261216270000" "$LOG" || { cat "$LOG"; psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null; echo "ERROR wrong refusal"; exit 1; }
+psql_admin -c "DROP DATABASE \"${DB}_pre\"" >/dev/null
+echo "ok  hardening refuses to apply without 20261215230000, 20261216260000 and 20261216270000"
 for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 for round in 1 2 3; do "${P[@]}" -f "$HARD" >/dev/null 2>"$LOG" || { echo "ERROR applying $HARD (round $round)"; cat "$LOG"; exit 1; }; done
 echo "ok  hardening applied and replayed"

@@ -81,7 +81,7 @@ def build():
                           "note": "illustration-derived; no original Inventory architecture exists in the pinned repository"})
 
     tuc = refs["vehicles"]["tucson"]
-    steering = [{"subject": f"hyundai-tucson-sport-{d}", "lead": d == 15, "compare": d == 20,
+    steering = [{"subject": f"hyundai-tucson-sport-{d}", "lead": d == 15, "compare": d == 20, "submittable": False, "oem_scope": "hyundai-pilot-only",
                  "spec": {"outerDeg": d, "innerDeg": round(ackermann_inner(d, tuc["wheelbase_m"], tuc["track_m"]), 4), "rearDeg": 0,
                           "wheelbaseM": tuc["wheelbase_m"], "trackM": tuc["track_m"]}} for d in (15, 20, 12, 22)]
 

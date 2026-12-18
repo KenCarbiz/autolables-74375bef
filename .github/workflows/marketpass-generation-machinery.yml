@@ -39,6 +39,9 @@ on:
       - services/marketpass-media-storage/historical-digest-gate.mjs
       - services/marketpass-media-storage/test-historical-lineage.mjs
       - services/marketpass-media-storage/lineage-test-fixtures.mjs
+      - supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql
+      - scripts/test-marketpass-media-contracts.sh
+      - services/marketpass-generation-providers/vehicle-job-binding.mjs
       - services/marketpass-media-storage/test-destination-runtime-authority.mjs
       - scripts/marketpass-media/pilot_rehearsal.py
       - scripts/marketpass-media/out/infiniti-layout-requirements-v1.json
@@ -189,6 +192,10 @@ jobs:
         run: node services/marketpass-media-storage/test-generation-worker-retention.mjs
       - name: Transitive historical-artwork lineage gate
         run: node services/marketpass-media-storage/test-historical-lineage.mjs
+      - name: Node media contracts runner (every isolated media test, inventory-checked)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: bash scripts/test-marketpass-media-contracts.sh
       - name: Background generation manifest
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
@@ -238,3 +245,9 @@ jobs:
         if: always()
         shell: bash
         run: bash scripts/test-marketpass-generation-policy.sh ${{ matrix.postgres }}
+      - name: Library suites on top of the policy hardening (documented suite 95 conflict asserted)
+        if: always()
+        shell: bash
+        env:
+          MP_WITH_POLICY_HARDENING: '1'
+        run: bash scripts/test-marketpass-artwork-library.sh ${{ matrix.postgres }} | tee /tmp/libh.out && ! grep -q "ERROR" /tmp/libh.out

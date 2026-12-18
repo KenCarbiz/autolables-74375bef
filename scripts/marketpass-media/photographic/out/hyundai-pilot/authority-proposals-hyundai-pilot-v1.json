@@ -80,6 +80,8 @@
    "subject": "hyundai-tucson-sport-15",
    "lead": true,
    "compare": false,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
    "spec": {
     "outerDeg": 15,
     "innerDeg": 17.6447,
@@ -92,6 +94,8 @@
    "subject": "hyundai-tucson-sport-20",
    "lead": false,
    "compare": true,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
    "spec": {
     "outerDeg": 20,
     "innerDeg": 24.8494,
@@ -104,6 +108,8 @@
    "subject": "hyundai-tucson-sport-12",
    "lead": false,
    "compare": false,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
    "spec": {
     "outerDeg": 12,
     "innerDeg": 13.6542,
@@ -116,6 +122,8 @@
    "subject": "hyundai-tucson-sport-22",
    "lead": false,
    "compare": false,
+   "submittable": false,
+   "oem_scope": "hyundai-pilot-only",
    "spec": {
     "outerDeg": 22,
     "innerDeg": 27.922,

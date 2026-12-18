@@ -13,7 +13,7 @@ DB="alx_lib_$$"
 M=supabase/migrations
 X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_artwork_library
-PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql"
+PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
@@ -45,8 +45,19 @@ for round in 1 2; do for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG
 AFTER=$("${P[@]}" -At -c "$FP")
 [ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the library changed the schema ($BEFORE -> $AFTER)"; exit 1; }
 echo "ok  $(echo $PROPOSED | wc -w) proposed migrations applied and replayed twice with an unchanged fingerprint"
+if [ "${MP_WITH_POLICY_HARDENING:-}" = 1 ]; then
+ "${P[@]}" -f supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql >/dev/null 2>"$LOG" || { echo "ERROR applying the policy hardening"; cat "$LOG"; exit 1; }
+ echo "ok  policy hardening applied on top of the library (suites below run with it)"
+fi
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
-for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_projection 50_camera_design_authority 60_photographic_design_authority 70_authority_payloads_e2e 80_destination_activation 90_plate_production 95_single_owner_policy 96_review_separation 97_reviewer_provisioning; do
+for t in 10_library 20_provider_reconciliation 30_storage_integrity 40_admin_projection 50_camera_design_authority 60_photographic_design_authority 70_authority_payloads_e2e 80_destination_activation 90_plate_production 95_single_owner_policy 96_review_separation 97_reviewer_provisioning 98_photo_design_subject_guard; do
+ if [ "${MP_WITH_POLICY_HARDENING:-}" = 1 ] && [ "$t" = 95_single_owner_policy ]; then
+  # Documented conflict: suite 95 writes thirty-day authorizations, which the seven-day policy stores frozen.
+  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) && { echo "ERROR $t.sql passed although the seven-day policy should freeze its thirty-day authorization"; exit 1; }
+  echo "$OUT" | grep -q "FAILED the owner's \$40 vehicle budget is active" || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed for another reason"; exit 1; }
+  echo "ok  $t.sql conflicts with the policy hardening only on its thirty-day authorization (ChatGPT integration item)"
+  continue
+ fi
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)

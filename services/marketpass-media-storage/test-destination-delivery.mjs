@@ -38,7 +38,9 @@ if(realPath&&existsSync(realPath)){
  var realGate=g,realSample=JSON.parse(readFileSync(realPath,"utf8")).records.map(r=>r.sha256);
 }
 
-const R=createDestinationResolver(contract,gate);
+const RECEIPT=h("synthetic-provider-receipt");
+const TRUST={registry:new Set([h("bg")]),receipts:new Set([RECEIPT])};
+const R=createDestinationResolver(contract,gate,TRUST);
 
 // --- destination plan from the composition contract
 check(()=>assert.deepEqual(Object.keys(R.plan).sort(),["inventory","marketpass"]));
@@ -68,7 +70,7 @@ function auth(req,over=x=>x){
  const as=r.head&&r.head.asset;
  if(as&&as.ancestry===undefined)as.ancestry=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string").map(x=>[x,[]]));
  if(as&&as.rootAttestations===undefined)as.rootAttestations=Object.fromEntries([as.sha256,as.backgroundSha,as.sourceSha,...(Array.isArray(as.lineage)?as.lineage:[])].filter(x=>typeof x==="string")
-  .map(x=>[x,{origin:"original-provider-generation",providerReceiptSha256:h("receipt:"+x)}]));
+  .map(x=>[x,{origin:"original-provider-generation",providerReceiptSha256:RECEIPT}]));
  return r;
 }
 const mod=f=>a=>{f(a);return a};
@@ -174,7 +176,7 @@ check(()=>{const q=ALL[0];assert.notEqual(R.resolve(q,auth(q,mod(a=>{a.store=id(
 
 // --- every real historical digest is refused on every destination
 if(realChecked){
- const RR=createDestinationResolver(contract,realGate);
+ const RR=createDestinationResolver(contract,realGate,TRUST);
  check(()=>{for(const q of ALL)for(const d of realSample){
   const x=RR.resolve(q,auth(q,mod(a=>{a.head.asset.sha256=d})));
   assert.equal(x.reason,"historical-artwork");assert.notEqual(x.sha256,d);
@@ -189,7 +191,7 @@ async function planted(name,from,to,probe){
  for(const [x,y] of pairs){assert.ok(body.includes(x),"plant target missing: "+name);body=body.replace(x,y)}
  const f=join(dir,name+".mjs");writeFileSync(f,body.replace('"./historical-digest-gate.mjs"',JSON.stringify(pathToFileURL(join(here,"historical-digest-gate.mjs")).href)));
  const {createDestinationResolver:C}=await import(pathToFileURL(f).href);
- assert.equal(probe(C(contract,gate)),true,"planted defect not caught: "+name);n++;
+ assert.equal(probe(C(contract,gate,TRUST)),true,"planted defect not caught: "+name);n++;
 }
 await planted("historical",[["if(blocked(s.sha256,s.backgroundSha,s.sourceSha,...s.lineage))","if(false)"],["if(!walked.clean)return fallback(","if(false)return fallback("]],"",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.sha256=HIST[0]}))).kind==="eligible"});
 await planted("second-person","s.approvedBy===s.intakeBy||","",X=>{const q=ALL[0];return X.resolve(q,auth(q,mod(a=>{a.head.asset.approvedBy=a.head.asset.intakeBy}))).kind==="eligible"});
@@ -210,10 +212,14 @@ for(const q of ALL){
   assert.equal(x.reason,"lineage-unverified");assert.notEqual(x.kind,"eligible")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.ancestry=null})));assert.equal(x.reason,"lineage-unverified")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations=null})));assert.equal(x.reason,"lineage-unverified")});
- check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations={}})));assert.equal(x.reason,"lineage-unverified")});
- check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:h("r")};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:h("other")}}})));
+ check(()=>{const x=createDestinationResolver(contract,gate).resolve(q,auth(q));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=createDestinationResolver(contract,gate,{registry:new Set([RAW_BG]),receipts:new Set([h("other-receipt")])}).resolve(q,auth(q));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=createDestinationResolver(contract,gate,{registry:new Set(),receipts:new Set([RECEIPT])}).resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:RECEIPT};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
   assert.equal(x.reason,"lineage-unverified")});
- check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:h("r")};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.rootAttestations={}})));assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:RECEIPT};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:h("other")}}})));
+  assert.equal(x.reason,"lineage-unverified")});
+ check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;const ok={origin:"original-provider-generation",providerReceiptSha256:RECEIPT};s.rootAttestations={[s.sha256]:ok,[s.sourceSha]:ok,[s.lineage[0]]:ok,[s.backgroundSha]:{origin:"owner-supplied-reference",registryId:"ref-x",registrySha256:s.backgroundSha}}})));
   assert.notEqual(x.reason,"lineage-unverified")});
  check(()=>{const x=R.resolve(q,auth(q,mod(a=>{const s=a.head.asset;s.ancestry={[s.sha256]:[parent],[parent]:[s.sha256],[s.backgroundSha]:[],[s.sourceSha]:[],[s.lineage[0]]:[]}})));assert.equal(x.reason,"lineage-unverified")});
  for(const v of [true,undefined,"yes"])check(()=>{const x=R.resolve(q,auth(q,mod(a=>{a.head.asset.calibrationOnly=v})));assert.equal(x.reason,"calibration-only");assert.notEqual(x.kind,"eligible");assert.notEqual(x.sha256,auth(q).head.asset.sha256)});
