@@ -46,9 +46,18 @@ describe("candidate batched inventory",()=>{
       expect(result.complete).toBe(false); expect(result.rows).toHaveLength(0); expect(result.issues).toContain("unverified_rooftop");
     }
   });
-  it("never marks duplicate or truncated pages complete",async()=>{
-    expect((await run([a,a])).complete).toBe(false);
+  it("never marks truncated pages complete",async()=>{
     expect((await run([a],3)).complete).toBe(false);
+  });
+  it("keeps the most recently seen advertisement when a rooftop lists the same VIN twice",async()=>{
+    const older={...a,price:41000,last_seen_at:"2026-12-10T06:00:00Z"},newer={...a,price:40000,last_seen_at:"2026-12-11T06:00:00Z"};
+    for(const order of [[older,newer],[newer,older]]){
+      const result=await run(order);
+      expect(result.complete).toBe(true);expect(result.duplicates).toBe(1);expect(result.rows).toHaveLength(1);
+      expect(Date.parse(result.rows[0].observation.observedAt!)).toBe(Date.parse(newer.last_seen_at));
+    }
+    const tie=await run([{...a,price:41000},{...a,price:40000}]);
+    expect(tie.complete).toBe(true);expect(tie.rows).toHaveLength(1);
   });
   it("handles later-page rate limiting without claiming full coverage",async()=>{
     const result=await collectBatchedInventory({get:async(_p,params)=>params.start==="0"?{status:200,body:{num_found:3,listings:[a,b]}}:{status:429,body:{}}},dealers,config,now);

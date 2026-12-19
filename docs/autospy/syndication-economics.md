@@ -20,6 +20,12 @@ traffic stays off until the owner approves each step below.
 | Accounting | One reservation number | Ledger states `reserved`, `dispatched`, `settled`, `billing_uncertain`, `released`; the collector returns `ledger: {reserved, dispatched, settled, billingUncertain, refused}` |
 | Invoices | None | Owner enters `autospy_v2_provider_invoice`; `autospy_v2_reconcile_invoice` returns `matched`, `over_billed`, `under_billed`, `ledger_open`, `rate_variance` or `mixed_rates_review` |
 
+Duplicate advertisements: when one rooftop advertises the same VIN more than once
+(for example on two websites), the collector keeps the most recently seen
+advertisement and counts the duplicate; it no longer fails the night's pull
+(owner decision, 2026-12-19). The same VIN at two different rooftops stays two
+rows and is handled as a cross-dealer conflict in positioning.
+
 MSRP truth (item 13) was already correct and is now covered by acceptance
 tests: a listing with no advertised price keeps `advertisedCents = null`, is
 never ranked, and MSRP never stands in for it.
