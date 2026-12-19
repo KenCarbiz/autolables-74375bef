@@ -132,5 +132,17 @@ class FirstImageChecklist(unittest.TestCase):
         self.assertEqual(len(t["reasons"]), 4)
         self.assertIn("587fc9b9", self.b["historical_provenance"]["what_clears_it"])
         self.assertIn("PR #1", self.b["historical_provenance"]["what_clears_it"])
+        self.assertIn("only where the private manifest is mounted", self.b["historical_provenance"]["byte_proof"])
         self.assertEqual((self.b["dispatched"], self.b["authorized"]), (False, False))
+
+    def test_owner_references_cite_the_provider_checklist_and_the_account_procedure(self):
+        o = self.b["owner_references"]
+        self.assertEqual((o["openai_dashboard_checklist"]["file"], o["openai_dashboard_checklist"]["key"]),
+                         ("scripts/marketpass-media/provider-confirmation-v1.json", "owner_dashboard_checklist"))
+        self.assertEqual(o["account_procedure"]["file"], "scripts/marketpass-media/account_registration_plan.py")
+        rows = {r["id"]: r for r in self.b["sections"]["a_first_private_calibration_image"]}
+        self.assertIn("account_registration_plan.py", rows["accounts"]["what_clears_it"])
+        self.assertIn("owner_dashboard_checklist", rows["provider-project"]["what_clears_it"])
+        dash = load(self.FC.PROVIDER)["owner_dashboard_checklist"]
+        self.assertFalse(any(item in json.dumps(self.b) for item in dash), "the checklist cites the dashboard items, never copies them")
         self.assertEqual(claims(self.b), [])

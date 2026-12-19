@@ -13,9 +13,9 @@ Calibration plan `dc6f238867bb`: calibration-infiniti-mp-g01, 3 attempts, worst 
 | calibration-V7-owner-authorization-for-a-private-calibration-candidate | ken | - | the registry owner authorizes the MP-G01 scene digests for one private calibration candidate | open |
 | calibration-canvas-records-active | ken | - | Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records | open |
 | mp-g01-prompt-accepted | ken | - | Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest | open |
-| accounts | ken | - | Ken provisions three distinct registered active accounts: generator, independent reviewer, owner | open |
-| provider-price | external-evidence | - | OpenAI confirms the model's price, custom-size support and tokens per image at 2560x1440 | open |
-| provider-project | ken | - | Ken creates a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2) | open |
+| accounts | ken | - | Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>, then its SQL steps and confirmation queries | open |
+| provider-price | external-evidence | - | Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed | open |
+| provider-project | ken | - | Ken completes the owner OpenAI dashboard checklist (provider-confirmation-v1.json owner_dashboard_checklist): dedicated project, hard cap, model allow-list, restricted key (P2) | open |
 | staging | ken | - | the hosted migrations are applied with generation mode disabled, by Lovable, under Ken's approval of that exact operation (P8) | open |
 | live-provider-change | ken | - | a reviewed commit enables real dispatch for the worker only, under Ken's written authorization (P9) | open |
 | owner-authorization | ken | - | Ken authorizes the calibration plan by its plan_sha256 for seven days or less (mp_generation_authorize) | open |
@@ -95,10 +95,10 @@ Passes: False.
 1. **Ken**: record final approval of the frozen MP-G01/MP-G02 prompt pair on #239, naming the digests f2ec6f415450 (MP-G01) and the MP-G02 digest in the freeze candidate. Verify: Claude records the status and approval in the freeze candidate by reviewed commit; the dry run reports mp-g01-prompt-accepted met and the prompt digests are unchanged. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
 2. **Ken**: adopt the proposed 2560x1440 MP-G01 calibration records. Verify: the dry run reports calibration-canvas-records-active met. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
 3. **Ken, then the reviewer**: decide the V5 path (one OEM document with all seven dimensions committed, or a reviewed gate change); the reviewer checks the transcription. Verify: virtual-layout-calibration reports V5 met for MP-G01. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
-4. **Ken**: provision the generator, independent reviewer and owner accounts. Verify: the dry run reports accounts met. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
+4. **Ken**: provision the generator, independent reviewer and owner accounts by the account procedure (account_registration_plan.py on a filled copy of the proposal template; its steps and confirmation queries). Verify: the plan reports ok and ready_to_run; the dry run reports accounts met. `python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>`
 5. **reviewer**: reproduce the MP-G01 virtual geometry. Verify: V6 met for MP-G01. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
 6. **Ken**: authorize the MP-G01 scene digests for one private calibration candidate (V7). Verify: V7 met for MP-G01. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
-7. **Ken and OpenAI**: confirm the model price at 2560x1440 and create the dedicated project with a spending limit at or below $60. Verify: provider-price and provider-project met. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
+7. **Ken**: work through the owner OpenAI dashboard checklist in provider-confirmation-v1.json and record the confirmation on #239. Verify: provider-confirmation-v1.json leaves web-verified status only by Ken's recorded confirmation; provider-price and provider-project met. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
 8. **Ken, through Lovable**: approve the exact hosted-migration operation with generation mode disabled (P8). Verify: staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
 9. **Claude, under Ken's written authorization**: reviewed commit enabling real dispatch for the worker only (P9). Verify: the dry run reports live-provider-change met; every other step still refuses. `python3 scripts/marketpass-media/commissioning_dry_run.py --step 1`
 10. **operator**: build the calibration plan from the committed inputs. Verify: the printed plan_sha256 equals the one Ken authorizes (today dc6f238867bb; it changes when the freeze candidate records final approval). `python3 scripts/marketpass-media/pilot_batch_controller.py --oem infiniti --build-calibration <private dir>/mp-g01-calibration-plan.json`
@@ -108,6 +108,11 @@ Passes: False.
 14. **reviewer**: inspect and certify the exact image digest (geometry, horizon at 55.8 percent, roofline, shadow, ground plane, photorealism). Verify: certified record for the accepted image by a reviewer who is not the generator or owner. `node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type certified --actor <reviewer account id> --item calibration-infiniti-mp-g01 --image <webp_sha256>`
 15. **Ken**: accept or reject the certified calibration image. Verify: approved digest equals the latest accepted attempt; it stays calibration-only. `node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type approved --actor <owner account id> --item calibration-infiniti-mp-g01 --image <webp_sha256>`
 
-Historical provenance: Ken merges private PR #1 or tags 587fc9b9 on KenCarbiz/marketpass-artwork himself (this session's proxy refused tag and ref writes with 403); the 210 records' bytes then sit on a pinned ref.
+## Owner references (not repeated here)
 
-Checklist digest `e646989f5f8d`.
+- OpenAI dashboard checklist: `scripts/marketpass-media/provider-confirmation-v1.json` (owner_dashboard_checklist, 9 items; web-verified, owner confirmation in his OpenAI account still required; 6 facts still unconfirmed).
+- Account procedure: `python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>` (dry run: it renders the steps and confirmation queries and creates nothing).
+
+Historical provenance: Ken merges private PR #1 or tags 587fc9b9 on KenCarbiz/marketpass-artwork himself (this session's proxy refused tag and ref writes with 403); the 210 records' bytes then sit on a pinned ref. Note: the historical manifest byte proof (scripts/marketpass-media/test-clean-start-historical-pin.mjs) runs only where the private manifest is mounted; CI without it cannot prove the bytes.
+
+Checklist digest `145ca7fbe640`.

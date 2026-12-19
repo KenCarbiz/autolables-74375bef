@@ -23,7 +23,7 @@
   ],
   "worst_case_cents": 675
  },
- "checklist_sha256": "e646989f5f8d73fd683236b3ca9fea8a77645fb9c057565fa2d4856bda72abca",
+ "checklist_sha256": "145ca7fbe640721d7d73f7c53d8d3b01f77d0f454ab126b78315bc03b9269086",
  "counts": {
   "a_first_private_calibration_image": 11,
   "b_full_catalog": 47,
@@ -64,10 +64,10 @@
    "who": "Ken, then the reviewer"
   },
   {
-   "action": "provision the generator, independent reviewer and owner accounts",
-   "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
+   "action": "provision the generator, independent reviewer and owner accounts by the account procedure (account_registration_plan.py on a filled copy of the proposal template; its steps and confirmation queries)",
+   "command": "python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>",
    "order": 4,
-   "verification": "the dry run reports accounts met",
+   "verification": "the plan reports ok and ready_to_run; the dry run reports accounts met",
    "who": "Ken"
   },
   {
@@ -85,11 +85,11 @@
    "who": "Ken"
   },
   {
-   "action": "confirm the model price at 2560x1440 and create the dedicated project with a spending limit at or below $60",
+   "action": "work through the owner OpenAI dashboard checklist in provider-confirmation-v1.json and record the confirmation on #239",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
    "order": 7,
-   "verification": "provider-price and provider-project met",
-   "who": "Ken and OpenAI"
+   "verification": "provider-confirmation-v1.json leaves web-verified status only by Ken's recorded confirmation; provider-price and provider-project met",
+   "who": "Ken"
   },
   {
    "action": "approve the exact hosted-migration operation with generation mode disabled (P8)",
@@ -149,6 +149,7 @@
   }
  ],
  "historical_provenance": {
+  "byte_proof": "the historical manifest byte proof (scripts/marketpass-media/test-clean-start-historical-pin.mjs) runs only where the private manifest is mounted; CI without it cannot prove the bytes",
   "id": "C12-historical-bytes-on-a-pinned-ref",
   "owner": "ken",
   "what_clears_it": "Ken merges private PR #1 or tags 587fc9b9 on KenCarbiz/marketpass-artwork himself (this session's proxy refused tag and ref writes with 403); the 210 records' bytes then sit on a pinned ref"
@@ -167,6 +168,23 @@
   }
  },
  "issue": 239,
+ "owner_references": {
+  "account_procedure": {
+   "command": "python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>",
+   "file": "scripts/marketpass-media/account_registration_plan.py",
+   "sha256": "e7e13f05672e22c7a720022fbd092664c2ed1b749ebf8cd2e80cadb939a4dfb4",
+   "standing": "dry run: it renders the steps and confirmation queries and creates nothing",
+   "template": "scripts/marketpass-media/account-registration-proposal-template-v1.json"
+  },
+  "openai_dashboard_checklist": {
+   "file": "scripts/marketpass-media/provider-confirmation-v1.json",
+   "items": 9,
+   "key": "owner_dashboard_checklist",
+   "sha256": "6d5ce7bf48b7938364596fc89b4ec97c05ab392d43b50487e1dde72a5e55819e",
+   "status": "web-verified, owner confirmation in his OpenAI account still required",
+   "still_unconfirmed": 6
+  }
+ },
  "qx60_v5_gate_trial": {
   "gate": "virtual_layout_calibration.load_oem_dimension_intake (unchanged)",
   "real_directory": {
@@ -237,21 +255,21 @@
     "now": "owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles",
     "owner": "ken",
     "status": "open",
-    "what_clears_it": "Ken provisions three distinct registered active accounts: generator, independent reviewer, owner"
+    "what_clears_it": "Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>, then its SQL steps and confirmation queries"
    },
    {
     "id": "provider-price",
     "now": "provider price is an unconfirmed estimate",
     "owner": "external-evidence",
     "status": "open",
-    "what_clears_it": "OpenAI confirms the model's price, custom-size support and tokens per image at 2560x1440"
+    "what_clears_it": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed"
    },
    {
     "id": "provider-project",
     "now": "provider-model-not-ready is not cleared in pilot-evidence-state-v1.json",
     "owner": "ken",
     "status": "open",
-    "what_clears_it": "Ken creates a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2)"
+    "what_clears_it": "Ken completes the owner OpenAI dashboard checklist (provider-confirmation-v1.json owner_dashboard_checklist): dedicated project, hard cap, model allow-list, restricted key (P2)"
    },
    {
     "id": "staging",

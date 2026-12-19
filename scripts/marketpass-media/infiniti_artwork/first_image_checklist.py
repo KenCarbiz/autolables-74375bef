@@ -20,6 +20,12 @@ JSON_OUT = OUT / "first-image-authorization-checklist-v1.json"
 MD_OUT = OUT / "first-image-authorization-checklist-v1.md"
 RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
 READINESS = MEDIA / "out" / "generation-readiness-report-v1.json"
+PROVIDER = MEDIA / "provider-confirmation-v1.json"
+ACCOUNT_PLAN = MEDIA / "account_registration_plan.py"
+ACCOUNT_TEMPLATE = MEDIA / "account-registration-proposal-template-v1.json"
+ACCOUNT_CMD = "python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>"
+HISTORICAL_PROOF = ("the historical manifest byte proof (scripts/marketpass-media/test-clean-start-historical-pin.mjs) runs only where the "
+                    "private manifest is mounted; CI without it cannot prove the bytes")
 DRY = "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1"
 RUNNER = "node services/marketpass-generation-providers/pilot-plate-runner.mjs"
 PLAN = "<private dir>/mp-g01-calibration-plan.json"
@@ -36,9 +42,12 @@ CLEARS = {
                                                                              "calibration candidate",
     "calibration-canvas-records-active": "Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records",
     "mp-g01-prompt-accepted": "Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest",
-    "accounts": "Ken provisions three distinct registered active accounts: generator, independent reviewer, owner",
-    "provider-price": "OpenAI confirms the model's price, custom-size support and tokens per image at 2560x1440",
-    "provider-project": "Ken creates a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2)",
+    "accounts": "Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: "
+                f"{ACCOUNT_CMD}, then its SQL steps and confirmation queries",
+    "provider-price": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; "
+                      "provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed",
+    "provider-project": "Ken completes the owner OpenAI dashboard checklist (provider-confirmation-v1.json owner_dashboard_checklist): dedicated "
+                        "project, hard cap, model allow-list, restricted key (P2)",
     "staging": "the hosted migrations are applied with generation mode disabled, by Lovable, under Ken's approval of that exact operation (P8)",
     "live-provider-change": "a reviewed commit enables real dispatch for the worker only, under Ken's written authorization (P9)",
     "owner-authorization": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less (mp_generation_authorize)",
@@ -79,11 +88,13 @@ def procedure(plan_sha256):
         step(2, "Ken", "adopt the proposed 2560x1440 MP-G01 calibration records", "the dry run reports calibration-canvas-records-active met", DRY),
         step(3, "Ken, then the reviewer", "decide the V5 path (one OEM document with all seven dimensions committed, or a reviewed gate change); the "
                                           "reviewer checks the transcription", "virtual-layout-calibration reports V5 met for MP-G01", DRY),
-        step(4, "Ken", "provision the generator, independent reviewer and owner accounts", "the dry run reports accounts met", DRY),
+        step(4, "Ken", "provision the generator, independent reviewer and owner accounts by the account procedure (account_registration_plan.py on a "
+                       "filled copy of the proposal template; its steps and confirmation queries)", "the plan reports ok and ready_to_run; the dry run "
+                       "reports accounts met", ACCOUNT_CMD),
         step(5, "reviewer", "reproduce the MP-G01 virtual geometry", "V6 met for MP-G01", DRY),
         step(6, "Ken", "authorize the MP-G01 scene digests for one private calibration candidate (V7)", "V7 met for MP-G01", DRY),
-        step(7, "Ken and OpenAI", "confirm the model price at 2560x1440 and create the dedicated project with a spending limit at or below $60",
-             "provider-price and provider-project met", DRY),
+        step(7, "Ken", "work through the owner OpenAI dashboard checklist in provider-confirmation-v1.json and record the confirmation on #239",
+             "provider-confirmation-v1.json leaves web-verified status only by Ken's recorded confirmation; provider-price and provider-project met", DRY),
         step(8, "Ken, through Lovable", "approve the exact hosted-migration operation with generation mode disabled (P8)",
              "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met", DRY),
         step(9, "Claude, under Ken's written authorization", "reviewed commit enabling real dispatch for the worker only (P9)",
@@ -113,6 +124,7 @@ def build():
     queue = load(EI.QUEUE_OUT)
     freeze = load(CP.FREEZE_OUT)
     plan = PBC.calibration_plan("infiniti", *PBC.committed_calibration_inputs())
+    provider = load(PROVIDER)
     secs = sections(runbook, report)
     step1 = {p["id"]: p for p in dry["steps"][0]["preconditions"]}
     body = {
@@ -128,7 +140,13 @@ def build():
                              "real_provider_refusals_today": PBC.real_provider_refusals(PBC.real_provider_evidence(), plan["plan_sha256"])},
         "qx60_v5_gate_trial": queue["qx60_v5_gate_trial"],
         "first_image_procedure": procedure(plan["plan_sha256"]),
-        "historical_provenance": {"id": "C12-historical-bytes-on-a-pinned-ref", "owner": "ken", "what_clears_it": HISTORICAL},
+        "historical_provenance": {"id": "C12-historical-bytes-on-a-pinned-ref", "owner": "ken", "what_clears_it": HISTORICAL, "byte_proof": HISTORICAL_PROOF},
+        "owner_references": {
+            "openai_dashboard_checklist": {"file": rel(PROVIDER), "sha256": sha_file(PROVIDER), "key": "owner_dashboard_checklist",
+                                           "items": len(provider["owner_dashboard_checklist"]), "status": provider["status"],
+                                           "still_unconfirmed": len(provider["still_unconfirmed"])},
+            "account_procedure": {"file": rel(ACCOUNT_PLAN), "sha256": sha_file(ACCOUNT_PLAN), "template": rel(ACCOUNT_TEMPLATE), "command": ACCOUNT_CMD,
+                                  "standing": "dry run: it renders the steps and confirmation queries and creates nothing"}},
         "dispatched": False, "authorized": False,
         "standing": "checklist only, generated from committed outputs; nothing is authorized, dispatched, migrated, deployed or activated",
     }
@@ -153,7 +171,14 @@ def markdown(b):
     out += ["## First-image commissioning procedure", ""]
     for s in b["first_image_procedure"]:
         out.append(f"{s['order']}. **{s['who']}**: {s['action']}. Verify: {s['verification']}." + (f" `{s['command']}`" if "command" in s else ""))
-    out += ["", f"Historical provenance: {b['historical_provenance']['what_clears_it']}.", "", f"Checklist digest `{b['checklist_sha256'][:12]}`.", ""]
+    o = b["owner_references"]
+    out += ["", "## Owner references (not repeated here)", "",
+            f"- OpenAI dashboard checklist: `{o['openai_dashboard_checklist']['file']}` ({o['openai_dashboard_checklist']['key']}, "
+            f"{o['openai_dashboard_checklist']['items']} items; {o['openai_dashboard_checklist']['status']}; "
+            f"{o['openai_dashboard_checklist']['still_unconfirmed']} facts still unconfirmed).",
+            f"- Account procedure: `{o['account_procedure']['command']}` ({o['account_procedure']['standing']}).", "",
+            f"Historical provenance: {b['historical_provenance']['what_clears_it']}. Note: {b['historical_provenance']['byte_proof']}.", "",
+            f"Checklist digest `{b['checklist_sha256'][:12]}`.", ""]
     return "\n".join(out)
 
 
