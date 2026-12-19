@@ -326,5 +326,59 @@ class Intake(unittest.TestCase):
         self.assertIn("Harte INFINITI DMS", json.dumps(self.body["document_requests"]))
 
 
+class FirstCandidateClosure(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import first_candidate_packet as FP
+        cls.FP = FP
+        cls.rows = FP.evidence_closure()
+
+    def test_both_vins_are_kept_ranked_and_unchanged(self):
+        FP = self.FP
+        self.assertEqual([(r["vin"], r["rank"]) for r in self.rows], [("5N1AL1HZ6VC346379", "primary"), ("5N1AL1F83VC332112", "secondary")])
+        self.assertIn("Harte DMS", self.rows[0]["rank_reason"])
+        self.assertIn("rooftop caveat", self.rows[1]["rank_reason"])
+        self.assertIn("Kelly INFINITI", self.rows[1]["rank_reason"])
+        self.assertEqual(FP.closure_problems(self.rows), [])
+
+    def test_the_four_questions_stay_separate(self):
+        a, b = self.rows
+        self.assertEqual((a["c_codes"]["paint_code"]["value"], b["c_codes"]["paint_code"]["value"]), ("XKJ", "QBE"))
+        for r in self.rows:
+            self.assertEqual(r["a_vin_identity"]["evidence"], "owner-held-oem-informational-copy")
+            self.assertIsNone(r["a_vin_identity"]["reviewed_by"])
+            self.assertFalse(r["b_stock_and_rooftop"]["exact_stock_confirmed"])
+            self.assertEqual(r["b_stock_and_rooftop"]["third_party_listing"]["record"], "P4-G5-01")
+            self.assertIn(r["vin"], r["b_stock_and_rooftop"]["third_party_listing"]["reading"])
+            self.assertEqual(r["b_stock_and_rooftop"]["snapshot"]["captured"], "2026-12-15T19:40Z")
+            self.assertIn("unpinned", r["c_codes"]["wheel"]["status"])
+            d = r["d_v5_dimensions"]
+            self.assertFalse(d["can_satisfy_v5"])
+            self.assertEqual({k: v["value_mm"] for k, v in d["owner_adopted_proxy"].items()}, {"front_overhang": 982.0, "rear_overhang": 1146.52})
+            self.assertTrue(all("not OEM" in v["standing"] for v in d["owner_adopted_proxy"].values()))
+        self.assertIn("George Harte INFINITI", a["b_stock_and_rooftop"]["third_party_listing"]["reading"])
+
+    def test_closure_refuses_dropped_or_reordered_vins_claimed_stock_and_proxies_turned_oem(self):
+        FP = self.FP
+        self.assertTrue(FP.closure_problems(self.rows[:1]))
+        self.assertTrue(FP.closure_problems(list(reversed(self.rows))))
+        for path, value in ((("b_stock_and_rooftop", "exact_stock_confirmed"), True), (("d_v5_dimensions", "can_satisfy_v5"), True)):
+            bad = copy.deepcopy(self.rows)
+            bad[0][path[0]][path[1]] = value
+            self.assertTrue(FP.closure_problems(bad), path)
+        bad = copy.deepcopy(self.rows)
+        bad[1]["d_v5_dimensions"]["owner_adopted_proxy"]["front_overhang"]["standing"] = "OEM"
+        self.assertTrue(FP.closure_problems(bad))
+        bad = copy.deepcopy(self.rows)
+        bad[1]["rank_reason"] = "secondary"
+        self.assertIn("the secondary VIN lost its rooftop caveat", FP.closure_problems(bad))
+        bad = copy.deepcopy(self.rows)
+        del bad[0]["c_codes"]
+        self.assertTrue(FP.closure_problems(bad))
+        with mock.patch.object(FP, "closure_problems", return_value=["x"]):
+            with self.assertRaises(ValueError):
+                FP.evidence_closure()
+
+
 if __name__ == "__main__":
     unittest.main()

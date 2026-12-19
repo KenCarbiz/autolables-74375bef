@@ -53,11 +53,15 @@
    "calibration_only_originals": [
     "25009097a6af45c896c03f7926d7163273379dc1634d3d88ba6621b92cdfb26c"
    ],
-   "implementation": "LOCAL STUB for this mock proof only; the real exclusion at registration is listed in the runner scope changes_needed",
+   "implementation": "calibration_runner.registration_refusal: the calibration-original exclusion with the pinned historical digest set and the transitive lineage gate",
    "rule": "a calibration original's digests are never registered as a destination asset"
   },
   "candidate_in_historical_set": false,
-  "destination_registration_of_calibration_original_local_stub": "refused",
+  "descendant_of_calibration_original": {
+   "case": "a resample-0.75 child of the receipted calibration original",
+   "refusal": "calibration-original-lineage: derived from calibration original 25009097a6af"
+  },
+  "destination_registration_of_calibration_original": "refused",
   "historical_set_size": 716,
   "holds": true,
   "lineage_clean": null,
@@ -156,7 +160,7 @@
    "transformation": "none"
   }
  },
- "proofs_sha256": "1cb30f17b6e1d489bbcc64760a9e8992a03f4f7c4701fe023b7b863edb84932d",
+ "proofs_sha256": "02825b68e2d7353c539a560f38be6e323a451ba3d7b7d9ea53906f047c40e647",
  "satisfies_real_gates": false,
  "schema": "mp-infiniti-calibration-mock-proofs-v1",
  "standing": "mock-only proofs; synthetic fixtures never satisfy a real gate, never count as coverage and are never stored"

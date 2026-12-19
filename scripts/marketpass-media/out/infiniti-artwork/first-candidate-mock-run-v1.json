@@ -1,0 +1,555 @@
+{
+ "automated_qc": "pass",
+ "bad_fixtures": {
+  "historical_digest": {
+   "fixture": "the candidate's file digest listed in the historical file set, a pinned historical file digest and a pinned historical canonical pixel digest presented for registration, and a lineage derived from a pinned historical digest",
+   "image_qc_duplicate_historical": "fail",
+   "registration_of_derived_from_historical": "lineage-reaches-historical-artwork:d0df54c00986->004d223d3f38",
+   "registration_of_historical_pixel_digest": "historical-pixels: the canonical pixels of pinned historical artwork are never registered",
+   "registration_of_pinned_historical_digest": "historical-digest: pinned historical artwork is never registered",
+   "rejected": true,
+   "status": "fail"
+  },
+  "mark_in_sign_zone": {
+   "fixture": "a 10 px dark mark inside the blank emblem zone (a generated logo would do this)",
+   "rejected": true,
+   "status": "fail",
+   "zones": {
+    "emblem_zone": {
+     "area_ratio": 0.992,
+     "plain": false
+    },
+    "wordmark_zone": {
+     "area_ratio": 1.0019,
+     "plain": true
+    }
+   }
+  },
+  "sign_zone_clipped_by_frame": {
+   "fixture": "camera shift_x + 0.16: the right wing and its zones run off the right edge",
+   "rejected": true,
+   "status": "fail",
+   "zones": {
+    "emblem_zone": {
+     "area_ratio": 0.6379,
+     "touches_frame": true
+    },
+    "wordmark_zone": {
+     "area_ratio": 0.7579,
+     "touches_frame": true
+    }
+   }
+  },
+  "sign_zone_under_ui_area": {
+   "fixture": "camera shift_y + 0.45: the emblem zone falls under the bottom controls area",
+   "rejected": true,
+   "status": "fail",
+   "zones": {
+    "emblem_zone": {
+     "in_ui_area": true,
+     "touches_frame": false
+    },
+    "wordmark_zone": {
+     "in_ui_area": false,
+     "touches_frame": false
+    }
+   }
+  },
+  "vehicle_width_out_of_tolerance": {
+   "failing": [
+    "vehicle_frame_width_pct"
+   ],
+   "fixture": "QX60 proxy plan dimensions scaled by 1.08",
+   "rejected": true,
+   "status": "fail"
+  },
+  "wrong_horizon": {
+   "failing": [
+    "horizon_y_norm"
+   ],
+   "fixture": "camera shift_y + 0.02 (the horizon moves about 29 px)",
+   "rejected": true,
+   "status": "fail"
+  }
+ },
+ "every_bad_fixture_rejected": true,
+ "exclusion": {
+  "clean_provider_original_not_refused_by_this_gate": true,
+  "gate": "calibration_runner.registration_refusal (calibration-original exclusion + pinned historical set + transitive lineage gate)",
+  "status": "pass",
+  "stored_file_digests": 4,
+  "stored_file_digests_refused": 4,
+  "stored_originals_refused": true,
+  "stored_pixel_digests": {
+   "10616dd0dbea": "calibration-original: a calibration original's digests are never registered as a destination asset",
+   "46847b17fdca": "calibration-original: a calibration original's digests are never registered as a destination asset"
+  },
+  "unrecorded_lineage": "lineage-record-missing:40912d209879"
+ },
+ "issue": 239,
+ "matched_pair_pixels": {
+  "daylight": {
+   "clean_columns": 669,
+   "facade_left_x_norm": 0.171094,
+   "horizon_y_norm": 0.558333,
+   "roofline_deg": 2.6659
+  },
+  "dusk": {
+   "clean_columns": 669,
+   "facade_left_x_norm": 0.171094,
+   "horizon_y_norm": 0.558333,
+   "roofline_deg": 2.6659
+  },
+  "identical": true
+ },
+ "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image",
+ "placement_proof_vehicle": {
+  "basis": "owner-adopted QX60 platform-twin proxy (comment 7859667817) and candidate public dimensions; non-OEM, never V5; QC placement proof only",
+  "dimensions_m": {
+   "front_overhang_m": 0.982,
+   "height_m": 1.77038,
+   "length_m": 5.0292,
+   "track_m": 1.69926,
+   "tyre_radius_m": 0.3815,
+   "wheelbase_m": 2.90068,
+   "width_m": 1.9812
+  }
+ },
+ "qc": {
+  "daylight": {
+   "photorealism": {
+    "automated": {
+     "compared_fingerprints": 716,
+     "exact_native_size": true,
+     "historical_fingerprint_matches": [],
+     "image_qc_duplicate_historical": "pass"
+    },
+    "automated_status": "pass",
+    "human_items": [
+     {
+      "automated": false,
+      "id": "building-perspective",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "reflections",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "shadows",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "concrete-apron-dry-light-grey",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "native-dimensions",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "no-generated-marks",
+      "status": "pending-independent-reviewer"
+     }
+    ],
+    "note": "image_qc needs at least one perceptual hash and the pinned historical set has none in its format, so its perceptual leg compares against the run's other lighting state; the pinned 716 historical dHash fingerprints are compared by image_fingerprint",
+    "status": "hold"
+   },
+   "registration": {
+    "checks": [
+     {
+      "expected": 0.558,
+      "id": "horizon_y_norm",
+      "measured": 0.5583,
+      "status": "pass",
+      "tolerance": 0.01
+     },
+     {
+      "expected": 2.6658,
+      "id": "roofline_deg",
+      "measured": 2.6659,
+      "status": "pass",
+      "tolerance": 0.5
+     },
+     {
+      "expected": 0.171,
+      "id": "facade_left_x_norm",
+      "measured": 0.1711,
+      "status": "pass",
+      "tolerance": 0.01
+     },
+     {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
+      "expected": 56.0,
+      "id": "vehicle_frame_width_pct",
+      "measured": 56.0156,
+      "status": "pass",
+      "tolerance": 2.0
+     },
+     {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
+      "expected": 0.5,
+      "id": "vehicle_anchor_x_norm",
+      "measured": 0.4988,
+      "status": "pass",
+      "tolerance": 0.01
+     },
+     {
+      "basis": "fail closed: a plate that already holds the marker colour cannot give a placement reading",
+      "expected": false,
+      "id": "placement_marker_absent_from_plate",
+      "measured": false,
+      "status": "pass"
+     },
+     {
+      "expected": "0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels",
+      "id": "camera_solution_is_locked",
+      "measured": {
+       "azimuth_deg": 38.0,
+       "camera_height_m": 0.65,
+       "distance_m": 16.186689,
+       "focal_mm": 70.0,
+       "pitch_deg": 0.0,
+       "roll_deg": 0.0,
+       "shift_x": 0.016546,
+       "shift_y": 0.058
+      },
+      "status": "pass"
+     }
+    ],
+    "framing_source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json MP-G02 primary derived_virtual_geometry",
+    "status": "pass",
+    "tolerance_source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json tolerances"
+   },
+   "sign_zones": {
+    "rule": "each zone whole, inside the frame, clear of the UI areas and plain; occlusion by the vehicle is accepted; the projected framing is refused at spec build (building_direction.refusals)",
+    "status": "pass",
+    "zones": {
+     "emblem_zone": {
+      "area_ratio": 0.9987,
+      "bbox_px": [
+       2069,
+       583,
+       2196,
+       700
+      ],
+      "edge_band_plain": true,
+      "in_ui_area": false,
+      "plain": true,
+      "present": true,
+      "status": "pass",
+      "touches_frame": false
+     },
+     "wordmark_zone": {
+      "area_ratio": 1.0019,
+      "bbox_px": [
+       2002,
+       481,
+       2196,
+       526
+      ],
+      "edge_band_plain": true,
+      "in_ui_area": false,
+      "plain": true,
+      "present": true,
+      "status": "pass",
+      "touches_frame": false
+     }
+    }
+   }
+  },
+  "dusk": {
+   "photorealism": {
+    "automated": {
+     "compared_fingerprints": 716,
+     "exact_native_size": true,
+     "historical_fingerprint_matches": [],
+     "image_qc_duplicate_historical": "pass"
+    },
+    "automated_status": "pass",
+    "human_items": [
+     {
+      "automated": false,
+      "id": "building-perspective",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "reflections",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "shadows",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "concrete-apron-dry-light-grey",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "native-dimensions",
+      "status": "pending-independent-reviewer"
+     },
+     {
+      "automated": false,
+      "id": "no-generated-marks",
+      "status": "pending-independent-reviewer"
+     }
+    ],
+    "note": "image_qc needs at least one perceptual hash and the pinned historical set has none in its format, so its perceptual leg compares against the run's other lighting state; the pinned 716 historical dHash fingerprints are compared by image_fingerprint",
+    "status": "hold"
+   },
+   "registration": {
+    "checks": [
+     {
+      "expected": 0.558,
+      "id": "horizon_y_norm",
+      "measured": 0.5583,
+      "status": "pass",
+      "tolerance": 0.01
+     },
+     {
+      "expected": 2.6658,
+      "id": "roofline_deg",
+      "measured": 2.6659,
+      "status": "pass",
+      "tolerance": 0.5
+     },
+     {
+      "expected": 0.171,
+      "id": "facade_left_x_norm",
+      "measured": 0.1711,
+      "status": "pass",
+      "tolerance": 0.01
+     },
+     {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
+      "expected": 56.0,
+      "id": "vehicle_frame_width_pct",
+      "measured": 56.0156,
+      "status": "pass",
+      "tolerance": 2.0
+     },
+     {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
+      "expected": 0.5,
+      "id": "vehicle_anchor_x_norm",
+      "measured": 0.4988,
+      "status": "pass",
+      "tolerance": 0.01
+     },
+     {
+      "basis": "fail closed: a plate that already holds the marker colour cannot give a placement reading",
+      "expected": false,
+      "id": "placement_marker_absent_from_plate",
+      "measured": false,
+      "status": "pass"
+     },
+     {
+      "expected": "0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels",
+      "id": "camera_solution_is_locked",
+      "measured": {
+       "azimuth_deg": 38.0,
+       "camera_height_m": 0.65,
+       "distance_m": 16.186689,
+       "focal_mm": 70.0,
+       "pitch_deg": 0.0,
+       "roll_deg": 0.0,
+       "shift_x": 0.016546,
+       "shift_y": 0.058
+      },
+      "status": "pass"
+     }
+    ],
+    "framing_source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json MP-G02 primary derived_virtual_geometry",
+    "status": "pass",
+    "tolerance_source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json tolerances"
+   },
+   "sign_zones": {
+    "rule": "each zone whole, inside the frame, clear of the UI areas and plain; occlusion by the vehicle is accepted; the projected framing is refused at spec build (building_direction.refusals)",
+    "status": "pass",
+    "zones": {
+     "emblem_zone": {
+      "area_ratio": 0.9987,
+      "bbox_px": [
+       2069,
+       583,
+       2196,
+       700
+      ],
+      "edge_band_plain": true,
+      "in_ui_area": false,
+      "plain": true,
+      "present": true,
+      "status": "pass",
+      "touches_frame": false
+     },
+     "wordmark_zone": {
+      "area_ratio": 1.0019,
+      "bbox_px": [
+       2002,
+       481,
+       2196,
+       526
+      ],
+      "edge_band_plain": true,
+      "in_ui_area": false,
+      "plain": true,
+      "present": true,
+      "status": "pass",
+      "touches_frame": false
+     }
+    }
+   }
+  }
+ },
+ "qc_sha256": "9e5e15151be95e8cf459ecdd25a9faa8da5587b46d9eb4f62b967e601cb4394a",
+ "run": {
+  "adapter": "mock (mock_adapter(); the only adapter accepted)",
+  "calibration_original_exclusions": {
+   "canonical_pixel_sha256": [
+    "10616dd0dbeab6f152eb1af8507193e053372236cd704fac54d47dda777913d2",
+    "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240"
+   ],
+   "file_sha256": "recomputed at run time from the private copies; encoder-dependent, so not committed",
+   "gate": "calibration_runner.registration_refusal"
+  },
+  "cost": {
+   "attempts_planned": 6,
+   "dispatch_authorized": false,
+   "expected_cents": 450,
+   "items": 2,
+   "plan_sha256": "719c88db953c72b7760a11ab1433f6bac9bc4c115fe6a8a40e24010f4f8f81cb",
+   "planning_cents_per_attempt": 225,
+   "price_evidence": {
+    "file": "scripts/marketpass-media/provider-price-evidence-v1.json",
+    "sha256": "e24ee9aaa739e24204416c405daf44c17042a06d370185ac2b2d3dc8cc8b67bd"
+   },
+   "price_status": "provider-unconfirmed planning estimate (runbook planning price; provider-price-evidence-v1.json is web-retrieved and needs owner confirmation)",
+   "real_spend_cents": 0,
+   "reconciliation": {
+    "findings": [],
+    "status": "reconciled",
+    "synthetic_settled_cents": 450
+   },
+   "spend_authorization": null,
+   "spend_ceiling_cents": 6000,
+   "within_spend_ceiling": true,
+   "worst_case_cents": 1350
+  },
+  "inputs": {
+   "background_pair": {
+    "daylight": {
+     "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
+     "layout": "MP-G02"
+    },
+    "dusk": {
+     "derived_from": "ea68add3cafa26300425abac1109dae0b6cde1a50f4d327612d947c5be9495e3",
+     "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
+     "layout": "MP-G01"
+    },
+    "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+   },
+   "camera_solution": {
+    "azimuth_deg": 38.0,
+    "camera_height_m": 0.65,
+    "distance_m": 16.186689,
+    "focal_mm": 70.0,
+    "pitch_deg": 0.0,
+    "roll_deg": 0.0,
+    "shift_x": 0.016546,
+    "shift_y": 0.058
+   },
+   "canvas": [
+    2560,
+    1440
+   ],
+   "placement": "primary",
+   "prompt_pair": {
+    "daylight_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
+    "dusk_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+    "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f"
+   }
+  },
+  "issue": 239,
+  "mode": "mock",
+  "outputs": [
+   {
+    "admission": {
+     "action": "store-original",
+     "admitted": true,
+     "reason": null,
+     "resized": false
+    },
+    "canonical_pixel_sha256": "10616dd0dbeab6f152eb1af8507193e053372236cd704fac54d47dda777913d2",
+    "classification": {
+     "class": "calibration-only",
+     "counts_toward_coverage": false,
+     "deliverable": false,
+     "destination_asset": false,
+     "reason": "calibration evidence only"
+    },
+    "dispatch_key": "8921f3fc3ab8dbc3ede966ac1ecea3750fb11826beef4f2801d6048635a71d14",
+    "file_digests_in_historical_set": false,
+    "item": "first-candidate-mp-g01-dusk-primary",
+    "layout": "MP-G01",
+    "mock_receipt_sha256": "bff30ccb3d8faa0a46de1b1376d0af1c0944fd702ea9c3797228dade05b2f4f3",
+    "pixels_in_historical_fingerprints": false,
+    "placement": "primary",
+    "readback_pixels_equal": true,
+    "real_cents": 0,
+    "size": [
+     2560,
+     1440
+    ],
+    "variant": "dusk"
+   },
+   {
+    "admission": {
+     "action": "store-original",
+     "admitted": true,
+     "reason": null,
+     "resized": false
+    },
+    "canonical_pixel_sha256": "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240",
+    "canvas_status": "proposed pending owner canvas adoption",
+    "classification": {
+     "class": "calibration-only",
+     "counts_toward_coverage": false,
+     "deliverable": false,
+     "destination_asset": false,
+     "reason": "calibration evidence only"
+    },
+    "dispatch_key": "73856417eab730b47ea2916fefd9ea33279a0197b553d7b432c96606aac318a0",
+    "file_digests_in_historical_set": false,
+    "item": "first-candidate-mp-g02-daylight-primary",
+    "layout": "MP-G02",
+    "mock_receipt_sha256": "078209ef0f52aed3794f165707261fa156633451a97fbe684d16e7cbffdcfb40",
+    "pixels_in_historical_fingerprints": false,
+    "placement": "primary",
+    "readback_pixels_equal": true,
+    "real_cents": 0,
+    "size": [
+     2560,
+     1440
+    ],
+    "variant": "daylight"
+   }
+  ],
+  "run_sha256": "c06626d475bc8ee47ed8193ed7d6757f2dae9d1beb79d8bcbb9d65f052a6a07e",
+  "satisfies_real_gates": false,
+  "schema": "mp-infiniti-calibration-runner-v1",
+  "standing": "mock-only run: synthetic geometry drawn by the mock adapter; never artwork, never a provider output, never stored outside the caller's private directory, never registered, never counted"
+ },
+ "satisfies_real_gates": false,
+ "schema": "mp-infiniti-first-candidate-mock-qc-v1",
+ "standing": "mock-only QC on synthetic outputs; never artwork, never certified, never counts"
+}

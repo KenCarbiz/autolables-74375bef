@@ -1,0 +1,62 @@
+{
+ "canvas": [
+  2560,
+  1440
+ ],
+ "daylight": {
+  "canvas_status": "proposed pending owner canvas adoption",
+  "layout": "MP-G02",
+  "prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159"
+ },
+ "dusk": {
+  "layout": "MP-G01",
+  "prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b"
+ },
+ "issue": 239,
+ "only_differing_section": "lighting",
+ "pair_problems": [],
+ "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f",
+ "rule": "header, architecture, framing, prohibitions and rules are byte-identical; only the lighting section differs, and it is held to an enumerated lighting vocabulary (no geometry, other material or brand words) and must state the dry light-grey concrete apron (dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); 'wet' and 'puddles' only right after 'no' and the dusk section says 'no wet look and no puddles'; numbers only in the sun, colour-temperature and degree slots; any other divergence is refused",
+ "schema": "mp-infiniti-matched-prompt-pair-v1",
+ "sections": [
+  {
+   "daylight_sha256": "cc251ccc9c90deec60b40d9bd9350d7e1dcf0820a3c696d555e908c1cc121f28",
+   "dusk_sha256": "cc251ccc9c90deec60b40d9bd9350d7e1dcf0820a3c696d555e908c1cc121f28",
+   "identical": true,
+   "section": "header"
+  },
+  {
+   "daylight_sha256": "0b3f7c511ca8fa9bea7af7d28711a75dd5301aff897d87a65a8487a3cdce769f",
+   "dusk_sha256": "0b3f7c511ca8fa9bea7af7d28711a75dd5301aff897d87a65a8487a3cdce769f",
+   "identical": true,
+   "section": "architecture"
+  },
+  {
+   "daylight_sha256": "27a4cb26af3ac51a3a1f29c9731201f58a0c4b417da1d8eacc82fed2b90b9867",
+   "dusk_sha256": "27a4cb26af3ac51a3a1f29c9731201f58a0c4b417da1d8eacc82fed2b90b9867",
+   "identical": true,
+   "section": "framing"
+  },
+  {
+   "daylight_sha256": "2e4734e0079ca0a0f95860a8fe5ceab850d672f99a257be0493f1c3e6d41d9db",
+   "dusk_sha256": "9af6fbb761fc4da3409b4021971c80882f106d6561e32d62f9e1289bb6e1f4cc",
+   "identical": false,
+   "section": "lighting"
+  },
+  {
+   "daylight_sha256": "6e2fd64d68323ec0f48ce4aa4b594245b6ebe03fd7254961c34c447d0e1ef3c7",
+   "dusk_sha256": "6e2fd64d68323ec0f48ce4aa4b594245b6ebe03fd7254961c34c447d0e1ef3c7",
+   "identical": true,
+   "section": "prohibitions"
+  },
+  {
+   "daylight_sha256": "637871d2bbdf5468231d6524a46104e32a530e3be718881920620d2dd151baea",
+   "dusk_sha256": "637871d2bbdf5468231d6524a46104e32a530e3be718881920620d2dd151baea",
+   "identical": true,
+   "section": "rules"
+  }
+ ],
+ "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a",
+ "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5",
+ "standing": "matched draft pair for Ken's review; both drafts unaccepted; nothing dispatched or approved"
+}

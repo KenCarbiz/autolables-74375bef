@@ -1,6 +1,11 @@
 {
- "draft_sha256": "862455f3c536debc99c80b04da4fa1cfd89536c8e470ad6e0bac1aa9c58bebef",
+ "draft_sha256": "1ebe72cf89c8ce7fc4525d6e1326980e9ce397159cbe20ce5aaee06731d6522d",
  "issue": 239,
+ "matched_pair": {
+  "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
+  "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f",
+  "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a"
+ },
  "mp_g01": {
   "accepted": false,
   "accepted_at": null,
@@ -33,7 +38,7 @@
   "architecture_identical_to_mp_g01": true,
   "blockers": [
    {
-    "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule (1080 is not a multiple of 16); MP-G02 needs its own canvas decision",
+    "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule (1080 is not a multiple of 16); the MP-G02 draft uses the same private 2560x1440 canvas, proposed pending owner canvas adoption",
     "id": "mp-g02-calibration-canvas",
     "owner": "ken"
    },
@@ -48,8 +53,16 @@
     "owner": "ken / external-evidence"
    }
   ],
+  "canvas": [
+   2560,
+   1440
+  ],
+  "canvas_status": "proposed pending owner canvas adoption",
   "layout": "MP-G02",
+  "output_class": "calibration-only",
+  "private": true,
   "problems": [],
+  "profile": "mp-ref02-desktop-hidpi",
   "prompt_draft_on_2560x1440": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
   "prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
   "recommended_order": "calibrate MP-G01 first as engineered (its canvas, records and runbook exist); because dusk takes its geometry from the daylight master, the MP-G02 daylight calibration follows on the same geometry and only the light changes",
@@ -205,9 +218,12 @@
   },
   "changes_needed": [
    "a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
-   "real calibration-original exclusion at registration: the stored original's digests are refused by every destination registration path (the mock proof uses a local stub only)",
-   "the commissioning dry run reads the accepted prompt digest instead of the constant False",
-   "tests: a changed prompt, canvas, model, attempt count or output class is refused; the stored output stays calibration-only"
+   "the commissioning dry run reads the accepted prompt digest instead of the constant False"
+  ],
+  "done_mock_only": [
+   "calibration_runner.py: frozen prompt pair, canvas, camera solution and background pair as inputs; mock adapter only",
+   "real calibration-original exclusion at registration: calibration_runner.registration_refusal refuses every stored original's digests, with the transitive lineage gate and the pinned historical digest set",
+   "tests: a changed prompt, canvas, camera, background pair, adapter, mode or spend authorization is refused; the stored output stays calibration-only"
   ],
   "gates_still_required": [
    {
@@ -260,8 +276,8 @@
    }
   ],
   "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",
-  "status": "plan only; not implemented",
-  "today": "plate_pilot.py builds Inventory plate plans only; the commissioning dry run reports runner-scope unmet (calibration_runner_scope is False) and refuses every step"
+  "status": "implemented mock-only in calibration_runner.py; every non-mock run is locked",
+  "today": "calibration_runner.py runs the matched pair against the mock provider adapter only; plate_pilot.py still builds Inventory plate plans only and the commissioning dry run still reports runner-scope unmet (calibration_runner_scope is False) and refuses every step"
  },
  "schema": "mp-infiniti-calibration-prompt-draft-v1",
  "standing": "draft for Ken's review; unaccepted; nothing dispatched, charged or approved; live dispatch stays locked"
