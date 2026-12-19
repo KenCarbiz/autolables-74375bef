@@ -1,0 +1,72 @@
+{
+ "certified": false,
+ "emblem_and_lettering": {
+  "need": "evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork; until then the generator draws blank zones and nothing is composited",
+  "owner": "ken",
+  "status": "open evidence item"
+ },
+ "issue": 239,
+ "references": [
+  {
+   "claim": "A-06",
+   "file": "E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg",
+   "held": false,
+   "id": "owner-reference-rendering",
+   "rights": "unverified",
+   "sha256": "935195c505b2e4ba3a62e0e9c3584755451ed5e51d8d3825ce5a33f8c770b87d",
+   "size": [
+    1140,
+    856
+   ],
+   "status": "referenced-not-held",
+   "use": "visual direction only"
+  },
+  {
+   "claim": "A-03",
+   "held": false,
+   "id": "infiniti-cpo-dealership-jpg",
+   "rights": "unverified",
+   "status": "lead; not retrievable on re-read",
+   "url": "https://www.infinitiusa.com/content/dam/Infiniti/US/nst/config-global-setup/infiniti-cpo-dealership.jpg"
+  },
+  {
+   "claim": "A-05",
+   "held": false,
+   "id": "iredi-national-facility-program",
+   "note": "re-read expands IREDI as 'Retail Environmental Design Initiative'",
+   "rights": "not licensed",
+   "status": "lead; page confirmed on re-read (IREDI prototype, conceptual design, elevations and material standards mentioned; no geometry)",
+   "url": "https://pohwarchitects.com/Projects/infiniti-national-facility-program"
+  },
+  {
+   "claim": "A-01",
+   "held": false,
+   "id": "infinitinews-2023-brand-refresh",
+   "status": "lead; not retrievable on re-read",
+   "url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d3040d31-infiniti-brings-brand-refresh-for-a-new-era"
+  },
+  {
+   "claim": "A-02",
+   "held": false,
+   "id": "infinitinews-2023-retail-architecture",
+   "status": "lead; not retrievable on re-read",
+   "url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d30691d5-retail-architecture"
+  },
+  {
+   "claim": "A-04",
+   "held": false,
+   "id": "option-c-modesto",
+   "status": "not selected; re-read: redirects to pohwarchitects.com and does not support 'light stone/tall glass' (says 'bold design gestures in glass')",
+   "url": "https://poharchitects.com/Projects/infiniti-dealership-modesto"
+  }
+ ],
+ "rule": "No reference here is an input to generation, a measurement or licensed production art; the building is a proposed virtual design.",
+ "schema": "mp-infiniti-architecture-references-v1",
+ "selected_direction": {
+  "id": "building-direction-b-contemporary-luxury",
+  "note": "generic manufacturer-style contemporary dealership, not a replica of a rooftop; not the calibration Option B (resample)",
+  "owner_comment_id": 7857002465,
+  "refinement_comment_id": 7857026310
+ },
+ "verified": false
+}

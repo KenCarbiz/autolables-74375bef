@@ -1,0 +1,313 @@
+{
+ "can_satisfy_v5": false,
+ "certified": false,
+ "comparison_with_scene_placeholder": {
+  "note": "information only: the active records use the registry's third-party QX60 placeholder; nothing is changed",
+  "rows": {
+   "front_overhang_m": {
+    "difference_mm": null,
+    "lead": null,
+    "scene_placeholder": 0.97
+   },
+   "height_m": {
+    "difference_mm": 0.4,
+    "lead": 1.77038,
+    "scene_placeholder": 1.77
+   },
+   "length_m": {
+    "difference_mm": -4.8,
+    "lead": 5.0292,
+    "scene_placeholder": 5.034
+   },
+   "track_m": {
+    "difference_mm": 0.3,
+    "lead": 1.69926,
+    "scene_placeholder": 1.699
+   },
+   "tyre_radius_m": {
+    "difference_mm": 0.5,
+    "lead": 0.3815,
+    "scene_placeholder": 0.381
+   },
+   "wheelbase_m": {
+    "difference_mm": -0.3,
+    "lead": 2.90068,
+    "scene_placeholder": 2.901
+   },
+   "width_m": {
+    "difference_mm": 0.2,
+    "lead": 1.9812,
+    "scene_placeholder": 1.981
+   }
+  }
+ },
+ "documents_ken_must_download": [
+  {
+   "doc": "2027 INFINITI QX60 brochure PDF, downloaded in a browser from infinitiusa.com (/shopping-tools/request-brochure.html -> /content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx60-brochure-en.pdf)",
+   "why": "pin bytes; read the dimension drawing and wheel photographs"
+  },
+  {
+   "doc": "INFINITI dimensional drawing or product specification sheet for the 2027 QX60 (dealer portal or INFINITI USA product/media contact)",
+   "why": "front overhang, front and rear track"
+  },
+  {
+   "doc": "alternative: a documented tape measurement of an in-stock 2027 QX60 at Harte INFINITI (wheelbase, overhangs, track) with photos",
+   "why": "physical evidence if no drawing is available"
+  }
+ ],
+ "facts": [
+  {
+   "field": "overall_length",
+   "independent_reread": {
+    "claims": [
+     "60-01",
+     "60-06"
+    ],
+    "result": "re-read agrees on the specs page; the drawing is image-only and not verifiable"
+   },
+   "note": "the specs page rounds; the 2026 press kit printed 198.1 (198.5 with plate bracket) for MY2026",
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "Length: 198 in",
+     "tier": "OEM US specifications page",
+     "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+    },
+    {
+     "model_year_stated": 2027,
+     "reading": "length 198 in (owner lead 7857050451)",
+     "tier": "OEM-origin brochure on a dealer CDN (owner lead, technical drawing)",
+     "url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf#page=73"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 198.0,
+   "value_m": 5.0292
+  },
+  {
+   "basis": "body width, basis unstated; 86.0 in mirrors open is a different quantity (2026 press kit, KBB)",
+   "field": "body_width",
+   "independent_reread": {
+    "claims": [
+     "60-02"
+    ],
+    "result": "re-read agrees on the specs page"
+   },
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "Body width 78 in",
+     "tier": "OEM US specifications page",
+     "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+    },
+    {
+     "model_year_stated": 2027,
+     "reading": "body width 78 in",
+     "tier": "OEM-origin brochure (owner lead)",
+     "url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf#page=73"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 78.0,
+   "value_m": 1.9812
+  },
+  {
+   "field": "overall_height",
+   "independent_reread": {
+    "claims": [
+     "60-03"
+    ],
+    "result": "re-read agrees"
+   },
+   "note": "with or without roof rails is not stated",
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "Height 69.7 in",
+     "tier": "OEM US specifications page",
+     "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 69.7,
+   "value_m": 1.77038
+  },
+  {
+   "field": "ground_clearance",
+   "independent_reread": {
+    "claims": [
+     "60-03"
+    ],
+    "result": "re-read agrees"
+   },
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "Ground clearance 6.8 in",
+     "tier": "OEM US specifications page",
+     "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 6.8,
+   "value_m": 0.17272
+  },
+  {
+   "field": "wheelbase",
+   "independent_reread": {
+    "claims": [
+     "60-04"
+    ],
+    "result": "not verifiable: the brochure drawing is image-only; the 2027 specs page does not list wheelbase"
+   },
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "wheelbase 114.2 in",
+     "tier": "OEM-origin brochure technical drawing (owner lead)",
+     "url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf#page=73"
+    },
+    {
+     "model_year_stated": 2027,
+     "reading": "Wheel Base: 114.2 inches",
+     "tier": "secondary (KBB)",
+     "url": "https://www.kbb.com/infiniti/qx60/2027/specs/"
+    },
+    {
+     "model_year_stated": 2026,
+     "reading": "Wheelbase 114.2 (MY2026)",
+     "tier": "OEM newsroom",
+     "url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 114.2,
+   "value_m": 2.90068
+  },
+  {
+   "field": "front_track",
+   "independent_reread": {
+    "claims": [
+     "60-05"
+    ],
+    "result": "not verifiable"
+   },
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "front track 66.9 in",
+     "tier": "OEM-origin brochure technical drawing (owner lead)",
+     "url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf#page=73"
+    },
+    {
+     "model_year_stated": 2026,
+     "reading": "Front track 66.9 (MY2026)",
+     "tier": "OEM newsroom",
+     "url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 66.9,
+   "value_m": 1.69926
+  },
+  {
+   "field": "rear_track",
+   "independent_reread": {
+    "claims": [],
+    "result": "no 2027 source"
+   },
+   "note": "no 2027 value; the MY2026 value is never entered as 2027",
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "model_year_stated": 2026,
+     "reading": "Rear track 66.9 (MY2026 only)",
+     "tier": "OEM newsroom",
+     "url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx60-press-kit"
+    }
+   ],
+   "status": "candidate",
+   "value_in": null,
+   "value_m": null
+  },
+  {
+   "field": "total_overhang",
+   "independent_reread": {
+    "claims": [
+     "60-09"
+    ],
+    "result": "arithmetic re-done"
+   },
+   "note": "front and rear overhang are NOT split: no source gives the front overhang; the virtual scene's 0.97 m front overhang stays a labelled estimate",
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "derived": "overall_length - wheelbase, from rounded leads"
+    }
+   ],
+   "status": "candidate",
+   "value_in": 83.8,
+   "value_m": 2.12852
+  }
+ ],
+ "location_rule": "outside evidence/oem-dimensions/, the only directory the V5 gate and the virtual scene read; nothing here changes a scene, a gate or the calculator",
+ "rule": "Values keep the model year their source states. A re-read that agrees is not verification. No overhang split. Unit conversions are exact (1 in = 0.0254 m).",
+ "schema": "mp-oem-dimension-intake-draft-v2",
+ "status": "DRAFT",
+ "supersedes_for_review": "scripts/marketpass-media/evidence/web-retrieved/infiniti-qx60-dimensions-draft-v1.json (kept unchanged)",
+ "tyres": {
+  "nominal_unloaded_radius_m": {
+   "P255/50R20": 0.3815,
+   "basis": "255 x 0.50 + 20 x 25.4 / 2 = 381.5 mm; nominal, unloaded; not a measured loaded radius"
+  },
+  "pure": {
+   "independent_reread": {
+    "claims": [
+     "60-08"
+    ],
+    "result": "re-read agrees (dealer brochure only)"
+   },
+   "source": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf",
+   "trims": [
+    "PURE"
+   ],
+   "value": "255/60R18"
+  },
+  "standard": {
+   "independent_reread": {
+    "claims": [
+     "60-07"
+    ],
+    "result": "re-read agrees"
+   },
+   "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "trims": [
+    "LUXE",
+    "SPORT",
+    "AUTOGRAPH"
+   ],
+   "value": "P255/50HR20"
+  }
+ },
+ "v5_blockers": [
+  "original bytes of the 2027 QX60 brochure (or an INFINITI dimensional drawing) pinned by SHA-256",
+  "visual transcription of the technical drawing page from those bytes (the dealer-CDN anchor #page=73 does not resolve; the drawing is image-only)",
+  "an exact configuration binding (trim and wheel) for the values",
+  "a front-overhang (or front/rear overhang) source; none exists today",
+  "independent review by a registered reviewer who is not the author or the owner",
+  "an intake under evidence/oem-dimensions/ written only after all of the above"
+ ],
+ "vehicle": {
+  "configuration": "not bound: trims LUXE/SPORT/AUTOGRAPH share the listed values on the specs page; PURE unconfirmed",
+  "model": "QX60",
+  "oem": "infiniti",
+  "target_model_year": 2027
+ },
+ "verified": false
+}

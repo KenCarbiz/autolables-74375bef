@@ -1,0 +1,336 @@
+{
+ "basis_notes": [
+  {
+   "id": "qx60-width-basis",
+   "note": "different bases; both kept",
+   "readings": [
+    "78 in body width, basis unstated (US specs)",
+    "86.0 in mirrors open (2026 press kit, KBB)"
+   ],
+   "subject": "QX60 width"
+  },
+  {
+   "id": "interior-code-p",
+   "note": "interior codes are scoped to model code and revision",
+   "readings": [
+    "P = SADDLE BROWN on QX60 84617",
+    "P = Sepia Brown on QX80 86317 (web-indexed, unreadable)"
+   ],
+   "subject": "interior code P"
+  },
+  {
+   "id": "qx60-length-year",
+   "note": "different model years; values keep their stated year",
+   "readings": [
+    "198.1 in (2026 press kit)",
+    "198 in (2027 US specs)"
+   ],
+   "subject": "QX60 length"
+  }
+ ],
+ "conflicts": [
+  {
+   "claims": [
+    "80-11"
+   ],
+   "id": "kcn-vs-knc",
+   "readings": [
+    {
+     "source": "web-indexed copy JN8AZ3BB7V9471094 reads KCN-P (unreadable on re-read)",
+     "value": "KCN"
+    },
+    {
+     "source": "NeoVIN decode of JN8AZ3DB4V9470496 (issue #176 decoder pin; the owner-held copy prints XLF two-tone)",
+     "value": "KCN"
+    },
+    {
+     "source": "ImportArchive QX80 2025- and the existing candidate file oem-model-code-candidates-v1.json",
+     "value": "KNC"
+    },
+    {
+     "source": "US QX80 exterior page lead for AUTOGRAPH (owner comment 7857090326; codes partial on re-read)",
+     "value": "KNC"
+    }
+   ],
+   "resolution": "hold both raw; no alias; the original label of an in-stock unit or the order guide decides",
+   "subject": "QX80 Dynamic Metal paint code"
+  },
+  {
+   "claims": [
+    "65-14",
+    "65-15",
+    "65-16"
+   ],
+   "id": "yct-vs-vct",
+   "readings": [
+    {
+     "source": "ImportArchive QX65 (YCT = KH3 roof + NCJ body); US QX65 exterior page lists YCT for SPORT and AUTOGRAPH",
+     "value": "YCT"
+    },
+    {
+     "source": "web-indexed copy 5N1AC0JX8VC615341 (unreadable on re-read)",
+     "value": "VCT-G"
+    },
+    {
+     "source": "web-indexed copy 5N1AC0JX3VC610600 (unreadable on re-read)",
+     "value": "VCT-N"
+    }
+   ],
+   "resolution": "likely transcription ambiguity; hold both raw; no alias until an original label is read",
+   "subject": "QX65 two-tone Sunfire Red over Black Obsidian"
+  },
+  {
+   "claims": [
+    "60-23"
+   ],
+   "id": "b4317-vs-84317",
+   "readings": [
+    {
+     "source": "web-indexed copy reading (page returned Invalid VIN on re-read)",
+     "value": "B4317"
+    },
+    {
+     "source": "possible OCR reading; the candidate file lists 84317 as QX60 LUXE FWD (researched-candidate)",
+     "value": "84317"
+    }
+   ],
+   "resolution": "hold raw; the original label decides",
+   "subject": "QX60 LUXE model code on 5N1AL1F54VC348843"
+  },
+  {
+   "claims": [
+    "65-01",
+    "65-02"
+   ],
+   "id": "qx65-length",
+   "readings": [
+    {
+     "source": "US QX65 specs (re-read agrees)",
+     "value": "198.5 in"
+    },
+    {
+     "source": "press kit, with front plate bracket",
+     "value": "198.9 in"
+    },
+    {
+     "source": "Greenwich dealer listing for 5N1AC0FX3VC612338 (not retrievable on re-read)",
+     "value": "199.2 in"
+    }
+   ],
+   "resolution": "do not merge; dealer listing is not OEM evidence",
+   "subject": "QX65 overall length"
+  },
+  {
+   "claims": [
+    "80-14"
+   ],
+   "id": "qx80-luxe-upholstery",
+   "readings": [
+    {
+     "source": "US QX80 interior page",
+     "value": "leather"
+    },
+    {
+     "source": "official QX80 brochure PDF and comparison table",
+     "value": "TailorFit"
+    }
+   ],
+   "resolution": "hold material certification; cabin-only, no hero impact",
+   "subject": "QX80 LUXE upholstery"
+  },
+  {
+   "claims": [
+    "80-13",
+    "80-16"
+   ],
+   "id": "qx80-sport-interior",
+   "readings": [
+    {
+     "source": "US QX80 interior page",
+     "value": "Dusk Blue semi-aniline only"
+    },
+    {
+     "source": "official QX80 brochure PDF",
+     "value": "adds Graphite semi-aniline"
+    },
+    {
+     "source": "web-indexed copy JN8AZ3DB2V9471243 (unreadable on re-read)",
+     "value": "XKJ-XJG Graphite with Dusk Blue package"
+    }
+   ],
+   "resolution": "hold; cabin-only, no hero impact",
+   "subject": "QX80 SPORT interior colours"
+  },
+  {
+   "claims": [
+    "80-15",
+    "65-18"
+   ],
+   "id": "revisions-distinct",
+   "readings": [
+    {
+     "source": "VIN model year (position 10 V) of every 2027 and 2027.5 sample",
+     "value": "2027"
+    },
+    {
+     "source": "QX80 title year on owner-held and web-indexed copies; model codes 86x17",
+     "value": "2027.5"
+    },
+    {
+     "source": "QX65 owner-held copies print the line with title year 2027 and 85x17 codes",
+     "value": "2027 MID-YEAR CHANGE"
+    }
+   ],
+   "resolution": "three distinct revision labels; never merged; each configuration carries its own label",
+   "subject": "2027 vs 2027.5 vs 2027 MID-YEAR CHANGE"
+  },
+  {
+   "claims": [
+    "65-07"
+   ],
+   "id": "qx65-sport-wheel",
+   "readings": [
+    {
+     "source": "US QX65 specs and SPORT trim page",
+     "value": "gloss black"
+    },
+    {
+     "source": "2027 QX65 press kit",
+     "value": "machined sport-design"
+    }
+   ],
+   "resolution": "hold; VIN photos or the label decide",
+   "subject": "QX65 SPORT 20-inch wheel finish"
+  },
+  {
+   "claims": [
+    "60-16"
+   ],
+   "id": "rcj-vs-rci",
+   "readings": [
+    {
+     "source": "US QX60 exterior page image filenames (re-read agrees)",
+     "value": "RCJ"
+    },
+    {
+     "source": "hosted NeoVIN decode snapshot 2026-12-15 (provider decoded)",
+     "value": "RCI"
+    }
+   ],
+   "resolution": "provider decodes are not OEM evidence; hold RCJ as the page reading",
+   "subject": "Grand Blue paint code"
+  },
+  {
+   "claims": [
+    "60-08",
+    "60-15"
+   ],
+   "id": "qx60-pure",
+   "readings": [
+    {
+     "source": "dealer-hosted 2027 brochure",
+     "value": "PURE 18 in machined charcoal, 255/60R18"
+    },
+    {
+     "source": "current US specs and exterior pages",
+     "value": "no PURE"
+    },
+    {
+     "source": "researched model-code candidates",
+     "value": "84017/84117"
+    }
+   ],
+   "resolution": "revision-specific; the order guide decides",
+   "subject": "QX60 PURE trim in 2027"
+  },
+  {
+   "claims": [
+    "60-20"
+   ],
+   "id": "qx60-heading",
+   "readings": [
+    {
+     "source": "US QX60 exterior page",
+     "value": "Mineral Black/Graphite Shadow heading"
+    },
+    {
+     "source": "same page",
+     "value": "Dynamic Metal description"
+    }
+   ],
+   "resolution": "page prose is never colour identity",
+   "subject": "QX60 exterior page colour heading"
+  },
+  {
+   "claims": [
+    "80-17"
+   ],
+   "id": "qx80-drivetrain",
+   "readings": [
+    {
+     "source": "US QX80 specs",
+     "value": "4WD only"
+    },
+    {
+     "source": "Cars.com",
+     "value": "RWD and AWD"
+    },
+    {
+     "source": "researched model-code candidates",
+     "value": "2WD codes 83117/83317/86117/86317"
+    }
+   ],
+   "resolution": "hold; the order guide decides",
+   "subject": "QX80 drivetrain availability"
+  },
+  {
+   "claims": [
+    "65-09"
+   ],
+   "id": "qx65-sport-alt-text",
+   "readings": [
+    {
+     "source": "US QX65 SPORT trim page",
+     "value": "alt text names the 2026 QX60"
+    }
+   ],
+   "resolution": "the image is never wheel identity for QX65",
+   "subject": "QX65 SPORT trim page image"
+  },
+  {
+   "claims": [],
+   "id": "e09-vs-e10",
+   "readings": [
+    {
+     "source": "5N1AL1F83VC332112 owner-held copy",
+     "value": "E09 at 900"
+    },
+    {
+     "source": "hosted provider decode and 5N1AL1F86VC331178 owner-held copy",
+     "value": "E10 at 695"
+    }
+   ],
+   "resolution": "hold for the order guide (existing conflict infiniti-e09-description)",
+   "subject": "premium paint option code"
+  },
+  {
+   "claims": [],
+   "id": "model-code-decoder",
+   "readings": [
+    {
+     "source": "owner-held copies (issue #176)",
+     "value": "84217/84417/84617"
+    },
+    {
+     "source": "NeoVIN decodes of the same VINs",
+     "value": "84216/84416/84816"
+    }
+   ],
+   "resolution": "provider decodes are wrong on model code; only OEM documents set codes",
+   "subject": "QX60 model codes"
+  }
+ ],
+ "issue": 239,
+ "rule": "Conflicts are preserved with every raw reading; nothing is merged, aliased or resolved by preference.",
+ "schema": "mp-infiniti-2027-conflicts-v1"
+}

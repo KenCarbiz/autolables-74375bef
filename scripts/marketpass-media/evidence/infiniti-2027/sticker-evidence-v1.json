@@ -1,0 +1,1002 @@
+{
+ "certified": false,
+ "issue": 239,
+ "owner_held": [
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "13d15f63a79f1c4675edc92e1fdea871cb88d1a4e26c0f8f4ca7241f2be0fefd",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "BLACK OBSIDIAN",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": true,
+    "model": "QX65",
+    "model_line": "85017-610764 KH3-G",
+    "option_codes": "C-C03M92B10G01L11S55",
+    "options": [
+     "CARGO PACKAGE",
+     "SPLASH GUARDS"
+    ],
+    "title_year": "2027",
+    "trim": "LUXE"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027 MID-YEAR CHANGE",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "85017",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "KH3",
+    "serial": "610764"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AC0EX8VC610764"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "bb413df3184235e42f9984dbe540c74d189b1ef886b2bde86caa9777e2680a2e",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "PREMIUM PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "BLACK ROOF RAIL CROSSBARS",
+     "tag": "roof-crossbars-black"
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "RAMSEY INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "HARBOR GRAY",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": true,
+    "model": "QX65",
+    "model_line": "85117-613601 KBY-G",
+    "option_codes": "D-C03P01B92M92B10E10G01L11S55",
+    "options": [
+     "PREMIUM PACKAGE",
+     "BLACK ROOF RAIL CROSSBARS",
+     "CARGO PACKAGE",
+     "SPLASH GUARDS",
+     "PREMIUM PAINT"
+    ],
+    "title_year": "2027",
+    "trim": "SPORT"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027 MID-YEAR CHANGE",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "85117",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "KBY",
+    "serial": "613601"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AC0FX8VC613601"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "eaadcad57e367c232100fe1dcbf2cf3e7fc057976d122e9a940e4a5483f357fe",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "TECHNOLOGY PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "BLACK ROOF RAIL CROSSBARS",
+     "tag": "roof-crossbars-black"
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "2T DEEP EMRD",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": true,
+    "model": "QX65",
+    "model_line": "85217-613899 YCF-G",
+    "option_codes": "D-C03F01B92M92B10E08G01K11L11S55",
+    "options": [
+     "TECHNOLOGY PACKAGE",
+     "BLACK ROOF RAIL CROSSBARS",
+     "CARGO PACKAGE",
+     "SPLASH GUARDS",
+     "PREMIUM PAINT"
+    ],
+    "title_year": "2027",
+    "trim": "AUTOGRAPH"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027 MID-YEAR CHANGE",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "85217",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "YCF",
+    "serial": "613899"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AC0JY4VC613899"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "42a7a16523eb77c5c44dd82ce5898e07d42584ed254e870c2fbd4b0a12a40b83",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "MOONBOW BLUE",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": false,
+    "model": "QX60",
+    "model_line": "84217-331178 KCG-G",
+    "option_codes": "B-C03M92B10E10L11S55",
+    "options": [
+     "CARGO PACKAGE",
+     "SPLASH GUARDS",
+     "PREMIUM PAINT"
+    ],
+    "title_year": "2027",
+    "trim": "LUXE"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "84217",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "KCG",
+    "serial": "331178"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AL1F86VC331178"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "95b83556909075743026658149ce429aaffcfe1a90900baa07e1afe8272ea4e2",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "INFINITI RADIANT\u00ae DARK ILLUMINATED KICK PLATES w/ PASS-THRU LIGHTING",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "BLACK ROOF RAIL CROSSBARS",
+     "tag": "roof-crossbars-black"
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE - Dark",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "GRAPHITE SHADOW",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": false,
+    "model": "QX60",
+    "model_line": "84417-350574 KAD-G",
+    "option_codes": "D-C03N94B94M93B10L12S55",
+    "options": [
+     "INFINITI RADIANT\u00ae DARK ILLUMINATED KICK PLATES w/ PASS-THRU LIGHTING",
+     "BLACK ROOF RAIL CROSSBARS",
+     "CARGO PACKAGE - Dark",
+     "SPLASH GUARDS"
+    ],
+    "title_year": "2027",
+    "trim": "SPORT"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "84417",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "KAD",
+    "serial": "350574"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AL1F99VC350574"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "TECHNOLOGY PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "BLACK ROOF RAIL CROSSBARS",
+     "tag": "roof-crossbars-black"
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "INFINITI RADIANT\u00ae DARK ILLUMINATED CARGO SCUFF PLATES",
+     "tag": null
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE - Dark",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "2T RAD WHT",
+    "interior": "SADDLE BROWN",
+    "mid_year_change_line": false,
+    "model": "QX60",
+    "model_line": "84617-346379 XKJ-P",
+    "option_codes": "C-F01C03B94N96M93B10E07K11L12S55",
+    "options": [
+     "TECHNOLOGY PACKAGE",
+     "BLACK ROOF RAIL CROSSBARS",
+     "INFINITI RADIANT\u00ae DARK ILLUMINATED CARGO SCUFF PLATES",
+     "CARGO PACKAGE - Dark",
+     "SPLASH GUARDS",
+     "PREMIUM PAINT"
+    ],
+    "title_year": "2027",
+    "trim": "AUTOGRAPH"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "P",
+    "model_code": "84617",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "XKJ",
+    "serial": "346379"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AL1HZ6VC346379"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "f873a58b34938db13b18d5c436a0ad60fbddfbb5521c5d4139097153ab6d867e",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "appearance-affecting",
+     "name": "BLACK ROOF RAIL CROSSBARS",
+     "tag": "roof-crossbars-black"
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "INFINITI RADIANT\u00ae DARK ILLUMINATED CARGO SCUFF PLATES",
+     "tag": null
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE - Dark",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "INFINITI OF WHITE PLAINS",
+    "drivetrain": "AWD",
+    "exterior": "2T RAD WHT",
+    "interior": "SADDLE BROWN",
+    "mid_year_change_line": false,
+    "model": "QX60",
+    "model_line": "84617-350739 XKJ-P",
+    "option_codes": "D-C03B94N96M93B10E07K11L12S55",
+    "options": [
+     "BLACK ROOF RAIL CROSSBARS",
+     "INFINITI RADIANT\u00ae DARK ILLUMINATED CARGO SCUFF PLATES",
+     "CARGO PACKAGE - Dark",
+     "SPLASH GUARDS",
+     "PREMIUM PAINT"
+    ],
+    "title_year": "2027",
+    "trim": "AUTOGRAPH"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "P",
+    "model_code": "84617",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "XKJ",
+    "serial": "350739"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AL1HZ8VC350739"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "101390ddf9d080c9a6687505d2cfce1dc9d88dbc79f35f3e71e40e4fc720a9c3",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "ProPILOT ASSIST 2.1 w/ 3-YEAR TRIAL++/+++",
+     "tag": null
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "SPLIT BENCH SEAT PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "INFINITI RADIANT\u00ae SILVER ILLUMINATED KICK PLATES+",
+     "tag": null
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "USB CHARGING CABLE SET",
+     "tag": null
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "4WD",
+    "exterior": "RADIANT WHITE",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": false,
+    "model": "QX80",
+    "model_line": "83217-730002 QBE-G",
+    "option_codes": "C-P01X01N10H92E09B11C03S55",
+    "options": [
+     "ProPILOT ASSIST 2.1 w/ 3-YEAR TRIAL++/+++",
+     "SPLIT BENCH SEAT PACKAGE",
+     "INFINITI RADIANT\u00ae SILVER ILLUMINATED KICK PLATES+",
+     "USB CHARGING CABLE SET",
+     "PREMIUM PAINT"
+    ],
+    "title_year": "2027",
+    "trim": "LUXE"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "83217",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "QBE",
+    "serial": "730002"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "JN8AZ3BE9V9730002"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "880a77fc7eca936442b3dd5a51fb3e8fdf5acd3825694b92852314ea6feb41e5",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "PREMIUM CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM TWO-TONE PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "4WD",
+    "exterior": "2T RADIANT WHIT",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": false,
+    "model": "QX80",
+    "model_line": "83616-624253 XKJ-G",
+    "option_codes": "E-M93B92E07B11C03S55",
+    "options": [
+     "PREMIUM CARGO PACKAGE",
+     "SPLASH GUARDS",
+     "PREMIUM TWO-TONE PAINT"
+    ],
+    "title_year": "2026",
+    "trim": "AUTOGRAPH"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2026",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "83616",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "XKJ",
+    "serial": "624253"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "JN8AZ3CC5T9624253"
+  },
+  {
+   "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+   "document_sha256": "d2074fb90f48c7bcd838e7fd237f340e07f0f45c089b8c8152a901cd71ea9ca4",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "appearance-affecting",
+     "name": "DARK EXTERIOR PACKAGE",
+     "tag": "dark-exterior-package (dark rear bumper protector, black roof rail crossbars)"
+    },
+    {
+     "class": "cabin-or-not-visible",
+     "name": "PREMIUM CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM TWO-TONE PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "4WD",
+    "exterior": "2T DYNAMIC META",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": false,
+    "model": "QX80",
+    "model_line": "86417-470496 XLF-G",
+    "option_codes": "D-B97M93B92E08B11C03S55",
+    "options": [
+     "DARK EXTERIOR PACKAGE",
+     "PREMIUM CARGO PACKAGE",
+     "SPLASH GUARDS",
+     "PREMIUM TWO-TONE PAINT"
+    ],
+    "title_year": "2027.5",
+    "trim": "SPORT"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027.5",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "86417",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "XLF",
+    "serial": "470496"
+   },
+   "transcription": {
+    "method": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "blob": "d475334b12ae9d7a8a9bc1ef644b424874382aac",
+     "commit": "b0e0c565ad3388aca8dc8cf55466f76d0567b3eb",
+     "companion": {
+      "blob": "4fe3f461f235e504dcbdd2ca6b77529c56892480",
+      "path": "src/lib/autospy/infinitiDecoderEvidence.test.ts"
+     },
+     "path": "src/lib/factorySticker/__acceptance__/infinitiQx/references.ts",
+     "ref": "main",
+     "repository": "KenCarbiz/autolables-74375bef"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "JN8AZ3DB4V9470496"
+  },
+  {
+   "document_held_by": "owner (chat upload 2026-12-15); not committed",
+   "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "evidence_class": "owner-held-oem-informational-copy",
+   "options_classified": [
+    {
+     "class": "cabin-or-not-visible",
+     "name": "CARGO PACKAGE",
+     "tag": null
+    },
+    {
+     "class": "appearance-affecting",
+     "name": "SPLASH GUARDS",
+     "tag": "splash-guards"
+    },
+    {
+     "class": "identity",
+     "name": "PREMIUM PAINT",
+     "tag": "paint (identity, already in the paint code)"
+    }
+   ],
+   "printed": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "drivetrain": "AWD",
+    "exterior": "RADIANT WHITE",
+    "interior": "GRAPHITE",
+    "mid_year_change_line": false,
+    "model": "QX60",
+    "model_line": "84217-332112 QBE-G",
+    "option_codes": "B-C03M92B10E09L11S55",
+    "options": [
+     "CARGO PACKAGE",
+     "SPLASH GUARDS",
+     "PREMIUM PAINT"
+    ],
+    "standard_wheels": "20-Inch Aluminum-Alloy Wheels",
+    "title_year": "2027",
+    "trim": "LUXE"
+   },
+   "review": "independent-review-required",
+   "revision_label": "2027",
+   "status": "candidate",
+   "structural_reading": {
+    "interior_code": "G",
+    "model_code": "84217",
+    "note": "positions read structurally; meanings need the 2027 order guide",
+    "paint_code": "QBE",
+    "serial": "332112"
+   },
+   "transcription": {
+    "method": "machine transcription from a 300 dpi render; unreviewed",
+    "reviewed_by": null,
+    "source": {
+     "path": "scripts/marketpass-media/evidence/infiniti-2027-qx60-5N1AL1F83VC332112.intake.json"
+    }
+   },
+   "use": "VIN identity only; never dimension certification, never a default for another VIN",
+   "vin": "5N1AL1F83VC332112"
+  }
+ ],
+ "rule": "Owner-held informational copies identify their own VIN only (paint, interior, trim, options as printed); they never certify dimensions and never default another VIN. Web-indexed copies are leads: none was readable on independent re-read, so their raw readings stay unconfirmed.",
+ "schema": "mp-infiniti-2027-sticker-evidence-v1",
+ "verified": false,
+ "web_indexed": [
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "60-23",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX60",
+   "raw_reading": "B4317 (possible 84317 OCR), KAD-K Stone Gray",
+   "review": "independent-review-required",
+   "source_url": "https://www.fortmyersinfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=5N1AL1F54VC348843",
+   "status": "candidate",
+   "trim": "LUXE",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "5N1AL1F54VC348843"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "65-17",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "raw_reading": "85217 GAT-N Vermilion Red",
+   "review": "independent-review-required",
+   "source_url": "https://www.sewellinfiniti-dallas.com/dealer-inspire-inventory/window-stickers/infiniti/?vin=5N1AC0JX6VC605147",
+   "status": "candidate",
+   "trim": "AUTOGRAPH",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "5N1AC0JX6VC605147"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "65-18",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "raw_reading": "MID-YEAR CHANGE; 85117 KCG-K Stone Gray, 20 gloss black, black roof crossbars and splash guards",
+   "review": "independent-review-required",
+   "source_url": "https://www.bobjohnsoninfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=5N1AC0FX9VC615549",
+   "status": "candidate",
+   "trim": "SPORT",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "5N1AC0FX9VC615549"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "65-15",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "raw_reading": "VCT-G for 2T SUN RED, Graphite; VIN text differs from the URL",
+   "review": "independent-review-required",
+   "source_url": "https://www.infinitiofpeoria.com/dealer-inspire-inventory/window-stickers/infiniti/?vin=5N1AC0JX8VC615341",
+   "status": "candidate",
+   "trim": null,
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "5N1AC0JX8VC615341"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "65-16",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "raw_reading": "VCT-N for 2T SUN RED, Vermilion Red; VIN text differs from the URL",
+   "review": "independent-review-required",
+   "source_url": "https://www.infinitiofcoconutcreek.com/resrc/nissanwindowsticker/getByVIN/?vin=5N1AC0JX3VC610600",
+   "status": "candidate",
+   "trim": null,
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "5N1AC0JX3VC610600"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "80-16",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "raw_reading": "2027 AUTOGRAPH 4WD 83617 QBE-A Burgundy",
+   "review": "independent-review-required",
+   "source_url": "https://www.lakenormaninfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=JN8AZ3CC6V9641338",
+   "status": "candidate",
+   "trim": "AUTOGRAPH",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "JN8AZ3CC6V9641338"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "80-16",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "raw_reading": "2027.5 AUTOGRAPH 86617 GAT-A Burgundy",
+   "review": "independent-review-required",
+   "source_url": "https://www.infinitiofpeoria.com/dealer-inspire-inventory/window-stickers/infiniti/?vin=JN8AZ3CC3V9660882",
+   "status": "candidate",
+   "trim": "AUTOGRAPH",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "JN8AZ3CC3V9660882"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "80-16",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "raw_reading": "2027.5 LUXE 86317 QBE-P Sepia Brown",
+   "review": "independent-review-required",
+   "source_url": "https://www.infinitiofcoconutcreek.com/resrc/nissanwindowsticker/getByVIN/?vin=JN8AZ3BA2V9030464",
+   "status": "candidate",
+   "trim": "LUXE",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "JN8AZ3BA2V9030464"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "80-16",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "raw_reading": "2027.5 LUXE 4WD 86217 KCN-P Dynamic Metal, TailorFit",
+   "review": "independent-review-required",
+   "source_url": "https://www.daytonainfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=JN8AZ3BB7V9471094",
+   "status": "candidate",
+   "trim": "LUXE",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "JN8AZ3BB7V9471094"
+  },
+  {
+   "evidence_class": "web-indexed-dealer-copy",
+   "independent_reread": {
+    "claim": "80-16",
+    "detail": "the cited page returned no readable label (invalid VIN, disclaimer only or fetch failure)",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "raw_reading": "2027.5 SPORT 86417 XKJ-XJG Graphite, Dusk Blue interior package present",
+   "review": "independent-review-required",
+   "source_url": "https://www.daytonainfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=JN8AZ3DB2V9471243",
+   "status": "candidate",
+   "trim": "SPORT",
+   "use": "lead only; never VIN identity until the original label is read",
+   "vin": "JN8AZ3DB2V9471243"
+  }
+ ]
+}

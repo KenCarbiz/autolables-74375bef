@@ -1,0 +1,220 @@
+"""2027 INFINITI evidence intake for QX60 (first), QX80 (including 2027.5) and QX65 (including the mid-year change).
+
+Reads the candidate files under evidence/infiniti-2027/, checks that every record keeps its source, raw reading, stated model year
+and revision, candidate status and independent-review requirement, that conflicts keep every raw reading, and that the QX60
+dimension draft can never satisfy V5. It then builds the independent review queue and the evidence counts.
+
+Nothing here is verified or certified: a summarizer re-read that agrees with a lead is not verification, and an owner-held
+informational copy identifies its own VIN only. No code is aliased or merged; no value moves between model years or revisions.
+"""
+import re
+import sys
+from collections import Counter
+
+from common import EVIDENCE, OUT, claims, digest, load, rel, write
+
+SCHEMA = "mp-infiniti-2027-evidence-intake-v1"
+REVIEW = "independent-review-required"
+STICKERS = EVIDENCE / "sticker-evidence-v1.json"
+CANDIDATES = EVIDENCE / "public-source-candidates-v1.json"
+CONFLICTS = EVIDENCE / "conflicts-v1.json"
+TRIMS = EVIDENCE / "trim-appearance-candidates-v1.json"
+DIMENSIONS = EVIDENCE / "qx60-dimension-intake-draft-v2.json"
+ARCHITECTURE = EVIDENCE / "architecture-references-v1.json"
+REREAD = EVIDENCE / "independent-reread"
+QUEUE_OUT = OUT / "independent-review-queue-v1.json"
+VIN = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
+SHA = re.compile(r"[0-9a-f]{64}")
+MODEL_LINE = re.compile(r"(\d{5})-(\d{6}) ([A-Z0-9]{3})-([A-Z])")
+PRIORITY = {"QX60": 1, "QX80": 2, "QX65": 3, None: 1}
+REVISIONS = {"2026", "2027", "2027.5", "2027 MID-YEAR CHANGE"}
+DOCUMENT_REQUESTS = [
+    {"id": "D1", "owner": "ken", "doc": "original 2027 QX60, QX65 (v2) and QX80 brochure PDFs downloaded in a browser from infinitiusa.com "
+                                        "(/shopping-tools/request-brochure.html)", "settles": ["dimension drawings", "wheel photographs", "PURE presence"]},
+    {"id": "D2", "owner": "ken", "doc": "original VIN-specific Monroney labels (PDF or image, not dealer text copies) printed from the Harte INFINITI DMS or the INFINITI "
+                                        "dealer portal for in-stock units; for non-stock VINs only if a dealer provides the image",
+     "settles": ["B4317 vs 84317", "VCT vs YCT", "KCN vs KNC", "85117/85217/86xxx series", "in-stock configuration identity"]},
+    {"id": "D3", "owner": "ken", "doc": "2027 INFINITI order guides (pricing and option guides) per model, plus any production-change or effective VIN/date notices for "
+                                        "QX65 and QX80 (dealer portal; the store GM or the INFINITI field representative)",
+     "settles": ["2027.5", "QX65 MID-YEAR CHANGE", "paint by trim", "option codes", "drivetrains"]},
+    {"id": "D4", "owner": "ken", "doc": "INFINITI dimensional drawing or product specification sheet for the 2027 QX60 (dealer portal or INFINITI USA product/media "
+                                        "contact); alternatively a documented tape measurement of an in-stock 2027 QX60 at Harte INFINITI",
+     "settles": ["front overhang", "front and rear track", "V5"]},
+    {"id": "D5", "owner": "ken", "doc": "VIN-specific 2027 electronic parts catalogue wheel part numbers from the parts department (existing 40300-* IDs are 2026 QX60)",
+     "settles": ["exact wheel design per trim"]},
+    {"id": "D6", "owner": "ken", "doc": "original bytes of E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg (SHA-256 935195c5...) and its source/rights statement",
+     "settles": ["building direction reference pinning"]},
+    {"id": "D7", "owner": "ken", "doc": "official 2027 QX60 and QX80 US press kits and the two 2023 infinitinews releases (browser save as PDF)",
+     "settles": ["dimension corroboration", "architecture background"]},
+    {"id": "D8", "owner": "ken", "doc": "evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork", "settles": ["sign zones"]},
+]
+
+
+def reread_claims():
+    out = {}
+    for p in sorted(REREAD.glob("*.json")):
+        for c in load(p)["claims"]:
+            out[c["id"]] = c
+    return out
+
+
+def check_stickers(doc):
+    why = []
+    for r in doc.get("owner_held", []):
+        tag = "owner-held " + str(r.get("vin"))
+        p, s = r.get("printed", {}), r.get("structural_reading", {})
+        if not VIN.fullmatch(str(r.get("vin"))) or not SHA.fullmatch(str(r.get("document_sha256"))):
+            why.append(tag + ": VIN and document digest required")
+        m = MODEL_LINE.fullmatch(str(p.get("model_line")))
+        if not m or [s.get(k) for k in ("model_code", "serial", "paint_code", "interior_code")] != list(m.groups()):
+            why.append(tag + ": the structural reading must equal the printed model line")
+        elif r["vin"][-6:] != m.group(2):
+            why.append(tag + ": the model line serial must be the VIN serial")
+        want = "2027.5" if p.get("title_year") == "2027.5" else ("2027 MID-YEAR CHANGE" if p.get("mid_year_change_line") else p.get("title_year"))
+        if r.get("revision_label") != want or want not in REVISIONS:
+            why.append(tag + ": the revision label must keep 2027, 2027.5 and MID-YEAR CHANGE distinct")
+        if "VIN identity only" not in str(r.get("use")):
+            why.append(tag + ": owner-held copies are VIN identity only")
+        if (r.get("status"), r.get("review")) != ("candidate", REVIEW) or (r.get("transcription") or {}).get("reviewed_by") is not None:
+            why.append(tag + ": candidate, independent review required, unreviewed")
+    for r in doc.get("web_indexed", []):
+        if "lead only" not in str(r.get("use")) or (r.get("status"), r.get("review")) != ("candidate", REVIEW) or not r.get("raw_reading") or not r.get("source_url"):
+            why.append(f"web-indexed {r.get('vin')}: a lead keeps its URL and raw reading and stays a candidate")
+    return why
+
+
+def check_candidates(doc, rr=None):
+    rr = reread_claims() if rr is None else rr
+    why = []
+    for r in doc.get("candidates", []):
+        tag = r.get("id")
+        if (r.get("status"), r.get("review")) != ("candidate", REVIEW):
+            why.append(f"{tag}: candidate and independent review required")
+        if not (r.get("source_url") or r.get("second_source")) or not r.get("raw_reading"):
+            why.append(f"{tag}: source and raw reading required")
+        c = (r.get("independent_reread") or {}).get("claim")
+        if c is not None and c not in rr:
+            why.append(f"{tag}: re-read claim {c} not in the re-read files")
+        if r.get("model") is not None and r.get("model_year_stated") not in (2026, 2027):
+            why.append(f"{tag}: stated model year required")
+        if "verif" in str((r.get("independent_reread") or {}).get("result", "")).replace("not verifiable", ""):
+            why.append(f"{tag}: a re-read is never recorded as verification")
+    return why
+
+
+def check_conflicts(doc):
+    why = []
+    for c in doc.get("conflicts", []):
+        vals = [x.get("value") for x in c.get("readings", [])]
+        if not vals or not all(vals) or "resolved_value" in c or "alias" in c:
+            why.append(f"{c.get('id')}: every raw reading is kept and nothing is resolved or aliased")
+    return why
+
+
+def check_dimensions(doc):
+    why = []
+    if doc.get("schema") != "mp-oem-dimension-intake-draft-v2" or doc.get("status") != "DRAFT" or doc.get("can_satisfy_v5") is not False:
+        why.append("the QX60 dimension draft is a DRAFT that can never satisfy V5")
+    fields = {f["field"]: f for f in doc.get("facts", [])}
+    if any(k in fields for k in ("front_overhang", "rear_overhang")):
+        why.append("the overhang is never split")
+    if "NOT split" not in str(fields.get("total_overhang", {}).get("note", "")):
+        why.append("the total overhang must say it is not split")
+    for f in doc.get("facts", []):
+        if f.get("value_in") is not None and abs(f["value_in"] * 0.0254 - f["value_m"]) > 5e-7:
+            why.append(f"{f['field']}: metre value is not the exact conversion")
+        if (f.get("status"), f.get("review")) != ("candidate", REVIEW):
+            why.append(f"{f['field']}: candidate and independent review required")
+    if len(doc.get("v5_blockers", [])) < 4 or not doc.get("documents_ken_must_download"):
+        why.append("the draft lists its V5 blockers and the documents to download")
+    return why
+
+
+def check_trims(doc):
+    why = []
+    for t in doc.get("trims", []):
+        if not all(re.fullmatch(r"[A-Z0-9]{3}", c) for c in t["paint_codes"]["codes"]) or (t.get("status"), t.get("review")) != ("candidate", REVIEW):
+            why.append(f"{t['model']} {t['trim']}: three-character codes, candidate, review required")
+        if "unpinned" not in t["wheel"]["exact_design"]:
+            why.append(f"{t['model']} {t['trim']}: exact wheel design stays unpinned")
+    return why
+
+
+def load_all():
+    docs = {"stickers": load(STICKERS), "candidates": load(CANDIDATES), "conflicts": load(CONFLICTS), "trims": load(TRIMS),
+            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE)}
+    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"]) \
+        + check_trims(docs["trims"]) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
+    if why:
+        raise ValueError("; ".join(why))
+    return docs
+
+
+def queue(docs):
+    items = []
+    for c in docs["conflicts"]["conflicts"]:
+        model = next((m for m in ("QX60", "QX80", "QX65") if m in c["subject"]), None)
+        items.append({"id": "conflict:" + c["id"], "kind": "conflict", "model": model, "priority": PRIORITY[model], "subject": c["subject"],
+                      "readings": [x["value"] for x in c["readings"]], "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
+                      "needs": [d["id"] for d in DOCUMENT_REQUESTS if any(s in c["subject"] or s in c["id"] for s in ("paint", "code", "kcn", "yct", "b4317")) and d["id"] in ("D2", "D3")] or ["D1", "D3"]})
+    for r in docs["stickers"]["owner_held"]:
+        items.append({"id": "transcription:" + r["vin"], "kind": "owner-held-transcription", "model": r["printed"]["model"], "priority": PRIORITY[r["printed"]["model"]],
+                      "subject": f"{r['printed']['title_year']} {r['printed']['model']} {r['printed']['trim']} {r['printed']['model_line']}",
+                      "reviewer_task": "check the transcription against the original copy (digest " + r["document_sha256"][:12] + "...); VIN identity only",
+                      "needs": ["original copy from the owner through an approved private channel"]})
+    for r in docs["stickers"]["web_indexed"]:
+        items.append({"id": "lead:" + r["vin"], "kind": "web-indexed-label-lead", "model": r["model"], "priority": PRIORITY[r["model"]], "subject": r["raw_reading"],
+                      "reviewer_task": "read the original label once supplied; the web copy was not readable", "needs": ["D2"]})
+    for t in docs["trims"]["trims"]:
+        items.append({"id": f"trim:{t['model']}:{t['trim']}", "kind": "trim-paint-wheel-mapping", "model": t["model"], "priority": PRIORITY[t["model"]],
+                      "subject": f"{t['model']} {t['trim']}: paints {' '.join(t['paint_codes']['codes']) or 'none listed'}; wheel {t['wheel']['descriptor']}",
+                      "reviewer_task": "confirm against the order guide and pinned wheel photographs", "needs": ["D1", "D3", "D5"]})
+    for i, b in enumerate(docs["dimensions"]["v5_blockers"], 1):
+        items.append({"id": f"qx60-v5:{i}", "kind": "dimension-v5-blocker", "model": "QX60", "priority": 1, "subject": b, "reviewer_task": "clear before any V5 intake",
+                      "needs": ["D1", "D4"]})
+    for r in docs["candidates"]["candidates"]:
+        if r["independent_reread"]["result"] == "not verifiable":
+            items.append({"id": "unverifiable:" + r["id"], "kind": "not-verifiable-lead", "model": r["model"],
+                          "priority": 4 if r["topic"] == "architecture" else PRIORITY[r["model"]], "subject": r["raw_reading"],
+                          "reviewer_task": "obtain the original document; the web lead could not be read", "needs": ["D1", "D3", "D7"] if r["topic"] != "architecture" else ["D6", "D7"]})
+    items.sort(key=lambda x: (x["priority"], x["kind"], x["id"]))
+    return items
+
+
+def counts(docs):
+    rr = Counter(r["independent_reread"]["result"] for r in docs["candidates"]["candidates"])
+    conflict_claims = sorted({c for x in docs["conflicts"]["conflicts"] for c in x.get("claims", [])})
+    records = (len(docs["candidates"]["candidates"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
+               + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]))
+    by_model = Counter((r.get("model") or "architecture") for r in docs["candidates"]["candidates"])
+    return {"verified": 0, "certified": 0, "candidate_records": records,
+            "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
+                                          "web_indexed_label_leads": len(docs["stickers"]["web_indexed"]), "trim_mappings": len(docs["trims"]["trims"]),
+                                          "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
+            "public_source_by_model": dict(sorted(by_model.items())),
+            "independent_reread_results": dict(sorted(rr.items())),
+            "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "conflicting_claims": len(conflict_claims), "basis_notes": len(docs["conflicts"]["basis_notes"]),
+            "rule": "verified counts only records independently reviewed against original documents; none is"}
+
+
+def build():
+    docs = load_all()
+    q = queue(docs)
+    body = {"schema": SCHEMA, "issue": 239, "inputs": {k: rel(p) for k, p in (("stickers", STICKERS), ("candidates", CANDIDATES), ("conflicts", CONFLICTS),
+                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE))},
+            "input_digests": {k: digest(d) for k, d in sorted(docs.items())}, "counts": counts(docs), "document_requests": DOCUMENT_REQUESTS,
+            "queue": q, "queue_length": len(q),
+            "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"}
+    body["queue_sha256"] = digest(body)
+    return body
+
+
+def main(argv=None):
+    b = build()
+    write(QUEUE_OUT, b)
+    print(f"evidence intake: {b['counts']['candidate_records']} candidate records, verified 0, conflicts {b['counts']['conflicts_preserved']}; queue {b['queue_length']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

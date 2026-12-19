@@ -1,0 +1,1522 @@
+{
+ "candidates": [
+  {
+   "id": "cand-60-01",
+   "independent_reread": {
+    "claim": "60-01",
+    "excerpt_as_returned": "Length: 198 in",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Length 198 in (2027 US specs)",
+   "review": "independent-review-required",
+   "second_source": "https://www.kbb.com/infiniti/qx60/2027/specs/ (198 in) agrees",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-02",
+   "independent_reread": {
+    "claim": "60-02",
+    "excerpt_as_returned": "Width: 78 in",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Body width 78 in (2027 US specs)",
+   "review": "independent-review-required",
+   "second_source": "KBB: 'Width: 86 inches, with mirrors'",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-03",
+   "independent_reread": {
+    "claim": "60-03",
+    "excerpt_as_returned": "Height: 69.7 in; Ground clearance: 6.8 in",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Height 69.7 in, ground clearance 6.8 in",
+   "review": "independent-review-required",
+   "second_source": "KBB 2027 agrees 69.7 / 6.8",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-04",
+   "independent_reread": {
+    "claim": "60-04",
+    "excerpt_as_returned": "The page doesn't have a 'page 73.'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Wheelbase 114.2 in (brochure p73 technical drawing)",
+   "review": "independent-review-required",
+   "second_source": "KBB 2027: 'Wheelbase: 114.2 inches' (secondary)",
+   "source_url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf#page=73",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-05",
+   "independent_reread": {
+    "claim": "60-05",
+    "excerpt_as_returned": "wheelbase, front track, width, length ... not in text",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Front track 66.9 in (brochure p73)",
+   "review": "independent-review-required",
+   "second_source": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx60/specs.html: 'rows ... are blank'",
+   "source_url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf#page=73",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-06",
+   "independent_reread": {
+    "claim": "60-06",
+    "excerpt_as_returned": "198 in / 78 in / 69.7 in",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Official specs corroborate length/width/height 198 / 78 / 69.7",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-07",
+   "independent_reread": {
+    "claim": "60-07",
+    "excerpt_as_returned": "P255/50HR20 all-season on all four trims",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Tires P255/50R20 on listed trims",
+   "review": "independent-review-required",
+   "second_source": "Dealer brochure: LUXE '255/50R20 all-season tires'",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-60-08",
+   "independent_reread": {
+    "claim": "60-08",
+    "excerpt_as_returned": "PURE: '255/60R18 all-season tires'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "PURE tire 255/60R18",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-60-09",
+   "independent_reread": {
+    "claim": "60-09",
+    "excerpt_as_returned": "198 - 114.2 = 83.8 (own arithmetic)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Total overhang 83.8 in (length 198 minus wheelbase 114.2)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "derived",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-10",
+   "independent_reread": {
+    "claim": "60-10",
+    "excerpt_as_returned": "127.5 mm sidewall + 254 mm rim radius = 381.5 mm (own arithmetic)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Nominal unloaded tire radius 0.3815 m for 255/50R20",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "derived",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-60-11",
+   "independent_reread": {
+    "claim": "60-11",
+    "excerpt_as_returned": "in x 0.0254 (own arithmetic)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Unit conversions 114.2 in=2.90068 m; 66.9=1.69926; 78=1.9812; 198=5.0292",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "derived",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-60-12",
+   "independent_reread": {
+    "claim": "60-12",
+    "excerpt_as_returned": "20\" Machined Aluminum Alloy Wheels with Dark Silver Finish",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "LUXE 20 machined dark silver",
+   "review": "independent-review-required",
+   "second_source": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf ('dark silver finish')",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-60-13",
+   "independent_reread": {
+    "claim": "60-13",
+    "excerpt_as_returned": "20\" Sporty Machined ... with Gloss Black Finish",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "SPORT 20 gloss black (angular)",
+   "review": "independent-review-required",
+   "second_source": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf ('gloss black finish')",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-60-14",
+   "independent_reread": {
+    "claim": "60-14",
+    "excerpt_as_returned": "20\" Luxury Machined ... with Tinted Clear Coat",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "AUTOGRAPH 20 machined tinted clear (sculptural double-wing)",
+   "review": "independent-review-required",
+   "second_source": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf ('dark gray finish and tinted clear coat')",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-60-15",
+   "independent_reread": {
+    "claim": "60-15",
+    "excerpt_as_returned": "PURE: '18-inch machined aluminum-alloy wheels with charcoal metallic finish'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "PURE 18 machined charcoal (dealer brochure); omitted from current public spec table",
+   "review": "independent-review-required",
+   "second_source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html (no PURE rows)",
+   "source_url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-60-16",
+   "independent_reread": {
+    "claim": "60-16",
+    "excerpt_as_returned": "Deep Emerald: DAT; Mineral Black: GAT; Graphite Shadow: KAD ...",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Paint codes by trim: LUXE DAT GAT KAD KCF KCG QBE RCJ KBY",
+   "review": "independent-review-required",
+   "second_source": "https://importarchive.com/infiniti/qx60/2022- agrees",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-60-17",
+   "independent_reread": {
+    "claim": "60-17",
+    "excerpt_as_returned": "SPORT two-tone: Radiant White / Black Obsidian",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "SPORT GAT KAD QBE RCJ KBY XKJ",
+   "review": "independent-review-required",
+   "second_source": "ImportArchive: XKJ = Black Obsidian roof on Radiant White",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-60-18",
+   "independent_reread": {
+    "claim": "60-18",
+    "excerpt_as_returned": "AUTOGRAPH solid: Mineral Black; two-tones listed",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "AUTOGRAPH GAT GAQ XHU XJU XHQ XKD XKJ YCF",
+   "review": "independent-review-required",
+   "second_source": "ImportArchive agrees all codes 26-27",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-60-19",
+   "independent_reread": {
+    "claim": "60-19",
+    "excerpt_as_returned": "KH3 | Black Obsidian | 26-27 (ImportArchive)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "KH3 Black Obsidian is a 2027 code; trim mapping absent from exterior page",
+   "review": "independent-review-required",
+   "second_source": "https://importarchive.com/infiniti/qx60/2022-",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-code"
+  },
+  {
+   "id": "cand-60-20",
+   "independent_reread": {
+    "claim": "60-20",
+    "excerpt_as_returned": "headed 'Mineral Black / Graphite Shadow Two-Tone,' description says 'Dynamic Metal'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Exterior page heading inconsistency Mineral Black/Graphite Shadow vs Dynamic Metal",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-name"
+  },
+  {
+   "id": "cand-60-21",
+   "independent_reread": {
+    "claim": "60-21",
+    "excerpt_as_returned": "XEX ... 2025 only",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "XEX is 2025-only on QX60",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://importarchive.com/infiniti/qx60/2022-",
+   "status": "candidate",
+   "topic": "paint-code"
+  },
+  {
+   "id": "cand-60-22",
+   "independent_reread": {
+    "claim": "60-22",
+    "excerpt_as_returned": "AUTOGRAPH: Saddle Brown, Stone Gray, and Graphite in quilted semi-aniline leather",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Interiors LUXE Graphite/Stone Gray TailorFit; SPORT Graphite/Dusk Blue TailorFit; AUTOGRAPH Graphite/Stone Gray/Saddle Brown quilted semi-aniline",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/interior.html",
+   "status": "candidate",
+   "topic": "interior"
+  },
+  {
+   "id": "cand-60-24",
+   "independent_reread": {
+    "claim": "60-24",
+    "excerpt_as_returned": "Deep Emerald*, Mineral Black*, Graphite Shadow, Warm Titanium*, Moonbow Blue*, Black Obsidian, Grand Blue*, Radiant White*, Harbor Gray*",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Brochure paint list (9 colors, no codes); 2026 had Deep Bordeaux",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-60-25",
+   "independent_reread": {
+    "claim": "60-25",
+    "excerpt_as_returned": "failed at its site (client_error)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Official QX60 brochure PDF fetch (infinitiusa.com .../2027-infiniti-qx60-brochure-en.pdf)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx60-brochure-en.pdf",
+   "status": "candidate",
+   "topic": "document"
+  },
+  {
+   "id": "cand-60-26",
+   "independent_reread": {
+    "claim": "60-26",
+    "excerpt_as_returned": "The page doesn't have a 'page 73.'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx60.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX60",
+   "model_year_stated": 2027,
+   "raw_reading": "Brochure page anchors #page=7/64/69/73 correspond to cited content",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf",
+   "status": "candidate",
+   "topic": "document"
+  },
+  {
+   "id": "cand-65-01",
+   "independent_reread": {
+    "claim": "65-01",
+    "excerpt_as_returned": "length 198.5 in, body width 77.9 in, body height 69.7 in",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "US specs 198.5 x 77.9 x 69.7 in",
+   "review": "independent-review-required",
+   "second_source": "Press kit: 198.5 (198.9 with plate)",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-65-02",
+   "independent_reread": {
+    "claim": "65-02",
+    "excerpt_as_returned": "failed at its site (client_error)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Dealer VIN 5N1AC0FX3VC612338 lists length 199.2, wheelbase 114.2, tracks 66.9 (conflict with 198.5)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.greenwichinfiniti.com/new-Greenwich-2027-INFINITI-QX65-SPORT-5N1AC0FX3VC612338",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-65-03",
+   "independent_reread": {
+    "claim": "65-03",
+    "excerpt_as_returned": "Wheelbase: 114.17; front and rear track width: 66.9 each",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Wheelbase 114.17, tracks 66.9/66.9, width 86.0 mirrors open (press kit)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-65-04",
+   "independent_reread": {
+    "claim": "65-04",
+    "excerpt_as_returned": "LUXE/SPORT P255/50HR20; AUTOGRAPH P265/45HR21",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Tires LUXE/SPORT 255/50R20; AUTOGRAPH 265/45R21",
+   "review": "independent-review-required",
+   "second_source": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-65-05",
+   "independent_reread": {
+    "claim": "65-05",
+    "excerpt_as_returned": "119.25 + 266.7 = 385.95 mm (own arithmetic)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Nominal radius 265/45R21 = 385.95 mm",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "derived",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-65-06",
+   "independent_reread": {
+    "claim": "65-06",
+    "excerpt_as_returned": "LUXE AWD ... 20\" alloy ... Machined",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "LUXE 20 machined",
+   "review": "independent-review-required",
+   "second_source": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx65-press-kit",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-65-07",
+   "independent_reread": {
+    "claim": "65-07",
+    "excerpt_as_returned": "SPORT AWD ... Gloss black (specs); press kit: 'machined ... sport-design'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read found a conflict",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "SPORT 20 gloss black",
+   "review": "independent-review-required",
+   "second_source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/trims/sport.html: '20-inch gloss black alloy wheels'",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-65-08",
+   "independent_reread": {
+    "claim": "65-08",
+    "excerpt_as_returned": "AUTOGRAPH AWD ... 21\" alloy ... Machined",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "AUTOGRAPH 21 machined",
+   "review": "independent-review-required",
+   "second_source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/trims/autograph.html",
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-65-09",
+   "independent_reread": {
+    "claim": "65-09",
+    "excerpt_as_returned": "Close up view of the 2026 INFINITI QX60 SPORT wheel",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "QX65 SPORT trim page image alt text refers to 2026 QX60",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/trims/sport.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-65-10",
+   "independent_reread": {
+    "claim": "65-10",
+    "excerpt_as_returned": "Double-wing geometry adds depth from every angle.",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Global page: 20-inch double-wing wheel geometry",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infiniti.com/vehicles/qx65.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-65-11",
+   "independent_reread": {
+    "claim": "65-11",
+    "excerpt_as_returned": "LUXE: Graphite Shadow (kad), Moonbow Blue (kcg), Black Obsidian (kh3), Radiant White (qbe)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Paint map LUXE KCG QBE KAD KH3",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-65-12",
+   "independent_reread": {
+    "claim": "65-12",
+    "excerpt_as_returned": "SPORT: ... Sunfire Red (ncj) ...; two-tone xex, xkj, yct",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "SPORT DAT GAT KCG NCJ QBE RCJ KBY KAD + XEX XKJ YCT",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-65-13",
+   "independent_reread": {
+    "claim": "65-13",
+    "excerpt_as_returned": "AUTOGRAPH: Deep Emerald (dat), Mineral Black (gat), Grand Blue (rcj) + two-tones",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "AUTOGRAPH GAQ XJU XEX XHQ XKJ YCF YCT DAT GAT RCJ",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-65-19",
+   "independent_reread": {
+    "claim": "65-19",
+    "excerpt_as_returned": "Vermilion Red Semi-Aniline Leather: AUTOGRAPH",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "Interiors: LUXE/SPORT Graphite/Stone Gray TailorFit; AUTOGRAPH Graphite/Stone Gray/Vermilion Red semi-aniline",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/crossovers/qx65.html",
+   "status": "candidate",
+   "topic": "interior"
+  },
+  {
+   "id": "cand-65-20",
+   "independent_reread": {
+    "claim": "65-20",
+    "excerpt_as_returned": "failed at its site (client_error)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "QX65 brochure PDF (\u2026qx65-brochure-en-v2.pdf)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx65-brochure-en-v2.pdf",
+   "status": "candidate",
+   "topic": "document"
+  },
+  {
+   "id": "cand-65-21",
+   "independent_reread": {
+    "claim": "65-21",
+    "excerpt_as_returned": "KH3 Black Obsidian ... XEX ... XKJ ... GAQ",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx65.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "ImportArchive KH3, NCJ, XEX, XKJ, GAQ are 2027 QX65 codes",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://importarchive.com/infiniti/qx65",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-80-01",
+   "independent_reread": {
+    "claim": "80-01",
+    "excerpt_as_returned": "Length 211.2 in. Width 83.3 in.",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "US specs length 211.2, width 83.3 body, height by trim",
+   "review": "independent-review-required",
+   "second_source": "2026 newsroom: 211.2; 83.3-92.5; 76.6-78.0",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-80-02",
+   "independent_reread": {
+    "claim": "80-02",
+    "excerpt_as_returned": "The page has no 'page 68.'",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Brochure p68: wheelbase 121.1, length 211.2, width 92.5 (mirror-inclusive)",
+   "review": "independent-review-required",
+   "second_source": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx80-press-kit (2026: 121.1, 92.5)",
+   "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX80/2027/brochure.pdf#page=68",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-80-03",
+   "independent_reread": {
+    "claim": "80-03",
+    "excerpt_as_returned": "the dimension values aren't in the extracted text",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Canada OEM wheelbase 3075 mm, front track 1728-1731, rear 1724-1728, height range 1945-1980 mm",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx80/specs.html",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-80-04",
+   "independent_reread": {
+    "claim": "80-04",
+    "excerpt_as_returned": "137.5+279.4=416.9; 165+254=419 (own arithmetic)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Nominal radii 275/50R22 416.9 mm; 275/60R20 419 mm",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "derived",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-80-05",
+   "independent_reread": {
+    "claim": "80-05",
+    "excerpt_as_returned": "PURE 4WD ... P275/60HR20; others P275/50HR22",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Tires PURE 275/60R20; LUXE/SPORT/AUTOGRAPH 275/50R22",
+   "review": "independent-review-required",
+   "second_source": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX80/2027/brochure.pdf",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html",
+   "status": "candidate",
+   "topic": "tyre"
+  },
+  {
+   "id": "cand-80-06",
+   "independent_reread": {
+    "claim": "80-06",
+    "excerpt_as_returned": "AUTOGRAPH 4WD ... 22-inch machined aluminum alloy, dark chrome exterior trim",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Wheels PURE 20 grey; LUXE 22 machine finished; SPORT 22 black/machine finished; AUTOGRAPH 22 machined / dark chrome exterior trim",
+   "review": "independent-review-required",
+   "second_source": "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx80-brochure-en.pdf",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html",
+   "status": "candidate",
+   "topic": "wheel"
+  },
+  {
+   "id": "cand-80-07",
+   "independent_reread": {
+    "claim": "80-07",
+    "excerpt_as_returned": "PURE: Black Obsidian, Radiant White",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read partial (names agree, codes not on the page)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Paint per trim: PURE/LUXE KH3 QBE",
+   "review": "independent-review-required",
+   "second_source": "https://importarchive.com/infiniti/qx80/2025-",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-80-08",
+   "independent_reread": {
+    "claim": "80-08",
+    "excerpt_as_returned": "SPORT: Mineral Black, Radiant White",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read partial (names agree, codes not on the page)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "SPORT GAT QBE XLF",
+   "review": "independent-review-required",
+   "second_source": "ImportArchive: XLF 25-27",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-80-09",
+   "independent_reread": {
+    "claim": "80-09",
+    "excerpt_as_returned": "AUTOGRAPH: Mineral Black, Radiant White, Dynamic Metal",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read partial (names agree, codes not on the page)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "AUTOGRAPH GAT QBE KNC XKD XLF",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-80-10",
+   "independent_reread": {
+    "claim": "80-10",
+    "excerpt_as_returned": "XKJ Black Obsidian Roof on Radiant White (KH3 + QBE)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read partial (names agree, codes not on the page)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "XKJ SPORT/AUTOGRAPH supported by archive and brochure p61",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://importarchive.com/infiniti/qx80/2025-",
+   "status": "candidate",
+   "topic": "paint-by-trim"
+  },
+  {
+   "id": "cand-80-12",
+   "independent_reread": {
+    "claim": "80-12",
+    "excerpt_as_returned": "listed as '25-26' ... KAV, NAW, XLH, RCJ, XHQ",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "KAV NAW XLH RCJ XHQ end 2026 (do not carry forward)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://importarchive.com/infiniti/qx80/2025-",
+   "status": "candidate",
+   "topic": "paint-code"
+  },
+  {
+   "id": "cand-80-13",
+   "independent_reread": {
+    "claim": "80-13",
+    "excerpt_as_returned": "LUXE: Graphite leather and Sepia Brown leather.",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Interiors PURE Graphite TailorFit; LUXE Graphite/Sepia Brown; SPORT Dusk Blue semi-aniline; AUTOGRAPH Graphite/Burgundy semi-aniline",
+   "review": "independent-review-required",
+   "second_source": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX80/2027/brochure.pdf",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/interior.html",
+   "status": "candidate",
+   "topic": "interior"
+  },
+  {
+   "id": "cand-80-14",
+   "independent_reread": {
+    "claim": "80-14",
+    "excerpt_as_returned": "Graphite TailorFit (PURE and LUXE); Sepia Brown TailorFit (LUXE)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read found a conflict",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Official interior page vs comparison table disagree on LUXE upholstery",
+   "review": "independent-review-required",
+   "second_source": "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx80-brochure-en.pdf",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/interior.html",
+   "status": "candidate",
+   "topic": "interior"
+  },
+  {
+   "id": "cand-80-15",
+   "independent_reread": {
+    "claim": "80-15",
+    "excerpt_as_returned": "'2027.5': Not mentioned. The page says '2027' throughout",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "2027.5 QX80 revision exists",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://di-sitebuilder-assets.dealerinspire.com/INFINITI/MLPs/QX80/2027/brochure.pdf",
+   "status": "candidate",
+   "topic": "revision"
+  },
+  {
+   "id": "cand-80-17",
+   "independent_reread": {
+    "claim": "80-17",
+    "excerpt_as_returned": "PURE 4WD, LUXE 4WD, SPORT 4WD, AUTOGRAPH 4WD",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read found a conflict",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Drivetrain: official specs list 4WD only; Cars.com says RWD and AWD",
+   "review": "independent-review-required",
+   "second_source": "https://cars.com/articles/2027-infiniti-qx80-goes-on-sale-with-incentives-526163/",
+   "source_url": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html",
+   "status": "candidate",
+   "topic": "drivetrain"
+  },
+  {
+   "id": "cand-80-18",
+   "independent_reread": {
+    "claim": "80-18",
+    "excerpt_as_returned": "Headroom ... Cargo volume ... Fuel tank: 23.6 gallons",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "Official QX80 brochure PDF retrievable (infinitiusa.com)",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx80-brochure-en.pdf",
+   "status": "candidate",
+   "topic": "document"
+  },
+  {
+   "id": "cand-80-19",
+   "independent_reread": {
+    "claim": "80-19",
+    "excerpt_as_returned": "Wheelbase: 121.1 in ... Front track: 68.0 to 68.1 in",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/qx80.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7857050451,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2026,
+   "raw_reading": "2026 press kit dims: WB 121.1, L 211.2, W 83.3-92.5, H 76.6-78.0, tracks 68.0-68.1/67.9-68.0",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://usa.infinitinews.com/en-US/releases/2026-infiniti-qx80-press-kit",
+   "status": "candidate",
+   "topic": "dimension"
+  },
+  {
+   "id": "cand-A-01",
+   "independent_reread": {
+    "claim": "A-01",
+    "excerpt_as_returned": "failed at its site (client_error)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/architecture.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": null,
+   "model_year_stated": null,
+   "raw_reading": "Official 2023 brand refresh release",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d3040d31-infiniti-brings-brand-refresh-for-a-new-era",
+   "status": "candidate",
+   "topic": "architecture"
+  },
+  {
+   "id": "cand-A-02",
+   "independent_reread": {
+    "claim": "A-02",
+    "excerpt_as_returned": "failed at its site (client_error)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/architecture.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": null,
+   "model_year_stated": null,
+   "raw_reading": "Official 2023 retail architecture release",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d30691d5-retail-architecture",
+   "status": "candidate",
+   "topic": "architecture"
+  },
+  {
+   "id": "cand-A-03",
+   "independent_reread": {
+    "claim": "A-03",
+    "excerpt_as_returned": "There was an error while fetching.",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/architecture.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": null,
+   "model_year_stated": null,
+   "raw_reading": "Option B reference image infiniti-cpo-dealership.jpg",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://www.infinitiusa.com/content/dam/Infiniti/US/nst/config-global-setup/infiniti-cpo-dealership.jpg",
+   "status": "candidate",
+   "topic": "architecture"
+  },
+  {
+   "id": "cand-A-04",
+   "independent_reread": {
+    "claim": "A-04",
+    "excerpt_as_returned": "Redirect URL: https://pohwarchitects.com/Projects/infiniti-dealership-modesto (302)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/architecture.json",
+    "result": "re-read found a conflict",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": null,
+   "model_year_stated": null,
+   "raw_reading": "Option C Modesto page URL poharchitects.com",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://poharchitects.com/Projects/infiniti-dealership-modesto",
+   "status": "candidate",
+   "topic": "architecture"
+  },
+  {
+   "id": "cand-A-05",
+   "independent_reread": {
+    "claim": "A-05",
+    "excerpt_as_returned": "Infiniti Retail Environmental Design Initiative (IREDI)",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/architecture.json",
+    "result": "re-read agrees (summarizer reading, not verbatim)",
+    "retrieved": "2026-12-18",
+    "status": "independently re-read, owner review required"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": null,
+   "model_year_stated": null,
+   "raw_reading": "pohwarchitects national facility program page: IREDI prototype, conceptual design, elevations, material standards",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "https://pohwarchitects.com/Projects/infiniti-national-facility-program",
+   "status": "candidate",
+   "topic": "architecture"
+  },
+  {
+   "id": "cand-A-06",
+   "independent_reread": {
+    "claim": "A-06",
+    "excerpt_as_returned": "n/a",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/independent-reread/architecture.json",
+    "result": "not verifiable",
+    "retrieved": "2026-12-18",
+    "status": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7856994664,
+    "issue": 239
+   },
+   "model": null,
+   "model_year_stated": null,
+   "raw_reading": "Owner reference E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg",
+   "review": "independent-review-required",
+   "second_source": null,
+   "source_url": "owner attachment",
+   "status": "candidate",
+   "topic": "architecture"
+  },
+  {
+   "id": "cand-rev-qx80-2027-5",
+   "independent_reread": {
+    "claim": "80-15",
+    "detail": "no public source mentions 2027.5",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX80",
+   "model_year_stated": 2027,
+   "raw_reading": "2027.5 QX80 is a production revision distinct from 2027 (title prints 2027.5; model codes 86x17)",
+   "review": "independent-review-required",
+   "second_source": "owner-held informational copy JN8AZ3DB4V9470496 (issue #176) prints 2027.5 SPORT 4WD, model line 86417-470496 XLF-G; web-indexed copies read 86217/86317/86417/86617 (unreadable on re-read)",
+   "source_url": null,
+   "status": "candidate",
+   "topic": "revision"
+  },
+  {
+   "id": "cand-rev-qx65-mid-year-change",
+   "independent_reread": {
+    "claim": "65-18",
+    "detail": "no OEM or press source found for a QX65 mid-year change",
+    "result": "not verifiable"
+   },
+   "lead": {
+    "comment_id": 7857090326,
+    "issue": 239
+   },
+   "model": "QX65",
+   "model_year_stated": 2027,
+   "raw_reading": "2027 QX65 copies print a MID-YEAR CHANGE line (a revision marker distinct from 2027.5)",
+   "review": "independent-review-required",
+   "second_source": "owner-held informational copies 5N1AC0EX8VC610764, 5N1AC0FX8VC613601, 5N1AC0JY4VC613899 (issue #176) all print MID-YEAR CHANGE; web-indexed 5N1AC0FX9VC615549 reads MID-YEAR CHANGE (unreadable on re-read)",
+   "source_url": null,
+   "status": "candidate",
+   "topic": "revision"
+  }
+ ],
+ "certified": false,
+ "issue": 239,
+ "retrieval": "WebSearch/WebFetch summarizer readings only, 2026-12-18; never verbatim; image-only content invisible",
+ "rule": "Every record is a candidate awaiting independent review. A re-read that agrees is not verification. Codes are never aliased or merged across conflicts. Values keep their stated model year and revision.",
+ "schema": "mp-infiniti-2027-public-candidates-v1",
+ "verified": false
+}

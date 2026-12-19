@@ -1,0 +1,321 @@
+{
+ "appearance_classification": {
+  "appearance-affecting": [
+   "roof rail crossbars (black or silver)",
+   "splash guards",
+   "dark exterior package (dark rear bumper protector, black crossbars)",
+   "two-tone roof (part of the paint code)",
+   "trim-specific wheels, grille, mirrors and roof rails (part of the trim)"
+  ],
+  "cabin-or-not-visible": [
+   "cargo packages and bumper protectors at the rear",
+   "kick plates and scuff plates",
+   "technology, premium and ProPILOT packages",
+   "seat packages",
+   "USB cable sets",
+   "interior colour and upholstery"
+  ],
+  "rule": "an appearance-affecting option visible at the locked front three-quarter camera makes a distinct hero; a cabin-only or not-visible option never does"
+ },
+ "certified": false,
+ "issue": 239,
+ "rule": "Publicly displayed combinations per trim, not order guides: never a Cartesian paint x interior x option enumeration. Exact wheel designs stay unpinned.",
+ "schema": "mp-infiniti-2027-trim-appearance-candidates-v1",
+ "trims": [
+  {
+   "model": "QX60",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "60-16",
+    "codes": [
+     "DAT",
+     "GAT",
+     "KAD",
+     "KCF",
+     "KCG",
+     "QBE",
+     "RCJ",
+     "KBY"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "LUXE",
+   "tyre": "P255/50HR20",
+   "wheel": {
+    "claim": "60-12",
+    "descriptor": "20 in machined dark silver",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+   }
+  },
+  {
+   "model": "QX60",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "60-17",
+    "codes": [
+     "GAT",
+     "KAD",
+     "QBE",
+     "RCJ",
+     "KBY",
+     "XKJ"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "SPORT",
+   "tyre": "P255/50HR20",
+   "wheel": {
+    "claim": "60-13",
+    "descriptor": "20 in gloss black (angular)",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+   }
+  },
+  {
+   "model": "QX60",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "60-18",
+    "codes": [
+     "GAT",
+     "GAQ",
+     "XHU",
+     "XJU",
+     "XHQ",
+     "XKD",
+     "XKJ",
+     "YCF"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "AUTOGRAPH",
+   "tyre": "P255/50HR20",
+   "wheel": {
+    "claim": "60-14",
+    "descriptor": "20 in machined tinted clear",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+   }
+  },
+  {
+   "existence": "dealer-hosted brochure only; current US pages omit PURE (conflict qx60-pure)",
+   "model": "QX60",
+   "paint_codes": {
+    "basis": "no paint list for PURE on any current page",
+    "claim": null,
+    "codes": [],
+    "source": null
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "PURE",
+   "tyre": "255/60R18",
+   "wheel": {
+    "claim": "60-15",
+    "descriptor": "18 in machined charcoal",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf"
+   }
+  },
+  {
+   "model": "QX65",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "65-11",
+    "codes": [
+     "KCG",
+     "QBE",
+     "KAD",
+     "KH3"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "LUXE",
+   "tyre": "255/50R20",
+   "wheel": {
+    "claim": "65-06",
+    "descriptor": "20 in machined",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html"
+   }
+  },
+  {
+   "model": "QX65",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "65-12",
+    "codes": [
+     "DAT",
+     "GAT",
+     "KCG",
+     "NCJ",
+     "QBE",
+     "RCJ",
+     "KBY",
+     "KAD",
+     "XEX",
+     "XKJ",
+     "YCT"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "SPORT",
+   "tyre": "255/50R20",
+   "wheel": {
+    "claim": "65-07",
+    "descriptor": "20 in gloss black (conflict qx65-sport-wheel: press kit says machined)",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html"
+   }
+  },
+  {
+   "model": "QX65",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "65-13",
+    "codes": [
+     "GAQ",
+     "XJU",
+     "XEX",
+     "XHQ",
+     "XKJ",
+     "YCF",
+     "YCT",
+     "DAT",
+     "GAT",
+     "RCJ"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "AUTOGRAPH",
+   "tyre": "265/45R21",
+   "wheel": {
+    "claim": "65-08",
+    "descriptor": "21 in machined",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/crossovers/qx65/models-specs.html"
+   }
+  },
+  {
+   "model": "QX80",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "80-07",
+    "codes": [
+     "KH3",
+     "QBE"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "PURE",
+   "tyre": "275/60R20",
+   "wheel": {
+    "claim": "80-06",
+    "descriptor": "20 in grey",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html"
+   }
+  },
+  {
+   "model": "QX80",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "80-07",
+    "codes": [
+     "KH3",
+     "QBE"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "LUXE",
+   "tyre": "275/50R22",
+   "wheel": {
+    "claim": "80-06",
+    "descriptor": "22 in machine finished",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html"
+   }
+  },
+  {
+   "model": "QX80",
+   "note": "XKJ for SPORT from ImportArchive and brochure lead (80-10, partial)",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "80-08",
+    "codes": [
+     "GAT",
+     "QBE",
+     "XLF",
+     "XKJ"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "SPORT",
+   "tyre": "275/50R22",
+   "wheel": {
+    "claim": "80-06",
+    "descriptor": "22 in black/machine finished",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html"
+   }
+  },
+  {
+   "model": "QX80",
+   "note": "XKJ from 80-10 (partial); KNC conflicts with KCN (kcn-vs-knc)",
+   "paint_codes": {
+    "basis": "codes read from the page's swatch image filenames (owner lead 7857090326)",
+    "claim": "80-09",
+    "codes": [
+     "GAT",
+     "QBE",
+     "KNC",
+     "XKD",
+     "XLF",
+     "XKJ"
+    ],
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/features/exterior.html"
+   },
+   "review": "independent-review-required",
+   "revision": "current US page; revision unstated",
+   "status": "candidate",
+   "trim": "AUTOGRAPH",
+   "tyre": "275/50R22",
+   "wheel": {
+    "claim": "80-06",
+    "descriptor": "22 in machined, dark chrome exterior trim",
+    "exact_design": "unpinned: no 2027 part number, no pinned photograph",
+    "source": "https://www.infinitiusa.com/vehicles/suvs/qx80/models-specs.html"
+   }
+  }
+ ],
+ "verified": false
+}
