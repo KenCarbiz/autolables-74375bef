@@ -1,5 +1,5 @@
 {
- "draft_sha256": "6d4432ce1dde8739a66d3f3c8281e0fcc7b9c1cf96a2ee0f0df2d259640c0028",
+ "draft_sha256": "dd4e1a2ecdced89a1512847a9a30ea657b5e03306fdddf50a2f285e7c04f13a2",
  "issue": 239,
  "matched_pair": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
@@ -133,7 +133,7 @@
    },
    "runbook": {
     "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
-    "sha256": "7f713dc2c8b0939f5770cec4071b618eb0d83e56ef5fa081e2b425d3e242450e"
+    "sha256": "756911209cd69a54f9ffea206c09ffea4f8815e859b8dc13f8c59b3ef5cb32bd"
    },
    "scene_contract_sha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
    "virtual_calibration_sha256": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701"
@@ -231,7 +231,10 @@
    "pilot batch controller: calibration_plan admits exactly this item with the pinned prompt digest; a changed prompt, canvas, model, attempts or output class is refused, and the item is its own canary",
    "pilot-plate-runner.mjs: a calibration plan is verified by the controller against the committed freeze candidate and sent text-only at 2560x1440 with calibration-only provenance",
    "real_provider_refusals: prompt final approval, V7, the three accounts, a seven-day owner authorization of this plan, a confirmed provider price and the live switch, all together",
-   "the commissioning dry run computes runner-scope and reads prompt acceptance from the freeze candidate instead of constants"
+   "the commissioning dry run computes runner-scope (controller checks plus a behavioural probe of the runner) and reads prompt acceptance from the freeze candidate instead of constants",
+   "owner authorization: the runner's authorize event carries the owner account id, plan_sha256, valid_from and valid_until (at most seven days); the controller reads the most recent valid one from the verified batch log, in force now, by the registered owner; it mirrors the hosted mp_generation_authorize record, which stays authoritative at staging",
+   "final prompt approval is recorded only through record_final_approval with a distinct owner comment",
+   "calibration requests carry destination calibration-private and a calibration-only device profile; accepted calibration originals join a persistent exclusion record that registration_refusal reads"
   ],
   "done_mock_only": [
    "calibration_runner.py: frozen prompt pair, canvas, camera solution and background pair as inputs; mock adapter only",

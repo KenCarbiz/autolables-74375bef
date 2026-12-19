@@ -441,7 +441,8 @@ class FirstCandidateQC(unittest.TestCase):
     def test_a_failed_pair_geometry_or_an_accepted_pair_fixture_fails_the_build(self):
         real = FQ.compare_pair
         with mock.patch.object(FQ, "compare_pair", lambda a, b: dict(real(a, b), status="fail", failing=["horizon_row"])):
-            self.assertEqual(FQ.build()["automated_qc"], "fail")
+            b = FQ.build()
+            self.assertEqual((b["automated_qc"], b["overall"]), ("fail", "fail"))
         with mock.patch.object(FQ, "pair_geometry_fixtures", lambda *a: {"tilted_horizon": {"status": "pass", "failing": [], "rejected": False}}):
             self.assertFalse(FQ.build()["every_bad_fixture_rejected"])
 
@@ -479,3 +480,23 @@ class FirstCandidateQC(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PersistentExclusionRecord(unittest.TestCase):
+    def test_registration_reads_the_runner_exclusion_record(self):
+        w, p = "a" * 64, "b" * 64
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t, "calibration-original-exclusions.json")
+            f.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"item": "x", "webp_sha256": w, "provider_png_sha256": p}]}))
+            for d in (w, p):
+                self.assertTrue(R.registration_refusal(d, [], historical=set(), historical_pixels=set(), exclusion_record=str(f)).startswith("calibration-original"))
+            self.assertNotEqual((R.registration_refusal("c" * 64, [], historical=set(), historical_pixels=set(), exclusion_record=str(f)) or "")[:20],
+                                "calibration-original")
+            with mock.patch.dict(R.os.environ, {R.EXCLUSION_RECORD_ENV: str(f)}):
+                self.assertTrue(R.registration_refusal(w, [], historical=set(), historical_pixels=set()).startswith("calibration-original"))
+            for bad in ("not json", json.dumps({"schema": "x", "entries": []}), json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"webp_sha256": "z"}]})):
+                f.write_text(bad)
+                self.assertTrue(R.registration_refusal("c" * 64, [], historical=set(), historical_pixels=set(), exclusion_record=str(f))
+                                .startswith("calibration-exclusion-record-unreadable"))
+            self.assertTrue(R.registration_refusal("c" * 64, [], historical=set(), historical_pixels=set(), exclusion_record=str(Path(t, "missing.json")))
+                            .startswith("calibration-exclusion-record-unreadable"))

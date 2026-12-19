@@ -44,15 +44,22 @@ CLEARS = {
     "mp-g01-prompt-accepted": "Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest",
     "accounts": "Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: "
                 f"{ACCOUNT_CMD}, then its SQL steps and confirmation queries",
-    "provider-price": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; "
-                      "provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed",
+    "provider-price": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; the gate "
+                      "reads provider-price-evidence-v1.json status and readiness S5-provider-price-confirmed; provider-confirmation-v1.json lists what is "
+                      "web-verified and what is still unconfirmed",
     "provider-project": "Ken completes the owner OpenAI dashboard checklist (provider-confirmation-v1.json owner_dashboard_checklist): dedicated "
                         "project, hard cap, model allow-list, restricted key (P2)",
     "staging": "the hosted migrations are applied with generation mode disabled, by Lovable, under Ken's approval of that exact operation (P8)",
     "live-provider-change": "a reviewed commit enables real dispatch for the worker only, under Ken's written authorization (P9)",
-    "owner-authorization": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less (mp_generation_authorize)",
+    "owner-authorization": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less: the hosted mp_generation_authorize record "
+                           "and its mirror, the batch-log authorize event recorded with his owner account id, valid_from and valid_until",
     "C12-historical-bytes-on-a-pinned-ref": HISTORICAL,
 }
+PRICE_EVIDENCE = MEDIA / "provider-price-evidence-v1.json"
+AUTHORIZATION_MIRROR = ("the hosted mp_generation_authorize record stays authoritative at staging; the batch-log authorize event (owner account id, "
+                        "plan_sha256, valid_from, valid_until, at most seven days) mirrors it, and the staging step verifies that both agree before any send")
+SEND_ENV = "ALX_SHARP_MODULE=<sharp module path> OPENAI_API_KEY=<from the runner's secret store> OPENAI_PROJECT_ID=<the dedicated project>"
+PRODUCTION_SOURCE = "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run"
 PRODUCTION = [
     ("production-deployment", "ken", "Ken approves each production deployment or publication of the MarketPASS surfaces, per operation"),
     ("destination-activation", "ken", "Ken activates each destination per rooftop after independent approval of its outputs"),
@@ -73,18 +80,20 @@ def sections(runbook, report):
                                                   else f"{x['id']} is satisfied in the generation readiness report from its own evidence"),
                  x["blocking"], x["step"]) for x in b["full_catalog_additional"]]
     seen = {x["id"] for x in first + full}
-    prod = [_row(i, o, c, "not authorized") for i, o, c in PRODUCTION if i not in seen]
+    prod = [dict(_row(i, o, c, "not authorized"), source=PRODUCTION_SOURCE) for i, o, c in PRODUCTION if i not in seen]
     return {"a_first_private_calibration_image": first, "b_full_catalog": full, "c_production_launch": prod}
 
 
-def procedure(plan_sha256):
+def procedure(plan_sha256, freeze):
     def step(n, who, action, verify, command=None):
         return {"order": n, "who": who, "action": action, "verification": verify, **({"command": command} if command else {})}
     return [
-        step(1, "Ken", "record final approval of the frozen MP-G01/MP-G02 prompt pair on #239, naming the digests "
-                       f"{PBC.CALIBRATION_PROMPT_SHA256[:12]} (MP-G01) and the MP-G02 digest in the freeze candidate",
-             "Claude records the status and approval in the freeze candidate by reviewed commit; the dry run reports mp-g01-prompt-accepted met and the "
-             "prompt digests are unchanged", DRY),
+        step(1, "Ken", "record final approval of the frozen MP-G01/MP-G02 prompt pair in a new owner comment on #239, naming the digests "
+                       f"{freeze['prompts']['MP-G01']['prompt_sha256'][:12]} (MP-G01 dusk) and {freeze['prompts']['MP-G02']['prompt_sha256'][:12]} (MP-G02 daylight); "
+                       "the in-principle acceptance (comment 7871693720) does not count",
+             "Claude regenerates the freeze candidate through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> by reviewed "
+             "commit; the dry run reports mp-g01-prompt-accepted met and the prompt digests are unchanged",
+             "python3 scripts/marketpass-media/infiniti_artwork/calibration_prompt.py --final-approval-comment <owner comment id> --final-approval-quote <text>"),
         step(2, "Ken", "adopt the proposed 2560x1440 MP-G01 calibration records", "the dry run reports calibration-canvas-records-active met", DRY),
         step(3, "Ken, then the reviewer", "decide the V5 path (one OEM document with all seven dimensions committed, or a reviewed gate change); the "
                                           "reviewer checks the transcription", "virtual-layout-calibration reports V5 met for MP-G01", DRY),
@@ -94,20 +103,28 @@ def procedure(plan_sha256):
         step(5, "reviewer", "reproduce the MP-G01 virtual geometry", "V6 met for MP-G01", DRY),
         step(6, "Ken", "authorize the MP-G01 scene digests for one private calibration candidate (V7)", "V7 met for MP-G01", DRY),
         step(7, "Ken", "work through the owner OpenAI dashboard checklist in provider-confirmation-v1.json and record the confirmation on #239",
-             "provider-confirmation-v1.json leaves web-verified status only by Ken's recorded confirmation; provider-price and provider-project met", DRY),
+             "the gate reads provider-price-evidence-v1.json (status no longer 'web-retrieved, owner confirmation required') and readiness "
+             "S5-provider-price-confirmed satisfied; provider-project needs provider-model-not-ready cleared in pilot-evidence-state-v1.json; "
+             "the dry run reports provider-price and provider-project met", DRY),
         step(8, "Ken, through Lovable", "approve the exact hosted-migration operation with generation mode disabled (P8)",
-             "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met", DRY),
+             "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met; at staging the hosted mp_generation_authorize "
+             "record and the batch-log authorize event must agree on owner, plan_sha256 and window", DRY),
         step(9, "Claude, under Ken's written authorization", "reviewed commit enabling real dispatch for the worker only (P9)",
              "the dry run reports live-provider-change met; every other step still refuses", DRY),
         step(10, "operator", "build the calibration plan from the committed inputs", "the printed plan_sha256 equals the one Ken authorizes "
                                                                                        f"(today {plan_sha256[:12]}; it changes when the freeze candidate records final approval)",
              f"python3 scripts/marketpass-media/pilot_batch_controller.py --oem infiniti --build-calibration {PLAN}"),
-        step(11, "Ken", "authorize the calibration plan for seven days or less and record it in the batch log",
-             f"{RUNNER} next returns send, item {PBC.calibration_item_id('infiniti')}, canary true; the controller's six real-provider conditions all hold",
-             f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type authorize --actor <owner account id>"),
-        step(12, "operator", "send the single calibration attempt", "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, "
-                                                                    "private, never delivered; digest differs from every historical digest",
-             f"{RUNNER} send --oem infiniti --plan {PLAN} --log {LOG} --out <private dir> --references <registry>"),
+        step(11, "Ken", "authorize the calibration plan for seven days or less in mp_generation_authorize and mirror it in the batch log under his "
+                        "registered owner account id",
+             f"the dry run with --log {LOG} reports owner-authorization met; {RUNNER} next returns send, item {PBC.calibration_item_id('infiniti')}, "
+             "canary true, which needs all six real-provider conditions, the controller reading the authorization from the verified log",
+             f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type authorize --actor <owner account id> --valid-from <ISO-8601 with offset> "
+             "--valid-until <ISO-8601 with offset, at most seven days later>"),
+        step(12, "operator", "send the single calibration attempt (environment variable names only; values come from the secret store)",
+             "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, destination calibration-private, never delivered; "
+             "its digests appended to <private dir>/calibration-original-exclusions.json, which registration_refusal reads "
+             "($MARKETPASS_CALIBRATION_EXCLUSIONS); digest differs from every historical digest",
+             f"{SEND_ENV} {RUNNER} send --oem infiniti --plan {PLAN} --log {LOG} --out <private dir> --historical-manifest <private historical manifest path (or MARKETPASS_ORIGINALS_MANIFEST)>"),
         step(13, "Ken", "reconcile the day's provider cost against the ledger", "no findings; billed cents within one cent per attempt",
              f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'"),
         step(14, "reviewer", "inspect and certify the exact image digest (geometry, horizon at 55.8 percent, roofline, shadow, ground plane, photorealism)",
@@ -130,6 +147,7 @@ def build():
     body = {
         "schema": SCHEMA, "issue": 239,
         "inputs": {"runbook": {"file": rel(RUNBOOK), "sha256": sha_file(RUNBOOK)}, "readiness": {"file": rel(READINESS), "report_sha256": report["report_sha256"]},
+                   "price_evidence": {"file": rel(PRICE_EVIDENCE), "sha256": sha_file(PRICE_EVIDENCE), "status": load(PRICE_EVIDENCE).get("status")},
                    "dry_run_sha256": digest(dry), "freeze_candidate_sha256": freeze["freeze_candidate_sha256"], "review_queue_sha256": queue["queue_sha256"]},
         "sections": secs,
         "counts": {k: len(v) for k, v in secs.items()},
@@ -139,8 +157,10 @@ def build():
                              "real_provider_conditions": list(PBC.REAL_PROVIDER_CONDITIONS),
                              "real_provider_refusals_today": PBC.real_provider_refusals(PBC.real_provider_evidence(), plan["plan_sha256"])},
         "qx60_v5_gate_trial": queue["qx60_v5_gate_trial"],
-        "first_image_procedure": procedure(plan["plan_sha256"]),
-        "historical_provenance": {"id": "C12-historical-bytes-on-a-pinned-ref", "owner": "ken", "what_clears_it": HISTORICAL, "byte_proof": HISTORICAL_PROOF},
+        "first_image_procedure": procedure(plan["plan_sha256"], freeze),
+        "owner_authorization_mirror": AUTHORIZATION_MIRROR,
+        "historical_provenance": {"id": "C12-historical-bytes-on-a-pinned-ref", "tier": "b_full_catalog", "owner": "ken", "what_clears_it": HISTORICAL,
+                                  "byte_proof": HISTORICAL_PROOF},
         "owner_references": {
             "openai_dashboard_checklist": {"file": rel(PROVIDER), "sha256": sha_file(PROVIDER), "key": "owner_dashboard_checklist",
                                            "items": len(provider["owner_dashboard_checklist"]), "status": provider["status"],
@@ -161,7 +181,7 @@ def markdown(b):
            f"worst case {b['calibration_plan']['worst_case_cents']} cents; real provider refused today on "
            f"{len(b['calibration_plan']['real_provider_refusals_today'])} of {len(b['calibration_plan']['real_provider_conditions'])} conditions.", ""]
     titles = {"a_first_private_calibration_image": "(a) First private calibration image", "b_full_catalog": "(b) Full catalog (in addition)",
-              "c_production_launch": "(c) Production launch (in addition)"}
+              "c_production_launch": "(c) Production launch (in addition; owner policy list, not derived)"}
     for k, title in titles.items():
         out += [f"## {title}: {len(b['sections'][k])} open", "", "| Blocker | Owner | Dry-run step | What clears it | Status |", "|---|---|---|---|---|"]
         out += [f"| {r['id']} | {r['owner']} | {r.get('step') or '-'} | {r['what_clears_it']} | {r['status']} |" for r in b["sections"][k]]
@@ -177,7 +197,9 @@ def markdown(b):
             f"{o['openai_dashboard_checklist']['items']} items; {o['openai_dashboard_checklist']['status']}; "
             f"{o['openai_dashboard_checklist']['still_unconfirmed']} facts still unconfirmed).",
             f"- Account procedure: `{o['account_procedure']['command']}` ({o['account_procedure']['standing']}).", "",
-            f"Historical provenance: {b['historical_provenance']['what_clears_it']}. Note: {b['historical_provenance']['byte_proof']}.", "",
+            f"Owner authorization: {b['owner_authorization_mirror']}.", "",
+            f"Historical provenance (tier (b), full catalog, owner Ken): {b['historical_provenance']['what_clears_it']}. "
+            f"Note: {b['historical_provenance']['byte_proof']}.", "",
             f"Checklist digest `{b['checklist_sha256'][:12]}`.", ""]
     return "\n".join(out)
 

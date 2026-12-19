@@ -373,12 +373,12 @@ def build(spec=None):
     m = {k: measure_plate(images[k], k) for k in ("dusk", "daylight")}
     pair_pixels = {"dusk": m["dusk"], "daylight": m["daylight"], "identical": m["dusk"] == m["daylight"]}
     automated_ok = all(qc[k]["registration"]["status"] == "pass" and qc[k]["sign_zones"]["status"] == "pass" and qc[k]["photorealism"]["automated_status"] == "pass"
-                       for k in qc) and ex["status"] == "pass" and pair_pixels["identical"]
+                       for k in qc) and ex["status"] == "pass" and pair_pixels["identical"] and pair_cmp["status"] == "pass"
     body = {"schema": SCHEMA, "issue": 239, "run": record, "qc": qc, "exclusion": ex, "matched_pair_pixels": pair_pixels, "bad_fixtures": fixtures,
             "placement_proof_vehicle": {"dimensions_m": dims, "basis": "owner-adopted QX60 platform-twin proxy (comment 7859667817) and candidate public "
                                                                        "dimensions; non-OEM, never V5; QC placement proof only"},
             "pair_geometry": pair_cmp,
-            "automated_qc": "pass" if automated_ok and pair_cmp["status"] == "pass" else "fail", "every_bad_fixture_rejected": all(v["rejected"] for v in fixtures.values()) and all(v["rejected"] for v in pair_cmp["bad_fixtures"].values()),
+            "automated_qc": "pass" if automated_ok else "fail", "every_bad_fixture_rejected": all(v["rejected"] for v in fixtures.values()) and all(v["rejected"] for v in pair_cmp["bad_fixtures"].values()),
             "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image" if automated_ok else "fail",
             "satisfies_real_gates": False, "standing": "mock-only QC on synthetic outputs; never artwork, never certified, never counts"}
     body["qc_sha256"] = digest(body)

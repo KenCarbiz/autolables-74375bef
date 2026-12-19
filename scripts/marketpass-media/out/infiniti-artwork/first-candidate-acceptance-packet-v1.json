@@ -376,7 +376,7 @@
   ],
   "run_sha256": "802e1e13d7a79257ffe557c39765e9c33830b8a01c2a650626d74e3dc6ef5220"
  },
- "packet_sha256": "5846a8b78cce4645c91607076f6425f4ae6cbbb31d069bc49c50e0b62bec5864",
+ "packet_sha256": "842a2f9af2b2d713e3a1dfd27c89659b023d65fb7988589c74d6df8775533c16",
  "prompt_pair": {
   "daylight_mp_g02_prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
   "dusk_mp_g01_prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
@@ -397,7 +397,7 @@
     }
    ],
    "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json",
-   "freeze_candidate_sha256": "9d8f87d81580265dd942ad40044bbc5ba1d281c9b4c736256de44bc670691c86",
+   "freeze_candidate_sha256": "4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07",
    "shared_specification_sha256": "b74b03f412ddac6fc77c6c12abfe2995e1a3731fd289538c880c4e126f7af3e8",
    "status": "accepted in principle; final owner approval pending"
   },

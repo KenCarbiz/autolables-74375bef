@@ -6,7 +6,7 @@
 // the CLI builds `send` with createOpenAISend, which throws while
 // REAL_DISPATCH_ENABLED is false, before any HTTP request is made.
 import {createHash} from "node:crypto";
-import {closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
+import {closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
@@ -29,6 +29,10 @@ const ZERO = "0".repeat(64);
 const DEVICE_PROFILE = "inventory-oem-signature-4x3";
 const GATE_MESSAGE = "OpenAI real dispatch is disabled in this build";
 const DECISIONS = new Set(["certified", "approved", "rejected"]);
+const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+const MAX_AUTHORIZATION_MS = 7 * 24 * 3600 * 1000;
+export const CALIBRATION_DESTINATION = "calibration-private";
+export const CALIBRATION_EXCLUSIONS_FILE = "calibration-original-exclusions.json";
 const RECORDABLE = new Set(["authorize", "certified", "approved", "rejected", "reconciled", "emergency-stop", "resume", "attempt-resolved"]);
 
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
@@ -75,6 +79,20 @@ export function parseLog(text) {
     entries.push(e);
   }
   return {entries, head: prev};
+}
+
+// Every accepted calibration original's digests join a persistent exclusion record next to the private outputs;
+// calibration_runner.registration_refusal reads it, so none is ever registered as a destination asset.
+export function recordCalibrationExclusion(outDir, entry) {
+  const file = path.join(outDir, CALIBRATION_EXCLUSIONS_FILE);
+  const doc = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {schema: "mp-calibration-original-exclusions-v1", entries: []};
+  if (doc.schema !== "mp-calibration-original-exclusions-v1" || !Array.isArray(doc.entries)) throw refusal("calibration exclusion record is malformed");
+  doc.entries.push(entry);
+  const tmp = file + ".tmp";
+  writeFileSync(tmp, JSON.stringify(doc, null, 1) + "\n");
+  const fd = openSync(tmp, "r"); try { fsyncSync(fd); } finally { closeSync(fd); }
+  renameSync(tmp, file);
+  fsyncDirectory(outDir);
 }
 
 export function loadLog(logPath) {
@@ -129,12 +147,13 @@ function controllerEvents(entries) {
 }
 
 export function pythonController({python = "python3", script = CONTROLLER} = {}) {
-  return (plan, events, oem) => {
+  return (plan, events, oem, {logPath} = {}) => {
     const dir = mkdtempSync(path.join(tmpdir(), "plate-runner-"));
     try {
       writeFileSync(path.join(dir, "plan.json"), JSON.stringify(plan));
       writeFileSync(path.join(dir, "events.json"), JSON.stringify(events));
-      const out = execFileSync(python, ["-I", script, "--plan", path.join(dir, "plan.json"), "--events", path.join(dir, "events.json"), "--oem", oem],
+      const out = execFileSync(python, ["-I", script, "--plan", path.join(dir, "plan.json"), "--events", path.join(dir, "events.json"), "--oem", oem,
+        ...(logPath ? ["--log", path.resolve(logPath)] : [])],
         {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]});
       return JSON.parse(out);
     } finally {
@@ -361,7 +380,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
     const {entries} = loadLog(logPath);
     checkContext(entries, plan);
     if (existsSync(stopPath)) return {action: "stop", reason: "emergency stop pending: " + stopPath};
-    const step = await controller(plan, controllerEvents(entries), oem);
+    const step = await controller(plan, controllerEvents(entries), oem, {logPath});
     const unresolved = unresolvedAttempts(entries);
     if (!unresolved.length) return step;
     return {action: "wait", reason: "unresolved attempt: reconcile first", unresolved_attempts: unresolved, controller_step: step};
@@ -370,7 +389,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
   function record(type, actor, fields = {}) {
     if (typeof actor !== "string" || !actor.trim() || actor.length > 120) throw refusal("actor is required");
     if (!RECORDABLE.has(type)) throw refusal("only these decisions can be recorded: " + [...RECORDABLE].join(", "));
-    const allowed = {authorize: [], certified: ["item", "image"], approved: ["item", "image"], rejected: ["item", "image"], reconciled: ["day", "findings", "settled_uncertain_cents"],
+    const allowed = {authorize: ["valid_from", "valid_until"], certified: ["item", "image"], approved: ["item", "image"], rejected: ["item", "image"], reconciled: ["day", "findings", "settled_uncertain_cents"],
       "emergency-stop": ["reason"], resume: [], "attempt-resolved": ["dispatch_key", "outcome"]}[type];
     for (const k of Object.keys(fields)) if (!allowed.includes(k) && k !== "note") throw refusal(`${type} does not take ${k}`);
     if (fields.note !== undefined && typeof fields.note !== "string") throw refusal("note must be a string");
@@ -380,6 +399,15 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       writeStop(actor.trim(), event);
       try { return locked(() => existsSync(stopPath) ? null : loadLog(logPath).entries.at(-1)) ?? {pending: true, stop_file: stopPath}; }
       catch (e) { if (e.lockHeld) return {pending: true, stop_file: stopPath}; throw e; }
+    }
+    if (type === "authorize") {
+      // Mirrors the hosted mp_generation_authorize record, which stays authoritative at staging.
+      const {valid_from: from, valid_until: until} = fields;
+      if (!ISO_WITH_OFFSET.test(from ?? "") || !ISO_WITH_OFFSET.test(until ?? "")) throw refusal("authorize needs valid_from and valid_until as ISO-8601 times with an offset");
+      const a = Date.parse(from), b = Date.parse(until);
+      if (!(b > a) || b - a > MAX_AUTHORIZATION_MS) throw refusal("an authorization runs at most seven days and ends after it starts");
+      if (b <= now().getTime()) throw refusal("the authorization has already ended");
+      event.owner_account_id = actor.trim();
     }
     const {plan} = verifiedPlan();
     if (type === "authorize") event.plan_sha256 = plan.plan_sha256;
@@ -477,7 +505,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const {plan, manifest, calibration} = verifiedPlan();
       checkContext(entries, plan);
       if (existsSync(stopPath)) throw refusal("emergency stop pending: " + stopPath);
-      const step = await controller(plan, controllerEvents(entries), oem);
+      const step = await controller(plan, controllerEvents(entries), oem, {logPath});
       if (step?.action !== "send") throw refusal(`controller says ${step?.action}: ${step?.reason ?? "no reason given"}`);
       const planItem = plan.items.find((i) => i.id === step.item);
       if (!planItem) throw refusal("item is not in the batch plan");
@@ -517,7 +545,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         if (hist.ok !== true) throw refusal("historical artwork digests unavailable (" + hist.reason + "): calibration refused");
         const [width, height] = calibration.canvas ?? [];
         spec = {oem, configurationSha: planItem.spec_sha256, compositionSha: calibration.prompt_sha256, backgroundSha: calibration.shared_specification_sha256,
-          cameraFingerprint: calibration.camera_sha256, deviceProfile: calibration.profile, width, height, destination: "marketpass"};
+          cameraFingerprint: calibration.camera_sha256, deviceProfile: "calibration-only-" + calibration.profile, width, height, destination: CALIBRATION_DESTINATION};
         prepared = prepareDispatch({dispatchKey, spec, model}, {provider: "openai", modelRevision: model, maxChargeCents: planItem.cents_per_attempt});
         references = [];
         request = buildRequest(prepared, {model, quality: pItem.quality, prompt: pItem.prompt, references});
@@ -628,13 +656,14 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         model, prompt_sha256: pItem.prompt_sha256, reference_sha256: ref.sha256, provider_png_sha256: pngSha, webp_sha256: result.sha256,
         billed_cents: result.actualCents, generated_at: now().toISOString(),
       };
-      const provenance = calibration ? {kind: "calibration", layout: calibration.layout, output_class: "calibration-only", private: true, deliverable: false,
+      const provenance = calibration ? {kind: "calibration", layout: calibration.layout, destination: spec.destination, device_profile: spec.deviceProfile, output_class: "calibration-only", private: true, deliverable: false,
         counts_toward_coverage: false, freeze_candidate_sha256: calibration.freeze_candidate_sha256, ...common} : planItem.kind === "plate" ? {
         p_background_sha: result.sha256, p_source: "produced", p_authorization: null, p_oem: oem, p_device_profile: DEVICE_PROFILE,
         p_background_version: plate.background_version, p_master_spec_id: masterSpecId, p_master_spec_sha256: plate.spec_sha256,
         p_licence_evidence_sha256: null, ...common,
       } : {kind: "vehicle", lineage, spec, ...common};
       writeFileSync(base + ".provenance.json", JSON.stringify(provenance, null, 1) + "\n");
+      if (calibration) recordCalibrationExclusion(outDir, {item: step.item, attempt: step.attempt, webp_sha256: result.sha256, provider_png_sha256: pngSha, recorded_at: now().toISOString()});
       append("plate-runner", {type: "attempt", item: step.item, outcome: "accepted", billed_cents: result.actualCents, day: day(), dispatch_key: dispatchKey,
         request_id: requestId, provider_png_sha256: pngSha, webp_sha256: result.sha256, image: result.sha256}, plan);
       return {step, outcome: "accepted", billed_cents: result.actualCents, webp_sha256: result.sha256, provider_png_sha256: pngSha, request_id: requestId};
@@ -684,6 +713,8 @@ export async function main(argv, env = process.env) {
     if (opts.outcome) fields.outcome = opts.outcome;
     if (opts["settled-cents"]) fields.settled_uncertain_cents = Number(opts["settled-cents"]);
     if (opts.note) fields.note = opts.note;
+    if (opts["valid-from"]) fields.valid_from = opts["valid-from"];
+    if (opts["valid-until"]) fields.valid_until = opts["valid-until"];
     print(createPlateRunner(base).record(need("type"), need("actor"), fields));
     return 0;
   }
@@ -704,7 +735,7 @@ export async function main(argv, env = process.env) {
       cropVerifier: sharpCropVerifier(sharp)}).send());
     return 0;
   }
-  throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> --log <file> [--plan f] [--manifest f] [--prompts f] [--out dir] [--historical-manifest f] [--timeout-ms n] [--plates f --configurations f [--compositions f]]");
+  throw refusal("usage: pilot-plate-runner.mjs <next|record|send|verify-log> --oem <oem> --log <file> [--plan f] [--manifest f] [--prompts f] [--out dir] [--historical-manifest f] [--timeout-ms n] [--plates f --configurations f [--compositions f]] [--valid-from t --valid-until t (authorize)]");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

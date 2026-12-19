@@ -213,15 +213,62 @@ class ComputedRunnerScope(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.inputs = D.PBC.committed_calibration_inputs()
-        cls.src = D.RUNNER_SOURCE.read_text()
+        cls.src = staticmethod(lambda plan: True)
+        cls.plan = D.PBC.calibration_plan("infiniti", *cls.inputs)
 
     def test_control_met_from_the_controller_and_the_runner(self):
         self.assertTrue(D.calibration_runner_scope(self.inputs, self.src))
         self.assertTrue(D.load_state()["calibration_runner_scope"])
 
-    def test_unmet_when_the_runner_does_not_verify_calibration_plans(self):
-        self.assertFalse(D.calibration_runner_scope(self.inputs, self.src.replace('"--verify-calibration"', '"--x"')))
-        self.assertFalse(D.calibration_runner_scope(self.inputs, self.src.replace("calibrationVerifier", "otherVerifier")))
+    def test_the_runner_is_probed_by_behaviour(self):
+        P = D.PBC
+        self.assertTrue(P.runner_probe(self.plan))
+        for banned in ("openai-transport", "send", "fetch", "createOpenAISend"):
+            self.assertNotIn(banned, P.PROBE_JS)
+        self.assertNotIn("openai-transport.mjs\";", P.RUNNER_SOURCE.read_text().split("const HERE")[0], "the runner imports the transport only inside send")
+        bad = json.loads(json.dumps(self.plan))
+        bad["items"][0]["spec_sha256"] = "0" * 64
+        bad["plan_sha256"] = "1" * 64
+        self.assertFalse(P.runner_probe(bad), "the runner's verifier refuses a plan that is not the committed calibration plan")
+        plate = dict(self.plan, plan_sha256="2" * 64, items=[dict(self.plan["items"][0], id="plate-infiniti-straight-on")])
+        self.assertFalse(P.runner_probe(plate), "the runner does not treat a plate plan as a calibration plan")
+
+    def test_every_probe_answer_field_is_required(self):
+        from unittest import mock
+        P = D.PBC
+        spec = self.plan["items"][0]["spec_sha256"]
+        good = {"calibration": True, "plate": False, "ok": True, "spec_sha256": spec}
+        for name, answer, want in (("control", good, True), ("plate plan taken for calibration", dict(good, plate=True), False),
+                                   ("verifier refused", dict(good, ok=False), False), ("other item", dict(good, spec_sha256="0" * 64), False),
+                                   ("not recognised", dict(good, calibration=False), False)):
+            P._PROBES.clear()
+            with mock.patch.object(P, "PROBE_JS", "console.log(" + json.dumps(json.dumps(answer)) + ");"):
+                self.assertEqual(P.runner_probe(self.plan), want, name)
+        P._PROBES.clear()
+
+    def test_load_state_reads_the_owner_authorization_from_the_log(self):
+        from datetime import datetime, timedelta, timezone
+        from unittest import mock
+        import test_pilot_batch_controller_cli as T
+        now = datetime.now(timezone.utc)
+        ev = {"type": "authorize", "plan_sha256": self.plan["plan_sha256"], "owner_account_id": "owner-1",
+              "valid_from": (now - timedelta(hours=1)).isoformat(), "valid_until": (now + timedelta(days=1)).isoformat()}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(D.ID, "load_roles", lambda: {"owner_approval_id": "owner-1"}), \
+                mock.patch.object(D.ID, "load_accounts", lambda: ["owner-1"]):
+            Path(t, "log.jsonl").write_text(T.chained([("owner-1", ev)]))
+            s = D.load_state(str(Path(t, "log.jsonl")))
+            self.assertEqual(s["owner_spend_authorization"]["plan_sha256"], self.plan["plan_sha256"])
+            Path(t, "log.jsonl").write_text(T.chained([("owner-1", dict(ev, valid_until=(now - timedelta(minutes=1)).isoformat()))]))
+            self.assertIsNone(D.load_state(str(Path(t, "log.jsonl")))["owner_spend_authorization"])
+
+    def test_unmet_when_the_runner_probe_fails(self):
+        self.assertFalse(D.calibration_runner_scope(self.inputs, lambda plan: False))
+        from unittest import mock
+        P = D.PBC
+        with mock.patch.object(P, "RUNNER_SOURCE", P.RUNNER_SOURCE.with_name("missing-runner.mjs")):
+            P._PROBES.clear()
+            self.assertFalse(P.runner_probe(self.plan))
+        P._PROBES.clear()
 
     def test_unmet_when_the_inputs_are_refused(self):
         freeze, after, rb, price = (json.loads(json.dumps(x)) for x in self.inputs)

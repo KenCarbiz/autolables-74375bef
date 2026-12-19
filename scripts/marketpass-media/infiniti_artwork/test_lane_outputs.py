@@ -135,6 +135,36 @@ class FirstImageChecklist(unittest.TestCase):
         self.assertIn("only where the private manifest is mounted", self.b["historical_provenance"]["byte_proof"])
         self.assertEqual((self.b["dispatched"], self.b["authorized"]), (False, False))
 
+    def test_procedure_commands_match_the_runner_and_the_gates(self):
+        p = {x["order"]: x for x in self.b["first_image_procedure"]}
+        freeze = load(self.FC.CP.FREEZE_OUT)
+        for lid in ("MP-G01", "MP-G02"):
+            self.assertIn(freeze["prompts"][lid]["prompt_sha256"][:12], p[1]["action"])
+        self.assertIn("4ecefbafd22d", p[1]["action"])
+        self.assertIn("--final-approval-comment", p[1]["command"])
+        self.assertIn("7871693720) does not count", p[1]["action"])
+        for k in ("--valid-from", "--valid-until", "--actor <owner account id>"):
+            self.assertIn(k, p[11]["command"])
+        self.assertIn("--log", p[11]["verification"])
+        for k in ("ALX_SHARP_MODULE=", "OPENAI_API_KEY=", "OPENAI_PROJECT_ID=", "--historical-manifest", "MARKETPASS_ORIGINALS_MANIFEST"):
+            self.assertIn(k, p[12]["command"])
+        self.assertNotIn("--references", p[12]["command"])
+        self.assertNotRegex(p[12]["command"], r"sk-[A-Za-z0-9]")
+        self.assertIn("calibration-original-exclusions.json", p[12]["verification"])
+        self.assertIn("provider-price-evidence-v1.json", p[7]["verification"])
+        self.assertIn("S5-provider-price-confirmed", p[7]["verification"])
+        self.assertIn("mp_generation_authorize", self.b["owner_authorization_mirror"])
+        self.assertIn("both agree", self.b["owner_authorization_mirror"])
+        self.assertIn("agree", p[8]["verification"])
+
+    def test_tier_c_is_labelled_policy_and_c12_sits_in_tier_b(self):
+        for r in self.b["sections"]["c_production_launch"]:
+            self.assertIn("owner policy list", r["source"])
+        self.assertEqual(self.b["historical_provenance"]["tier"], "b_full_catalog")
+        c12 = next(r for r in self.b["sections"]["b_full_catalog"] if r["id"] == "C12-historical-bytes-on-a-pinned-ref")
+        self.assertEqual(c12["owner"], "ken")
+        self.assertIn("587fc9b9", c12["what_clears_it"])
+
     def test_owner_references_cite_the_provider_checklist_and_the_account_procedure(self):
         o = self.b["owner_references"]
         self.assertEqual((o["openai_dashboard_checklist"]["file"], o["openai_dashboard_checklist"]["key"]),

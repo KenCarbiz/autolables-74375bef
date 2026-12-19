@@ -61,7 +61,7 @@
    "to": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452"
   }
  ],
- "freeze_candidate_sha256": "9d8f87d81580265dd942ad40044bbc5ba1d281c9b4c736256de44bc670691c86",
+ "freeze_candidate_sha256": "4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07",
  "issue": 239,
  "lens_shift_authority": {
   "horizon_y_norm": 0.558,
@@ -78,6 +78,19 @@
     "right": {
      "record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
      "scene_sha256": "6b3a18e2bbd15d1d67b68eae21f5384e2abdfaffb26064a3d6cc10e605de668c"
+    }
+   },
+   "camera_solutions_identical": {
+    "check": "MP-G01 dusk and MP-G02 daylight records carry identical camera solutions, placement by placement (calibration_records_cross_check)",
+    "records": {
+     "MP-G01": {
+      "primary": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+      "right": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2"
+     },
+     "MP-G02": {
+      "primary": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+      "right": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001"
+     }
     }
    },
    "pitch_rule": {

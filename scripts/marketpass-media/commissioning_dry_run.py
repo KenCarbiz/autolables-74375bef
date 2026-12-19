@@ -95,12 +95,9 @@ def load_log(path):
         return {"path": str(p), "entries": [], "error": str(e)}
 
 
-RUNNER_SOURCE = REPO / "services" / "marketpass-generation-providers" / "pilot-plate-runner.mjs"
-
-
-def calibration_runner_scope(inputs=None, runner_source=None):
+def calibration_runner_scope(inputs=None, probe=None):
     """Computed: the batch controller builds and admits exactly the pinned calibration item (canary first, nothing else may join),
-    and the operator runner verifies a calibration plan through the controller before it sends."""
+    and the operator runner, probed by behaviour, recognises the calibration plan and verifies it through the controller."""
     try:
         inputs = inputs if inputs is not None else PBC.committed_calibration_inputs()
         plan = PBC.calibration_plan("infiniti", *inputs)
@@ -109,10 +106,21 @@ def calibration_runner_scope(inputs=None, runner_source=None):
     auth = [{"type": "authorize", "actor": "owner", "plan_sha256": plan["plan_sha256"]}]
     step = PBC.next_step(plan, auth, "infiniti")
     mixed = dict(plan, items=plan["items"] + [dict(plan["items"][0], id="plate-infiniti-straight-on")])
-    src = runner_source if runner_source is not None else RUNNER_SOURCE.read_text()
     return PBC.calibration_plan_problems(plan, "infiniti", inputs) == [] and (step.get("action"), step.get("item"), step.get("canary")) == \
         ("send", PBC.calibration_item_id("infiniti"), True) and PBC.next_step(mixed, auth, "infiniti")["action"] == "stop" \
-        and '"--verify-calibration"' in src and "calibrationVerifier" in src
+        and (probe or PBC.runner_probe)(plan) is True
+
+
+def owner_authorization(log, roles, accounts, now=None):
+    """The owner authorization the calibration batch log records for the committed calibration plan, if it is in force now, by the
+    registered owner, for that exact plan and at most seven days long; otherwise None. A broken chain records nothing."""
+    try:
+        plan = PBC.calibration_plan("infiniti", *PBC.committed_calibration_inputs())
+    except (ValueError, KeyError, TypeError, OSError):
+        return None
+    from datetime import datetime, timezone
+    return PBC.log_authorization(log.get("entries"), plan["plan_sha256"], PBC.registered_owner({"roles": roles, "accounts": accounts}),
+                                 now or datetime.now(timezone.utc))
 
 
 def load_state(log_path=None):
@@ -126,6 +134,7 @@ def load_state(log_path=None):
     authority, stale = CA.load_verified()
     authority = authority if authority is not None and not stale else {}
     selection = ((authority.get("authorities") or {}).get("records") or {}).get("owner_canvas_selection")
+    log, accounts, roles = load_log(log_path), sorted(ID.load_accounts()), ID.load_roles()
     return {
         "readiness": _json(HERE / "out" / "generation-readiness-report-v1.json"),
         "ledger": _json(HERE / "photographic" / "out" / "six-layout-authority-v1.json"),
@@ -135,12 +144,12 @@ def load_state(log_path=None):
         "plate_pilot": _json(HERE / "out" / "plate-pilot-v1.json"),
         "price_evidence": _json(HERE / "provider-price-evidence-v1.json"),
         "emblems": _json(HERE / "photographic" / "oem-emblem-registry-v1.json"),
-        "accounts": sorted(ID.load_accounts()), "roles": ID.load_roles(),
+        "accounts": accounts, "roles": roles,
         "reviewers": (_json(HERE / "photographic" / "reviewer-registry-v1.json").get("accounts") or []),
         "real_dispatch_enabled": bool(re.search(r"export const REAL_DISPATCH_ENABLED = true;", prov)) and bool(re.search(r"export const REAL_DISPATCH_ENABLED = true;", adapter)),
         "provider_model": model, "provider_model_dated": bool(re.search(r"-\d{4}-\d{2}-\d{2}$", model)),
         "calibration_runner_scope": calibration_runner_scope(),
-        "logs": {"calibration": load_log(log_path)}, "owner_spend_authorization": None,
+        "logs": {"calibration": log}, "owner_spend_authorization": owner_authorization(log, roles, accounts),
         "account_check": AR.validate(scope="first_image"), "account_check_full": AR.validate(scope="full_catalog"),
         "calibration_plan": RB.load_plan(), "mp_g01_prompt_accepted": PBC.prompt_final_approval(_json(PBC.FREEZE_FILE)),
         "calibration_canvas_selection": selection, "calibration_canvas_choice": selection["profile"] if CA.selection_valid(selection) else None,
@@ -198,8 +207,9 @@ def shared_preconditions(s, layout=None):
             _cleared(s, "staging-not-activated"), "staging-not-activated is not cleared in pilot-evidence-state-v1.json"),
         pre("live-provider-change", "a reviewed commit enables real dispatch for the worker only (P9)", "ken", s["real_dispatch_enabled"],
             "REAL_DISPATCH_ENABLED is false in the provider profile and the adapter"),
-        pre("owner-authorization", "an owner authorization of seven days or less (mp_generation_authorize) covering this exact plan and its worst case", "ken",
-            auth_ok and bool(s["owner_spend_authorization"]), auth_why or "no owner authorization record"),
+        pre("owner-authorization", "an owner authorization of seven days or less (mp_generation_authorize, mirrored by the batch-log authorize event "
+            "read from the verified --log) covering this exact plan and its worst case, in force now", "ken",
+            auth_ok and bool(s["owner_spend_authorization"]), auth_why or "no owner authorization in force in the batch log"),
         pre("lineage-gate", "the worker refuses construction without the transitive historical lineage gate", "claude", gate_ok, None),
     ]
 
@@ -258,9 +268,10 @@ def steps(s):
                                       "claude", first_worst * 3 <= SPEND_CEILING_CENTS, None)]
                 + shared_preconditions(s, CALIBRATION_LAYOUT),
                 "command": [f"python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-                            f"{RUNNER} record --oem infiniti --plan <calibration plan> --log <log> --type authorize --actor <owner account id>",
+                            f"{RUNNER} record --oem infiniti --plan <calibration plan> --log <log> --type authorize --actor <owner account id> "
+                            "--valid-from <ISO-8601 with offset> --valid-until <at most seven days later>",
                             f"{RUNNER} next --oem infiniti --plan <calibration plan> --log <log>",
-                            f"{RUNNER} send --oem infiniti --plan <calibration plan> --log <log> --out <private dir> --references <registry>"],
+                            f"{RUNNER} send --oem infiniti --plan <calibration plan> --log <log> --out <private dir> --historical-manifest <private manifest>"],
                 "expected_checks": ["next returns send with canary true for the single calibration item",
                                     "the stored output is private, lossless WebP plus PNG, digest-verified on readback, marked calibration-only",
                                     "lineage records no historical ancestor at any depth; the fingerprint differs from every historical fingerprint",

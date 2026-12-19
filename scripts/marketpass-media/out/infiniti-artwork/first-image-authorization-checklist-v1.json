@@ -4,7 +4,7 @@
   "attempts_allowed": 3,
   "dispatch_authorized": false,
   "item": "calibration-infiniti-mp-g01",
-  "plan_sha256": "dc6f238867bb89ae788ac01ddb4fdb6e3b5e1a4ce067612ee4e84bbc6801fe07",
+  "plan_sha256": "bea6a0e422115870eab5d37941ddb36cac10bc3a1a402246751a930212e1e9a7",
   "real_provider_conditions": [
    "prompt-final-approval",
    "v7-owner-authorization",
@@ -17,13 +17,13 @@
    "prompt-final-approval: the frozen prompt has no recorded final owner approval",
    "v7-owner-authorization: V7 is not met for MP-G01",
    "accounts: generator, reviewer and owner are not three distinct registered active accounts",
-   "owner-authorization-seven-days: no owner authorization of seven days or less for this exact plan",
+   "owner-authorization-seven-days: no owner authorization in force now, of seven days or less, by the registered owner, for this exact plan",
    "provider-price-confirmed: the provider price is not owner-confirmed",
    "live-switch: REAL_DISPATCH_ENABLED is false"
   ],
   "worst_case_cents": 675
  },
- "checklist_sha256": "145ca7fbe640721d7d73f7c53d8d3b01f77d0f454ab126b78315bc03b9269086",
+ "checklist_sha256": "0f1ae0912d38d23efd47ca4bf367c0a9648d24baa75aa57fb88c64cefb9232f4",
  "counts": {
   "a_first_private_calibration_image": 11,
   "b_full_catalog": 47,
@@ -43,10 +43,10 @@
  ],
  "first_image_procedure": [
   {
-   "action": "record final approval of the frozen MP-G01/MP-G02 prompt pair on #239, naming the digests f2ec6f415450 (MP-G01) and the MP-G02 digest in the freeze candidate",
-   "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
+   "action": "record final approval of the frozen MP-G01/MP-G02 prompt pair in a new owner comment on #239, naming the digests f2ec6f415450 (MP-G01 dusk) and 4ecefbafd22d (MP-G02 daylight); the in-principle acceptance (comment 7871693720) does not count",
+   "command": "python3 scripts/marketpass-media/infiniti_artwork/calibration_prompt.py --final-approval-comment <owner comment id> --final-approval-quote <text>",
    "order": 1,
-   "verification": "Claude records the status and approval in the freeze candidate by reviewed commit; the dry run reports mp-g01-prompt-accepted met and the prompt digests are unchanged",
+   "verification": "Claude regenerates the freeze candidate through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> by reviewed commit; the dry run reports mp-g01-prompt-accepted met and the prompt digests are unchanged",
    "who": "Ken"
   },
   {
@@ -88,14 +88,14 @@
    "action": "work through the owner OpenAI dashboard checklist in provider-confirmation-v1.json and record the confirmation on #239",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
    "order": 7,
-   "verification": "provider-confirmation-v1.json leaves web-verified status only by Ken's recorded confirmation; provider-price and provider-project met",
+   "verification": "the gate reads provider-price-evidence-v1.json (status no longer 'web-retrieved, owner confirmation required') and readiness S5-provider-price-confirmed satisfied; provider-project needs provider-model-not-ready cleared in pilot-evidence-state-v1.json; the dry run reports provider-price and provider-project met",
    "who": "Ken"
   },
   {
    "action": "approve the exact hosted-migration operation with generation mode disabled (P8)",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
    "order": 8,
-   "verification": "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met",
+   "verification": "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met; at staging the hosted mp_generation_authorize record and the batch-log authorize event must agree on owner, plan_sha256 and window",
    "who": "Ken, through Lovable"
   },
   {
@@ -109,21 +109,21 @@
    "action": "build the calibration plan from the committed inputs",
    "command": "python3 scripts/marketpass-media/pilot_batch_controller.py --oem infiniti --build-calibration <private dir>/mp-g01-calibration-plan.json",
    "order": 10,
-   "verification": "the printed plan_sha256 equals the one Ken authorizes (today dc6f238867bb; it changes when the freeze candidate records final approval)",
+   "verification": "the printed plan_sha256 equals the one Ken authorizes (today bea6a0e42211; it changes when the freeze candidate records final approval)",
    "who": "operator"
   },
   {
-   "action": "authorize the calibration plan for seven days or less and record it in the batch log",
-   "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type authorize --actor <owner account id>",
+   "action": "authorize the calibration plan for seven days or less in mp_generation_authorize and mirror it in the batch log under his registered owner account id",
+   "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type authorize --actor <owner account id> --valid-from <ISO-8601 with offset> --valid-until <ISO-8601 with offset, at most seven days later>",
    "order": 11,
-   "verification": "node services/marketpass-generation-providers/pilot-plate-runner.mjs next returns send, item calibration-infiniti-mp-g01, canary true; the controller's six real-provider conditions all hold",
+   "verification": "the dry run with --log <private dir>/mp-g01-calibration.log.jsonl reports owner-authorization met; node services/marketpass-generation-providers/pilot-plate-runner.mjs next returns send, item calibration-infiniti-mp-g01, canary true, which needs all six real-provider conditions, the controller reading the authorization from the verified log",
    "who": "Ken"
   },
   {
-   "action": "send the single calibration attempt",
-   "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --out <private dir> --references <registry>",
+   "action": "send the single calibration attempt (environment variable names only; values come from the secret store)",
+   "command": "ALX_SHARP_MODULE=<sharp module path> OPENAI_API_KEY=<from the runner's secret store> OPENAI_PROJECT_ID=<the dedicated project> node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --out <private dir> --historical-manifest <private historical manifest path (or MARKETPASS_ORIGINALS_MANIFEST)>",
    "order": 12,
-   "verification": "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, private, never delivered; digest differs from every historical digest",
+   "verification": "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, destination calibration-private, never delivered; its digests appended to <private dir>/calibration-original-exclusions.json, which registration_refusal reads ($MARKETPASS_CALIBRATION_EXCLUSIONS); digest differs from every historical digest",
    "who": "operator"
   },
   {
@@ -152,11 +152,17 @@
   "byte_proof": "the historical manifest byte proof (scripts/marketpass-media/test-clean-start-historical-pin.mjs) runs only where the private manifest is mounted; CI without it cannot prove the bytes",
   "id": "C12-historical-bytes-on-a-pinned-ref",
   "owner": "ken",
+  "tier": "b_full_catalog",
   "what_clears_it": "Ken merges private PR #1 or tags 587fc9b9 on KenCarbiz/marketpass-artwork himself (this session's proxy refused tag and ref writes with 403); the 210 records' bytes then sit on a pinned ref"
  },
  "inputs": {
-  "dry_run_sha256": "a740f01ed93c044d7862f58257a80ebdd6ea0d168357698a4a7be5d1735669b3",
-  "freeze_candidate_sha256": "9d8f87d81580265dd942ad40044bbc5ba1d281c9b4c736256de44bc670691c86",
+  "dry_run_sha256": "b5356091df6b6513deea256e4a78e401016503bbfd7c2aa68893edd023d978ee",
+  "freeze_candidate_sha256": "4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07",
+  "price_evidence": {
+   "file": "scripts/marketpass-media/provider-price-evidence-v1.json",
+   "sha256": "e24ee9aaa739e24204416c405daf44c17042a06d370185ac2b2d3dc8cc8b67bd",
+   "status": "web-retrieved, owner confirmation required"
+  },
   "readiness": {
    "file": "scripts/marketpass-media/out/generation-readiness-report-v1.json",
    "report_sha256": "7b7845583dd2e47fc9b05a033218d6584ae44e136fb9520699f364808e7f3f7f"
@@ -164,10 +170,11 @@
   "review_queue_sha256": "94da8717d295ad8337178f4311f1f9c08b24a26656080932f800f8db9dddc299",
   "runbook": {
    "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
-   "sha256": "7f713dc2c8b0939f5770cec4071b618eb0d83e56ef5fa081e2b425d3e242450e"
+   "sha256": "756911209cd69a54f9ffea206c09ffea4f8815e859b8dc13f8c59b3ef5cb32bd"
   }
  },
  "issue": 239,
+ "owner_authorization_mirror": "the hosted mp_generation_authorize record stays authoritative at staging; the batch-log authorize event (owner account id, plan_sha256, valid_from, valid_until, at most seven days) mirrors it, and the staging step verifies that both agree before any send",
  "owner_references": {
   "account_procedure": {
    "command": "python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>",
@@ -262,7 +269,7 @@
     "now": "provider price is an unconfirmed estimate",
     "owner": "external-evidence",
     "status": "open",
-    "what_clears_it": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed"
+    "what_clears_it": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; the gate reads provider-price-evidence-v1.json status and readiness S5-provider-price-confirmed; provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed"
    },
    {
     "id": "provider-project",
@@ -290,7 +297,7 @@
     "now": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
     "owner": "ken",
     "status": "open",
-    "what_clears_it": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less (mp_generation_authorize)"
+    "what_clears_it": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less: the hosted mp_generation_authorize record and its mirror, the batch-log authorize event recorded with his owner account id, valid_from and valid_until"
    }
   ],
   "b_full_catalog": [
@@ -742,6 +749,7 @@
     "id": "production-deployment",
     "now": "not authorized",
     "owner": "ken",
+    "source": "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run",
     "status": "open",
     "what_clears_it": "Ken approves each production deployment or publication of the MarketPASS surfaces, per operation"
    },
@@ -749,6 +757,7 @@
     "id": "destination-activation",
     "now": "not authorized",
     "owner": "ken",
+    "source": "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run",
     "status": "open",
     "what_clears_it": "Ken activates each destination per rooftop after independent approval of its outputs"
    },
@@ -756,6 +765,7 @@
     "id": "official-logo-file",
     "now": "not authorized",
     "owner": "ken",
+    "source": "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run",
     "status": "open",
     "what_clears_it": "Ken supplies the official INFINITI logo file; it is pinned by sha256 and placed after generation (D8 option 1); until then the sign zones stay blank"
    },
@@ -763,6 +773,7 @@
     "id": "production-records-adoption",
     "now": "not authorized",
     "owner": "ken",
+    "source": "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run",
     "status": "open",
     "what_clears_it": "Ken adopts production background masters for every layout after the calibration candidate is accepted"
    }

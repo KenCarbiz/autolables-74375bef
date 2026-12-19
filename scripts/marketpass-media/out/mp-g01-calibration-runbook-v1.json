@@ -63,7 +63,7 @@
    },
    {
     "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
-    "description": "an owner authorization of seven days or less (mp_generation_authorize) covering this exact plan and its worst case",
+    "description": "an owner authorization of seven days or less (mp_generation_authorize, mirrored by the batch-log authorize event read from the verified --log) covering this exact plan and its worst case, in force now",
     "id": "owner-authorization",
     "owner": "ken"
    }
@@ -569,9 +569,9 @@
  },
  "commands": [
   "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-  "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <calibration plan> --log <log> --type authorize --actor <owner account id>",
+  "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <calibration plan> --log <log> --type authorize --actor <owner account id> --valid-from <ISO-8601 with offset> --valid-until <at most seven days later>",
   "node services/marketpass-generation-providers/pilot-plate-runner.mjs next --oem infiniti --plan <calibration plan> --log <log>",
-  "node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <calibration plan> --log <log> --out <private dir> --references <registry>"
+  "node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <calibration plan> --log <log> --out <private dir> --historical-manifest <private manifest>"
  ],
  "dispatched": false,
  "expected_checks": [
@@ -855,7 +855,7 @@
    "owner": "ken"
   },
   {
-   "description": "an owner authorization of seven days or less (mp_generation_authorize) covering this exact plan and its worst case",
+   "description": "an owner authorization of seven days or less (mp_generation_authorize, mirrored by the batch-log authorize event read from the verified --log) covering this exact plan and its worst case, in force now",
    "evidence": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
    "id": "owner-authorization",
    "met": false,

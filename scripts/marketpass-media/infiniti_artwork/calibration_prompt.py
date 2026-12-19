@@ -77,7 +77,20 @@ def architecture(geometry):
     ])
 
 
-def lens_shift_authority(geometry):
+FINAL_STATUS = "final owner approval recorded"
+
+
+def calibration_records_cross_check(records=None):
+    """The MP-G01 dusk records must carry camera solutions identical to the MP-G02 daylight master's, placement by placement."""
+    doc = load(B.CALIBRATION) if records is None else records
+    sols = {lid: {r["placement"]: (r["record_sha256"], r["proposed_virtual_design"]["camera_solution"]) for r in doc["layouts"][lid]["records"]}
+            for lid in ("MP-G01", "MP-G02")}
+    if set(sols["MP-G01"]) != set(sols["MP-G02"]) or any(sols["MP-G01"][pl][1] != sols["MP-G02"][pl][1] for pl in sols["MP-G02"]):
+        raise ValueError("the MP-G01 records' camera solutions differ from the MP-G02 master's")
+    return {lid: {pl: v[0] for pl, v in sorted(by.items())} for lid, by in sols.items()}
+
+
+def lens_shift_authority(geometry, records=None):
     """The vertical lens shift that reconciles pitch 0 with the 55.8 percent horizon, read from the active camera solutions: with pitch 0 the
     horizon is the principal point's row, h/2 + shift_y*h (virtual_calibration_scene.posed_matrices, photographic/geometry.camera_matrices), and
     the scene contract's pitch rule sets framing by vertical lens shift. Refused unless every placement agrees and the arithmetic holds."""
@@ -91,12 +104,17 @@ def lens_shift_authority(geometry):
     if round(0.5 + shift, 9) != round(fr["horizon_y_norm"], 9):
         raise ValueError(f"horizon {fr['horizon_y_norm']} is not the principal-point row 0.5 + shift_y ({shift})")
     contract = load(B.SCENE_CONTRACT)["cameras"]["marketpass-signature"]
+    cross = calibration_records_cross_check(records)
+    if cross["MP-G02"] != {pl: r["record_sha256"] for pl, r in geometry["source"]["records"].items()}:
+        raise ValueError("the geometry's camera solutions are not the active MP-G02 records")
     return {"shift_y": shift, "horizon_y_norm": fr["horizon_y_norm"], "pitch_deg": 0.0, "roll_deg": 0.0,
             "relation": "horizon row = h/2 + shift_y * h at pitch 0 (principal point = canvas centre + shift)",
             "sources": {"camera_solutions": geometry["source"]["records"], "records_file": geometry["source"]["file"],
                         "principal_point": "scripts/marketpass-media/virtual_calibration_scene.py posed_matrices; scripts/marketpass-media/photographic/geometry.py camera_matrices",
                         "pitch_rule": {"file": rel(B.SCENE_CONTRACT), "text": contract["pitch_rule"]},
-                        "placement_note": "photographic/marketpass_camera_standard.py treats shift_x/shift_y as placement framing, not camera pose"}}
+                        "placement_note": "photographic/marketpass_camera_standard.py treats shift_x/shift_y as placement framing, not camera pose",
+                        "camera_solutions_identical": {"records": cross, "check": "MP-G01 dusk and MP-G02 daylight records carry identical camera solutions, "
+                                                                                 "placement by placement (calibration_records_cross_check)"}}}
 
 
 def framing(geometry):
@@ -292,7 +310,14 @@ def build_all(spec_body=None):
                  "at 2560x1440 with calibration-only provenance",
                  "real_provider_refusals: prompt final approval, V7, the three accounts, a seven-day owner authorization of this plan, a confirmed "
                  "provider price and the live switch, all together",
-                 "the commissioning dry run computes runner-scope and reads prompt acceptance from the freeze candidate instead of constants"],
+                 "the commissioning dry run computes runner-scope (controller checks plus a behavioural probe of the runner) and reads prompt "
+                 "acceptance from the freeze candidate instead of constants",
+                 "owner authorization: the runner's authorize event carries the owner account id, plan_sha256, valid_from and valid_until (at most "
+                 "seven days); the controller reads the most recent valid one from the verified batch log, in force now, by the registered owner; "
+                 "it mirrors the hosted mp_generation_authorize record, which stays authoritative at staging",
+                 "final prompt approval is recorded only through record_final_approval with a distinct owner comment",
+                 "calibration requests carry destination calibration-private and a calibration-only device profile; accepted calibration originals "
+                 "join a persistent exclusion record that registration_refusal reads"],
         "done_mock_only": ["calibration_runner.py: frozen prompt pair, canvas, camera solution and background pair as inputs; mock adapter only",
                            "real calibration-original exclusion at registration: calibration_runner.registration_refusal refuses every stored original's "
                            "digests, with the transitive lineage gate and the pinned historical digest set",
@@ -354,12 +379,39 @@ def freeze_candidate(dusk_secs, day_secs, dusk_text, day_text, spec_sha256, pair
     return body
 
 
+def record_final_approval(freeze, approval):
+    """The generator path for Ken's final approval of the frozen pair: a new freeze with the final status and his approval citation, resealed.
+    The in-principle acceptance (comment 7871693720) never counts; a distinct owner comment on #239 is required."""
+    if not isinstance(approval, dict) or set(approval) != {"issue", "comment_id", "quote"} or approval["issue"] != 239:
+        raise ValueError("final approval needs exactly issue 239, the owner's comment id and its quoted text")
+    cid = approval["comment_id"]
+    if not isinstance(cid, int) or isinstance(cid, bool) or cid <= 0 or cid in (PROMPT_DECISION["comment_id"], CANVAS_DECISION["comment_id"]):
+        raise ValueError("final approval needs a distinct owner comment, not the in-principle acceptance or the canvas decision")
+    if not isinstance(approval["quote"], str) or not approval["quote"].strip():
+        raise ValueError("final approval needs the owner's quoted text")
+    if freeze.get("status") != FREEZE_STATUS or freeze.get("freeze_candidate_sha256") != digest({k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}):
+        raise ValueError("final approval is recorded only on an intact freeze candidate awaiting it")
+    body = {k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}
+    body.update(status=FINAL_STATUS, final_approval=dict(approval),
+                not_authorized=[x for x in freeze["not_authorized"] if x != "prompt freeze"],
+                standing="frozen by Ken's final approval; nothing dispatched or charged; every other gate still applies")
+    body["freeze_candidate_sha256"] = digest(body)
+    return body
+
+
 def build(spec_body=None):
     return build_all(spec_body)[0]
 
 
 def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--final-approval-comment", type=int, help="Ken's final-approval comment id on #239 (only once he has given it)")
+    ap.add_argument("--final-approval-quote")
+    a = ap.parse_args(argv)
     d, pair, freeze = build_all()
+    if a.final_approval_comment is not None:
+        freeze = record_final_approval(freeze, {"issue": 239, "comment_id": a.final_approval_comment, "quote": a.final_approval_quote or ""})
     write(PROMPT_OUT, d)
     write(PAIR_OUT, pair)
     write(FREEZE_OUT, freeze)
