@@ -17,7 +17,7 @@ SUB = {"oem": "INFINITI", "model": "QX60", "model_year": 2027}
 
 
 def printed(**kw):
-    r = {"evidence_class": "printed", "subject": dict(SUB), "document_id": "qx60-2027-oem-brochure", "page": "p73", "location": "p73 side view", "printed_text": '114.2"',
+    r = {"evidence_class": "printed", "subject": dict(SUB), "document_id": "qx60-2027-oem-brochure", "document_sha256": M.PINNED_DOCUMENTS["qx60-2027-oem-brochure"]["sha256"], "page": "p73", "location": "p73 side view", "printed_text": '114.2"',
          "unit": "in", "measurement_definition": "x", "read_method": "visual"}
     r.update(kw)
     return r
@@ -161,6 +161,136 @@ class TwinHardening(unittest.TestCase):
     def test_no_false_positive_on_ordinary_words(self):
         for text in ("proxy-free", "approximately", "control", "trogue", "r530", "twinkle"):
             self.assertFalse(self.hit(note=text), text)
+
+
+class FollowUpScreening(unittest.TestCase):
+    def hit(self, text):
+        return bool(M.twin_hits({"note": text}))
+
+    def test_confusable_letters_do_not_hide_a_twin(self):
+        for text in ("P\u0430thfinder", "\u0440athfinder", "\u0420athfinder", "pathf\u0456nder", "\u03a1athfinder", "\u03c1athfinder",
+                     "r\u043egue", "pr\u043exy", "\u03c4win", "\u0455ister vehicle"):
+            self.assertTrue(self.hit(text), text)
+        self.assertEqual(len(M.CONFUSABLES), 33)
+
+    def test_joined_words_are_caught_and_two_compounds_are_exempt(self):
+        for text in ("Pathfinder-derived", "nissan-pathfinder", "non-oem-proxy", "Pathfinder2022", "pathfinder_2022", "xx-twin", "R53-based"):
+            self.assertTrue(self.hit(text), text)
+        for text in ("proxy-free", "twin-turbo", "a proxy-free path", "twin-turbo V6"):
+            self.assertFalse(self.hit(text), text)
+        self.assertTrue(self.hit("proxy-free but also a proxy"))
+
+
+class FollowUpRecords(unittest.TestCase):
+    def test_a_lone_zero_width_reviewer_id_fails(self):
+        for bad in ("\u200b", " \u200b ", "\ufeff", "\u2060\u200d"):
+            self.assertTrue(any("reviewer_id" in v for v in M.source_violations("front_overhang_m", MEASURED(reviewer_id=bad))), repr(bad))
+
+    def test_a_printed_record_needs_the_pinned_digest(self):
+        r = printed()
+        del r["document_sha256"]
+        self.assertTrue(any("document_sha256" in v for v in M.source_violations("wheelbase_m", r)))
+        self.assertTrue(any("document_sha256" in v for v in M.source_violations("wheelbase_m", printed(document_sha256=None))))
+
+    def test_derivation_words_in_values_are_caught(self):
+        for text in ("computed from 255/50R20", "Derived value", "estimated", "calculated by hand", "FORMULA 2*r", "comp\u200buted from"):
+            self.assertTrue(any("derivation in its text" in v for v in M.source_violations("wheelbase_m", printed(printed_text=text))), text)
+        self.assertEqual(M.source_violations("wheelbase_m", printed()), [])
+
+    def test_every_committed_printed_record_carries_the_digest(self):
+        for v in PKG["sections"]["dimensions"]["brochure_printed"].values():
+            self.assertEqual(v["document_sha256"], M.PINNED_DOCUMENTS[v["document_id"]]["sha256"])
+
+
+class FollowUpOutput(unittest.TestCase):
+    def runway(self, r):
+        return [p for p in r["provider_survey"] if p["provider"].startswith("Runway")][0]
+
+    def test_the_runway_quote_and_flags_are_recorded(self):
+        rw = self.runway(OUT)
+        self.assertEqual(rw["ratio_docstring_quote"], "The resolution of the output image.")
+        self.assertIs(rw["delivered_pixel_size_verified"], False)
+        self.assertEqual(rw["survey_status"], "documented-as-output-resolution-unverified")
+        self.assertIs(OUT["survey_headline_flags"]["runway_is_not_a_plain_no"], True)
+
+    def test_runway_cannot_be_rendered_as_a_plain_no(self):
+        for mutate in (lambda r: r.__setitem__("survey_status", "not-documented"), lambda r: r.__setitem__("delivered_pixel_size_verified", True),
+                       lambda r: r.pop("ratio_docstring_quote"), lambda r: r.pop("ratio_docstring_source"),
+                       lambda r: (r.__setitem__("ratio_value_1920x1080_listed", False), r.__setitem__("documented_output_resolution_1920x1080", False))):
+            r = copy.deepcopy(OUT)
+            mutate(self.runway(r))
+            self.assertTrue(M.check_output(r))
+        r = copy.deepcopy(OUT)
+        r["survey_headline_flags"]["runway_is_not_a_plain_no"] = False
+        self.assertTrue(M.check_output(r))
+        r = copy.deepcopy(OUT)
+        r["survey_result"] = "none of the eleven providers checked document exact 1920x1080"
+        self.assertTrue(M.check_output(r))
+
+    def test_the_other_runway_limits_stay_stated(self):
+        rw = self.runway(OUT)
+        self.assertIn("1000", rw["fit_against_frozen_prompts"]["prompt_limit"])
+        self.assertIn("no camera", rw["geometry_control"])
+        self.assertIn("no dated", rw["model_pin"])
+        self.assertIn("random", rw["geometry_control"])
+        for needle in ("prompt cap of about 1,000", "no camera, lens or pitch control", "no dated model snapshot", "random seed"):
+            self.assertIn(needle, OUT["survey_result"])
+
+    def test_o1_states_the_runway_price_and_not_none_accepts(self):
+        o1 = [o for o in OUT["options"] if o["id"].startswith("O1-")][0]
+        self.assertIn("8 credits", o1["evaluation"]["cost"])
+        self.assertNotIn("none accepts", json.dumps(o1))
+        r = copy.deepcopy(OUT)
+        [o for o in r["options"] if o["id"].startswith("O1-")][0]["evaluation"]["cost"] = "none accepts it"
+        self.assertTrue(M.check_output(r))
+
+    def test_no_placeholder_midnight_timestamps(self):
+        for p in OUT["provider_survey"]:
+            self.assertFalse(str(p["page_copy_retrieved_at"]).endswith("T00:00Z"), p["provider"])
+        r = copy.deepcopy(OUT)
+        r["provider_survey"][0]["page_copy_retrieved_at"] = "2026-12-18T00:00Z"
+        self.assertTrue(M.check_output(r))
+
+    def test_ideogram_cites_the_api_reference_and_the_web_app_page(self):
+        ide = [p for p in OUT["provider_survey"] if p["provider"].startswith("Ideogram")][0]
+        self.assertIn("developer.ideogram.ai/api-reference", ide["source_url"])
+        self.assertIn("https://docs.ideogram.ai/", ide["also_read"])
+
+
+class FollowUpTemplate(unittest.TestCase):
+    def test_free_text_cannot_hide_in_the_fixed_subtrees(self):
+        edits = {
+            "datum_text": lambda t: t["datums"].__setitem__("D1", t["datums"]["D1"] + " note"),
+            "new_datum": lambda t: t["datums"].__setitem__("D6", "extra"),
+            "definition": lambda t: t["measurements"]["front_track"].__setitem__("definition", "changed"),
+            "unit": lambda t: t["measurements"]["front_track"].__setitem__("unit", "m"),
+            "role": lambda t: t["instruments"][0].__setitem__("role", "anything"),
+            "standing": lambda t: t.__setitem__("standing", t["standing"] + "!"),
+            "photo_item": lambda t: t["private_photographs_to_keep"].append("x"),
+            "component": lambda t: t["uncertainty_budget"]["components"].append("x"),
+            "note": lambda t: t["squareness_check"].__setitem__("note_fixed", "x"),
+            "floor": lambda t: t["conditions"].__setitem__("floor", "x"),
+            "location": lambda t: t.__setitem__("location", "x"),
+        }
+        for name, e in edits.items():
+            t = copy.deepcopy(TPL)
+            e(t)
+            self.assertTrue(M.check_template(t), name)
+
+    def test_run_numbers_must_be_integers(self):
+        for bad in (1.0, True, "1"):
+            t = copy.deepcopy(TPL)
+            t["measurements"]["front_track"]["repeats"][0]["run"] = bad
+            self.assertTrue(M.check_template(t), repr(bad))
+            old = M.FIXED_DIGEST
+            M.FIXED_DIGEST = M.fixed_digest(t)
+            try:
+                self.assertTrue(any("integer runs" in v for v in M.check_template(t)), repr(bad))
+            finally:
+                M.FIXED_DIGEST = old
+
+    def test_the_pinned_digest_matches_the_committed_template(self):
+        self.assertEqual(M.fixed_digest(TPL), M.FIXED_DIGEST)
 
 
 class SubjectChecks(unittest.TestCase):
@@ -386,7 +516,7 @@ class Output(unittest.TestCase):
         for n in ("Runway", "Ideogram", "Recraft", "Leonardo", "Gemini", "Imagen"):
             self.assertIn(n, names)
         self.assertNotIn("None documents", OUT["survey_result"])
-        self.assertIn("none of the eleven providers checked", OUT["survey_result"])
+        self.assertTrue(OUT["survey_result"].startswith("none of the other ten document exact 1920x1080; Runway's SDK documents 1920:1080 as the output resolution, delivered pixel size unverified without a test generation"))
         imagen = [p for p in OUT["provider_survey"] if "Imagen" in p["provider"]][0]
         self.assertIn("1408x768", imagen["size_rule"])
         self.assertIn("2816x1536", imagen["size_rule"])

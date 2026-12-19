@@ -223,6 +223,7 @@
       "model_year": 2027
      },
      "document_id": "qx60-2027-oem-brochure",
+     "document_sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
      "page": "p73",
      "location": "p73 EXTERIOR DIMENSIONS, side view, inner dimension line",
      "printed_text": "114.2\"",
@@ -242,6 +243,7 @@
       "model_year": 2027
      },
      "document_id": "qx60-2027-oem-brochure",
+     "document_sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
      "page": "p73",
      "location": "p73 EXTERIOR DIMENSIONS, side view, outer dimension line",
      "printed_text": "198.0\"",
@@ -261,6 +263,7 @@
       "model_year": 2027
      },
      "document_id": "qx60-2027-oem-brochure",
+     "document_sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
      "page": "p73",
      "location": "p73 EXTERIOR DIMENSIONS, front view, outer dimension line",
      "printed_text": "78.0\"",
@@ -280,6 +283,7 @@
       "model_year": 2027
      },
      "document_id": "qx60-2027-oem-brochure",
+     "document_sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
      "page": "p74",
      "location": "p74 EXTERIOR DIMENSIONS, rear view, vertical dimension line",
      "printed_text": "69.7\"",
@@ -299,6 +303,7 @@
       "model_year": 2027
      },
      "document_id": "qx60-2027-oem-brochure",
+     "document_sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
      "page": "p73",
      "location": "p73 front view inner dimension line (front); p74 rear view prints 66.9\" (rear)",
      "printed_text": "66.9\"",

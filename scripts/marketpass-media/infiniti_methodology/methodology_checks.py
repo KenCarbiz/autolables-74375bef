@@ -34,9 +34,18 @@ ALLOWED_CLASSES = {"wheelbase_m": {"printed", "measured"}, "length_m": {"printed
                    "height_m": {"printed", "measured"}, "track_m": {"printed", "measured"},
                    "front_overhang_m": {"printed", "measured"}, "tyre_radius_m": {"derived", "measured", "printed"}}
 DERIVATION_KEY = re.compile(r"(?i)deriv|comput|formula|calculat|estimat|nominal")
-# Whole-word matches only; a hyphen or underscore joins words, so "proxy-free" is not a hit but "platform-twin" is.
-TWIN_PATTERNS = [re.compile(p) for p in (r"(?<![a-z0-9-])pathfinder(?![a-z0-9-])", r"platform[\s_-]*twin", r"(?<![a-z0-9-])twins?(?![a-z0-9-])",
-                                         r"(?<![a-z0-9-])prox(?:y|ies)(?![a-z0-9-])", r"(?<![a-z0-9-])rogue(?![a-z0-9-])", r"(?<![a-z0-9-])r53(?![a-z0-9-])",
+DERIVATION_VALUE = re.compile(r"(?i)deriv|comput|formula|calculat|estimat")
+# Latin look-alikes from Cyrillic and Greek, applied after NFKC and casefold.
+CONFUSABLES = {c: l for c, l in zip(
+    "\u0430\u0435\u043e\u0440\u0441\u0445\u0443\u0456\u0455\u0458\u04bb\u043a\u043d\u043c\u0442\u0432\u0501\u0261"
+    "\u03b1\u03b5\u03bf\u03c1\u03c5\u03c7\u03b9\u03ba\u03bd\u03c4\u03b7\u03bc\u03c3\u03c9\u03b2",
+    "aeopcxyisjhkhmtbdg" "aeopuxikvtnmcwb")}
+assert len(CONFUSABLES) == 33, len(CONFUSABLES)
+# Letters only on each side: a hyphen, underscore or digit does not shield a word ("nissan-pathfinder", "Pathfinder2022").
+# Two explicit benign compounds are removed first.
+TWIN_EXCEPTIONS = ("proxy-free", "twin-turbo")
+TWIN_PATTERNS = [re.compile(p) for p in (r"(?<![a-z])pathfinder(?![a-z])", r"platform[\s_-]*twin", r"(?<![a-z])twins?(?![a-z])",
+                                         r"(?<![a-z])prox(?:y|ies)(?![a-z])", r"(?<![a-z])rogue(?![a-z])", r"(?<![a-z0-9])r53(?![a-z0-9])",
                                          r"sister[\s_-]*vehicles?")]
 PRINTED_FIELDS = ("wheelbase_m", "length_m", "width_m", "height_m", "track_m")
 V5_FIELDS = PRINTED_FIELDS + ("front_overhang_m", "tyre_radius_m")
@@ -73,7 +82,8 @@ def nominal_radius_m(designation):
 
 def _norm(text):
     t = unicodedata.normalize("NFKC", str(text))
-    return "".join(c for c in t if not unicodedata.category(c).startswith("C")).casefold()
+    t = "".join(c for c in t if not unicodedata.category(c).startswith("C")).casefold()
+    return "".join(CONFUSABLES.get(c, c) for c in t)
 
 
 def _strings(o):
@@ -90,7 +100,13 @@ def _strings(o):
 
 
 def twin_hits(rec):
-    return sorted({p.pattern for t in _strings(rec) for p in TWIN_PATTERNS if p.search(_norm(t))})
+    hits = set()
+    for t in _strings(rec):
+        n = _norm(t)
+        for e in TWIN_EXCEPTIONS:
+            n = n.replace(e, " ")
+        hits.update(p.pattern for p in TWIN_PATTERNS if p.search(n))
+    return sorted(hits)
 
 
 def _keys(o):
@@ -137,11 +153,14 @@ def source_violations(field, rec, target=TARGET):
         else:
             if field not in pin["prints"]:
                 out.append(f"{field}: the pinned document {rec.get('document_id')} does not print this field")
-            if rec.get("document_sha256") not in (None, pin["sha256"]):
-                out.append(f"{field}: document_sha256 does not match the pin")
+            if rec.get("document_sha256") != pin["sha256"]:
+                out.append(f"{field}: document_sha256 is required and must match the pin")
         bad = sorted({k for k in _keys(rec) if DERIVATION_KEY.search(k)})
         if bad:
             out.append(f"{field}: a printed value cannot carry derivation-like keys: " + ", ".join(bad))
+        words = sorted({t for t in _strings(rec) if DERIVATION_VALUE.search(_norm(t))})
+        if words:
+            out.append(f"{field}: a printed value cannot describe a derivation in its text: " + "; ".join(words))
     if cls == "derived":
         for k in ("formula", "derived_from", "standard"):
             if rec.get(k) in (None, ""):
@@ -159,7 +178,7 @@ def source_violations(field, rec, target=TARGET):
         r = rec.get("repeats")
         if not (isinstance(r, list) and len(r) >= 3 and all(_num(x) for x in r)):
             out.append(f"{field}: repeats must be a list of at least three finite numbers")
-        if not (isinstance(rec.get("reviewer_id"), str) and rec["reviewer_id"].strip()):
+        if not (isinstance(rec.get("reviewer_id"), str) and _norm(rec["reviewer_id"]).strip()):
             out.append(f"{field}: reviewer_id must be a non-empty string")
         if rec.get("counts_as_oem_printed"):
             out.append(f"{field}: a measurement is never OEM printed evidence")
@@ -294,12 +313,30 @@ def check_output(rec, alternatives=None):
         if pc is None:
             if not pr.get("page_date_note"):
                 p.append(f"provider {pr.get('provider')} has no page copy date and no page_date_note")
-        elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z", str(pc)):
-            p.append(f"provider {pr.get('provider')} page_copy_retrieved_at must be an ISO timestamp or null, not {pc!r}")
+        elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z", str(pc)) or str(pc).endswith("T00:00Z"):
+            p.append(f"provider {pr.get('provider')} page_copy_retrieved_at must be an real ISO timestamp (not a midnight placeholder) or null, not {pc!r}")
         if pr.get("exact_1920x1080_pixels_documented") is True and not pr.get("evidence"):
             p.append(f"provider {pr.get('provider')} claims 1920x1080 without evidence")
         if pr.get("ratio_value_1920x1080_listed") is True and pr.get("exact_1920x1080_pixels_documented") is not True and not pr.get("verification_needed"):
             p.append(f"provider {pr.get('provider')} lists a 1920x1080 ratio value but states no verification step")
+    flagged = [pr for pr in rec.get("provider_survey", []) if pr.get("ratio_value_1920x1080_listed") is True or pr.get("documented_output_resolution_1920x1080") is True]
+    if not any(str(pr.get("provider", "")).startswith("Runway") for pr in flagged):
+        p.append("Runway's documented 1920:1080 output resolution must be recorded")
+    for pr in flagged:
+        if pr.get("survey_status") != "documented-as-output-resolution-unverified":
+            p.append(f"provider {pr.get('provider')} documents 1920:1080 and cannot be rendered as a plain No")
+        if pr.get("delivered_pixel_size_verified") is not False:
+            p.append(f"provider {pr.get('provider')} must state the delivered pixel size is unverified")
+        if not str(pr.get("ratio_docstring_quote", "")).strip() or not pr.get("ratio_docstring_source"):
+            p.append(f"provider {pr.get('provider')} must quote the documentation it relies on")
+    if rec.get("survey_headline_flags", {}).get("runway_is_not_a_plain_no") is not True:
+        p.append("the survey headline must flag that Runway is not a plain No")
+    sr = str(rec.get("survey_result", ""))
+    if "Runway" not in sr or "unverified" not in sr or "none of the other ten" not in sr:
+        p.append("the survey result must name Runway as documented and unverified and say none of the other ten document exact 1920x1080")
+    for o in rec.get("options", []):
+        if o.get("id", "").startswith("O1-") and "none accepts" in json.dumps(o):
+            p.append("O1 must not say none accepts 1920x1080")
     if not rec.get("recommendation", {}).get("choice"):
         p.append("a recommendation is required")
     return p
@@ -323,29 +360,43 @@ MEASUREMENT_KEYS = {"front_overhang", "rear_overhang", "wheelbase_left", "wheelb
                     "tyre_rolling_radius_front", "tyre_rolling_radius_rear"}
 
 
-def _leaves(o, path=""):
+def _leaves(o, path="", ipath=""):
+    """Yield (collapsed path, indexed path, value); list indices read [*] in the first and [n] in the second."""
     if isinstance(o, dict):
         for k, v in o.items():
-            yield from _leaves(v, f"{path}.{k}" if path else k)
+            yield from _leaves(v, f"{path}.{k}" if path else k, f"{ipath}.{k}" if ipath else k)
     elif isinstance(o, list):
-        for v in o:
-            yield from _leaves(v, path + "[*]")
+        for i, v in enumerate(o):
+            yield from _leaves(v, path + "[*]", f"{ipath}[{i}]")
     else:
-        yield path, o
+        yield path, ipath, o
+
+
+def fixed_digest(t):
+    """Digest of every fixed-definition leaf with its exact indexed path and JSON type, so no free text, extra key or retyped value can sit there."""
+    pairs = [[ip, v] for p, ip, v in _leaves(t) if any(r.fullmatch(p) for r in FIXED_LEAVES)]
+    return hashlib.sha256(json.dumps(pairs, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
+
+
+# Pinned digest of the committed fixed definitions and datums. Changing a definition is a reviewed change to this value.
+FIXED_DIGEST = "7cdb5424bfab4fe3ed40b16be16e777a9548c222002862c5feb7da6f78cb6926"
 
 
 def check_template(t):
     p = []
     if t.get("vin") != PACKAGE_VIN:
         p.append("vin")
-    for path, v in _leaves(t):
+    for path, _ip, v in _leaves(t):
         if any(r.fullmatch(path) for r in FIXED_LEAVES):
             continue
         if v is not None and v is not False:
             p.append(f"{path}: a blank template carries no value (found {v!r})")
+    if fixed_digest(t) != FIXED_DIGEST:
+        p.append("the fixed definitions, datums or their keys differ from the pinned digest")
     for k, m in t.get("measurements", {}).items():
-        if [r.get("run") for r in m.get("repeats", [])] != [1, 2, 3]:
-            p.append(f"{k}: a blank template has exactly three repeats, runs 1 to 3")
+        runs = [r.get("run") for r in m.get("repeats", [])]
+        if runs != [1, 2, 3] or not all(type(x) is int for x in runs):
+            p.append(f"{k}: a blank template has exactly three repeats, integer runs 1 to 3")
     if set(t.get("measurements", {})) != MEASUREMENT_KEYS:
         p.append("measurement set")
     return p
