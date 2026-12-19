@@ -12,13 +12,13 @@ transformed, nothing is spent. Option B (0.75 resample) stays held. Machine-read
 | Adobe Firefly Image 3 (V3) | fixed list (nearest 16:9: 2688x1536) | Not listed | page undated |
 | Stability AI (Bedrock page and KB) | fixed ratios, 16:9 is 1344x768; width and height 640 to 1536 | No | 2026-12-12 |
 | Google Imagen 4 on Vertex | 16:9 is 1408x768 or 2816x1536; discontinuation date June 30, 2026 stated | No | 2026-12-19 |
-| **Runway gen4_image / turbo** | **SDK lists the ratio value 1920:1080**; help centre names 1080p and 720p only | **Not confirmed**: a ratio value is not a pixel guarantee | 2026-11-15 (SDK) |
-| Ideogram | presets; custom multiples of 32 | No (1080 not a multiple of 32) | 2026-12-19 |
+| **Runway gen4_image / turbo** | **SDK lists the ratio value 1920:1080**; help centre names 1080p and 720p only | **Documented as the output resolution; delivered size unverified** (not a plain No) | 2026-11-15 (SDK copy); docstring re-read 2026-12-19 |
+| Ideogram (API reference and web-app docs) | custom sizes in multiples of 32, at most 4096x4096 pixels | No (1080 not a multiple of 32) | 2026-12-19 |
 | Recraft | fixed lists; 16:9 is 1344x768, 1820x1024 or 2688x1536 | No | 2026-12-19 |
 | Leonardo | 512 to 1536, multiples of 8 | No (exceeds maximum; may be legacy models) | 2026-12-19 |
 | Google Gemini image (Nano Banana) | aspect ratios with 1K/2K/4K tiers | Not documented in the part read (partial read) | 2026-11-01 |
 
-None of the eleven checked documents that a delivered image is exactly 1920x1080 pixels. Runway is the one unconfirmed candidate for N1. It costs about 0.08 USD per 1080p `gen4_image`
+None of the other ten document exact 1920x1080. Runway's SDK documents 1920:1080 as the output resolution (the `ratio` field reads "The resolution of the output image."); the delivered pixel size is unverified without a test generation. Runway is the one unconfirmed candidate for N1. It costs about 0.08 USD per 1080p `gen4_image`
 image (0.02 for turbo), states that it does not restrict commercial use, and would need a provider read-back to confirm the delivered size (a paid call this document does not make). As
 documented it also fails two requirements: its prompt limit is about 1,000 characters against the frozen 3,126 and 3,041, and no camera or lens-shift control was found. The survey uses official
 documents only, is not exhaustive, and should be repeated when a provider announces exact pixel sizes.
@@ -33,7 +33,7 @@ Two variants: **O2a** the repository's numpy proof renderer (exists; flat mock p
 | Visual quality | strongest if it existed | unknown for this scene; no sample | low (flat mock) | can approach photographic; unproven for this scene |
 | Geometry fidelity | weak; checked after the fact | weak: no camera control found; seed random if unset | exact | exact by construction (lens shift support to confirm) |
 | Licensing and rights | provider terms, none reviewed | no ownership claimed by Runway, commercial use not restricted; counsel review needed | repository code | Blender GPL, output is the creator's per the official page; assets must be licensed; signs blank |
-| Cost | per image, unpublished at this size | about 0.08 USD per 1080p image, retries unknown | compute only | engineering time and compute; neither estimated |
+| Cost | per image at the provider's rate; Runway publishes a 1080p price (about 0.08 USD, turbo 0.02) | about 0.08 USD per 1080p image, retries unknown | compute only | engineering time and compute; neither estimated |
 | Provenance and lineage | provider echo; not reproducible | no dated model snapshot documented | fully reproducible | inputs pinned; path-traced noise means QC, not hash, judges re-renders |
 | Performance | seconds to a minute (API) | not benchmarked | not benchmarked here | minutes per frame, not benchmarked |
 | Rollback | leave dispatch locked | frozen prompts exceed its limit; rewrite and re-pin first | delete outputs | delete outputs; calibration path untouched |
