@@ -55,7 +55,11 @@ const usage = {input_tokens: 1200, output_tokens: 6000, input_tokens_details: {i
 const raw32 = Buffer.alloc(1920 * 1280 * 3);
 for (let i = 0; i < raw32.length; i++) raw32[i] = (((i / 3 | 0) % 1920) * 255 / 1920 + (i % 3) * 20) & 255;
 const png32 = new Uint8Array(await sharp(raw32, {raw: {width: 1920, height: 1280, channels: 3}}).png().toBuffer());
-const bodyFor = (size) => ({model: MODEL, data: [{b64_json: Buffer.from(size === "1920x1280" ? png32 : png).toString("base64")}], usage});
+const raw25 = Buffer.alloc(2560 * 1440 * 3);
+for (let i = 0; i < raw25.length; i++) raw25[i] = (((i / 3 | 0) % 2560) * 255 / 2560 + (i % 3) * 30) & 255;
+const png25 = new Uint8Array(await sharp(raw25, {raw: {width: 2560, height: 1440, channels: 3}}).png().toBuffer());
+let calibrationAnswerSize = "2560x1440";
+const bodyFor = (size) => ({model: MODEL, data: [{b64_json: Buffer.from(size === "1920x1280" ? png32 : size === "2560x1440" && calibrationAnswerSize === "2560x1440" ? png25 : png).toString("base64")}], usage});
 const okBody = {model: MODEL, data: [{b64_json: Buffer.from(png).toString("base64")}], usage};
 
 let mode = "ok";
@@ -80,6 +84,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = "http://127.0.0.1:" + server.address().port;
 const testSend = (timeoutMs = 10000) => createOpenAISendForTest({fetchImpl: fetch, baseUrl: base, apiKey: "sk-test-key", enabled: true, timeoutMs});
 
+const AUTH = {valid_from: "2027-01-05T00:00:00Z", valid_until: "2027-01-12T00:00:00Z"};
 let clock = Date.parse("2027-01-05T10:00:00Z");
 const now = () => new Date(clock += 1000);
 let caseNo = 0;
@@ -93,7 +98,7 @@ const fresh = (over = {}) => {
 const lines = (o) => readFileSync(o.logPath, "utf8").trimEnd().split("\n");
 const types = (runner) => runner.events().map((e) => e.event.type).filter((x) => x !== "genesis");
 const isMarker = (f) => /^dispatch-[a-f0-9]{64}\.started$/.test(f);
-const authorized = (over) => { const f = fresh(over); f.runner.record("authorize", "Ken"); return f; };
+const authorized = (over) => { const f = fresh(over); f.runner.record("authorize", "Ken", AUTH); return f; };
 
 try {
   await t("JS canonical digest equals Python's canonical_digest", () => {
@@ -109,7 +114,7 @@ try {
 
   await t("tamper detection: edit, delete and reorder are all caught", () => {
     const {runner, o} = fresh();
-    runner.record("authorize", "Ken");
+    runner.record("authorize", "Ken", AUTH);
     runner.record("emergency-stop", "Ken", {reason: "drill"});
     runner.record("resume", "Ken");
     runner.record("reconciled", "Ken", {day: "2027-01-05", findings: []});
@@ -162,7 +167,7 @@ try {
   await t("next is read-only and reports the controller step", async () => {
     const {runner, o} = fresh();
     assert.equal((await runner.next()).action, "wait");
-    runner.record("authorize", "Ken");
+    runner.record("authorize", "Ken", AUTH);
     const before = readFileSync(o.logPath, "utf8");
     const step = await runner.next();
     assert.deepEqual([step.action, step.item, step.attempt, step.canary], ["send", CANARY, 1, true]);
@@ -335,7 +340,7 @@ try {
     assert.equal(planDigest(plan), plan.plan_sha256);
     for (const it of plan.items) assert.deepEqual(deriveDispatchKeys(it), it.dispatch_keys);
     const {runner} = fresh();
-    const e = runner.record("authorize", "Ken");
+    const e = runner.record("authorize", "Ken", AUTH);
     assert.equal(e.event.plan_sha256, plan.plan_sha256);
     assert.deepEqual(runner.events()[0].event, {type: "genesis", oem: OEM, plan_sha256: plan.plan_sha256});
     assert.equal(runner.events()[0].actor, "plate-runner");
@@ -357,7 +362,7 @@ try {
       const p = path.join(tmp, "plan-" + name + ".json");
       writeFileSync(p, JSON.stringify(bad));
       const {runner} = fresh({planPath: p});
-      assert.throws(() => runner.record("authorize", "Ken"), re, name);
+      assert.throws(() => runner.record("authorize", "Ken", AUTH), re, name);
       assert.throws(() => runner.record("approved", "Ken", {item: CANARY, image: "a".repeat(64)}), re, name);
       await assert.rejects(runner.send(), re, name);
       assert.equal(runner.events().length, 0, name);
@@ -655,10 +660,160 @@ try {
     const before = seen.length;
     const {runner} = fresh({planPath: bad, verifyInputs: verify});
     await assert.rejects(runner.send(), /pilot inputs refused: .*/);
-    assert.throws(() => runner.record("authorize", "Ken"), /pilot inputs refused/);
+    assert.throws(() => runner.record("authorize", "Ken", AUTH), /pilot inputs refused/);
     assert.equal(seen.length, before);
     const edited = fresh({verifyInputs: verify});
-    assert.throws(() => edited.runner.record("authorize", "Ken"), /pilot inputs refused: manifest digest/);
+    assert.throws(() => edited.runner.record("authorize", "Ken", AUTH), /pilot inputs refused: manifest digest/);
+  });
+
+  const calPlan = JSON.parse(execFileSync("python3", ["-c", "import json, pilot_batch_controller as P; print(json.dumps(P.calibration_plan('infiniti', *P.committed_calibration_inputs())))"],
+    {cwd: MEDIA, encoding: "utf8"}));
+  const calPath = path.join(tmp, "calibration-plan.json");
+  writeFileSync(calPath, JSON.stringify(calPlan));
+  const CAL = "calibration-infiniti-mp-g01";
+  const calSend = (dir) => async () => ({action: "send", item: CAL, attempt: 1, billed_cents: 0, canary: true});
+  const writePlan = (name, mutate) => {
+    const p = JSON.parse(JSON.stringify(calPlan));
+    mutate(p);
+    const {plan_sha256, ...body} = p;
+    p.plan_sha256 = planDigest({...body, plan_sha256});
+    const f = path.join(tmp, name);
+    writeFileSync(f, JSON.stringify(p));
+    return f;
+  };
+
+  await t("calibration: the controller verifies the plan and the runner sends the pinned prompt text-only at 2560x1440", async () => {
+    const {runner, o} = fresh({planPath: calPath, controller: calSend(), verifyInputs: () => { throw new Error("pilot verifier must not run for a calibration plan"); }});
+    runner.record("authorize", "Ken", AUTH);
+    const before = seen.length;
+    const r = await runner.send();
+    assert.equal(r.outcome, "accepted");
+    const req = seen.slice(before);
+    assert.equal(req.length, 1);
+    assert.equal(req[0].url, "/v1/images/generations");
+    assert.equal(req[0].body.size, "2560x1440");
+    const freeze = JSON.parse(readFileSync(path.join(MEDIA, "out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json"), "utf8"));
+    assert.equal(req[0].body.prompt, freeze.prompts["MP-G01"].prompt);
+    assert.equal(canonicalDigest(req[0].body.prompt), "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7");
+    const prov = JSON.parse(readFileSync(path.join(o.outDir, r.webp_sha256 + ".provenance.json"), "utf8"));
+    assert.equal(prov.kind, "calibration");
+    assert.equal(prov.destination, "calibration-private"); assert.equal(prov.device_profile, "calibration-only-mp-ref02-desktop-hidpi"); assert.equal(prov.output_class, "calibration-only"); assert.equal(prov.private, true);
+    assert.equal(prov.deliverable, false); assert.equal(prov.counts_toward_coverage, false); assert.equal(prov.reference_sha256, null);
+    assert.equal(prov.freeze_candidate_sha256, freeze.freeze_candidate_sha256);
+    const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+    assert.equal(ex.schema, "mp-calibration-original-exclusions-v1");
+    assert.deepEqual(ex.entries.map((x) => [x.item, x.webp_sha256, x.provider_png_sha256]), [[CAL, r.webp_sha256, r.provider_png_sha256]]);
+    const pyRefusal = execFileSync("python3", ["-c", "import sys; sys.path.insert(0, 'infiniti_artwork'); import calibration_runner as R; "
+      + "print(R.registration_refusal(sys.argv[1], [], historical=set(), historical_pixels=set(), exclusion_record=sys.argv[2]))", r.webp_sha256,
+      path.join(o.outDir, "calibration-original-exclusions.json")], {cwd: MEDIA, encoding: "utf8", env: {...process.env, PYTHONDONTWRITEBYTECODE: "1"}}).trim();
+    assert.match(pyRefusal, /^calibration-original/);
+  });
+
+  await t("authorize records the owner, the plan and a window of at most seven days that has not ended", async () => {
+    const {runner} = fresh();
+    for (const [f, re] of [[{}, /valid_from and valid_until/], [{valid_from: AUTH.valid_from}, /valid_from and valid_until/],
+      [{valid_from: "2027-01-05T00:00:00", valid_until: "2027-01-06T00:00:00"}, /with an offset/],
+      [{valid_from: "2027-01-05T00:00:00Z", valid_until: "2027-01-12T00:00:01Z"}, /at most seven days/],
+      [{valid_from: "2027-01-06T00:00:00Z", valid_until: "2027-01-05T00:00:00Z"}, /at most seven days/],
+      [{valid_from: "2027-01-01T00:00:00Z", valid_until: "2027-01-02T00:00:00Z"}, /already ended/]]) {
+      assert.throws(() => runner.record("authorize", "Ken", f), re);
+    }
+    assert.equal(runner.events().length, 0);
+    const e = runner.record("authorize", "owner-1", AUTH);
+    assert.deepEqual(e.event, {type: "authorize", valid_from: AUTH.valid_from, valid_until: AUTH.valid_until, owner_account_id: "owner-1", plan_sha256: plan.plan_sha256});
+    assert.equal(e.actor, "owner-1");
+  });
+
+  await t("the controller is given the batch log so it can read the owner authorization", async () => {
+    const seenOpts = [];
+    const {runner, o} = fresh({controller: async (p, ev, oem, opts) => { seenOpts.push(opts); return {action: "wait", reason: "x"}; }});
+    runner.record("authorize", "Ken", AUTH);
+    await runner.next();
+    assert.deepEqual(seenOpts, [{logPath: o.logPath}]);
+  });
+
+  await t("the Python controller is invoked with --log so it can read the batch log", async () => {
+    const {pythonController} = await import("./pilot-plate-runner.mjs");
+    const echo = path.join(tmp, "echo-argv.py");
+    writeFileSync(echo, "import json, sys\nprint(json.dumps(sys.argv[1:]))\n");
+    const argv = pythonController({script: echo})(plan, [], OEM, {logPath: path.join(work, "x.jsonl")});
+    assert.deepEqual(argv.slice(-2), ["--log", path.resolve(work, "x.jsonl")]);
+    assert.ok(!pythonController({script: echo})(plan, [], OEM).includes("--log"));
+  });
+
+  await t("calibration: the real controller refuses the real-provider path until all six conditions hold", async () => {
+    const {runner} = fresh({planPath: calPath});
+    runner.record("authorize", "Ken", AUTH);
+    const step = await runner.next();
+    assert.equal(step.action, "stop");
+    for (const c of ["prompt-final-approval", "v7-owner-authorization", "accounts", "owner-authorization-seven-days", "provider-price-confirmed", "live-switch"])
+      assert.match(step.reason, new RegExp(c));
+    const before = seen.length;
+    await assert.rejects(runner.send(), /controller says stop: real provider refused/);
+    assert.equal(seen.length, before);
+  });
+
+  await t("calibration: a changed plan is refused by the controller's verifier before anything is sent", async () => {
+    const before = seen.length;
+    for (const [name, mutate] of [
+      ["attempts", (p) => { p.items[0].attempts_allowed = 4; }],
+      ["spec", (p) => { p.items[0].spec_sha256 = "0".repeat(64); }],
+      ["price", (p) => { p.items[0].cents_per_attempt = 1; }],
+      ["extra", (p) => { p.items.push({...p.items[0], id: "calibration-infiniti-mp-g02"}); }],
+      ["model", (p) => { p.price.model = "gpt-image-2.6-sunburst"; }],
+    ]) {
+      const {runner} = fresh({planPath: writePlan("cal-" + name + ".json", mutate), controller: calSend()});
+      assert.throws(() => runner.record("authorize", "Ken", AUTH), /calibration plan refused/, name);
+      await assert.rejects(runner.send(), /calibration plan refused/, name);
+    }
+    assert.equal(seen.length, before);
+  });
+
+  await t("calibration: the runner refuses a verdict that does not match the plan, a reference, a bad prompt digest or missing historical digests", async () => {
+    const {pythonCalibrationVerifier} = await import("./pilot-plate-runner.mjs");
+    const good = pythonCalibrationVerifier()({planPath: calPath, oem: OEM});
+    assert.equal(good.ok, true);
+    const before = seen.length;
+    const cases = [
+      [{...good, item: {...good.item, spec_sha256: "1".repeat(64)}}, /not the verified calibration item/],
+      [{...good, item: {...good.item, references: [{role: "approved-oem-reference", sha256: "2".repeat(64)}]}}, /no reference image/],
+      [{...good, item: {...good.item, prompt: good.item.prompt + " "}}, /prompt digest mismatch/],
+      [{...good, item: {...good.item, output_class: "production"}}, /calibration-only/],
+      [{ok: false, reason: "no"}, /calibration plan refused: no/],
+    ];
+    for (const [v, re] of cases) {
+      let verdict = good;
+      const {runner} = fresh({planPath: calPath, controller: calSend(), calibrationVerifier: () => verdict});
+      runner.record("authorize", "Ken", AUTH);
+      verdict = v;
+      await assert.rejects(runner.send(), re);
+    }
+    const twoItems = writePlan("cal-two-items.json", (p) => { p.items.push({...p.items[0], id: "calibration-infiniti-mp-g01-copy"}); });
+    const two = fresh({planPath: twoItems, controller: calSend(), calibrationVerifier: () => good});
+    assert.throws(() => two.runner.record("authorize", "Ken", AUTH), /exactly one item/);
+    const mismatch = fresh({planPath: calPath, controller: calSend(), calibrationVerifier: () => ({...good, item: {...good.item, spec_sha256: "1".repeat(64)}})});
+    assert.throws(() => mismatch.runner.record("authorize", "Ken", AUTH), /not the verified calibration item/);
+    await assert.rejects(mismatch.runner.next(), /not the verified calibration item/);
+    const hist = fresh({planPath: calPath, controller: calSend(), historicalManifestPath: undefined});
+    hist.runner.record("authorize", "Ken", AUTH);
+    await assert.rejects(hist.runner.send(), /historical artwork digests unavailable.*calibration refused/);
+    assert.equal(seen.length, before);
+  });
+
+  await t("calibration: the CLI sends a calibration plan without a reference registry; a plate plan still needs one", async () => {
+    const log = path.join(work, "cal-cli.jsonl");
+    await assert.rejects(main(["send", "--oem", OEM, "--log", log, "--plan", calPath], {ALX_SHARP_MODULE: sharpSpec}), /OPENAI_API_KEY is required/);
+    await assert.rejects(main(["send", "--oem", OEM, "--log", log, "--plan", planPath], {ALX_SHARP_MODULE: sharpSpec}), /--references is required/);
+  });
+
+  await t("calibration: an answer of another size is never accepted", async () => {
+    calibrationAnswerSize = "other";
+    try {
+      const {runner} = fresh({planPath: calPath, controller: calSend()});
+      runner.record("authorize", "Ken", AUTH);
+      const r = await runner.send();
+      assert.notEqual(r.outcome, "accepted");
+    } finally { calibrationAnswerSize = "2560x1440"; }
   });
 
 } finally {

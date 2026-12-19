@@ -41,7 +41,7 @@
    },
    "grade_basis": "archive and member file name name the SPORT grade",
    "id": "qx60-sport-wheel",
-   "note": "counted once, as a possible conflict: the black angular design agrees, but if the bright ring at the rim lip is machined rather than a reflection, 'gloss black' is not the complete finish description; the order guide (D3) or an EPC wheel photograph (D5) decides",
+   "note": "counted once, as a possible conflict: the black angular design agrees; the full-resolution re-read (original_rereads P3-03-rim-lip) shows lathe-turned lines on the bright rim lip, consistent with a machined lip, so 'gloss black' may not be the complete finish description; the order guide (D3) or an EPC wheel photograph (D5) decides and the independent reviewer confirms",
    "observed": "black angular double-spoke wheel; a thin bright ring is visible at the rim lip",
    "photos": [
     "P3-03"
@@ -110,7 +110,7 @@
     "new_observation": 5
    },
    "id": "tyres",
-   "note": "tyre sizes are not legible on the review sheet; no candidate names a tyre brand, so there is nothing to agree or conflict with",
+   "note": "tyre sizes are not legible on the review sheet; the full-resolution originals of P1-12 and P3-03 show the full sidewall marking and P1-11 a partial one (original_rereads), recorded as observations only, never V5 evidence; no candidate names a tyre brand, so there is nothing to agree or conflict with on the brand",
    "observed": "BRIDGESTONE legible on the review sheet for all five wheel close-ups; ALENZA legible on the review sheet for P1-12, P3-03 and P6-18",
    "photos": [
     "P1-11",
@@ -1780,7 +1780,7 @@
  "gaps": [
   {
    "id": "photo-originals",
-   "need": "the 7 original ZIP archives, kept private; verify every member sha256 against this inventory on receipt",
+   "need": "the P4, P5 and P6 original ZIP archives, kept private; verify every member sha256 against this inventory on receipt (P1, P2, P3 and P7 are held and verified)",
    "owner": "ken"
   },
   {
@@ -1790,12 +1790,12 @@
   },
   {
    "id": "qx60-sport-rim-lip",
-   "need": "whether the bright ring on the P3-03 rim lip is machined (order guide D3 or EPC wheel image D5)",
+   "need": "the P3-03 full-resolution re-read shows a lathe-turned rim lip; the order guide (D3) or an EPC wheel image (D5) and the independent reviewer decide the finish",
    "owner": "reviewer"
   },
   {
    "id": "wheel-and-tyre-sizes",
-   "need": "wheel and tyre sizes are not legible in the previews; read them on the originals or confirm from labels",
+   "need": "wheel sizes are not printed in the photos; tyre sidewall markings are legible on the P1-12 and P3-03 originals (observations only); the P4, P5 and P6 originals are still needed",
    "owner": "reviewer"
   },
   {
@@ -1810,7 +1810,7 @@
   },
   {
    "id": "p7-01-vs-p5-28",
-   "need": "P7-01 shares P5-28's member name stem with different bytes; confirm whether it is a reduced copy",
+   "need": "P7-01 is held; compare it with P5-28 once the P5 archive arrives",
    "owner": "reviewer"
   }
  ],
@@ -4196,10 +4196,80 @@
    "wheel_visible": true
   }
  ],
+ "original_rereads": [
+  {
+   "basis": "full-resolution re-read of the private original (member sha256 verified), review only",
+   "id": "P3-03-rim-lip",
+   "observation": "the bright ring at the rim lip shows fine concentric lathe-turned lines along its whole visible length, consistent with a machined metal lip rather than a reflection; the finish name is not determined",
+   "photo": "P3-03",
+   "standing": "observation only; the qx60-sport-wheel possible conflict stays open for the independent reviewer"
+  },
+  {
+   "basis": "full-resolution re-read of the private original (member sha256 verified), review only",
+   "id": "P3-03-sidewall",
+   "observation": "the sidewall marking is fully legible",
+   "photo": "P3-03",
+   "sidewall_text": "255/50R20 105H M+S; ALENZA SPORT A/S",
+   "standing": "a sidewall reading is an observation; not V5 evidence and never a vehicle dimension"
+  },
+  {
+   "basis": "full-resolution re-read of the private original (member sha256 verified), review only",
+   "id": "P1-12-sidewall",
+   "observation": "the sidewall marking is fully legible",
+   "photo": "P1-12",
+   "sidewall_text": "255/50R20 105H M+S; ALENZA SPORT A/S",
+   "standing": "a sidewall reading is an observation; not V5 evidence and never a vehicle dimension"
+  },
+  {
+   "basis": "full-resolution re-read of the private original (member sha256 verified), review only",
+   "id": "P1-11-sidewall",
+   "observation": "the sidewall marking is partly legible: the leading digits are out of frame",
+   "photo": "P1-11",
+   "sidewall_text": "\u20265/50R20 105H M+S; ALENZA SPORT A/S",
+   "standing": "a sidewall reading is an observation; not V5 evidence and never a vehicle dimension"
+  },
+  {
+   "basis": "P7 is held; P5 is not held",
+   "id": "P7-01-vs-P5-28",
+   "observation": "P7-01 cannot be compared with P5-28 until the P5 archive arrives",
+   "photo": "P7-01",
+   "standing": "open"
+  }
+ ],
  "originals": {
-  "held": false,
-  "member_sha256_standing": "owner-recorded in the inventory; unverified until the original archives arrive",
-  "status": "not held; owner to supply 7 ZIPs; verify member sha256 on receipt",
+  "member_sha256_standing": "verified for the held packs (every member's sha256 equals the owner inventory); owner-recorded and unverified for P4, P5 and P6",
+  "packs": {
+   "P1": {
+    "archive_sha256": "16cd38aa6250b9074710e0e49663c9feedeedb43f40379a3e77add0af2e64c00",
+    "members_verified": 19,
+    "status": "held privately; every member sha256 verified against the owner inventory on 2026-12-19"
+   },
+   "P2": {
+    "archive_sha256": "b9f14f8a32a060035dc9ee0aa7fede15c7e0ef5d58722ba622c7396e1b8d091a",
+    "members_verified": 23,
+    "status": "held privately; every member sha256 verified against the owner inventory on 2026-12-19"
+   },
+   "P3": {
+    "archive_sha256": "b178ff9b83c289127ffd09d948458649b8e3410ce001092e54c97721655019c0",
+    "members_verified": 21,
+    "status": "held privately; every member sha256 verified against the owner inventory on 2026-12-19"
+   },
+   "P4": {
+    "status": "not held"
+   },
+   "P5": {
+    "status": "not held"
+   },
+   "P6": {
+    "status": "not held"
+   },
+   "P7": {
+    "archive_sha256": "7676a055b61d5967b6d6bfd32d681a88a108dc6641f6b6ce102d0359378afb59",
+    "members_verified": 1,
+    "status": "held privately; every member sha256 verified against the owner inventory on 2026-12-19"
+   }
+  },
+  "status": "partially held privately: P1, P2, P3 and P7 verified; P4, P5 and P6 not held",
   "storage_rule": "originals stay private; never committed, never a generation input, reference or background"
  },
  "packs": [
@@ -4248,12 +4318,12 @@
  ],
  "schema": "mp-infiniti-photo-evidence-intake-v1",
  "source": {
-  "entries_lock_sha256": "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097",
+  "entries_lock_sha256": "7651aac8533252bfe3680bab5c2b0aef72424df59cb8f7bb59a406a0dafce209",
   "exclusion_limit": "the sha-based exclusion catches byte copies only; a re-encoded or resized copy has new digests and is not caught; no perceptual check is run here",
   "handoff_rules": "photo previews are review-only; no original photos or private metadata in the repository; no paint code, dimension or EPC ID is inferred from a photo; grade is observed only from a visible badge or a source that names it",
   "inventory_sha256": "3848dca7d99e84f2b6d406b16de66f5d7d943527e918cbbfe1ebfa5cc33a82c8",
   "kind": "owner review package (INFINITI photo evidence handoff)",
-  "observations_lock_sha256": "b6167455e897fcba83d4c7f2ea35e204b81bed9cfe74c2c459e06fda97ed026c",
+  "observations_lock_sha256": "bd749a76713f5f6cc180fa3406a5a2377a7b6c46f98a71330c28fdbc6948fd27",
   "review_derivatives_not_committed": [
    {
     "name": "P1.jpg",

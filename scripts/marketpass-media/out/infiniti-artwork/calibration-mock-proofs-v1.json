@@ -3,7 +3,7 @@
  "cost_reconciliation": {
   "attempts": 3,
   "holds": true,
-  "plan_sha256": "77ca9b6d514eff4611079a0a3e9cc574985f5daa652cdb3d3d8e7272187ceb30",
+  "plan_sha256": "24ad6c2d2358a4085b5c5c40ee1aecaa948e61665ff2a4f4b5c99cee9a194767",
   "results": {
    "above_estimate": {
     "actual_cents": 265,
@@ -46,7 +46,7 @@
   "layout": "MP-G01",
   "output_class": "calibration-only",
   "placement": "primary",
-  "prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b"
+  "prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7"
  },
  "original_digest_exclusion": {
   "calibration_original_exclusions": {
@@ -160,7 +160,7 @@
    "transformation": "none"
   }
  },
- "proofs_sha256": "02825b68e2d7353c539a560f38be6e323a451ba3d7b7d9ea53906f047c40e647",
+ "proofs_sha256": "20030c810cb72859f1185d990545b575447f2edc2d0b677cda5110168728379a",
  "satisfies_real_gates": false,
  "schema": "mp-infiniti-calibration-mock-proofs-v1",
  "standing": "mock-only proofs; synthetic fixtures never satisfy a real gate, never count as coverage and are never stored"

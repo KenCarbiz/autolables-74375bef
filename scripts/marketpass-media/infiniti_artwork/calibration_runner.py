@@ -15,6 +15,9 @@ artwork, never a provider output and never satisfies a real gate. Nothing here d
 caller's private directory and out/.
 """
 import io
+import json
+import os
+import re
 import sys
 import tempfile
 import weakref
@@ -43,6 +46,7 @@ VARIANTS = (("dusk", "MP-G01"), ("daylight", "MP-G02"))
 ZONE_COLOUR = {"daylight": {"emblem_zone": "#d6d8dc", "wordmark_zone": "#d2d5da"}, "dusk": {"emblem_zone": "#4a4e55", "wordmark_zone": "#464a51"}}
 VEHICLE_MARKER = (251, 251, 247)
 SKIP_ROLES = {"hero_clear_zone", "vehicle_envelope"}
+MULLION_HALF_PX = 1.5
 
 
 class Refused(ValueError):
@@ -110,9 +114,18 @@ def render(geometry, camera, kind, canvas):
     g = dict(geometry, camera_solutions={"_": camera})
     col = colours(kind)
     a = np.zeros((h, w, 3), np.uint8)
+    import virtual_layout_calibration as VL
+    y0, y1 = VL.horizon_row(camera, w, h, 0.0), VL.horizon_row(camera, w, h, float(w))
+    fill(a, [[0, 0], [w, 0], [w, y1], [0, y0]], col["sky"])
+    fill(a, [[0, y0], [w, y1], [w, h], [0, h]], col["ground"])
     for p in B.primitives(g, "_", [w, h]):
+        if p["role"] in ("sky", "ground"):
+            continue
         if "poly" in p and p["role"] not in SKIP_ROLES:
             fill(a, p["poly"], col[p["role"]])
+        elif p["role"] == "mullion":
+            (x0, y0), (x1, y1) = p["line"]
+            fill(a, [[x0 - MULLION_HALF_PX, y0], [x0 + MULLION_HALF_PX, y0], [x1 + MULLION_HALF_PX, y1], [x1 - MULLION_HALF_PX, y1]], col["mullion"])
     return Image.fromarray(a)
 
 
@@ -151,7 +164,28 @@ def camera_problems(camera):
     return why
 
 
-def frozen_inputs(spec=None, draft=None, pair=None):
+def freeze_problems(freeze, pair, spec_sha256):
+    """The runner accepts only prompts pinned in the freeze candidate, and only while the candidate is intact and names this spec."""
+    why = []
+    if not isinstance(freeze, dict) or freeze.get("freeze_candidate_sha256") != digest({k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}):
+        return ["the freeze candidate does not hash to its freeze_candidate_sha256"]
+    fa = freeze.get("final_approval")
+    if freeze.get("status") == CP.FINAL_STATUS:
+        if not isinstance(fa, dict) or fa.get("issue") != 239 or fa.get("comment_id") in (CP.PROMPT_DECISION["comment_id"], CP.CANVAS_DECISION["comment_id"]) \
+                or not isinstance(fa.get("comment_id"), int) or isinstance(fa.get("comment_id"), bool):
+            why.append("an approved freeze candidate cites a distinct owner final-approval comment")
+    elif freeze.get("status") != CP.FREEZE_STATUS or "final_approval" in freeze:
+        why.append(f"the freeze candidate status is not '{CP.FREEZE_STATUS}' or '{CP.FINAL_STATUS}'")
+    pinned = {p.get("prompt_sha256") for p in (freeze.get("prompts") or {}).values()}
+    for name, key in (("dusk", "dusk"), ("daylight", "daylight")):
+        if pair[key]["prompt_sha256"] not in pinned:
+            why.append(f"the {name} prompt digest is not pinned in the freeze candidate")
+    if (freeze.get("shared_specification") or {}).get("spec_sha256") != spec_sha256 or freeze.get("pair_sha256") != pair.get("pair_sha256"):
+        why.append("the freeze candidate does not name this spec and matched pair")
+    return why
+
+
+def frozen_inputs(spec=None, draft=None, pair=None, freeze=None):
     """The frozen inputs, always from the committed building spec; a caller-supplied spec is only compared, never used."""
     committed = load(B.SPEC_OUT)
     why = []
@@ -174,6 +208,7 @@ def frozen_inputs(spec=None, draft=None, pair=None):
     if pair["pair_problems"]:
         why.append("the matched pair manifest records problems: " + "; ".join(pair["pair_problems"]))
     why += camera_problems(spec["master"]["geometry"]["camera_solutions"][PLACEMENT])
+    why += freeze_problems(freeze if freeze is not None else load(CP.FREEZE_OUT), pair, spec.get("spec_sha256"))
     if why:
         raise Refused("; ".join(why))
     return {"prompt_pair": {"pair_sha256": pair["pair_sha256"], "dusk_prompt_sha256": pair["dusk"]["prompt_sha256"],
@@ -265,12 +300,38 @@ def historical_pixel_digests(historical=None):
     return frozenset(f["canonical_pixel_sha256"] for f in load_historical_fingerprints(pinned=historical).values())
 
 
-def registration_refusal(digest_, exclusions, graph=None, receipts=None, historical=None, historical_pixels=None):
+EXCLUSION_RECORD_SCHEMA = "mp-calibration-original-exclusions-v1"
+EXCLUSION_RECORD_ENV = "MARKETPASS_CALIBRATION_EXCLUSIONS"
+
+
+def load_exclusion_record(path):
+    """The digests the operator runner recorded for every accepted calibration original (calibration-original-exclusions.json)."""
+    doc = json.loads(Path(path).read_text())
+    if doc.get("schema") != EXCLUSION_RECORD_SCHEMA or not isinstance(doc.get("entries"), list):
+        raise ValueError("calibration exclusion record is malformed")
+    out = []
+    for e in doc["entries"]:
+        for k in ("webp_sha256", "provider_png_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", str(e.get(k, ""))):
+                raise ValueError("calibration exclusion record entry lacks " + k)
+            out.append(e[k])
+    return out
+
+
+def registration_refusal(digest_, exclusions, graph=None, receipts=None, historical=None, historical_pixels=None, exclusion_record=None):
     """Why a digest may not be registered as a destination asset (None when this gate does not refuse it). A calibration original
-    or anything derived from one at any depth, a pinned historical file digest or canonical pixel digest, and anything whose lineage
-    reaches historical artwork (or is unrecorded) is refused."""
+    (given, or in the runner's persistent exclusion record: exclusion_record or $MARKETPASS_CALIBRATION_EXCLUSIONS) or anything
+    derived from one at any depth, a pinned historical file digest or canonical pixel digest, and anything whose lineage reaches
+    historical artwork (or is unrecorded) is refused. An exclusion record that is named but unreadable refuses everything."""
     d = LN.norm(digest_)
-    ex = {LN.norm(x) for x in exclusions}
+    record = exclusion_record if exclusion_record is not None else os.environ.get(EXCLUSION_RECORD_ENV)
+    recorded = []
+    if record:
+        try:
+            recorded = load_exclusion_record(record)
+        except (OSError, ValueError):
+            return "calibration-exclusion-record-unreadable: the persistent calibration exclusion record cannot be read"
+    ex = {LN.norm(x) for x in list(exclusions) + recorded}
     if d in ex:
         return "calibration-original: a calibration original's digests are never registered as a destination asset"
     hit = sorted(ancestors(d, graph) & ex)

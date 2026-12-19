@@ -1,5 +1,6 @@
 """2027 evidence intake: candidates keep their sources and raw readings, conflicts are preserved, nothing is verified, V5 stays held."""
 import copy
+import hashlib
 import json
 import tempfile
 import unittest
@@ -419,7 +420,7 @@ class PhotoEvidence(unittest.TestCase):
 
     def test_load_all_refuses_a_bad_photo_intake(self):
         bad = copy.deepcopy(self.doc)
-        bad["originals"]["held"] = True
+        bad["originals"]["packs"]["P4"] = {"status": "held"}
         real = EI.load
         with mock.patch.object(EI, "load", lambda p: bad if p == EI.PHOTOS else real(p)):
             with self.assertRaises(ValueError):
@@ -467,11 +468,12 @@ class PhotoEvidence(unittest.TestCase):
         self.assertIn("derives a paint code, dimension or part ID", " ".join(self.problems(bad)))
 
     def test_originals_are_not_held_and_photos_are_never_inputs(self):
-        self.assertEqual((self.doc["originals"]["held"], self.doc["originals"]["status"]), (False, "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"))
-        for k, v in (("held", True), ("status", "held")):
+        self.assertEqual(self.doc["originals"]["status"], "partially held privately: P1, P2, P3 and P7 verified; P4, P5 and P6 not held")
+        self.assertEqual({k for k, v in self.doc["originals"]["packs"].items() if v == {"status": "not held"}}, {"P4", "P5", "P6"})
+        for k, v in (("status", "held"), ("status", "not held; owner to supply 7 ZIPs; verify member sha256 on receipt")):
             bad = copy.deepcopy(self.doc)
             bad["originals"][k] = v
-            self.assertIn("not held", " ".join(self.problems(bad)), k)
+            self.assertIn("photo originals status must be", " ".join(self.problems(bad)), k)
         bad = copy.deepcopy(self.doc)
         bad["use"]["reference_image"] = True
         self.assertIn("never be a generation input", " ".join(self.problems(bad)))
@@ -790,5 +792,203 @@ class PhotoHardening(unittest.TestCase):
             self.cor(d, "tyres")["id"] = "tyres-2"
         self.refused(renamed, "count rule other than its pinned one")
 
+
+class PhotoLockExtensions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docs = EI.load_all()
+        cls.doc = docs["photos"]
+        cls.codes = EI.paint_codes(docs)
+        cls.refs = EI.photo_refs(docs)
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad)
+        self.assertIn(expect, " | ".join(EI.check_photos(bad, self.codes, self.refs)))
+
+    @staticmethod
+    def obs(doc, i):
+        return next(o for o in doc["observations"] if o["id"] == i)
+
+    def test_control(self):
+        self.assertEqual(EI.check_photos(self.doc, self.codes, self.refs), [])
+        self.assertEqual({p["id"]: p["archive"] for p in self.doc["packs"]}, EI.PHOTO_ARCHIVES)
+        self.assertEqual((self.doc["source"]["entries_lock_sha256"], self.doc["source"]["observations_lock_sha256"]),
+                         (EI.PHOTO_INVENTORY_LOCK, EI.PHOTO_OBSERVATION_LOCK))
+
+    def test_archive_names_are_pinned(self):
+        msg = "differ from the pinned seven archives"
+
+        def rename(d):
+            for x in d["entries"] + d["packs"]:
+                if x.get("pack", x.get("id")) == "P1":
+                    x["archive"] = "2027-infiniti-qx60-exterior-v2 - Photos.zip"
+        self.refused(rename, msg)
+        self.refused(lambda d: d["packs"].pop(), msg)
+
+    def test_member_names_are_in_the_entries_lock(self):
+        self.refused(lambda d: d["entries"][0].update(member="2027 INFINITI QX60-99999.jpg"), "differ from the locked owner inventory")
+
+    def test_view_wheel_and_model_basis_are_in_the_observation_lock(self):
+        msg = "differ from the locked review"
+        self.refused(lambda d: self.obs(d, "P1-08").update(view="exterior side profile"), msg)
+        self.refused(lambda d: self.obs(d, "P1-08").update(wheel_visible=False), msg)
+        self.refused(lambda d: self.obs(d, "P3-01")["model"].update(basis="member file name"), msg)
+
+    def test_correlation_ids_must_equal_the_pinned_set(self):
+        msg = "photo correlation ids differ from the pinned set"
+        self.refused(lambda d: d["correlations"].pop(), msg)
+
+        def renamed(d):
+            next(c for c in d["correlations"] if c["id"] == "tyres")["id"] = "tyres-2"
+        self.refused(renamed, msg)
+
+    def test_default_ignorable_code_points_are_stripped(self):
+        msg = "derives a paint code, dimension or part ID"
+        for text in ("K\u034fAD", "K\u3164AD", "K\u115fAD", "K\ufe0fAD", "K\u180bAD", "K\U000e0041AD", "20\u034f in"):
+            self.refused(lambda d: self.obs(d, "P1-08").update(notes=text), msg)
+
+
+class PhotoOriginalsHeld(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docs = EI.load_all()
+        cls.doc = docs["photos"]
+        cls.codes = EI.paint_codes(docs)
+        cls.refs = EI.photo_refs(docs)
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad)
+        self.assertIn(expect, " | ".join(EI.check_photos(bad, self.codes, self.refs)))
+
+    @staticmethod
+    def rr(doc, i):
+        return next(r for r in doc["original_rereads"] if r["id"] == i)
+
+    def test_control_four_packs_held_with_verified_members(self):
+        self.assertEqual(EI.check_photos(self.doc, self.codes, self.refs), [])
+        packs = self.doc["originals"]["packs"]
+        self.assertEqual({k: v["archive_sha256"] for k, v in packs.items() if "archive_sha256" in v}, EI.PHOTO_HELD_ARCHIVES)
+        self.assertEqual({k: v["members_verified"] for k, v in packs.items() if "members_verified" in v}, {"P1": 19, "P2": 23, "P3": 21, "P7": 1})
+        self.assertTrue(all(v["status"] == EI.PHOTO_HELD for k, v in packs.items() if k in EI.PHOTO_HELD_ARCHIVES))
+        self.assertTrue(all(v is False for v in self.doc["use"].values()))
+
+    def test_pack_statuses_are_exact(self):
+        self.refused(lambda d: d["originals"]["packs"]["P5"].update(status="held privately"), "P5 is not held and must say only that")
+        self.refused(lambda d: d["originals"]["packs"]["P1"].update(archive_sha256="0" * 64), "P1 must be held with its pinned archive digest")
+        self.refused(lambda d: d["originals"]["packs"]["P2"].update(members_verified=22), "P2 must be held with its pinned archive digest")
+        self.refused(lambda d: d["originals"]["packs"]["P3"].update(status="not held"), "P3 must be held")
+        self.refused(lambda d: d["originals"]["packs"].pop("P6"), "a status for each of the seven packs")
+        self.refused(lambda d: d["originals"].update(held=True), "originals keys are not exactly")
+
+    def test_rereads_are_observations_from_held_originals(self):
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(photo="P5-27"), "whose original is not held")
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(observation=""), "lacks a basis, observation or standing")
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(finish="machined"), "keys are not exactly")
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(standing="V5 evidence"), "sidewall text must be plain marking text")
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(sidewall_text="255/50R20 <script>"), "sidewall text must be plain marking text")
+        self.refused(lambda d: d["original_rereads"].append(dict(d["original_rereads"][0])), "duplicate photo original_rereads ids")
+        self.refused(lambda d: d.update(original_rereads={}), "must be a list")
+        rim = self.rr(self.doc, "P3-03-rim-lip")
+        self.assertIn("lathe-turned", rim["observation"])
+        self.assertIn("stays open", rim["standing"])
+        sport = next(c for c in self.doc["correlations"] if c["id"] == "qx60-sport-wheel")
+        self.assertEqual(sport["counts"], {"appearance_consistent": 0, "conflicting": 0, "possible_conflict": 1})
+        self.assertEqual(self.rr(self.doc, "P7-01-vs-P5-28")["standing"], "open")
+
+    def test_the_sidewall_exemption_is_scoped_to_sidewall_text(self):
+        msg = "derives a paint code, dimension or part ID"
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(observation="rim 255/50R20"), msg)
+        self.refused(lambda d: next(c for c in d["correlations"] if c["id"] == "tyres").update(note="255/50R20"), msg)
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(sidewall_text="KAD 255/50R20"), msg)
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(sidewall_text="40300-6SA0A"), msg)
+        self.assertEqual(EI.photo_derivation_problems({"original_rereads": [{"sidewall_text": "255/50R20 105H M+S"}]}, set()), [])
+
+    def test_mid_year_markers_stay_pinned_while_p4_and_p5_are_not_held(self):
+        self.refused(lambda d: next(c for c in d["correlations"] if c["id"] == "qx65-mid-year-markers")["counts"].update(markers_observed=1),
+                     "counts stay {'markers_observed': 0}")
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class OemDocumentPin(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = EI.load_all()["dimensions"]
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad["oem_document_pin"])
+        self.assertIn(expect, " | ".join(EI.check_oem_pin(bad)))
+
+    def test_control_five_printed_two_not_printed(self):
+        self.assertEqual(EI.check_oem_pin(self.doc), [])
+        pin = self.doc["oem_document_pin"]
+        self.assertEqual((pin["sha256"], pin["url"], pin["bytes_committed"]), (EI.OEM_PIN_SHA256, EI.OEM_PIN_URL, False))
+        self.assertEqual({k: v["value_in"] for k, v in pin["printed"].items()},
+                         {"wheelbase_m": 114.2, "length_m": 198.0, "width_m": 78.0, "height_m": 69.7, "track_m": 66.9})
+        self.assertEqual(set(pin["not_printed"]), {"front_overhang_m", "tyre_radius_m"})
+        self.assertEqual(claims(pin), [])
+
+    def test_v5_dimension_names_match_the_gate(self):
+        import virtual_layout_calibration as VL
+        self.assertEqual(tuple(EI.V5_DIMENSIONS), tuple(VL.OEM_DIMENSIONS))
+
+    def test_the_brochure_bytes_are_not_committed(self):
+        hits = [p for p in (MEDIA.parents[1]).rglob("*.pdf") if ".git" not in p.parts and "node_modules" not in p.parts
+                and hashlib.sha256(p.read_bytes()).hexdigest() == EI.OEM_PIN_SHA256]
+        self.assertEqual(hits, [])
+
+    def test_refusals(self):
+        self.refused(lambda p: p.update(sha256="0" * 64), "pinned digest and OEM URL")
+        self.refused(lambda p: p.update(url=EI.OEM_PIN_URL.replace("infinitiusa.com", "example.com")), "pinned digest and OEM URL")
+        self.refused(lambda p: p.update(bytes_committed=True), "bytes are not committed")
+        self.refused(lambda p: p.update(status="verified"), "candidate and independent review")
+        self.refused(lambda p: p.update(extra=1), "oem_document_pin: keys")
+        self.refused(lambda p: p["printed"].update(front_overhang_m={"value_in": 38.661417, "value_m": 0.982, "printed": "38.7\"", "location": "p73 EXTERIOR DIMENSIONS, side"}),
+                     "front overhang and tyre radius are not")
+        self.refused(lambda p: p["not_printed"].pop("tyre_radius_m"), "front overhang and tyre radius are not")
+        self.refused(lambda p: p["printed"]["wheelbase_m"].update(value_m=2.9), "exact conversion")
+        self.refused(lambda p: p["printed"]["length_m"].update(printed="198"), "printed text and page location")
+        self.refused(lambda p: p["printed"]["height_m"].update(location="spec page"), "printed text and page location")
+        self.refused(lambda p: p["printed"]["track_m"].update(value_in=67.0, value_m=67.0 * 0.0254, printed="67.0\""), "disagrees with the front_track candidate")
+        bad = copy.deepcopy(self.doc)
+        bad.pop("oem_document_pin")
+        self.assertTrue(EI.check_oem_pin(bad))
+
+    def test_load_all_refuses_a_bad_pin(self):
+        bad = copy.deepcopy(self.doc)
+        bad["oem_document_pin"]["bytes_committed"] = True
+        real = EI.load
+
+        def fake(p):
+            return bad if Path(p) == EI.DIMENSIONS else real(p)
+        with mock.patch.object(EI, "load", fake):
+            with self.assertRaisesRegex(ValueError, "bytes are not committed"):
+                EI.load_all()
+
+    def test_v5_gate_trial_reports_the_exact_gap(self):
+        t = EI.v5_gate_trial(self.doc)
+        self.assertFalse(t["real_directory"]["passes"])
+        self.assertEqual(t["real_directory"]["reasons"], ["no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)"])
+        self.assertFalse(t["trial_from_brochure_pin"]["passes"])
+        self.assertEqual(t["trial_from_brochure_pin"]["reasons"], [
+            "document path must name a git-tracked file inside the repository",
+            "front_overhang_m: positive value, printed text and location required",
+            "tyre_radius_m: positive value, printed text and location required",
+            "transcription needs a registered reviewer who is neither the generator nor the owner"])
+        self.assertEqual(list((MEDIA / "evidence" / "oem-dimensions").glob("*")) if (MEDIA / "evidence" / "oem-dimensions").exists() else [], [])
+
+    def test_trial_uses_the_real_gate(self):
+        import virtual_layout_calibration as VL
+        with mock.patch.object(VL, "load_oem_dimension_intake", return_value=({"x": 1.0}, [])):
+            t = EI.v5_gate_trial(self.doc)
+        self.assertTrue(t["trial_from_brochure_pin"]["passes"])
+        self.assertTrue(t["real_directory"]["passes"])
+
+    def test_the_reviewer_is_asked_to_check_the_transcription(self):
+        q = {x["id"]: x for x in EI.build()["queue"]}
+        self.assertIn("qx60-oem-pin:transcription", q)
+        self.assertEqual(q["qx60-oem-pin:transcription"]["priority"], 1)

@@ -30,7 +30,16 @@ PASS5 = EVIDENCE / "research-pass-5-v1.json"
 PHOTOS = EVIDENCE / "photo-evidence-intake-v1.json"
 PHOTO_ENTRY_KEYS = {"id", "pack", "archive", "member", "owner_recorded_sha256", "width", "height", "duplicate_of", "copyright"}
 PHOTO_GRADE_BASES = ("badge visible in this frame: ", "member file name names", "archive name names")
-PHOTO_ORIGINALS = "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"
+PHOTO_HELD = "held privately; every member sha256 verified against the owner inventory on 2026-12-19"
+PHOTO_HELD_ARCHIVES = {"P1": "16cd38aa6250b9074710e0e49663c9feedeedb43f40379a3e77add0af2e64c00",
+                       "P2": "b9f14f8a32a060035dc9ee0aa7fede15c7e0ef5d58722ba622c7396e1b8d091a",
+                       "P3": "b178ff9b83c289127ffd09d948458649b8e3410ce001092e54c97721655019c0",
+                       "P7": "7676a055b61d5967b6d6bfd32d681a88a108dc6641f6b6ce102d0359378afb59"}
+PHOTO_ORIGINALS = "partially held privately: P1, P2, P3 and P7 verified; P4, P5 and P6 not held"
+PHOTO_REREAD_KEYS = {"id", "photo", "basis", "observation", "standing"}
+PHOTO_SIDEWALL_STANDING = "a sidewall reading is an observation; not V5 evidence and never a vehicle dimension"
+PHOTO_SIDEWALL_TEXT = re.compile(r"[0-9A-Z/+;. \u2026]+")
+PHOTO_SIDEWALL_PATH = re.compile(r"\.original_rereads\[\d+\]\.sidewall_text")
 PHOTO_FORBIDDEN_KEYS = {"paint_code", "paint", "dimension", "dimensions", "measurement", "measured_mm", "length", "size_in", "epc", "part_number", "part_id"}
 PHOTO_UNITS = re.compile(r"\b\d+(?:\.\d+)?\s*-?\s*(?:mm|cm|in|inch|inches|m|metre|metres|meter|meters|ft|foot|feet)\b|\b\d+(?:\.\d+)?\s*(?:\"|''|\u201d|\u2033|\u2032\u2032)"
                          r"|(?<![a-z0-9])[a-z]?\d{3}\s*/\s*\d{2}(?![0-9])")
@@ -38,8 +47,16 @@ EPC_LIKE = re.compile(r"\b\d{5}\s*-?\s*[a-z0-9]{3,5}\b")
 DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d"), "-")
 PHOTO_UNSCANNED = re.compile(r"\.entries\[\d+\]\.(?:member|archive|owner_recorded_sha256)|\.packs\[\d+\]\.archive"
                              r"|\.source\.(?:inventory_sha256|entries_lock_sha256|observations_lock_sha256)|\.source\.review_derivatives_not_committed\[\d+\]\.sha256")
-PHOTO_INVENTORY_LOCK = "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097"
-PHOTO_OBSERVATION_LOCK = "b6167455e897fcba83d4c7f2ea35e204b81bed9cfe74c2c459e06fda97ed026c"
+PHOTO_INVENTORY_LOCK = "7651aac8533252bfe3680bab5c2b0aef72424df59cb8f7bb59a406a0dafce209"
+PHOTO_OBSERVATION_LOCK = "bd749a76713f5f6cc180fa3406a5a2377a7b6c46f98a71330c28fdbc6948fd27"
+PHOTO_ARCHIVES = {
+    "P1": "2027-infiniti-qx60-exterior - Photos.zip", "P2": "2027-infiniti-qx60-interior - Photos.zip",
+    "P3": "2027-infiniti-qx60-sport-grade - Photos.zip", "P4": "2027-infiniti-qx65-dynamic - Photos.zip",
+    "P5": "2027-infiniti-qx65-exterior - Photos.zip",
+    "P6": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+    "P7": "all-new-infiniti-qx65-earns-2026-iihs-top-safety-pick-adding-to-brands-safety-accolades - Photos.zip"}
+DEFAULT_IGNORABLE = (0x00AD, 0x034F, 0x061C, (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x206F),
+                     0x3164, (0xFE00, 0xFE0F), 0xFEFF, 0xFFA0, (0xFFF0, 0xFFF8), (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF))
 PHOTO_STORAGE_RULE = "originals stay private; never committed, never a generation input, reference or background"
 PHOTO_CORRELATION_RULES = {"qx60-autograph-wheel": "one bucket per photo", "qx60-sport-wheel": "one bucket per photo", "qx65-wheel": "one bucket per photo",
                            "qx80-dark-wheel": "one bucket per photo", "tyres": "one bucket per photo", "qx65-mid-year-markers": "markers among photos",
@@ -51,10 +68,10 @@ PHOTO_BADGES = {"autograph": ("AUTOGRAPH", {"QX60", "QX65", "QX80"}), "qx60 spor
 PHOTO_COUNT_RULES = {"one bucket per photo": {"appearance_consistent", "conflicting", "possible_conflict", "undetermined", "new_observation"},
                      "markers among photos": {"markers_observed"}}
 PHOTO_TOP_KEYS = {"schema", "issue", "source", "originals", "use", "use_rule", "packs", "entries", "observations", "never_inferred", "status", "correlations",
-                  "contradictions_with_pinned_sources", "gaps", "count_semantics"}
+                  "contradictions_with_pinned_sources", "gaps", "count_semantics", "original_rereads"}
 PHOTO_SOURCE_KEYS = {"kind", "inventory_sha256", "entries_lock_sha256", "observations_lock_sha256", "handoff_rules", "review_derivatives_not_committed",
                      "exclusion_limit"}
-PHOTO_ORIGINALS_KEYS = {"status", "held", "member_sha256_standing", "storage_rule"}
+PHOTO_ORIGINALS_KEYS = {"status", "member_sha256_standing", "storage_rule", "packs"}
 PHOTO_PACK_KEYS = {"id", "archive", "entries", "unique"}
 PHOTO_OBS_KEYS = {"id", "model", "grade", "view", "wheel_visible", "badge_text_visible", "basis"}
 PHOTO_OBS_OPTIONAL = {"notes", "same_as"}
@@ -68,6 +85,15 @@ ADOPTED_STATUS = "owner-adopted platform-twin proxy"
 OWNER_ADOPTION = {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817}
 OWNER_RESOLUTIONS = {"qx60-approach-departure": 7859671657, "qx65-length": 7859676133}
 RISK_ACCEPTANCE = {"infiniti-digital-program-imagery-standard": 7859667817}
+V5_DIMENSIONS = ("wheelbase_m", "length_m", "width_m", "height_m", "track_m", "front_overhang_m", "tyre_radius_m")
+OEM_PIN_SHA256 = "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa"
+OEM_PIN_URL = "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx60-brochure-en.pdf"
+OEM_PIN_FACTS = {"wheelbase_m": ("wheelbase",), "length_m": ("overall_length",), "width_m": ("body_width",), "height_m": ("overall_height",),
+                 "track_m": ("front_track", "rear_track")}
+OEM_PIN_NOT_PRINTED = {"front_overhang_m", "tyre_radius_m"}
+OEM_PIN_KEYS = {"id", "document", "url", "host_tier", "sha256", "size_bytes", "pages", "retrieved", "bytes_committed", "bytes_rule", "unit_statement",
+                "text_layer", "printed", "tyre_designations_printed", "not_printed", "status", "review", "standing"}
+V5_TRIAL_DOCUMENT = "scripts/marketpass-media/evidence/oem-dimensions/2027-infiniti-qx60-brochure-en.pdf"
 
 
 def adoption_valid(rec):
@@ -105,7 +131,8 @@ DOCUMENT_REQUESTS = [
 
 
 DOCUMENT_STATUS = {
-    "D1": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); pinning the bytes remains",
+    "D1": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); the OEM-hosted QX60 brochure is "
+          "pinned by digest d75bd105... (bytes held privately, not committed); pinning the QX65 and QX80 bytes remains",
     "D2": "reduced: 320 dealer label copies were read in pass 3; original Monroneys remain needed for independent confirmation; the two batch VINs are "
           "listed at Kelly INFINITI and George Harte INFINITI (pass 4, third-party), so their labels were not read",
     "D3": "largely covered by the brochures and label series found in pass 3; the order guide stays the authority for codes and availability",
@@ -245,6 +272,57 @@ def check_dimensions(doc, twins=None):
     return why
 
 
+def check_oem_pin(doc):
+    """The OEM-hosted QX60 brochure pin: one digest, the values printed on it with their page locations, and what it does not print."""
+    pin = doc.get("oem_document_pin")
+    if not isinstance(pin, dict):
+        return ["the QX60 dimension draft pins the OEM-hosted brochure (oem_document_pin)"]
+    why = []
+    if set(pin) != OEM_PIN_KEYS:
+        why.append("oem_document_pin: keys")
+    if pin.get("sha256") != OEM_PIN_SHA256 or pin.get("url") != OEM_PIN_URL:
+        why.append("oem_document_pin: the pinned digest and OEM URL are fixed")
+    if pin.get("bytes_committed") is not False:
+        why.append("oem_document_pin: the brochure bytes are not committed")
+    if (pin.get("status"), pin.get("review")) != ("candidate", REVIEW):
+        why.append("oem_document_pin: candidate and independent review required")
+    printed, missing = pin.get("printed") or {}, pin.get("not_printed") or {}
+    if set(printed) != set(OEM_PIN_FACTS) or set(missing) != OEM_PIN_NOT_PRINTED or set(printed) | set(missing) != set(V5_DIMENSIONS):
+        why.append("oem_document_pin: wheelbase, length, width, height and track are printed; front overhang and tyre radius are not")
+    fields = {f.get("field"): f for f in doc.get("facts", [])}
+    for k, e in printed.items():
+        v_in, v_m = e.get("value_in"), e.get("value_m")
+        if not isinstance(v_in, (int, float)) or not isinstance(v_m, (int, float)) or abs(v_in * 0.0254 - v_m) > 5e-7:
+            why.append(f"oem_document_pin.{k}: metre value is not the exact conversion")
+            continue
+        if str(e.get("printed")) != f"{v_in:.1f}\"" or not re.match(r"p7[34] EXTERIOR DIMENSIONS, ", str(e.get("location", ""))):
+            why.append(f"oem_document_pin.{k}: printed text and page location required")
+        for name in OEM_PIN_FACTS.get(k, ()):
+            if (fields.get(name) or {}).get("value_in") != v_in:
+                why.append(f"oem_document_pin.{k}: disagrees with the {name} candidate")
+    return why
+
+
+def v5_gate_trial(doc, oem_dir=None):
+    """Runs the unchanged V5 gate twice: on the real evidence/oem-dimensions/ directory and on a throwaway intake built from the
+    brochure pin in a temporary directory outside the repository. Nothing is written into the repository."""
+    import tempfile
+    import virtual_layout_calibration as VL
+    pin = doc["oem_document_pin"]
+    real_dims, real = VL.load_oem_dimension_intake(oem_dir)
+    intake = {"schema": "mp-oem-dimension-intake-v1", "document": {"path": V5_TRIAL_DOCUMENT, "sha256": pin["sha256"]},
+              "dimensions": {k: {"value_m": e["value_m"], "printed": e["printed"], "location": e["location"]} for k, e in pin["printed"].items()},
+              "transcription": {"reviewed_by_id": None}}
+    with tempfile.TemporaryDirectory() as t:
+        Path(t, "qx60-trial.intake.json").write_text(json.dumps(intake))
+        dims, trial = VL.load_oem_dimension_intake(t)
+    return {"gate": "virtual_layout_calibration.load_oem_dimension_intake (unchanged)",
+            "real_directory": {"reasons": real, "passes": real_dims is not None},
+            "trial_from_brochure_pin": {"document_path_named": V5_TRIAL_DOCUMENT, "dimensions_supplied": sorted(intake["dimensions"]),
+                                        "passes": dims is not None, "reasons": trial},
+            "standing": "the trial intake is never written into the repository; the gate is not changed"}
+
+
 def check_pass3(doc):
     why = []
     for r in doc.get("records", []):
@@ -331,8 +409,12 @@ def _count_int(v):
     return type(v) is int and v >= 0
 
 
+def _ignorable(cp):
+    return any(cp == r if isinstance(r, int) else r[0] <= cp <= r[1] for r in DEFAULT_IGNORABLE)
+
+
 def _norm_text(t):
-    t = "".join(ch for ch in unicodedata.normalize("NFKC", str(t)) if unicodedata.category(ch) != "Cf")
+    t = "".join(ch for ch in unicodedata.normalize("NFKC", str(t)) if unicodedata.category(ch) != "Cf" and not _ignorable(ord(ch)))
     return t.translate(DASHES).lower()
 
 
@@ -361,7 +443,8 @@ def photo_derivation_problems(doc, paint_codes):
     for path, t, is_key in _scan(doc):
         if is_key and t in PHOTO_FORBIDDEN_KEYS:
             why.append(f"photo document {path} uses a forbidden key")
-        elif not is_key and (PHOTO_UNITS.search(t) or EPC_LIKE.search(t) or set(re.findall(r"\b[a-z0-9]{3}\b", t)) & codes):
+        elif not is_key and ((PHOTO_UNITS.search(t) and not PHOTO_SIDEWALL_PATH.fullmatch(path)) or EPC_LIKE.search(t)
+                             or set(re.findall(r"\b[a-z0-9]{3}\b", t)) & codes):
             why.append(f"photo document {path} derives a paint code, dimension or part ID from a photograph")
     return why
 
@@ -439,8 +522,37 @@ def check_photos(doc, paint_codes, refs=None):
     why = _extra("document", doc, PHOTO_TOP_KEYS) + _extra("source", doc.get("source"), PHOTO_SOURCE_KEYS) \
         + _extra("originals", doc.get("originals"), PHOTO_ORIGINALS_KEYS)
     o = doc.get("originals") or {}
-    if o.get("held") is not False or o.get("status") != PHOTO_ORIGINALS:
-        why.append("photo originals must be recorded as not held: " + PHOTO_ORIGINALS)
+    if o.get("status") != PHOTO_ORIGINALS:
+        why.append("photo originals status must be: " + PHOTO_ORIGINALS)
+    op = o.get("packs") if isinstance(o.get("packs"), dict) else {}
+    counts_by_pack = {p.get("id"): p.get("entries") for p in doc.get("packs", [])}
+    if set(op) != set(PHOTO_ARCHIVES):
+        why.append("photo originals must give a status for each of the seven packs")
+    for pk, rec in op.items():
+        if pk in PHOTO_HELD_ARCHIVES:
+            if rec != {"status": PHOTO_HELD, "archive_sha256": PHOTO_HELD_ARCHIVES[pk], "members_verified": counts_by_pack.get(pk)}:
+                why.append(f"photo originals {pk} must be held with its pinned archive digest and every member verified")
+        elif rec != {"status": "not held"}:
+            why.append(f"photo originals {pk} is not held and must say only that")
+    held = {pk for pk in PHOTO_HELD_ARCHIVES}
+    rr = doc.get("original_rereads")
+    if not isinstance(rr, list):
+        why.append("photo original_rereads must be a list")
+        rr = []
+    dup = sorted(k for k, n in Counter(r.get("id") for r in rr if isinstance(r, dict)).items() if n > 1)
+    if dup:
+        why.append(f"duplicate photo original_rereads ids: {dup}")
+    for r in rr:
+        why += _extra(f"original_reread {r.get('id') if isinstance(r, dict) else r}", r, PHOTO_REREAD_KEYS, {"sidewall_text"})
+        if not isinstance(r, dict):
+            continue
+        if str(r.get("photo", "")).split("-")[0] not in held or r.get("photo") not in {e.get("id") for e in doc.get("entries", [])}:
+            why.append(f"photo original_reread {r.get('id')} names a photo whose original is not held")
+        if not all(isinstance(r.get(k), str) and r[k].strip() for k in PHOTO_REREAD_KEYS):
+            why.append(f"photo original_reread {r.get('id')} lacks a basis, observation or standing")
+        if "sidewall_text" in r and (r.get("standing") != PHOTO_SIDEWALL_STANDING or not isinstance(r["sidewall_text"], str)
+                                     or not PHOTO_SIDEWALL_TEXT.fullmatch(r["sidewall_text"])):
+            why.append(f"photo original_reread {r.get('id')} sidewall text must be plain marking text with the standing: {PHOTO_SIDEWALL_STANDING}")
     use = doc.get("use")
     if not isinstance(use, dict) or set(use) != PHOTO_USE_KEYS or any(use[k] is not False for k in PHOTO_USE_KEYS):
         why.append("photo evidence must never be a generation input, reference, background or production image (use: exactly "
@@ -469,10 +581,13 @@ def check_photos(doc, paint_codes, refs=None):
             why.append(f"photo {k} must be non-empty text")
     if (doc.get("originals") or {}).get("storage_rule") != PHOTO_STORAGE_RULE:
         why.append("photo originals storage_rule must stay: " + PHOTO_STORAGE_RULE)
-    olock = digest([[x.get("id"), (x.get("model") or {}).get("value"), (x.get("grade") or {}).get("value"), x.get("badge_text_visible")] for x in obs])
+    olock = digest([[x.get("id"), (x.get("model") or {}).get("value"), (x.get("model") or {}).get("basis"), (x.get("grade") or {}).get("value"),
+                     x.get("badge_text_visible"), x.get("view"), x.get("wheel_visible")] for x in obs])
     if olock != PHOTO_OBSERVATION_LOCK or src.get("observations_lock_sha256") != PHOTO_OBSERVATION_LOCK:
         why.append("photo observations (id, model, grade, badge text) differ from the locked review; a changed reading needs a reviewed lock update")
-    lock = digest([[e.get("id"), e.get("owner_recorded_sha256"), e.get("width"), e.get("height"), e.get("duplicate_of")] for e in entries])
+    lock = digest([[e.get("id"), e.get("owner_recorded_sha256"), e.get("width"), e.get("height"), e.get("duplicate_of"), e.get("member")] for e in entries])
+    if {p.get("id"): p.get("archive") for p in packs} != PHOTO_ARCHIVES or len(packs) != len(PHOTO_ARCHIVES):
+        why.append("photo packs and archive names differ from the pinned seven archives")
     if lock != PHOTO_INVENTORY_LOCK or (doc.get("source") or {}).get("entries_lock_sha256") != PHOTO_INVENTORY_LOCK:
         why.append("photo entries (id, sha256, width, height, duplicate_of) differ from the locked owner inventory")
     pack_by = {p.get("id"): p for p in packs}
@@ -517,6 +632,8 @@ def check_photos(doc, paint_codes, refs=None):
             why.append(f"photo observation {i} lacks view, wheel visibility or badge text")
     why += photo_derivation_problems(doc, paint_codes)
     cors = doc.get("correlations", [])
+    if sorted(c.get("id") for c in cors) != sorted(PHOTO_CORRELATION_RULES):
+        why.append("photo correlation ids differ from the pinned set: " + ", ".join(sorted(PHOTO_CORRELATION_RULES)))
     dup = sorted(k for k, n in Counter(c.get("id") for c in cors).items() if n > 1)
     if dup:
         why.append(f"duplicate photo correlation ids: {dup}")
@@ -533,7 +650,7 @@ def check_photos(doc, paint_codes, refs=None):
         if PHOTO_CORRELATION_RULES.get(cid) != rule:
             why.append(f"photo correlation {cid} has a count rule other than its pinned one ({PHOTO_CORRELATION_RULES.get(cid)})")
         pinned = PHOTO_COUNTS_PINNED_UNTIL_ORIGINALS.get(cid)
-        if pinned is not None and (doc.get("originals") or {}).get("held") is not True and counts != pinned:
+        if pinned is not None and not {"P4", "P5"} <= set(PHOTO_HELD_ARCHIVES) and counts != pinned:
             why.append(f"photo correlation {cid} counts stay {pinned} until the originals are verified")
         ok = (c.get("closes") is None and isinstance(counts, dict) and counts and rule in PHOTO_COUNT_RULES and set(counts) <= PHOTO_COUNT_RULES[rule]
               and all(_count_int(v) for v in counts.values()))
@@ -556,7 +673,7 @@ def photo_refs(docs):
 def load_all():
     docs = {"stickers": load(STICKERS), "candidates": load(CANDIDATES), "conflicts": load(CONFLICTS), "trims": load(TRIMS),
             "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4), "pass5": load(PASS5), "photos": load(PHOTOS)}
-    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) \
+    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) + check_oem_pin(docs["dimensions"]) \
         + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_pass5(docs["pass5"]) + check_compliance(docs["architecture"]) \
         + check_photos(docs["photos"], paint_codes(docs), photo_refs(docs)) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
     if why:
@@ -597,6 +714,10 @@ def queue(docs):
         items.append({"id": f"trim:{t['model']}:{t['trim']}", "kind": "trim-paint-wheel-mapping", "model": t["model"], "priority": PRIORITY[t["model"]],
                       "subject": f"{t['model']} {t['trim']}: paints {' '.join(t['paint_codes']['codes']) or 'none listed'}; wheel {t['wheel']['descriptor']}",
                       "reviewer_task": "confirm against the order guide and pinned wheel photographs", "needs": ["D1", "D3", "D5"]})
+    items.append({"id": "qx60-oem-pin:transcription", "kind": "oem-document-transcription", "model": "QX60", "priority": 1,
+                  "subject": "wheelbase, length, width, height and track read from p73-74 of the OEM-hosted 2027 QX60 brochure (sha256 "
+                             + docs["dimensions"]["oem_document_pin"]["sha256"][:12] + "...)",
+                  "reviewer_task": "read the five values on p73-74 of the pinned document and confirm that no overhang or tyre radius is printed", "needs": ["D1"]})
     for i, b in enumerate(docs["dimensions"]["v5_blockers"], 1):
         items.append({"id": f"qx60-v5:{i}", "kind": "dimension-v5-blocker", "model": "QX60", "priority": 1, "subject": b, "reviewer_task": "clear before any V5 intake",
                       "needs": ["D1", "D4"]})
@@ -631,7 +752,7 @@ def counts(docs):
                                           "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
             "photo_evidence": {"packs": len(docs["photos"]["packs"]), "entries": len(docs["photos"]["entries"]), "observations": len(docs["photos"]["observations"]),
                                "counted_separately": "photo observations are not candidate records and are not in candidate_records",
-                               "correlations": len(docs["photos"]["correlations"]), "originals_held": docs["photos"]["originals"]["held"],
+                               "correlations": len(docs["photos"]["correlations"]), "originals_held": sorted(PHOTO_HELD_ARCHIVES),
                                "contradictions_with_pinned_sources": len(docs["photos"]["contradictions_with_pinned_sources"]["found"])},
             "public_source_by_model": dict(sorted(by_model.items())),
             "independent_reread_results": dict(sorted(rr.items())),
@@ -652,6 +773,7 @@ def build():
             "resolved_by_owner": [{"id": c["id"], "comment_id": c["owner_resolution"]["comment_id"], "adopted": c["owner_resolution"]["adopted"],
                                    "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]]}
                                   for c in docs["conflicts"].get("resolved_by_owner", [])],
+            "qx60_v5_gate_trial": v5_gate_trial(docs["dimensions"]),
             "queue": q, "queue_length": len(q),
             "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"}
     body["queue_sha256"] = digest(body)

@@ -322,8 +322,9 @@ class Acceptance(unittest.TestCase):
         must = {"calibration-gate", "calibration-V5-oem-dimensions-from-pinned-evidence",
                 "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
                 "calibration-V7-owner-authorization-for-a-private-calibration-candidate", "calibration-canvas-records-active", "mp-g01-prompt-accepted",
-                "runner-scope", "accounts", "provider-price", "provider-project", "staging", "live-provider-change", "owner-authorization"}
+                "accounts", "provider-price", "provider-project", "staging", "live-provider-change", "owner-authorization"}
         self.assertTrue(must <= set(step["unmet"]), must - set(step["unmet"]))
+        self.assertTrue(pre["runner-scope"]["met"], "runner scope is computed from the controller and the runner")
         full = all_met(state)
         self.assertTrue(D.evaluate(full)["steps"][0]["ready"], "control: with every record present the step is ready (and still refused)")
         single = {"calibration-canvas-records-active": lambda s: s.update(calibration_records_profile=["mp-ref02-desktop"]),

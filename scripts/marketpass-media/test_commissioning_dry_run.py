@@ -75,7 +75,8 @@ class DryRun(unittest.TestCase):
                 self.assertIn(p["owner"], ("claude", "chatgpt", "external-evidence", "ken"))
         s1 = set(r["steps"][0]["unmet"])
         self.assertTrue({"calibration-gate", "calibration-V5-oem-dimensions-from-pinned-evidence", "calibration-canvas-records-active", "mp-g01-prompt-accepted",
-                         "accounts", "provider-price", "provider-project", "staging", "live-provider-change", "owner-authorization", "runner-scope"} <= s1, s1)
+                         "accounts", "provider-price", "provider-project", "staging", "live-provider-change", "owner-authorization"} <= s1, s1)
+        self.assertNotIn("runner-scope", s1, "the controller admits the pinned calibration item and the runner verifies calibration plans")
         self.assertFalse({"calibration-canvas", "calibration-canvas-owner-selection", "calibration-canvas-engineering"} & s1,
                          "the owner's scoped Option A selection and the HiDPI engineering are recorded; the records are not yet active")
         self.assertNotIn("calibration-plan", s1, "the calibration-only plan is prepared")
@@ -179,8 +180,11 @@ class DryRun(unittest.TestCase):
 
     def test_each_precondition_reads_its_source(self):
         base = {p["id"]: p["met"] for p in D.evaluate(STATE)["steps"][0]["preconditions"]}
+        self.assertTrue(base["runner-scope"])
+        s = copy.deepcopy(STATE)
+        s["calibration_runner_scope"] = False
+        self.assertFalse({p["id"]: p["met"] for p in D.evaluate(s)["steps"][0]["preconditions"]}["runner-scope"])
         flips = {"live-provider-change": lambda s: s.update(real_dispatch_enabled=True),
-                 "runner-scope": lambda s: s.update(calibration_runner_scope=True),
                  "mp-g01-prompt-accepted": lambda s: s.update(mp_g01_prompt_accepted=True),
                  "provider-project": lambda s: s["evidence_state"].update(cleared=[{"hold": "provider-model-not-ready", "item": "*", "evidence_sha256": "b" * 64}]),
                  "calibration-gate": lambda s: s["calibration"]["layouts"][D.CALIBRATION_LAYOUT]["calibration_render_eligible"].update(calibration_render_eligible=True)}
@@ -203,6 +207,89 @@ class DryRun(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             self.assertEqual(D.main(["--step", "1"]), D.REFUSED)
         self.assertIn("REFUSED", buf.getvalue())
+
+
+class ComputedRunnerScope(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.inputs = D.PBC.committed_calibration_inputs()
+        cls.src = staticmethod(lambda plan: True)
+        cls.plan = D.PBC.calibration_plan("infiniti", *cls.inputs)
+
+    def test_control_met_from_the_controller_and_the_runner(self):
+        self.assertTrue(D.calibration_runner_scope(self.inputs, self.src))
+        self.assertTrue(D.load_state()["calibration_runner_scope"])
+
+    def test_the_runner_is_probed_by_behaviour(self):
+        P = D.PBC
+        self.assertTrue(P.runner_probe(self.plan))
+        for banned in ("openai-transport", "send", "fetch", "createOpenAISend"):
+            self.assertNotIn(banned, P.PROBE_JS)
+        self.assertNotIn("openai-transport.mjs\";", P.RUNNER_SOURCE.read_text().split("const HERE")[0], "the runner imports the transport only inside send")
+        bad = json.loads(json.dumps(self.plan))
+        bad["items"][0]["spec_sha256"] = "0" * 64
+        bad["plan_sha256"] = "1" * 64
+        self.assertFalse(P.runner_probe(bad), "the runner's verifier refuses a plan that is not the committed calibration plan")
+        plate = dict(self.plan, plan_sha256="2" * 64, items=[dict(self.plan["items"][0], id="plate-infiniti-straight-on")])
+        self.assertFalse(P.runner_probe(plate), "the runner does not treat a plate plan as a calibration plan")
+
+    def test_every_probe_answer_field_is_required(self):
+        from unittest import mock
+        P = D.PBC
+        spec = self.plan["items"][0]["spec_sha256"]
+        good = {"calibration": True, "plate": False, "ok": True, "spec_sha256": spec}
+        for name, answer, want in (("control", good, True), ("plate plan taken for calibration", dict(good, plate=True), False),
+                                   ("verifier refused", dict(good, ok=False), False), ("other item", dict(good, spec_sha256="0" * 64), False),
+                                   ("not recognised", dict(good, calibration=False), False)):
+            P._PROBES.clear()
+            with mock.patch.object(P, "PROBE_JS", "console.log(" + json.dumps(json.dumps(answer)) + ");"):
+                self.assertEqual(P.runner_probe(self.plan), want, name)
+        P._PROBES.clear()
+
+    def test_load_state_reads_the_owner_authorization_from_the_log(self):
+        from datetime import datetime, timedelta, timezone
+        from unittest import mock
+        import test_pilot_batch_controller_cli as T
+        now = datetime.now(timezone.utc)
+        ev = {"type": "authorize", "plan_sha256": self.plan["plan_sha256"], "owner_account_id": "owner-1",
+              "valid_from": (now - timedelta(hours=1)).isoformat(), "valid_until": (now + timedelta(days=1)).isoformat()}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(D.ID, "load_roles", lambda: {"owner_approval_id": "owner-1"}), \
+                mock.patch.object(D.ID, "load_accounts", lambda: ["owner-1"]):
+            Path(t, "log.jsonl").write_text(T.chained([("owner-1", ev)]))
+            s = D.load_state(str(Path(t, "log.jsonl")))
+            self.assertEqual(s["owner_spend_authorization"]["plan_sha256"], self.plan["plan_sha256"])
+            Path(t, "log.jsonl").write_text(T.chained([("owner-1", dict(ev, valid_until=(now - timedelta(minutes=1)).isoformat()))]))
+            self.assertIsNone(D.load_state(str(Path(t, "log.jsonl")))["owner_spend_authorization"])
+
+    def test_unmet_when_the_runner_probe_fails(self):
+        self.assertFalse(D.calibration_runner_scope(self.inputs, lambda plan: False))
+        from unittest import mock
+        P = D.PBC
+        with mock.patch.object(P, "RUNNER_SOURCE", P.RUNNER_SOURCE.with_name("missing-runner.mjs")):
+            P._PROBES.clear()
+            self.assertFalse(P.runner_probe(self.plan))
+        P._PROBES.clear()
+
+    def test_unmet_when_the_inputs_are_refused(self):
+        freeze, after, rb, price = (json.loads(json.dumps(x)) for x in self.inputs)
+        self.assertFalse(D.calibration_runner_scope((freeze, dict(after, canvas=[1920, 1080]), rb, price), self.src))
+        self.assertFalse(D.calibration_runner_scope((dict(freeze, status="edited"), after, rb, price), self.src))
+
+    def test_unmet_when_the_controller_does_not_make_the_item_its_canary_or_admits_a_mixed_plan(self):
+        from unittest import mock
+        real = D.PBC.next_step
+        with mock.patch.object(D.PBC, "next_step", lambda plan, ev, oem: dict(real(plan, ev, oem), canary=False)):
+            self.assertFalse(D.calibration_runner_scope(self.inputs, self.src))
+        with mock.patch.object(D.PBC, "next_step", lambda plan, ev, oem: {"action": "send", "item": "calibration-infiniti-mp-g01", "canary": True}):
+            self.assertFalse(D.calibration_runner_scope(self.inputs, self.src))
+        with mock.patch.object(D.PBC, "calibration_plan_problems", lambda *a: ["x"]):
+            self.assertFalse(D.calibration_runner_scope(self.inputs, self.src))
+
+    def test_prompt_acceptance_is_read_from_the_freeze_candidate(self):
+        from unittest import mock
+        self.assertFalse(D.load_state()["mp_g01_prompt_accepted"])
+        with mock.patch.object(D.PBC, "prompt_final_approval", lambda f: True):
+            self.assertTrue(D.load_state()["mp_g01_prompt_accepted"])
 
 
 if __name__ == "__main__":

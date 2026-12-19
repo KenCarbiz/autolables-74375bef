@@ -30,7 +30,7 @@ LISTING = "P4-G5-01"
 PAINT_NOTES = {"XKJ": "two-tone: public candidates read XKJ as Black Obsidian roof on Radiant White (KH3 + QBE); printed '2T RAD WHT'; unconfirmed",
                "QBE": "Radiant White (printed 'RADIANT WHITE'); unconfirmed against an order guide"}
 KIND = {"ken": "owner", "external-evidence": "external evidence", "claude": "claude engineering"}
-EXTRA = ["mp-g02-canvas", "official-logo-file"]
+EXTRA = ["official-logo-file"]
 
 
 def transcription_basis(sticker):
@@ -108,17 +108,19 @@ def evidence_closure():
     return rows
 
 
-def approvals(pair, cost, draft, runbook):
+def approvals(pair, cost, draft, runbook, freeze):
     """Everything still required before a real run: every first-image blocker of the MP-G01 runbook (the same list runner_scope.gates_still_required
     carries), plus the MP-G02 canvas and the official logo file. Owners are the runbook's; Claude-owned items are Claude's engineering."""
     w = cost["worst_case_cents"]
     why = {
-        "mp-g01-prompt-accepted": f"no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest "
+        "mp-g01-prompt-accepted": "the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests "
+                                  f"{freeze['prompts']['MP-G01']['prompt_sha256'][:12]} (MP-G01) and {freeze['prompts']['MP-G02']['prompt_sha256'][:12]} (MP-G02) "
+                                  "is pending; no provider may receive the prompts until then (pair digest "
                                   f"{pair['pair_sha256'][:12]}",
         "calibration-V7-owner-authorization-for-a-private-calibration-candidate":
             "V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 "
-            "and prompt acceptance, non-mock runs stay locked in this build until the runner scope, spend authorization, accounts and the live switch "
-            "are in place",
+            "and prompt acceptance, non-mock runs stay locked in this build: the real-provider path also needs the three accounts, a seven-day owner "
+            "authorization of the calibration plan, a confirmed provider price and the live switch, all together",
         "owner-authorization": f"no owner authorization (mp_generation_authorize, seven days at most) covers this plan; the pair's worst case is {w} cents "
                                "at a provider-unconfirmed price; the mock runner refuses any spend authorization",
         "live-provider-change": "REAL_DISPATCH_ENABLED is false and the worker accepts only a mock provider; going live needs a reviewed code change "
@@ -127,8 +129,6 @@ def approvals(pair, cost, draft, runbook):
                                                               "proxy is non-OEM and cannot satisfy it (supply the document or decide a gate change)",
         "provider-project": "a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2) is not in place",
         "staging": "the hosted migrations, applied with generation mode disabled under their own authorization (P8), are not applied",
-        "runner-scope": "Claude, after prompt acceptance: " + "; ".join(draft["runner_scope"]["changes_needed"]),
-        "mp-g02-canvas": "Option A covers MP-G01 only; the MP-G02 daylight draft uses 2560x1440 only as proposed pending owner canvas adoption",
         "official-logo-file": "the sign zones stay blank until the official INFINITI logo file is supplied and pinned by sha256 (D8 option 1)",
     }
     rows = [{"id": b["id"], "owner": b["owner"], "kind": KIND[b["owner"]], "why_it_blocks": why.get(b["id"], b["blocking"]),
@@ -138,7 +138,7 @@ def approvals(pair, cost, draft, runbook):
 
 
 def build():
-    pair, draft = load(CP.PAIR_OUT), load(CP.PROMPT_OUT)
+    pair, draft, freeze = load(CP.PAIR_OUT), load(CP.PROMPT_OUT), load(CP.FREEZE_OUT)
     qc = load(FQ.RUN_OUT)
     run = qc["run"]
     rows = evidence_closure()
@@ -146,7 +146,9 @@ def build():
         "schema": SCHEMA, "issue": 239, "candidate": {"primary_vin": PRIMARY, "secondary_vin": SECONDARY, "model": "QX60"},
         "prompt_pair": {"file": rel(CP.PAIR_OUT), "pair_sha256": pair["pair_sha256"], "shared_sections_sha256": pair["shared_sections_sha256"],
                         "dusk_mp_g01_prompt_sha256": pair["dusk"]["prompt_sha256"], "daylight_mp_g02_prompt_sha256": pair["daylight"]["prompt_sha256"],
-                        "only_differing_section": pair["only_differing_section"], "status": draft["mp_g01"]["status"]},
+                        "only_differing_section": pair["only_differing_section"], "status": draft["mp_g01"]["status"],
+                        "freeze_candidate": {"file": rel(CP.FREEZE_OUT), "freeze_candidate_sha256": freeze["freeze_candidate_sha256"], "status": freeze["status"],
+                                             "shared_specification_sha256": freeze["shared_specification_sha256"], "digest_changes": freeze["digest_changes"]}},
         "canvas": {"canvas": run["inputs"]["canvas"], "profile": CA.CALIBRATION_PROFILE, "scope": "private calibration only, owner Option A",
                    "mp_g02": pair["daylight"]["canvas_status"], "destination_canvases": "unchanged (1920x1080 desktop and every pinned destination size)",
                    "transformation": CA.TRANSFORMATION},
@@ -158,11 +160,16 @@ def build():
                "by_variant": {k: {"registration": v["registration"]["status"], "sign_zones": v["sign_zones"]["status"], "photorealism": v["photorealism"]["status"]}
                               for k, v in qc["qc"].items()},
                "exclusion": qc["exclusion"]["status"], "matched_pair_pixels_identical": qc["matched_pair_pixels"]["identical"],
-               "bad_fixtures_rejected": {k: v["rejected"] for k, v in qc["bad_fixtures"].items()}},
+               "bad_fixtures_rejected": {k: v["rejected"] for k, v in qc["bad_fixtures"].items()},
+               "pair_geometry": {"status": qc["pair_geometry"]["status"], "independent_reviewer_must_confirm": True,
+                                 "bad_fixtures_rejected": {k: v["rejected"] for k, v in qc["pair_geometry"]["bad_fixtures"].items()}}},
         "evidence_closure": rows,
         "cost_estimate": {k: run["cost"][k] for k in ("items", "attempts_planned", "planning_cents_per_attempt", "expected_cents", "worst_case_cents",
                                                      "spend_ceiling_cents", "price_status", "real_spend_cents")},
-        "approvals_required": approvals(pair, run["cost"], draft, load(CP.RUNBOOK)),
+        "approvals_required": approvals(pair, run["cost"], draft, load(CP.RUNBOOK), freeze),
+        "resolved_owner_decisions": [{"id": "mp-g02-canvas", "resolved_by": CP.CANVAS_DECISION},
+                                     {"id": "prompt-pair-in-principle", "resolved_by": {k: CP.PROMPT_DECISION[k] for k in ("issue", "comment_id")},
+                                      "detail": "accepted in principle with conditions; final owner approval of the freeze candidate is still required"}],
         "satisfies_real_gates": False, "mock_only": True,
         "standing": "mock-only acceptance packet for a private calibration candidate; not certified; satisfies_real_gates false; nothing approved, "
                     "dispatched, charged or stored outside a temporary directory",
@@ -176,7 +183,7 @@ def markdown(b):
     lines = ["# First private INFINITI MarketPASS QX60 candidate (mock-only)", "",
              "Standing: mock-only, not certified, satisfies_real_gates false. Nothing was dispatched, charged or approved.", "",
              f"- Prompt pair `{b['prompt_pair']['pair_sha256'][:12]}`: MP-G01 dusk `{b['prompt_pair']['dusk_mp_g01_prompt_sha256'][:12]}`, "
-             f"MP-G02 daylight `{b['prompt_pair']['daylight_mp_g02_prompt_sha256'][:12]}`; only the lighting section differs; both unaccepted.",
+             f"MP-G02 daylight `{b['prompt_pair']['daylight_mp_g02_prompt_sha256'][:12]}`; only the lighting section differs; {b['prompt_pair']['status']}.",
              f"- Canvas {b['canvas']['canvas'][0]}x{b['canvas']['canvas'][1]} ({b['canvas']['scope']}); MP-G02 {b['canvas']['mp_g02']}; destination sizes unchanged.",
              "- Camera 0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels; background pair: MP-G02 daylight master and its derived MP-G01 dusk.",
              f"- Mock run `{b['mock_run']['run_sha256'][:12]}`; QC automated {b['qc']['automated']}; overall {b['qc']['overall'].split(':')[0]} "
