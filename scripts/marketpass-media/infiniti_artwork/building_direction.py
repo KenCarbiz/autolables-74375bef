@@ -74,6 +74,16 @@ OWNER = {
     "daylight_master": {"issue": 239, "comment_id": 7857090326, "created_at": "2026-12-19T00:13:14Z",
                         "summary": "owner prefers the daylight building as master, identical geometry in dusk, not separate architecture"},
 }
+DECISIONS = {
+    "ground_surface": {"issue": 239, "comment_id": 7858510008, "created_at": "2026-12-19T01:36:20Z",
+                       "decision": "one uniform dry light-grey concrete apron for daylight and dusk; dusk adds only the apron sheen lighting term (0.18 dusk, "
+                                   "0.06 daylight); no wet look, no asphalt, no puddle reflections; the MP-G01 record's 'wet-look dark asphalt' is superseded as a "
+                                   "design input"},
+    "sign_zone_visibility": {"issue": 239, "comment_id": 7858521325, "created_at": "2026-12-19T01:37:04Z", "quote": "it's ok if logo is not visible",
+                             "decision": "option 1: the hero vehicle, any model and either placement, may partly or fully hide the emblem and wordmark zones; "
+                                         "framing stays a hard rule (zones fully in frame, clear of UI areas, never clipped by the canvas edge); no massing change; "
+                                         "no per-image compositing; the rights item stays open and the zones stay blank"},
+}
 REFERENCE = {"file": "E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg", "size": [1140, 856],
              "sha256": "935195c505b2e4ba3a62e0e9c3584755451ed5e51d8d3825ce5a33f8c770b87d",
              "held": False, "status": "referenced-not-held",
@@ -346,9 +356,12 @@ def provenance_findings(cal=None):
             "horizon": {"daylight_sheet_target": h_day, "placement_target_used_by_both": h_place, "difference": round(abs(h_day - h_place), 4),
                         "within_tolerance": abs(h_day - h_place) <= 0.010,
                         "note": "the placement horizon comes from the dusk sheet; the daylight sheet prints its own value; the difference is inside the 0.010 tolerance"},
-            "ground_surface": {"daylight": s_day, "dusk": s_dusk, "same_material": s_day["surface"] == s_dusk["surface"],
-                               "note": "the active dusk record names a different apron surface from the daylight record; under 'only lighting changes' the master "
-                                       "keeps one apron material for both and any dusk sheen is lighting; owner confirmation requested"},
+            "ground_surface": {"daylight_record": s_day, "dusk_record": s_dusk, "same_material_in_records": s_day["surface"] == s_dusk["surface"],
+                               "superseded_design_input": {"layout": DUSK_LAYOUT, "surface": s_dusk["surface"], "ground_reflectance": s_dusk["ground_reflectance"],
+                                                           "superseded_by": {"issue": 239, "comment_id": DECISIONS["ground_surface"]["comment_id"]}},
+                               "decision": DECISIONS["ground_surface"]["decision"],
+                               "records": "the active MP-G01 and MP-G02 records stay untouched (their digests unchanged) until they are re-derived and adopted; any "
+                                          "re-derived record and every prompt use the dry light-grey concrete apron"},
             "ledger_image_space_estimates": "six-layout-authority-v1.json carries 8.0 m and 68.87 deg for MP as image-space estimates fitted to an illustration; "
                                             "the active calibration records (7.6 m, 38 deg, printed design values) are the geometry used here",
             "decision": "numbers stay as they are; re-attributing these targets to the daylight sheet changes record digests and needs the owner to adopt re-derived records"}
@@ -444,7 +457,7 @@ def svg(spec, placement, profile):
             f"building direction B, {spec['variant']}{' (architectural master)' if spec['variant'] == 'daylight' else ' (geometry of the daylight master)'}"
             f" - {spec['layout']} {placement} - {profile} {w}x{h}",
             "red dashed: reserved blank sign zones (authorized artwork only after rights evidence); blue dashed: hero clear zone",
-            "white dashed: worst-case envelope of QX60, QX65 and QX80 (candidate dimensions); sign-zone visibility is an open owner item",
+            "white dashed: worst-case envelope of QX60, QX65 and QX80 (candidate dimensions); the vehicle may hide the sign zones (owner, #239 7858521325)",
             "facade elements are a proposed virtual design, not measurements"]
     lines.append(f'<rect x="0" y="0" width="{w}" height="{round(fs * 7.6)}" fill="#000000" fill-opacity="0.72"/>')
     for i, t in enumerate(head):
@@ -455,7 +468,10 @@ def svg(spec, placement, profile):
 
 UI_SAFE_AREAS = {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.0, 1.0, 0.1], "controls": [0.0, 0.9, 1.0, 1.0]}
 UI_SAFE_SOURCE = "scripts/marketpass-media/photographic/out/MP-01..MP-04.spec.json safe_areas_normalized (identical for all four)"
-SIGN_MIN_VISIBLE = {"emblem_zone": 1.0, "wordmark_zone": 0.7}
+SIGN_OCCLUSION_OPTIONS = ["accept partial or full occlusion of the sign zones by the hero vehicle (any model, either placement)",
+                          "accept the emblem fully visible in the centred placement only",
+                          "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
+                          "composite brand artwork only where the per-image vehicle leaves it visible"]
 
 
 def _inside_convex(poly, p):
@@ -510,15 +526,13 @@ def sign_visibility(geometry):
             uv = V.posed_project(cam, [base + s * tng + 4.0 * up for s in ss], w, h)
             ok = [round(float(s), 1) for s, (x, y) in zip(ss, uv) if 0 <= x <= w and not _in_ui(x / w, y / h) and not _inside_convex(hv, (x, y))]
             window[f"{pl}/{profile}"] = [ok[0], ok[-1]] if ok else None
-    meets = not framing and all(v >= SIGN_MIN_VISIBLE[k.split("/")[0]] for k, v in share.items())
-    return {"framing_problems": framing, "unoccluded_share_analysis": share, "requirement": SIGN_MIN_VISIBLE, "meets_requirement": meets,
-            "clear_facade_window_s_m_at_4m": window, "occluder": "worst-case vehicle envelope (vehicle_envelope)", "ui_safe_areas": UI_SAFE_AREAS, "ui_safe_source": UI_SAFE_SOURCE,
-            "status": "meets the requirement" if meets else "open owner item: no placement of the sign zones on the approved massing keeps the emblem fully "
-                      "visible beside the worst-case vehicle in both placements; the shares above are analysis, not design properties",
-            "owner_options": [] if meets else ["accept partial occlusion of the sign zones by the larger models in the right placement",
-                                               "accept the emblem fully visible in the centred placement only",
-                                               "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
-                                               "composite brand artwork only where the per-image vehicle leaves it visible"]}
+    d = DECISIONS["sign_zone_visibility"]
+    return {"framing_problems": framing, "framing_rule": "hard refusal: every zone fully inside the canvas and clear of the UI areas in both placements and canvases",
+            "unoccluded_share_analysis": share, "clear_facade_window_s_m_at_4m": window, "occluder": "worst-case vehicle envelope (vehicle_envelope)",
+            "ui_safe_areas": UI_SAFE_AREAS, "ui_safe_source": UI_SAFE_SOURCE,
+            "occlusion_requirement": None, "owner_acceptance": {"comment_id": d["comment_id"], "quote": d["quote"], "option_selected": 1, "options": SIGN_OCCLUSION_OPTIONS},
+            "status": f"owner accepted vehicle occlusion of the sign zones (#239 comment {d['comment_id']}); the shares are reported analysis, not a requirement; "
+                      "framing remains a hard refusal"}
 
 
 def clearance(geometry):
@@ -539,17 +553,17 @@ def clearance(geometry):
 
 
 OPEN_EVIDENCE = [
-    {"id": "emblem-and-wordmark-rights", "owner": "ken",
+    {"id": "emblem-and-wordmark-rights", "owner": "ken", "status": "open",
      "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank"},
-    {"id": "reference-original-bytes", "owner": "ken", "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned"},
-    {"id": "iredi-references", "owner": "external-evidence",
+    {"id": "reference-original-bytes", "owner": "ken", "status": "open", "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned"},
+    {"id": "iredi-references", "owner": "external-evidence", "status": "open",
      "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic "
              "contemporary design, so these corroborate, they are not required"},
-    {"id": "ground-surface", "owner": "ken", "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt; the specification "
-                                                      "keeps the master's dry concrete and carries only the dusk sheen as lighting)"},
+    {"id": "ground-surface", "owner": "ken", "status": "resolved", "resolved_by": {"issue": 239, "comment_id": 7858510008},
+     "need": "one apron material for day and dusk: dry light-grey concrete; dusk adds only the sheen lighting term"},
+    {"id": "sign-zone-visibility", "owner": "ken", "status": "resolved", "resolved_by": {"issue": 239, "comment_id": 7858521325},
+     "need": "how the sign zones behave where the vehicle hides them: occlusion accepted (option 1); framing stays a hard refusal"},
 ]
-SIGN_VISIBILITY_ITEM = {"id": "sign-zone-visibility", "owner": "ken",
-                        "need": "choose how the emblem and wordmark behave where the worst-case vehicle hides them (see sign_visibility.owner_options)"}
 
 
 class Refused(ValueError):
@@ -578,7 +592,8 @@ def build(cal=None):
             "provenance_findings": provenance_findings(cal), "element_problems": element_problems(geometry), "clearance": clearance(geometry),
             "sign_visibility": sign_visibility(geometry),
             "schematics": {n: {"sha256": hashlib.sha256(t.encode()).hexdigest(), "path": rel(SCHEMATICS / n)} for n, t in sorted(files.items())},
-            "open_evidence": OPEN_EVIDENCE + ([] if sign_visibility(geometry)["meets_requirement"] else [SIGN_VISIBILITY_ITEM]),
+            "open_evidence": [x for x in OPEN_EVIDENCE if x["status"] == "open"], "resolved_owner_items": [x for x in OPEN_EVIDENCE if x["status"] == "resolved"],
+            "owner_decisions": DECISIONS,
             "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"}
     why = refusals(body)
     if why:
@@ -592,8 +607,8 @@ def main(argv=None):
     write(SPEC_OUT, body)
     for n, t in files.items():
         write(SCHEMATICS / n, t)
-    print(f"building direction B: pair check holds; MP-G01 records identical to the master; sign zones framed; visibility "
-          f"{body['sign_visibility']['status'].split(':')[0]}; {len(files)} schematics")
+    print(f"building direction B: pair check holds; MP-G01 records identical to the master; sign zones framed; "
+          f"occlusion accepted by the owner (comment {DECISIONS['sign_zone_visibility']['comment_id']}); {len(files)} schematics")
     return 0
 
 

@@ -133,16 +133,39 @@ class Contract(unittest.TestCase):
             with self.assertRaises(B.Refused):
                 B.build()
 
-    def test_sign_visibility_is_an_open_owner_item_not_a_design_property(self):
+    def test_sign_zones_cut_by_a_ui_area_are_refused(self):
+        g = mutated(self.master["geometry"], ("elements", "emblem_zone", "s"), [1.0, 4.0])
+        self.assertTrue(any("emblem_zone is cut" in w and "primary" in w for w in B.sign_visibility(g)["framing_problems"]))
+        with mock.patch.dict(B.ELEMENTS, {"emblem_zone": dict(B.ELEMENTS["emblem_zone"], s=[1.0, 4.0])}, clear=False):
+            with self.assertRaises(B.Refused):
+                B.build()
+
+    def test_vehicle_occlusion_is_accepted_by_the_owner(self):
         v = self.body["sign_visibility"]
-        self.assertEqual(v["requirement"]["emblem_zone"], 1.0)
-        self.assertFalse(v["meets_requirement"])
-        self.assertTrue(v["status"].startswith("open owner item"))
-        self.assertIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
+        self.assertIsNone(v["occlusion_requirement"])
+        self.assertEqual((v["owner_acceptance"]["comment_id"], v["owner_acceptance"]["option_selected"]), (7858521325, 1))
+        self.assertIn("7858521325", v["status"])
+        self.assertTrue(any(x < 1.0 for x in v["unoccluded_share_analysis"].values()), "occluded zones are reported, not refused")
+        self.assertEqual(v["framing_problems"], [])
         self.assertEqual(v["clear_facade_window_s_m_at_4m"]["right/mp-ref02-desktop"], [53.0, 53.5])
+        resolved = {x["id"]: x["resolved_by"]["comment_id"] for x in self.body["resolved_owner_items"]}
+        self.assertEqual(resolved, {"sign-zone-visibility": 7858521325, "ground-surface": 7858510008})
+        self.assertNotIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
+        self.assertIn("emblem-and-wordmark-rights", {x["id"] for x in self.body["open_evidence"]})
+        self.assertEqual(self.body["owner_decisions"]["sign_zone_visibility"]["quote"], "it's ok if logo is not visible")
         fake = copy.deepcopy(self.master["geometry"])
         fake["vehicle_envelope"] = dict(fake["vehicle_envelope"], reach_m=0.5, half_width_m=0.3, height_m=0.4)
         self.assertNotEqual(B.sign_visibility(fake)["unoccluded_share_analysis"], v["unoccluded_share_analysis"])
+
+    def test_ground_surface_is_one_dry_concrete_apron(self):
+        self.assertIn("dry light-grey concrete", self.master["materials"]["apron"])
+        self.assertEqual(self.dusk["materials"]["apron"], self.master["materials"]["apron"])
+        g = self.body["provenance_findings"]["ground_surface"]
+        self.assertEqual(g["superseded_design_input"]["surface"], "wet-look dark asphalt")
+        self.assertEqual(g["superseded_design_input"]["superseded_by"]["comment_id"], 7858510008)
+        self.assertIn("stay untouched", g["records"])
+        self.assertEqual(self.body["owner_decisions"]["ground_surface"]["comment_id"], 7858510008)
+        self.assertNotIn("ground-surface", {x["id"] for x in self.body["open_evidence"]})
 
     def test_build_refuses_divergent_active_records(self):
         cal = load(B.CALIBRATION)

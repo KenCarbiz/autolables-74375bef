@@ -48,6 +48,16 @@ class PromptDraft(unittest.TestCase):
         self.assertIn(a, self.d["mp_g02_next_step"]["prompt_draft_on_2560x1440"])
         self.assertNotEqual(CP.lighting(self.spec["dusk"]), CP.lighting(self.spec["master"]))
 
+    def test_owner_decisions_are_cited_and_the_dusk_apron_is_dry_concrete(self):
+        resolved = {x["id"]: x["resolved_by"]["comment_id"] for x in self.d["provenance"]["resolved_owner_items"]}
+        self.assertEqual(resolved, {"ground-surface": 7858510008, "sign-zone-visibility": 7858521325})
+        self.assertNotIn("ground-surface", {x["id"] for x in self.d["provenance"]["open_items"]})
+        self.assertIn("emblem-and-lettering-rights", {x["id"] for x in self.d["provenance"]["open_items"]})
+        t = self.d["mp_g01"]["prompt"]
+        self.assertIn("dry light-grey concrete", t)
+        self.assertIn("no wet look", t)
+        self.assertNotIn("asphalt", t.lower())
+
     def test_a_divergent_dusk_is_refused(self):
         bad = copy.deepcopy(self.spec)
         bad["dusk"]["geometry"]["massing"]["facade_height_m"] = 8.0
