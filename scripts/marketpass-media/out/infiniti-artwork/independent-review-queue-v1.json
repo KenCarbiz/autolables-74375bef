@@ -1,13 +1,14 @@
 {
  "counts": {
   "basis_notes": 4,
-  "candidate_records": 180,
+  "candidate_records": 211,
   "candidate_records_by_kind": {
    "owner_held_copies": 11,
    "public_source": 66,
    "qx60_dimension_facts": 11,
    "research_pass_3": 52,
    "research_pass_4": 19,
+   "research_pass_5": 31,
    "trim_mappings": 11,
    "web_indexed_label_leads": 10
   },
@@ -20,7 +21,7 @@
    "re-read found a conflict": 4,
    "re-read partial (names agree, codes not on the page)": 4
   },
-  "platform_twin_records": 2,
+  "platform_twin_records": 33,
   "public_source_by_model": {
    "QX60": 25,
    "QX65": 17,
@@ -37,6 +38,7 @@
   },
   "research_pass_3_records": 52,
   "research_pass_4_records": 19,
+  "research_pass_5_records": 31,
   "resolved_by_owner": 2,
   "rule": "verified counts only records independently reviewed against original documents; none is",
   "running_changes": 1,
@@ -133,9 +135,10 @@
   "architecture": "93407029ac7e91015bb5de28ff1c94dd80ca0e18a606b25b0add2425024aecd0",
   "candidates": "ff9d5b7d73a2b516344ffca53fdce807d72a862b8db307bc362861c6a24f8711",
   "conflicts": "f68eb01a27de736fbfd00577eccc7621d8385d5faf472130986f88516d07dd72",
-  "dimensions": "92bdfddcb2cc5fd7446a7a3e68a03026fdbf075e6c8fe40f1b97b98688252753",
+  "dimensions": "cef64adc1b9c0736653f3243a025e983092b54f30bc7abba9837001ec4215624",
   "pass3": "8232394e48b9919de46e027af38e6480a36c16a011d6c68ed54966be9c82d8c9",
   "pass4": "1493f096b5a99739e96576d575f9bd92599286443c29ede1fb987a7da3d3123c",
+  "pass5": "3f8209d25aee6cea3e38f7db946d84f5313d6e4ff40eb8929f4d87e08909b463",
   "stickers": "c4200ff42212b8bc850d739f54e257bea597df3f8a3a37e6a911cdcbe19fe60d",
   "trims": "b2f1058320eb98df620a90e9f66c5350338e9f5d874d6403cbe0dca0aed84276"
  },
@@ -146,6 +149,7 @@
   "dimensions": "scripts/marketpass-media/evidence/infiniti-2027/qx60-dimension-intake-draft-v2.json",
   "pass3": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
   "pass4": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+  "pass5": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-5-v1.json",
   "stickers": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
   "trims": "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json"
  },
@@ -1293,7 +1297,7 @@
   }
  ],
  "queue_length": 66,
- "queue_sha256": "638aec4b74f88354bb741924d87a8cd0b9ae11b20e14ba1ed564302cd8dab571",
+ "queue_sha256": "4c8498a1394f6bafffa9910518e6ef7dd92be2ae76a2763ace070f62a6eab941",
  "resolved_by_owner": [
   {
    "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",

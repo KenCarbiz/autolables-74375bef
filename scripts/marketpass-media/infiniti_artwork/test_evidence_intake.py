@@ -114,8 +114,9 @@ class Intake(unittest.TestCase):
 
     def test_platform_twin_evidence_is_never_qx60_dimension_evidence(self):
         p4 = self.docs["pass4"]
-        twins = EI.platform_twin_ids(p4)
-        self.assertEqual(twins, {"P4-G1-01", "P4-G1-02"})
+        self.assertEqual(EI.platform_twin_ids(p4, {}), {"P4-G1-01", "P4-G1-02"})
+        twins = EI.platform_twin_ids(p4, self.docs["pass5"])
+        self.assertEqual(twins, {"P4-G1-01", "P4-G1-02"} | {r["id"] for r in self.docs["pass5"]["records"]})
         self.assertEqual(EI.check_pass4(p4), [])
         dims = copy.deepcopy(self.docs["dimensions"])
         self.assertEqual(EI.check_dimensions(dims, twins), [])
@@ -208,6 +209,55 @@ class Intake(unittest.TestCase):
         self.assertEqual((d["comment_id"], d["option"], d["scope"], d["legal_conclusion"]), (7865331244, 1, "Harte INFINITI's own marketing only", None))
         self.assertTrue(any("pinned by sha256" in c for c in d["constraints"]))
         self.assertTrue(any("another dealer needs a separate decision" in c for c in d["constraints"]))
+
+    def test_research_pass_5_corroborates_the_proxy_without_changing_it(self):
+        p5 = self.docs["pass5"]
+        self.assertEqual(len(p5["records"]), 31)
+        self.assertEqual(EI.check_pass5(p5), [])
+        rsov = [r for r in p5["records"] if "RSOV" in r["topic"]]
+        self.assertEqual(len(rsov), 2)
+        self.assertTrue(all("needs review" in r["interpretation"] and EI.SHA.fullmatch(r["document_sha256"]) for r in rsov))
+        px = self.docs["dimensions"]["platform_twin_proxies"][0]["corroboration_research_pass_5"]
+        self.assertEqual([x["report"] for x in px["rear_axle_to_rear_surface_mm"]], ["v14088R001", "v14089R001"])
+        self.assertEqual(px["rear_axle_to_rear_surface_mm"][0]["sha256"], "6b6e32f2a75a60eb50bf66d52937ebb2cbce9ce7c9bc5acf76314a3ca6cc24d1")
+        self.assertEqual(px["adopted_values_unchanged"], {"front_mm": 982.0, "rear_mm": 1146.52})
+        self.assertEqual(px["adopted_rear_minus_measured_pathfinder_rear_mm"], 19.52)
+        f = {x["field"]: x for x in self.docs["dimensions"]["facts"]}
+        self.assertEqual((f["front_overhang"]["value_mm"], f["rear_overhang"]["value_mm"]), (982.0, 1146.52))
+        for k, v in (("evidence_class", "qx60"), ("document_sha256", "abc"), ("interpretation", "")):
+            bad = copy.deepcopy(p5)
+            rec = next(r for r in bad["records"] if "RSOV" in r["topic"])
+            rec[k] = v
+            self.assertTrue(EI.check_pass5(bad), k)
+        bad = copy.deepcopy(p5)
+        bad["records"][0]["may_feed"] = ["QX60 angles"]
+        self.assertTrue(EI.check_pass5(bad))
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = copy.deepcopy(p5)
+            bad["records"][0]["evidence_class"] = "qx60"
+            path = Path(tmp) / "pass5.json"
+            path.write_text(json.dumps(bad))
+            with mock.patch.object(EI, "PASS5", path):
+                with self.assertRaises(ValueError):
+                    EI.load_all()
+
+    def test_pathfinder_angles_never_replace_qx60_angles(self):
+        d = self.docs["dimensions"]
+        cmp = d["platform_twin_comparison"]
+        self.assertIn("same platform, different body", cmp["classification"])
+        self.assertEqual(cmp["same"], {"wheelbase_in": 114.2, "track_front_in": 66.9, "track_rear_in": 66.9})
+        self.assertEqual(cmp["differ"]["angles_deg"]["pathfinder"], {"approach": 15.6, "departure": 20.9, "breakover": 15.6})
+        self.assertIn("pathfinder_rock_creek", cmp)
+        f = {x["field"]: x for x in d["facts"]}
+        self.assertEqual(f["approach_departure_deg"]["owner_resolution"]["values"]["approach_deg"], 14.7)
+        bad = copy.deepcopy(d)
+        v = next(x for x in bad["facts"] if x["field"] == "approach_departure_deg")["owner_resolution"]["values"]
+        v.update(approach_deg=15.6, departure_deg=20.9, breakover_deg=15.6)
+        self.assertIn("the Pathfinder angles never replace the QX60 angles", EI.check_dimensions(bad))
+        bad = copy.deepcopy(d)
+        bad["platform_twin_comparison"]["classification"] = "same car"
+        self.assertTrue(EI.check_dimensions(bad))
+        self.assertFalse(d["can_satisfy_v5"])
 
     def test_revisions_stay_distinct(self):
         labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}

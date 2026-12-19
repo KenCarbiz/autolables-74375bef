@@ -24,6 +24,7 @@ DIMENSIONS = EVIDENCE / "qx60-dimension-intake-draft-v2.json"
 ARCHITECTURE = EVIDENCE / "architecture-references-v1.json"
 PASS3 = EVIDENCE / "research-pass-3-v1.json"
 PASS4 = EVIDENCE / "research-pass-4-v1.json"
+PASS5 = EVIDENCE / "research-pass-5-v1.json"
 TWIN_WORDS = ("pathfinder", "platform twin", "platform-twin")
 ADOPTED_STATUS = "owner-adopted platform-twin proxy"
 OWNER_ADOPTION = {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817}
@@ -34,7 +35,7 @@ RISK_ACCEPTANCE = {"infiniti-digital-program-imagery-standard": 7859667817}
 def adoption_valid(rec):
     """The owner's adoption of the Pathfinder overhang for the QX60, exactly as recorded on #239; anything else is not an adoption."""
     return isinstance(rec, dict) and all(rec.get(k) == v for k, v in OWNER_ADOPTION.items()) and "not OEM" in str(rec.get("standing", ""))
-READ_METHODS = {"ocr", "ocr-with-visual-check", "visual", "pdf-metadata", "page-text", "summarizer", "arithmetic", "not-found"}
+READ_METHODS = {"pdf-text", "ocr", "ocr-with-visual-check", "visual", "pdf-metadata", "page-text", "summarizer", "arithmetic", "not-found"}
 REREAD = EVIDENCE / "independent-reread"
 QUEUE_OUT = OUT / "independent-review-queue-v1.json"
 VIN = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
@@ -155,9 +156,10 @@ def check_conflicts(doc):
     return why
 
 
-def platform_twin_ids(pass4=None):
+def platform_twin_ids(pass4=None, pass5=None):
     pass4 = load(PASS4) if pass4 is None else pass4
-    return {r["id"] for r in pass4.get("records", []) if r.get("evidence_class") == "platform-twin"}
+    pass5 = (load(PASS5) if PASS5.exists() else {}) if pass5 is None else pass5
+    return {r["id"] for d in (pass4, pass5) for r in d.get("records", []) if r.get("evidence_class") == "platform-twin"}
 
 
 def _mentions_twin(v, twins):
@@ -182,6 +184,12 @@ def check_dimensions(doc, twins=None):
     if doc.get("schema") != "mp-oem-dimension-intake-draft-v2" or doc.get("status") != "DRAFT" or doc.get("can_satisfy_v5") is not False:
         why.append("the QX60 dimension draft is a DRAFT that can never satisfy V5")
     fields = {f["field"]: f for f in doc.get("facts", [])}
+    pf = (((doc.get("platform_twin_comparison") or {}).get("differ") or {}).get("angles_deg") or {}).get("pathfinder")
+    qx = ((fields.get("approach_departure_deg") or {}).get("owner_resolution") or {}).get("values") or {}
+    if pf and (qx.get("approach_deg"), qx.get("departure_deg"), qx.get("breakover_deg")) == (pf.get("approach"), pf.get("departure"), pf.get("breakover")):
+        why.append("the Pathfinder angles never replace the QX60 angles")
+    if "different body" not in str((doc.get("platform_twin_comparison") or {}).get("classification", "")) and doc.get("platform_twin_comparison"):
+        why.append("the platform-twin comparison records 'same platform, different body'")
     if any(k in fields and not (adoption_valid(fields[k].get("owner_adoption")) and fields[k].get("status") == ADOPTED_STATUS) for k in ("front_overhang", "rear_overhang")):
         why.append("the overhang is never split except by the recorded owner adoption")
     if all(k in fields for k in ("front_overhang", "rear_overhang", "total_overhang")):
@@ -212,6 +220,18 @@ def check_pass3(doc):
             why.append(f"{tag}: candidate and independent review required")
     if not doc.get("not_committed"):
         why.append("research pass 3 states that no label image or PDF is committed")
+    return why
+
+
+def check_pass5(doc):
+    why = check_pass4(doc)
+    for r in doc.get("records", []):
+        if r.get("evidence_class") != "platform-twin":
+            why.append(f"{r.get('id')}: research pass 5 holds Pathfinder evidence only and classes it as platform-twin")
+        if r.get("document_sha256") is not None and not SHA.fullmatch(str(r["document_sha256"])):
+            why.append(f"{r.get('id')}: a recorded document digest is a sha256")
+        if "RSOV" in str(r.get("topic")) and "needs review" not in str(r.get("interpretation", "")):
+            why.append(f"{r.get('id')}: the rear-axle row reading is marked as an interpretation that needs review")
     return why
 
 
@@ -247,9 +267,9 @@ def check_trims(doc):
 
 def load_all():
     docs = {"stickers": load(STICKERS), "candidates": load(CANDIDATES), "conflicts": load(CONFLICTS), "trims": load(TRIMS),
-            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4)}
-    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"])) \
-        + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_compliance(docs["architecture"]) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
+            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4), "pass5": load(PASS5)}
+    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) \
+        + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_pass5(docs["pass5"]) + check_compliance(docs["architecture"]) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
     if why:
         raise ValueError("; ".join(why))
     return docs
@@ -299,18 +319,18 @@ def queue(docs):
 def counts(docs):
     rr = Counter(r["independent_reread"]["result"] for r in docs["candidates"]["candidates"])
     conflict_claims = sorted({c for x in docs["conflicts"]["conflicts"] for c in x.get("claims", [])})
-    records = (len(docs["candidates"]["candidates"]) + len(docs["pass3"]["records"]) + len(docs["pass4"]["records"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
+    records = (len(docs["candidates"]["candidates"]) + len(docs["pass3"]["records"]) + len(docs["pass4"]["records"]) + len(docs["pass5"]["records"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
                + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]))
     by_model = Counter((r.get("model") or "architecture") for r in docs["candidates"]["candidates"])
     return {"verified": 0, "certified": 0, "candidate_records": records,
-            "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "research_pass_3": len(docs["pass3"]["records"]), "research_pass_4": len(docs["pass4"]["records"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
+            "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "research_pass_3": len(docs["pass3"]["records"]), "research_pass_4": len(docs["pass4"]["records"]), "research_pass_5": len(docs["pass5"]["records"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
                                           "web_indexed_label_leads": len(docs["stickers"]["web_indexed"]), "trim_mappings": len(docs["trims"]["trims"]),
                                           "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
             "public_source_by_model": dict(sorted(by_model.items())),
             "independent_reread_results": dict(sorted(rr.items())),
             "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "resolved_by_owner": len(docs["conflicts"].get("resolved_by_owner", [])), "running_changes": len(docs["conflicts"].get("running_changes", [])),
-            "research_pass_3_records": len(docs["pass3"]["records"]), "research_pass_4_records": len(docs["pass4"]["records"]),
-            "platform_twin_records": len(platform_twin_ids(docs["pass4"])), "research_pass_3_label_counts": docs["pass3"]["label_counts"]["code_readings"], "conflicting_claims": len(conflict_claims), "basis_notes": len(docs["conflicts"]["basis_notes"]),
+            "research_pass_3_records": len(docs["pass3"]["records"]), "research_pass_4_records": len(docs["pass4"]["records"]), "research_pass_5_records": len(docs["pass5"]["records"]),
+            "platform_twin_records": len(platform_twin_ids(docs["pass4"], docs["pass5"])), "research_pass_3_label_counts": docs["pass3"]["label_counts"]["code_readings"], "conflicting_claims": len(conflict_claims), "basis_notes": len(docs["conflicts"]["basis_notes"]),
             "rule": "verified counts only records independently reviewed against original documents; none is"}
 
 
@@ -318,7 +338,7 @@ def build():
     docs = load_all()
     q = queue(docs)
     body = {"schema": SCHEMA, "issue": 239, "inputs": {k: rel(p) for k, p in (("stickers", STICKERS), ("candidates", CANDIDATES), ("conflicts", CONFLICTS),
-                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE), ("pass3", PASS3), ("pass4", PASS4))},
+                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE), ("pass3", PASS3), ("pass4", PASS4), ("pass5", PASS5))},
             "input_digests": {k: digest(d) for k, d in sorted(docs.items())}, "counts": counts(docs), "document_requests": [dict(d, status=DOCUMENT_STATUS[d["id"]]) for d in DOCUMENT_REQUESTS],
             "owner_review_items": [c for c in docs["architecture"].get("compliance_items", []) if c["status"] == "open"],
             "owner_accepted_risks": [c for c in docs["architecture"].get("compliance_items", []) if c["status"] == "owner-accepted-risk"],
