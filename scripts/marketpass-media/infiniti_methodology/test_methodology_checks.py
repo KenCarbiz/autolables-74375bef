@@ -17,10 +17,16 @@ SUB = {"oem": "INFINITI", "model": "QX60", "model_year": 2027}
 
 
 def printed(**kw):
-    r = {"evidence_class": "printed", "subject": dict(SUB), "document_id": "d", "page": "p73", "location": "p73 side view", "printed_text": '114.2"',
+    r = {"evidence_class": "printed", "subject": dict(SUB), "document_id": "qx60-2027-oem-brochure", "page": "p73", "location": "p73 side view", "printed_text": '114.2"',
          "unit": "in", "measurement_definition": "x", "read_method": "visual"}
     r.update(kw)
     return r
+
+
+def MEASURED(**kw):
+    m = {"evidence_class": "measured", "subject": dict(SUB), "vin": "5N1AL1HZ6VC346379", "protocol": "p", "uncertainty_mm": 3, "repeats": [1, 2, 3], "reviewer_id": "r"}
+    m.update(kw)
+    return m
 
 
 class Committed(unittest.TestCase):
@@ -64,7 +70,7 @@ class Twin(unittest.TestCase):
         self.assertTrue(M.source_violations("tyre_radius_m", {**printed(), "formula": "x"}))
 
     def test_a_measured_value_needs_three_repeats_and_a_reviewer(self):
-        m = {"evidence_class": "measured", "subject": dict(SUB), "vin": "5N1AL1HZ6VC346379", "protocol": "p", "uncertainty_mm": 3, "repeats": [1, 2, 3], "reviewer_id": "r"}
+        m = MEASURED()
         self.assertEqual(M.source_violations("front_overhang_m", m), [])
         self.assertTrue(M.source_violations("front_overhang_m", {**m, "repeats": [1, 2]}))
         self.assertTrue(M.source_violations("front_overhang_m", {**m, "reviewer_id": None}))
@@ -75,6 +81,100 @@ class Twin(unittest.TestCase):
         self.assertIs(intake["can_satisfy_v5"], False)
         proxy = {"evidence_class": "printed", "subject": {**SUB, "model": "Pathfinder", "model_year": 2022}, "note": intake["platform_twin_proxies"][0]["applies_to"]}
         self.assertTrue(M.source_violations("front_overhang_m", proxy))
+
+
+class MeasuredGuards(unittest.TestCase):
+    def test_the_clean_measured_record_passes(self):
+        self.assertEqual(M.source_violations("front_overhang_m", MEASURED()), [])
+
+    def test_repeats_must_be_a_list_of_three_finite_numbers(self):
+        for bad in (3, [None, None, None], [1, 2, "3"], [1, 2, float("nan")], [1, 2, float("inf")], [True, True, True], "abc", [1, 2]):
+            self.assertTrue(any("repeats" in v for v in M.source_violations("front_overhang_m", MEASURED(repeats=bad))), bad)
+        self.assertEqual(M.source_violations("front_overhang_m", MEASURED(repeats=[1.5, 1.6, 1.7, 1.8])), [])
+
+    def test_uncertainty_must_be_a_finite_number_above_zero(self):
+        for bad in (0, -1, None, "3", float("nan"), True):
+            self.assertTrue(any("uncertainty_mm" in v for v in M.source_violations("front_overhang_m", MEASURED(uncertainty_mm=bad))), bad)
+
+    def test_the_vin_must_be_the_package_vin(self):
+        for bad in ("5N1AL1HZ6VC000000", "", None):
+            self.assertTrue(any("VIN" in v for v in M.source_violations("front_overhang_m", MEASURED(vin=bad))), bad)
+
+    def test_the_reviewer_id_must_be_a_non_empty_string(self):
+        for bad in (False, 0, "", "  ", None, 7):
+            self.assertTrue(any("reviewer_id" in v for v in M.source_violations("front_overhang_m", MEASURED(reviewer_id=bad))), bad)
+
+    def test_a_measurement_needs_a_protocol(self):
+        for bad in ("", None, 5):
+            self.assertTrue(any("protocol" in v for v in M.source_violations("front_overhang_m", MEASURED(protocol=bad))), bad)
+
+
+class PrintedGuards(unittest.TestCase):
+    def test_a_radius_or_overhang_can_never_be_printed(self):
+        for field in ("tyre_radius_m", "front_overhang_m"):
+            v = M.source_violations(field, printed())
+            self.assertTrue(any("does not print this field" in x for x in v), (field, v))
+
+    def test_the_class_must_be_allowed_for_the_field(self):
+        self.assertTrue(any("not allowed" in x for x in M.source_violations("front_overhang_m", {**printed(), "evidence_class": "derived", "formula": "f", "derived_from": "d", "standard": "s"})))
+        self.assertTrue(any("not a V5 field" in x for x in M.source_violations("roof_colour", printed())))
+
+    def test_a_printed_record_cannot_carry_a_derivation(self):
+        for key in ("computed_from", "derivation", "Formula", "nominal_value", "estimated_by"):
+            self.assertTrue(any("derivation-like" in v for v in M.source_violations("wheelbase_m", printed(**{key: "255/50R20"}))), key)
+
+    def test_a_printed_record_must_cite_a_pinned_document_that_prints_the_field(self):
+        self.assertTrue(any("pinned document" in v for v in M.source_violations("wheelbase_m", printed(document_id="made-up-brochure"))))
+        self.assertTrue(any("does not print" in v for v in M.source_violations("wheelbase_m", printed(document_id="qx60-346379-window-sticker"))))
+
+    def test_a_wrong_document_digest_is_caught(self):
+        self.assertEqual(M.source_violations("wheelbase_m", printed(document_sha256=M.PINNED_DOCUMENTS["qx60-2027-oem-brochure"]["sha256"])), [])
+        self.assertTrue(any("sha256" in v for v in M.source_violations("wheelbase_m", printed(document_sha256="0" * 64))))
+
+    def test_the_package_tyre_record_goes_through_the_source_guards(self):
+        for mutate in (lambda t: t.__setitem__("counts_as_oem_printed", True), lambda t: t.pop("formula"),
+                       lambda t: t["subject"].__setitem__("model", "Pathfinder")):
+            p = copy.deepcopy(PKG)
+            mutate(p["sections"]["dimensions"]["tyre_radius_m"])
+            self.assertTrue(M.check_package(p))
+
+    def test_the_committed_package_still_passes_the_guards(self):
+        self.assertEqual(M.check_package(PKG), [])
+
+
+class TwinHardening(unittest.TestCase):
+    def hit(self, **kw):
+        return any("platform-twin" in v for v in M.source_violations("wheelbase_m", printed(**kw)))
+
+    def test_zero_width_and_compatibility_forms_do_not_hide_a_twin(self):
+        for text in ("path\u200bfinder", "P\uff41thfinder", "\uff30athfinder", "plat\u00adform twin", "pro\u2060xy", "ROGUE"):
+            self.assertTrue(self.hit(note=text), text)
+
+    def test_the_vehicle_names_and_sister_vehicle_are_caught(self):
+        for text in ("Nissan Rogue", "R53 platform", "a sister vehicle", "sister-vehicles", "platform_twin", "platform-twin", "platformtwin"):
+            self.assertTrue(self.hit(note=text), text)
+
+    def test_a_key_name_is_also_checked(self):
+        self.assertTrue(self.hit(**{"pathfinder_value": "x"}))
+        self.assertTrue(any("platform-twin" in v for v in M.source_violations("wheelbase_m", {**printed(), "proxy": "x"})))
+
+    def test_no_false_positive_on_ordinary_words(self):
+        for text in ("proxy-free", "approximately", "control", "trogue", "r530", "twinkle"):
+            self.assertFalse(self.hit(note=text), text)
+
+
+class SubjectChecks(unittest.TestCase):
+    def test_the_oem_must_be_infiniti(self):
+        for oem in ("NISSAN", "infiniti", None, ""):
+            r = printed()
+            r["subject"]["oem"] = oem
+            self.assertTrue(any("oem" in v for v in M.source_violations("wheelbase_m", r)), oem)
+
+    def test_the_model_year_must_be_the_integer_2027(self):
+        for my in (True, "2027", 2027.0, 2026, None):
+            r = printed()
+            r["subject"]["model_year"] = my
+            self.assertTrue(any("model_year" in v for v in M.source_violations("wheelbase_m", r)), my)
 
 
 class Tyre(unittest.TestCase):
@@ -199,8 +299,10 @@ class Logo(unittest.TestCase):
 
     def test_the_white_recolouring_is_an_owner_decision_and_placement_is_not_implemented(self):
         r = copy.deepcopy(LOGO)
-        r["white_variant"]["owner_decision"] = "go ahead"
-        r["white_variant"]["recolouring_the_black_png_to_white"] = "fine"
+        r["white_variant"]["decision_status"] = "approved"
+        self.assertTrue(M.check_logo(r))
+        r = copy.deepcopy(LOGO)
+        del r["white_variant"]["decision_status"]
         self.assertTrue(M.check_logo(r))
         r = copy.deepcopy(LOGO)
         r["placement"]["implemented"] = True
@@ -255,14 +357,40 @@ class Output(unittest.TestCase):
         self.assertTrue(M.check_output(r))
 
     def test_every_provider_source_is_dated_and_no_claim_lacks_evidence(self):
+        for mutate in (lambda p: p.__setitem__("accessed_on", "unknown"), lambda p: p.__setitem__("accessed_on", ""),
+                       lambda p: p.__setitem__("page_copy_retrieved_at", "unknown (stored copy)"),
+                       lambda p: p.__setitem__("page_copy_retrieved_at", ""),
+                       lambda p: (p.__setitem__("page_copy_retrieved_at", None), p.pop("page_date_note", None)),
+                       lambda p: p.__setitem__("source_url", "http://x")):
+            r = copy.deepcopy(OUT)
+            mutate(r["provider_survey"][0])
+            self.assertTrue(M.check_output(r))
         r = copy.deepcopy(OUT)
-        r["provider_survey"][0]["page_copy_retrieved_at"] = ""
-        self.assertTrue(M.check_output(r))
-        r = copy.deepcopy(OUT)
-        r["provider_survey"][0]["exact_1920x1080_documented"] = True
+        r["provider_survey"][0]["exact_1920x1080_pixels_documented"] = True
         self.assertTrue(M.check_output(r))
         for p in OUT["provider_survey"]:
-            self.assertIs(p["exact_1920x1080_documented"], False)
+            self.assertIs(p["exact_1920x1080_pixels_documented"], False)
+            self.assertNotIn("unknown", str(p["page_copy_retrieved_at"]).lower())
+
+    def test_runway_is_surveyed_and_its_ratio_value_is_not_a_pixel_guarantee(self):
+        rw = [p for p in OUT["provider_survey"] if p["provider"].startswith("Runway")]
+        self.assertEqual(len(rw), 1)
+        self.assertIs(rw[0]["ratio_value_1920x1080_listed"], True)
+        self.assertIs(rw[0]["exact_1920x1080_pixels_documented"], False)
+        r = copy.deepcopy(OUT)
+        [p for p in r["provider_survey"] if p["provider"].startswith("Runway")][0].pop("verification_needed")
+        self.assertTrue(M.check_output(r))
+
+    def test_the_survey_covers_the_named_providers_and_does_not_claim_none_exist(self):
+        names = " ".join(p["provider"] for p in OUT["provider_survey"])
+        for n in ("Runway", "Ideogram", "Recraft", "Leonardo", "Gemini", "Imagen"):
+            self.assertIn(n, names)
+        self.assertNotIn("None documents", OUT["survey_result"])
+        self.assertIn("none of the eleven providers checked", OUT["survey_result"])
+        imagen = [p for p in OUT["provider_survey"] if "Imagen" in p["provider"]][0]
+        self.assertIn("1408x768", imagen["size_rule"])
+        self.assertIn("2816x1536", imagen["size_rule"])
+        self.assertIn("4-0-generate", imagen["source_url"])
 
     def test_a_recommendation_is_present(self):
         r = copy.deepcopy(OUT)
@@ -271,19 +399,51 @@ class Output(unittest.TestCase):
 
 
 class Template(unittest.TestCase):
-    def test_blank_with_three_empty_repeats_and_no_invented_uncertainty(self):
+    def test_the_committed_template_is_blank(self):
+        self.assertEqual(M.check_template(TPL), [])
+
+    def test_every_section_must_stay_blank(self):
+        fills = {
+            "people": lambda t: t["people"].__setitem__("measurer", "A. Person"),
+            "reviewer": lambda t: t["people"].__setitem__("independent_reviewer_id", "r1"),
+            "budget": lambda t: t["uncertainty_budget"].__setitem__("expanded_uncertainty_mm", 1.2),
+            "exact_stock": lambda t: t.__setitem__("exact_stock_confirmed_by_owner", True),
+            "instrument": lambda t: t["instruments"][0].__setitem__("id", "tape-1"),
+            "instrument_cert": lambda t: t["instruments"][1].__setitem__("expanded_uncertainty_mm", 0.5),
+            "pressure": lambda t: t["conditions"]["tyre_pressures_psi"].__setitem__("fl", 36),
+            "fuel": lambda t: t["conditions"]["fuel_level_and_load"].__setitem__("fuel_level", "half"),
+            "mean": lambda t: t["measurements"]["wheelbase_left"].__setitem__("mean_mm", 2900),
+            "tyre": lambda t: t["tyre_identification"].__setitem__("designation", "255/50R20"),
+            "accessory": lambda t: t["conditions"]["accessories_fitted"].__setitem__("splash_guards", True),
+            "photo": lambda t: t["artefacts"]["photograph_digests"].append("0" * 64),
+            "squareness": lambda t: t["squareness_check"].__setitem__("wheelbase_left_minus_right_mm", 0.4),
+            "repeat_value": lambda t: t["measurements"]["rear_track"]["repeats"][2].__setitem__("value_mm", 1700),
+            "unit_note": lambda t: t["measurements"]["rear_track"]["repeats"][2].__setitem__("setup_note", "ok"),
+            "new_key": lambda t: t.__setitem__("measured_overhang_mm", 900),
+        }
+        for name, fill in fills.items():
+            t = copy.deepcopy(TPL)
+            fill(t)
+            self.assertTrue(M.check_template(t), name)
+
+    def test_the_repeats_uncertainty_and_vin_are_still_enforced(self):
         t = copy.deepcopy(TPL)
-        t["measurements"]["wheelbase"]["repeats"][0]["value_mm"] = 2900
-        self.assertTrue(M.check_template(t))
-        t = copy.deepcopy(TPL)
-        t["measurements"]["wheelbase"]["uncertainty_mm"] = 2
-        self.assertTrue(M.check_template(t))
-        t = copy.deepcopy(TPL)
-        t["measurements"]["wheelbase"]["repeats"].pop()
+        t["measurements"]["wheelbase_left"]["repeats"].pop()
         self.assertTrue(M.check_template(t))
         t = copy.deepcopy(TPL)
         t["vin"] = "5N1AL1HZ6VC000000"
         self.assertTrue(M.check_template(t))
+        t = copy.deepcopy(TPL)
+        del t["measurements"]["wheelbase_right"]
+        self.assertTrue(M.check_template(t))
+
+    def test_the_protocol_additions_are_present(self):
+        self.assertEqual({"wheelbase_left", "wheelbase_right"} & set(TPL["measurements"]), {"wheelbase_left", "wheelbase_right"})
+        self.assertIn("fuel_level_and_load", TPL["conditions"])
+        self.assertIn("plumb line or an edge square", TPL["datums"]["D3"])
+        self.assertIn("plumb line or an edge square", TPL["datums"]["D4"])
+        self.assertIn("4.30", TPL["uncertainty_budget"]["t_factor_note"])
+        self.assertIn("4.30", (HERE / "physical-measurement-protocol-v1.md").read_text())
 
 
 if __name__ == "__main__":

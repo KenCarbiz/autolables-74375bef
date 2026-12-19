@@ -151,6 +151,7 @@
   "why": "real alpha, black artwork, 936x364, official stacked lockup; no recolouring or keying needed on a light or mid-tone facade panel"
  },
  "white_variant": {
+  "decision_status": "open-owner-decision",
   "guideline": "the official guideline allows the logo in white or black (as stated by the owner's supplied material)",
   "problem": "the only white file is the JPG with a black background and no alpha",
   "recolouring_the_black_png_to_white": "would be a transformation of the official artwork (changing its colour channel); flagged as an owner decision: allowed or not, and who signs it off",

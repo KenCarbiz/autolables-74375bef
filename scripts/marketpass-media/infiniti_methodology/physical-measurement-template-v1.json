@@ -14,7 +14,10 @@
    "rr": null
   },
   "tyres_cold": null,
-  "fuel_level_and_load": null,
+  "fuel_level_and_load": {
+   "fuel_level": null,
+   "load_description": null
+  },
   "steering": "straight ahead, wheels not turned",
   "temperature_c": null,
   "accessories_fitted": {
@@ -30,8 +33,8 @@
   "D0": "floor plane (reference level)",
   "D1": "front axle centre: plumb from the centre of the front wheel hub cap to the floor, marked",
   "D2": "rear axle centre: the same at the rear wheel",
-  "D3": "forwardmost body point in plan (record whether the plate bracket is included)",
-  "D4": "rearmost body point in plan (record whether the tow hitch receiver is included, and measure both)",
+  "D3": "forwardmost body point in plan, projected to the floor with a plumb line or an edge square and marked (record whether the plate bracket is included)",
+  "D4": "rearmost body point in plan, projected to the floor with a plumb line or an edge square and marked (record whether the tow hitch receiver is included, and measure both)",
   "D5": "tyre tread centreline at the floor, each wheel"
  },
  "instruments": [
@@ -110,8 +113,34 @@
    ],
    "mean_mm": null
   },
-  "wheelbase": {
-   "definition": "D1 to D2, horizontal",
+  "wheelbase_left": {
+   "definition": "D1 to D2 on the left side, horizontal",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "wheelbase_right": {
+   "definition": "D1 to D2 on the right side, horizontal",
    "unit": "mm",
    "uncertainty_mm": null,
    "repeats": [
@@ -253,7 +282,8 @@
   "combined_standard_uncertainty_mm": null,
   "coverage_factor_k": null,
   "expanded_uncertainty_mm": null,
-  "method": "to be completed by the measurer; GUM-style root-sum-square of the components"
+  "method": "to be completed by the measurer; GUM-style root-sum-square of the components",
+  "t_factor_note": "with n = 3 repeats the Student t factor is 4.30 at 95 percent (2 degrees of freedom); the repeat scatter is not reported as a standard deviation without it"
  },
  "tyre_identification": {
   "sidewall_text_fl": null,
@@ -282,5 +312,9 @@
   "measurer": null,
   "independent_reviewer_id": null,
   "reviewed_on": null
+ },
+ "squareness_check": {
+  "wheelbase_left_minus_right_mm": null,
+  "note_fixed": "a difference beyond the combined uncertainty means the datums are not square and the session is repeated"
  }
 }

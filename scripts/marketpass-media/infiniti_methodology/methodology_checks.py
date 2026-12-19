@@ -8,7 +8,9 @@ proposal states that it implements nothing. Standard library only.
 """
 import hashlib
 import json
+import math
 import re
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,7 +23,21 @@ OUTPUT = HERE / "production-output-methodology-v1.json"
 NATIVE_ALTERNATIVES = MEDIA / "out" / "infiniti-artwork" / "native-output-alternatives-v1.json"
 
 TARGET = {"oem": "INFINITI", "model": "QX60", "model_year": 2027}
-TWIN_WORDS = ("pathfinder", "platform twin", "platform-twin", "twin", "proxy")
+PACKAGE_VIN = "5N1AL1HZ6VC346379"
+# A source may count as printed OEM evidence only if it cites one of these pinned documents and the document actually prints the field.
+PINNED_DOCUMENTS = {
+    "qx60-2027-oem-brochure": {"sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+                               "prints": {"wheelbase_m", "length_m", "width_m", "height_m", "track_m"}},
+    "qx60-346379-window-sticker": {"sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27", "prints": set()},
+}
+ALLOWED_CLASSES = {"wheelbase_m": {"printed", "measured"}, "length_m": {"printed", "measured"}, "width_m": {"printed", "measured"},
+                   "height_m": {"printed", "measured"}, "track_m": {"printed", "measured"},
+                   "front_overhang_m": {"printed", "measured"}, "tyre_radius_m": {"derived", "measured", "printed"}}
+DERIVATION_KEY = re.compile(r"(?i)deriv|comput|formula|calculat|estimat|nominal")
+# Whole-word matches only; a hyphen or underscore joins words, so "proxy-free" is not a hit but "platform-twin" is.
+TWIN_PATTERNS = [re.compile(p) for p in (r"(?<![a-z0-9-])pathfinder(?![a-z0-9-])", r"platform[\s_-]*twin", r"(?<![a-z0-9-])twins?(?![a-z0-9-])",
+                                         r"(?<![a-z0-9-])prox(?:y|ies)(?![a-z0-9-])", r"(?<![a-z0-9-])rogue(?![a-z0-9-])", r"(?<![a-z0-9-])r53(?![a-z0-9-])",
+                                         r"sister[\s_-]*vehicles?")]
 PRINTED_FIELDS = ("wheelbase_m", "length_m", "width_m", "height_m", "track_m")
 V5_FIELDS = PRINTED_FIELDS + ("front_overhang_m", "tyre_radius_m")
 SECTIONS = ("identity", "stock_and_rooftop", "codes", "dimensions")
@@ -55,26 +71,77 @@ def nominal_radius_m(designation):
     return round((w * a / 100 + rim * 25.4 / 2) / 1000, 5)
 
 
+def _norm(text):
+    t = unicodedata.normalize("NFKC", str(text))
+    return "".join(c for c in t if not unicodedata.category(c).startswith("C")).casefold()
+
+
+def _strings(o):
+    """Every key and string value, raw (not json-escaped)."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield str(k)
+            yield from _strings(v)
+    elif isinstance(o, (list, tuple)):
+        for v in o:
+            yield from _strings(v)
+    elif isinstance(o, str):
+        yield o
+
+
+def twin_hits(rec):
+    return sorted({p.pattern for t in _strings(rec) for p in TWIN_PATTERNS if p.search(_norm(t))})
+
+
+def _keys(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield str(k)
+            yield from _keys(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _keys(v)
+
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
 def source_violations(field, rec, target=TARGET):
     """Why a field record cannot count as OEM evidence for the target vehicle. An empty list means it can."""
     out = []
     cls = rec.get("evidence_class")
     if cls not in ("printed", "derived", "measured"):
-        out.append(f"{field}: evidence_class must be printed, derived or measured")
-        return out
+        return [f"{field}: evidence_class must be printed, derived or measured"]
+    if field not in ALLOWED_CLASSES:
+        out.append(f"{field}: not a V5 field")
+    elif cls not in ALLOWED_CLASSES[field]:
+        out.append(f"{field}: evidence_class {cls} is not allowed for this field")
     subject = rec.get("subject") or {}
-    text = json.dumps(rec).lower()
-    if any(w in text for w in TWIN_WORDS):
+    if twin_hits(rec):
         out.append(f"{field}: a platform-twin or proxy source cannot satisfy OEM evidence")
-    for k, v in (("model", target["model"]), ("model_year", target["model_year"])):
-        if subject.get(k) != v:
-            out.append(f"{field}: the source subject {k} is {subject.get(k)!r}, not {v!r}")
+    if subject.get("oem") != target["oem"]:
+        out.append(f"{field}: the source subject oem is {subject.get('oem')!r}, not {target['oem']!r}")
+    if subject.get("model") != target["model"]:
+        out.append(f"{field}: the source subject model is {subject.get('model')!r}, not {target['model']!r}")
+    my = subject.get("model_year")
+    if not (isinstance(my, int) and not isinstance(my, bool)) or my != target["model_year"]:
+        out.append(f"{field}: the source subject model_year must be the integer {target['model_year']}")
     if cls == "printed":
         for k in ("document_id", "page", "location", "printed_text", "unit", "measurement_definition", "read_method"):
             if rec.get(k) in (None, ""):
                 out.append(f"{field}: a printed value needs {k}")
-        if rec.get("derived_from") or rec.get("formula"):
-            out.append(f"{field}: a printed value cannot carry a derivation")
+        pin = PINNED_DOCUMENTS.get(rec.get("document_id"))
+        if pin is None:
+            out.append(f"{field}: a printed value must cite a pinned document, not {rec.get('document_id')!r}")
+        else:
+            if field not in pin["prints"]:
+                out.append(f"{field}: the pinned document {rec.get('document_id')} does not print this field")
+            if rec.get("document_sha256") not in (None, pin["sha256"]):
+                out.append(f"{field}: document_sha256 does not match the pin")
+        bad = sorted({k for k in _keys(rec) if DERIVATION_KEY.search(k)})
+        if bad:
+            out.append(f"{field}: a printed value cannot carry derivation-like keys: " + ", ".join(bad))
     if cls == "derived":
         for k in ("formula", "derived_from", "standard"):
             if rec.get(k) in (None, ""):
@@ -82,11 +149,18 @@ def source_violations(field, rec, target=TARGET):
         if rec.get("counts_as_oem_printed"):
             out.append(f"{field}: a derived value is never OEM printed evidence")
     if cls == "measured":
-        for k in ("vin", "protocol", "uncertainty_mm", "repeats", "reviewer_id"):
-            if rec.get(k) in (None, ""):
-                out.append(f"{field}: a measured value needs {k}")
-        if isinstance(rec.get("repeats"), list) and len(rec["repeats"]) < 3:
-            out.append(f"{field}: a measured value needs at least three repeats")
+        if rec.get("vin") != PACKAGE_VIN:
+            out.append(f"{field}: a measured value must carry the package VIN {PACKAGE_VIN}")
+        if not (isinstance(rec.get("protocol"), str) and rec["protocol"].strip()):
+            out.append(f"{field}: a measured value needs a protocol")
+        u = rec.get("uncertainty_mm")
+        if not _num(u) or u <= 0:
+            out.append(f"{field}: uncertainty_mm must be a finite number greater than zero")
+        r = rec.get("repeats")
+        if not (isinstance(r, list) and len(r) >= 3 and all(_num(x) for x in r)):
+            out.append(f"{field}: repeats must be a list of at least three finite numbers")
+        if not (isinstance(rec.get("reviewer_id"), str) and rec["reviewer_id"].strip()):
+            out.append(f"{field}: reviewer_id must be a non-empty string")
         if rec.get("counts_as_oem_printed"):
             out.append(f"{field}: a measurement is never OEM printed evidence")
     return out
@@ -141,8 +215,10 @@ def check_package(pkg):
     for g in gaps.values():
         if not g.get("closes_with"):
             p.append(f"gap {g['id']} has no closing path")
-    if d.get("tyre_radius_m", {}).get("evidence_class") not in (None, "derived") and "tyre_radius_m" in d:
-        p.append("a tyre radius computed from a designation is a derivation")
+    if "tyre_radius_m" in d:
+        if d["tyre_radius_m"].get("evidence_class") != "derived":
+            p.append("a tyre radius computed from a designation is a derivation")
+        p += source_violations("tyre_radius_m", d["tyre_radius_m"])
     if d.get("can_satisfy_v5") is not False:
         p.append("can_satisfy_v5 must be false")
     return p
@@ -183,8 +259,8 @@ def check_logo(rec, root=HERE):
         p.append("the receipt must list exactly the three owner-supplied digests")
     if tree_has_bytes(root):
         p.append("binary or image files are present in the evidence directory: " + ", ".join(tree_has_bytes(root)))
-    if "owner decision" not in json.dumps(rec.get("white_variant", {})).lower():
-        p.append("the white-variant recolouring must be flagged as an owner decision")
+    if rec.get("white_variant", {}).get("decision_status") != "open-owner-decision":
+        p.append("the white-variant recolouring must carry decision_status open-owner-decision")
     if rec.get("placement", {}).get("implemented") is not False:
         p.append("placement must be recorded as not implemented")
     return p
@@ -210,10 +286,20 @@ def check_output(rec, alternatives=None):
         if set(o.get("evaluation", {})) != crit:
             p.append(f"option {o.get('id')} must evaluate every criterion")
     for pr in rec.get("provider_survey", []):
-        if not pr.get("source_url", "").startswith("https://") or not pr.get("page_copy_retrieved_at"):
-            p.append(f"provider {pr.get('provider')} needs a dated https source")
-        if pr.get("exact_1920x1080_documented") is True and not pr.get("evidence"):
+        if not str(pr.get("source_url", "")).startswith("https://"):
+            p.append(f"provider {pr.get('provider')} needs an https source")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(pr.get("accessed_on", ""))):
+            p.append(f"provider {pr.get('provider')} needs an accessed_on date")
+        pc = pr.get("page_copy_retrieved_at")
+        if pc is None:
+            if not pr.get("page_date_note"):
+                p.append(f"provider {pr.get('provider')} has no page copy date and no page_date_note")
+        elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z", str(pc)):
+            p.append(f"provider {pr.get('provider')} page_copy_retrieved_at must be an ISO timestamp or null, not {pc!r}")
+        if pr.get("exact_1920x1080_pixels_documented") is True and not pr.get("evidence"):
             p.append(f"provider {pr.get('provider')} claims 1920x1080 without evidence")
+        if pr.get("ratio_value_1920x1080_listed") is True and pr.get("exact_1920x1080_pixels_documented") is not True and not pr.get("verification_needed"):
+            p.append(f"provider {pr.get('provider')} lists a 1920x1080 ratio value but states no verification step")
     if not rec.get("recommendation", {}).get("choice"):
         p.append("a recommendation is required")
     return p
@@ -228,16 +314,39 @@ def verify_private_copy(path, sha256):
     return h.hexdigest() == sha256
 
 
+# Paths (list indices written [*]) whose leaves are fixed definitions, not data. Every other leaf must be null, false or an empty list.
+FIXED_LEAVES = [re.compile(x) for x in (
+    r"schema", r"standing", r"vin", r"stock_number", r"location", r"conditions\.floor", r"conditions\.steering", r"datums\.[A-Za-z0-9_]+",
+    r"instruments\[\*\]\.role", r"measurements\.[a-z_]+\.(definition|unit)", r"measurements\.[a-z_]+\.repeats\[\*\]\.run",
+    r"squareness_check\.note_fixed", r"uncertainty_budget\.(components\[\*\]|method|t_factor_note)", r"private_photographs_to_keep\[\*\]", r"protocol_notes\[\*\]")]
+MEASUREMENT_KEYS = {"front_overhang", "rear_overhang", "wheelbase_left", "wheelbase_right", "front_track", "rear_track",
+                    "tyre_rolling_radius_front", "tyre_rolling_radius_rear"}
+
+
+def _leaves(o, path=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from _leaves(v, f"{path}.{k}" if path else k)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _leaves(v, path + "[*]")
+    else:
+        yield path, o
+
+
 def check_template(t):
     p = []
-    if t.get("vin") != "5N1AL1HZ6VC346379":
+    if t.get("vin") != PACKAGE_VIN:
         p.append("vin")
+    for path, v in _leaves(t):
+        if any(r.fullmatch(path) for r in FIXED_LEAVES):
+            continue
+        if v is not None and v is not False:
+            p.append(f"{path}: a blank template carries no value (found {v!r})")
     for k, m in t.get("measurements", {}).items():
-        if len(m.get("repeats", [])) != 3 or any(r.get("value_mm") is not None for r in m["repeats"]):
-            p.append(f"{k}: a blank template has exactly three empty repeats")
-        if m.get("uncertainty_mm") is not None:
-            p.append(f"{k}: the template carries no invented uncertainty")
-    if set(t.get("measurements", {})) != {"front_overhang", "rear_overhang", "wheelbase", "front_track", "rear_track", "tyre_rolling_radius_front", "tyre_rolling_radius_rear"}:
+        if [r.get("run") for r in m.get("repeats", [])] != [1, 2, 3]:
+            p.append(f"{k}: a blank template has exactly three repeats, runs 1 to 3")
+    if set(t.get("measurements", {})) != MEASUREMENT_KEYS:
         p.append("measurement set")
     return p
 
