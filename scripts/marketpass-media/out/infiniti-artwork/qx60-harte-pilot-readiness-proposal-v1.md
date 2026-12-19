@@ -76,4 +76,4 @@ Unchanged: authorization (seven days, owner, exact plan); provenance and the tra
 
 Decision for Ken: adopt this pilot scope (MarketPASS, one QX60, Harte INFINITI) as the launch contract, or keep the full-catalog gate.
 
-Proposal digest `46ba5681fbdd`.
+Proposal digest `b8f97bacae8c`.

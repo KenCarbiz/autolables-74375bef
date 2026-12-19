@@ -20,11 +20,11 @@
   },
   "production_output_methodology": {
    "file": "scripts/marketpass-media/infiniti_methodology/production-output-methodology-v1.json",
-   "sha256": "ee02d7f1e5de1dfbe49fa2877184e4a7d8f3a59509bff1f8b367ec048c5860a2"
+   "sha256": "451f80940ba4e002c0887bc6f4b64a1ff043dc4d2c1d24423cd298a5d4d27ad1"
   },
   "qx60_346379_evidence_package": {
    "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
-   "sha256": "3c604280e07760ad8cd2565c4a462d7b1667d8f7609d9da976d0317b8ef1746d"
+   "sha256": "9e9dc7c93244fccf7844c28b2f49453294c73c44cf56f250aa7427cca493412f"
   },
   "v5_methodology": {
    "file": "scripts/marketpass-media/infiniti_methodology/v5-methodology-proposal-v1.json",
@@ -180,7 +180,7 @@
    "vin": "5N1AL1HZ6VC346379"
   }
  },
- "package_sha256": "43ff1c82f4785a4bf5299eac808c55a8a5a7ebabf17c8726e5b3ea8c5598dea7",
+ "package_sha256": "9aafe5f9d4519686ecad7cb156353d4f0817e47515d9893e674adb4bd790e81c",
  "procedure": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json",
   "steps": 17

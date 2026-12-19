@@ -10,11 +10,11 @@
   },
   "production_output_methodology": {
    "file": "scripts/marketpass-media/infiniti_methodology/production-output-methodology-v1.json",
-   "sha256": "ee02d7f1e5de1dfbe49fa2877184e4a7d8f3a59509bff1f8b367ec048c5860a2"
+   "sha256": "451f80940ba4e002c0887bc6f4b64a1ff043dc4d2c1d24423cd298a5d4d27ad1"
   },
   "qx60_346379_evidence_package": {
    "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
-   "sha256": "3c604280e07760ad8cd2565c4a462d7b1667d8f7609d9da976d0317b8ef1746d"
+   "sha256": "9e9dc7c93244fccf7844c28b2f49453294c73c44cf56f250aa7427cca493412f"
   },
   "v5_methodology": {
    "file": "scripts/marketpass-media/infiniti_methodology/v5-methodology-proposal-v1.json",
@@ -411,7 +411,7 @@
    "pilot_needs": "post-generation placement of the official logo; files received (raster), white with transparency or vector preferred; not implemented"
   }
  ],
- "proposal_sha256": "46ba5681fbdd063736896128d7acb0c61b8973c36a1b62148d1a6fd3ef1b3c4b",
+ "proposal_sha256": "b8f97bacae8c5d93ddc83f714fbbe502bab9df45061ba243a0a52812c0059124",
  "schema": "mp-infiniti-qx60-harte-pilot-readiness-proposal-v1",
  "scope": {
   "destination": "MarketPASS only",
