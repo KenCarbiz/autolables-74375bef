@@ -1,0 +1,241 @@
+{
+ "schema": "mp-v5-methodology-proposal-v1",
+ "issue": 239,
+ "prepared": "2026-12-19",
+ "standing": "PROPOSAL ONLY. It changes no gate, writes no intake, certifies nothing and needs the owner's approval before any part is implemented. The current V5 gate (virtual_layout_calibration.load_oem_dimension_intake) is untouched.",
+ "changes_v5_gate": false,
+ "implemented": false,
+ "why": [
+  "the current trial fails on four counts, not one: front overhang has no printed source; tyre radius has no printed source (designation only); the gate reads one git-tracked document and the OEM brochure bytes are not committed; no registered reviewer exists",
+  "front overhang is therefore not the sole remaining gap",
+  "no single OEM document prints every field, so a single-document rule cannot be met by evidence that exists"
+ ],
+ "principles": [
+  "R1 multiple documents: each field may cite a different 2027 OEM document for the exact model; a field that matters to geometry (wheelbase, length, width, height, track) needs two independently authored OEM sources where two exist, and a disagreement is recorded, never averaged",
+  "R2 independent review: every field record is re-read against the original by a registered reviewer who is neither the generator nor the owner; a re-read by the author that agrees is not review",
+  "R3 private originals: where licensing or size prevents committing a document, the original is held privately and hash-verified; the repository carries only a pin record (digest, size, host, retrieval date, licence note, storage class) and the reviewer attests that the private bytes hash to the pin",
+  "R4 exact binding: every field names the document, page, location on the page, printed text, unit and the measurement definition, and is bound to the exact trim and wheel or states it is trim-agnostic",
+  "R5 three evidence classes, never blended: printed (read off an OEM document), derived (arithmetic from printed values with the formula and standard cited) and measured (same-VIN measurement under the protocol); a derived or measured value is never labelled OEM printed",
+  "R6 no platform twin: see platform_twin_rule"
+ ],
+ "platform_twin_rule": [
+  "No platform-twin proxy, including the Nissan Pathfinder, may satisfy OEM evidence for the QX60. A twin cannot satisfy OEM evidence under any weight of corroboration.",
+  "A source qualifies only if its subject is the INFINITI QX60 and its model year is 2027; another model, another model year (including QX60 2022-2026) or a measured test vehicle of a different model does not.",
+  "Twin or proxy figures (the 982 mm and 1127 mm Pathfinder NHTSA measurements, the owner-adopted 982/1146.52 mm overhang) may be kept as labelled non-OEM context only and are excluded from any OEM-evidence count.",
+  "Enforced mechanically by methodology_checks.source_violations, which refuses a field record that names a twin or proxy or whose subject model or model year is not QX60 2027."
+ ],
+ "document_classes": [
+  {
+   "id": "A",
+   "name": "OEM brochure or dimensional drawing",
+   "examples": "2027 QX60 brochure p73-74",
+   "private_hold": "allowed"
+  },
+  {
+   "id": "B",
+   "name": "OEM specifications page or press kit",
+   "examples": "infiniti USA models-specs page; usa.infinitinews.com 2027 QX60 press kit",
+   "private_hold": "web pages are saved and hashed as retrieved copies"
+  },
+  {
+   "id": "C",
+   "name": "OEM dealer-portal product data, order guide or dimensional drawing",
+   "examples": "INFINITI dimensional drawing for the 2027 QX60",
+   "private_hold": "required where the portal licence forbids redistribution"
+  },
+  {
+   "id": "D",
+   "name": "VIN-specific OEM sticker (DBS reprint accepted as OEM per the owner's standing note)",
+   "examples": "5N1AL1HZ6VC346379 sticker",
+   "private_hold": "required; held by the owner"
+  }
+ ],
+ "private_original_pin_record": {
+  "fields": [
+   "document_id",
+   "name",
+   "host_tier",
+   "url_or_portal_path",
+   "retrieved",
+   "sha256",
+   "size_bytes",
+   "pages",
+   "licence_note",
+   "storage_class",
+   "held_by",
+   "verified_by_reviewer_id",
+   "verified_on"
+  ],
+  "rule": "the reviewer hashes the private original and records the match; a mismatch voids every field that cites the document"
+ },
+ "field_record": {
+  "required": [
+   "field",
+   "value",
+   "unit",
+   "evidence_class",
+   "subject.model",
+   "subject.model_year",
+   "document_id",
+   "page",
+   "location",
+   "printed_text",
+   "measurement_definition",
+   "read_method",
+   "configuration_binding",
+   "reviewer_id",
+   "reviewed_on"
+  ],
+  "derived_adds": [
+   "formula",
+   "derived_from",
+   "standard",
+   "tolerance_declared"
+  ],
+  "measured_adds": [
+   "vin",
+   "protocol",
+   "datums",
+   "instrument_ids",
+   "repeats",
+   "uncertainty_mm",
+   "expanded_uncertainty_k",
+   "artefact_digests",
+   "reviewer_id"
+  ]
+ },
+ "field_definitions": {
+  "wheelbase_m": {
+   "unit": "m (brochure prints inches; 1 in = 0.0254 m exactly)",
+   "measurement_definition": "horizontal distance between the front and rear wheel centres in side view, on level ground",
+   "document_requirement": "class A or B (two independent sources where available)",
+   "evidence_class_allowed": [
+    "printed",
+    "measured"
+   ],
+   "current": "printed 114.2 in on brochure p73 (2027). The OEM newsroom wheelbase figure found so far is MY2026, so under this rule it is context, not a second 2027 source; the 2027 press kit or specifications page would be the second source."
+  },
+  "length_m": {
+   "unit": "m",
+   "measurement_definition": "overall length, forwardmost to rearmost body point in side view; the document must say whether the front plate bracket is included (2026-27 sources print 198.0 in on the drawing and 198.1 (198.5 with the plate bracket) in the press kit)",
+   "document_requirement": "class A or B",
+   "evidence_class_allowed": [
+    "printed",
+    "measured"
+   ],
+   "current": "printed 198.0 in, brochure p73; second 2027 sources: OEM specifications page (198 in) and 2027 press kit (198.1 in, 198.5 with the plate bracket)"
+  },
+  "width_m": {
+   "unit": "m",
+   "measurement_definition": "body width without mirrors, at the widest body point; mirrors-open width (about 86 in) is a different quantity and must not be mixed in",
+   "document_requirement": "class A or B",
+   "evidence_class_allowed": [
+    "printed",
+    "measured"
+   ],
+   "current": "printed 78.0 in, brochure p73; second 2027 source: OEM specifications page (body width 78 in)"
+  },
+  "height_m": {
+   "unit": "m",
+   "measurement_definition": "ground to the highest body point at the stated load condition; the document must state whether roof rails or crossbars are included",
+   "document_requirement": "class A or B",
+   "evidence_class_allowed": [
+    "printed",
+    "measured"
+   ],
+   "current": "printed 69.7 in, brochure p74; second 2027 source: OEM specifications page (height 69.7 in)"
+  },
+  "track_m": {
+   "unit": "m",
+   "measurement_definition": "lateral distance between tyre centrelines on the ground for the stated axle; front and rear are separate fields",
+   "document_requirement": "class A or B",
+   "evidence_class_allowed": [
+    "printed",
+    "measured"
+   ],
+   "current": "printed front 66.9 in (p73) and rear 66.9 in (p74); the OEM newsroom tracks found are MY2026, so a 2027 second source is still needed"
+  },
+  "front_overhang_m": {
+   "unit": "m",
+   "measurement_definition": "horizontal distance from the front axle centreline to the forwardmost body point in plan, excluding the licence-plate bracket unless the record says otherwise",
+   "document_requirement": "class C drawing or specification sheet that dimensions it, or a measured same-VIN record",
+   "evidence_class_allowed": [
+    "printed",
+    "measured"
+   ],
+   "current": "no printed source; the combined overhang 83.8 in is arithmetic (198.0 - 114.2) and gives no split"
+  },
+  "tyre_radius_m": {
+   "unit": "m",
+   "measurement_definition": "defined per record: nominal unloaded radius (designation arithmetic) or static loaded radius (floor to wheel centre) or rolling radius (one-revolution roll-out circumference / 2 pi); the scene must say which it uses",
+   "document_requirement": "a printed value only if an OEM or tyre-maker document prints a radius or overall diameter for the exact tyre; otherwise derived or measured",
+   "evidence_class_allowed": [
+    "derived",
+    "measured"
+   ],
+   "current": "designation 255/50R20 printed (brochure p86; specifications page P255/50HR20); no radius printed"
+  }
+ },
+ "tyre_designation_policy": {
+  "plain_statement": "A printed tyre designation such as 255/50R20 does not print a radius. The nominal radius 0.3815 m = (255 x 0.50 + 20 x 25.4 / 2) / 1000 is a derivation from the designation's conventions, not a printed value and not a measurement.",
+  "why_it_differs_from_the_real_tyre": "the actual overall diameter depends on the fitted tyre's measuring rim width, inflation, load, wear and the maker's stated tolerance, so the loaded or rolling radius is smaller than, and can differ from, the nominal figure by an amount the designation does not bound",
+  "proposed_treatment": [
+   "record it as evidence_class derived with the formula, the designation's source page and the standard; never as printed and never counted toward OEM-printed evidence",
+   "accept a derived radius only for the pilot's wheel-ellipse geometry and only under an explicit owner decision that names the tolerance the scene tolerates (the tolerance is the owner's to set; none is invented here)",
+   "prefer, in order: (1) a printed overall diameter or radius for the exact tyre from the OEM or tyre maker, (2) the measured loaded rolling radius on the same VIN, (3) the derived nominal value",
+   "require the reviewer to recompute the arithmetic and to confirm the designation is bound to the exact trim and wheel"
+  ],
+  "current_value": {
+   "designation": "255/50R20",
+   "nominal_radius_m": 0.3815,
+   "class": "derived",
+   "bound_to_autograph_wheel": false
+  }
+ },
+ "measured_same_vin_path": {
+  "applies_to": "any field with no printed source (today front_overhang_m, rear overhang, tyre_radius_m; track if the OEM source is rejected)",
+  "vehicle": "5N1AL1HZ6VC346379 at Harte INFINITI, only if exact stock is confirmed by the owner",
+  "protocol": "scripts/marketpass-media/infiniti_methodology/physical-measurement-protocol-v1.md",
+  "template": "scripts/marketpass-media/infiniti_methodology/physical-measurement-template-v1.json",
+  "required": [
+   "calibrated instruments with certificate ids and dates",
+   "stated datums (ground plane, wheel centres by plumb, forwardmost and rearmost body points)",
+   "three independent repeats with re-setup",
+   "an uncertainty budget (instrument, reading, datum definition, levelness, temperature) combined and expanded with the coverage factor stated",
+   "an independent registered reviewer who is neither the measurer nor the owner",
+   "recorded artefacts: private photographs and the completed template, each with a digest"
+  ],
+  "uncertainty_budget_required": true,
+  "acceptance": "the three repeats agree within the declared expanded uncertainty and the reviewer re-derives the reported value from the raw readings; the acceptance numbers are the owner's to set (none invented here)",
+  "limits": "a measurement describes one vehicle on one day; it is evidence for that VIN and says nothing about the model line, and it can never be described as OEM printed"
+ },
+ "what_the_gate_would_need_to_change_if_approved": [
+  "accept a tracked pin record plus a reviewer-attested private original in place of committed bytes",
+  "accept several documents of class A-D, each field bound to its own page",
+  "accept evidence_class derived or measured for tyre_radius_m and front_overhang_m under the owner decision",
+  "keep: registered independent reviewer, exact configuration binding, exact model and model year, no twin"
+ ],
+ "not_in_this_proposal": [
+  "any change to the gate",
+  "any intake written under evidence/oem-dimensions/",
+  "any tolerance value",
+  "any use of the Pathfinder figures as OEM evidence"
+ ],
+ "owner_decisions": [
+  {
+   "id": "v5m-1",
+   "question": "Approve the multi-document, privately held original methodology (R1-R6) as the basis for a later gate change?",
+   "owner": "ken"
+  },
+  {
+   "id": "v5m-2",
+   "question": "Accept a derived nominal tyre radius for the pilot geometry, naming the tolerance, or require a measured or printed radius?",
+   "owner": "ken"
+  },
+  {
+   "id": "v5m-3",
+   "question": "Authorise the Harte tape measurement on 5N1AL1HZ6VC346379 (needs stock confirmed) and name the independent reviewer?",
+   "owner": "ken"
+  }
+ ]
+}

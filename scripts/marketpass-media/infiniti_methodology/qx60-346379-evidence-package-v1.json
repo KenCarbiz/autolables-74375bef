@@ -1,0 +1,394 @@
+{
+ "schema": "mp-qx60-evidence-package-v1",
+ "issue": 239,
+ "vin": "5N1AL1HZ6VC346379",
+ "status": "candidate package; nothing here is certified, reviewed by a registered reviewer, or V5 evidence",
+ "standing": "evidence intake only: changes no gate, no scene, no record; the sticker PDF is not committed and not copied",
+ "prepared": "2026-12-19",
+ "sections": {
+  "identity": {
+   "vin": "5N1AL1HZ6VC346379",
+   "vin_check_digit": "valid (computed: position 9 = 6)",
+   "model_year_code": "V (position 10) = 2027; the sticker title also prints 2027",
+   "document": "INFINITI dealer-system informational window-sticker reprint, one page, printed disclaimer 'Not actual Monroney Label' and an 'Unofficial Copy' watermark",
+   "owner_standing": "Ken's standing note: DBS reprints are real OEM stickers and the disclaimer does not disqualify them (recorded as the owner's rule, not as a finding here)",
+   "document_sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "document_digest_matches": "the owner-held copy already transcribed in src/lib/factorySticker/__acceptance__/infinitiQx/references.ts (digest recorded in sticker-evidence-v1.json)",
+   "document_bytes_committed": false,
+   "document_private_location": "/tmp/monroney/ (session scratch); the owner holds the original",
+   "pdf_facts": "1 page; one embedded 2040x1320 RGB image; no text layer except the diagonal watermark; PDF creator Aspose.PDF for Java 23.11; metadata CreationDate 2023-02-24 (template) and ModDate 2026-09-05",
+   "printed_document_number": "20260904222240AS70006 (bottom right of the dealer block; reads as a 2026-09-04 22:22:40 stamp, interpretation unconfirmed)",
+   "read_method": "visual: page rendered at 150 dpi and the dealer/VIN block and options column re-rendered at 300 and 400 dpi and read by eye; the page has no usable text layer",
+   "reread_agrees_with": "the earlier transcription in sticker-evidence-v1.json (same model line, option codes, options and prices)",
+   "review_status": "read by the author only; not an independent review by a registered reviewer"
+  },
+  "stock_and_rooftop": {
+   "rooftop_printed_on_document": "HARTE INFINITI, INC., 150 WESTON STREET, HARTFORD, CT 06120 (dealer block, p1)",
+   "listing": {
+    "dealer": "George Harte INFINITI",
+    "url": "https://www.georgeharteinfiniti.com/viewdetails/new/5n1al1hz6vc346379/2027-infiniti-qx60-suv",
+    "stock_number": "4805N",
+    "listed_as": "new AUTOGRAPH, White / Black, Saddle Brown semi-aniline, MSRP 75,195",
+    "found_via": "MarketCheck lookup in research pass 4 (2026-12-18); the page itself returned 403 to an automated fetch and was not read"
+   },
+   "listing_evidence_class": "third-party",
+   "consistency_note": "the listed MSRP equals the sticker total (75,195.00); a consistency observation only, not confirmation",
+   "exact_stock_confirmed": false,
+   "what_would_confirm": "Ken confirms in the DMS or on the lot that this VIN is physically in stock at Harte INFINITI, with stock number 4805N, and records it on #239"
+  },
+  "codes": {
+   "model_line": {
+    "printed": "84617-346379 XKJ-P",
+    "parsed": {
+     "model_code": "84617",
+     "serial": "346379",
+     "paint_code": "XKJ",
+     "interior_code": "P"
+    },
+    "page_location": "p1, lower-right dealer block, row 'MDL:'",
+    "read_method": "visual, 400 dpi crop",
+    "note": "positions read structurally; meanings need the 2027 order guide"
+   },
+   "paint": {
+    "printed": "EXT: 2T RAD WHT",
+    "code": "XKJ",
+    "page_location": "p1, dealer block, row 'EXT:' and the model line; option line 'PREMIUM PAINT 1,900.00' in the options column",
+    "read_method": "visual, 400 dpi crop",
+    "note": "the roof colour is not printed; 'black roof' comes only from the third-party listing and a provider decode"
+   },
+   "interior": {
+    "printed": "INT: SADDLE BROWN",
+    "code": "P",
+    "page_location": "p1, dealer block, row 'INT:'; 'Quilted, Semi-Aniline Leather-Appointed 1st & 2nd Row Seating w/ Contrast Stitching & Piping' in Comfort & Convenience",
+    "read_method": "visual, 400 dpi crop"
+   },
+   "option_code_string": {
+    "printed": "C-F01C03B94N96M93B10E07K11L12S55",
+    "line_break": "printed on two lines: C-F01C03B94N96M93B10E07 / K11L12S55",
+    "tokens": [
+     "F01",
+     "C03",
+     "B94",
+     "N96",
+     "M93",
+     "B10",
+     "E07",
+     "K11",
+     "L12",
+     "S55"
+    ],
+    "page_location": "p1, dealer block, row 'OPT:'",
+    "read_method": "visual, 400 dpi crop",
+    "note": "the sticker does not map codes to options; the split into three-character tokens is structural; no meaning is assigned without the 2027 order guide"
+   },
+   "options": [
+    {
+     "name": "TECHNOLOGY PACKAGE",
+     "price_usd": 3150.0,
+     "contents": [
+      "ProPILOT Assist 2.1+/++/+++ w/ 3-Year Trial",
+      "3D Around View Monitor w/ Spin Capability+",
+      "Fixed 2nd Row Center Console+"
+     ],
+     "page_location": "p1, centre column 'Options Included by Manufacturer'",
+     "read_method": "visual, 300 dpi crop"
+    },
+    {
+     "name": "BLACK ROOF RAIL CROSSBARS",
+     "price_usd": 505.0,
+     "page_location": "p1, centre column",
+     "read_method": "visual, 300 dpi crop"
+    },
+    {
+     "name": "INFINITI RADIANT DARK ILLUMINATED CARGO SCUFF PLATES",
+     "price_usd": 470.0,
+     "page_location": "p1, centre column (price on the first line of the two-line name)",
+     "read_method": "visual, 300 dpi crop"
+    },
+    {
+     "name": "CARGO PACKAGE - Dark",
+     "price_usd": 455.0,
+     "contents": [
+      "Reversible Cargo Area Protector",
+      "Cargo Net",
+      "Underfloor Storage Dividers",
+      "Medic Kit",
+      "Black Rear Bumper Protector"
+     ],
+     "page_location": "p1, centre column",
+     "read_method": "visual, 300 dpi crop"
+    },
+    {
+     "name": "SPLASH GUARDS",
+     "price_usd": 250.0,
+     "page_location": "p1, centre column",
+     "read_method": "visual, 300 dpi crop"
+    },
+    {
+     "name": "PREMIUM PAINT",
+     "price_usd": 1900.0,
+     "page_location": "p1, centre column",
+     "read_method": "visual, 300 dpi crop"
+    }
+   ],
+   "pricing_arithmetic": {
+    "base_msrp": 66890.0,
+    "options_sum": 6730.0,
+    "destination": 1575.0,
+    "printed_total": 75195.0,
+    "computed_total": 75195.0,
+    "agrees": true,
+    "method": "arithmetic on the visually read figures"
+   },
+   "wheels": {
+    "printed": "20-Inch Aluminum-Alloy Wheels (standard equipment, no extra charge)",
+    "page_location": "p1, left column, MECHANICAL AND PERFORMANCE",
+    "read_method": "visual, 150 dpi page",
+    "not_printed": "wheel design, wheel part number and tyre designation; the 255/50R20 designation comes from the OEM brochure (LUXE page) and the OEM specifications page (P255/50HR20 for LUXE, SPORT and AUTOGRAPH), not from this sticker"
+   },
+   "appearance_items": [
+    {
+     "item": "two-tone paint (2T RAD WHT, XKJ)",
+     "visible_in_first_image_view": "yes",
+     "page_location": "p1, EXT row and PREMIUM PAINT line",
+     "read_method": "visual"
+    },
+    {
+     "item": "BLACK ROOF RAIL CROSSBARS",
+     "visible_in_first_image_view": "yes (roof)",
+     "page_location": "p1, options",
+     "read_method": "visual"
+    },
+    {
+     "item": "Roof Rails (standard)",
+     "visible_in_first_image_view": "yes (roof)",
+     "page_location": "p1, left column, COMFORT & CONVENIENCE",
+     "read_method": "visual"
+    },
+    {
+     "item": "Power Panoramic Moonroof (standard)",
+     "visible_in_first_image_view": "roof",
+     "page_location": "p1, left column, COMFORT & CONVENIENCE",
+     "read_method": "visual"
+    },
+    {
+     "item": "SPLASH GUARDS",
+     "visible_in_first_image_view": "low, at the wheels",
+     "page_location": "p1, options",
+     "read_method": "visual"
+    },
+    {
+     "item": "Black Rear Bumper Protector (inside CARGO PACKAGE - Dark)",
+     "visible_in_first_image_view": "rear only; not in a front three-quarter view",
+     "page_location": "p1, options",
+     "read_method": "visual"
+    },
+    {
+     "item": "Tow Hitch Member and Receiver (standard, footnote +++++)",
+     "visible_in_first_image_view": "rear only",
+     "page_location": "p1, left column, MECHANICAL AND PERFORMANCE",
+     "read_method": "visual"
+    }
+   ],
+   "other_printed": {
+    "final_assembly": "SMYRNA, TN, USA",
+    "engine": "JAPAN",
+    "transmission": "US",
+    "emissions": "50 STATE EMISSIONS",
+    "transport": "TRUCK",
+    "drivetrain_title": "AUTOGRAPH AWD",
+    "title": "2027 INFINITI QX60",
+    "page_location": "p1",
+    "read_method": "visual"
+   }
+  },
+  "dimensions": {
+   "scope": "QX60 2027 only; trims LUXE, SPORT and AUTOGRAPH share the listed values on the OEM specifications page; the brochure page is not bound to a trim or wheel",
+   "document": {
+    "id": "qx60-2027-oem-brochure",
+    "name": "2027-infiniti-qx60-brochure-en.pdf",
+    "host_tier": "OEM-hosted (infinitiusa.com)",
+    "sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+    "pages": 127,
+    "bytes_committed": false,
+    "pin_record": "scripts/marketpass-media/evidence/infiniti-2027/qx60-dimension-intake-draft-v2.json oem_document_pin",
+    "privately_held": "the owner holds the bytes; a session copy exists in scratch research directories"
+   },
+   "brochure_printed": {
+    "wheelbase_m": {
+     "evidence_class": "printed",
+     "subject": {
+      "oem": "INFINITI",
+      "model": "QX60",
+      "model_year": 2027
+     },
+     "document_id": "qx60-2027-oem-brochure",
+     "page": "p73",
+     "location": "p73 EXTERIOR DIMENSIONS, side view, inner dimension line",
+     "printed_text": "114.2\"",
+     "unit": "in",
+     "value_in": 114.2,
+     "value_m": 2.90068,
+     "measurement_definition": "as drawn on the OEM exterior-dimensions page; the page states 'All dimensions are measured in inches' and defines no datum",
+     "read_method": "visual (rendered page; the figures are drawing image, not text layer)",
+     "review": "independent-review-required",
+     "status": "candidate"
+    },
+    "length_m": {
+     "evidence_class": "printed",
+     "subject": {
+      "oem": "INFINITI",
+      "model": "QX60",
+      "model_year": 2027
+     },
+     "document_id": "qx60-2027-oem-brochure",
+     "page": "p73",
+     "location": "p73 EXTERIOR DIMENSIONS, side view, outer dimension line",
+     "printed_text": "198.0\"",
+     "unit": "in",
+     "value_in": 198.0,
+     "value_m": 5.0292,
+     "measurement_definition": "as drawn on the OEM exterior-dimensions page; the page states 'All dimensions are measured in inches' and defines no datum",
+     "read_method": "visual (rendered page; the figures are drawing image, not text layer)",
+     "review": "independent-review-required",
+     "status": "candidate"
+    },
+    "width_m": {
+     "evidence_class": "printed",
+     "subject": {
+      "oem": "INFINITI",
+      "model": "QX60",
+      "model_year": 2027
+     },
+     "document_id": "qx60-2027-oem-brochure",
+     "page": "p73",
+     "location": "p73 EXTERIOR DIMENSIONS, front view, outer dimension line",
+     "printed_text": "78.0\"",
+     "unit": "in",
+     "value_in": 78.0,
+     "value_m": 1.9812,
+     "measurement_definition": "as drawn on the OEM exterior-dimensions page; the page states 'All dimensions are measured in inches' and defines no datum",
+     "read_method": "visual (rendered page; the figures are drawing image, not text layer)",
+     "review": "independent-review-required",
+     "status": "candidate"
+    },
+    "height_m": {
+     "evidence_class": "printed",
+     "subject": {
+      "oem": "INFINITI",
+      "model": "QX60",
+      "model_year": 2027
+     },
+     "document_id": "qx60-2027-oem-brochure",
+     "page": "p74",
+     "location": "p74 EXTERIOR DIMENSIONS, rear view, vertical dimension line",
+     "printed_text": "69.7\"",
+     "unit": "in",
+     "value_in": 69.7,
+     "value_m": 1.77038,
+     "measurement_definition": "as drawn on the OEM exterior-dimensions page; the page states 'All dimensions are measured in inches' and defines no datum",
+     "read_method": "visual (rendered page; the figures are drawing image, not text layer)",
+     "review": "independent-review-required",
+     "status": "candidate"
+    },
+    "track_m": {
+     "evidence_class": "printed",
+     "subject": {
+      "oem": "INFINITI",
+      "model": "QX60",
+      "model_year": 2027
+     },
+     "document_id": "qx60-2027-oem-brochure",
+     "page": "p73",
+     "location": "p73 front view inner dimension line (front); p74 rear view prints 66.9\" (rear)",
+     "printed_text": "66.9\"",
+     "unit": "in",
+     "value_in": 66.9,
+     "value_m": 1.69926,
+     "measurement_definition": "as drawn on the OEM exterior-dimensions page; the page states 'All dimensions are measured in inches' and defines no datum",
+     "read_method": "visual (rendered page; the figures are drawing image, not text layer)",
+     "review": "independent-review-required",
+     "status": "candidate"
+    }
+   },
+   "tyre_designations_printed": [
+    {
+     "text": "255/60R18 all-season tires",
+     "page_location": "p78 PURE standard features (text layer)"
+    },
+    {
+     "text": "255/50R20 all-season tires",
+     "page_location": "p86 LUXE 1 of 2 (text layer)"
+    }
+   ],
+   "tyre_radius_m": {
+    "evidence_class": "derived",
+    "subject": {
+     "oem": "INFINITI",
+     "model": "QX60",
+     "model_year": 2027
+    },
+    "value_m": 0.3815,
+    "derived_from": "255/50R20",
+    "formula": "255 x 0.50 + 20 x 25.4 / 2 = 381.5 mm nominal unloaded radius",
+    "standard": "metric tyre designation convention (section width, aspect ratio, rim diameter)",
+    "counts_as_oem_printed": false,
+    "note": "a derivation, not a printed or measured value; the loaded rolling radius differs and is not published"
+   },
+   "v5_gaps": [
+    {
+     "id": "front_overhang_m",
+     "state": "no printed source",
+     "detail": "no OEM document read prints a QX60 front or rear overhang (brochure p73-74, OEM press kits and specification pages 2022-2027); the combined overhang is arithmetic only (198.0 - 114.2 = 83.8 in)",
+     "closes_with": "an INFINITI dimensional drawing or product specification sheet for the 2027 QX60 (dealer portal or INFINITI USA product contact), or the measured same-VIN protocol on 5N1AL1HZ6VC346379 (physical-measurement-protocol-v1.md)",
+     "owner": "ken"
+    },
+    {
+     "id": "tyre_radius_m",
+     "state": "designation printed, radius not printed",
+     "detail": "only the designation 255/50R20 is printed; 0.3815 m is a derivation and is labelled so",
+     "closes_with": "the measured loaded rolling radius on the same VIN, or the fitted tyre maker's published dimension data for the exact tyre read from the sidewall, or an owner decision to accept the derived-nominal class under the V5 methodology proposal",
+     "owner": "ken"
+    },
+    {
+     "id": "tracked_document",
+     "state": "bytes not committed",
+     "detail": "the V5 gate reads exactly one git-tracked document whose bytes hash to the pinned digest; the 35 MB brochure bytes are held privately and are not committed",
+     "closes_with": "the owner commits the bytes (licensing permitting), or approves the privately held hash-verified original path in the methodology proposal (a gate change, not made here)",
+     "owner": "ken"
+    },
+    {
+     "id": "single_document",
+     "state": "no one document prints every field",
+     "detail": "the brochure does not print front overhang or tyre radius, so the single-document rule cannot be met by any currently held OEM document",
+     "closes_with": "a second OEM document or a measured path, accepted by the methodology proposal; the gate itself is unchanged until the owner approves",
+     "owner": "ken"
+    },
+    {
+     "id": "registered_reviewer",
+     "state": "no registered reviewer exists",
+     "detail": "reviewer-registry-v1.json has no accounts; the transcription needs a registered reviewer who is neither the generator nor the owner",
+     "closes_with": "the account setup procedure (separate PR), then the reviewer re-reads the brochure pages against the private original",
+     "owner": "ken"
+    },
+    {
+     "id": "configuration_binding",
+     "state": "not bound to the Autograph wheel",
+     "detail": "the brochure dimension page names no trim; the tyre designation is printed on the LUXE page (p86) and the specifications page lists LUXE, SPORT and AUTOGRAPH together; the Autograph brochure page was not read for this package",
+     "closes_with": "read the AUTOGRAPH brochure page for wheel and tyre, or photograph the fitted tyre sidewall on the VIN",
+     "owner": "claude or ken"
+    },
+    {
+     "id": "independent_reread",
+     "state": "author read only",
+     "detail": "the sticker and brochure values were read by the author; a re-read that agrees is not independent review",
+     "closes_with": "independent review by the registered reviewer",
+     "owner": "reviewer"
+    }
+   ],
+   "overhang_not_sole_gap": "front overhang is not the only gap: tyre radius, the tracked-document requirement, the single-document rule and the registered reviewer also fail the current trial",
+   "owner_adopted_proxy": "the owner adopted a Pathfinder-derived overhang (front 982 mm, rear 1146.52 mm) on #239 comment 7859667817 as a labelled non-OEM proxy; it cannot satisfy OEM evidence and is not used here",
+   "can_satisfy_v5": false
+  }
+ }
+}

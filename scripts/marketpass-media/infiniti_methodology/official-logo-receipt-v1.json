@@ -1,0 +1,282 @@
+{
+ "schema": "mp-official-logo-receipt-v1",
+ "issue": 239,
+ "recorded": "2026-12-19",
+ "metadata_only": true,
+ "bytes_committed": false,
+ "standing": "owner-supplied INFINITI brand files; scope Harte only per D8 (evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork); this receipt records metadata and decisions only; the files are private and are never committed",
+ "private_location": "/tmp/logo-private (session scratch; the owner holds the originals)",
+ "files": [
+  {
+   "id": "primary-black-png",
+   "name": "infiniti-primary-black.png",
+   "sha256": "9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901",
+   "format": "PNG",
+   "pixels": [
+    936,
+    364
+   ],
+   "mode": "RGBA",
+   "real_alpha": true,
+   "alpha_note": "alpha spans 0 to 255 and the artwork occupies about 10.9% of pixels; the artwork is black",
+   "layout": "stacked lockup: emblem above spaced wordmark",
+   "content_boxes_px": {
+    "emblem": {
+     "x": [
+      269,
+      666
+     ],
+     "y": [
+      0,
+      190
+     ],
+     "size": [
+      398,
+      191
+     ]
+    },
+    "wordmark": {
+     "x": [
+      0,
+      935
+     ],
+     "y": [
+      289,
+      363
+     ],
+     "size": [
+      936,
+      75
+     ]
+    }
+   },
+   "embedded_dpi": 72,
+   "usable_as_is": true
+  },
+  {
+   "id": "horizontal-white-on-black-jpg",
+   "name": "infiniti-horizontal-white-on-black.jpg",
+   "sha256": "58dd3757238a0cf0dde5f5828189135d833334699d58d7d6789ed2a204c78954",
+   "format": "JPEG",
+   "pixels": [
+    1600,
+    1131
+   ],
+   "mode": "RGB",
+   "real_alpha": false,
+   "alpha_note": "no alpha channel: the white artwork sits on an opaque black background",
+   "layout": "horizontal lockup: emblem left of spaced wordmark, small in the frame",
+   "content_boxes_px_approx": {
+    "emblem": {
+     "size": [
+      351,
+      168
+     ]
+    },
+    "wordmark": {
+     "size": [
+      828,
+      66
+     ]
+    }
+   },
+   "usable_as_is": false,
+   "why_not": "the black background is part of the image and JPEG compression has no transparency; compositing it onto a facade would need keying, which is a transformation of the official artwork"
+  },
+  {
+   "id": "colour-palette-png",
+   "name": "infiniti-colors.png",
+   "sha256": "a93b77cc1308e6a73f63ffb4e0c8d34f0baae99e1de332da4224473e303a8cee",
+   "format": "PNG",
+   "pixels": [
+    1818,
+    661
+   ],
+   "mode": "RGBA",
+   "real_alpha": false,
+   "alpha_note": "alpha is 255 everywhere",
+   "layout": "three colour swatches with values; not a logo",
+   "usable_as_is": "as a colour reference only"
+  }
+ ],
+ "palette": {
+  "INFINITI Blue": {
+   "hex": "#020B24",
+   "rgb": [
+    2,
+    11,
+    36
+   ],
+   "cmyk": [
+    96,
+    84,
+    54,
+    66
+   ],
+   "pms": "296C"
+  },
+  "INFINITI Gold": {
+   "hex": "#B0A591",
+   "rgb": [
+    176,
+    165,
+    145
+   ],
+   "cmyk": [
+    25,
+    25,
+    41,
+    0
+   ],
+   "pms": "2324C (80%)"
+  },
+  "White": {
+   "hex": "#FFFFFF",
+   "rgb": [
+    255,
+    255,
+    255
+   ],
+   "cmyk": [
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "palette_note": "values read off the palette image by eye; the image itself is the authority",
+ "usable_as_is": {
+  "file": "primary-black-png",
+  "why": "real alpha, black artwork, 936x364, official stacked lockup; no recolouring or keying needed on a light or mid-tone facade panel"
+ },
+ "white_variant": {
+  "decision_status": "open-owner-decision",
+  "guideline": "the official guideline allows the logo in white or black (as stated by the owner's supplied material)",
+  "problem": "the only white file is the JPG with a black background and no alpha",
+  "recolouring_the_black_png_to_white": "would be a transformation of the official artwork (changing its colour channel); flagged as an owner decision: allowed or not, and who signs it off",
+  "owner_decision": "owner decision required before any white version is produced",
+  "ask": "request an official white PNG with alpha, or an official vector (SVG, EPS or PDF), from INFINITI or the retailer brand portal"
+ },
+ "resolution": {
+  "source_spec": "scripts/marketpass-media/out/infiniti-artwork/first-candidate-mock-run-v1.json qc.*.sign_zones.zones bbox_px at the locked camera on the 2560x1440 canvas",
+  "sign_zones_2560x1440": {
+   "emblem_zone": {
+    "bbox_px": [
+     2069,
+     583,
+     2196,
+     700
+    ],
+    "size_px": [
+     127,
+     117
+    ],
+    "facade_m": {
+     "s": [
+      50.4,
+      53.4
+     ],
+     "z": [
+      2.8,
+      5.2
+     ],
+     "size_m": [
+      3.0,
+      2.4
+     ]
+    }
+   },
+   "wordmark_zone": {
+    "bbox_px": [
+     2002,
+     481,
+     2196,
+     526
+    ],
+    "size_px": [
+     194,
+     45
+    ],
+    "facade_m": {
+     "s": [
+      48.8,
+      53.4
+     ],
+     "z": [
+      6.5,
+      7.3
+     ],
+     "size_m": [
+      4.6,
+      0.8
+     ]
+    }
+   }
+  },
+  "sign_zones_1920x1080_for_reference": {
+   "emblem_zone_px": [
+    95,
+    88
+   ],
+   "wordmark_zone_px": [
+    146,
+    34
+   ],
+   "note": "the 0.75 scale of the 2560 boxes, for orientation only; the destination is its own native composition"
+  },
+  "fit_of_primary_black_png": {
+   "emblem": {
+    "source_px": [
+     398,
+     191
+    ],
+    "zone_px": [
+     127,
+     117
+    ],
+    "fits_width": true,
+    "drawn_px_approx": [
+     127,
+     61
+    ],
+    "scale": 0.319,
+    "oversampling": 3.1
+   },
+   "wordmark": {
+    "source_px": [
+     936,
+     75
+    ],
+    "zone_px": [
+     194,
+     45
+    ],
+    "fits_width": true,
+    "drawn_px_approx": [
+     194,
+     16
+    ],
+    "scale": 0.207,
+    "oversampling": 4.8
+   }
+  },
+  "verdict": "sufficient: the artwork would be placed at about a third (emblem) and a fifth (wordmark) of its source size, so no upscaling is needed at 2560x1440 or at 1920x1080",
+  "caveats": [
+   "the zones are projected facade rectangles seen at a 38 degree azimuth, so the drawn marks are foreshortened; the boxes are the projected bounding boxes, not flat rectangles",
+   "the lockup is stacked while the scene has separate emblem and wordmark zones, so the emblem and wordmark are cropped apart from the one file; cropping is not recolouring but the owner may want to approve it",
+   "the horizontal JPG would also fit by size (emblem 351 px, wordmark 828 px) but cannot be used as is"
+  ]
+ },
+ "placement": {
+  "implemented": false,
+  "rule": "post-generation, authorized artwork only; the generator never draws lettering or logos (the zones stay blank panels in the generated image); nothing is composited, placed or implemented by this receipt",
+  "owner_gate": "owner decision on the white variant and on cropping the lockup before any placement work"
+ },
+ "open": [
+  "official white PNG or vector",
+  "owner decision on recolouring",
+  "owner decision on cropping the stacked lockup into emblem and wordmark",
+  "a written permission or scope statement for use beyond Harte"
+ ]
+}
