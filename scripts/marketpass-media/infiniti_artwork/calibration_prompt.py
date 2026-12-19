@@ -5,10 +5,12 @@ architectural master) and the approved framing of the active virtual calibration
 canvas (MP-G01, 2560x1440, Option A, calibration engineering only). The architecture paragraph is generated from the master
 geometry and is identical in the dusk and daylight drafts; only the lighting paragraph differs.
 
-The draft is UNACCEPTED. It names no brand, prints no lettering and leaves the emblem and wordmark zones blank: emblem and lettering
-rights are an open evidence item, and authorized artwork is composited later, never generated. Accepting the prompt is Ken's
-decision and is separate from V5, V6, V7, the active-record adoption and every spend gate. The runner scope is a plan: the batch
-controller is not changed here and the commissioning dry run keeps refusing. Nothing here dispatches, charges or writes outside out/.
+The draft is UNACCEPTED. It names no brand, prints no lettering and leaves the emblem and wordmark zones blank: the official logo file
+is placed after generation (D8 option 1), never generated. Accepting the prompt is Ken's decision and is separate from V5, V6, V7, the
+active-record adoption and every spend gate. The dusk and daylight drafts form a matched pair (only the lighting section differs); the
+MP-G02 draft uses the same private canvas, proposed pending owner canvas adoption. The runner (calibration_runner.py) is mock-only;
+the batch controller is not changed here and the commissioning dry run keeps refusing. Nothing here dispatches, charges or writes
+outside out/.
 """
 import re
 import sys
@@ -21,6 +23,11 @@ from pilot_prompts import COMMON_RULES, code_like  # noqa: E402
 
 SCHEMA = "mp-infiniti-calibration-prompt-draft-v1"
 PROMPT_OUT = OUT / "mp-g01-calibration-prompt-draft-v1.json"
+PAIR_OUT = OUT / "mp-g01-g02-matched-pair-v1.json"
+PAIR_SCHEMA = "mp-infiniti-matched-prompt-pair-v1"
+SECTIONS = ("header", "architecture", "framing", "lighting", "prohibitions", "rules")
+LIGHTING_SECTION = "lighting"
+MP_G02_CANVAS_STATUS = "proposed pending owner canvas adoption"
 RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
 STATUS = "draft-unaccepted"
 BRANDS = re.compile(r"(?i)\b(infiniti|nissan|hyundai|genesis|lexus|acura|volkswagen|vw|toyota|honda|bmw|audi|mercedes|retailer|iredi|marketpass|autolabels|qx\d+)\b")
@@ -77,11 +84,49 @@ def lighting(spec):
             "forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain.")
 
 
-def prompt(spec, canvas):
+def sections(spec, canvas):
+    """The prompt as ordered (section, text) pairs; only the lighting section may differ between the dusk and daylight drafts."""
     w, h = canvas
-    return " ".join([f"Photorealistic exterior photograph of a contemporary luxury automotive showroom, {w}x{h} pixels.",
-                     architecture(spec["geometry"]), framing(spec["geometry"]), lighting(spec),
-                     "Do not show: " + "; ".join(spec["prohibitions"]) + ".", COMMON_RULES])
+    return [("header", f"Photorealistic exterior photograph of a contemporary luxury automotive showroom, {w}x{h} pixels."),
+            ("architecture", architecture(spec["geometry"])), ("framing", framing(spec["geometry"])), ("lighting", lighting(spec)),
+            ("prohibitions", "Do not show: " + "; ".join(spec["prohibitions"]) + "."), ("rules", COMMON_RULES)]
+
+
+def prompt(spec, canvas):
+    return " ".join(t for _, t in sections(spec, canvas))
+
+
+def pair_problems(dusk, daylight, dusk_text=None, daylight_text=None):
+    """Reasons two sectioned prompts are not a matched dusk/daylight pair (empty when they are): the same sections in the same order,
+    every section except lighting byte-identical, the lighting sections different, and each prompt exactly the join of its sections."""
+    why = []
+    for name, secs, text in (("dusk", dusk, dusk_text), ("daylight", daylight, daylight_text)):
+        if tuple(k for k, _ in secs) != SECTIONS:
+            why.append(f"the {name} prompt sections are not {', '.join(SECTIONS)} in that order")
+        if text is not None and text != " ".join(t for _, t in secs):
+            why.append(f"the {name} prompt text is not exactly the join of its sections")
+    a, b = dict(dusk), dict(daylight)
+    for k in SECTIONS:
+        if k != LIGHTING_SECTION and a.get(k) != b.get(k):
+            why.append(f"non-lighting divergence in the {k} section")
+    if a.get(LIGHTING_SECTION) == b.get(LIGHTING_SECTION):
+        why.append("the lighting sections are identical: not a dusk/daylight pair")
+    return why
+
+
+def pair_manifest(dusk, daylight, dusk_text, daylight_text, canvas):
+    rows = [{"section": k, "dusk_sha256": digest(dict(dusk)[k]), "daylight_sha256": digest(dict(daylight)[k]),
+             "identical": dict(dusk)[k] == dict(daylight)[k]} for k in SECTIONS]
+    shared = [[k, t] for k, t in dusk if k != LIGHTING_SECTION]
+    body = {"schema": PAIR_SCHEMA, "issue": 239, "canvas": list(canvas), "sections": rows,
+            "shared_sections_sha256": digest(shared), "dusk": {"layout": "MP-G01", "prompt_sha256": digest(dusk_text)},
+            "daylight": {"layout": "MP-G02", "prompt_sha256": digest(daylight_text), "canvas_status": MP_G02_CANVAS_STATUS},
+            "only_differing_section": LIGHTING_SECTION, "pair_problems": pair_problems(dusk, daylight, dusk_text, daylight_text),
+            "rule": "architecture, materials, concrete apron, camera, framing, prohibitions and rules are byte-identical; only the allowlisted lighting "
+                    "section differs; any other divergence is refused",
+            "standing": "matched draft pair for Ken's review; both drafts unaccepted; nothing dispatched or approved"}
+    body["pair_sha256"] = digest(body)
+    return body
 
 
 def problems(text):
@@ -95,7 +140,7 @@ def problems(text):
     return why
 
 
-def build(spec_body=None):
+def build_all(spec_body=None):
     body = spec_body or B.build()[0]
     master, dusk = body["master"], body["dusk"]
     pair = B.check_pair(master, dusk)
@@ -113,8 +158,15 @@ def build(spec_body=None):
     runbook = load(RUNBOOK)
     authority = load(CA.OUT)
     sel = CA.OWNER_CANVAS_SELECTION
-    text = prompt(dusk, CALIBRATION_ITEM["canvas"])
-    day_text = prompt(master, CALIBRATION_ITEM["canvas"])
+    dusk_secs, day_secs = sections(dusk, CALIBRATION_ITEM["canvas"]), sections(master, CALIBRATION_ITEM["canvas"])
+    text, day_text = prompt(dusk, CALIBRATION_ITEM["canvas"]), prompt(master, CALIBRATION_ITEM["canvas"])
+    for name, spec, secs in (("dusk", dusk, dusk_secs), ("daylight", master, day_secs)):
+        if dict(secs)[LIGHTING_SECTION] != lighting(spec):
+            raise ValueError(f"the {name} lighting section is not derived from its allowlisted lighting block")
+    mismatch = pair_problems(dusk_secs, day_secs, text, day_text)
+    if mismatch:
+        raise ValueError("the dusk and daylight drafts are not a matched pair: " + "; ".join(mismatch))
+    pair = pair_manifest(dusk_secs, day_secs, text, day_text, CALIBRATION_ITEM["canvas"])
     hidpi = {r["placement"]: r["record_sha256"] for r in authority["proposed_hidpi_records"]}
     mp_g01 = {
         "item": dict(CALIBRATION_ITEM, output_class="calibration-only", private=True, deliverable=False, counts_toward_coverage=False),
@@ -159,8 +211,9 @@ def build(spec_body=None):
     }
     gates = [{"id": b["id"], "owner": b["owner"]} for b in runbook["blockers"]["first_image"]]
     runner_scope = {
-        "status": "plan only; not implemented", "today": "plate_pilot.py builds Inventory plate plans only; the commissioning dry run reports runner-scope unmet "
-                                                         "(calibration_runner_scope is False) and refuses every step",
+        "status": "implemented mock-only in calibration_runner.py; every non-mock run is locked",
+        "today": "calibration_runner.py runs the matched pair against the mock provider adapter only; plate_pilot.py still builds Inventory plate plans only "
+                 "and the commissioning dry run still reports runner-scope unmet (calibration_runner_scope is False) and refuses every step",
         "after_acceptance": {"items": 1, "kind": "plate", "layout": "MP-G01", "placement": "primary", "profile": CA.CALIBRATION_PROFILE, "canvas": [2560, 1440],
                              "model": sel["model"], "max_attempts": runbook["plan"]["max_attempts"],
                              "planning_cents_per_attempt": runbook["plan"]["planning_cents_per_attempt"], "worst_case_cents": runbook["plan"]["worst_case_cents"],
@@ -168,19 +221,24 @@ def build(spec_body=None):
                              "output_class": "calibration-only", "storage": runbook["plan"]["storage"], "lineage": runbook["plan"]["lineage"],
                              "transformation": CA.TRANSFORMATION, "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused"},
         "changes_needed": ["a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
-                           "real calibration-original exclusion at registration: the stored original's digests are refused by every destination registration path "
-                           "(the mock proof uses a local stub only)",
-                           "the commissioning dry run reads the accepted prompt digest instead of the constant False",
-                           "tests: a changed prompt, canvas, model, attempt count or output class is refused; the stored output stays calibration-only"],
+                           "the commissioning dry run reads the accepted prompt digest instead of the constant False"],
+        "done_mock_only": ["calibration_runner.py: frozen prompt pair, canvas, camera solution and background pair as inputs; mock adapter only",
+                           "real calibration-original exclusion at registration: calibration_runner.registration_refusal refuses every stored original's "
+                           "digests, with the transitive lineage gate and the pinned historical digest set",
+                           "tests: a changed prompt, canvas, camera, background pair, adapter, mode or spend authorization is refused; the stored output stays "
+                           "calibration-only"],
         "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",
         "gates_still_required": gates,
     }
     mp_g02 = {
         "layout": "MP-G02", "variant": "daylight (architectural master)", "status": STATUS, "accepted": False,
+        "canvas": list(CALIBRATION_ITEM["canvas"]), "profile": CA.CALIBRATION_PROFILE, "canvas_status": MP_G02_CANVAS_STATUS,
+        "output_class": "calibration-only", "private": True,
         "prompt_draft_on_2560x1440": day_text, "prompt_sha256": digest(day_text), "problems": problems(day_text),
         "architecture_identical_to_mp_g01": architecture(master["geometry"]) == architecture(dusk["geometry"]),
         "blockers": [{"id": "mp-g02-calibration-canvas", "owner": "ken", "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule "
-                                                                                  "(1080 is not a multiple of 16); MP-G02 needs its own canvas decision"},
+                                                                                  "(1080 is not a multiple of 16); the MP-G02 draft uses the same private 2560x1440 "
+                                                                                  "canvas, proposed pending owner canvas adoption"},
                      {"id": "mp-g02-hidpi-records", "owner": "claude", "detail": "after a canvas decision, compute MP-G02 records on that canvas from the authoritative "
                                                                                  "scene and prove normalized equivalence with the desktop records"},
                      {"id": "mp-g02-gates", "owner": "ken / external-evidence", "detail": "V5, V6, V7, prompt acceptance and every spend gate, as for MP-G01"}],
@@ -188,14 +246,20 @@ def build(spec_body=None):
                              "the MP-G02 daylight calibration follows on the same geometry and only the light changes",
     }
     out = {"schema": SCHEMA, "issue": 239, "mp_g01": mp_g01, "provenance": provenance, "runner_scope": runner_scope, "mp_g02_next_step": mp_g02,
+           "matched_pair": {"file": rel(PAIR_OUT), "pair_sha256": pair["pair_sha256"], "shared_sections_sha256": pair["shared_sections_sha256"]},
            "standing": "draft for Ken's review; unaccepted; nothing dispatched, charged or approved; live dispatch stays locked"}
     out["draft_sha256"] = digest(out)
-    return out
+    return out, pair
+
+
+def build(spec_body=None):
+    return build_all(spec_body)[0]
 
 
 def main(argv=None):
-    d = build()
+    d, pair = build_all()
     write(PROMPT_OUT, d)
+    write(PAIR_OUT, pair)
     print(f"MP-G01 calibration prompt draft {d['mp_g01']['prompt_sha256'][:12]} ({d['mp_g01']['prompt_chars']} chars), {STATUS}; problems {d['mp_g01']['problems']}")
     return 0
 
