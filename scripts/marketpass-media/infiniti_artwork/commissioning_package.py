@@ -20,12 +20,23 @@ RUNNER = FC.RUNNER
 PLAN, LOG, PRIVATE = FC.PLAN, FC.LOG, "<private dir>"
 READINESS = MEDIA / "out" / "generation-readiness-report-v1.json"
 PROVIDER = MEDIA / "provider-confirmation-v1.json"
+METHODOLOGY = MEDIA / "infiniti_methodology"
+CITED = {"v5_methodology": METHODOLOGY / "v5-methodology-proposal-v1.json", "physical_measurement_protocol": METHODOLOGY / "physical-measurement-protocol-v1.md",
+         "production_output_methodology": METHODOLOGY / "production-output-methodology-v1.json",
+         "qx60_346379_evidence_package": METHODOLOGY / "qx60-346379-evidence-package-v1.json", "official_logo_receipt": METHODOLOGY / "official-logo-receipt-v1.json"}
+
+
+def cited():
+    """#253's evidence package and methodology proposals, cited by path and digest (never edited here)."""
+    return {k: {"file": rel(p), "sha256": sha_file(p)} for k, p in sorted(CITED.items())}
+
+
 OWNER_INPUTS = {
     "window_sticker_346379": {"vin": "5N1AL1HZ6VC346379", "sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
                               "fact": "the PDF Ken uploaded is the same document as the owner-held copy already transcribed (sticker-evidence-v1.json); "
                                       "an INFINITI DBS informational reprint printed 'Not actual Monroney Label'",
                               "owner_note": "Ken's standing note: DBS reprints are real OEM stickers and the disclaimer does not disqualify them",
-                              "evidence_record": "kept by the second builder's evidence package; cited here, not duplicated"},
+                              "evidence_record": "infiniti_methodology/qx60-346379-evidence-package-v1.json (#253); cited here, not duplicated"},
     "official_logo_files": {"held": "privately, never committed", "status": "received (raster); a white version with transparency or vector is preferred",
                             "files": [{"name": "primary black PNG", "pixels": [936, 364], "alpha": True,
                                        "sha256": "9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901"},
@@ -33,7 +44,7 @@ OWNER_INPUTS = {
                                        "sha256": "58dd3757238a0cf0dde5f5828189135d833334699d58d7d6789ed2a204c78954"},
                                       {"name": "colour palette PNG", "sha256": "a93b77cc1308e6a73f63ffb4e0c8d34f0baae99e1de332da4224473e303a8cee",
                                        "palette": {"INFINITI Blue": "#020B24", "Gold": "#B0A591", "White": "#FFFFFF"}}],
-                            "placement": "post-generation only; not implemented"},
+                            "placement": "post-generation only; not implemented", "receipt": "infiniti_methodology/official-logo-receipt-v1.json (#253)"},
 }
 REVOCATION = ("an emergency stop is the revocation path: the controller reads the most recent VALID authorization for the plan, so recording a "
               "narrower or later authorization does not revoke an earlier one that is still in force; only an emergency stop (or the window "
@@ -104,6 +115,7 @@ def package(checklist, plan, freeze, records):
         "first_image_requirements": [{"id": r["id"], "owner": r["owner"], "what_clears_it": r["what_clears_it"]} for r in a],
         "procedure": {"file": rel(FC.JSON_OUT), "steps": len(checklist["first_image_procedure"])},
         "owner_inputs": OWNER_INPUTS,
+        "cited_methodology": cited(),
     }
 
 
@@ -163,15 +175,18 @@ def pilot_proposal(checklist, readiness):
                       "destination activation by Ken", "Inventory and Customer Room stay locked and are never activated by this pilot"],
         "first_image_requirements": [{"id": r["id"], "owner": r["owner"]} for r in a],
         "pilot_prerequisites": [{"id": r["id"], "owner": r["owner"], "pilot_needs": PILOT_NEEDS[r["id"]], "step": r.get("step")} for r in b if r["id"] in PILOT_NEEDS]
-        + [{"id": "v5-qx60-dimensions", "owner": "external-evidence", "pilot_needs": "QX60 dimension evidence under the V5 methodology the second builder "
-                                                                                  "is proposing (cited once merged)"},
-           {"id": "production-output-1920x1080", "owner": "ken", "pilot_needs": "an exact-native 1920x1080 output method (second builder's proposal, cited "
-                                                                                "once merged); Option B resample stays held"},
+        + [{"id": "v5-qx60-dimensions", "owner": "external-evidence", "pilot_needs": "QX60 dimension evidence under the proposed V5 methodology "
+                                                                                  "(infiniti_methodology/v5-methodology-proposal-v1.json and the physical "
+                                                                                  "measurement protocol, #253); an owner decision before any gate change"},
+           {"id": "production-output-1920x1080", "owner": "ken", "pilot_needs": "an exact-native 1920x1080 output method chosen from "
+                                                                                "infiniti_methodology/production-output-methodology-v1.json (#253); Option B "
+                                                                                "resample stays held"},
            {"id": "official-logo-placement", "owner": "claude", "pilot_needs": "post-generation placement of the official logo; files received (raster), "
                                                                                  "white with transparency or vector preferred; not implemented"}],
         "not_blocking_the_pilot": [{"id": r["id"], "owner": r["owner"], "why": NOT_FOR_PILOT[r["id"]]} for r in b if r["id"] in NOT_FOR_PILOT],
         "marketpass_layout_blockers_today": mp_layout_blockers,
         "owner_inputs": OWNER_INPUTS,
+        "cited_methodology": cited(),
         "decision_for_ken": "adopt this pilot scope (MarketPASS, one QX60, Harte INFINITI) as the launch contract, or keep the full-catalog gate",
     }
 

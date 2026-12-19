@@ -447,6 +447,12 @@ class CommissioningPackageAndPilot(unittest.TestCase):
         st = load(self.CK.MEDIA / "evidence" / "infiniti-2027" / "sticker-evidence-v1.json")
         held = next(r for r in st["owner_held"] if r["vin"] == "5N1AL1HZ6VC346379")
         self.assertEqual(self.CK.OWNER_INPUTS["window_sticker_346379"]["sha256"], held["document_sha256"])
+        import hashlib
+        for c in (self.pkg["cited_methodology"], self.pilot["cited_methodology"]):
+            self.assertEqual(sorted(c), ["official_logo_receipt", "physical_measurement_protocol", "production_output_methodology",
+                                         "qx60_346379_evidence_package", "v5_methodology"])
+            for v in c.values():
+                self.assertEqual(hashlib.sha256((self.CK.MEDIA.parents[1] / v["file"]).read_bytes()).hexdigest(), v["sha256"])
         lg = self.CK.OWNER_INPUTS["official_logo_files"]
         self.assertEqual([f["sha256"][:8] for f in lg["files"]], ["9f4b7fb0", "58dd3757", "a93b77cc"])
         row = next(r for r in self.CK.FC.build()["sections"]["c_production_launch"] if r["id"] == "official-logo-file")

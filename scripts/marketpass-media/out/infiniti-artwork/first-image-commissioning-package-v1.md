@@ -45,4 +45,4 @@ Never delivered: calibration assets and every descendant are never delivered, re
 
 Official logo files: received (raster); a white version with transparency or vector is preferred; placement post-generation only; not implemented.
 
-Package digest `46d6660f3a63`.
+Package digest `43f21baff498`.

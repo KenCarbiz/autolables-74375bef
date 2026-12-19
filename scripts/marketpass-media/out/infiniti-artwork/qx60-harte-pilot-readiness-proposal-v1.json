@@ -1,4 +1,26 @@
 {
+ "cited_methodology": {
+  "official_logo_receipt": {
+   "file": "scripts/marketpass-media/infiniti_methodology/official-logo-receipt-v1.json",
+   "sha256": "74c538c4cb451d5ef4dd7f849ce27f19e5b47a28dbda82553a16b65da6df39fd"
+  },
+  "physical_measurement_protocol": {
+   "file": "scripts/marketpass-media/infiniti_methodology/physical-measurement-protocol-v1.md",
+   "sha256": "6b1db7981b893ba3fb9a9d15360c74a6097d55636feddb820b50ee6e9306b0ff"
+  },
+  "production_output_methodology": {
+   "file": "scripts/marketpass-media/infiniti_methodology/production-output-methodology-v1.json",
+   "sha256": "ee02d7f1e5de1dfbe49fa2877184e4a7d8f3a59509bff1f8b367ec048c5860a2"
+  },
+  "qx60_346379_evidence_package": {
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "sha256": "3c604280e07760ad8cd2565c4a462d7b1667d8f7609d9da976d0317b8ef1746d"
+  },
+  "v5_methodology": {
+   "file": "scripts/marketpass-media/infiniti_methodology/v5-methodology-proposal-v1.json",
+   "sha256": "487f3f5171c9e3aaf76c95c6948ca043105161c7cb1faadf3f7ffafa698868d6"
+  }
+ },
  "decision_for_ken": "adopt this pilot scope (MarketPASS, one QX60, Harte INFINITI) as the launch contract, or keep the full-catalog gate",
  "first_image_requirements": [
   {
@@ -205,10 +227,11 @@
    ],
    "held": "privately, never committed",
    "placement": "post-generation only; not implemented",
+   "receipt": "infiniti_methodology/official-logo-receipt-v1.json (#253)",
    "status": "received (raster); a white version with transparency or vector is preferred"
   },
   "window_sticker_346379": {
-   "evidence_record": "kept by the second builder's evidence package; cited here, not duplicated",
+   "evidence_record": "infiniti_methodology/qx60-346379-evidence-package-v1.json (#253); cited here, not duplicated",
    "fact": "the PDF Ken uploaded is the same document as the owner-held copy already transcribed (sticker-evidence-v1.json); an INFINITI DBS informational reprint printed 'Not actual Monroney Label'",
    "owner_note": "Ken's standing note: DBS reprints are real OEM stickers and the disclaimer does not disqualify them",
    "sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -375,12 +398,12 @@
   {
    "id": "v5-qx60-dimensions",
    "owner": "external-evidence",
-   "pilot_needs": "QX60 dimension evidence under the V5 methodology the second builder is proposing (cited once merged)"
+   "pilot_needs": "QX60 dimension evidence under the proposed V5 methodology (infiniti_methodology/v5-methodology-proposal-v1.json and the physical measurement protocol, #253); an owner decision before any gate change"
   },
   {
    "id": "production-output-1920x1080",
    "owner": "ken",
-   "pilot_needs": "an exact-native 1920x1080 output method (second builder's proposal, cited once merged); Option B resample stays held"
+   "pilot_needs": "an exact-native 1920x1080 output method chosen from infiniti_methodology/production-output-methodology-v1.json (#253); Option B resample stays held"
   },
   {
    "id": "official-logo-placement",
@@ -388,7 +411,7 @@
    "pilot_needs": "post-generation placement of the official logo; files received (raster), white with transparency or vector preferred; not implemented"
   }
  ],
- "proposal_sha256": "337522a9023a567bfd36e7f17520a28e46010a9223336d306c73714d8aec884d",
+ "proposal_sha256": "46ba5681fbdd063736896128d7acb0c61b8973c36a1b62148d1a6fd3ef1b3c4b",
  "schema": "mp-infiniti-qx60-harte-pilot-readiness-proposal-v1",
  "scope": {
   "destination": "MarketPASS only",

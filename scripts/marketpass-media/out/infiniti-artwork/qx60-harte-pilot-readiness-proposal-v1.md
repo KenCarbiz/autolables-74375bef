@@ -46,8 +46,8 @@ Unchanged: authorization (seven days, owner, exact plan); provenance and the tra
 - C4-emblem-licence (external-evidence): as emblem-licence
 - C5-every-layout-deliverable (ken): MarketPASS at Harte INFINITI only: independent approval and destination activation by Ken
 - C11-reviewer-grant-covers-every-certification-scope (ken): the scopes the pilot uses
-- v5-qx60-dimensions (external-evidence): QX60 dimension evidence under the V5 methodology the second builder is proposing (cited once merged)
-- production-output-1920x1080 (ken): an exact-native 1920x1080 output method (second builder's proposal, cited once merged); Option B resample stays held
+- v5-qx60-dimensions (external-evidence): QX60 dimension evidence under the proposed V5 methodology (infiniti_methodology/v5-methodology-proposal-v1.json and the physical measurement protocol, #253); an owner decision before any gate change
+- production-output-1920x1080 (ken): an exact-native 1920x1080 output method chosen from infiniti_methodology/production-output-methodology-v1.json (#253); Option B resample stays held
 - official-logo-placement (claude): post-generation placement of the official logo; files received (raster), white with transparency or vector preferred; not implemented
 
 ## Full-catalog gates that would not block this pilot (21)
@@ -76,4 +76,4 @@ Unchanged: authorization (seven days, owner, exact plan); provenance and the tra
 
 Decision for Ken: adopt this pilot scope (MarketPASS, one QX60, Harte INFINITI) as the launch contract, or keep the full-catalog gate.
 
-Proposal digest `337522a9023a`.
+Proposal digest `46ba5681fbdd`.

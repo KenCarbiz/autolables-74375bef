@@ -9,6 +9,28 @@
   "max_days": 7,
   "mirror": "batch-log authorize event with owner account id, plan_sha256, valid_from, valid_until"
  },
+ "cited_methodology": {
+  "official_logo_receipt": {
+   "file": "scripts/marketpass-media/infiniti_methodology/official-logo-receipt-v1.json",
+   "sha256": "74c538c4cb451d5ef4dd7f849ce27f19e5b47a28dbda82553a16b65da6df39fd"
+  },
+  "physical_measurement_protocol": {
+   "file": "scripts/marketpass-media/infiniti_methodology/physical-measurement-protocol-v1.md",
+   "sha256": "6b1db7981b893ba3fb9a9d15360c74a6097d55636feddb820b50ee6e9306b0ff"
+  },
+  "production_output_methodology": {
+   "file": "scripts/marketpass-media/infiniti_methodology/production-output-methodology-v1.json",
+   "sha256": "ee02d7f1e5de1dfbe49fa2877184e4a7d8f3a59509bff1f8b367ec048c5860a2"
+  },
+  "qx60_346379_evidence_package": {
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "sha256": "3c604280e07760ad8cd2565c4a462d7b1667d8f7609d9da976d0317b8ef1746d"
+  },
+  "v5_methodology": {
+   "file": "scripts/marketpass-media/infiniti_methodology/v5-methodology-proposal-v1.json",
+   "sha256": "487f3f5171c9e3aaf76c95c6948ca043105161c7cb1faadf3f7ffafa698868d6"
+  }
+ },
  "cost_reconciliation": {
   "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'",
   "source": "the OpenAI Costs API day buckets (openai-costs.mjs, read-only) compared with reconcileDaily from openai-image-provider.mjs; any finding stops the batch"
@@ -147,17 +169,18 @@
    ],
    "held": "privately, never committed",
    "placement": "post-generation only; not implemented",
+   "receipt": "infiniti_methodology/official-logo-receipt-v1.json (#253)",
    "status": "received (raster); a white version with transparency or vector is preferred"
   },
   "window_sticker_346379": {
-   "evidence_record": "kept by the second builder's evidence package; cited here, not duplicated",
+   "evidence_record": "infiniti_methodology/qx60-346379-evidence-package-v1.json (#253); cited here, not duplicated",
    "fact": "the PDF Ken uploaded is the same document as the owner-held copy already transcribed (sticker-evidence-v1.json); an INFINITI DBS informational reprint printed 'Not actual Monroney Label'",
    "owner_note": "Ken's standing note: DBS reprints are real OEM stickers and the disclaimer does not disqualify them",
    "sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
    "vin": "5N1AL1HZ6VC346379"
   }
  },
- "package_sha256": "46d6660f3a63b772532e4e7d918b54a52dcb4ddc8511210ff0144ce23f86d748",
+ "package_sha256": "43f21baff498e06fa7ca8e393906cf62240dea6f896001736fb45c1c745f7f43",
  "procedure": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json",
   "steps": 15
