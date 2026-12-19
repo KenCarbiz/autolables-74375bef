@@ -15,8 +15,8 @@
  "issue": 239,
  "only_differing_section": "lighting",
  "pair_problems": [],
- "pair_sha256": "2d17337e8aba2c79a786497f439843edc76a5081ae11b8fbbd6b4cd66e28d046",
- "rule": "header, architecture, framing, prohibitions and rules are byte-identical; only the lighting section differs, and it is held to an enumerated lighting vocabulary (no geometry, other material or brand words) and must state the dry light-grey concrete apron (dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); any other divergence is refused",
+ "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f",
+ "rule": "header, architecture, framing, prohibitions and rules are byte-identical; only the lighting section differs, and it is held to an enumerated lighting vocabulary (no geometry, other material or brand words) and must state the dry light-grey concrete apron (dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); 'wet' and 'puddles' only right after 'no' and the dusk section says 'no wet look and no puddles'; numbers only in the sun, colour-temperature and degree slots; any other divergence is refused",
  "schema": "mp-infiniti-matched-prompt-pair-v1",
  "sections": [
   {
@@ -57,5 +57,6 @@
   }
  ],
  "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a",
+ "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5",
  "standing": "matched draft pair for Ken's review; both drafts unaccepted; nothing dispatched or approved"
 }

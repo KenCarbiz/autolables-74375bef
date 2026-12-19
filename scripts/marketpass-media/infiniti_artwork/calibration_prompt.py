@@ -34,6 +34,10 @@ diffuse dome downlights dry dusk filling forecourt frame from glass glow grey gr
 on only open panel plain plane puddles same scene shadows sheen showroom showroom's sky soft softly stay sun sunset the through unlit visible warm wet
 with""".split())
 WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
+NEGATED_ONLY = frozenset({"wet", "puddles"})
+DUSK_DRY_STATEMENT = "no wet look and no puddles"
+NUMBER = re.compile(r"\d")
+NUMBER_SLOT = re.compile(r"\b\d+(?:\.\d+)? (?:degrees|K)\b")
 RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
 STATUS = "draft-unaccepted"
 BRANDS = re.compile(r"(?i)\b(infiniti|nissan|hyundai|genesis|lexus|acura|volkswagen|vw|toyota|honda|bmw|audi|mercedes|retailer|iredi|marketpass|autolabels|qx\d+)\b")
@@ -126,20 +130,30 @@ def pair_problems(dusk, daylight, dusk_text=None, daylight_text=None):
             why.append(f"the {name} lighting section names a brand or model")
         if APRON_STATEMENT[name] not in light:
             why.append(f"the {name} lighting section does not state the dry light-grey concrete apron")
+        words = [x.lower() for x in WORD.findall(light)]
+        loose = sorted({w for i, w in enumerate(words) if w in NEGATED_ONLY and (i == 0 or words[i - 1] != "no")})
+        if loose:
+            why.append(f"the {name} lighting section uses {', '.join(loose)} without a preceding 'no'")
+        if NUMBER.search(NUMBER_SLOT.sub("", light)):
+            why.append(f"the {name} lighting section has a number outside the sun, colour-temperature and degree slots")
+    if DUSK_DRY_STATEMENT not in (a.get(LIGHTING_SECTION) or ""):
+        why.append(f"the dusk lighting section does not say '{DUSK_DRY_STATEMENT}'")
     return why
 
 
-def pair_manifest(dusk, daylight, dusk_text, daylight_text, canvas):
+def pair_manifest(dusk, daylight, dusk_text, daylight_text, canvas, spec_sha256):
     rows = [{"section": k, "dusk_sha256": digest(dict(dusk)[k]), "daylight_sha256": digest(dict(daylight)[k]),
              "identical": dict(dusk)[k] == dict(daylight)[k]} for k in SECTIONS]
     shared = [[k, t] for k, t in dusk if k != LIGHTING_SECTION]
-    body = {"schema": PAIR_SCHEMA, "issue": 239, "canvas": list(canvas), "sections": rows,
+    body = {"schema": PAIR_SCHEMA, "issue": 239, "canvas": list(canvas), "spec_sha256": spec_sha256, "sections": rows,
             "shared_sections_sha256": digest(shared), "dusk": {"layout": "MP-G01", "prompt_sha256": digest(dusk_text)},
             "daylight": {"layout": "MP-G02", "prompt_sha256": digest(daylight_text), "canvas_status": MP_G02_CANVAS_STATUS},
             "only_differing_section": LIGHTING_SECTION, "pair_problems": pair_problems(dusk, daylight, dusk_text, daylight_text),
             "rule": "header, architecture, framing, prohibitions and rules are byte-identical; only the lighting section differs, and it is held to "
                     "an enumerated lighting vocabulary (no geometry, other material or brand words) and must state the dry light-grey concrete apron "
-                    "(dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); any other divergence is refused",
+                    "(dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); 'wet' and 'puddles' "
+                    "only right after 'no' and the dusk section says 'no wet look and no puddles'; numbers only in the sun, colour-temperature and "
+                    "degree slots; any other divergence is refused",
             "standing": "matched draft pair for Ken's review; both drafts unaccepted; nothing dispatched or approved"}
     body["pair_sha256"] = digest(body)
     return body
@@ -182,7 +196,7 @@ def build_all(spec_body=None):
     mismatch = pair_problems(dusk_secs, day_secs, text, day_text)
     if mismatch:
         raise ValueError("the dusk and daylight drafts are not a matched pair: " + "; ".join(mismatch))
-    pair = pair_manifest(dusk_secs, day_secs, text, day_text, CALIBRATION_ITEM["canvas"])
+    pair = pair_manifest(dusk_secs, day_secs, text, day_text, CALIBRATION_ITEM["canvas"], body["spec_sha256"])
     hidpi = {r["placement"]: r["record_sha256"] for r in authority["proposed_hidpi_records"]}
     mp_g01 = {
         "item": dict(CALIBRATION_ITEM, output_class="calibration-only", private=True, deliverable=False, counts_toward_coverage=False),

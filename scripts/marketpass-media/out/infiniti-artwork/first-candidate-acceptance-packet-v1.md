@@ -2,10 +2,10 @@
 
 Standing: mock-only, not certified, satisfies_real_gates false. Nothing was dispatched, charged or approved.
 
-- Prompt pair `2d17337e8aba`: MP-G01 dusk `d2fa82abfd1c`, MP-G02 daylight `fecfab4eecd9`; only the lighting section differs; both unaccepted.
+- Prompt pair `5677862ef60c`: MP-G01 dusk `d2fa82abfd1c`, MP-G02 daylight `fecfab4eecd9`; only the lighting section differs; both unaccepted.
 - Canvas 2560x1440 (private calibration only, owner Option A); MP-G02 proposed pending owner canvas adoption; destination sizes unchanged.
 - Camera 0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels; background pair: MP-G02 daylight master and its derived MP-G01 dusk.
-- Mock run `2b1fee2329f9`; QC automated pass; overall hold (photorealism needs the independent reviewer); every bad fixture rejected.
+- Mock run `c06626d475bc`; QC automated pass; overall hold (photorealism needs the independent reviewer); every bad fixture rejected.
 - Cost estimate: 2 items, 6 attempts planned, worst case 1350 cents (ceiling 6000); provider-unconfirmed; real spend 0.
 
 ## Evidence closure
@@ -21,7 +21,7 @@ Standing: mock-only, not certified, satisfies_real_gates false. Nothing was disp
 - calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author (Ken): no reproduction record by a registered active reviewer distinct from the registry generator (scene author) and owner
 - calibration-V7-owner-authorization-for-a-private-calibration-candidate (Ken): V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 and prompt acceptance, non-mock runs stay locked in this build until the runner scope, spend authorization, accounts and the live switch are in place
 - calibration-canvas-records-active (Ken): the active MP-G01 records are on mp-ref02-desktop; the proposed mp-ref02-desktop-hidpi records stay alongside them, inactive, until the owner adopts them
-- mp-g01-prompt-accepted (Ken): no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest 2d17337e8aba
+- mp-g01-prompt-accepted (Ken): no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest 5677862ef60c
 - runner-scope (Claude): Claude, after prompt acceptance: a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller); the commissioning dry run reads the accepted prompt digest instead of the constant False
 - accounts (Ken): owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles
 - provider-price (external evidence): provider price is an unconfirmed estimate

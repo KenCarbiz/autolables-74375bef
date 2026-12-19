@@ -174,6 +174,37 @@ class MockRunner(unittest.TestCase):
                 R.frozen_inputs()
         self.assertIn("not derived from the committed spec", str(cm.exception))
 
+    def test_a_consistent_double_tamper_on_disk_is_refused(self):
+        import calibration_prompt as CP
+        committed, draft, pair = load(FQ.B.SPEC_OUT), load(CP.PROMPT_OUT), load(CP.PAIR_OUT)
+        bent = copy.deepcopy(committed)
+        for v in ("master", "dusk"):
+            bent[v]["geometry"]["massing"]["facade_height_m"] = 9.5
+        bent["spec_sha256"] = digest({k: v for k, v in bent.items() if k != "spec_sha256"})
+        bent_draft = copy.deepcopy(draft)
+        bent_draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"] = bent["spec_sha256"]
+        bent_pair = dict(pair, spec_sha256=bent["spec_sha256"])
+        real_load = R.load
+        files = {FQ.B.SPEC_OUT: bent, CP.PROMPT_OUT: bent_draft, CP.PAIR_OUT: bent_pair}
+        with mock.patch.object(R, "load", lambda p: files.get(p) or real_load(p)):
+            with self.assertRaises(R.Refused) as cm:
+                R.frozen_inputs()
+        msg = str(cm.exception)
+        self.assertIn("not the master geometry derived from the active records", msg)
+        self.assertNotIn("spec_sha256", msg)
+        with self.assertRaises(R.Refused) as cm:
+            R.frozen_inputs(pair=dict(pair, spec_sha256=digest("other")))
+        self.assertIn("do not name the same spec_sha256", str(cm.exception))
+        dusk_only = copy.deepcopy(committed)
+        dusk_only["dusk"]["geometry"]["massing"]["facade_height_m"] = 9.5
+        dusk_only["spec_sha256"] = digest({k: v for k, v in dusk_only.items() if k != "spec_sha256"})
+        files = {FQ.B.SPEC_OUT: dusk_only, CP.PROMPT_OUT: dict(draft, provenance={"derived_from": {"building_spec": {"spec_sha256": dusk_only["spec_sha256"]}}}),
+                 CP.PAIR_OUT: dict(pair, spec_sha256=dusk_only["spec_sha256"])}
+        with mock.patch.object(R, "load", lambda p: files.get(p) or real_load(p)):
+            with self.assertRaises(R.Refused) as cm:
+                R.frozen_inputs()
+        self.assertIn("not the master geometry derived from the active records", str(cm.exception))
+
     def test_an_output_matching_historical_pixels_is_refused(self):
         px = self.rec["outputs"][0]["canonical_pixel_sha256"]
         with mock.patch.object(R, "historical_pixel_digests", return_value=frozenset({px})):

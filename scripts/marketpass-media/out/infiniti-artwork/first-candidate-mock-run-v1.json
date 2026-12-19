@@ -411,7 +411,7 @@
    }
   }
  },
- "qc_sha256": "de20fbaa52402d87929633d9880c826ade94795230fdb5a8b9943af68db3de85",
+ "qc_sha256": "9e5e15151be95e8cf459ecdd25a9faa8da5587b46d9eb4f62b967e601cb4394a",
  "run": {
   "adapter": "mock (mock_adapter(); the only adapter accepted)",
   "calibration_original_exclusions": {
@@ -476,7 +476,7 @@
    "prompt_pair": {
     "daylight_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
     "dusk_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
-    "pair_sha256": "2d17337e8aba2c79a786497f439843edc76a5081ae11b8fbbd6b4cd66e28d046"
+    "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f"
    }
   },
   "issue": 239,
@@ -544,7 +544,7 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "2b1fee2329f907630b8840f23b0165db4157cac296eda8af1e9376d8d6dfc3c7",
+  "run_sha256": "c06626d475bc8ee47ed8193ed7d6757f2dae9d1beb79d8bcbb9d65f052a6a07e",
   "satisfies_real_gates": false,
   "schema": "mp-infiniti-calibration-runner-v1",
   "standing": "mock-only run: synthetic geometry drawn by the mock adapter; never artwork, never a provider output, never stored outside the caller's private directory, never registered, never counted"

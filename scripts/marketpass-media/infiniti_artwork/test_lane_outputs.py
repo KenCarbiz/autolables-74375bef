@@ -66,7 +66,7 @@ class AcceptancePacket(unittest.TestCase):
     def test_the_secondary_vin_says_it_has_no_main_transcription(self):
         rows = {r["vin"]: r for r in self.b["evidence_closure"]}
         self.assertTrue(rows["5N1AL1F83VC332112"]["c_codes"]["transcription_basis"].startswith("no main transcription: a separate owner upload (document 2b49ec40"))
-        self.assertIn("machine transcription", rows["5N1AL1F83VC332112"]["c_codes"]["transcription_basis"])
+        self.assertIn("not committed) with a machine transcription", rows["5N1AL1F83VC332112"]["c_codes"]["transcription_basis"])
         self.assertTrue(rows["5N1AL1HZ6VC346379"]["c_codes"]["transcription_basis"].startswith("main transcription"))
         self.assertEqual((rows["5N1AL1F83VC332112"]["c_codes"]["paint_code"]["value"], rows["5N1AL1HZ6VC346379"]["c_codes"]["paint_code"]["value"]), ("QBE", "XKJ"))
         self.assertIn("no main transcription", self.FP.PACKET_MD.read_text())

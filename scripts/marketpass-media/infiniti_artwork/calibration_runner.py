@@ -164,6 +164,11 @@ def frozen_inputs(spec=None, draft=None, pair=None):
         why.append("the committed spec does not hash to its spec_sha256")
     if draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"] != spec.get("spec_sha256"):
         why.append("the prompt draft was not derived from the committed spec")
+    if pair.get("spec_sha256") != spec.get("spec_sha256") or pair.get("spec_sha256") != draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"]:
+        why.append("the spec, the prompt draft and the matched pair manifest do not name the same spec_sha256")
+    master = canonical(B.master_geometry())
+    if canonical(spec["master"]["geometry"]) != master or canonical(spec["dusk"]["geometry"]) != master:
+        why.append("the spec geometry is not the master geometry derived from the active records")
     if draft["mp_g01"]["prompt_sha256"] != pair["dusk"]["prompt_sha256"] or draft["mp_g02_next_step"]["prompt_sha256"] != pair["daylight"]["prompt_sha256"]:
         why.append("the prompt draft and the matched pair manifest disagree")
     if pair["pair_problems"]:

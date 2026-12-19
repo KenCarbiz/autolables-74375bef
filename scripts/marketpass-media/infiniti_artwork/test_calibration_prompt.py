@@ -180,6 +180,23 @@ class MatchedPair(unittest.TestCase):
         self.assertIn("the dusk lighting section does not state the dry light-grey concrete apron", problems)
         self.assertTrue(any("asphalt" in w for w in problems))
 
+    def test_wet_and_puddles_only_negated_and_numbers_only_in_their_slots(self):
+        self.assertIn("no wet look and no puddles", dict(self.dusk)["lighting"])
+        self.assertEqual(self.pair["spec_sha256"], self.spec["spec_sha256"])
+
+        def dusk_with(f):
+            return [(n, f(t) if n == "lighting" else t) for n, t in self.dusk]
+        flipped = CP.pair_problems(dusk_with(lambda t: t.replace("no wet look and no puddles", "a wet look and puddles")), self.day)
+        self.assertIn("the dusk lighting section does not say 'no wet look and no puddles'", flipped)
+        self.assertTrue(any("without a preceding 'no'" in w for w in flipped))
+        appended = CP.pair_problems(dusk_with(lambda t: t + " The forecourt is wet with puddles."), self.day)
+        self.assertEqual([w for w in appended if "without a preceding 'no'" in w], ["the dusk lighting section uses puddles, wet without a preceding 'no'"])
+        self.assertTrue(any("without a preceding 'no'" in w for w in CP.pair_problems(self.dusk, [(n, t + " Wet sky." if n == "lighting" else t) for n, t in self.day])))
+        for extra in (" 3 warm glow.", " Warm glow 2.", " Sun 4.5 above."):
+            problems = CP.pair_problems(dusk_with(lambda t: t + extra), self.day)
+            self.assertIn("the dusk lighting section has a number outside the sun, colour-temperature and degree slots", problems, extra)
+        self.assertEqual(CP.pair_problems(dusk_with(lambda t: t + " Soft glow 2 degrees above the horizon, 4000 K."), self.day), [])
+
     def test_build_refuses_a_lighting_section_not_derived_from_its_block_or_a_broken_pair(self):
         real = CP.sections
 

@@ -38,7 +38,7 @@ def transcription_basis(sticker):
     src = t["source"]
     if src.get("repository"):
         return f"main transcription: {src['path']} at commit {src['commit'][:8]} ({src['repository']}); {t['method']}"
-    return (f"no main transcription: a separate owner upload (document {sticker['document_sha256'][:8]}, held by the owner, not committed) with an "
+    return (f"no main transcription: a separate owner upload (document {sticker['document_sha256'][:8]}, held by the owner, not committed) with a "
             f"{t['method']}; intake {src['path']}")
 
 

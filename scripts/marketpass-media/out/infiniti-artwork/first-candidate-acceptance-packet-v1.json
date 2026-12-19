@@ -38,7 +38,7 @@
    "owner": "ken",
    "source": "mp-g01-calibration-runbook-v1.json blockers.first_image",
    "status": "required",
-   "why_it_blocks": "no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest 2d17337e8aba"
+   "why_it_blocks": "no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest 5677862ef60c"
   },
   {
    "id": "runner-scope",
@@ -321,7 +321,7 @@
      "status": "candidate; the listing's paint is unconfirmed (no Monroney read)",
      "value": "QBE"
     },
-    "transcription_basis": "no main transcription: a separate owner upload (document 2b49ec40, held by the owner, not committed) with an machine transcription from a 300 dpi render; unreviewed; intake scripts/marketpass-media/evidence/infiniti-2027-qx60-5N1AL1F83VC332112.intake.json",
+    "transcription_basis": "no main transcription: a separate owner upload (document 2b49ec40, held by the owner, not committed) with a machine transcription from a 300 dpi render; unreviewed; intake scripts/marketpass-media/evidence/infiniti-2027-qx60-5N1AL1F83VC332112.intake.json",
     "wheel": {
      "claim": "60-12",
      "descriptor": "20 in machined dark silver",
@@ -390,15 +390,15 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "2b1fee2329f907630b8840f23b0165db4157cac296eda8af1e9376d8d6dfc3c7"
+  "run_sha256": "c06626d475bc8ee47ed8193ed7d6757f2dae9d1beb79d8bcbb9d65f052a6a07e"
  },
- "packet_sha256": "25d5143abdf0cd0b5c5be9d99e4b92a84bded42819adead37ac52c99a310ec56",
+ "packet_sha256": "583529b8ad42f8299bf6b3d41fa2ba7e79f5eefd3491dd1e6957c3076ff41490",
  "prompt_pair": {
   "daylight_mp_g02_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
   "dusk_mp_g01_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
   "only_differing_section": "lighting",
-  "pair_sha256": "2d17337e8aba2c79a786497f439843edc76a5081ae11b8fbbd6b4cd66e28d046",
+  "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f",
   "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a",
   "status": "draft-unaccepted"
  },
@@ -427,7 +427,7 @@
   "exclusion": "pass",
   "matched_pair_pixels_identical": true,
   "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image",
-  "qc_sha256": "de20fbaa52402d87929633d9880c826ade94795230fdb5a8b9943af68db3de85"
+  "qc_sha256": "9e5e15151be95e8cf459ecdd25a9faa8da5587b46d9eb4f62b967e601cb4394a"
  },
  "satisfies_real_gates": false,
  "schema": "mp-infiniti-first-candidate-acceptance-packet-v1",
