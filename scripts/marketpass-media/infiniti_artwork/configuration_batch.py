@@ -74,6 +74,12 @@ def build():
               for v, d in snap.items()}
     rows = sorted((evaluate(r, trims, listed) for r in docs["stickers"]["owner_held"]),
                   key=lambda r: (ORDER[r["appearance_key"]["model"]], not r["eligible"], r["vin"]))
+    listing = next((r for r in docs["pass4"]["records"] if r["id"] == "P4-G5-01"), None)
+    for r in rows:
+        if listing and r["vin"] in listing["quoted_value"]:
+            r["third_party_listing"] = {"record": listing["id"], "reading": next(x.strip() for x in listing["quoted_value"].split(";") if r["vin"] in x),
+                                        "source_type": listing["source_type"], "retrieved": listing["retrieved"],
+                                        "caveat": "the dealer page returned 403; no Monroney was read and the paint code is unconfirmed for this listing"}
     heroes = defaultdict(list)
     for r in rows:
         if r["eligible"]:
@@ -96,6 +102,9 @@ def build():
             "rows": rows, "provider_decoded_only": decoded_only, "coverage": coverage, "enumerated_combinations": 0,
             "counts": {"verified_configurations": 0, "candidate_configurations_in_batch": len(batch), "owner_held_vins": len(rows),
                        "rows_missing_evidence": sum(1 for r in rows if not r["eligible"]), "provider_decoded_only": len(decoded_only)},
+            "stock_caveat": ("a third-party listing lookup (research pass 4) places 5N1AL1F83VC332112 at Kelly INFINITI and 5N1AL1HZ6VC346379 at George Harte "
+                             "INFINITI; neither page could be read (403), so QBE and XKJ stay unconfirmed and the Hartford snapshot evidence is in question; "
+                             "the Harte group can print 5N1AL1HZ6VC346379's label from its DMS"),
             "before_generation": ["independent review of each batch VIN's transcription against its original copy (or an original Monroney label, D2)",
                                   "re-confirm the VIN is in Hartford stock on the day (the snapshot records no rooftop)", "order guide confirmation of paint and wheel by trim (D3)",
                                   "vehicle generation stays held by the vehicle-side gates; this batch authorizes nothing"],

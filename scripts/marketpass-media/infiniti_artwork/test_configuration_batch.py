@@ -33,6 +33,11 @@ class Batch(unittest.TestCase):
                 self.assertNotIn("active listing", r["in_stock_evidence"]["kind"])
                 self.assertEqual(r["in_stock_evidence"]["model_counts"]["active_listings"], 41)
         self.assertNotIn("active listing of the Hartford rooftop", CB.__doc__)
+        listed = {r["vin"]: r.get("third_party_listing") for r in self.b["rows"] if r["eligible"]}
+        self.assertIn("Kelly INFINITI", listed["5N1AL1F83VC332112"]["reading"])
+        self.assertIn("George Harte INFINITI", listed["5N1AL1HZ6VC346379"]["reading"])
+        self.assertTrue(all("no Monroney was read" in x["caveat"] for x in listed.values()))
+        self.assertIn("Kelly INFINITI", self.b["stock_caveat"])
         self.assertEqual([r["appearance_key"]["model"] for r in self.b["rows"]][:2], ["QX60", "QX60"])
 
     def test_each_missing_evidence_excludes(self):

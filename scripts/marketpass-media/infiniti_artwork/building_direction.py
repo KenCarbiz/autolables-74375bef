@@ -184,6 +184,19 @@ def worst_case_envelope():
             "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split"}
 
 
+def envelope_problems(env, twins=None):
+    """The envelope takes only the models' own candidate dimensions; platform-twin (Pathfinder) evidence never feeds it."""
+    if twins is None:
+        from common import EVIDENCE
+        p = EVIDENCE / "research-pass-4-v1.json"
+        twins = {r["id"] for r in load(p)["records"] if r.get("evidence_class") == "platform-twin"} if p.exists() else set()
+    why = []
+    for m, d in env["models"].items():
+        if set(d.get("claims", [])) & set(twins) or "pathfinder" in canonical(d).lower():
+            why.append(f"{m}: platform-twin evidence may not feed the worst-case envelope")
+    return why
+
+
 def envelope_box(env, rear_reach_m=None):
     """Envelope corners; +X is the nose. rear_reach_m (analysis only) replaces the reach behind the axle midpoint."""
     r, hw, h = env["reach_m"], env["half_width_m"], env["height_m"]
@@ -654,6 +667,9 @@ OPEN_EVIDENCE = [
     {"id": "emblem-and-wordmark-rights", "owner": "ken", "status": "open",
      "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank"},
     {"id": "reference-original-bytes", "owner": "ken", "status": "open", "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned"},
+    {"id": "infiniti-digital-program-imagery-standard", "owner": "ken", "status": "open", "linked_to": "D8",
+     "need": "owner review of the INFINITI Vehicle Inventory Imagery Standards (2025-04-03), which may restrict generated or composited inventory imagery on "
+             "INFINITI-program retailer websites; quotes in evidence/infiniti-2027/architecture-references-v1.json; no legal conclusion"},
     {"id": "iredi-references", "owner": "external-evidence", "status": "open",
      "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic "
              "contemporary design, so these corroborate, they are not required"},
@@ -671,6 +687,7 @@ class Refused(ValueError):
 def refusals(body):
     """Reasons the specification may not be written or used (empty when it may)."""
     why = list(body["pair_check"]) + list(body["element_problems"]) + list(body["sign_visibility"]["framing_problems"])
+    why += envelope_problems(body["master"]["geometry"]["vehicle_envelope"])
     why += [f"active MP-G01 record {r['placement']} differs from the MP-G02 master: {', '.join(r['differences'])}" for r in body["records_check"] if not r["identical"]]
     return why
 
