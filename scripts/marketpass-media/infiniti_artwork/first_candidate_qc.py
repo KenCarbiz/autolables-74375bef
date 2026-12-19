@@ -1,0 +1,296 @@
+"""Photographic QC of the mock run for the first INFINITI MarketPASS QX60 candidate, and proof that each QC rejects a bad fixture.
+
+On each synthetic output of the mock runner (MP-G01 dusk, MP-G02 daylight, primary placement, 2560x1440):
+  registration    measured from the pixels against the locked framing of the active records: horizon row, roofline angle, facade
+                  position, and (on a QC-only placement proof with the owner-adopted QX60 proxy dimensions, non-OEM) vehicle width and
+                  anchor; the camera solution must equal the locked targets (0.65 m, 70 mm, 38 deg, pitch and roll 0, straight wheels);
+  sign zones      each blank zone measured in the pixels: present, whole (area against the projected zone), not touching the frame,
+                  clear of the UI areas, plain; plus the projected zone points inside the canvas and outside the UI for the run camera;
+  photorealism    image_qc's duplicate_historical check (the pinned 716 historical byte digests), the pinned 716 historical fingerprints
+                  (image_fingerprint.same_image), the exact native size, and the human photorealism items, which stay pending: the
+                  automated checks never pass photorealism, so the overall result is hold;
+  exclusion       the calibration_runner registration gate refuses every stored original, a pinned historical digest and a lineage
+                  that reaches historical artwork.
+The matched pair is also proved in the pixels: every geometric measurement is identical between dusk and daylight. Fixtures are
+synthetic and in memory; nothing here satisfies a real gate.
+"""
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from common import OUT, digest, load, rel, write
+
+import building_direction as B  # noqa: E402
+import calibration_runner as R  # noqa: E402
+import image_fingerprint as F  # noqa: E402
+import image_qc as Q  # noqa: E402
+from historical_set import load_full_historical, load_historical_fingerprints  # noqa: E402
+
+SCHEMA = "mp-infiniti-first-candidate-mock-qc-v1"
+RUN_OUT = OUT / "first-candidate-mock-run-v1.json"
+HUMAN_ITEMS = ("building-perspective", "reflections", "shadows", "concrete-apron-dry-light-grey", "native-dimensions", "no-generated-marks")
+EDGE_MARGIN_PX = 6
+MIN_ZONE_AREA_RATIO = 0.97
+
+
+def locked():
+    """The locked framing of the active MP-G02 records (the daylight master) and their tolerances."""
+    cal = load(B.CALIBRATION)
+    recs = {r["placement"]: r for r in cal["layouts"][B.MASTER_LAYOUT]["records"]}
+    return recs, cal["tolerances"]
+
+
+def qx60_proxy_dims():
+    """The owner-adopted QX60 platform-twin proxy (non-OEM) for the QC placement proof only."""
+    from common import EVIDENCE
+    d = load(EVIDENCE / "qx60-dimension-intake-draft-v2.json")
+    f = {x["field"]: x for x in d["facts"]}
+    return {"front_overhang_m": f["front_overhang"]["value_m"], "height_m": f["overall_height"]["value_m"], "length_m": f["overall_length"]["value_m"],
+            "track_m": f["front_track"]["value_m"], "tyre_radius_m": d["tyres"]["nominal_unloaded_radius_m"]["P255/50R20"],
+            "wheelbase_m": f["wheelbase"]["value_m"], "width_m": f["body_width"]["value_m"]}
+
+
+def _status(ok):
+    return "pass" if ok else "fail"
+
+
+def _check(cid, measured, expected, tol):
+    ok = measured is not None and abs(measured - expected) <= tol
+    return {"id": cid, "measured": None if measured is None else round(float(measured), 4), "expected": round(float(expected), 4), "tolerance": tol,
+            "status": _status(ok) if measured is not None else "hold"}
+
+
+def _mask(a, rgb):
+    return np.all(a == np.array(rgb, np.uint8), axis=2)
+
+
+def measure_plate(im, kind):
+    """Horizon row from the clean sky-over-ground columns; the facade top edge (first non-sky row) fitted for the roofline angle; the
+    facade's left end from the fascia colour."""
+    a = np.asarray(im)
+    h, w = a.shape[:2]
+    col = R.colours(kind)
+    sky, ground = _mask(a, col["sky"]), _mask(a, col["ground"])
+    n = sky.sum(axis=0)
+    clean = (sky | ground).all(axis=0) & ((np.arange(h)[:, None] < n[None, :]) == sky).all(axis=0)
+    horizon = float(np.median(n[clean])) if clean.any() else None
+    first = np.argmax(~sky, axis=0).astype(float)
+    tall = (~sky).any(axis=0) & (first < (horizon if horizon is not None else h) - 50)
+    xs = np.nonzero(tall)[0]
+    roof = None
+    if len(xs) > 10:
+        m = np.polyfit(xs + 0.5, first[xs], 1)[0]
+        roof = math.degrees(math.atan(-m))
+    fascia = np.nonzero(_mask(a, col["fascia_band"]).any(axis=0))[0]
+    return {"horizon_y_norm": None if horizon is None else round(horizon / h, 6), "clean_columns": int(clean.sum()),
+            "roofline_deg": None if roof is None else round(roof, 4), "facade_left_x_norm": None if not len(fascia) else round(float(fascia.min()) / w, 6)}
+
+
+def measure_vehicle(im):
+    a = np.asarray(im)
+    w = a.shape[1]
+    cols = np.nonzero(_mask(a, R.VEHICLE_MARKER).any(axis=0))[0]
+    if not len(cols):
+        return {"frame_width_pct": None, "anchor_x_norm": None}
+    return {"frame_width_pct": round(float(cols.max() - cols.min() + 1) / w * 100, 4), "anchor_x_norm": round(float(cols.min() + cols.max() + 1) / 2 / w, 6)}
+
+
+def camera_matches_locked(camera, geometry):
+    t = geometry["camera_targets"]
+    return (camera["azimuth_deg"] == t["yaw_deg_from_head_on"] and camera["camera_height_m"] == t["camera_height_m"] and camera["focal_mm"] == t["lens_equivalent_mm"]
+            and camera["pitch_deg"] == t["pitch_deg"] and camera["roll_deg"] == t["roll_deg"] and t["wheel_steering_deg"] == 0)
+
+
+def registration(plate, kind, placed, camera, geometry, placement=R.PLACEMENT):
+    recs, tol = locked()
+    dg = recs[placement]["derived_virtual_geometry"]
+    w, h = plate.size
+    fascia = next(p for p in B.primitives(geometry, placement, [w, h]) if p["role"] == "fascia_band")
+    m, v = measure_plate(plate, kind), measure_vehicle(placed)
+    checks = [_check("horizon_y_norm", m["horizon_y_norm"], dg["horizon_y_norm"], tol["horizon_y_norm"]),
+              _check("roofline_deg", m["roofline_deg"], dg["roofline_deg"], tol["facade_yaw_deg"]),
+              _check("facade_left_x_norm", m["facade_left_x_norm"], min(x for x, _ in fascia["poly"]) / w, tol["anchor_norm"]),
+              _check("vehicle_frame_width_pct", v["frame_width_pct"], dg["frame_width_pct"], tol["frame_width_pct"]),
+              _check("vehicle_anchor_x_norm", v["anchor_x_norm"], dg["anchor_x_norm"], tol["anchor_norm"]),
+              {"id": "camera_solution_is_locked", "measured": camera, "expected": "0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels",
+               "status": _status(camera_matches_locked(camera, geometry))}]
+    return {"checks": checks, "status": "pass" if all(c["status"] == "pass" for c in checks) else "fail",
+            "tolerance_source": rel(B.CALIBRATION) + " tolerances", "framing_source": f"{rel(B.CALIBRATION)} {B.MASTER_LAYOUT} {placement} derived_virtual_geometry"}
+
+
+def _in_ui_rect(x0, y0, x1, y1, w, h):
+    return any(not (x1 / w < a or x0 / w > c or y1 / h < b or y0 / h > d) for a, b, c, d in B.UI_SAFE_AREAS.values())
+
+
+def _eroded(poly, w, h, margin=EDGE_MARGIN_PX):
+    """The projected zone's interior, eroded by a few pixels: every pixel in it must be the plain zone colour (no marks)."""
+    a = np.zeros((h, w, 3), np.uint8)
+    R.fill(a, poly, (1, 1, 1))
+    m = a[:, :, 0] == 1
+    out = m.copy()
+    for dy in range(-margin, margin + 1):
+        for dx in (-margin, 0, margin):
+            out &= np.roll(np.roll(m, dy, axis=0), dx, axis=1)
+    return out
+
+
+def sign_zones(im, kind, camera, geometry):
+    """Pixel and projection framing of the two blank sign zones; the vehicle may hide them later (owner decision 7858521325), the
+    frame and the UI never may."""
+    a = np.asarray(im)
+    h, w = a.shape[:2]
+    col = R.colours(kind)
+    g = dict(geometry, camera_solutions={"_": camera})
+    prims = {p["role"]: p for p in B.primitives(g, "_", [w, h])}
+    out, ok = {}, True
+    for zone in ("emblem_zone", "wordmark_zone"):
+        mk = _mask(a, col[zone])
+        ys, xs = np.nonzero(mk)
+        poly = np.asarray(prims[zone]["poly"])
+        area = 0.5 * abs(np.dot(poly[:, 0], np.roll(poly[:, 1], 1)) - np.dot(poly[:, 1], np.roll(poly[:, 0], 1)))
+        if not len(xs):
+            r = {"present": False, "status": "fail"}
+        else:
+            x0, x1, y0, y1 = int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())
+            inner = _eroded(poly, w, h)
+            r = {"present": True, "bbox_px": [x0, y0, x1, y1], "area_ratio": round(float(mk.sum() / area), 4),
+                 "touches_frame": x0 == 0 or y0 == 0 or x1 == w - 1 or y1 == h - 1, "in_ui_area": _in_ui_rect(x0, y0, x1, y1, w, h),
+                 "plain": bool(inner.any() and mk[inner].all())}
+            r["status"] = _status(r["area_ratio"] >= MIN_ZONE_AREA_RATIO and not r["touches_frame"] and not r["in_ui_area"] and r["plain"])
+        ok = ok and r["status"] == "pass"
+        out[zone] = r
+    return {"zones": out, "status": _status(ok), "rule": "each zone whole, inside the frame, clear of the UI areas and plain; occlusion by the vehicle is "
+                                                         "accepted; the projected framing is refused at spec build (building_direction.refusals)"}
+
+
+def photorealism(im, other, png_path, historical, fingerprints):
+    case = {"spec": {"native_width": R.CANVAS[0], "native_height": R.CANVAS[1]}, "files": {"composite": str(png_path)},
+            "historical_sha256": sorted(historical), "historical_phashes": [Q.phash(other)]}
+    dup = Q.run_check(case, "duplicate_historical")
+    fp = {"file_sha256": Q.sha256_file(png_path), "canonical_pixel_sha256": F.canonical_pixel_sha256(im), "dhash64": F.dhash64(im), "scene_dhash64": F.scene_dhash64(im)}
+    matches = sorted(k[:12] for k, f in fingerprints.items() if F.same_image(fp, f))
+    automated = {"image_qc_duplicate_historical": dup["status"], "historical_fingerprint_matches": matches, "compared_fingerprints": len(fingerprints),
+                 "exact_native_size": list(im.size) == R.CANVAS}
+    human = [{"id": i, "status": "pending-independent-reviewer", "automated": False} for i in HUMAN_ITEMS]
+    passed = dup["status"] == "pass" and not matches and automated["exact_native_size"]
+    return {"automated": automated, "automated_status": _status(passed), "human_items": human,
+            "status": "hold" if passed else "fail",
+            "note": "image_qc needs at least one perceptual hash and the pinned historical set has none in its format, so its perceptual leg compares "
+                    "against the run's other lighting state; the pinned 716 historical dHash fingerprints are compared by image_fingerprint"}
+
+
+def exclusion(record, file_digests, historical):
+    ex = record["calibration_original_exclusions"]["canonical_pixel_sha256"] + list(file_digests)
+    clean = digest("synthetic-clean-provider-original")
+    receipt = digest({"synthetic-receipt": clean})
+    graph = {clean: {"origin": "original-provider-generation", "provider_receipt_sha256": receipt}}
+    derived = digest("synthetic-derived")
+    hist0 = sorted(historical)[0]
+    graph[derived] = {"derived_from": [hist0]}
+    px = record["calibration_original_exclusions"]["canonical_pixel_sha256"]
+    stored = {d[:12]: R.registration_refusal(d, ex, historical=historical) for d in px}
+    files = [R.registration_refusal(d, ex, historical=historical) for d in file_digests]
+    res = {"stored_originals_refused": all(str(v).startswith("calibration-original") for v in list(stored.values()) + files) and len(files) == 2 * len(px),
+           "stored_pixel_digests": stored, "stored_file_digests_refused": sum(str(v).startswith("calibration-original") for v in files),
+           "stored_file_digests": len(files),
+           "clean_provider_original_not_refused_by_this_gate": R.registration_refusal(clean, ex, graph, {receipt: clean}, historical) is None,
+           "unrecorded_lineage": R.registration_refusal(digest("unrecorded"), ex, graph, historical=historical)}
+    res["status"] = _status(res["stored_originals_refused"] and res["clean_provider_original_not_refused_by_this_gate"]
+                            and str(res["unrecorded_lineage"]).startswith("lineage-record-missing"))
+    res["gate"] = "calibration_runner.registration_refusal (calibration-original exclusion + pinned historical set + transitive lineage gate)"
+    return res, graph, ex
+
+
+def bad_fixtures(images, record, file_digests, spec, dims, historical, tmp):
+    geom = spec["master"]["geometry"]
+    cam = record["inputs"]["camera_solution"]
+    day = images["daylight"]
+    good_placed = R.place_vehicle(day, cam, dims)
+    out = {}
+    tilted = dict(cam, shift_y=cam["shift_y"] + 0.02)
+    reg = registration(R.render(geom, tilted, "daylight", R.CANVAS), "daylight", good_placed, cam, geom)
+    out["wrong_horizon"] = {"fixture": "camera shift_y + 0.02 (the horizon moves about 29 px)", "status": reg["status"],
+                            "failing": [c["id"] for c in reg["checks"] if c["status"] != "pass"]}
+    wide = {k: (v * 1.08 if k in ("length_m", "width_m", "wheelbase_m", "track_m", "front_overhang_m") else v) for k, v in dims.items()}
+    reg = registration(day, "daylight", R.place_vehicle(day, cam, wide), cam, geom)
+    out["vehicle_width_out_of_tolerance"] = {"fixture": "QX60 proxy plan dimensions scaled by 1.08", "status": reg["status"],
+                                             "failing": [c["id"] for c in reg["checks"] if c["status"] != "pass"]}
+    hist0 = sorted(historical)[0]
+    png = Path(tmp) / "historical-fixture.png"
+    day.save(png)
+    case = {"spec": {"native_width": R.CANVAS[0], "native_height": R.CANVAS[1]}, "files": {"composite": str(png)},
+            "historical_sha256": sorted(set(historical) | {Q.sha256_file(png)}), "historical_phashes": [Q.phash(images["dusk"])]}
+    out["historical_digest"] = {"fixture": "the candidate's bytes listed as historical, a pinned historical digest presented for registration, and a "
+                                           "lineage derived from a pinned historical digest",
+                                "image_qc_duplicate_historical": Q.run_check(case, "duplicate_historical")["status"],
+                                "registration_of_pinned_historical_digest": R.registration_refusal(hist0, [], historical=historical),
+                                "registration_of_derived_from_historical": R.registration_refusal(digest("synthetic-derived"), [], {digest("synthetic-derived"): {"derived_from": [hist0]}},
+                                                                                                    historical=historical)}
+    h = out["historical_digest"]
+    h["status"] = _status(not (h["image_qc_duplicate_historical"] == "fail" and str(h["registration_of_pinned_historical_digest"]).startswith("historical-digest")
+                               and str(h["registration_of_derived_from_historical"]).startswith("lineage-reaches-historical-artwork")))
+    shifted = dict(cam, shift_x=cam["shift_x"] + 0.16)
+    sz = sign_zones(R.render(geom, shifted, "daylight", R.CANVAS), "daylight", shifted, geom)
+    out["sign_zone_clipped_by_frame"] = {"fixture": "camera shift_x + 0.16: the right wing and its zones run off the right edge", "status": sz["status"],
+                                         "zones": {z: {k: r.get(k) for k in ("touches_frame", "area_ratio")} for z, r in sz["zones"].items()}}
+    low = dict(cam, shift_y=cam["shift_y"] + 0.45)
+    sz = sign_zones(R.render(geom, low, "daylight", R.CANVAS), "daylight", low, geom)
+    out["sign_zone_under_ui_area"] = {"fixture": "camera shift_y + 0.45: the emblem zone falls under the bottom controls area", "status": sz["status"],
+                                      "zones": {z: {k: r.get(k) for k in ("in_ui_area", "touches_frame")} for z, r in sz["zones"].items()}}
+    marked = np.array(day)
+    x0, y0, x1, y1 = next(r["bbox_px"] for z, r in sign_zones(day, "daylight", cam, geom)["zones"].items() if z == "emblem_zone")
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    marked[cy - 5:cy + 5, cx - 5:cx + 5] = (20, 20, 20)
+    sz = sign_zones(Image.fromarray(marked), "daylight", cam, geom)
+    out["mark_in_sign_zone"] = {"fixture": "a 10 px dark mark inside the blank emblem zone (a generated logo would do this)", "status": sz["status"],
+                                "zones": {z: {k: r.get(k) for k in ("plain", "area_ratio")} for z, r in sz["zones"].items()}}
+    for k, v in out.items():
+        v["rejected"] = v["status"] == "fail"
+    return out
+
+
+def build(spec=None):
+    spec = spec or load(B.SPEC_OUT)
+    historical = load_full_historical()
+    fingerprints = load_historical_fingerprints(pinned=historical)
+    dims = qx60_proxy_dims()
+    with tempfile.TemporaryDirectory() as tmp:
+        record, images, file_digests = R.run(R.frozen_inputs(spec), R.mock_adapter(), Path(tmp) / "private", spec=spec)
+        cam, geom = record["inputs"]["camera_solution"], spec["master"]["geometry"]
+        qc = {}
+        for kind in ("dusk", "daylight"):
+            other = images["daylight" if kind == "dusk" else "dusk"]
+            png = Path(tmp) / f"{kind}.png"
+            images[kind].save(png)
+            reg = registration(images[kind], kind, R.place_vehicle(images[kind], cam, dims), cam, geom)
+            qc[kind] = {"registration": reg, "sign_zones": sign_zones(images[kind], kind, cam, geom),
+                        "photorealism": photorealism(images[kind], other, png, historical, fingerprints)}
+        ex, _, _ = exclusion(record, file_digests, historical)
+        fixtures = bad_fixtures(images, record, file_digests, spec, dims, historical, tmp)
+    m = {k: measure_plate(images[k], k) for k in ("dusk", "daylight")}
+    pair_pixels = {"dusk": m["dusk"], "daylight": m["daylight"], "identical": m["dusk"] == m["daylight"]}
+    automated_ok = all(qc[k]["registration"]["status"] == "pass" and qc[k]["sign_zones"]["status"] == "pass" and qc[k]["photorealism"]["automated_status"] == "pass"
+                       for k in qc) and ex["status"] == "pass" and pair_pixels["identical"]
+    body = {"schema": SCHEMA, "issue": 239, "run": record, "qc": qc, "exclusion": ex, "matched_pair_pixels": pair_pixels, "bad_fixtures": fixtures,
+            "placement_proof_vehicle": {"dimensions_m": dims, "basis": "owner-adopted QX60 platform-twin proxy (comment 7859667817) and candidate public "
+                                                                       "dimensions; non-OEM, never V5; QC placement proof only"},
+            "automated_qc": "pass" if automated_ok else "fail", "every_bad_fixture_rejected": all(v["rejected"] for v in fixtures.values()),
+            "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image" if automated_ok else "fail",
+            "satisfies_real_gates": False, "standing": "mock-only QC on synthetic outputs; never artwork, never certified, never counts"}
+    body["qc_sha256"] = digest(body)
+    return body
+
+
+def main(argv=None):
+    b = build()
+    write(RUN_OUT, b)
+    print(f"first candidate mock QC: automated {b['automated_qc']}, every bad fixture rejected {b['every_bad_fixture_rejected']}; {b['overall']}")
+    return 0 if b["automated_qc"] == "pass" and b["every_bad_fixture_rejected"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
