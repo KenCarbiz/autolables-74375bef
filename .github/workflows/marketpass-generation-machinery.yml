@@ -21,6 +21,7 @@ on:
       - claude/infiniti-marketpass-photo-hardening-20261219
       - claude/infiniti-marketpass-prompt-freeze-prep-20261219
       - claude/marketpass-launch-commissioning-20261219
+      - claude/infiniti-marketpass-evidence-methodology-20261219
   pull_request:
     paths:
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
@@ -248,7 +249,7 @@ jobs:
         run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
       - name: Vehicle generation manifest and OEM evidence import
         working-directory: scripts/marketpass-media
-        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot test_generation_queue_authority test_generation_queue_safeguard_comparison test_chatgpt_handoff_contract test_commissioning_dry_run test_historical_recovery_manifest test_historical_byte_recovery test_web_evidence_candidates test_account_requirements test_account_registration_plan test_provider_confirmation test_mp_g01_calibration_runbook test_calibration_canvas_authority
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot test_generation_queue_authority test_generation_queue_safeguard_comparison test_chatgpt_handoff_contract test_commissioning_dry_run test_historical_recovery_manifest test_historical_byte_recovery test_web_evidence_candidates test_account_requirements test_account_registration_plan test_provider_confirmation test_mp_g01_calibration_runbook test_calibration_canvas_authority infiniti_methodology.test_methodology_checks
       - name: INFINITI artwork and evidence lane (issue 239)
         working-directory: scripts/marketpass-media/infiniti_artwork
         run: python -m unittest test_building_direction test_calibration_prompt test_evidence_intake test_configuration_batch test_native_output_alternatives test_calibration_mock_proofs test_lane_outputs

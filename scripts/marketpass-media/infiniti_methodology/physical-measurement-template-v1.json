@@ -1,0 +1,286 @@
+{
+ "schema": "mp-physical-measurement-template-v1",
+ "standing": "a blank template: no value, no uncertainty and no reviewer is filled in; filling it is the owner's decision and needs a registered independent reviewer",
+ "vin": "5N1AL1HZ6VC346379",
+ "stock_number": "4805N",
+ "location": "Harte INFINITI, 150 Weston Street, Hartford, CT 06120",
+ "exact_stock_confirmed_by_owner": false,
+ "conditions": {
+  "floor": "level, flat, hard; levelness checked and recorded",
+  "tyre_pressures_psi": {
+   "fl": null,
+   "fr": null,
+   "rl": null,
+   "rr": null
+  },
+  "tyres_cold": null,
+  "fuel_level_and_load": null,
+  "steering": "straight ahead, wheels not turned",
+  "temperature_c": null,
+  "accessories_fitted": {
+   "black_roof_rail_crossbars": null,
+   "splash_guards": null,
+   "licence_plate_bracket": null,
+   "tow_hitch_receiver": null
+  },
+  "date": null,
+  "time": null
+ },
+ "datums": {
+  "D0": "floor plane (reference level)",
+  "D1": "front axle centre: plumb from the centre of the front wheel hub cap to the floor, marked",
+  "D2": "rear axle centre: the same at the rear wheel",
+  "D3": "forwardmost body point in plan (record whether the plate bracket is included)",
+  "D4": "rearmost body point in plan (record whether the tow hitch receiver is included, and measure both)",
+  "D5": "tyre tread centreline at the floor, each wheel"
+ },
+ "instruments": [
+  {
+   "role": "calibrated steel tape",
+   "id": null,
+   "certificate": null,
+   "calibrated_on": null,
+   "expanded_uncertainty_mm": null
+  },
+  {
+   "role": "laser distance meter",
+   "id": null,
+   "certificate": null,
+   "calibrated_on": null,
+   "expanded_uncertainty_mm": null
+  },
+  {
+   "role": "level",
+   "id": null,
+   "certificate": null,
+   "calibrated_on": null,
+   "expanded_uncertainty_mm": null
+  }
+ ],
+ "measurements": {
+  "front_overhang": {
+   "definition": "D1 to D3, horizontal, along the vehicle centre plane",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "rear_overhang": {
+   "definition": "D2 to D4, horizontal, along the vehicle centre plane",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "wheelbase": {
+   "definition": "D1 to D2, horizontal",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "front_track": {
+   "definition": "D5 front left to D5 front right",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "rear_track": {
+   "definition": "D5 rear left to D5 rear right",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "tyre_rolling_radius_front": {
+   "definition": "one-revolution roll-out distance / (2 pi), front, on the floor; also record static loaded radius, floor to hub centre",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  },
+  "tyre_rolling_radius_rear": {
+   "definition": "the same, rear",
+   "unit": "mm",
+   "uncertainty_mm": null,
+   "repeats": [
+    {
+     "run": 1,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 2,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    },
+    {
+     "run": 3,
+     "value_mm": null,
+     "time": null,
+     "setup_note": null
+    }
+   ],
+   "mean_mm": null
+  }
+ },
+ "uncertainty_budget": {
+  "components": [
+   "instrument calibration",
+   "reading resolution",
+   "datum definition (plumb and marking)",
+   "levelness and tape sag",
+   "temperature",
+   "operator repeatability"
+  ],
+  "combined_standard_uncertainty_mm": null,
+  "coverage_factor_k": null,
+  "expanded_uncertainty_mm": null,
+  "method": "to be completed by the measurer; GUM-style root-sum-square of the components"
+ },
+ "tyre_identification": {
+  "sidewall_text_fl": null,
+  "brand_model": null,
+  "dot_date_code": null,
+  "designation": null,
+  "wheel_design_or_part_number": null
+ },
+ "private_photographs_to_keep": [
+  "VIN plate and the windshield VIN",
+  "window sticker beside the vehicle",
+  "each of the four tyre sidewalls and the wheel face",
+  "each datum mark with the tape in frame",
+  "tape ends at D1, D2, D3 and D4",
+  "the level reading on the floor",
+  "instrument labels and calibration stickers",
+  "the roll-out start and end marks",
+  "the whole vehicle from the front three-quarter, to show fitted accessories"
+ ],
+ "artefacts": {
+  "photograph_digests": [],
+  "completed_template_digest": null,
+  "stored_privately_at": null
+ },
+ "people": {
+  "measurer": null,
+  "independent_reviewer_id": null,
+  "reviewed_on": null
+ }
+}
