@@ -358,9 +358,35 @@ class ReviewFixes(unittest.TestCase):
             return {r["id"]: r["met"] for r in g["requirements"]}["V3-native-canvas-pinned"]
         for profile in ("mp-ref02-ultrawide", "mp-ref02-tablet", "inventory-oem-signature-4x3", "cr-mobile"):
             self.assertFalse(v3("MP-G01", profile), profile)
-        self.assertFalse(v3("MP-G02", CA.CALIBRATION_PROFILE), "the owner selection names MP-G01 only")
+        self.assertTrue(v3("MP-G02", CA.CALIBRATION_PROFILE), "the owner's MP-G02 selection (comment 7871614153) is recorded")
+        with mock.patch.object(CA, "OWNER_CANVAS_SELECTIONS", {"MP-G01": CA.OWNER_CANVAS_SELECTION}):
+            self.assertFalse(v3("MP-G02", CA.CALIBRATION_PROFILE), "without its own scoped selection MP-G02 is refused")
+        bad = dict(CA.OWNER_CANVAS_SELECTION_MP_G02, model="gpt-image-2.6-sunburst")
+        with mock.patch.object(CA, "OWNER_CANVAS_SELECTIONS", {"MP-G01": CA.OWNER_CANVAS_SELECTION, "MP-G02": bad}):
+            self.assertFalse(v3("MP-G02", CA.CALIBRATION_PROFILE), "a selection that differs from its pinned record is refused")
         self.assertTrue(v3("MP-G01", CA.CALIBRATION_PROFILE), "the owner-selected HiDPI canvas is accepted")
         self.assertEqual(VL.allowed_calibration_profiles("MP-G01"), frozenset({"mp-ref02-desktop", CA.CALIBRATION_PROFILE}))
+        self.assertEqual(VL.allowed_calibration_profiles("MP-G02"), frozenset({"mp-ref02-desktop", CA.CALIBRATION_PROFILE}))
+        self.assertNotIn(CA.CALIBRATION_PROFILE, VL.allowed_calibration_profiles("CR-G01"))
+
+    def test_each_selection_is_checked_against_its_own_pinned_record_and_source(self):
+        g2 = CA.OWNER_CANVAS_SELECTION_MP_G02
+        self.assertTrue(CA.selection_valid(g2, "MP-G02"))
+        self.assertFalse(CA.selection_valid(g2), "the MP-G02 record is not the MP-G01 selection")
+        self.assertFalse(CA.selection_valid(CA.OWNER_CANVAS_SELECTION, "MP-G02"))
+        self.assertIsNone(g2["model"], "the decision names no model")
+        self.assertEqual((g2["source"]["comment_id"], g2["quote"]), (7871614153, "number 2 approved"))
+        self.assertTrue({"record-adoption", "prompt-acceptance", "V7-owner-authorization-for-a-private-calibration-candidate"} <= set(g2["is_not"]))
+        for bad in (dict(g2, model=CA.MODEL), dict(g2, scope="production"), dict(g2, source=dict(g2["source"], comment_id=1)), dict(g2, is_not=[]),
+                    dict(g2, canvas=[1920, 1080]), dict(g2, layout="MP-G01")):
+            self.assertFalse(CA.selection_valid(bad, "MP-G02"), bad)
+        self.assertFalse(CA.selection_valid(g2, "CR-G01"))
+        doc = CA.load()
+        self.assertEqual(CA.verify(doc), [])
+        edited = json.loads(json.dumps(doc))
+        edited["authorities"]["records"]["owner_canvas_selection_mp_g02"]["quote"] = "approved"
+        edited["contract_sha256"] = CA._canonical_sha({k: v for k, v in edited.items() if k != "contract_sha256"})
+        self.assertIn("MP-G02 owner canvas selection record or its digest", CA.verify(edited))
 
     def test_classify_needs_an_explicit_false_calibration_flag_and_approvals_that_are_exactly_true(self):
         real = CA.destination_canvases

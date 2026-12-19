@@ -23,7 +23,7 @@
   ],
   "worst_case_cents": 675
  },
- "checklist_sha256": "7ebd5a8bdee60ec8fbd663aeeba7052f5b977c69dd14362ffb8c047e16c7257d",
+ "checklist_sha256": "aea750cda834f3f694a947a04b6ae0201da06500222f982eb18dca9566baff16",
  "counts": {
   "a_first_private_calibration_image": 11,
   "b_full_catalog": 47,
@@ -51,7 +51,7 @@
    "who": "Ken"
   },
   {
-   "action": "adopt the proposed 2560x1440 MP-G01 calibration records",
+   "action": "post the record adoption statement from final-prompt-acceptance-packet-v1.md (re-derived MP-G01 records on the dry concrete apron and the proposed 2560x1440 MP-G01 and MP-G02 records); the active records are re-pointed only after it is recorded",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
    "order": 2,
    "verification": "the dry run reports calibration-canvas-records-active met",
@@ -171,7 +171,7 @@
   "review_queue_sha256": "94da8717d295ad8337178f4311f1f9c08b24a26656080932f800f8db9dddc299",
   "runbook": {
    "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
-   "sha256": "756911209cd69a54f9ffea206c09ffea4f8815e859b8dc13f8c59b3ef5cb32bd"
+   "sha256": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0"
   }
  },
  "issue": 239,
@@ -249,7 +249,7 @@
     "now": "the active MP-G01 records are on mp-ref02-desktop; the proposed mp-ref02-desktop-hidpi records stay alongside them, inactive, until the owner adopts them",
     "owner": "ken",
     "status": "open",
-    "what_clears_it": "Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records"
+    "what_clears_it": "Ken posts the record adoption statement in final-prompt-acceptance-packet-v1.md: the re-derived MP-G01 records (dry light-grey concrete, comment 7858510008) and the proposed 2560x1440 MP-G01 and MP-G02 records"
    },
    {
     "id": "mp-g01-prompt-accepted",

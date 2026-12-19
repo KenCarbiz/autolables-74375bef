@@ -40,7 +40,8 @@ CLEARS = {
                                                                                           "reproduces the MP-G01 virtual geometry and records it",
     "calibration-V7-owner-authorization-for-a-private-calibration-candidate": "the registry owner authorizes the MP-G01 scene digests for one private "
                                                                              "calibration candidate",
-    "calibration-canvas-records-active": "Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records",
+    "calibration-canvas-records-active": "Ken posts the record adoption statement in final-prompt-acceptance-packet-v1.md: the re-derived MP-G01 "
+                                         "records (dry light-grey concrete, comment 7858510008) and the proposed 2560x1440 MP-G01 and MP-G02 records",
     "mp-g01-prompt-accepted": "Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest",
     "accounts": "Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: "
                 f"{ACCOUNT_CMD}, then its SQL steps and confirmation queries",
@@ -98,7 +99,9 @@ def procedure(plan_sha256, freeze):
              "Claude regenerates the freeze candidate through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> by reviewed "
              "commit; the dry run reports mp-g01-prompt-accepted met and the prompt digests are unchanged",
              "python3 scripts/marketpass-media/infiniti_artwork/calibration_prompt.py --final-approval-comment <owner comment id> --final-approval-quote <text>"),
-        step(2, "Ken", "adopt the proposed 2560x1440 MP-G01 calibration records", "the dry run reports calibration-canvas-records-active met", DRY),
+        step(2, "Ken", "post the record adoption statement from final-prompt-acceptance-packet-v1.md (re-derived MP-G01 records on the dry "
+                       "concrete apron and the proposed 2560x1440 MP-G01 and MP-G02 records); the active records are re-pointed only after it is recorded",
+             "the dry run reports calibration-canvas-records-active met", DRY),
         step(3, "Ken, then the reviewer", "decide the V5 path (one OEM document with all seven dimensions committed, or a reviewed gate change); the "
                                           "reviewer checks the transcription", "virtual-layout-calibration reports V5 met for MP-G01", DRY),
         step(4, "Ken", "provision the generator, independent reviewer and owner accounts by the account procedure (account_registration_plan.py on a "

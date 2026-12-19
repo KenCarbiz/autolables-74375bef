@@ -42,7 +42,7 @@
   {
    "id": "calibration-canvas-records-active",
    "owner": "ken",
-   "what_clears_it": "Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records"
+   "what_clears_it": "Ken posts the record adoption statement in final-prompt-acceptance-packet-v1.md: the re-derived MP-G01 records (dry light-grey concrete, comment 7858510008) and the proposed 2560x1440 MP-G01 and MP-G02 records"
   },
   {
    "id": "mp-g01-prompt-accepted",
@@ -105,6 +105,13 @@
    "calibration-private destination and calibration-only device profile on the request",
    "the exclusion record, mandatory wherever calibration outputs exist (runner refuses a send; registration_refusal refuses every digest) and the transitive lineage gate"
   ],
+  "exclusion_rules": [
+   "the entry is written before any calibration image byte, so a crash never leaves an unlisted image",
+   "every image file in the directory tree must be listed, with or without provenance; a refused attempt's billed PNG is listed too",
+   "a provenance that is not a JSON object refuses the directory",
+   "the record beside the outputs is always read; a second named record only adds digests",
+   "the runner checks its own --out only: every calibration send uses the same private --out, and registration runs with MARKETPASS_CALIBRATION_DIR set to it"
+  ],
   "rule": "calibration assets and every descendant are never delivered, registered, published or counted"
  },
  "owner_inputs": {
@@ -150,7 +157,7 @@
    "vin": "5N1AL1HZ6VC346379"
   }
  },
- "package_sha256": "a4d8718cfa134d9de0e1edf75532f2c7d6639def09e06c1f06a82e760b6bce7d",
+ "package_sha256": "46d6660f3a63b772532e4e7d918b54a52dcb4ddc8511210ff0144ce23f86d748",
  "procedure": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json",
   "steps": 15
@@ -161,8 +168,12 @@
  },
  "proposed_records": {
   "MP-G01": {
-   "primary": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
-   "right": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+   "primary": "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
+   "right": "5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b"
+  },
+  "MP-G01-desktop": {
+   "primary": "81b0ec7b8387f14072de92dc25c92401830cc3893b9e3a37b521e3165f8424a2",
+   "right": "d6778bdf9dfd68c1da80487d6c5dd421636c9d0625a06416ddea96c6eaeea285"
   },
   "MP-G02": {
    "primary": "e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f",

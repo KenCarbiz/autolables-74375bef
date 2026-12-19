@@ -306,35 +306,50 @@ EXCLUSION_RECORD_FILE = "calibration-original-exclusions.json"
 CALIBRATION_DIR_ENV = "MARKETPASS_CALIBRATION_DIR"
 
 
+IMAGE_SUFFIXES = (".png", ".webp")
+
+
 def calibration_dir_problems(directory):
-    """Wherever calibration outputs exist, the exclusion record must exist beside them and name every one of their digests."""
+    """Wherever calibration outputs exist, the exclusion record must exist beside them and name every one of them: every calibration
+    provenance's WebP and PNG digests, and the bytes of every image file in the directory tree (an image written before its provenance,
+    a refused attempt's billed PNG). A non-object provenance is refused, never skipped."""
     d = Path(directory)
-    cal = []
-    for p in sorted(d.glob("*.provenance.json")):
+    cal, images = [], []
+    for p in sorted(d.rglob("*.provenance.json")):
         try:
             doc = json.loads(p.read_text())
         except (OSError, ValueError):
             return [f"{p.name}: unreadable provenance"]
+        if not isinstance(doc, dict):
+            return [f"{p.name}: provenance is not an object"]
         if doc.get("kind") == "calibration":
             cal.append(doc)
-    if not cal:
+    for p in sorted(x for x in d.rglob("*") if x.is_file() and x.suffix.lower() in IMAGE_SUFFIXES):
+        images.append((p.name, sha_file(p)))
+    if not cal and not images:
         return []
     try:
         listed = set(load_exclusion_record(d / EXCLUSION_RECORD_FILE))
     except (OSError, ValueError):
         return ["calibration outputs exist but their exclusion record is missing or unreadable"]
-    return [f"calibration output {str(c.get('webp_sha256'))[:12]} is not in the exclusion record" for c in cal
-            if not {c.get("webp_sha256"), c.get("provider_png_sha256")} <= listed]
+    why = [f"calibration output {str(c.get('webp_sha256'))[:12]} is not in the exclusion record" for c in cal
+           if not {c.get("webp_sha256"), c.get("provider_png_sha256")} <= listed]
+    why += [f"image {name} ({sha[:12]}) is not in the exclusion record" for name, sha in images if sha not in listed]
+    return why
 
 
 def load_exclusion_record(path):
-    """The digests the operator runner recorded for every accepted calibration original (calibration-original-exclusions.json)."""
+    """The digests the operator runner recorded for every calibration original (calibration-original-exclusions.json): accepted
+    attempts with both digests, refused attempts with their billed PNG digest."""
     doc = json.loads(Path(path).read_text())
-    if doc.get("schema") != EXCLUSION_RECORD_SCHEMA or not isinstance(doc.get("entries"), list):
+    if not isinstance(doc, dict) or doc.get("schema") != EXCLUSION_RECORD_SCHEMA or not isinstance(doc.get("entries"), list):
         raise ValueError("calibration exclusion record is malformed")
     out = []
     for e in doc["entries"]:
-        for k in ("webp_sha256", "provider_png_sha256"):
+        if not isinstance(e, dict):
+            raise ValueError("calibration exclusion record entry is not an object")
+        keys = ("provider_png_sha256",) if e.get("refused") is True and e.get("webp_sha256") is None else ("webp_sha256", "provider_png_sha256")
+        for k in keys:
             if not re.fullmatch(r"[0-9a-f]{64}", str(e.get(k, ""))):
                 raise ValueError("calibration exclusion record entry lacks " + k)
             out.append(e[k])
@@ -344,7 +359,8 @@ def load_exclusion_record(path):
 def registration_refusal(digest_, exclusions, graph=None, receipts=None, historical=None, historical_pixels=None, exclusion_record=None,
                          calibration_dir=None):
     """Why a digest may not be registered as a destination asset (None when this gate does not refuse it). A calibration original
-    (given, or in the runner's persistent exclusion record: exclusion_record or $MARKETPASS_CALIBRATION_EXCLUSIONS) or anything
+    (given, or in the runner's persistent exclusion records: the one beside the outputs in calibration_dir or $MARKETPASS_CALIBRATION_DIR,
+    always read, plus exclusion_record or $MARKETPASS_CALIBRATION_EXCLUSIONS; a second record adds digests, never replaces them) or anything
     derived from one at any depth, a pinned historical file digest or canonical pixel digest, and anything whose lineage reaches
     historical artwork (or is unrecorded) is refused. An exclusion record that is named but unreadable refuses everything, and so does
     a calibration output directory (calibration_dir or $MARKETPASS_CALIBRATION_DIR) whose exclusion record does not name every output."""
@@ -354,13 +370,12 @@ def registration_refusal(digest_, exclusions, graph=None, receipts=None, histori
         why = calibration_dir_problems(cdir)
         if why:
             return "calibration-exclusion-record-incomplete: " + "; ".join(why)
-    record = exclusion_record if exclusion_record is not None else os.environ.get(EXCLUSION_RECORD_ENV)
-    if record is None and cdir and (Path(cdir) / EXCLUSION_RECORD_FILE).exists():
-        record = str(Path(cdir) / EXCLUSION_RECORD_FILE)
+    named = exclusion_record if exclusion_record is not None else os.environ.get(EXCLUSION_RECORD_ENV)
+    beside = Path(cdir) / EXCLUSION_RECORD_FILE if cdir and (Path(cdir) / EXCLUSION_RECORD_FILE).exists() else None
     recorded = []
-    if record:
+    for record in [x for x in (beside, named) if x]:
         try:
-            recorded = load_exclusion_record(record)
+            recorded += load_exclusion_record(record)
         except (OSError, ValueError):
             return "calibration-exclusion-record-unreadable: the persistent calibration exclusion record cannot be read"
     ex = {LN.norm(x) for x in list(exclusions) + recorded}

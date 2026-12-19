@@ -519,3 +519,43 @@ class PersistentExclusionRecord(unittest.TestCase):
             self.assertTrue(R.registration_refusal(p, [], calibration_dir=t, **kw).startswith("calibration-original"), "the record beside the outputs is read")
             Path(t, "y.provenance.json").write_text(json.dumps({"kind": "plate", "webp_sha256": "e" * 64}))
             self.assertEqual(R.calibration_dir_problems(t), [], "non-calibration outputs need no entry")
+
+    def test_a_second_record_never_replaces_the_one_beside_the_outputs(self):
+        w, p = "a" * 64, "b" * 64
+        kw = dict(historical=set(), historical_pixels=set())
+        with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as other:
+            Path(t, "x.provenance.json").write_text(json.dumps({"kind": "calibration", "webp_sha256": w, "provider_png_sha256": p}))
+            Path(t, R.EXCLUSION_RECORD_FILE).write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"webp_sha256": w, "provider_png_sha256": p}]}))
+            empty = Path(other, "empty.json")
+            empty.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": []}))
+            with mock.patch.dict(R.os.environ, {R.CALIBRATION_DIR_ENV: t, R.EXCLUSION_RECORD_ENV: str(empty)}):
+                self.assertTrue(R.registration_refusal(w, [], **kw).startswith("calibration-original"))
+            self.assertTrue(R.registration_refusal(w, [], calibration_dir=t, exclusion_record=str(empty), **kw).startswith("calibration-original"))
+            extra = Path(other, "extra.json")
+            extra.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"webp_sha256": "c" * 64, "provider_png_sha256": "d" * 64}]}))
+            self.assertTrue(R.registration_refusal("c" * 64, [], calibration_dir=t, exclusion_record=str(extra), **kw).startswith("calibration-original"))
+
+    def test_images_without_provenance_non_object_provenance_and_refused_entries(self):
+        kw = dict(historical=set(), historical_pixels=set())
+        with tempfile.TemporaryDirectory() as t:
+            img = Path(t, "crash.png")
+            img.write_bytes(b"\x89PNG\r\n\x1a\nbytes")
+            sha = R.sha_file(img)
+            self.assertIn("missing or unreadable", R.calibration_dir_problems(t)[0], "an image written before its provenance")
+            self.assertTrue(R.registration_refusal("c" * 64, [], calibration_dir=t, **kw).startswith("calibration-exclusion-record-incomplete"))
+            rec = Path(t, R.EXCLUSION_RECORD_FILE)
+            rec.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"webp_sha256": None, "provider_png_sha256": sha, "refused": True}]}))
+            self.assertEqual(R.calibration_dir_problems(t), [])
+            Path(t, "sub").mkdir()
+            Path(t, "sub", "late.webp").write_bytes(b"RIFF....WEBP")
+            self.assertIn("late.webp", R.calibration_dir_problems(t)[0], "nested files are scanned")
+            Path(t, "sub", "late.webp").unlink()
+            Path(t, "sub", "n.provenance.json").write_text(json.dumps({"kind": "calibration", "webp_sha256": "e" * 64, "provider_png_sha256": "f" * 64}))
+            self.assertIn("not in the exclusion record", R.calibration_dir_problems(t)[0], "nested provenance is scanned")
+            Path(t, "sub", "n.provenance.json").unlink()
+            Path(t, "bad.provenance.json").write_text("[1, 2]")
+            self.assertEqual(R.calibration_dir_problems(t), ["bad.provenance.json: provenance is not an object"])
+            Path(t, "bad.provenance.json").unlink()
+            for bad in ([{"webp_sha256": None, "provider_png_sha256": sha}], [{"webp_sha256": "a" * 64}], ["x"]):
+                rec.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": bad}))
+                self.assertIn("missing or unreadable", R.calibration_dir_problems(t)[0], bad)

@@ -93,7 +93,14 @@ def package(checklist, plan, freeze, records):
         "never_delivered": {"rule": "calibration assets and every descendant are never delivered, registered, published or counted",
                             "enforced_by": ["calibration-private destination and calibration-only device profile on the request",
                                             "the exclusion record, mandatory wherever calibration outputs exist (runner refuses a send; "
-                                            "registration_refusal refuses every digest) and the transitive lineage gate"]},
+                                            "registration_refusal refuses every digest) and the transitive lineage gate"],
+                            "exclusion_rules": ["the entry is written before any calibration image byte, so a crash never leaves an unlisted image",
+                                                "every image file in the directory tree must be listed, with or without provenance; a refused "
+                                                "attempt's billed PNG is listed too",
+                                                "a provenance that is not a JSON object refuses the directory",
+                                                "the record beside the outputs is always read; a second named record only adds digests",
+                                                "the runner checks its own --out only: every calibration send uses the same private --out, and "
+                                                "registration runs with MARKETPASS_CALIBRATION_DIR set to it"]},
         "first_image_requirements": [{"id": r["id"], "owner": r["owner"], "what_clears_it": r["what_clears_it"]} for r in a],
         "procedure": {"file": rel(FC.JSON_OUT), "steps": len(checklist["first_image_procedure"])},
         "owner_inputs": OWNER_INPUTS,
@@ -141,6 +148,10 @@ def pilot_proposal(checklist, readiness):
     unknown = sorted(r["id"] for r in b if r["id"] not in PILOT_NEEDS and r["id"] not in NOT_FOR_PILOT)
     if unknown:
         raise ValueError("unclassified tier (b) rows: " + ", ".join(unknown))
+    twice = sorted(set(PILOT_NEEDS) & set(NOT_FOR_PILOT))
+    ids = [r["id"] for r in b]
+    if twice or len(ids) != len(set(ids)):
+        raise ValueError("tier (b) rows classified twice: " + ", ".join(twice or sorted({i for i in ids if ids.count(i) > 1})))
     mp_layout_blockers = {L: sorted(r["id"] for r in readiness["layouts"][L]["first_background_generation"]["requirements"] if r["status"] != "satisfied")
                           for L in ("MP-G01", "MP-G02")}
     return {

@@ -24,6 +24,13 @@ OWNER_TARGETS = {"camera_height_m": 0.65, "focal_mm": 70.0, "vehicle_yaw_deg": 3
                  "wheel_steer_deg": 0.0, "horizon_y_norm": 0.558, "shift_y": 0.058, "frame_width_pct": 56.0}
 GROUND = 7858510008
 PANEL = (1280, 720)
+# The MP-G01 records before the owner's ground decision was applied: the active desktop records stay these (historical active state)
+# until Ken adopts the re-derived ones; the earlier 2560x1440 proposal is superseded by its re-derivation.
+PREVIOUS_MP_G01 = {
+    "desktop": {"primary": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+                "right": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2"},
+    "hidpi": {"primary": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
+              "right": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"}}
 
 
 def desktop_records(layout):
@@ -35,6 +42,30 @@ def mp_g01_hidpi():
     if why:
         raise ValueError("the MP-G01 calibration canvas authority is not verified: " + "; ".join(why))
     return {r["placement"]: r for r in doc["proposed_hidpi_records"]}
+
+
+def mp_g01_rederived(hidpi=False, ground=True):
+    """MP-G01 records under the owner's dry concrete ground decision (ground=False gives the earlier, superseded derivation)."""
+    _, VL = CA._scene()
+    cv = VL.pinned_canvas(CA.CALIBRATION_PROFILE) if hidpi else None
+    gd = VL.GROUND_DECISION["comment_id"] if ground else None
+    return {pl: VL.scene("MP-G01", pl, pr, canvas_override=cv, ground_decision=gd) for pl, pr in VL.VARIANTS["MP-G01"]}
+
+
+SURFACE_ONLY = {"record_sha256", "scene_sha256"}
+
+
+def geometry_unchanged(old, new):
+    """Everything but the two digests and the surface descriptor is byte-identical; within the surface only the material name and the
+    ground decision citation differ (sheen and shadows unchanged)."""
+    rest = lambda r: {k: (dict(v, surface=None) if k == "proposed_virtual_design" else v) for k, v in r.items() if k not in SURFACE_ONLY}  # noqa: E731
+    so, sn = old["proposed_virtual_design"]["surface"], new["proposed_virtual_design"]["surface"]
+    same_rest = digest(rest(old)) == digest(rest(new))
+    same_terms = so["shadow"] == sn["shadow"] and so["reflection"]["ground_reflectance"] == sn["reflection"]["ground_reflectance"] \
+        and so["reflection"]["mirror_plane"] == sn["reflection"]["mirror_plane"]
+    return {"geometry_camera_reprojection_identical": same_rest, "sheen_and_shadows_identical": same_terms,
+            "surface_before": so["reflection"]["surface"], "surface_after": sn["reflection"]["surface"],
+            "ground_decision": sn.get("ground_decision"), "unchanged": same_rest and same_terms}
 
 
 def mp_g02_hidpi():
@@ -73,11 +104,13 @@ def pair_identity(a, b):
     eq = CA.equivalence(a, b)
     da, db = a["proposed_virtual_design"], b["proposed_virtual_design"]
     lighting_only = sorted(k for k in set(da) | set(db) if da.get(k) != db.get(k))
+    ga, gb = da["surface"]["reflection"]["surface"], db["surface"]["reflection"]["surface"]
     return {"placement": a["placement"], "a": {"layout": a["layout"], "record_sha256": a["record_sha256"]},
             "b": {"layout": b["layout"], "record_sha256": b["record_sha256"]},
             "camera_solution_identical": da["camera_solution"] == db["camera_solution"], "building_identical": da["building"] == db["building"],
-            "normalized_equivalent": eq["equivalent"], "differing_design_keys": lighting_only,
-            "only_lighting_and_surface_differ": set(lighting_only) <= {"lighting", "surface"}, "checks": eq["checks"]}
+            "normalized_equivalent": eq["equivalent"], "differing_design_keys": lighting_only, "ground_surface": [ga, gb],
+            "ground_surface_equal": ga == gb,
+            "only_lighting_and_surface_differ": set(lighting_only) <= {"lighting", "surface"} and ga == gb, "checks": eq["checks"]}
 
 
 def _ang(p, q):
@@ -169,16 +202,29 @@ def side_by_side(left, right, title):
                     _panel(left, 16, 40, lab(left)), _panel(right, PANEL[0] + 32, 40, lab(right)), "</svg>\n"])
 
 
-def schematics(g01h, g02h, g02d):
+def schematics(g01h, g02h, g02d, g01d):
     out = {}
     for pl in PLACEMENTS:
+        out[f"mp-g01-desktop-vs-hidpi-{pl}.svg"] = side_by_side(g01d[pl], g01h[pl], f"MP-G01 re-derived desktop 1920x1080 vs proposed 2560x1440, {pl}")
         out[f"mp-g01-vs-mp-g02-hidpi-{pl}.svg"] = side_by_side(g01h[pl], g02h[pl], f"MP-G01 dusk vs MP-G02 daylight, 2560x1440, {pl}")
         out[f"mp-g02-desktop-vs-hidpi-{pl}.svg"] = side_by_side(g02d[pl], g02h[pl], f"MP-G02 desktop 1920x1080 vs proposed 2560x1440, {pl}")
     return out
 
 
 def build():
-    g02d, g01d, g01h, g02h = desktop_records("MP-G02"), desktop_records("MP-G01"), mp_g01_hidpi(), mp_g02_hidpi()
+    g02d, g01_active, g01h, g02h = desktop_records("MP-G02"), desktop_records("MP-G01"), mp_g01_hidpi(), mp_g02_hidpi()
+    g01d = mp_g01_rederived()
+    legacy_d, legacy_h = mp_g01_rederived(ground=False), mp_g01_rederived(hidpi=True, ground=False)
+    if any(g01_active[pl] != legacy_d[pl] for pl in PLACEMENTS) or {pl: r["record_sha256"] for pl, r in legacy_d.items()} != PREVIOUS_MP_G01["desktop"] \
+            or {pl: r["record_sha256"] for pl, r in legacy_h.items()} != PREVIOUS_MP_G01["hidpi"]:
+        raise ValueError("the earlier MP-G01 derivation no longer recomputes to its recorded digests")
+    if any(g01h[pl] != mp_g01_rederived(hidpi=True)[pl] for pl in PLACEMENTS):
+        raise ValueError("the MP-G01 2560x1440 records in the canvas authority are not the re-derived ones")
+    transition = [dict({"layout": "MP-G01", "placement": pl, "canvas": kind, "previous": PREVIOUS_MP_G01[kind][pl], "rederived": new[pl]["record_sha256"],
+                        "previous_scene": old[pl]["scene_sha256"], "rederived_scene": new[pl]["scene_sha256"],
+                        "previous_status": "active (historical state, unchanged until Ken adopts the re-derived record)" if kind == "desktop"
+                        else "superseded proposal (never adopted)", "rederived_status": "proposed; inactive; not adopted"},
+                       **geometry_unchanged(old[pl], new[pl])) for kind, old, new in (("desktop", legacy_d, g01d), ("hidpi", legacy_h, g01h)) for pl in PLACEMENTS]
     _, VL = CA._scene()
     cal = load(B.CALIBRATION)
     others = [r for L, x in cal["layouts"].items() if L != "MP-G02" for r in x["records"]] + list(g01h.values())
@@ -187,31 +233,46 @@ def build():
     eq_desktop = [CA.equivalence(g02d[pl], g02h[pl]) for pl in PLACEMENTS]
     pairs_hidpi = [pair_identity(g01h[pl], g02h[pl]) for pl in PLACEMENTS]
     pairs_desktop = [pair_identity(g01d[pl], g02d[pl]) for pl in PLACEMENTS]
+    active_pair_ground = {pl: [g01_active[pl]["proposed_virtual_design"]["surface"]["reflection"]["surface"],
+                               g02d[pl]["proposed_virtual_design"]["surface"]["reflection"]["surface"]] for pl in PLACEMENTS}
     targets = {pl: owner_target_checks(g02h[pl]) for pl in PLACEMENTS}
-    svgs = schematics(g01h, g02h, g02d)
+    svgs = schematics(g01h, g02h, g02d, g01d)
     spec = load(B.SPEC_OUT)
     ca_doc = CA.load()
     engineering = {"recomputed_from_the_authoritative_daylight_scene": True, "reprojection_pass": all(r["reprojection_pass"] for r in g02h.values()),
                    "normalized_equivalent_to_active_desktop": all(e["equivalent"] for e in eq_desktop),
                    "camera_and_geometry_equal_to_mp_g01_hidpi": all(p["camera_solution_identical"] and p["building_identical"] and p["normalized_equivalent"]
                                                                    and p["only_lighting_and_surface_differ"] for p in pairs_hidpi),
+                   "rederived_desktop_pair_identical": all(p["camera_solution_identical"] and p["building_identical"] and p["normalized_equivalent"]
+                                                           and p["only_lighting_and_surface_differ"] for p in pairs_desktop),
+                   "mp_g01_geometry_unchanged_by_the_ground_decision": all(t["unchanged"] for t in transition),
                    "owner_targets_met": all(c["pass"] for rows in targets.values() for c in rows), "destination_isolation_clean": not iso,
                    "gate_engineering_requirements_met": all(r["met"] for r in gate["requirements"] if r["id"].split("-")[0] in ("V0", "V1", "V2", "V3", "V4", "V8"))}
+    g01_gate = VL.calibration_render_eligible("MP-G01", list(g01d.values()), isolation=[])
+    engineering["mp_g01_rederived_desktop_gate_engineering_met"] = all(r["met"] for r in g01_gate["requirements"]
+                                                                        if r["id"].split("-")[0] in ("V0", "V1", "V2", "V3", "V4", "V8"))
     engineering["complete"] = all(engineering.values())
     engineering["gate_engineering_unmet"] = [{"id": r["id"], "detail": r.get("detail")} for r in gate["requirements"]
                                              if r["id"].split("-")[0] in ("V0", "V1", "V2", "V3", "V4", "V8") and not r["met"]]
-    engineering["gate_engineering_note"] = ("the shared V3 gate admits a calibration profile only through calibration_canvas_authority's scoped owner "
-                                            "selection, which names MP-G01; the owner's MP-G02 canvas decision (comment 7871614153) is recorded in "
-                                            "the freeze candidate but has no scoped selection record there yet, so V3 refuses these MP-G02 records "
-                                            "until that record is added (owner decision exists; engineering item, not done here)")
+    engineering["mp_g02_canvas_selection"] = {"record": CA.OWNER_CANVAS_SELECTION_MP_G02["id"], "source_comment": 7871614153,
+                                              "valid": CA.selection_valid(CA.OWNER_CANVAS_SELECTION_MP_G02, "MP-G02")}
     body = {
         "schema": SCHEMA, "issue": 239, "status": STATUS, "active": False, "adopted": False,
         "canvas": {"profile": CA.CALIBRATION_PROFILE, "canvas": [2560, 1440], "scope": "private calibration only (owner Option A, comment 7871614153)",
                    "destination_canvases_changed": False, "marketpass_desktop": [1920, 1080],
                    "native_profiles_registry_sha256": sha_file(CA.PROFILES),
                    "registry_unchanged_since_canvas_authority": sha_file(CA.PROFILES) == ca_doc["authorities"]["approved_destination_canvases"]["registry_sha256"]},
-        "proposed_records": {"MP-G02": {pl: g02h[pl]["record_sha256"] for pl in PLACEMENTS}, "MP-G01": {pl: g01h[pl]["record_sha256"] for pl in PLACEMENTS}},
-        "active_records": {"MP-G02": {pl: g02d[pl]["record_sha256"] for pl in PLACEMENTS}, "MP-G01": {pl: g01d[pl]["record_sha256"] for pl in PLACEMENTS}},
+        "proposed_records": {"MP-G01-desktop": {pl: g01d[pl]["record_sha256"] for pl in PLACEMENTS},
+                             "MP-G01": {pl: g01h[pl]["record_sha256"] for pl in PLACEMENTS}, "MP-G02": {pl: g02h[pl]["record_sha256"] for pl in PLACEMENTS}},
+        "proposed_scenes": {"MP-G01-desktop": {pl: g01d[pl]["scene_sha256"] for pl in PLACEMENTS},
+                            "MP-G01": {pl: g01h[pl]["scene_sha256"] for pl in PLACEMENTS}, "MP-G02": {pl: g02h[pl]["scene_sha256"] for pl in PLACEMENTS}},
+        "active_records": {"MP-G02": {pl: g02d[pl]["record_sha256"] for pl in PLACEMENTS}, "MP-G01": {pl: g01_active[pl]["record_sha256"] for pl in PLACEMENTS},
+                           "status": "the active records keep their committed digests; nothing is re-pointed until Ken adopts the re-derived records"},
+        "mp_g01_ground_transition": {"mechanism": "re-derived MP-G01 records are produced as PROPOSED records under the owner's ground decision "
+                                                  "(virtual_layout_calibration.surface ground_decision, comment 7858510008); the active desktop records keep "
+                                                  "their committed digests as the historical active state; V1 recomputes each record with its own recorded "
+                                                  "ground decision", "records": transition, "active_pair_ground_today": active_pair_ground},
+        "mp_g01_rederived_desktop_records": [g01d[pl] for pl in PLACEMENTS],
         "mp_g02_hidpi_records": [g02h[pl] for pl in PLACEMENTS],
         "equivalence_to_active_desktop": eq_desktop,
         "hidpi_pair_identity": pairs_hidpi, "desktop_pair_identity": pairs_desktop,
@@ -222,16 +283,17 @@ def build():
         "preserved": {"building": {"direction": spec["direction"], "spec_sha256": spec["spec_sha256"]},
                       "ground": {"decision_comment": GROUND, "rule": "dry light-grey concrete apron in both lighting states",
                                  "mp_g02_record_surface": g02h["primary"]["proposed_virtual_design"]["surface"]["reflection"]["surface"],
-                                 "mp_g01_record_surface_note": "the MP-G01 record's 'wet-look dark asphalt' descriptor is superseded as a design input by "
-                                                               "comment 7858510008; geometry is unaffected and the frozen prompts say dry light-grey concrete"},
+                                 "mp_g01_proposed_surface": g01h["primary"]["proposed_virtual_design"]["surface"]["reflection"]["surface"],
+                                 "mp_g01_active_surface_note": "the active MP-G01 desktop records still say 'wet-look dark asphalt' until Ken adopts the "
+                                                               "re-derived records; geometry is unaffected and the frozen prompts say dry light-grey concrete"},
                       "camera": OWNER_TARGETS, "wheels": "straight (signature-straight profile, front steer 0)",
                       "output_dimensions": "every pinned destination canvas unchanged, including MarketPASS desktop 1920x1080"},
         "calibration_gate": gate, "isolation_findings": iso, "engineering": engineering,
         "roofline_reconciliation": roofline_reconciliation(g02d["primary"]),
         "schematics": {"directory": rel(SVG_DIR), "kind": "synthetic side-by-side schematics of virtual geometry; not artwork, not a render",
-                       "files": {k: {"sha256": digest_bytes(v), "records": _records_in(k, g01h, g02h, g02d)} for k, v in sorted(svgs.items())}},
-        "adoption": {"requires": "Ken's adoption of the proposed MP-G01 and MP-G02 2560x1440 records as the active calibration records; V6 independent "
-                                 "reproduction and V7 authorization of the adopted digests follow separately",
+                       "files": {k: {"sha256": digest_bytes(v), "records": _records_in(k, g01h, g02h, g02d, g01d)} for k, v in sorted(svgs.items())}},
+        "adoption": {"requires": "Ken's adoption of the re-derived MP-G01 desktop records and the proposed MP-G01 and MP-G02 2560x1440 records; V6 "
+                                 "independent reproduction and V7 authorization of the adopted digests follow separately",
                      "standing": "nothing is adopted, certified, authorized or generated here"},
     }
     body = json.loads(json.dumps(body))
@@ -244,10 +306,12 @@ def digest_bytes(s):
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
-def _records_in(name, g01h, g02h, g02d):
+def _records_in(name, g01h, g02h, g02d, g01d):
     pl = "right" if name.endswith("-right.svg") else "primary"
     if name.startswith("mp-g01-vs-mp-g02"):
         return [g01h[pl]["record_sha256"], g02h[pl]["record_sha256"]]
+    if name.startswith("mp-g01-desktop"):
+        return [g01d[pl]["record_sha256"], g01h[pl]["record_sha256"]]
     return [g02d[pl]["record_sha256"], g02h[pl]["record_sha256"]]
 
 

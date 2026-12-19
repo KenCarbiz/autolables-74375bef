@@ -34,7 +34,7 @@ Never delivered: calibration assets and every descendant are never delivered, re
 - calibration-V5-oem-dimensions-from-pinned-evidence (external-evidence): Ken's decision: supply one OEM document that prints all seven dimensions and allow its bytes to be committed, or authorize a reviewed V5 gate change; plus a registered reviewer of the transcription
 - calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author (ken): a registered reviewer (not the generator or the owner) reproduces the MP-G01 virtual geometry and records it
 - calibration-V7-owner-authorization-for-a-private-calibration-candidate (ken): the registry owner authorizes the MP-G01 scene digests for one private calibration candidate
-- calibration-canvas-records-active (ken): Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records
+- calibration-canvas-records-active (ken): Ken posts the record adoption statement in final-prompt-acceptance-packet-v1.md: the re-derived MP-G01 records (dry light-grey concrete, comment 7858510008) and the proposed 2560x1440 MP-G01 and MP-G02 records
 - mp-g01-prompt-accepted (ken): Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest
 - accounts (ken): Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>, then its SQL steps and confirmation queries
 - provider-price (external-evidence): Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; the gate reads provider-price-evidence-v1.json status and readiness S5-provider-price-confirmed; provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed
@@ -45,4 +45,4 @@ Never delivered: calibration assets and every descendant are never delivered, re
 
 Official logo files: received (raster); a white version with transparency or vector is preferred; placement post-generation only; not implemented.
 
-Package digest `a4d8718cfa13`.
+Package digest `46d6660f3a63`.

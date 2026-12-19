@@ -635,8 +635,8 @@
    ],
    "proposed_calibration_profile": "mp-ref02-desktop-hidpi",
    "proposed_record_sha256": [
-    "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
-    "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+    "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
+    "5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b"
    ],
    "proposed_records_active": false,
    "provider_accepts_proposed_canvas": true,

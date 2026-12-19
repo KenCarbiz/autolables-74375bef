@@ -25,14 +25,25 @@ Photorealistic exterior photograph of a contemporary luxury automotive showroom,
 
 ## Proposed 2560x1440 calibration records (inactive)
 
-- MP-G01 primary: `6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2` (active desktop `f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b`)
-- MP-G01 right: `9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb` (active desktop `a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2`)
-- MP-G02 primary: `e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f` (active desktop `92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363`)
-- MP-G02 right: `34b63fd1f4e1056ee80d2c3a1995f0df799a975b3517238ab7ed8323664b00df` (active desktop `d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001`)
+- MP-G01 primary: `bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21` (active 1920x1080 record today `f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b`)
+- MP-G01 right: `5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b` (active 1920x1080 record today `a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2`)
+- MP-G01-desktop primary: `81b0ec7b8387f14072de92dc25c92401830cc3893b9e3a37b521e3165f8424a2` (active 1920x1080 record today `f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b`)
+- MP-G01-desktop right: `d6778bdf9dfd68c1da80487d6c5dd421636c9d0625a06416ddea96c6eaeea285` (active 1920x1080 record today `a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2`)
+- MP-G02 primary: `e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f` (active 1920x1080 record today `92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363`)
+- MP-G02 right: `34b63fd1f4e1056ee80d2c3a1995f0df799a975b3517238ab7ed8323664b00df` (active 1920x1080 record today `d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001`)
+
+MP-G01 old to new (ground decision 7858510008; geometry, camera and reprojection unchanged):
+
+| Record | Previous | Re-derived | Geometry unchanged |
+|---|---|---|---|
+| MP-G01 desktop primary | `f8a86c99654e` | `81b0ec7b8387` | True |
+| MP-G01 desktop right | `a9e07045587b` | `d6778bdf9dfd` | True |
+| MP-G01 hidpi primary | `6ebbad61c882` | `bf22f404927d` | True |
+| MP-G01 hidpi right | `9ffaefb9ee08` | `5f48dc38f279` | True |
 
 ## Independent review requirements
 
-- a registered reviewer who is neither the generator nor the owner recomputes both prompt digests from the committed freeze candidate
+- a registered reviewer who is neither the generator nor the owner recomputes both prompt digests from the committed freeze candidate; each prompt sha256 is the SHA-256 of the prompt encoded as a JSON string (json.dumps with ensure_ascii=True, so it includes the surrounding quotes and escapes non-ASCII), not of the raw text; command: python3 -c "import hashlib, json; f = json.load(open('scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json')); [print(k, hashlib.sha256(json.dumps(v['prompt'], ensure_ascii=True).encode('ascii')).hexdigest()) for k, v in sorted(f['prompts'].items())]"
 - the reviewer confirms the text before and after the lighting section is identical and the lighting sections stay in the allowed vocabulary
 - the reviewer reproduces the adopted calibration records from the authoritative scene (V6) and confirms camera 0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels, horizon 55.8 percent (shift_y +0.058), 56 percent primary vehicle width
 - after generation, the reviewer measures the real MP-G01/MP-G02 pair with the pair-geometry check (horizon, roofline, facade ends, mullions, canopy and sign zones within tolerance) and certifies the exact image digests; no tolerance is lowered
@@ -42,20 +53,21 @@ Photorealistic exterior photograph of a contemporary luxury automotive showroom,
 
 Final prompt approval:
 
-> Final prompt approval (#239): I give final approval to the frozen MarketPASS prompt pair for private calibration only: MP-G01 dusk sha256 f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7 and MP-G02 daylight sha256 4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452, shared specification sha256 b74b03f412ddac6fc77c6c12abfe2995e1a3731fd289538c880c4e126f7af3e8, freeze candidate sha256 4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07. This is not authorization for generation, spend, provider dispatch, hosted migration, deployment or activation.
+> Final prompt approval (#239): I give final approval to the frozen MarketPASS prompt pair for private calibration only: MP-G01 dusk sha256 f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7 and MP-G02 daylight sha256 4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452 (SHA-256 of each prompt encoded as a JSON string), shared specification sha256 b74b03f412ddac6fc77c6c12abfe2995e1a3731fd289538c880c4e126f7af3e8, freeze candidate sha256 4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07. This is not authorization for generation, spend, provider dispatch, hosted migration, deployment or activation.
 
 Record adoption:
 
-> Record adoption (#239): I adopt the proposed 2560x1440 private calibration records as the active calibration records: MP-G01 primary 6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2, MP-G01 right 9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb, MP-G02 primary e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f, MP-G02 right 34b63fd1f4e1056ee80d2c3a1995f0df799a975b3517238ab7ed8323664b00df. The 1920x1080 desktop records and every destination canvas stay unchanged. This is not V7, spend, generation or production authorization.
+> Record adoption (#239): I adopt these re-derived and proposed calibration records, all with the dry light-grey concrete apron (comment 7858510008), as the active calibration records: MP-G01 1920x1080 primary 81b0ec7b8387f14072de92dc25c92401830cc3893b9e3a37b521e3165f8424a2 and right d6778bdf9dfd68c1da80487d6c5dd421636c9d0625a06416ddea96c6eaeea285; MP-G01 2560x1440 primary bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21 and right 5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b; MP-G02 2560x1440 primary e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f and right 34b63fd1f4e1056ee80d2c3a1995f0df799a975b3517238ab7ed8323664b00df. The MP-G02 1920x1080 records and every destination canvas stay unchanged. This is not V7, spend, generation or production authorization.
 
 V7:
 
-> V7 (#239): As the registry owner I authorize the MP-G01 scene digests primary 4f3a53a261b438d5b653cb885448eaf3078046a21418d5be5a1b1b63c7eb31fc (record 6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2) and right 3931f000987f92b2e8faa8c7f146818a778fe3462064f2c00c60c79e7724d600 (record 9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb) for one private calibration candidate only. This is not authorization for spend, dispatch, deployment, activation or any deliverable.
+> V7 (#239): As the registry owner I authorize the MP-G01 2560x1440 scene digests primary 5d490067a036043a87c52962234fa80ca4338220a00b506c426a4c6b0c477a02 (record bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21) and right b113da585e82e76651bb377ad362b58508973816e144130ba3876518228d73d2 (record 5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b) for one private calibration candidate only. This is not authorization for spend, dispatch, deployment, activation or any deliverable.
 
 - post each statement as its own new comment on #239, word for word; the in-principle comment 7871693720 never counts
 - the final prompt approval is recorded through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> by reviewed commit; the freeze candidate digest then changes and the calibration plan is rebuilt
 - record adoption and V7 name the digests above; if any digest changes before posting, regenerate this packet first
 - V7 is recorded under Ken's registered owner account once accounts exist; the comment is the decision it cites
-- adopting the MP-G02 records also needs a scoped MP-G02 canvas selection record in calibration_canvas_authority (the owner's decision, comment 7871614153, exists); until it is added the shared V3 gate refuses the MP-G02 2560x1440 records
+- the adoption statement names the re-derived MP-G01 records (dry concrete); the active MP-G01 desktop records f8a86c99... and a9e07045... stay active until it is posted and recorded, and no record is re-pointed before then
+- prompt digests: each prompt sha256 is the SHA-256 of the prompt encoded as a JSON string (json.dumps with ensure_ascii=True, so it includes the surrounding quotes and escapes non-ASCII), not of the raw text; recompute with: python3 -c "import hashlib, json; f = json.load(open('scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json')); [print(k, hashlib.sha256(json.dumps(v['prompt'], ensure_ascii=True).encode('ascii')).hexdigest()) for k, v in sorted(f['prompts'].items())]"
 
-Packet digest `27b3a2d6bb7d`.
+Packet digest `375e29962fc9`.

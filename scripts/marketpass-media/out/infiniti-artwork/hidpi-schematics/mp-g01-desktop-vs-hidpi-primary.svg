@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2608" height="816" viewBox="0 0 2608 816">
+<rect x="0" y="0" width="2608" height="816" fill="#0e1116"/>
+<text x="16" y="24" fill="#e6e6e6" font-family="monospace" font-size="18">SYNTHETIC SCHEMATIC - VIRTUAL GEOMETRY - NOT ARTWORK - MP-G01 re-derived desktop 1920x1080 vs proposed 2560x1440, primary</text>
+<svg x="16" y="40" width="1280" height="720" viewBox="0 0 1920 1080">
+<rect x="0" y="0" width="1920" height="1080" fill="#1b1f27"/>
+<line x1="0.000" y1="602.640" x2="1920.000" y2="602.640" stroke="#6fa8dc" stroke-width="2"/>
+<line x1="328.356" y1="411.040" x2="1733.830" y2="345.600" stroke="#c9a66b" stroke-width="2"/>
+<line x1="328.356" y1="620.559" x2="1733.830" y2="626.680" stroke="#c9a66b" stroke-width="2"/>
+<line x1="328.356" y1="620.559" x2="328.356" y2="411.040" stroke="#c9a66b" stroke-width="2"/>
+<line x1="1733.830" y1="626.680" x2="1733.830" y2="345.600" stroke="#c9a66b" stroke-width="2"/>
+<rect x="422.400" y="296.752" width="1075.200" height="473.006" fill="none" stroke="#e6e6e6" stroke-width="2"/>
+<circle cx="934.280" cy="769.758" r="5" fill="#93c47d"/>
+<circle cx="617.053" cy="758.528" r="5" fill="#93c47d"/>
+<circle cx="1338.838" cy="747.027" r="5" fill="#93c47d"/>
+<circle cx="1038.528" cy="738.567" r="5" fill="#93c47d"/>
+<text x="16" y="32" fill="#e6e6e6" font-family="monospace" font-size="20">SYNTHETIC SCHEMATIC - VIRTUAL GEOMETRY - NOT ARTWORK - MP-G01 primary mp-ref02-desktop 1920x1080</text>
+</svg>
+<text x="28" y="788" fill="#e6e6e6" font-family="monospace" font-size="14">MP-G01 primary mp-ref02-desktop 1920x1080 record 81b0ec7b8387f14072de92dc25c92401830cc3893b9e3a37b521e3165f8424a2</text>
+<svg x="1312" y="40" width="1280" height="720" viewBox="0 0 2560 1440">
+<rect x="0" y="0" width="2560" height="1440" fill="#1b1f27"/>
+<line x1="0.000" y1="803.520" x2="2560.000" y2="803.520" stroke="#6fa8dc" stroke-width="2"/>
+<line x1="437.808" y1="548.054" x2="2311.773" y2="460.800" stroke="#c9a66b" stroke-width="2"/>
+<line x1="437.808" y1="827.413" x2="2311.773" y2="835.573" stroke="#c9a66b" stroke-width="2"/>
+<line x1="437.808" y1="827.413" x2="437.808" y2="548.054" stroke="#c9a66b" stroke-width="2"/>
+<line x1="2311.773" y1="835.573" x2="2311.773" y2="460.800" stroke="#c9a66b" stroke-width="2"/>
+<rect x="563.200" y="395.669" width="1433.600" height="630.675" fill="none" stroke="#e6e6e6" stroke-width="2"/>
+<circle cx="1245.707" cy="1026.344" r="5" fill="#93c47d"/>
+<circle cx="822.738" cy="1011.371" r="5" fill="#93c47d"/>
+<circle cx="1785.117" cy="996.036" r="5" fill="#93c47d"/>
+<circle cx="1384.704" cy="984.756" r="5" fill="#93c47d"/>
+<text x="16" y="32" fill="#e6e6e6" font-family="monospace" font-size="20">SYNTHETIC SCHEMATIC - VIRTUAL GEOMETRY - NOT ARTWORK - MP-G01 primary mp-ref02-desktop-hidpi 2560x1440</text>
+</svg>
+<text x="1324" y="788" fill="#e6e6e6" font-family="monospace" font-size="14">MP-G01 primary mp-ref02-desktop-hidpi 2560x1440 record bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21</text>
+</svg>

@@ -825,6 +825,35 @@ try {
     assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
     assert.equal((await runner.send()).outcome, "accepted");
     assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+    const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+    assert.equal(ex.entries.length, 2);
+    writeFileSync(path.join(o.outDir, "orphan.png"), Buffer.from("not listed"));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /image orphan.png/);
+    unlinkSync(path.join(o.outDir, "orphan.png"));
+    writeFileSync(path.join(o.outDir, "z.provenance.json"), "[1]");
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /provenance is not an object/);
+    unlinkSync(path.join(o.outDir, "z.provenance.json"));
+    const keep = readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8");
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), JSON.stringify({...ex, entries: [...ex.entries, {webp_sha256: "a".repeat(64)}]}));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /missing or unreadable/, "an entry without its PNG digest");
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), keep);
+    assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+  });
+
+  await t("calibration: a refused attempt's billed PNG is listed in the exclusion record before it is written", async () => {
+    const {calibrationExclusionProblems} = await import("./pilot-plate-runner.mjs");
+    mode = "overcharge";
+    try {
+      const {runner, o} = fresh({planPath: calPath, controller: calSend()});
+      runner.record("authorize", "Ken", AUTH);
+      const r = await runner.send();
+      assert.notEqual(r.outcome, "accepted");
+      assert.ok(r.provider_png_sha256);
+      const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+      assert.deepEqual(ex.entries.map((e) => [e.webp_sha256, e.provider_png_sha256, e.refused]), [[null, r.provider_png_sha256, true]]);
+      assert.ok(existsSync(path.join(o.outDir, r.provider_png_sha256 + ".png")));
+      assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+    } finally { mode = "ok"; }
   });
 
   await t("calibration: an answer of another size is never accepted", async () => {

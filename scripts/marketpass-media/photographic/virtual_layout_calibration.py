@@ -252,8 +252,21 @@ def lighting(lid):
             "colour_temperature_k": {"sun": 5600}, "class": "proposed-virtual-design"}
 
 
-def surface(lid):
+GROUND_DECISION = {"issue": 239, "comment_id": 7858510008}
+
+
+def surface(lid, ground_decision=None):
+    """The proposed ground surface. ground_decision re-derives the MP-G01 record under the owner's dry light-grey concrete apron
+    decision (#239 comment 7858510008): the MP-G02 surface descriptor, with the dusk sheen and dusk shadows unchanged. The active
+    records are computed without it and keep their committed digests until the owner adopts re-derived records."""
     dusk = lid in ("MP-G01", "CR-G01")
+    if ground_decision is not None:
+        if ground_decision != GROUND_DECISION["comment_id"] or lid != "MP-G01":
+            raise ValueError("a ground decision re-derives only the MP-G01 record, under comment 7858510008")
+        out = surface(lid)
+        out["reflection"]["surface"] = surface("MP-G02")["reflection"]["surface"]
+        out["ground_decision"] = dict(GROUND_DECISION)
+        return out
     return {"shadow": {"cast": None if dusk else "sun direction onto the ground plane", "contact": "under all four tyres",
                        "contact_falloff_m": 0.25 if dusk else 0.12, "penumbra": "diffuse" if dusk else "hard"},
             "reflection": {"mirror_plane": "z = 0 (ground plane)", "ground_reflectance": {"MP": 0.18 if dusk else 0.06, "CR": 0.2 if dusk else 0.08, "RI": 0.05}[lid[:2]],
@@ -623,7 +636,7 @@ def front_wheels(target, sv):
             "status": "derived: Ackermann on the pinned OEM wheelbase and track, outer wheel at the target"}
 
 
-def scene(lid, placement="primary", profile="signature-straight", canvas_override=None, oem_dir=None):
+def scene(lid, placement="primary", profile="signature-straight", canvas_override=None, oem_dir=None, ground_decision=None):
     t = design(lid)
     cv = dict(canvas_override) if canvas_override else canvas(lid)
     w, h = cv["width"], cv["height"]
@@ -642,7 +655,7 @@ def scene(lid, placement="primary", profile="signature-straight", canvas_overrid
             t0 = dict(t0, anchor_x_norm=t["anchor_x_norm"])
         cam = solve_camera(t0, pts, w, h)
     b = solve_building(lid, t, cam, w, h)
-    light, surf = lighting(lid), surface(lid)
+    light, surf = lighting(lid), surface(lid, ground_decision)
     m = measure(lid, t, cam, b, pts, w, h, wheel_deg, light, surf)
     inputs = {"layout": lid, "placement": placement, "vehicle_profile": profile, "canvas": cv, "design_targets": t,
               "scale_vehicle": sv["dimensions"], "camera": cam, "building": b, "front_steer_deg": steer, "front_wheels": wheels,
@@ -800,7 +813,8 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
     fresh_ok = True
     for r in records:
         try:
-            fresh = scene(r["layout"], r["placement"], r["vehicle_profile"], canvas_override=override, oem_dir=oem_dir)
+            fresh = scene(r["layout"], r["placement"], r["vehicle_profile"], canvas_override=override, oem_dir=oem_dir,
+                          ground_decision=((r["proposed_virtual_design"].get("surface") or {}).get("ground_decision") or {}).get("comment_id"))
         except Exception:
             fresh = None
         fresh_ok = fresh_ok and fresh is not None and fresh == r
@@ -846,8 +860,8 @@ def allowed_calibration_profiles(lid):
     the scoped selection record names this layout. Every other pinned profile is refused."""
     import calibration_canvas_authority as CA
     out = {canvas(lid)["profile"]} if lid in VARIANTS else set()
-    sel = CA.OWNER_CANVAS_SELECTION
-    if CA.selection_valid(sel) and sel["layout"] == lid:
+    sel = CA.OWNER_CANVAS_SELECTIONS.get(lid)
+    if sel is not None and CA.selection_valid(sel, lid):
         out.add(sel["profile"])
     return frozenset(out)
 

@@ -95,24 +95,38 @@ export function recordCalibrationExclusion(outDir, entry) {
   fsyncDirectory(outDir);
 }
 
-// Wherever calibration outputs exist the exclusion record must name every one of them
-// (calibration_runner.calibration_dir_problems is the same rule in Python).
+// Wherever calibration outputs exist the exclusion record must name every one of them: each calibration
+// provenance's digests and the bytes of every image in the directory tree (calibration_runner.
+// calibration_dir_problems is the same rule in Python). The runner checks its own --out only, so every
+// calibration send uses the same private output directory.
 export function calibrationExclusionProblems(outDir) {
   if (!existsSync(outDir)) return [];
+  const files = readdirSync(outDir, {recursive: true}).map(String).sort();
   const cal = [];
-  for (const f of readdirSync(outDir).filter((x) => x.endsWith(".provenance.json")).sort()) {
+  for (const f of files.filter((x) => x.endsWith(".provenance.json"))) {
     let doc;
     try { doc = JSON.parse(readFileSync(path.join(outDir, f), "utf8")); } catch { return [f + ": unreadable provenance"]; }
-    if (doc?.kind === "calibration") cal.push(doc);
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return [f + ": provenance is not an object"];
+    if (doc.kind === "calibration") cal.push(doc);
   }
-  if (!cal.length) return [];
+  const images = files.filter((x) => /\.(png|webp)$/i.test(x)).map((f) => [f, sha256(readFileSync(path.join(outDir, f)))]);
+  if (!cal.length && !images.length) return [];
   let listed;
   try {
     const rec = JSON.parse(readFileSync(path.join(outDir, CALIBRATION_EXCLUSIONS_FILE), "utf8"));
     if (rec.schema !== "mp-calibration-original-exclusions-v1" || !Array.isArray(rec.entries)) throw new Error("schema");
-    listed = new Set(rec.entries.flatMap((e) => [e.webp_sha256, e.provider_png_sha256]));
+    listed = new Set();
+    for (const e of rec.entries) {
+      if (!e || typeof e !== "object" || !SHA.test(e.provider_png_sha256 ?? "")) throw new Error("entry");
+      if (!(e.refused === true && e.webp_sha256 === null) && !SHA.test(e.webp_sha256 ?? "")) throw new Error("entry");
+      listed.add(e.provider_png_sha256);
+      if (e.webp_sha256) listed.add(e.webp_sha256);
+    }
   } catch { return ["calibration outputs exist but their exclusion record is missing or unreadable"]; }
-  return cal.filter((c) => !listed.has(c.webp_sha256) || !listed.has(c.provider_png_sha256)).map((c) => `calibration output ${String(c.webp_sha256).slice(0, 12)} is not in the exclusion record`);
+  return [
+    ...cal.filter((c) => !listed.has(c.webp_sha256) || !listed.has(c.provider_png_sha256)).map((c) => `calibration output ${String(c.webp_sha256).slice(0, 12)} is not in the exclusion record`),
+    ...images.filter(([, d]) => !listed.has(d)).map(([f, d]) => `image ${f} (${d.slice(0, 12)}) is not in the exclusion record`),
+  ];
 }
 
 export function loadLog(logPath) {
@@ -653,6 +667,8 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
           outcome = cents === null ? "uncertain" : "refused";
           billed = cents;
           try {
+            if (calibration) recordCalibrationExclusion(outDir, {item: step.item, attempt: step.attempt, webp_sha256: null, provider_png_sha256: pngSha, refused: true,
+              recorded_at: now().toISOString()});
             writeFileSync(path.join(outDir, pngSha + ".png"), e.png);
             writeFileSync(path.join(outDir, pngSha + ".refused.json"), JSON.stringify({item: step.item, attempt: step.attempt, dispatch_key: dispatchKey,
               request_id: e.requestId ?? null, usage: e.usage ?? null, billed_cents: cents, refusal: String(e.reason ?? e.message ?? e), provider_png_sha256: pngSha, refused_at: now().toISOString()}, null, 1) + "\n");
@@ -670,6 +686,8 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const pngSha = sha256(png);
       const requestId = headerOf(answer.headers, "x-request-id");
       const base = path.join(outDir, result.sha256);
+      // The exclusion entry is written before any calibration image byte, so a crash can never leave an unlisted calibration image.
+      if (calibration) recordCalibrationExclusion(outDir, {item: step.item, attempt: step.attempt, webp_sha256: result.sha256, provider_png_sha256: pngSha, recorded_at: now().toISOString()});
       writeFileSync(base + ".webp", result.bytes);
       writeFileSync(path.join(outDir, pngSha + ".png"), png);
       const common = {
@@ -685,7 +703,6 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         p_licence_evidence_sha256: null, ...common,
       } : {kind: "vehicle", lineage, spec, ...common};
       writeFileSync(base + ".provenance.json", JSON.stringify(provenance, null, 1) + "\n");
-      if (calibration) recordCalibrationExclusion(outDir, {item: step.item, attempt: step.attempt, webp_sha256: result.sha256, provider_png_sha256: pngSha, recorded_at: now().toISOString()});
       append("plate-runner", {type: "attempt", item: step.item, outcome: "accepted", billed_cents: result.actualCents, day: day(), dispatch_key: dispatchKey,
         request_id: requestId, provider_png_sha256: pngSha, webp_sha256: result.sha256, image: result.sha256}, plan);
       return {step, outcome: "accepted", billed_cents: result.actualCents, webp_sha256: result.sha256, provider_png_sha256: pngSha, request_id: requestId};

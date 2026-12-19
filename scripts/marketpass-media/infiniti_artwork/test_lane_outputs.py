@@ -211,9 +211,68 @@ class HidpiPairRecords(unittest.TestCase):
             self.assertEqual({r["id"]: r["derived"] for r in rows if r["id"] in ("shift_y", "horizon_y_norm", "frame_width_pct")},
                              {"shift_y": 0.058, "horizon_y_norm": 0.558, "frame_width_pct": 56.0})
         e = self.b["engineering"]
-        self.assertFalse(e["complete"])
-        self.assertEqual([x["id"] for x in e["gate_engineering_unmet"]], ["V3-native-canvas-pinned"])
-        self.assertIn("7871614153", e["gate_engineering_note"])
+        self.assertTrue(e["complete"])
+        self.assertEqual(e["gate_engineering_unmet"], [])
+        self.assertEqual((e["mp_g02_canvas_selection"]["source_comment"], e["mp_g02_canvas_selection"]["valid"]), (7871614153, True))
+
+    def test_mp_g01_is_rederived_on_concrete_and_the_active_records_are_untouched(self):
+        t = {(r["canvas"], r["placement"]): r for r in self.b["mp_g01_ground_transition"]["records"]}
+        self.assertEqual({k: (v["previous"][:8], v["rederived"][:8]) for k, v in t.items()},
+                         {("desktop", "primary"): ("f8a86c99", "81b0ec7b"), ("desktop", "right"): ("a9e07045", "d6778bdf"),
+                          ("hidpi", "primary"): ("6ebbad61", "bf22f404"), ("hidpi", "right"): ("9ffaefb9", "5f48dc38")})
+        for v in t.values():
+            self.assertTrue(v["unchanged"] and v["geometry_camera_reprojection_identical"] and v["sheen_and_shadows_identical"])
+            self.assertEqual((v["surface_before"], v["surface_after"]), ("wet-look dark asphalt", "dry concrete forecourt"))
+            self.assertEqual(v["ground_decision"], {"issue": 239, "comment_id": 7858510008})
+        cal = load(self.HP.B.CALIBRATION)["layouts"]["MP-G01"]["records"]
+        self.assertEqual({r["placement"]: r["record_sha256"] for r in cal}, self.HP.PREVIOUS_MP_G01["desktop"], "the active records are not re-pointed")
+        self.assertEqual(self.b["active_records"]["MP-G01"], self.HP.PREVIOUS_MP_G01["desktop"])
+        for r in self.b["mp_g01_rederived_desktop_records"] + list(self.HP.mp_g01_hidpi().values()):
+            self.assertEqual(r["proposed_virtual_design"]["surface"]["reflection"]["surface"], "dry concrete forecourt")
+        for p in self.b["hidpi_pair_identity"] + self.b["desktop_pair_identity"]:
+            self.assertTrue(p["ground_surface_equal"] and p["only_lighting_and_surface_differ"])
+        self.assertTrue(self.b["engineering"]["mp_g01_rederived_desktop_gate_engineering_met"])
+
+    def test_geometry_unchanged_catches_any_other_difference(self):
+        import copy
+        old, new = self.HP.mp_g01_rederived(ground=False)["primary"], self.HP.mp_g01_rederived()["primary"]
+        self.assertTrue(self.HP.geometry_unchanged(old, new)["unchanged"])
+        moved = copy.deepcopy(new)
+        moved["derived_virtual_geometry"]["horizon_y_norm"] += 0.001
+        self.assertFalse(self.HP.geometry_unchanged(old, moved)["geometry_camera_reprojection_identical"])
+        for path in (("reflection", "ground_reflectance"), ("reflection", "mirror_plane"), ("shadow", "penumbra")):
+            other = copy.deepcopy(new)
+            other["proposed_virtual_design"]["surface"][path[0]][path[1]] = "changed"
+            self.assertFalse(self.HP.geometry_unchanged(old, other)["sheen_and_shadows_identical"], path)
+
+    def test_build_refuses_a_stale_previous_derivation_or_unrederived_authority_records(self):
+        with mock.patch.dict(self.HP.PREVIOUS_MP_G01, {"desktop": {"primary": "0" * 64, "right": "1" * 64}}):
+            with self.assertRaisesRegex(ValueError, "no longer recomputes"):
+                self.HP.build()
+        with mock.patch.object(self.HP, "mp_g01_hidpi", lambda: self.HP.mp_g01_rederived(hidpi=True, ground=False)):
+            with self.assertRaisesRegex(ValueError, "not the re-derived ones"):
+                self.HP.build()
+
+    def test_pair_identity_needs_the_same_ground_material(self):
+        g01 = self.HP.mp_g01_rederived(hidpi=True, ground=False)
+        p = self.HP.pair_identity(g01["primary"], self.HP.mp_g02_hidpi()["primary"])
+        self.assertFalse(p["ground_surface_equal"] or p["only_lighting_and_surface_differ"])
+
+    def test_the_ground_decision_is_scoped_and_recomputed_by_v1(self):
+        _, VL = self.HP.CA._scene()
+        for lid, gd in (("MP-G02", 7858510008), ("MP-G01", 1), ("CR-G01", 7858510008)):
+            with self.assertRaises(ValueError):
+                VL.surface(lid, gd)
+        recs = list(self.HP.mp_g01_rederived().values())
+        g = VL.calibration_render_eligible("MP-G01", recs, isolation=[])
+        self.assertTrue({r["id"]: r["met"] for r in g["requirements"]}["V1-deterministic-scene-recomputes-to-its-digests"])
+        import copy
+        forged = copy.deepcopy(recs)
+        for r in forged:
+            r["proposed_virtual_design"]["surface"].pop("ground_decision")
+        g = VL.calibration_render_eligible("MP-G01", forged, isolation=[])
+        self.assertFalse({r["id"]: r["met"] for r in g["requirements"]}["V1-deterministic-scene-recomputes-to-its-digests"],
+                         "a record cannot claim the concrete surface without the recorded decision")
 
     def test_checks_refuse_a_changed_camera_or_building(self):
         import copy
@@ -240,7 +299,8 @@ class HidpiPairRecords(unittest.TestCase):
             for d in meta["records"]:
                 self.assertIn(d, text)
             self.assertIn("NOT ARTWORK", text)
-        self.assertEqual(sorted(self.b["schematics"]["files"]), ["mp-g01-vs-mp-g02-hidpi-primary.svg", "mp-g01-vs-mp-g02-hidpi-right.svg",
+        self.assertEqual(sorted(self.b["schematics"]["files"]), ["mp-g01-desktop-vs-hidpi-primary.svg", "mp-g01-desktop-vs-hidpi-right.svg",
+                                                                 "mp-g01-vs-mp-g02-hidpi-primary.svg", "mp-g01-vs-mp-g02-hidpi-right.svg",
                                                                  "mp-g02-desktop-vs-hidpi-primary.svg", "mp-g02-desktop-vs-hidpi-right.svg"])
 
     def test_roofline_is_reconciled_by_definition_without_changing_targets(self):
@@ -311,6 +371,14 @@ class FinalPromptPacket(unittest.TestCase):
                 self.assertIn(d, a["record_adoption"])
         for d in self.b["proposed_calibration_records"]["proposed"]["MP-G01"].values():
             self.assertIn(d, a["v7"])
+        import hidpi_pair_records as HP
+        g01 = HP.mp_g01_hidpi()
+        for pl in ("primary", "right"):
+            self.assertIn(f"{pl} {g01[pl]['scene_sha256']} (record {g01[pl]['record_sha256']})", a["v7"], pl)
+        self.assertEqual(len([k for by in self.b["proposed_calibration_records"]["proposed"].values() for k in by]), 6)
+        self.assertNotIn("f8a86c99654e373e", a["record_adoption"])
+        self.assertIn("SHA-256 of each prompt encoded as a JSON string", a["final_prompt_approval"])
+        self.assertIn("ensure_ascii=True", self.b["independent_review_requirements"][0])
         for k in ("final_prompt_approval", "record_adoption", "v7"):
             self.assertIn("not", a[k])
         self.assertIn("7871693720 never counts", " ".join(a["how_to_post"]))
@@ -364,6 +432,16 @@ class CommissioningPackageAndPilot(unittest.TestCase):
         bad["sections"]["b_full_catalog"].append({"id": "new-gate", "owner": "ken"})
         with self.assertRaisesRegex(ValueError, "unclassified"):
             self.CK.pilot_proposal(bad, load(self.CK.READINESS))
+        with mock.patch.dict(self.CK.PILOT_NEEDS, {"C12-historical-bytes-on-a-pinned-ref": "x"}):
+            with self.assertRaisesRegex(ValueError, "classified twice"):
+                self.CK.pilot_proposal(self.checklist, load(self.CK.READINESS))
+        dup = copy.deepcopy(self.checklist)
+        dup["sections"]["b_full_catalog"].append(dict(dup["sections"]["b_full_catalog"][0]))
+        with self.assertRaisesRegex(ValueError, "classified twice"):
+            self.CK.pilot_proposal(dup, load(self.CK.READINESS))
+        rules = " ".join(self.pkg["never_delivered"]["exclusion_rules"])
+        for k in ("before any calibration image byte", "every image file", "not a JSON object", "always read", "its own --out only"):
+            self.assertIn(k, rules)
 
     def test_owner_inputs_are_facts_that_match_the_evidence(self):
         st = load(self.CK.MEDIA / "evidence" / "infiniti-2027" / "sticker-evidence-v1.json")
