@@ -1,0 +1,303 @@
+"""Mock-only calibration runner for the first INFINITI MarketPASS QX60 candidate: the matched MP-G01 dusk / MP-G02 daylight pair on the
+owner's private 2560x1440 calibration canvas.
+
+Inputs are frozen: the matched prompt pair digests, the canvas, the camera solution and the background pair (the daylight master and
+its derived dusk). The runner accepts only an adapter made by mock_adapter() in this module (a label of "mock" on any other object is
+not trusted), refuses a live switch, refuses any spend authorization, refuses a non-mock mode (prompt acceptance and V7 are checked
+first, and even then non-mock runs stay locked in this build), and refuses any input that differs from the frozen one. Each original
+is admitted only at exactly the requested canvas, classified calibration-only, stored privately as PNG and lossless WebP in a
+caller-given directory and read back pixel-equal, and its digests enter the calibration-original exclusion that registration_refusal
+applies with the transitive lineage gate and the pinned historical digest set. Cost runs through the existing batch planner and
+reconciler on the runbook's planning price, shown as provider-unconfirmed; the mock settles synthetic cents and spends nothing.
+
+The mock provider draws flat synthetic geometry from the approved virtual scene, deterministically from the request; it is never
+artwork, never a provider output and never satisfies a real gate. Nothing here dispatches, charges, publishes or writes outside the
+caller's private directory and out/.
+"""
+import io
+import sys
+import tempfile
+import weakref
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from common import MEDIA, canonical, digest, load, rel, sha_file
+
+import building_direction as B  # noqa: E402
+import calibration_canvas_authority as CA  # noqa: E402
+import calibration_prompt as CP  # noqa: E402
+import generation_batch_plan as GP  # noqa: E402
+import image_fingerprint as F  # noqa: E402
+import lineage as LN  # noqa: E402
+from historical_set import load_full_historical  # noqa: E402
+
+SCHEMA = "mp-infiniti-calibration-runner-v1"
+CANVAS = [2560, 1440]
+PLACEMENT = "primary"
+MODES = ("mock", "calibration")
+PRICE_EVIDENCE = MEDIA / "provider-price-evidence-v1.json"
+RUNBOOK = CP.RUNBOOK
+VARIANTS = (("dusk", "MP-G01"), ("daylight", "MP-G02"))
+ZONE_COLOUR = {"daylight": {"emblem_zone": "#d6d8dc", "wordmark_zone": "#d2d5da"}, "dusk": {"emblem_zone": "#4a4e55", "wordmark_zone": "#464a51"}}
+VEHICLE_MARKER = (251, 251, 247)
+SKIP_ROLES = {"hero_clear_zone", "vehicle_envelope"}
+
+
+class Refused(ValueError):
+    pass
+
+
+# ---- the mock provider adapter: the only adapter this runner accepts
+
+_MOCKS = weakref.WeakSet()
+
+
+class MockAdapter:
+    __slots__ = ("kind", "live", "__weakref__")
+
+    def __init__(self):
+        self.kind, self.live = "mock", False
+
+    def generate(self, request):
+        """A deterministic synthetic image of the approved geometry for the request; synthetic cents, nothing charged."""
+        spec = request["spec"]
+        im = render(spec["geometry"], request["camera_solution"], spec["variant"], request["canvas"])
+        return {"image": im, "synthetic_cents": request["planning_cents"], "real_cents": 0,
+                "receipt_sha256": digest({"mock-receipt": request["dispatch_key"], "pixels": pixel_sha(im)})}
+
+
+def mock_adapter():
+    a = MockAdapter()
+    _MOCKS.add(a)
+    return a
+
+
+def is_mock(adapter):
+    return isinstance(adapter, MockAdapter) and adapter in _MOCKS and adapter.kind == "mock" and adapter.live is False
+
+
+# ---- deterministic synthetic rendering (numpy rasterization at pixel centres; encoder-independent pixels)
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def fill(a, poly, colour):
+    h, w = a.shape[:2]
+    P = np.asarray(poly, float)
+    x0, x1 = max(0, int(np.floor(P[:, 0].min()))), min(w, int(np.ceil(P[:, 0].max())) + 1)
+    y0, y1 = max(0, int(np.floor(P[:, 1].min()))), min(h, int(np.ceil(P[:, 1].max())) + 1)
+    if x0 >= x1 or y0 >= y1:
+        return
+    py, px = np.mgrid[y0:y1, x0:x1].astype(float) + 0.5
+    inside = np.zeros(py.shape, bool)
+    for i in range(len(P)):
+        (xi, yi), (xj, yj) = P[i], P[(i + 1) % len(P)]
+        if yi != yj:
+            inside ^= ((yi > py) != (yj > py)) & (px < (xj - xi) * (py - yi) / (yj - yi) + xi)
+    a[y0:y1, x0:x1][inside] = colour
+
+
+def colours(kind):
+    pal = dict(B.PALETTE[kind], **ZONE_COLOUR[kind])
+    return {k: _rgb(v) for k, v in pal.items()}
+
+
+def render(geometry, camera, kind, canvas):
+    w, h = canvas
+    g = dict(geometry, camera_solutions={"_": camera})
+    col = colours(kind)
+    a = np.zeros((h, w, 3), np.uint8)
+    for p in B.primitives(g, "_", [w, h]):
+        if "poly" in p and p["role"] not in SKIP_ROLES:
+            fill(a, p["poly"], col[p["role"]])
+    return Image.fromarray(a)
+
+
+def place_vehicle(image, camera, dims):
+    """QC-only placement proof: the vehicle silhouette (hull of its posed body points) drawn over a copy of the plate."""
+    import virtual_calibration_scene as V
+    import virtual_layout_calibration as VL
+    from marketpass_virtual_scene import hull
+    w, h = image.size
+    a = np.array(image)
+    fill(a, hull(V.posed_project(camera, VL.body(VL.vehicle_points_posed(dims)), w, h)), VEHICLE_MARKER)
+    return Image.fromarray(a)
+
+
+def pixel_sha(im):
+    return F.canonical_pixel_sha256(im)
+
+
+# ---- frozen inputs
+
+def frozen_inputs(spec=None, draft=None, pair=None):
+    spec = spec or load(B.SPEC_OUT)
+    draft = draft or load(CP.PROMPT_OUT)
+    pair = pair or load(CP.PAIR_OUT)
+    if draft["mp_g01"]["prompt_sha256"] != pair["dusk"]["prompt_sha256"] or draft["mp_g02_next_step"]["prompt_sha256"] != pair["daylight"]["prompt_sha256"]:
+        raise Refused("the prompt draft and the matched pair manifest disagree")
+    if pair["pair_problems"]:
+        raise Refused("the matched pair manifest records problems: " + "; ".join(pair["pair_problems"]))
+    return {"prompt_pair": {"pair_sha256": pair["pair_sha256"], "dusk_prompt_sha256": pair["dusk"]["prompt_sha256"],
+                            "daylight_prompt_sha256": pair["daylight"]["prompt_sha256"]},
+            "canvas": list(CANVAS), "placement": PLACEMENT, "camera_solution": spec["master"]["geometry"]["camera_solutions"][PLACEMENT],
+            "background_pair": {"daylight": {"layout": spec["master"]["layout"], "geometry_sha256": spec["master"]["geometry_sha256"]},
+                                "dusk": {"layout": spec["dusk"]["layout"], "geometry_sha256": spec["dusk"]["geometry_sha256"],
+                                         "derived_from": spec["dusk"]["derived_from"]},
+                                "spec_sha256": spec["spec_sha256"]}}
+
+
+def input_problems(inputs, frozen):
+    why = []
+    if not isinstance(inputs, dict):
+        return ["inputs missing"]
+    pp = inputs.get("prompt_pair")
+    if not isinstance(pp, dict) or not all(pp.get(k) for k in ("pair_sha256", "dusk_prompt_sha256", "daylight_prompt_sha256")):
+        why.append("prompt digest missing: the frozen prompt pair is a required input in every mode")
+    for k in sorted(frozen):
+        if canonical(inputs.get(k)) != canonical(frozen[k]):
+            why.append(f"{k} differs from the frozen input")
+    extra = sorted(set(inputs) - set(frozen))
+    if extra:
+        why.append("unexpected inputs: " + ", ".join(extra))
+    return why
+
+
+def run_refusals(inputs, adapter, frozen, mode="mock", spend_authorization=None, prompt_accepted=False, v7_granted=False):
+    why = []
+    if mode not in MODES:
+        why.append(f"unknown mode {mode!r}")
+    if not is_mock(adapter):
+        why.append("live provider or non-mock adapter refused: only an adapter made by mock_adapter() is accepted")
+    if getattr(adapter, "live", False) is not False:
+        why.append("the live provider switch is refused")
+    if spend_authorization is not None:
+        why.append("a spend authorization is never used by this runner: mock runs spend nothing and real spend is gated elsewhere")
+    if mode != "mock":
+        if prompt_accepted is not True:
+            why.append("the prompt pair is not accepted by the owner")
+        if v7_granted is not True:
+            why.append("V7 owner authorization for a private calibration candidate is not granted")
+        why.append("non-mock calibration runs are locked in this build")
+    return why + input_problems(inputs, frozen)
+
+
+# ---- cost: the existing batch planner and reconciler on the runbook planning price (provider-unconfirmed)
+
+def price_and_envelope():
+    plan = load(RUNBOOK)["plan"]
+    cents, attempts = plan["planning_cents_per_attempt"], plan["max_attempts"]
+    price = {"provider": "openai-planning-estimate-unconfirmed", "model": CA.MODEL, "source_sha256": sha_file(PRICE_EVIDENCE),
+             "cents_per_attempt": {"plate": cents, "vehicle": cents}}
+    envelope = {"id": "mock-planning-envelope-not-spend", "kind": "plate", "max_total_cents": cents * attempts * len(VARIANTS),
+                "max_per_attempt_cents": cents, "max_attempts_per_item": attempts, "max_attempts_total": attempts * len(VARIANTS), "max_items": len(VARIANTS)}
+    return price, envelope, plan
+
+
+def item_id(kind, lid):
+    return f"first-candidate-{lid.lower()}-{kind}-{PLACEMENT}"
+
+
+def cost_plan(frozen):
+    price, envelope, plan = price_and_envelope()
+    items = [{"kind": "plate", "id": item_id(kind, lid),
+              "spec_sha256": frozen["prompt_pair"][f"{kind}_prompt_sha256"], "status": "ready"} for kind, lid in VARIANTS]
+    batch = GP.plan(items, [envelope], price)
+    return batch, plan
+
+
+# ---- the calibration-original exclusion at registration
+
+def registration_refusal(digest_, exclusions, graph=None, receipts=None, historical=None):
+    """Why a digest may not be registered as a destination asset (None when this gate does not refuse it). A calibration original,
+    a pinned historical digest or anything whose lineage reaches historical artwork (or is unrecorded) is refused."""
+    d = LN.norm(digest_)
+    if d in {LN.norm(x) for x in exclusions}:
+        return "calibration-original: a calibration original's digests are never registered as a destination asset"
+    hist = load_full_historical() if historical is None else historical
+    if d in hist:
+        return "historical-digest: pinned historical artwork is never registered"
+    return LN.refusal(d, graph or {}, hist, receipts=receipts)
+
+
+def store_private(directory, name, im):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for fmt, ext in (("PNG", "png"), ("WEBP", "webp")):
+        b = io.BytesIO()
+        im.save(b, fmt, lossless=True) if fmt == "WEBP" else im.save(b, fmt)
+        p = directory / f"{name}.{ext}"
+        p.write_bytes(b.getvalue())
+        with Image.open(p) as back:
+            out[ext] = {"file_sha256": sha_file(p), "readback_pixels_equal": pixel_sha(back.convert("RGB")) == pixel_sha(im)}
+    return out
+
+
+def run(inputs, adapter, store_dir, mode="mock", spend_authorization=None, prompt_accepted=False, v7_granted=False, spec=None):
+    """Run the matched pair once through the mock adapter. Returns the run record and the images (in memory, for QC)."""
+    spec = spec or load(B.SPEC_OUT)
+    frozen = frozen_inputs(spec)
+    why = run_refusals(inputs, adapter, frozen, mode, spend_authorization, prompt_accepted, v7_granted)
+    if why:
+        raise Refused("; ".join(why))
+    batch, plan = cost_plan(frozen)
+    hist = load_full_historical()
+    outputs, images, settlements, exclusions, file_digests = [], {}, [], [], []
+    specs = {"daylight": spec["master"], "dusk": spec["dusk"]}
+    by_id = {it["id"]: it for it in batch["items"]}
+    for kind, lid in VARIANTS:
+        item = by_id[item_id(kind, lid)]
+        key = item["dispatch_keys"][0]
+        req = {"dispatch_key": key, "layout": lid, "spec": specs[kind], "camera_solution": inputs["camera_solution"], "canvas": inputs["canvas"],
+               "planning_cents": item["cents_per_attempt"], "model": CA.MODEL}
+        res = adapter.generate(req)
+        im = res["image"]
+        admission = CA.admit_provider_canvas(inputs["canvas"], list(im.size))
+        if not admission["admitted"]:
+            raise Refused(f"{lid}: " + admission["reason"])
+        cls = CA.classify({"output_class": "calibration-only", "canvas": list(im.size), "canvas_authority": "virtual-calibration"})
+        px = pixel_sha(im)
+        stored = store_private(store_dir, f"{lid.lower()}-{kind}-{PLACEMENT}", im)
+        exclusions.append(px)
+        file_digests += [stored[e]["file_sha256"] for e in ("png", "webp")]
+        settlements.append({"dispatch_key": key, "cents": res["synthetic_cents"], "settled_via": "completion"})
+        images[kind] = im
+        outputs.append({"layout": lid, "variant": kind, "placement": PLACEMENT, "item": item["id"], "dispatch_key": key, "size": list(im.size),
+                        "canonical_pixel_sha256": px, "admission": admission, "classification": cls,
+                        "readback_pixels_equal": all(stored[e]["readback_pixels_equal"] for e in ("png", "webp")),
+                        "in_historical_set": px in hist, "mock_receipt_sha256": res["receipt_sha256"], "real_cents": res["real_cents"]})
+    rec = GP.reconcile(batch, settlements)
+    record = {"schema": SCHEMA, "issue": 239, "mode": mode, "adapter": "mock (mock_adapter(); the only adapter accepted)", "inputs": inputs,
+              "outputs": outputs, "calibration_original_exclusions": {"canonical_pixel_sha256": sorted(exclusions),
+                                                                       "file_sha256": "recomputed at run time from the private copies; encoder-dependent, so not committed",
+                                                                       "gate": "calibration_runner.registration_refusal"},
+              "cost": {"plan_sha256": batch["plan_sha256"], "items": len(batch["items"]), "attempts_planned": sum(i["attempts_allowed"] for i in batch["items"]),
+                       "planning_cents_per_attempt": plan["planning_cents_per_attempt"], "expected_cents": sum(i["expected_cents"] for i in batch["items"]),
+                       "worst_case_cents": batch["worst_case_cents"], "spend_ceiling_cents": plan["spend_ceiling_cents"],
+                       "within_spend_ceiling": batch["worst_case_cents"] <= plan["spend_ceiling_cents"],
+                       "price_status": "provider-unconfirmed planning estimate (runbook planning price; provider-price-evidence-v1.json is web-retrieved and "
+                                       "needs owner confirmation)", "price_evidence": {"file": rel(PRICE_EVIDENCE), "sha256": sha_file(PRICE_EVIDENCE)},
+                       "reconciliation": {"status": rec["status"], "findings": rec["findings"], "synthetic_settled_cents": rec["actual_cents"]},
+                       "real_spend_cents": sum(o["real_cents"] for o in outputs), "dispatch_authorized": batch["dispatch_authorized"],
+                       "spend_authorization": None},
+              "satisfies_real_gates": False,
+              "standing": "mock-only run: synthetic geometry drawn by the mock adapter; never artwork, never a provider output, never stored outside the "
+                          "caller's private directory, never registered, never counted"}
+    record["run_sha256"] = digest(record)
+    return record, images, file_digests
+
+
+def main(argv=None):
+    with tempfile.TemporaryDirectory() as tmp:
+        rec, _, _ = run(frozen_inputs(), mock_adapter(), tmp)
+    print(f"mock calibration run {rec['run_sha256'][:12]}: {len(rec['outputs'])} outputs, reconciliation {rec['cost']['reconciliation']['status']}, "
+          f"worst case {rec['cost']['worst_case_cents']} cents (provider-unconfirmed), real spend {rec['cost']['real_spend_cents']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

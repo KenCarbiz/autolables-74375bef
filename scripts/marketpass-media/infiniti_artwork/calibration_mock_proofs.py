@@ -1,5 +1,5 @@
 """Mock-only proofs for the first MP-G01 calibration image: private registration, photorealism QC, original-digest exclusion and
-cost reconciliation, run through the existing machinery on synthetic fixtures.
+cost reconciliation, run through the existing machinery on synthetic fixtures; the exclusion uses the runner's registration gate.
 
 Every image here is a synthetic gradient made in memory and labelled synthetic; every actor, receipt and price is synthetic.
 The proofs reuse the real modules: the commissioning dry run's batch-log verifier and calibration progress, the calibration canvas
@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 from common import OUT, canonical, digest, write
 
 import calibration_canvas_authority as CA  # noqa: E402
+import calibration_runner as CR  # noqa: E402
 import commissioning_dry_run as D  # noqa: E402
 import generation_batch_plan as GP  # noqa: E402
 import image_qc as Q  # noqa: E402
@@ -134,16 +135,17 @@ def exclusion_proof(candidate_sha):
     a_hist = sorted(hist)[0]
     derived = {candidate_sha: {"derived_from": [a_hist]}}
     exclusions = {"calibration_only_originals": [candidate_sha], "rule": "a calibration original's digests are never registered as a destination asset",
-                  "implementation": "LOCAL STUB for this mock proof only; the real exclusion at registration is listed in the runner scope changes_needed"}
+                  "implementation": "calibration_runner.registration_refusal: the calibration-original exclusion with the pinned historical digest set "
+                                    "and the transitive lineage gate"}
 
     def admissible(d):
-        return d not in exclusions["calibration_only_originals"]
+        return CR.registration_refusal(d, exclusions["calibration_only_originals"], historical=hist) is None
     return {"historical_set_size": len(hist), "candidate_in_historical_set": candidate_sha in hist,
             "lineage_clean": LN.refusal(candidate_sha, clean, hist, receipts={receipt: candidate_sha}),
             "lineage_without_receipt": LN.refusal(candidate_sha, clean, hist),
             "lineage_from_historical": LN.refusal(candidate_sha, derived, hist),
             "calibration_original_exclusions": exclusions,
-            "destination_registration_of_calibration_original_local_stub": "refused" if not admissible(candidate_sha) else "admitted",
+            "destination_registration_of_calibration_original": "refused" if not admissible(candidate_sha) else "admitted",
             "holds": len(hist) == 716 and candidate_sha not in hist and LN.refusal(candidate_sha, clean, hist, receipts={receipt: candidate_sha}) is None
             and LN.refusal(candidate_sha, clean, hist) is not None and str(LN.refusal(candidate_sha, derived, hist)).startswith("lineage-reaches-historical-artwork")
             and not admissible(candidate_sha)}
