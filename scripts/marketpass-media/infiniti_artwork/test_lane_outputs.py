@@ -1,6 +1,7 @@
 """Every output and evidence file of the lane is free of verified, certified, approved or similar standing claims."""
 import json
 import unittest
+from unittest import mock
 
 from common import EVIDENCE, OUT, claims, load
 
@@ -290,6 +291,16 @@ class FinalPromptPacket(unittest.TestCase):
         bad["prompts"]["MP-G01"]["prompt"] = bad["prompts"]["MP-G01"]["prompt"].replace("38 degrees", "39 degrees", 1)
         with self.assertRaises(ValueError):
             self.PA.split_on_lighting(bad, spec)
+        real = self.PA.CP.sections
+
+        def drifted(sp, canvas):
+            secs = real(sp, canvas)
+            return [(n, t + " Drift." if n == "header" and sp is spec["master"] else t) for n, t in secs]
+        bad = copy.deepcopy(freeze)
+        bad["prompts"]["MP-G02"]["prompt"] = " ".join(t for _, t in drifted(spec["master"], freeze["canvas"]))
+        with mock.patch.object(self.PA.CP, "sections", drifted):
+            with self.assertRaisesRegex(ValueError, "before or after the lighting section differs"):
+                self.PA.split_on_lighting(bad, spec)
 
     def test_approval_language_names_every_digest(self):
         a = self.b["approval_language"]
@@ -360,5 +371,5 @@ class CommissioningPackageAndPilot(unittest.TestCase):
         self.assertEqual(self.CK.OWNER_INPUTS["window_sticker_346379"]["sha256"], held["document_sha256"])
         lg = self.CK.OWNER_INPUTS["official_logo_files"]
         self.assertEqual([f["sha256"][:8] for f in lg["files"]], ["9f4b7fb0", "58dd3757", "a93b77cc"])
-        row = next(r for r in self.checklist["sections"]["c_production_launch"] if r["id"] == "official-logo-file")
+        row = next(r for r in self.CK.FC.build()["sections"]["c_production_launch"] if r["id"] == "official-logo-file")
         self.assertEqual(row["status"], "received (raster); a white version with transparency or vector is preferred")
