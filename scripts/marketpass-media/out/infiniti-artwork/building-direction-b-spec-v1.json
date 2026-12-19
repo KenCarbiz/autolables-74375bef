@@ -697,6 +697,13 @@
    "status": "open"
   },
   {
+   "id": "infiniti-digital-program-imagery-standard",
+   "linked_to": "D8",
+   "need": "owner review of the INFINITI Vehicle Inventory Imagery Standards (2025-04-03), which may restrict generated or composited inventory imagery on INFINITI-program retailer websites; quotes in evidence/infiniti-2027/architecture-references-v1.json; no legal conclusion",
+   "owner": "ken",
+   "status": "open"
+  },
+  {
    "id": "iredi-references",
    "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic contemporary design, so these corroborate, they are not required",
    "owner": "external-evidence",
@@ -1017,6 +1024,6 @@
    "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "2f633df55ea0333ea0290e1a2a4059a72abd15861a4825266595f24bd6caa771",
+ "spec_sha256": "27f208e96346450af21ec8abe6b4cf9ad98361fec53abbcae042f4d500228e6c",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }

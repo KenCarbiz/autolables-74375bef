@@ -41,6 +41,12 @@
    }
   }
  },
+ "derived_combined_overhang_in": {
+  "QX60": 83.8,
+  "QX65": 84.3,
+  "QX80": 90.1,
+  "standing": "arithmetic from candidate lengths and wheelbases; no split"
+ },
  "documents_ken_must_download": [
   {
    "doc": "INFINITI dimensional drawing or product specification sheet giving the 2027 QX60 front and rear overhang (dealer portal or INFINITI USA product contact); alternatively a documented tape measurement of an in-stock 2027 QX60 at Harte INFINITI",
@@ -68,6 +74,15 @@
      "G1-02"
     ],
     "result": "candidate: the 2027 brochure drawing agrees"
+   },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "press_kit": "the 2027 press kit gives 198.1 in (198.5 with the plate bracket); the drawing's 198.0 is a rounded figure",
+    "records": [
+     "P4-G1-04",
+     "P4-G2-01"
+    ],
+    "result": "the OEM-hosted 2027 QX60 brochure p73-74 shows the same values as the dealer-hosted copy (2 of 2 copies agree); no overhang is dimensioned"
    },
    "review": "independent-review-required",
    "sources": [
@@ -104,6 +119,14 @@
     ],
     "result": "candidate: the 2027 brochure drawing agrees"
    },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "records": [
+     "P4-G1-04",
+     "P4-G2-01"
+    ],
+    "result": "the OEM-hosted 2027 QX60 brochure p73-74 shows the same values as the dealer-hosted copy (2 of 2 copies agree); no overhang is dimensioned"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -138,6 +161,14 @@
      "G1-06"
     ],
     "result": "candidate: the 2027 brochure drawing agrees"
+   },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "records": [
+     "P4-G1-04",
+     "P4-G2-01"
+    ],
+    "result": "the OEM-hosted 2027 QX60 brochure p73-74 shows the same values as the dealer-hosted copy (2 of 2 copies agree); no overhang is dimensioned"
    },
    "review": "independent-review-required",
    "sources": [
@@ -197,6 +228,14 @@
     ],
     "result": "candidate: read visually from the 2027 brochure drawing p73 (dealer-hosted copy; the same pages exist in the OEM-hosted PDF); agrees with the 2022-23 OEM newsroom (114.2) and the 2022 OEM Canada sheet (2900 mm)"
    },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "records": [
+     "P4-G1-04",
+     "P4-G2-01"
+    ],
+    "result": "the OEM-hosted 2027 QX60 brochure p73-74 shows the same values as the dealer-hosted copy (2 of 2 copies agree); no overhang is dimensioned"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -239,6 +278,14 @@
     ],
     "result": "candidate: read visually from the 2027 brochure drawing p73; agrees with 2022-23 OEM sheets (66.9; 1700 mm)"
    },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "records": [
+     "P4-G1-04",
+     "P4-G2-01"
+    ],
+    "result": "the OEM-hosted 2027 QX60 brochure p73-74 shows the same values as the dealer-hosted copy (2 of 2 copies agree); no overhang is dimensioned"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -272,6 +319,14 @@
      "G1-07"
     ],
     "result": "candidate: read visually from the 2027 brochure drawing p74; agrees with 2022-23 OEM sheets"
+   },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "records": [
+     "P4-G1-04",
+     "P4-G2-01"
+    ],
+    "result": "the OEM-hosted 2027 QX60 brochure p73-74 shows the same values as the dealer-hosted copy (2 of 2 copies agree); no overhang is dimensioned"
    },
    "review": "independent-review-required",
    "sources": [
@@ -308,6 +363,10 @@
     ],
     "result": "front and rear overhang still not found in any source; 83.8 in remains arithmetic only (198.0 - 114.2); no split"
    },
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "result": "front and rear overhang still not found for the QX60 in roughly ten sources; the split stays unknown"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -322,6 +381,15 @@
    "conflict": "qx60-approach-departure",
    "field": "approach_departure_deg",
    "note": "conflicting readings kept; not used by the virtual scene",
+   "research_pass_4": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+    "records": [
+     "P4-G3-01",
+     "P4-G3-02",
+     "P4-G3-03"
+    ],
+    "result": "OEM 2026-2027: 14.7 / 21.1 (22.6 without tow hitch), breakover 15.5; OEM 2022-2025: 15 / 22.5 / 15.5; conflict kept for the reviewer"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -340,6 +408,29 @@
   }
  ],
  "location_rule": "outside evidence/oem-dimensions/, the only directory the V5 gate and the virtual scene read; nothing here changes a scene, a gate or the calculator",
+ "platform_twin_proxies": [
+  {
+   "applies_to": "2022 Nissan Pathfinder (QX60 platform twin), NOT the QX60",
+   "derived_rear_overhang_mm": 1128,
+   "front_bumper_to_front_axle_mm": 982,
+   "id": "pathfinder-2022-front-overhang",
+   "may_feed": [],
+   "never_feeds": [
+    "QX60 dimension facts",
+    "the worst-case vehicle envelope",
+    "V5",
+    "the QX60 overhang split"
+   ],
+   "records": [
+    "P4-G1-01",
+    "P4-G1-02"
+   ],
+   "source": "NHTSA NCAP-CAL-22-003 (test-measured)",
+   "standing": "platform-twin evidence only; recorded so the reviewer can see it; bodywork differs (QX60 spec length 198.1-198.2 in vs Pathfinder test 5005 mm)",
+   "test_length_mm": 5005,
+   "test_wheelbase_mm": 2895
+  }
+ ],
  "research_pass_3_summary": "wheelbase 114.2, tracks 66.9/66.9, length 198.0, width 78.0 and height 69.7 read from the 2027 brochure drawing; overhang split still unknown",
  "rule": "Values keep the model year their source states. A re-read that agrees is not verification. No overhang split. Unit conversions are exact (1 in = 0.0254 m).",
  "schema": "mp-oem-dimension-intake-draft-v2",

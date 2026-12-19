@@ -143,6 +143,22 @@ class Contract(unittest.TestCase):
         self.assertAlmostEqual(z["x_m"][1], env["reach_m"] + B.CLEAR_MARGIN_M, places=4)
         self.assertNotIn("scale_vehicle", self.master["geometry"])
 
+    def test_platform_twin_evidence_never_feeds_the_envelope(self):
+        env = self.master["geometry"]["vehicle_envelope"]
+        self.assertEqual(B.envelope_problems(env), [])
+        bad = copy.deepcopy(env)
+        bad["models"]["QX60"]["claims"] = bad["models"]["QX60"]["claims"] + ["P4-G1-01"]
+        self.assertTrue(B.envelope_problems(bad))
+        bad = copy.deepcopy(env)
+        bad["models"]["QX60"]["note"] = "front overhang from the Pathfinder test"
+        self.assertTrue(B.envelope_problems(bad))
+        self.assertIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["open_evidence"]})
+        tainted = copy.deepcopy(B.ENVELOPE_MODELS)
+        tainted["QX60"]["claims"] = tainted["QX60"]["claims"] + ["P4-G1-01"]
+        with mock.patch.object(B, "ENVELOPE_MODELS", tainted):
+            with self.assertRaises(B.Refused):
+                B.build()
+
     def test_hero_foreground_is_clear(self):
         c = self.body["clearance"]
         self.assertTrue(c["all_elements_beyond_zone"])

@@ -1,5 +1,39 @@
 {
  "certified": false,
+ "compliance_items": [
+  {
+   "id": "infiniti-digital-program-imagery-standard",
+   "legal_conclusion": null,
+   "linked_to": "D8",
+   "needs": "owner review",
+   "not_public": [
+    "INFINITI Retailer Advertising Program rules (login-gated)",
+    "IREDI signage standard"
+   ],
+   "owner": "ken",
+   "quotes": [
+    "INFINITI trademarks or other branding elements must only appear once in the background or frame",
+    "No image filters or vehicle edits are acceptable",
+    "No non-INFINITI provided CGI imagery is acceptable",
+    "Images must be free of watermarks, text, or logos (Best Practices)"
+   ],
+   "records": [
+    "P4-G4-01",
+    "P4-G4-02",
+    "P4-G4-03",
+    "P4-G4-05"
+   ],
+   "relevance": "may restrict generated or composited inventory imagery on INFINITI-program retailer websites",
+   "source": {
+    "best_practices_url": "https://www.infinitidigitalprogram.com/docs/INFINITI_BP_Vehicle_Inventory_Imagery.pdf",
+    "date": "2025-04-03",
+    "source_type": "official INFINITI Digital Program portal",
+    "title": "INFINITI Vehicle Inventory Imagery Standards",
+    "url": "https://www.infinitidigitalprogram.com/docs/INFINITI_Vehicle_Inventory_Imagery_Standards.pdf"
+   },
+   "status": "open"
+  }
+ ],
  "emblem_and_lettering": {
   "guideline_candidates": [
    {

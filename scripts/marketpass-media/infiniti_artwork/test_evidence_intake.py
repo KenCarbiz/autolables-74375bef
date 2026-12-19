@@ -59,7 +59,12 @@ class Intake(unittest.TestCase):
         self.assertIn(("B4317", 1), counts("b4317-vs-84317"))
         self.assertIn(("YCT", 6), counts("yct-vs-vct"))
         self.assertTrue({"VCT-G", "VCT-N"} <= {v for v, _ in counts("yct-vs-vct")})
-        self.assertEqual(sorted(counts("qx65-length")), [("198.5 in", 3), ("198.9 in", 2), ("199.2 in", 1)])
+        self.assertEqual(sorted(counts("qx65-length")), [("198.5 in", 4), ("198.9 in", 3), ("199.2 in", 1)])
+        self.assertIn("Owner's Manual", conf["qx65-length"]["note"])
+        ad = counts("qx60-approach-departure")
+        self.assertEqual(sum(n for v, n in ad if v.startswith("14.7 / 21.1")), 4)
+        self.assertEqual(sum(n for v, n in ad if v.startswith("15 / 22.5")), 3)
+        self.assertIn("not a decision", conf["qx60-approach-departure"]["research_pass_4_explanation"])
         self.assertIn(("machined sport-design", 1), counts("qx65-sport-wheel"))
         self.assertIn("contradicts itself", conf["qx65-sport-wheel"]["note"])
         rev = dict(counts("revisions-distinct"))
@@ -106,6 +111,58 @@ class Intake(unittest.TestCase):
         self.assertIn("original Monroneys", req["D2"])
         self.assertTrue(req["D8"].startswith("open"))
         self.assertIn("no legal conclusion", self.docs["architecture"]["emblem_and_lettering"]["standing"])
+
+    def test_platform_twin_evidence_is_never_qx60_dimension_evidence(self):
+        p4 = self.docs["pass4"]
+        twins = EI.platform_twin_ids(p4)
+        self.assertEqual(twins, {"P4-G1-01", "P4-G1-02"})
+        self.assertEqual(EI.check_pass4(p4), [])
+        dims = copy.deepcopy(self.docs["dimensions"])
+        self.assertEqual(EI.check_dimensions(dims, twins), [])
+        for fact in ({"field": "front_overhang_proxy", "value_in": 38.7, "value_m": 38.7 * 0.0254, "status": "candidate", "review": EI.REVIEW, "sources": [{"ref": "P4-G1-01"}]},
+                     {"field": "rear_overhang_proxy", "value_in": 44.4, "value_m": 44.4 * 0.0254, "status": "candidate", "review": EI.REVIEW, "note": "from the Pathfinder test"}):
+            bad = copy.deepcopy(dims)
+            bad["facts"].append(fact)
+            self.assertTrue(any("platform-twin evidence is never QX60" in w for w in EI.check_dimensions(bad, twins)), fact["field"])
+        bad = copy.deepcopy(dims)
+        bad["platform_twin_proxies"][0]["may_feed"] = ["V5"]
+        self.assertTrue(any("feeds nothing" in w for w in EI.check_dimensions(bad, twins)))
+        bad = copy.deepcopy(p4)
+        next(r for r in bad["records"] if r["id"] == "P4-G1-01")["may_feed"] = ["the worst-case vehicle envelope"]
+        self.assertTrue(EI.check_pass4(bad))
+        bad = copy.deepcopy(p4)
+        next(r for r in bad["records"] if r["id"] == "P4-G1-02").pop("evidence_class")
+        self.assertTrue(any("classed as platform-twin" in w for w in EI.check_pass4(bad)))
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = copy.deepcopy(dims)
+            bad["facts"].append({"field": "front_overhang_proxy", "value_in": None, "value_m": None, "status": "candidate", "review": EI.REVIEW, "refs": ["P4-G1-01"]})
+            path = Path(tmp) / "dims.json"
+            path.write_text(json.dumps(bad))
+            with mock.patch.object(EI, "DIMENSIONS", path):
+                with self.assertRaises(ValueError):
+                    EI.load_all()
+            bad = copy.deepcopy(p4)
+            next(r for r in bad["records"] if r["id"] == "P4-G1-01")["may_feed"] = ["V5"]
+            path = Path(tmp) / "pass4.json"
+            path.write_text(json.dumps(bad))
+            with mock.patch.object(EI, "PASS4", path):
+                with self.assertRaises(ValueError):
+                    EI.load_all()
+        self.assertEqual(self.docs["dimensions"]["derived_combined_overhang_in"]["QX60"], 83.8)
+        self.assertEqual((p4["derived_combined_overhang_in"]["QX65"]["value"], p4["derived_combined_overhang_in"]["QX80"]["value"]), (84.3, 90.1))
+        self.assertNotIn("front_overhang", {f["field"] for f in self.docs["dimensions"]["facts"]})
+
+    def test_imagery_standard_is_an_open_owner_review_item(self):
+        c = next(x for x in self.docs["architecture"]["compliance_items"] if x["id"] == "infiniti-digital-program-imagery-standard")
+        self.assertEqual((c["status"], c["linked_to"], c["legal_conclusion"], c["needs"]), ("open", "D8", None, "owner review"))
+        self.assertEqual(c["source"]["date"], "2025-04-03")
+        self.assertTrue(any("only appear once in the background or frame" in q for q in c["quotes"]))
+        self.assertTrue(any("No non-INFINITI provided CGI imagery is acceptable" in q for q in c["quotes"]))
+        self.assertIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["owner_review_items"]})
+        for k, v in (("status", "resolved"), ("legal_conclusion", "permitted"), ("linked_to", None)):
+            bad = copy.deepcopy(self.docs["architecture"])
+            bad["compliance_items"][0][k] = v
+            self.assertTrue(EI.check_compliance(bad), k)
 
     def test_revisions_stay_distinct(self):
         labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}

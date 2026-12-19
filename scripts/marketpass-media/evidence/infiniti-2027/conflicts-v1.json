@@ -173,24 +173,27 @@
     "65-02"
    ],
    "id": "qx65-length",
+   "note": "the OEM URL named 2027-infiniti-qx65-brochure-en.pdf serves the 2027 QX65 Owner's Manual (516 pages), not a brochure; its values are counted as owner's-manual readings",
    "readings": [
     {
-     "evidence_count": 3,
+     "evidence_count": 4,
      "refs": [
       "G4-35",
       "G4-36",
-      "65-01"
+      "65-01",
+      "P4-G1-08"
      ],
-     "source": "2027 QX65 brochure drawing p70 (visual), press kit without plate, US QX65 specs",
+     "source": "2027 QX65 brochure drawing p70, press kit without plate, US QX65 specs, 2027 QX65 owner's manual (5040.8 mm without plate bracket)",
      "value": "198.5 in"
     },
     {
-     "evidence_count": 2,
+     "evidence_count": 3,
      "refs": [
       "G4-36",
-      "G4-37"
+      "G4-37",
+      "P4-G1-08"
      ],
-     "source": "press kit with front plate bracket; KBB",
+     "source": "press kit with front plate bracket, KBB, 2027 QX65 owner's manual (5052.7 mm with plate bracket)",
      "value": "198.9 in"
     },
     {
@@ -467,12 +470,13 @@
    "id": "qx60-approach-departure",
    "readings": [
     {
-     "evidence_count": 1,
+     "evidence_count": 3,
      "refs": [
-      "G1-08"
+      "P4-G3-01",
+      "P4-G3-02"
      ],
-     "source": "OEM 2022-23 newsroom specification",
-     "value": "15 / 22.5 deg (breakover 15.5)"
+     "source": "OEM 2027 press kit, OEM 2027 specifications page, OEM 2026 press kit",
+     "value": "14.7 / 21.1 deg, breakover 15.5 (2026-2027; departure 22.6 without tow hitch)"
     },
     {
      "evidence_count": 1,
@@ -483,15 +487,25 @@
      "value": "14.7 / 21.1 deg"
     },
     {
+     "evidence_count": 3,
+     "refs": [
+      "G1-08",
+      "P4-G3-03"
+     ],
+     "source": "OEM 2022-23 newsroom specification, OEM 2024 and 2025 press kits",
+     "value": "15 / 22.5 deg, breakover 15.5 (2022-2025)"
+    },
+    {
      "evidence_count": 1,
      "refs": [
       "G1-10"
      ],
-     "source": "auto-data 2025",
+     "source": "auto-data 2025 (22.6 matches the OEM departure without tow hitch)",
      "value": "14.7 / 22.6 deg"
     }
    ],
-   "resolution": "hold all readings with no preference; no 2027 OEM figure found; not used by the virtual scene",
+   "research_pass_4_explanation": "resolved-candidate explanation (pass 4, not a decision): the OEM figures changed between model years 2025 and 2026 (15 / 22.5 to 14.7 / 21.1), and 22.6 is the departure without the tow hitch",
+   "resolution": "hold all readings with no preference; the independent reviewer closes it",
    "subject": "QX60 approach and departure angles"
   }
  ],

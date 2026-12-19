@@ -1,5 +1,5 @@
 {
- "draft_sha256": "2ee7a3068e3ecd3b352dcf398256905e37356eba14d21c3e9ceed25eeda577f3",
+ "draft_sha256": "c9d9ffc3e5e602e959d9a9a1360e05f13e7a03fe4c218be6016d874c286b4225",
  "issue": 239,
  "mp_g01": {
   "accepted": false,
@@ -73,7 +73,7 @@
     "dusk_geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
     "file": "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
     "master_geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
-    "spec_sha256": "2f633df55ea0333ea0290e1a2a4059a72abd15861a4825266595f24bd6caa771"
+    "spec_sha256": "27f208e96346450af21ec8abe6b4cf9ad98361fec53abbcae042f4d500228e6c"
    },
    "camera_targets": {
     "camera_height_m": 0.65,

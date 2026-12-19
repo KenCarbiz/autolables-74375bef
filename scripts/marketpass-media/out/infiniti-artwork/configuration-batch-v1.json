@@ -50,7 +50,7 @@
  ],
  "batch_configurations": 2,
  "batch_hero_compositions": 8,
- "batch_sha256": "cc42caad9ef4f3b9c93781b829bef751a7f41e34b75d44f7c0f03368feeb6e5f",
+ "batch_sha256": "2feb0b631d206250766aea9e8495464db83a5c8726029c0c16706563c25ac63c",
  "before_generation": [
   "independent review of each batch VIN's transcription against its original copy (or an original Monroney label, D2)",
   "re-confirm the VIN is in Hartford stock on the day (the snapshot records no rooftop)",
@@ -205,6 +205,13 @@
    "model_code": "84217",
    "review": "independent-review-required",
    "status": "candidate",
+   "third_party_listing": {
+    "caveat": "the dealer page returned 403; no Monroney was read and the paint code is unconfirmed for this listing",
+    "reading": "5N1AL1F83VC332112 listed at Kelly INFINITI (LUXE AWD, Radiant White, Graphite, MSRP 62,540 as listed)",
+    "record": "P4-G5-01",
+    "retrieved": "2026-12-18",
+    "source_type": "third-party listing aggregator (MarketCheck listing lookup); both dealer pages returned 403 and were not bypassed"
+   },
    "trim_mapping_claims": {
     "paint": "60-16",
     "wheel": "60-12"
@@ -249,6 +256,13 @@
    "model_code": "84617",
    "review": "independent-review-required",
    "status": "candidate",
+   "third_party_listing": {
+    "caveat": "the dealer page returned 403; no Monroney was read and the paint code is unconfirmed for this listing",
+    "reading": "5N1AL1HZ6VC346379 listed at George Harte INFINITI (AUTOGRAPH, 'White / Black', Saddle Brown semi-aniline, MSRP 75,195 as listed)",
+    "record": "P4-G5-01",
+    "retrieved": "2026-12-18",
+    "source_type": "third-party listing aggregator (MarketCheck listing lookup); both dealer pages returned 403 and were not bypassed"
+   },
    "trim_mapping_claims": {
     "paint": "60-18",
     "wheel": "60-14"
@@ -575,5 +589,6 @@
  ],
  "rule": "VIN-level OEM evidence plus trim-level paint and wheel mapping plus in-stock evidence; never a Cartesian enumeration; cabin-only options add no hero",
  "schema": "mp-infiniti-configuration-batch-v1",
- "standing": "candidate batch for review; nothing verified, generated or authorized"
+ "standing": "candidate batch for review; nothing verified, generated or authorized",
+ "stock_caveat": "a third-party listing lookup (research pass 4) places 5N1AL1F83VC332112 at Kelly INFINITI and 5N1AL1HZ6VC346379 at George Harte INFINITI; neither page could be read (403), so QBE and XKJ stay unconfirmed and the Hartford snapshot evidence is in question; the Harte group can print 5N1AL1HZ6VC346379's label from its DMS"
 }
