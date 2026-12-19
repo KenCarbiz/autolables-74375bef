@@ -1,0 +1,375 @@
+{
+ "approvals_required": [
+  {
+   "id": "prompt-acceptance",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "no provider may receive the prompt pair until the owner accepts the frozen pair digest c1d07d6bb923"
+  },
+  {
+   "id": "mp-g02-canvas",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "Option A covers MP-G01 only; the MP-G02 daylight draft uses 2560x1440 only as proposed pending owner canvas adoption"
+  },
+  {
+   "id": "reviewer-and-accounts",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "generator, independent reviewer and owner must be three distinct registered accounts; V6 reproduction and the photorealism review have no reviewer"
+  },
+  {
+   "id": "v7",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "the runner refuses every non-mock run until V7 owner authorization is recorded for these scene digests"
+  },
+  {
+   "id": "spend",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "no spend authorization exists; the pair's worst case is 1350 cents at a provider-unconfirmed price, and the runner refuses any spend authorization in mock mode"
+  },
+  {
+   "id": "live-switch",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "REAL_DISPATCH_ENABLED is false and the worker accepts only a mock provider; going live needs a reviewed code change and written authorization"
+  },
+  {
+   "id": "official-logo-file",
+   "owner": "ken",
+   "status": "required",
+   "why_it_blocks": "the sign zones stay blank until the official INFINITI logo file is supplied and pinned by sha256 (D8 option 1)"
+  }
+ ],
+ "background_pair": {
+  "daylight": {
+   "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
+   "layout": "MP-G02"
+  },
+  "dusk": {
+   "derived_from": "ea68add3cafa26300425abac1109dae0b6cde1a50f4d327612d947c5be9495e3",
+   "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
+   "layout": "MP-G01"
+  },
+  "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+ },
+ "camera": {
+  "solution": {
+   "azimuth_deg": 38.0,
+   "camera_height_m": 0.65,
+   "distance_m": 16.186689,
+   "focal_mm": 70.0,
+   "pitch_deg": 0.0,
+   "roll_deg": 0.0,
+   "shift_x": 0.016546,
+   "shift_y": 0.058
+  },
+  "targets": {
+   "camera_height_m": 0.65,
+   "lens_equivalent_mm": 70,
+   "pitch_deg": 0.0,
+   "roll_deg": 0,
+   "source": "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json cameras.marketpass-signature.design_targets",
+   "wheel_steering_deg": 0,
+   "yaw_deg_from_head_on": 38
+  }
+ },
+ "candidate": {
+  "model": "QX60",
+  "primary_vin": "5N1AL1HZ6VC346379",
+  "secondary_vin": "5N1AL1F83VC332112"
+ },
+ "canvas": {
+  "canvas": [
+   2560,
+   1440
+  ],
+  "destination_canvases": "unchanged (1920x1080 desktop and every pinned destination size)",
+  "mp_g02": "proposed pending owner canvas adoption",
+  "profile": "mp-ref02-desktop-hidpi",
+  "scope": "private calibration only, owner Option A",
+  "transformation": "none"
+ },
+ "cost_estimate": {
+  "attempts_planned": 6,
+  "expected_cents": 450,
+  "items": 2,
+  "planning_cents_per_attempt": 225,
+  "price_status": "provider-unconfirmed planning estimate (runbook planning price; provider-price-evidence-v1.json is web-retrieved and needs owner confirmation)",
+  "real_spend_cents": 0,
+  "spend_ceiling_cents": 6000,
+  "worst_case_cents": 1350
+ },
+ "evidence_closure": [
+  {
+   "a_vin_identity": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "document_held_by": "owner (ChatGPT attachment, issue #176); not committed",
+    "document_sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+    "evidence": "owner-held-oem-informational-copy",
+    "model_line_printed": "84617-346379 XKJ-P",
+    "reviewed_by": null,
+    "status": "owner-held copy identifies the VIN (candidate); the transcription still needs an independent reviewer",
+    "transcription": "transcribed by eye from the rendered PDF (issue #176, 2026-12-13); unreviewed"
+   },
+   "b_stock_and_rooftop": {
+    "exact_stock_confirmed": false,
+    "snapshot": {
+     "captured": "2026-12-15T19:40Z",
+     "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+     "model_counts": {
+      "active_listings": 41,
+      "new_listings": 65,
+      "provider_decoded_vins": 29
+     },
+     "source": "scripts/marketpass-media/photographic/hosted-oem-evidence-snapshot-2026-12-15.json"
+    },
+    "status": "not confirmed: the snapshot records no rooftop and the listing is third-party (dealer page 403, not bypassed); re-confirm stock and rooftop on the day",
+    "third_party_listing": {
+     "reading": "5N1AL1HZ6VC346379 listed at George Harte INFINITI (AUTOGRAPH, 'White / Black', Saddle Brown semi-aniline, MSRP 75,195 as listed)",
+     "record": "P4-G5-01",
+     "retrieved": "2026-12-18",
+     "source_type": "third-party listing aggregator (MarketCheck listing lookup); both dealer pages returned 403 and were not bypassed"
+    }
+   },
+   "c_codes": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "interior_code": {
+     "printed": "SADDLE BROWN",
+     "status": "structural reading; candidate",
+     "value": "P"
+    },
+    "model_code": {
+     "status": "structural reading; meaning needs the 2027 order guide (D3)",
+     "value": "84617"
+    },
+    "option_codes_printed": "C-F01C03B94N96M93B10E07K11L12S55",
+    "paint_code": {
+     "claim": "60-18",
+     "in_trim_displayed_list": true,
+     "note": "two-tone: public candidates read XKJ as Black Obsidian roof on Radiant White (KH3 + QBE); printed '2T RAD WHT'; unconfirmed",
+     "printed": "2T RAD WHT",
+     "status": "candidate; the listing's paint is unconfirmed (no Monroney read)",
+     "value": "XKJ"
+    },
+    "wheel": {
+     "claim": "60-14",
+     "descriptor": "20 in machined tinted clear",
+     "status": "trim-level descriptor only; exact design unpinned (no 2027 EPC part number, D5; no pinned photograph)"
+    }
+   },
+   "d_v5_dimensions": {
+    "can_satisfy_v5": false,
+    "configuration_binding": "AUTOGRAPH with 20 in machined tinted clear (trim-level; not bound to an exact wheel design)",
+    "gate_needs": [
+     "the V5 gate (virtual_layout_calibration.load_oem_dimension_intake) reads exactly one evidence/oem-dimensions/*.intake.json of schema mp-oem-dimension-intake-v1 naming ONE git-tracked document whose bytes hash to the pinned digest, with every dimension (wheelbase, length, width, height, track, front overhang, tyre radius) printed on that document with its location; an owner-adopted proxy taken from a second document (the Pathfinder NHTSA report) cannot satisfy it as written",
+     "pinning requires committing the document bytes, which the evidence policy has not done for brochure or NHTSA PDFs",
+     "independent review of the transcription by a registered reviewer who is neither the generator nor the owner",
+     "an exact configuration binding (trim and wheel) for the values",
+     "an intake under evidence/oem-dimensions/ written only after all of the above; changing the gate to accept an owner-adopted multi-document proxy is an owner decision, not made here"
+    ],
+    "owner_adopted_proxy": {
+     "front_overhang": {
+      "comment_id": 7859667817,
+      "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies",
+      "status": "owner-adopted platform-twin proxy",
+      "value_mm": 982.0
+     },
+     "rear_overhang": {
+      "comment_id": 7859667817,
+      "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies",
+      "status": "owner-adopted platform-twin proxy",
+      "value_mm": 1146.52
+     }
+    },
+    "status": "open: the proxy is owner-adopted and non-OEM; it never satisfies V5"
+   },
+   "drivetrain": "AWD",
+   "model": "QX60",
+   "rank": "primary",
+   "rank_reason": "listed at George Harte INFINITI, a Harte group store: its original label can be printed from the Harte DMS (D2)",
+   "revision": "2027",
+   "trim": "AUTOGRAPH",
+   "vin": "5N1AL1HZ6VC346379"
+  },
+  {
+   "a_vin_identity": {
+    "dealer_printed": "HARTE INFINITI, INC.",
+    "document_held_by": "owner (chat upload 2026-12-15); not committed",
+    "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+    "evidence": "owner-held-oem-informational-copy",
+    "model_line_printed": "84217-332112 QBE-G",
+    "reviewed_by": null,
+    "status": "owner-held copy identifies the VIN (candidate); the transcription still needs an independent reviewer",
+    "transcription": "machine transcription from a 300 dpi render; unreviewed"
+   },
+   "b_stock_and_rooftop": {
+    "exact_stock_confirmed": false,
+    "snapshot": {
+     "captured": "2026-12-15T19:40Z",
+     "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+     "model_counts": {
+      "active_listings": 41,
+      "new_listings": 65,
+      "provider_decoded_vins": 29
+     },
+     "source": "scripts/marketpass-media/photographic/hosted-oem-evidence-snapshot-2026-12-15.json"
+    },
+    "status": "not confirmed: the snapshot records no rooftop and the listing is third-party (dealer page 403, not bypassed); re-confirm stock and rooftop on the day",
+    "third_party_listing": {
+     "reading": "5N1AL1F83VC332112 listed at Kelly INFINITI (LUXE AWD, Radiant White, Graphite, MSRP 62,540 as listed)",
+     "record": "P4-G5-01",
+     "retrieved": "2026-12-18",
+     "source_type": "third-party listing aggregator (MarketCheck listing lookup); both dealer pages returned 403 and were not bypassed"
+    }
+   },
+   "c_codes": {
+    "appearance_options": [
+     "splash-guards"
+    ],
+    "interior_code": {
+     "printed": "GRAPHITE",
+     "status": "structural reading; candidate",
+     "value": "G"
+    },
+    "model_code": {
+     "status": "structural reading; meaning needs the 2027 order guide (D3)",
+     "value": "84217"
+    },
+    "option_codes_printed": "B-C03M92B10E09L11S55",
+    "paint_code": {
+     "claim": "60-16",
+     "in_trim_displayed_list": true,
+     "note": "Radiant White (printed 'RADIANT WHITE'); unconfirmed against an order guide",
+     "printed": "RADIANT WHITE",
+     "status": "candidate; the listing's paint is unconfirmed (no Monroney read)",
+     "value": "QBE"
+    },
+    "wheel": {
+     "claim": "60-12",
+     "descriptor": "20 in machined dark silver",
+     "status": "trim-level descriptor only; exact design unpinned (no 2027 EPC part number, D5; no pinned photograph)"
+    }
+   },
+   "d_v5_dimensions": {
+    "can_satisfy_v5": false,
+    "configuration_binding": "LUXE with 20 in machined dark silver (trim-level; not bound to an exact wheel design)",
+    "gate_needs": [
+     "the V5 gate (virtual_layout_calibration.load_oem_dimension_intake) reads exactly one evidence/oem-dimensions/*.intake.json of schema mp-oem-dimension-intake-v1 naming ONE git-tracked document whose bytes hash to the pinned digest, with every dimension (wheelbase, length, width, height, track, front overhang, tyre radius) printed on that document with its location; an owner-adopted proxy taken from a second document (the Pathfinder NHTSA report) cannot satisfy it as written",
+     "pinning requires committing the document bytes, which the evidence policy has not done for brochure or NHTSA PDFs",
+     "independent review of the transcription by a registered reviewer who is neither the generator nor the owner",
+     "an exact configuration binding (trim and wheel) for the values",
+     "an intake under evidence/oem-dimensions/ written only after all of the above; changing the gate to accept an owner-adopted multi-document proxy is an owner decision, not made here"
+    ],
+    "owner_adopted_proxy": {
+     "front_overhang": {
+      "comment_id": 7859667817,
+      "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies",
+      "status": "owner-adopted platform-twin proxy",
+      "value_mm": 982.0
+     },
+     "rear_overhang": {
+      "comment_id": 7859667817,
+      "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies",
+      "status": "owner-adopted platform-twin proxy",
+      "value_mm": 1146.52
+     }
+    },
+    "status": "open: the proxy is owner-adopted and non-OEM; it never satisfies V5"
+   },
+   "drivetrain": "AWD",
+   "model": "QX60",
+   "rank": "secondary",
+   "rank_reason": "rooftop caveat: the third-party listing places it at Kelly INFINITI, not a Harte store, although the owner-held copy prints HARTE INFINITI, INC.; current rooftop must be confirmed before it is used",
+   "revision": "2027",
+   "trim": "LUXE",
+   "vin": "5N1AL1F83VC332112"
+  }
+ ],
+ "evidence_gates": [
+  {
+   "id": "V5",
+   "owner": "ken",
+   "why_it_blocks": "the gate needs one pinned OEM document printing every dimension; the owner-adopted QX60 proxy is non-OEM and cannot satisfy it (supply the document or decide a gate change)"
+  },
+  {
+   "id": "provider-price",
+   "owner": "external-evidence",
+   "why_it_blocks": "the planning price is web-retrieved and unconfirmed"
+  }
+ ],
+ "issue": 239,
+ "mock_only": true,
+ "mock_run": {
+  "file": "scripts/marketpass-media/out/infiniti-artwork/first-candidate-mock-run-v1.json",
+  "mode": "mock",
+  "outputs": [
+   {
+    "canonical_pixel_sha256": "10616dd0dbeab6f152eb1af8507193e053372236cd704fac54d47dda777913d2",
+    "layout": "MP-G01",
+    "readback_pixels_equal": true,
+    "size": [
+     2560,
+     1440
+    ],
+    "variant": "dusk"
+   },
+   {
+    "canonical_pixel_sha256": "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240",
+    "layout": "MP-G02",
+    "readback_pixels_equal": true,
+    "size": [
+     2560,
+     1440
+    ],
+    "variant": "daylight"
+   }
+  ],
+  "run_sha256": "d8879f85a7311acc26e0b6ae0f7e1b916dfd1f8edf7f9aed3bbe655fbafe290f"
+ },
+ "packet_sha256": "a317b67776f2b8f1cbcaebde0889e104bdd2e24d13a1816a073b0a00651ae075",
+ "prompt_pair": {
+  "daylight_mp_g02_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
+  "dusk_mp_g01_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+  "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
+  "only_differing_section": "lighting",
+  "pair_sha256": "c1d07d6bb92397cf9fe029e5f8e53218b8528d2a1d6b1d1d43327d85edce8473",
+  "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a",
+  "status": "draft-unaccepted"
+ },
+ "qc": {
+  "automated": "pass",
+  "bad_fixtures_rejected": {
+   "historical_digest": true,
+   "mark_in_sign_zone": true,
+   "sign_zone_clipped_by_frame": true,
+   "sign_zone_under_ui_area": true,
+   "vehicle_width_out_of_tolerance": true,
+   "wrong_horizon": true
+  },
+  "by_variant": {
+   "daylight": {
+    "photorealism": "hold",
+    "registration": "pass",
+    "sign_zones": "pass"
+   },
+   "dusk": {
+    "photorealism": "hold",
+    "registration": "pass",
+    "sign_zones": "pass"
+   }
+  },
+  "exclusion": "pass",
+  "matched_pair_pixels_identical": true,
+  "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image",
+  "qc_sha256": "342a4839b945327656d9a0ed6fcfe45d1f60604728e1bf89b33bea46b3721ef4"
+ },
+ "satisfies_real_gates": false,
+ "schema": "mp-infiniti-first-candidate-acceptance-packet-v1",
+ "standing": "mock-only acceptance packet for a private calibration candidate; not certified; satisfies_real_gates false; nothing approved, dispatched, charged or stored outside a temporary directory"
+}
