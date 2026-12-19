@@ -1,0 +1,12 @@
+{
+ "schema": "mp-account-registration-proposal-v1",
+ "standing": "a template with placeholders only: no account exists, no id here is real, nothing in this file provisions anyone; copy it, replace each placeholder with the auth.users id Ken reads from his own Supabase dashboard, and run account_registration_plan.py on the copy",
+ "owner_id": "<owner id>",
+ "reviewer_id": "<reviewer id>",
+ "generator_id": "<generator id>",
+ "reviewer": {
+  "purpose": "Independent certification of the MP-G01 calibration candidate and QC controls",
+  "scopes": ["camera-calibration-certification", "qc-control-certification"],
+  "expires_at": "<ISO-8601 timestamp with offset, within 90 days of the day the grant is made>"
+ }
+}

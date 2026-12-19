@@ -1,0 +1,363 @@
+{
+ "schema": "mp-provider-confirmation-v1",
+ "provider": "openai",
+ "status": "web-verified, owner confirmation in his OpenAI account still required",
+ "authorizes_spend": false,
+ "authorizes_dispatch": false,
+ "verified_on": "2026-12-19",
+ "rule": "Read from OpenAI's official documentation (developers.openai.com, help.openai.com) by an automated fetch through a summarizer, so each fact is a reading of the page and not a quotation. Nothing here is a quote, an invoice, an account setting or an authorization. No key, secret, organization id or project id appears or is needed here. Ken confirms every dashboard value in his own OpenAI account before any dispatch.",
+ "sources": [
+  {
+   "id": "guide",
+   "url": "https://developers.openai.com/api/docs/guides/image-generation",
+   "page_copy_retrieved_at": "2026-12-18T20:25Z"
+  },
+  {
+   "id": "reference-generate",
+   "url": "https://developers.openai.com/api/reference/resources/images/methods/generate",
+   "page_copy_retrieved_at": "2026-12-18T14:40Z"
+  },
+  {
+   "id": "pricing",
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "page_copy_retrieved_at": "2026-12-19T05:34Z"
+  },
+  {
+   "id": "model-2.5-sunburst",
+   "url": "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+   "page_copy_retrieved_at": "2026-12-18T09:56Z"
+  },
+  {
+   "id": "model-2.6-sunburst",
+   "url": "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+   "page_copy_retrieved_at": "2026-12-18T17:30Z"
+  },
+  {
+   "id": "rate-limits",
+   "url": "https://developers.openai.com/api/docs/guides/rate-limits",
+   "page_copy_retrieved_at": "2026-12-19T09:08Z"
+  },
+  {
+   "id": "spend-limits",
+   "url": "https://developers.openai.com/api/docs/guides/spend-limits",
+   "page_copy_retrieved_at": "2026-12-18T22:27Z"
+  },
+  {
+   "id": "projects-help",
+   "url": "https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform",
+   "page_copy_retrieved_at": "unknown"
+  }
+ ],
+ "models": {
+  "gpt-image-2.5-sunburst-2026-09-08": {
+   "role": "pinned model for MP-G01",
+   "dated_snapshot_documented": true,
+   "listed_in": [
+    "reference-generate",
+    "model-2.5-sunburst"
+   ],
+   "pinnable_by_date": true
+  },
+  "gpt-image-2.6-sunburst": {
+   "role": "candidate; flare is the sibling",
+   "dated_snapshot_documented": false,
+   "listed_in": [
+    "reference-generate",
+    "model-2.6-sunburst",
+    "pricing"
+   ],
+   "pinnable_by_date": false,
+   "note": "tagged Latest; the snapshot string equals the model id, so an approved plan on 2.6 can change under it"
+  },
+  "gpt-image-2": {
+   "role": "deprecated",
+   "note": "custom sizes accepted until shutdown on 2027-02-10 per the API reference; not a candidate"
+  }
+ },
+ "pricing_usd_per_million_tokens": {
+  "source": [
+   "pricing",
+   "model-2.5-sunburst",
+   "guide"
+  ],
+  "standard": {
+   "image_input": 8.0,
+   "image_cached_input": 2.0,
+   "image_output": 30.0,
+   "text_input": 5.0,
+   "text_cached_input": 1.25
+  },
+  "batch": {
+   "image_input": 4.0,
+   "image_cached_input": 1.0,
+   "image_output": 15.0,
+   "text_input": 2.5,
+   "text_cached_input": 0.625
+  },
+  "applies_to": {
+   "2.6": "pricing page lists gpt-image-2.6-sunburst and -flare only",
+   "2.5": "the 2.5 model page and the guide give the same standard rates; the 2.5 page gives batch image output 15 and no other batch rate"
+  },
+  "batch_table_label": "the pricing page does not label the second table; read as Batch because it is half the standard rates",
+  "cached_input_scope": "the guide says cached input pricing applies only to the Responses API image generation tool, not direct Images API requests; it states this for GPT-Image-2 and 2.5, and 2.6 is unaddressed",
+  "per_image_price_published": false,
+  "calculator_example": {
+   "output_tokens": 824,
+   "usd": 0.02472,
+   "note": "one 2.6 example; size and quality are not stated in the retrieved text"
+  },
+  "streamed_partial_image_output_tokens": 100
+ },
+ "size_rules": {
+  "source": [
+   "guide",
+   "reference-generate"
+  ],
+  "applies_to": "gpt-image-2.5 and gpt-image-2.6 Sunburst and Flare",
+  "edge_multiple": 16,
+  "max_edge_px": 3840,
+  "aspect_min": "1:3",
+  "aspect_max": "3:1",
+  "min_pixels": 655360,
+  "max_pixels": 8294400,
+  "gpt_image_2_5_experimental_above": "2560x1440",
+  "checks": [
+   {
+    "size": "2560x1440",
+    "gpt-image-2.5-sunburst-2026-09-08": true,
+    "gpt-image-2.6-sunburst": true,
+    "why": "both edges multiples of 16; 3,686,400 pixels, inside bounds and not above the 2.5 experimental line"
+   },
+   {
+    "size": "1920x1080",
+    "gpt-image-2.5-sunburst-2026-09-08": false,
+    "gpt-image-2.6-sunburst": false,
+    "why": "1080 is not a multiple of 16 (1080 = 67 x 16 + 8); the nearest valid canvas is 1920x1088"
+   },
+   {
+    "size": "1920x1088",
+    "gpt-image-2.5-sunburst-2026-09-08": true,
+    "gpt-image-2.6-sunburst": true,
+    "why": "multiples of 16, 2,088,960 pixels; shown only to locate the nearest valid height, never an approved canvas"
+   },
+   {
+    "size": "3840x2160",
+    "gpt-image-2.5-sunburst-2026-09-08": false,
+    "gpt-image-2.6-sunburst": true,
+    "why": "above 2560x1440 is experimental on 2.5"
+   }
+  ],
+  "consequence": "2560x1440 is accepted natively, so the private calibration canvas needs no resample to generate; 1920x1080 cannot be generated natively and any 1920x1080 output would be a downstream step the owner has already fixed as unchanged"
+ },
+ "quality": {
+  "source": [
+   "guide",
+   "reference-generate",
+   "model-2.5-sunburst"
+  ],
+  "values_2_5_and_2_6": [
+   "low",
+   "medium",
+   "high",
+   "xhigh",
+   "max",
+   "auto"
+  ],
+  "default": "auto",
+  "gpt-image-2": [
+   "low",
+   "medium",
+   "high",
+   "auto"
+  ],
+  "repository_priced_qualities": [
+   "low",
+   "medium",
+   "high"
+  ],
+  "note": "the repository refuses xhigh and max until a priced quote exists"
+ },
+ "other_request_facts": {
+  "n": "1 to 10",
+  "output_formats": [
+   "png",
+   "webp",
+   "jpeg",
+   "gif",
+   "svg"
+  ],
+  "transparent_background": "the API reference says transparent needs a supported model (e.g. GPT Image 2.6 Sunburst/Flare) and png or webp; the repository requests opaque",
+  "moderation": [
+   "auto",
+   "low"
+  ],
+  "complexity": [
+   "low",
+   "medium",
+   "high"
+  ],
+  "complexity_fee": "none separate",
+  "organization_verification": "may be required before GPT Image models work"
+ },
+ "rate_limits": {
+  "source": [
+   "model-2.5-sunburst",
+   "rate-limits"
+  ],
+  "gpt-image-2.5-sunburst": {
+   "free": "not supported",
+   "build": {
+    "tpm": 250000,
+    "ipm": 20
+   },
+   "launch": {
+    "tpm": 3000000,
+    "ipm": 150
+   },
+   "grow": {
+    "tpm": 8000000,
+    "ipm": 250
+   }
+  },
+  "gpt-image-2.6-sunburst": "the model page gives no per-tier figures and points to the organization limits page",
+  "usage_tiers": {
+   "free": "$100 per month",
+   "build": "$5 total purchases, $500 per month",
+   "launch": "$100 total purchases, $5,000 per month",
+   "grow": "$500 total purchases, $200,000 per month"
+  },
+  "note": "rate limits apply to organizations and projects and vary by model; a rate limit entry does not prove the model is enabled for the project"
+ },
+ "project_controls": {
+  "source": [
+   "spend-limits",
+   "projects-help",
+   "rate-limits"
+  ],
+  "create_project": "only organization owners create projects; projects can be archived, not deleted",
+  "project_roles": [
+   "owner",
+   "member"
+  ],
+  "api_key_permissions": {
+   "all": "default",
+   "restricted": "none, read or write per endpoint",
+   "read_only": "read on all endpoints"
+  },
+  "service_accounts": "recommended for production; project keys tied to a person are disabled when that person leaves",
+  "model_access": "project Limits page, Model Usage: choose which models the project can use and set per-model rate limits (the help page does not call it an allow list)",
+  "monthly_budget": "project Limits: a Monthly budget is a hard cap per UTC calendar month; a Notification threshold sends email; project limits must be at or below the organization's; the help page contradicts itself (project limits 'less than or equal to' versus 'must be lower than' the organization's), and its retrieval date is unknown, so Ken confirms the rule in his dashboard",
+  "hard_spend_limit": {
+   "organization": "Organization limits, Spend, Edit spend limit, Enforce a hard limit",
+   "project": "Project settings, Limits, same Spend steps",
+   "api_key": "API keys, edit key, Set hard limit under Monthly spend limit",
+   "admin_api": "POST /v1/organization/projects/{project_id}/api_keys/{api_key_id} with a spend_limit object"
+  },
+  "enforcement": "affected requests return HTTP 429 (organization_, project_ or api_key_spend_limit_exceeded); enforcement is not instant and spend can slightly exceed the limit; alerts only notify",
+  "batch": "the spend-limits page does not say whether limits apply to the Batch API"
+ },
+ "repository_comparison": [
+  {
+   "item": "size rule (multiple of 16, edge 3840, ratio 3, 655,360 to 8,294,400 pixels, 2.5 experimental above 2560x1440)",
+   "repository": "openai-image-provider.mjs CUSTOM and V25; provider_canvas_compatibility.py",
+   "result": "agrees"
+  },
+  {
+   "item": "2560x1440 accepted, 1920x1080 refused",
+   "repository": "checkSize on both models",
+   "result": "agrees"
+  },
+  {
+   "item": "token rates 8 / 2 / 30 / 5 / 1.25",
+   "repository": "PRICE_BASIS and provider-price-evidence-v1.json",
+   "result": "agrees"
+  },
+  {
+   "item": "quality values low, medium, high, xhigh, max, auto",
+   "repository": "MODELS qualities (the repository drops auto and refuses xhigh and max for pricing)",
+   "result": "agrees"
+  },
+  {
+   "item": "2.5 published rate",
+   "repository": "pricePublished false for 2.5 in MODELS; pilotReadiness blocker price-not-on-official-pricing-page",
+   "result": "changed: the 2.5 model page now states the standard rates and the batch image output rate; the pricing page still lists 2.6 only. The blocker's wording is stale in part; the owner decides whether a model page counts as a published rate"
+  },
+  {
+   "item": "custom size support for 2.6",
+   "repository": "customSizesDocumented guide-only for 2.6; blocker custom-size-support-conflicts-in-openai-docs",
+   "result": "changed: the API reference now says custom sizes work on Sunburst and Flare models and names the 2.5 experimental line, so the earlier guide-versus-reference conflict is not seen on 2026-12-18; re-read the reference page before relaxing the blocker"
+  },
+  {
+   "item": "quality xhigh and max scope",
+   "repository": "EVIDENCE conflict: API reference scopes them to 2.5 only",
+   "result": "changed: the API reference now says they apply to 2.6 and 2.5 Sunburst and Flare"
+  },
+  {
+   "item": "dated snapshot for 2.6",
+   "repository": "no dated 2.6 snapshot; MP-G01 pinned to gpt-image-2.5-sunburst-2026-09-08",
+   "result": "agrees; only 2.5 is pinnable by date"
+  },
+  {
+   "item": "output tokens per image at 2560x1440 and the quality used",
+   "repository": "unconfirmed; price proxy from deprecated gpt-image-2 per-image table",
+   "result": "still open: no official per-image price or tokens-per-image table was retrieved for 2.5 or 2.6"
+  },
+  {
+   "item": "text output billing for 2.6",
+   "repository": "provider-price-evidence-v1.json records a model-page versus pricing-page discrepancy",
+   "result": "still open: the 2026-12-18 retrieval of the 2.6 page showed no text output rate"
+  },
+  {
+   "item": "whether refused or moderated requests are billed",
+   "repository": "unconfirmed",
+   "result": "still open: the guide's moderation section does not address billing"
+  },
+  {
+   "item": "guide names 2.5 in its overview and 2.6 in a later section",
+   "repository": "n/a",
+   "result": "documentation inconsistency; the dated 2.5 snapshot is the only one OpenAI documents consistently"
+  }
+ ],
+ "cost_comparison": {
+  "repository_estimate_cents_per_2560x1440_attempt": {
+   "value": 87,
+   "basis": "estimateMaxCents(gpt-image-2.5-sunburst-2026-09-08, 2560, 1440, 1 reference, high, 32000 prompt characters): the most expensive deprecated gpt-image-2 high-quality per-image rate scaled by megapixels, plus 6,000 reference tokens at $8/M and 16,000 prompt tokens at $5/M",
+   "reference_count_sensitivity_cents": {
+    "0": 83,
+    "1": 87,
+    "2": 92,
+    "3": 97,
+    "4": 102,
+    "6": 111,
+    "8": 121
+   }
+  },
+  "planner_ceiling_cents_per_attempt": {
+   "value": 225,
+   "equals_usd": 2.25,
+   "equals_output_tokens_at_30_usd_per_million": 75000,
+   "source": "issue 239 and the calibration planner, as stated to this task; not re-derived here"
+  },
+  "official_evidence": "none: OpenAI publishes token rates only. The one calculator example (824 output tokens, $0.02472) is far below both figures but states no size or quality, so it neither confirms nor refutes either",
+  "conclusion": "Both figures are planning ceilings built on a proxy, not on OpenAI's price for 2560x1440. 225 cents covers about 75,000 output tokens at the standard rate; the real token count at 2560x1440 is unknown until a priced quote or the first usage record exists. The owner's hard project budget, not the estimate, is the spending control."
+ },
+ "owner_dashboard_checklist": [
+  "Confirm API Organization Verification is complete if the console asks for it (GPT Image models may require it).",
+  "Create a dedicated project for MarketPASS image generation (organization owners only), separate from every other project.",
+  "On the project's Limits page set a Monthly budget (hard cap) equal to the amount Ken authorizes for the calibration stage, and a Notification threshold at about half of it. The planner ceiling is 225 cents per attempt, so a cap sized for the authorized number of attempts has headroom without allowing more.",
+  "Set BOTH the project Monthly budget (Limits page) and Enforce a hard limit (project spend settings), and record which of the two fires first in a deliberate test or the first 429 error code (project_spend_limit_exceeded or organization_spend_limit_exceeded). Enforcement is not instant and can slightly exceed the cap.",
+  "Under the project's Limits, Model Usage, permit only gpt-image-2.5-sunburst-2026-09-08 for the pinned MP-G01 run (add 2.6 only if Ken later chooses it) and set a low per-model rate limit.",
+  "Create a service account or project key with Restricted permissions: Write on the image endpoints only, None elsewhere; give it its own spend hard limit under API keys, Set hard limit.",
+  "Confirm the organization's usage tier (Build gives 20 images per minute for 2.5, ample for a calibration run; confirm it from the Limits page).",
+  "Copy the key straight into the runner's secret store; never paste it in chat, the repository or an issue.",
+  "Screenshot or write down the final Limits, Model Usage and key permission pages and attach them to the issue as the owner's confirmation; this file stays web-verified until he does."
+ ],
+ "still_unconfirmed": [
+  "output tokens per 2560x1440 image at the chosen quality for the pinned model",
+  "whether the pricing page will list gpt-image-2.5 (rates are on its model page only)",
+  "whether refused or moderated requests are billed",
+  "whether project spend limits apply to the Batch API",
+  "text output billing for 2.6",
+  "the account's actual tier, verification state, project settings and key scopes (only Ken can see them)"
+ ]
+}
