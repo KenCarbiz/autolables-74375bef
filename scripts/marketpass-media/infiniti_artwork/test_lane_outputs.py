@@ -103,7 +103,7 @@ class FirstImageChecklist(unittest.TestCase):
         for rows in s.values():
             for r in rows:
                 self.assertIn(r["owner"], ("claude", "chatgpt", "external-evidence", "ken"), r["id"])
-                self.assertTrue(r["what_clears_it"] and r["status"] == "open", r["id"])
+                self.assertTrue(r["what_clears_it"] and r["status"] == self.FC.STATUS_OVERRIDE.get(r["id"], "open"), r["id"])
         self.assertNotIn("runner-scope", ids)
         self.assertIn("runner-scope", self.b["first_image_met_in_this_build"])
         self.assertEqual(self.b["counts"], {k: len(v) for k, v in s.items()})
@@ -176,3 +176,189 @@ class FirstImageChecklist(unittest.TestCase):
         dash = load(self.FC.PROVIDER)["owner_dashboard_checklist"]
         self.assertFalse(any(item in json.dumps(self.b) for item in dash), "the checklist cites the dashboard items, never copies them")
         self.assertEqual(claims(self.b), [])
+
+
+class HidpiPairRecords(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import hidpi_pair_records as HP
+        cls.HP = HP
+        cls.b, cls.svgs = HP.build()
+
+    def test_committed_records_and_schematics_are_fresh(self):
+        self.assertEqual(load(self.HP.JSON_OUT), json.loads(json.dumps(self.b)))
+        for k, v in self.svgs.items():
+            self.assertEqual((self.HP.SVG_DIR / k).read_text(), v, k)
+        self.assertEqual(sorted(p.name for p in self.HP.SVG_DIR.iterdir()), sorted(self.svgs))
+
+    def test_standing_stays_proposed_and_inactive(self):
+        self.assertEqual((self.b["status"], self.b["active"], self.b["adopted"]), ("proposed; inactive; not adopted", False, False))
+        self.assertEqual(claims(self.b), [])
+        self.assertTrue(self.b["canvas"]["registry_unchanged_since_canvas_authority"])
+        self.assertFalse(self.b["canvas"]["destination_canvases_changed"])
+
+    def test_mp_g02_records_are_recomputed_and_equivalent(self):
+        fresh = self.HP.mp_g02_hidpi()
+        self.assertEqual({pl: r["record_sha256"] for pl, r in fresh.items()}, self.b["proposed_records"]["MP-G02"])
+        self.assertEqual(self.b["proposed_records"]["MP-G02"], {"primary": "e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f",
+                                                                 "right": "34b63fd1f4e1056ee80d2c3a1995f0df799a975b3517238ab7ed8323664b00df"})
+        self.assertTrue(all(e["equivalent"] for e in self.b["equivalence_to_active_desktop"]))
+        for p in self.b["hidpi_pair_identity"]:
+            self.assertTrue(p["camera_solution_identical"] and p["building_identical"] and p["normalized_equivalent"] and p["only_lighting_and_surface_differ"])
+        for rows in self.b["owner_target_checks"].values():
+            self.assertTrue(all(r["pass"] for r in rows))
+            self.assertEqual({r["id"]: r["derived"] for r in rows if r["id"] in ("shift_y", "horizon_y_norm", "frame_width_pct")},
+                             {"shift_y": 0.058, "horizon_y_norm": 0.558, "frame_width_pct": 56.0})
+        e = self.b["engineering"]
+        self.assertFalse(e["complete"])
+        self.assertEqual([x["id"] for x in e["gate_engineering_unmet"]], ["V3-native-canvas-pinned"])
+        self.assertIn("7871614153", e["gate_engineering_note"])
+
+    def test_checks_refuse_a_changed_camera_or_building(self):
+        import copy
+        g01, g02 = self.HP.mp_g01_hidpi(), self.HP.mp_g02_hidpi()
+        bad = copy.deepcopy(g02["primary"])
+        bad["proposed_virtual_design"]["camera_solution"]["camera_height_m"] = 0.7
+        self.assertFalse(self.HP.pair_identity(g01["primary"], bad)["camera_solution_identical"])
+        bad = copy.deepcopy(g02["primary"])
+        bad["proposed_virtual_design"]["building"]["setback_m"] += 1
+        p = self.HP.pair_identity(g01["primary"], bad)
+        self.assertFalse(p["building_identical"] or p["only_lighting_and_surface_differ"])
+        bad = copy.deepcopy(g02["primary"])
+        bad["derived_virtual_geometry"]["horizon_y_norm"] = 0.57
+        self.assertFalse(next(r for r in self.HP.owner_target_checks(bad) if r["id"] == "horizon_y_norm")["pass"])
+        bad["proposed_virtual_design"]["camera_solution"]["shift_y"] = 0.06
+        self.assertFalse(next(r for r in self.HP.owner_target_checks(bad) if r["id"] == "shift_y")["pass"])
+
+    def test_schematics_are_bound_to_the_record_digests(self):
+        import hashlib
+        for name, meta in self.b["schematics"]["files"].items():
+            text = self.svgs[name]
+            self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), meta["sha256"])
+            self.assertEqual(len(meta["records"]), 2)
+            for d in meta["records"]:
+                self.assertIn(d, text)
+            self.assertIn("NOT ARTWORK", text)
+        self.assertEqual(sorted(self.b["schematics"]["files"]), ["mp-g01-vs-mp-g02-hidpi-primary.svg", "mp-g01-vs-mp-g02-hidpi-right.svg",
+                                                                 "mp-g02-desktop-vs-hidpi-primary.svg", "mp-g02-desktop-vs-hidpi-right.svg"])
+
+    def test_roofline_is_reconciled_by_definition_without_changing_targets(self):
+        r = self.b["roofline_reconciliation"]
+        rec = desk = load(self.HP.B.CALIBRATION)["layouts"]["MP-G02"]["records"][0]
+        self.assertEqual(r["computed"]["value_deg"], desk["derived_virtual_geometry"]["roofline_deg"])
+        self.assertEqual(next(c for c in rec["reprojection_checks"] if c["id"] == "roofline-vs-primary-reference")["target"], 10.2)
+        self.assertFalse(r["targets_changed"])
+        self.assertTrue(r["same_sign_convention"])
+        self.assertEqual(r["definitions_within_half_degree_of_10_2"], ["illustration.half_roof_to_base_convergence_deg"])
+        self.assertAlmostEqual(r["illustration_definitions_deg"]["front_roof_edge_chord_deg"], 15.0512, places=3)
+        self.assertGreater(r["illustration_definitions_deg"]["meeting_point_above_drawn_horizon_px"], 0)
+        self.assertLess(r["what_10_2_would_need"]["sky_pct_at_that_setback"], r["what_10_2_would_need"]["printed_sky_pct"])
+
+
+class FinalPromptPacket(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import prompt_acceptance_packet as PA
+        cls.PA = PA
+        cls.b = PA.build()
+
+    def test_committed_packet_is_fresh_and_pending(self):
+        self.assertEqual(load(self.PA.JSON_OUT), json.loads(json.dumps(self.b)))
+        self.assertEqual(self.PA.MD_OUT.read_text(), self.PA.markdown(self.b))
+        self.assertEqual((self.b["accepted"], self.b["adopted"], self.b["v7"]), (False, False, None))
+        self.assertTrue(self.b["status"].startswith("pending"))
+        self.assertEqual(claims(self.b), [])
+
+    def test_full_prompts_and_digests(self):
+        from common import digest
+        p = self.b["prompts"]
+        self.assertEqual(p["MP-G01"]["prompt_sha256"], "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7")
+        self.assertEqual(p["MP-G02"]["prompt_sha256"], "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452")
+        for v in p.values():
+            self.assertEqual(digest(v["prompt"]), v["prompt_sha256"])
+
+    def test_only_lighting_differs_and_the_split_refuses_otherwise(self):
+        import copy
+        s = self.b["architecture_identical_proof"]["string_split"]
+        self.assertNotEqual(s["lighting_sha256"]["MP-G01"], s["lighting_sha256"]["MP-G02"])
+        freeze, spec = load(self.PA.CP.FREEZE_OUT), load(self.PA.B.SPEC_OUT)
+        bad = copy.deepcopy(freeze)
+        bad["prompts"]["MP-G02"]["prompt"] = bad["prompts"]["MP-G02"]["prompt"].replace("Do not show:", "Do not show at all:")
+        with self.assertRaises(ValueError):
+            self.PA.split_on_lighting(bad, spec)
+        bad = copy.deepcopy(freeze)
+        bad["prompts"]["MP-G01"]["prompt"] = bad["prompts"]["MP-G01"]["prompt"].replace("38 degrees", "39 degrees", 1)
+        with self.assertRaises(ValueError):
+            self.PA.split_on_lighting(bad, spec)
+
+    def test_approval_language_names_every_digest(self):
+        a = self.b["approval_language"]
+        for d in (self.b["prompts"]["MP-G01"]["prompt_sha256"], self.b["prompts"]["MP-G02"]["prompt_sha256"], self.b["freeze_candidate"]["freeze_candidate_sha256"]):
+            self.assertIn(d, a["final_prompt_approval"])
+        for by in self.b["proposed_calibration_records"]["proposed"].values():
+            for d in by.values():
+                self.assertIn(d, a["record_adoption"])
+        for d in self.b["proposed_calibration_records"]["proposed"]["MP-G01"].values():
+            self.assertIn(d, a["v7"])
+        for k in ("final_prompt_approval", "record_adoption", "v7"):
+            self.assertIn("not", a[k])
+        self.assertIn("7871693720 never counts", " ".join(a["how_to_post"]))
+
+
+class CommissioningPackageAndPilot(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import commissioning_package as CK
+        cls.CK = CK
+        cls.pkg, cls.pilot = CK.build()
+        cls.checklist = load(CK.FC.JSON_OUT)
+
+    def test_committed_outputs_are_fresh(self):
+        CK = self.CK
+        self.assertEqual(load(CK.PKG_JSON), json.loads(json.dumps(self.pkg)))
+        self.assertEqual(load(CK.PILOT_JSON), json.loads(json.dumps(self.pilot)))
+        self.assertEqual(CK.PKG_MD.read_text(), CK.package_md(self.pkg))
+        self.assertEqual(CK.PILOT_MD.read_text(), CK.pilot_md(self.pilot))
+        self.assertEqual(claims(self.pkg) + claims(self.pilot), [])
+
+    def test_the_package_is_the_smallest_complete_one(self):
+        i = self.pkg["item"]
+        plan = self.CK.PBC.calibration_plan("infiniti", *self.CK.PBC.committed_calibration_inputs())
+        self.assertEqual((i["id"], i["attempts_allowed"], i["worst_case_cents"], i["worst_case_usd"], i["canvas"], i["plan_sha256"]),
+                         ("calibration-infiniti-mp-g01", 3, 675, "$6.75", [2560, 1440], plan["plan_sha256"]))
+        self.assertIn("never a QX60 deliverable", i["kind"])
+        self.assertEqual(self.pkg["authorization"]["max_days"], 7)
+        self.assertIn("--type emergency-stop", self.pkg["emergency_stop"]["command"])
+        self.assertIn("does not revoke", self.pkg["emergency_stop"]["revocation"])
+        self.assertEqual([r["order"] for r in self.pkg["rollback"]], [1, 2, 3, 4, 5, 6])
+        self.assertIn("REAL_DISPATCH_ENABLED is false", self.pkg["rollback"][1]["action"])
+        self.assertIn("calibration_dir_problems", self.pkg["rollback"][4]["verify"])
+        self.assertEqual(len(self.pkg["first_image_requirements"]), 11)
+
+    def test_pilot_classifies_every_full_catalog_gate_once(self):
+        b = [r["id"] for r in self.checklist["sections"]["b_full_catalog"]]
+        need = [r["id"] for r in self.pilot["pilot_prerequisites"] if r["id"] in b]
+        nob = [r["id"] for r in self.pilot["not_blocking_the_pilot"]]
+        self.assertEqual(sorted(need + nob), sorted(b))
+        self.assertFalse(set(need) & set(nob))
+        self.assertEqual([r["id"] for r in self.pilot["first_image_requirements"]],
+                         [r["id"] for r in self.checklist["sections"]["a_first_private_calibration_image"]])
+        for r in self.pilot["not_blocking_the_pilot"]:
+            if r["id"].startswith(("RI-", "CR-")) or "customer" in r["id"]:
+                self.assertRegex(r["why"], "locked")
+        self.assertIn("Inventory and Customer Room stay locked and are never activated by this pilot", self.pilot["unchanged"])
+        self.assertIn("not a QX60 deliverable", self.pilot["scope"]["first_calibration"])
+        import copy
+        bad = copy.deepcopy(self.checklist)
+        bad["sections"]["b_full_catalog"].append({"id": "new-gate", "owner": "ken"})
+        with self.assertRaisesRegex(ValueError, "unclassified"):
+            self.CK.pilot_proposal(bad, load(self.CK.READINESS))
+
+    def test_owner_inputs_are_facts_that_match_the_evidence(self):
+        st = load(self.CK.MEDIA / "evidence" / "infiniti-2027" / "sticker-evidence-v1.json")
+        held = next(r for r in st["owner_held"] if r["vin"] == "5N1AL1HZ6VC346379")
+        self.assertEqual(self.CK.OWNER_INPUTS["window_sticker_346379"]["sha256"], held["document_sha256"])
+        lg = self.CK.OWNER_INPUTS["official_logo_files"]
+        self.assertEqual([f["sha256"][:8] for f in lg["files"]], ["9f4b7fb0", "58dd3757", "a93b77cc"])
+        row = next(r for r in self.checklist["sections"]["c_production_launch"] if r["id"] == "official-logo-file")
+        self.assertEqual(row["status"], "received (raster); a white version with transparency or vector is preferred")

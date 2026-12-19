@@ -23,13 +23,14 @@
   ],
   "worst_case_cents": 675
  },
- "checklist_sha256": "0f1ae0912d38d23efd47ca4bf367c0a9648d24baa75aa57fb88c64cefb9232f4",
+ "checklist_sha256": "7ebd5a8bdee60ec8fbd663aeeba7052f5b977c69dd14362ffb8c047e16c7257d",
  "counts": {
   "a_first_private_calibration_image": 11,
   "b_full_catalog": 47,
   "c_production_launch": 4
  },
  "dispatched": false,
+ "emergency_stop_revocation": "an emergency stop is the revocation path: a narrower or later authorization does not revoke an earlier one still in force; the commissioning package lists the stop, resume and rollback commands",
  "first_image_met_in_this_build": [
   "calibration-canvas",
   "calibration-canvas-engineering",
@@ -123,7 +124,7 @@
    "action": "send the single calibration attempt (environment variable names only; values come from the secret store)",
    "command": "ALX_SHARP_MODULE=<sharp module path> OPENAI_API_KEY=<from the runner's secret store> OPENAI_PROJECT_ID=<the dedicated project> node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --out <private dir> --historical-manifest <private historical manifest path (or MARKETPASS_ORIGINALS_MANIFEST)>",
    "order": 12,
-   "verification": "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, destination calibration-private, never delivered; its digests appended to <private dir>/calibration-original-exclusions.json, which registration_refusal reads ($MARKETPASS_CALIBRATION_EXCLUSIONS); digest differs from every historical digest",
+   "verification": "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, destination calibration-private, never delivered; its digests appended to <private dir>/calibration-original-exclusions.json, mandatory wherever calibration outputs exist (the runner refuses a send and registration_refusal refuses everything while any output is missing from it; $MARKETPASS_CALIBRATION_DIR); digest differs from every historical digest",
    "who": "operator"
   },
   {
@@ -766,8 +767,8 @@
     "now": "not authorized",
     "owner": "ken",
     "source": "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run",
-    "status": "open",
-    "what_clears_it": "Ken supplies the official INFINITI logo file; it is pinned by sha256 and placed after generation (D8 option 1); until then the sign zones stay blank"
+    "status": "received (raster); a white version with transparency or vector is preferred",
+    "what_clears_it": "official INFINITI logo files received privately and pinned by sha256 (primary black PNG with alpha 9f4b7fb0..., horizontal white-on-black JPG 58dd3757..., palette a93b77cc...); a white version with transparency or vector is preferred; placement after generation (D8 option 1) is not implemented, so the sign zones stay blank"
    },
    {
     "id": "production-records-adoption",

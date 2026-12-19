@@ -1,0 +1,228 @@
+{
+ "accounts": {
+  "procedure": "python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>",
+  "rule": "three distinct registered active accounts: owner, independent reviewer, generator"
+ },
+ "authorization": {
+  "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type authorize --actor <owner account id> --valid-from <ISO-8601 with offset> --valid-until <at most seven days later>",
+  "hosted_record": "mp_generation_authorize (authoritative at staging)",
+  "max_days": 7,
+  "mirror": "batch-log authorize event with owner account id, plan_sha256, valid_from, valid_until"
+ },
+ "cost_reconciliation": {
+  "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'",
+  "source": "the OpenAI Costs API day buckets (openai-costs.mjs, read-only) compared with reconcileDaily from openai-image-provider.mjs; any finding stops the batch"
+ },
+ "emergency_stop": {
+  "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type emergency-stop --actor <owner account id> --reason \"<reason>\"",
+  "resume": [
+   "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type resume --actor <owner account id>",
+   "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'"
+  ],
+  "revocation": "an emergency stop is the revocation path: the controller reads the most recent VALID authorization for the plan, so recording a narrower or later authorization does not revoke an earlier one that is still in force; only an emergency stop (or the window ending) stops sends, and resuming needs a resume event plus a clean reconciliation after the last attempt",
+  "verify": "node services/marketpass-generation-providers/pilot-plate-runner.mjs next --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl returns action stop with the emergency-stop reason; node services/marketpass-generation-providers/pilot-plate-runner.mjs verify-log --oem infiniti --log <private dir>/mp-g01-calibration.log.jsonl prints OK",
+  "works_while_a_send_holds_the_lock": "yes: the stop is written to <log>.STOP first and blocks every send until it is chained"
+ },
+ "first_image_requirements": [
+  {
+   "id": "calibration-V5-oem-dimensions-from-pinned-evidence",
+   "owner": "external-evidence",
+   "what_clears_it": "Ken's decision: supply one OEM document that prints all seven dimensions and allow its bytes to be committed, or authorize a reviewed V5 gate change; plus a registered reviewer of the transcription"
+  },
+  {
+   "id": "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+   "owner": "ken",
+   "what_clears_it": "a registered reviewer (not the generator or the owner) reproduces the MP-G01 virtual geometry and records it"
+  },
+  {
+   "id": "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
+   "owner": "ken",
+   "what_clears_it": "the registry owner authorizes the MP-G01 scene digests for one private calibration candidate"
+  },
+  {
+   "id": "calibration-canvas-records-active",
+   "owner": "ken",
+   "what_clears_it": "Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records"
+  },
+  {
+   "id": "mp-g01-prompt-accepted",
+   "owner": "ken",
+   "what_clears_it": "Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest"
+  },
+  {
+   "id": "accounts",
+   "owner": "ken",
+   "what_clears_it": "Ken provisions three distinct registered active accounts (generator, independent reviewer, owner) by the account procedure: python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>, then its SQL steps and confirmation queries"
+  },
+  {
+   "id": "provider-price",
+   "owner": "external-evidence",
+   "what_clears_it": "Ken confirms the model's price, custom-size support and tokens per image at 2560x1440 in his own OpenAI account; the gate reads provider-price-evidence-v1.json status and readiness S5-provider-price-confirmed; provider-confirmation-v1.json lists what is web-verified and what is still unconfirmed"
+  },
+  {
+   "id": "provider-project",
+   "owner": "ken",
+   "what_clears_it": "Ken completes the owner OpenAI dashboard checklist (provider-confirmation-v1.json owner_dashboard_checklist): dedicated project, hard cap, model allow-list, restricted key (P2)"
+  },
+  {
+   "id": "staging",
+   "owner": "ken",
+   "what_clears_it": "the hosted migrations are applied with generation mode disabled, by Lovable, under Ken's approval of that exact operation (P8)"
+  },
+  {
+   "id": "live-provider-change",
+   "owner": "ken",
+   "what_clears_it": "a reviewed commit enables real dispatch for the worker only, under Ken's written authorization (P9)"
+  },
+  {
+   "id": "owner-authorization",
+   "owner": "ken",
+   "what_clears_it": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less: the hosted mp_generation_authorize record and its mirror, the batch-log authorize event recorded with his owner account id, valid_from and valid_until"
+  }
+ ],
+ "independent_verification": [
+  "V6: a registered reviewer reproduces the adopted calibration record digests from the authoritative scene",
+  "after the send: the reviewer measures geometry (horizon 55.8 percent, roofline, facade, canopy, sign zones) and photorealism, then certifies the exact image digest; the owner decides after certification by another actor"
+ ],
+ "issue": 239,
+ "item": {
+  "attempts_allowed": 3,
+  "canvas": [
+   2560,
+   1440
+  ],
+  "cents_per_attempt": 225,
+  "id": "calibration-infiniti-mp-g01",
+  "kind": "private MP-G01 empty-showroom calibration background (no vehicle; never a QX60 deliverable)",
+  "plan_rule": "the plan digest regenerates after final prompt approval; authorize the rebuilt plan only",
+  "plan_sha256": "bea6a0e422115870eab5d37941ddb36cac10bc3a1a402246751a930212e1e9a7",
+  "price_status": "planning estimate, provider-unconfirmed; not authorization",
+  "worst_case_cents": 675,
+  "worst_case_usd": "$6.75"
+ },
+ "never_delivered": {
+  "enforced_by": [
+   "calibration-private destination and calibration-only device profile on the request",
+   "the exclusion record, mandatory wherever calibration outputs exist (runner refuses a send; registration_refusal refuses every digest) and the transitive lineage gate"
+  ],
+  "rule": "calibration assets and every descendant are never delivered, registered, published or counted"
+ },
+ "owner_inputs": {
+  "official_logo_files": {
+   "files": [
+    {
+     "alpha": true,
+     "name": "primary black PNG",
+     "pixels": [
+      936,
+      364
+     ],
+     "sha256": "9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901"
+    },
+    {
+     "alpha": false,
+     "name": "horizontal white-on-black JPG",
+     "pixels": [
+      1600,
+      1131
+     ],
+     "sha256": "58dd3757238a0cf0dde5f5828189135d833334699d58d7d6789ed2a204c78954"
+    },
+    {
+     "name": "colour palette PNG",
+     "palette": {
+      "Gold": "#B0A591",
+      "INFINITI Blue": "#020B24",
+      "White": "#FFFFFF"
+     },
+     "sha256": "a93b77cc1308e6a73f63ffb4e0c8d34f0baae99e1de332da4224473e303a8cee"
+    }
+   ],
+   "held": "privately, never committed",
+   "placement": "post-generation only; not implemented",
+   "status": "received (raster); a white version with transparency or vector is preferred"
+  },
+  "window_sticker_346379": {
+   "evidence_record": "kept by the second builder's evidence package; cited here, not duplicated",
+   "fact": "the PDF Ken uploaded is the same document as the owner-held copy already transcribed (sticker-evidence-v1.json); an INFINITI DBS informational reprint printed 'Not actual Monroney Label'",
+   "owner_note": "Ken's standing note: DBS reprints are real OEM stickers and the disclaimer does not disqualify them",
+   "sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "vin": "5N1AL1HZ6VC346379"
+  }
+ },
+ "package_sha256": "a4d8718cfa134d9de0e1edf75532f2c7d6639def09e06c1f06a82e760b6bce7d",
+ "procedure": {
+  "file": "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json",
+  "steps": 15
+ },
+ "prompts": {
+  "MP-G01": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
+  "MP-G02": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452"
+ },
+ "proposed_records": {
+  "MP-G01": {
+   "primary": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
+   "right": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+  },
+  "MP-G02": {
+   "primary": "e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f",
+   "right": "34b63fd1f4e1056ee80d2c3a1995f0df799a975b3517238ab7ed8323664b00df"
+  }
+ },
+ "provider_project": {
+  "checklist": {
+   "file": "scripts/marketpass-media/provider-confirmation-v1.json",
+   "key": "owner_dashboard_checklist",
+   "sha256": "6d5ce7bf48b7938364596fc89b4ec97c05ab392d43b50487e1dde72a5e55819e"
+  },
+  "rule": "restricted dedicated OpenAI project: hard cap, model allow-list (the pinned model only), restricted key"
+ },
+ "real_provider_conditions": [
+  "prompt-final-approval",
+  "v7-owner-authorization",
+  "accounts",
+  "owner-authorization-seven-days",
+  "provider-price-confirmed",
+  "live-switch"
+ ],
+ "rollback": [
+  {
+   "action": "emergency stop (command above)",
+   "order": 1,
+   "verify": "next returns stop",
+   "who": "owner"
+  },
+  {
+   "action": "revert the P9 live-switch commit so REAL_DISPATCH_ENABLED is false in openai-image-provider.mjs and generation-provider-adapter.mjs",
+   "order": 2,
+   "verify": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1 reports live-provider-change unmet",
+   "who": "Claude, by reviewed commit under Ken's authorization"
+  },
+  {
+   "action": "in the OpenAI dashboard, revoke the project key and set the project budget to $0",
+   "order": 3,
+   "verify": "a dashboard screenshot attached to #239; any later request fails with an authentication or spend-limit error",
+   "who": "Ken"
+  },
+  {
+   "action": "reconcile every day with an attempt (command above)",
+   "order": 4,
+   "verify": "no findings, or the findings recorded",
+   "who": "owner"
+  },
+  {
+   "action": "keep every output private; confirm the exclusion record names each calibration output",
+   "order": 5,
+   "verify": "MARKETPASS_CALIBRATION_DIR=<private dir> makes registration_refusal refuse every calibration output digest; calibration_runner.calibration_dir_problems returns []",
+   "who": "operator"
+  },
+  {
+   "action": "staging rollback, only if needed, as its own approved operation (never part of this package)",
+   "order": 6,
+   "verify": "pg_catalog and the GitHub API, not a narrative",
+   "who": "Ken, through Lovable"
+  }
+ ],
+ "schema": "mp-infiniti-first-image-commissioning-package-v1",
+ "status": "package only; nothing authorized"
+}

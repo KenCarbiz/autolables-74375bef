@@ -1,0 +1,409 @@
+{
+ "decision_for_ken": "adopt this pilot scope (MarketPASS, one QX60, Harte INFINITI) as the launch contract, or keep the full-catalog gate",
+ "first_image_requirements": [
+  {
+   "id": "calibration-V5-oem-dimensions-from-pinned-evidence",
+   "owner": "external-evidence"
+  },
+  {
+   "id": "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+   "owner": "ken"
+  },
+  {
+   "id": "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
+   "owner": "ken"
+  },
+  {
+   "id": "calibration-canvas-records-active",
+   "owner": "ken"
+  },
+  {
+   "id": "mp-g01-prompt-accepted",
+   "owner": "ken"
+  },
+  {
+   "id": "accounts",
+   "owner": "ken"
+  },
+  {
+   "id": "provider-price",
+   "owner": "external-evidence"
+  },
+  {
+   "id": "provider-project",
+   "owner": "ken"
+  },
+  {
+   "id": "staging",
+   "owner": "ken"
+  },
+  {
+   "id": "live-provider-change",
+   "owner": "ken"
+  },
+  {
+   "id": "owner-authorization",
+   "owner": "ken"
+  }
+ ],
+ "issue": 239,
+ "marketpass_layout_blockers_today": {
+  "MP-G01": [
+   "L-G1-every-photographic-parameter-at-production-authority",
+   "L-G5-shadow-reflection-ground-plane-certified",
+   "L-G7-primary-reference-is-a-pinned-non-historical-original",
+   "S2-reviewer-generator-owner-accounts-provisioned",
+   "S4-owner-spend-authorization",
+   "S5-provider-price-confirmed"
+  ],
+  "MP-G02": [
+   "L-G1-every-photographic-parameter-at-production-authority",
+   "L-G5-shadow-reflection-ground-plane-certified",
+   "L-G7-primary-reference-is-a-pinned-non-historical-original",
+   "S2-reviewer-generator-owner-accounts-provisioned",
+   "S4-owner-spend-authorization",
+   "S5-provider-price-confirmed"
+  ]
+ },
+ "not_blocking_the_pilot": [
+  {
+   "id": "RI-G01-first-background-permitted",
+   "owner": "external-evidence",
+   "why": "Inventory (locked)"
+  },
+  {
+   "id": "RI-G02-first-background-permitted",
+   "owner": "external-evidence",
+   "why": "Inventory (locked)"
+  },
+  {
+   "id": "CR-G01-first-background-permitted",
+   "owner": "external-evidence",
+   "why": "Customer Room (locked)"
+  },
+  {
+   "id": "CR-G02-first-background-permitted",
+   "owner": "external-evidence",
+   "why": "Customer Room (locked)"
+  },
+  {
+   "id": "customer-room-sql-profiles",
+   "owner": "chatgpt",
+   "why": "Customer Room (locked)"
+  },
+  {
+   "id": "steering-authority",
+   "owner": "chatgpt",
+   "why": "Sport steering; the pilot uses straight wheels"
+  },
+  {
+   "id": "full-catalog-permitted",
+   "owner": "external-evidence",
+   "why": "full catalog"
+  },
+  {
+   "id": "verified-configurations",
+   "owner": "external-evidence",
+   "why": "every model revision (QX65, QX80)"
+  },
+  {
+   "id": "L-G3-geometry-measured-for-this-oem",
+   "owner": "external-evidence",
+   "why": "Inventory layouts"
+  },
+  {
+   "id": "L-G4-steering-measured-on-matching-profile",
+   "owner": "external-evidence",
+   "why": "Inventory layouts"
+  },
+  {
+   "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+   "owner": "external-evidence",
+   "why": "Inventory"
+  },
+  {
+   "id": "L-G8-infiniti-inventory-calibration-slots-reviewed",
+   "owner": "external-evidence",
+   "why": "Inventory"
+  },
+  {
+   "id": "L-G2-native-dimensions-pinned",
+   "owner": "ken",
+   "why": "Customer Room layouts"
+  },
+  {
+   "id": "L-G10-distinct-measurement-evidence",
+   "owner": "external-evidence",
+   "why": "Customer Room"
+  },
+  {
+   "id": "C1-every-layout-generation-eligible",
+   "owner": "external-evidence",
+   "why": "all six layouts"
+  },
+  {
+   "id": "C6-completed-coverage-computed-from-approved-outputs",
+   "owner": "external-evidence",
+   "why": "catalog coverage"
+  },
+  {
+   "id": "C12-historical-bytes-on-a-pinned-ref",
+   "owner": "ken",
+   "why": "historical bytes; the pilot uses no historical artwork and the 716 fingerprints already gate it"
+  },
+  {
+   "id": "C7-master-visual-authority-sheet",
+   "owner": "chatgpt",
+   "why": "the all-layout visual authority sheet (ChatGPT); MarketPASS uses the six-layout ledger"
+  },
+  {
+   "id": "C8-super-admin-coverage-integration",
+   "owner": "chatgpt",
+   "why": "catalog coverage in Super Admin (ChatGPT)"
+  },
+  {
+   "id": "C9-customer-room-per-layout-camera-profile-in-sql",
+   "owner": "chatgpt",
+   "why": "Customer Room (locked)"
+  },
+  {
+   "id": "C10-oem-scoped-steering-calibration-authority",
+   "owner": "chatgpt",
+   "why": "Sport steering"
+  }
+ ],
+ "owner_inputs": {
+  "official_logo_files": {
+   "files": [
+    {
+     "alpha": true,
+     "name": "primary black PNG",
+     "pixels": [
+      936,
+      364
+     ],
+     "sha256": "9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901"
+    },
+    {
+     "alpha": false,
+     "name": "horizontal white-on-black JPG",
+     "pixels": [
+      1600,
+      1131
+     ],
+     "sha256": "58dd3757238a0cf0dde5f5828189135d833334699d58d7d6789ed2a204c78954"
+    },
+    {
+     "name": "colour palette PNG",
+     "palette": {
+      "Gold": "#B0A591",
+      "INFINITI Blue": "#020B24",
+      "White": "#FFFFFF"
+     },
+     "sha256": "a93b77cc1308e6a73f63ffb4e0c8d34f0baae99e1de332da4224473e303a8cee"
+    }
+   ],
+   "held": "privately, never committed",
+   "placement": "post-generation only; not implemented",
+   "status": "received (raster); a white version with transparency or vector is preferred"
+  },
+  "window_sticker_346379": {
+   "evidence_record": "kept by the second builder's evidence package; cited here, not duplicated",
+   "fact": "the PDF Ken uploaded is the same document as the owner-held copy already transcribed (sticker-evidence-v1.json); an INFINITI DBS informational reprint printed 'Not actual Monroney Label'",
+   "owner_note": "Ken's standing note: DBS reprints are real OEM stickers and the disclaimer does not disqualify them",
+   "sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "vin": "5N1AL1HZ6VC346379"
+  }
+ },
+ "pilot_prerequisites": [
+  {
+   "id": "candidate-stored",
+   "owner": "claude",
+   "pilot_needs": "first-image acceptance",
+   "step": 2
+  },
+  {
+   "id": "reviewer-grant",
+   "owner": "ken",
+   "pilot_needs": "first-image acceptance",
+   "step": 2
+  },
+  {
+   "id": "charged-day",
+   "owner": "claude",
+   "pilot_needs": "first-image acceptance",
+   "step": 3
+  },
+  {
+   "id": "costs-reader",
+   "owner": "ken",
+   "pilot_needs": "first-image acceptance",
+   "step": 3
+  },
+  {
+   "id": "certified",
+   "owner": "ken",
+   "pilot_needs": "first-image acceptance",
+   "step": 4
+  },
+  {
+   "id": "reconciled",
+   "owner": "ken",
+   "pilot_needs": "first-image acceptance",
+   "step": 4
+  },
+  {
+   "id": "owner-account",
+   "owner": "ken",
+   "pilot_needs": "first-image acceptance",
+   "step": 4
+  },
+  {
+   "id": "MP-G01-first-background-permitted",
+   "owner": "external-evidence",
+   "pilot_needs": "MarketPASS dusk master",
+   "step": 5
+  },
+  {
+   "id": "MP-G02-first-background-permitted",
+   "owner": "external-evidence",
+   "pilot_needs": "MarketPASS daylight master",
+   "step": 5
+  },
+  {
+   "id": "calibration-accepted",
+   "owner": "ken",
+   "pilot_needs": "first-image acceptance",
+   "step": 5
+  },
+  {
+   "id": "verified-configuration",
+   "owner": "external-evidence",
+   "pilot_needs": "one QX60 VIN (5N1AL1HZ6VC346379 first)",
+   "step": 6
+  },
+  {
+   "id": "catalog-pinned",
+   "owner": "external-evidence",
+   "pilot_needs": "the 2027 QX60 order guide only",
+   "step": 6
+  },
+  {
+   "id": "emblem-licence",
+   "owner": "external-evidence",
+   "pilot_needs": "QX60 badges and lettering rendered to OEM exact match; the official logo files are received (raster) for post-generation sign placement, which is not implemented",
+   "step": 6
+  },
+  {
+   "id": "approved-plate",
+   "owner": "ken",
+   "pilot_needs": "the owner-approved MarketPASS master under the QX60",
+   "step": 6
+  },
+  {
+   "id": "batch-authorization",
+   "owner": "ken",
+   "pilot_needs": "its own seven-day authorization for the pilot batch",
+   "step": 7
+  },
+  {
+   "id": "S2-reviewer-generator-owner-accounts-provisioned",
+   "owner": "ken",
+   "pilot_needs": "accounts",
+   "step": null
+  },
+  {
+   "id": "S4-owner-spend-authorization",
+   "owner": "ken",
+   "pilot_needs": "spend authorization",
+   "step": null
+  },
+  {
+   "id": "S5-provider-price-confirmed",
+   "owner": "external-evidence",
+   "pilot_needs": "confirmed price",
+   "step": null
+  },
+  {
+   "id": "L-G1-every-photographic-parameter-at-production-authority",
+   "owner": "external-evidence",
+   "pilot_needs": "for MP-G01 and MP-G02 only",
+   "step": null
+  },
+  {
+   "id": "L-G5-shadow-reflection-ground-plane-certified",
+   "owner": "external-evidence",
+   "pilot_needs": "for MP-G01 and MP-G02 only",
+   "step": null
+  },
+  {
+   "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+   "owner": "external-evidence",
+   "pilot_needs": "for MP-G01 and MP-G02 only",
+   "step": null
+  },
+  {
+   "id": "C2-verified-configuration-per-model",
+   "owner": "external-evidence",
+   "pilot_needs": "QX60 only",
+   "step": null
+  },
+  {
+   "id": "C3-model-catalogs-pinned",
+   "owner": "external-evidence",
+   "pilot_needs": "QX60 only",
+   "step": null
+  },
+  {
+   "id": "C4-emblem-licence",
+   "owner": "external-evidence",
+   "pilot_needs": "as emblem-licence",
+   "step": null
+  },
+  {
+   "id": "C5-every-layout-deliverable",
+   "owner": "ken",
+   "pilot_needs": "MarketPASS at Harte INFINITI only: independent approval and destination activation by Ken",
+   "step": null
+  },
+  {
+   "id": "C11-reviewer-grant-covers-every-certification-scope",
+   "owner": "ken",
+   "pilot_needs": "the scopes the pilot uses",
+   "step": null
+  },
+  {
+   "id": "v5-qx60-dimensions",
+   "owner": "external-evidence",
+   "pilot_needs": "QX60 dimension evidence under the V5 methodology the second builder is proposing (cited once merged)"
+  },
+  {
+   "id": "production-output-1920x1080",
+   "owner": "ken",
+   "pilot_needs": "an exact-native 1920x1080 output method (second builder's proposal, cited once merged); Option B resample stays held"
+  },
+  {
+   "id": "official-logo-placement",
+   "owner": "claude",
+   "pilot_needs": "post-generation placement of the official logo; files received (raster), white with transparency or vector preferred; not implemented"
+  }
+ ],
+ "proposal_sha256": "337522a9023a567bfd36e7f17520a28e46010a9223336d306c73714d8aec884d",
+ "schema": "mp-infiniti-qx60-harte-pilot-readiness-proposal-v1",
+ "scope": {
+  "destination": "MarketPASS only",
+  "first_calibration": "the first calibration plan is an empty MP-G01 showroom background, not a QX60 deliverable",
+  "model": "2027 QX60 (one VIN)",
+  "oem": "INFINITI",
+  "rooftop": "Harte INFINITI"
+ },
+ "status": "proposal; Ken decides",
+ "unchanged": [
+  "authorization (seven days, owner, exact plan)",
+  "provenance and the transitive historical lineage gate",
+  "independent image certification by a reviewer who is neither generator nor owner",
+  "OEM exact match of the vehicle",
+  "destination activation by Ken",
+  "Inventory and Customer Room stay locked and are never activated by this pilot"
+ ]
+}

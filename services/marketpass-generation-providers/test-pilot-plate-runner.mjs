@@ -806,6 +806,27 @@ try {
     await assert.rejects(main(["send", "--oem", OEM, "--log", log, "--plan", planPath], {ALX_SHARP_MODULE: sharpSpec}), /--references is required/);
   });
 
+  await t("calibration: a send is refused while any existing calibration output is missing from the exclusion record", async () => {
+    const {calibrationExclusionProblems} = await import("./pilot-plate-runner.mjs");
+    const {runner, o} = fresh({planPath: calPath, controller: calSend()});
+    runner.record("authorize", "Ken", AUTH);
+    mkdirSync(o.outDir, {recursive: true});
+    writeFileSync(path.join(o.outDir, "x.provenance.json"), JSON.stringify({kind: "calibration", webp_sha256: "a".repeat(64), provider_png_sha256: "b".repeat(64)}));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /missing or unreadable/);
+    const before = seen.length;
+    await assert.rejects(runner.send(), /calibration exclusion record incomplete/);
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), JSON.stringify({schema: "mp-calibration-original-exclusions-v1",
+      entries: [{webp_sha256: "a".repeat(64), provider_png_sha256: "c".repeat(64)}]}));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /not in the exclusion record/);
+    await assert.rejects(runner.send(), /calibration exclusion record incomplete/);
+    assert.equal(seen.length, before);
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), JSON.stringify({schema: "mp-calibration-original-exclusions-v1",
+      entries: [{webp_sha256: "a".repeat(64), provider_png_sha256: "b".repeat(64)}]}));
+    assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+    assert.equal((await runner.send()).outcome, "accepted");
+    assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+  });
+
   await t("calibration: an answer of another size is never accepted", async () => {
     calibrationAnswerSize = "other";
     try {

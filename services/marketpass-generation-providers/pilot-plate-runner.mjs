@@ -6,7 +6,7 @@
 // the CLI builds `send` with createOpenAISend, which throws while
 // REAL_DISPATCH_ENABLED is false, before any HTTP request is made.
 import {createHash} from "node:crypto";
-import {closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
+import {closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
@@ -93,6 +93,26 @@ export function recordCalibrationExclusion(outDir, entry) {
   const fd = openSync(tmp, "r"); try { fsyncSync(fd); } finally { closeSync(fd); }
   renameSync(tmp, file);
   fsyncDirectory(outDir);
+}
+
+// Wherever calibration outputs exist the exclusion record must name every one of them
+// (calibration_runner.calibration_dir_problems is the same rule in Python).
+export function calibrationExclusionProblems(outDir) {
+  if (!existsSync(outDir)) return [];
+  const cal = [];
+  for (const f of readdirSync(outDir).filter((x) => x.endsWith(".provenance.json")).sort()) {
+    let doc;
+    try { doc = JSON.parse(readFileSync(path.join(outDir, f), "utf8")); } catch { return [f + ": unreadable provenance"]; }
+    if (doc?.kind === "calibration") cal.push(doc);
+  }
+  if (!cal.length) return [];
+  let listed;
+  try {
+    const rec = JSON.parse(readFileSync(path.join(outDir, CALIBRATION_EXCLUSIONS_FILE), "utf8"));
+    if (rec.schema !== "mp-calibration-original-exclusions-v1" || !Array.isArray(rec.entries)) throw new Error("schema");
+    listed = new Set(rec.entries.flatMap((e) => [e.webp_sha256, e.provider_png_sha256]));
+  } catch { return ["calibration outputs exist but their exclusion record is missing or unreadable"]; }
+  return cal.filter((c) => !listed.has(c.webp_sha256) || !listed.has(c.provider_png_sha256)).map((c) => `calibration output ${String(c.webp_sha256).slice(0, 12)} is not in the exclusion record`);
 }
 
 export function loadLog(logPath) {
@@ -541,6 +561,8 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
 
       let spec, prepared, references, request, referenceBytes, plate, masterSpecId, ref, lineage, composer;
       if (calibration) {
+        const missing = calibrationExclusionProblems(outDir);
+        if (missing.length) throw refusal("calibration exclusion record incomplete: " + missing.join("; "));
         const hist = loadHistorical();
         if (hist.ok !== true) throw refusal("historical artwork digests unavailable (" + hist.reason + "): calibration refused");
         const [width, height] = calibration.canvas ?? [];

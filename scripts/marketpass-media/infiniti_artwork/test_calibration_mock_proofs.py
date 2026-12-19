@@ -500,3 +500,22 @@ class PersistentExclusionRecord(unittest.TestCase):
                                 .startswith("calibration-exclusion-record-unreadable"))
             self.assertTrue(R.registration_refusal("c" * 64, [], historical=set(), historical_pixels=set(), exclusion_record=str(Path(t, "missing.json")))
                             .startswith("calibration-exclusion-record-unreadable"))
+
+    def test_the_record_is_mandatory_wherever_calibration_outputs_exist(self):
+        w, p = "a" * 64, "b" * 64
+        kw = dict(historical=set(), historical_pixels=set())
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(R.calibration_dir_problems(t), [])
+            Path(t, "x.provenance.json").write_text(json.dumps({"kind": "calibration", "webp_sha256": w, "provider_png_sha256": p}))
+            self.assertIn("missing or unreadable", R.calibration_dir_problems(t)[0])
+            self.assertTrue(R.registration_refusal("c" * 64, [], calibration_dir=t, **kw).startswith("calibration-exclusion-record-incomplete"))
+            with mock.patch.dict(R.os.environ, {R.CALIBRATION_DIR_ENV: t}):
+                self.assertTrue(R.registration_refusal("c" * 64, [], **kw).startswith("calibration-exclusion-record-incomplete"))
+            rec = Path(t, R.EXCLUSION_RECORD_FILE)
+            rec.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"webp_sha256": w, "provider_png_sha256": "d" * 64}]}))
+            self.assertIn("not in the exclusion record", R.calibration_dir_problems(t)[0])
+            rec.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": [{"webp_sha256": w, "provider_png_sha256": p}]}))
+            self.assertEqual(R.calibration_dir_problems(t), [])
+            self.assertTrue(R.registration_refusal(p, [], calibration_dir=t, **kw).startswith("calibration-original"), "the record beside the outputs is read")
+            Path(t, "y.provenance.json").write_text(json.dumps({"kind": "plate", "webp_sha256": "e" * 64}))
+            self.assertEqual(R.calibration_dir_problems(t), [], "non-calibration outputs need no entry")

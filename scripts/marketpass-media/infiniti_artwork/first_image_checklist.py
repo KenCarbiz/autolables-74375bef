@@ -60,11 +60,15 @@ AUTHORIZATION_MIRROR = ("the hosted mp_generation_authorize record stays authori
                         "plan_sha256, valid_from, valid_until, at most seven days) mirrors it, and the staging step verifies that both agree before any send")
 SEND_ENV = "ALX_SHARP_MODULE=<sharp module path> OPENAI_API_KEY=<from the runner's secret store> OPENAI_PROJECT_ID=<the dedicated project>"
 PRODUCTION_SOURCE = "owner policy list (CLAUDE.md production rules and the #239 decisions), not derived from the runbook, readiness report or dry run"
+STATUS_OVERRIDE = {"official-logo-file": "received (raster); a white version with transparency or vector is preferred"}
+EMERGENCY_STOP = ("an emergency stop is the revocation path: a narrower or later authorization does not revoke an earlier one still in force; "
+                  "the commissioning package lists the stop, resume and rollback commands")
 PRODUCTION = [
     ("production-deployment", "ken", "Ken approves each production deployment or publication of the MarketPASS surfaces, per operation"),
     ("destination-activation", "ken", "Ken activates each destination per rooftop after independent approval of its outputs"),
-    ("official-logo-file", "ken", "Ken supplies the official INFINITI logo file; it is pinned by sha256 and placed after generation (D8 option 1); "
-                                  "until then the sign zones stay blank"),
+    ("official-logo-file", "ken", "official INFINITI logo files received privately and pinned by sha256 (primary black PNG with alpha "
+                                  "9f4b7fb0..., horizontal white-on-black JPG 58dd3757..., palette a93b77cc...); a white version with transparency or "
+                                  "vector is preferred; placement after generation (D8 option 1) is not implemented, so the sign zones stay blank"),
     ("production-records-adoption", "ken", "Ken adopts production background masters for every layout after the calibration candidate is accepted"),
 ]
 
@@ -80,7 +84,7 @@ def sections(runbook, report):
                                                   else f"{x['id']} is satisfied in the generation readiness report from its own evidence"),
                  x["blocking"], x["step"]) for x in b["full_catalog_additional"]]
     seen = {x["id"] for x in first + full}
-    prod = [dict(_row(i, o, c, "not authorized"), source=PRODUCTION_SOURCE) for i, o, c in PRODUCTION if i not in seen]
+    prod = [dict(_row(i, o, c, "not authorized"), source=PRODUCTION_SOURCE, status=STATUS_OVERRIDE.get(i, OPEN)) for i, o, c in PRODUCTION if i not in seen]
     return {"a_first_private_calibration_image": first, "b_full_catalog": full, "c_production_launch": prod}
 
 
@@ -122,8 +126,9 @@ def procedure(plan_sha256, freeze):
              "--valid-until <ISO-8601 with offset, at most seven days later>"),
         step(12, "operator", "send the single calibration attempt (environment variable names only; values come from the secret store)",
              "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, destination calibration-private, never delivered; "
-             "its digests appended to <private dir>/calibration-original-exclusions.json, which registration_refusal reads "
-             "($MARKETPASS_CALIBRATION_EXCLUSIONS); digest differs from every historical digest",
+             "its digests appended to <private dir>/calibration-original-exclusions.json, mandatory wherever calibration outputs exist (the "
+             "runner refuses a send and registration_refusal refuses everything while any output is missing from it; "
+             "$MARKETPASS_CALIBRATION_DIR); digest differs from every historical digest",
              f"{SEND_ENV} {RUNNER} send --oem infiniti --plan {PLAN} --log {LOG} --out <private dir> --historical-manifest <private historical manifest path (or MARKETPASS_ORIGINALS_MANIFEST)>"),
         step(13, "Ken", "reconcile the day's provider cost against the ledger", "no findings; billed cents within one cent per attempt",
              f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'"),
@@ -159,6 +164,7 @@ def build():
         "qx60_v5_gate_trial": queue["qx60_v5_gate_trial"],
         "first_image_procedure": procedure(plan["plan_sha256"], freeze),
         "owner_authorization_mirror": AUTHORIZATION_MIRROR,
+        "emergency_stop_revocation": EMERGENCY_STOP,
         "historical_provenance": {"id": "C12-historical-bytes-on-a-pinned-ref", "tier": "b_full_catalog", "owner": "ken", "what_clears_it": HISTORICAL,
                                   "byte_proof": HISTORICAL_PROOF},
         "owner_references": {
