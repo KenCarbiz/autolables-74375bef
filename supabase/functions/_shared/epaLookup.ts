@@ -6,8 +6,9 @@ import {
   matchEpa, listingPowertrain, litersOf, driveOf, transOf, cylindersOf,
   EPA_MATCHER_VERSION, VERIFIED_MATCHERS, type EpaClient, type MatchResult,
 } from "./epaMatch.ts";
+import { plugInFigures } from "./epaSnapshot.ts";
 
-const FE_BASE = "https://www.fueleconomy.gov/ws/rest";
+export const FE_BASE = "https://www.fueleconomy.gov/ws/rest";
 const JSON_HDR = { Accept: "application/json" };
 
 export interface EpaRecord {
@@ -33,6 +34,12 @@ export interface EpaRecord {
   smogStatus?: "verified" | "unresolved" | "unavailable";
   smogEvidence?: { efid: string | null; salesArea: string | null; score: number | null }[];
   emissionsVersion?: string;
+  combinedMpge?: number | null;
+  gasCombinedMpg?: number | null;
+  kwhPer100Miles?: number | null;
+  chargeTimeHours?: number | null;
+  electricRangeMiles?: number | null;
+  totalRangeMiles?: number | null;
   source: "fueleconomy.gov";
   checkedAt: string;
 }
@@ -52,7 +59,7 @@ const menuItems = (b: any): { text: string; value: string }[] => {
   return arr.filter((m) => m && m.value != null).map((m) => ({ text: String(m.text ?? ""), value: String(m.value) }));
 };
 
-const fetchJson = async (url: string) => {
+export const fetchJson = async (url: string) => {
   const res = await fetch(url, { headers: JSON_HDR, signal: AbortSignal.timeout(10000) });
   if (!res.ok) throw new Error(`fueleconomy_${res.status}`);
   return await res.json().catch(() => ({}));
@@ -72,7 +79,7 @@ export const fuelEconomyGov: EpaClient = {
 };
 
 /** Bumped when the emissions/5-year enrichment changes, so saved rows are enriched once more. */
-export const EPA_EMISSIONS_VERSION = "epa-emissions-v1";
+export const EPA_EMISSIONS_VERSION = "epa-emissions-v2";
 
 const score10 = (v: unknown): number | null => {
   const n = Number(v);
@@ -109,7 +116,7 @@ export async function enrichEpaRecord<T extends { vehicleId: number }>(
   rec: T,
   api: EpaClient = fuelEconomyGov,
   vehicle?: Record<string, unknown> | null,
-): Promise<T & Pick<EpaRecord, "feScore" | "fiveYearCostDifference" | "smogScore" | "smogStatus" | "smogEvidence" | "emissionsVersion">> {
+): Promise<T & Pick<EpaRecord, "feScore" | "fiveYearCostDifference" | "smogScore" | "smogStatus" | "smogEvidence" | "emissionsVersion"> & Partial<ReturnType<typeof plugInFigures>>> {
   let v = vehicle ?? null;
   if (!v) {
     try { v = await api.vehicle(String(rec.vehicleId)) as Record<string, unknown> | null; } catch (_e) { v = null; }
@@ -122,6 +129,7 @@ export async function enrichEpaRecord<T extends { vehicleId: number }>(
     ...rec,
     feScore: v ? score10(v.feScore) : null,
     fiveYearCostDifference: v ? signedDollars(v.youSaveSpend) : null,
+    ...(v ? plugInFigures(v) : {}),
     ...smog,
     emissionsVersion: EPA_EMISSIONS_VERSION,
   };

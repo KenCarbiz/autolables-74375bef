@@ -110,7 +110,7 @@ describe("EPA match conflict guard for catalog templates", () => {
   const base = tucsonListings()[0];
   const make = (ymm: string, trim: string, mc: Record<string, unknown>, epa: Record<string, unknown>) =>
     normalizeForSticker(
-      { ...base, ymm, trim, mc_attributes: { ...(base.mc_attributes as object), ...mc }, epa_economy: { combined: 76, city: 78, highway: 72, annualFuelCost: 700, ghgScore: 10, ...epa } },
+      { ...base, ymm, trim, mc_attributes: { ...(base.mc_attributes as object), ...mc }, epa_economy: { vehicleId: 1, checkedAt: "2026-11-01T00:00:00.000Z", combined: 76, city: 78, highway: 72, annualFuelCost: 700, ghgScore: 10, ...epa } },
       {}, canonicalPassportUrl("x"), "t",
     ).data;
 

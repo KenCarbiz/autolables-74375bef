@@ -4,6 +4,7 @@
 // source file and run `bun run sync:edge-sticker`.
 import { verifiedInServiceDate } from "./warranty/inServiceEvidence.ts";
 import { storedEpaConflict, listingPowertrain, driveOf, litersOf } from "../../epaMatch.ts";
+import { readEpa, type EpaView } from "../../epaSnapshot.ts";
 import type { VehicleListing } from "./vehicleListingType.ts";
 import { deriveRecallView, type RecallView } from "./vehicleTruth/recallView.ts";
 import { buildDiscountBreakdown, type PriceDisplayMode, type DiscountBreakdown } from "./priceModel.ts";
@@ -393,6 +394,9 @@ export interface PassportData {
         ghgScore: number | null;
         rangeMiles: number | null;
         fuelType: string | null;
+        fiveYear?: EpaView["fiveYear"];
+        retrievedAt?: string | null;
+        annualFuelCostFuel?: string | null;
     } | null;
     overview: string;
     whyBuy: string[];
@@ -888,14 +892,18 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         liters: litersOf(ks.engine),
         text: `${epaModel} ${listing.trim ?? ""}`,
     }) === null ? epaStored : null;
-    const epa = epaRaw && (epaRaw.combined != null || epaRaw.city != null) ? {
-        city: (epaRaw.city as number) ?? null,
-        highway: (epaRaw.highway as number) ?? null,
-        combined: (epaRaw.combined as number) ?? null,
-        annualFuelCost: (epaRaw.annualFuelCost as number) ?? null,
-        ghgScore: (epaRaw.ghgScore as number) ?? null,
-        rangeMiles: (epaRaw.rangeMiles as number) ?? null,
-        fuelType: (epaRaw.fuelType as string) ?? null,
+    const epaView = epaRaw ? readEpa(epaRaw, { vin: listing.vin, year: listingModelYear(listing) }) : null;
+    const epa = epaView && (epaView.combined != null || epaView.city != null) ? {
+        city: epaView.city,
+        highway: epaView.highway,
+        combined: epaView.combined,
+        annualFuelCost: epaView.annualFuelCost,
+        ghgScore: epaView.ghgScore,
+        rangeMiles: epaView.rangeMiles,
+        fuelType: epaView.fuelType,
+        fiveYear: epaView.fiveYear,
+        retrievedAt: epaView.retrievedAt,
+        annualFuelCostFuel: epaView.annualFuelCostFuel,
     } : null;
     const keySpecs = ([
         ["Engine", ks.engine],

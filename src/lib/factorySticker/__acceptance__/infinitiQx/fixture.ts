@@ -54,6 +54,7 @@ export function referenceListing(ref: InfinitiQxReference, withCopy = false): Li
       ...(withCopy ? { oem_label_copy: labelCopyOf(ref) } : {}),
     },
     epa_economy: {
+      vehicleId: 1, checkedAt: "2026-12-13T00:00:00Z",
       city: ref.epa.city, highway: ref.epa.highway, combined: ref.epa.combined,
       annualFuelCost: ref.epa.annualFuelCost, ghgScore: ref.epa.ghg, fuelType: "Premium",
       co2TailpipeGpm: ref.epa.co2, rangeMiles: null, smogScore: ref.epa.smog, smogStatus: "verified",

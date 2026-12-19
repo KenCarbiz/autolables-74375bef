@@ -5,6 +5,7 @@
 // dealer_profiles.settings. It performs NO provider calls and invents no
 // facts: missing fields stay null and lower the confidence grade.
 import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
+import { readEpa } from "../_shared/epaSnapshot.ts";
 import { originalLabelCost } from "../_shared/factorySticker/lib/labelCostBasis.ts";
 import { exteriorColorConflict } from "../_shared/factorySticker/lib/paintConflict.ts";
 import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type DrivetrainEvidence } from "../_shared/factorySticker/lib/oem/sourceCorrections.ts";
@@ -54,10 +55,6 @@ export interface NormalizeResult {
 const num = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
-};
-const smog10 = (v: unknown): number | null => {
-  const n = Number(v);
-  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
 };
 const str = (v: unknown): string | null => {
   const s = String(v ?? "").trim();
@@ -303,38 +300,39 @@ export function normalizeForSticker(
       country: str(sheet?.assembly?.country),
     };
 
+  // The same reader as the Passport: one snapshot, never a mix of retrievals,
+  // and nothing from a snapshot that belongs to another VIN or model year.
   const epaRow = (listing.epa_economy || null) as AnyRow | null;
-  const epaCombined = epaRow && !epaRow.error ? num(epaRow.combined) : null;
-  const epa = epaRow && !epaRow.error ? {
-    city: num(epaRow.city),
-    highway: num(epaRow.highway),
-    combined: epaCombined,
-    annualFuelCost: num(epaRow.annualFuelCost),
-    ghgScore: num(epaRow.ghgScore),
-    rangeMiles: num(epaRow.rangeMiles),
-    fuelType: str(epaRow.fuelType),
-    gallonsPer100Miles: epaCombined ? Math.round((100 / epaCombined) * 10) / 10 : null,
-    co2TailpipeGpm: num(epaRow.co2TailpipeGpm),
-    // Plug-in and electric figures only when the saved row carries them; read for catalog makes only.
-    ...(hasBuiltCatalogTemplates(identity.make)
+  const epaView = readEpa(epaRow, { vin: str(listing.vin), year: identity.year });
+  const catalogMake = hasBuiltCatalogTemplates(identity.make);
+  const epa = epaView ? {
+    city: epaView.city,
+    highway: epaView.highway,
+    combined: epaView.combined,
+    annualFuelCost: epaView.annualFuelCost,
+    ghgScore: epaView.ghgScore,
+    rangeMiles: epaView.rangeMiles,
+    fuelType: epaView.fuelType,
+    gallonsPer100Miles: epaView.combined ? Math.round((100 / epaView.combined) * 10) / 10 : null,
+    co2TailpipeGpm: epaView.co2TailpipeGpm,
+    // Plug-in and electric figures only when the snapshot carries them; read for catalog makes only.
+    ...(catalogMake
       ? Object.fromEntries(
-        (["combinedMpge", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
-          .flatMap((k) => (num(epaRow[k]) !== null ? [[k, num(epaRow[k])]] : [])),
-      ) as { combinedMpge?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number }
+        (["combinedMpge", "gasCombinedMpg", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
+          .flatMap((k) => (epaView[k] !== null ? [[k, epaView[k]]] : [])),
+      ) as { combinedMpge?: number; gasCombinedMpg?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number }
       : {}),
-    // Smog prints for every make, but only from an emissions read where every
-    // EPA certification record agreed (epaLookup smogFromEmissions); an
-    // unresolved or unread emissions list prints no score.
-    ...(epaRow.smogStatus === "verified" && smog10(epaRow.smogScore) !== null ? { smogScore: smog10(epaRow.smogScore)! } : {}),
-    ...(hasBuiltCatalogTemplates(identity.make) && str(epaRow.atvType) ? { atvType: str(epaRow.atvType) } : {}),
-    // Cost figures are only comparable within one retrieval: the 5-year
-    // comparison is read only from a timestamped row, the same row as the
-    // annual cost, and keeps its sign (negative = spends more).
-    ...(str(epaRow.checkedAt)
+    // Smog prints for every make, but only when every EPA certification
+    // record for the id agreed; an unresolved or unread list prints no score.
+    ...(epaView.smogScore !== null ? { smogScore: epaView.smogScore } : {}),
+    ...(catalogMake && epaView.atvType ? { atvType: epaView.atvType } : {}),
+    // Cost figures come from one dated retrieval. The 5-year comparison keeps
+    // its sign and is withheld for dual-fuel vehicles, where EPA's figure is
+    // the gasoline-only one.
+    ...(epaView.retrievedAt
       ? {
-        checkedAt: str(epaRow.checkedAt),
-        ...(Number.isFinite(Number(epaRow.fiveYearCostDifference)) && epaRow.fiveYearCostDifference !== null && epaRow.fiveYearCostDifference !== ""
-          ? { fiveYearCostDifference: Number(epaRow.fiveYearCostDifference) } : {}),
+        checkedAt: str(epaRow?.checkedAt) ?? epaView.retrievedAt,
+        ...(epaView.fiveYear ? { fiveYearCostDifference: epaView.fiveYear.difference } : {}),
       }
       : {}),
   } : null;
