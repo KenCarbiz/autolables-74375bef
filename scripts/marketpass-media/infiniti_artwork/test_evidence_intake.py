@@ -1,5 +1,6 @@
 """2027 evidence intake: candidates keep their sources and raw readings, conflicts are preserved, nothing is verified, V5 stays held."""
 import copy
+import hashlib
 import json
 import tempfile
 import unittest
@@ -910,3 +911,84 @@ class PhotoOriginalsHeld(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OemDocumentPin(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = EI.load_all()["dimensions"]
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad["oem_document_pin"])
+        self.assertIn(expect, " | ".join(EI.check_oem_pin(bad)))
+
+    def test_control_five_printed_two_not_printed(self):
+        self.assertEqual(EI.check_oem_pin(self.doc), [])
+        pin = self.doc["oem_document_pin"]
+        self.assertEqual((pin["sha256"], pin["url"], pin["bytes_committed"]), (EI.OEM_PIN_SHA256, EI.OEM_PIN_URL, False))
+        self.assertEqual({k: v["value_in"] for k, v in pin["printed"].items()},
+                         {"wheelbase_m": 114.2, "length_m": 198.0, "width_m": 78.0, "height_m": 69.7, "track_m": 66.9})
+        self.assertEqual(set(pin["not_printed"]), {"front_overhang_m", "tyre_radius_m"})
+        self.assertEqual(claims(pin), [])
+
+    def test_v5_dimension_names_match_the_gate(self):
+        import virtual_layout_calibration as VL
+        self.assertEqual(tuple(EI.V5_DIMENSIONS), tuple(VL.OEM_DIMENSIONS))
+
+    def test_the_brochure_bytes_are_not_committed(self):
+        hits = [p for p in (MEDIA.parents[1]).rglob("*.pdf") if ".git" not in p.parts and "node_modules" not in p.parts
+                and hashlib.sha256(p.read_bytes()).hexdigest() == EI.OEM_PIN_SHA256]
+        self.assertEqual(hits, [])
+
+    def test_refusals(self):
+        self.refused(lambda p: p.update(sha256="0" * 64), "pinned digest and OEM URL")
+        self.refused(lambda p: p.update(url=EI.OEM_PIN_URL.replace("infinitiusa.com", "example.com")), "pinned digest and OEM URL")
+        self.refused(lambda p: p.update(bytes_committed=True), "bytes are not committed")
+        self.refused(lambda p: p.update(status="verified"), "candidate and independent review")
+        self.refused(lambda p: p.update(extra=1), "oem_document_pin: keys")
+        self.refused(lambda p: p["printed"].update(front_overhang_m={"value_in": 38.661417, "value_m": 0.982, "printed": "38.7\"", "location": "p73 EXTERIOR DIMENSIONS, side"}),
+                     "front overhang and tyre radius are not")
+        self.refused(lambda p: p["not_printed"].pop("tyre_radius_m"), "front overhang and tyre radius are not")
+        self.refused(lambda p: p["printed"]["wheelbase_m"].update(value_m=2.9), "exact conversion")
+        self.refused(lambda p: p["printed"]["length_m"].update(printed="198"), "printed text and page location")
+        self.refused(lambda p: p["printed"]["height_m"].update(location="spec page"), "printed text and page location")
+        self.refused(lambda p: p["printed"]["track_m"].update(value_in=67.0, value_m=67.0 * 0.0254, printed="67.0\""), "disagrees with the front_track candidate")
+        bad = copy.deepcopy(self.doc)
+        bad.pop("oem_document_pin")
+        self.assertTrue(EI.check_oem_pin(bad))
+
+    def test_load_all_refuses_a_bad_pin(self):
+        bad = copy.deepcopy(self.doc)
+        bad["oem_document_pin"]["bytes_committed"] = True
+        real = EI.load
+
+        def fake(p):
+            return bad if Path(p) == EI.DIMENSIONS else real(p)
+        with mock.patch.object(EI, "load", fake):
+            with self.assertRaisesRegex(ValueError, "bytes are not committed"):
+                EI.load_all()
+
+    def test_v5_gate_trial_reports_the_exact_gap(self):
+        t = EI.v5_gate_trial(self.doc)
+        self.assertFalse(t["real_directory"]["passes"])
+        self.assertEqual(t["real_directory"]["reasons"], ["no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)"])
+        self.assertFalse(t["trial_from_brochure_pin"]["passes"])
+        self.assertEqual(t["trial_from_brochure_pin"]["reasons"], [
+            "document path must name a git-tracked file inside the repository",
+            "front_overhang_m: positive value, printed text and location required",
+            "tyre_radius_m: positive value, printed text and location required",
+            "transcription needs a registered reviewer who is neither the generator nor the owner"])
+        self.assertEqual(list((MEDIA / "evidence" / "oem-dimensions").glob("*")) if (MEDIA / "evidence" / "oem-dimensions").exists() else [], [])
+
+    def test_trial_uses_the_real_gate(self):
+        import virtual_layout_calibration as VL
+        with mock.patch.object(VL, "load_oem_dimension_intake", return_value=({"x": 1.0}, [])):
+            t = EI.v5_gate_trial(self.doc)
+        self.assertTrue(t["trial_from_brochure_pin"]["passes"])
+        self.assertTrue(t["real_directory"]["passes"])
+
+    def test_the_reviewer_is_asked_to_check_the_transcription(self):
+        q = {x["id"]: x for x in EI.build()["queue"]}
+        self.assertIn("qx60-oem-pin:transcription", q)
+        self.assertEqual(q["qx60-oem-pin:transcription"]["priority"], 1)

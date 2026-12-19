@@ -1,5 +1,5 @@
 {
- "draft_sha256": "5e77c975d57bad3117dc549d946c64e4a961c655f5e9481d48aa2373d4c0171f",
+ "draft_sha256": "6d4432ce1dde8739a66d3f3c8281e0fcc7b9c1cf96a2ee0f0df2d259640c0028",
  "issue": 239,
  "matched_pair": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
@@ -133,7 +133,7 @@
    },
    "runbook": {
     "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
-    "sha256": "74f911ea21b6e4c30d7eddaa1b1018ac84a1edc60ab319efa6d8b2bb9fe07b64"
+    "sha256": "7f713dc2c8b0939f5770cec4071b618eb0d83e56ef5fa081e2b425d3e242450e"
    },
    "scene_contract_sha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
    "virtual_calibration_sha256": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701"
@@ -226,9 +226,12 @@
    "transformation": "none",
    "worst_case_cents": 675
   },
-  "changes_needed": [
-   "a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
-   "the commissioning dry run reads the accepted prompt digest instead of the constant False"
+  "changes_needed": [],
+  "done": [
+   "pilot batch controller: calibration_plan admits exactly this item with the pinned prompt digest; a changed prompt, canvas, model, attempts or output class is refused, and the item is its own canary",
+   "pilot-plate-runner.mjs: a calibration plan is verified by the controller against the committed freeze candidate and sent text-only at 2560x1440 with calibration-only provenance",
+   "real_provider_refusals: prompt final approval, V7, the three accounts, a seven-day owner authorization of this plan, a confirmed provider price and the live switch, all together",
+   "the commissioning dry run computes runner-scope and reads prompt acceptance from the freeze candidate instead of constants"
   ],
   "done_mock_only": [
    "calibration_runner.py: frozen prompt pair, canvas, camera solution and background pair as inputs; mock adapter only",
@@ -257,10 +260,6 @@
     "owner": "ken"
    },
    {
-    "id": "runner-scope",
-    "owner": "claude"
-   },
-   {
     "id": "accounts",
     "owner": "ken"
    },
@@ -285,9 +284,9 @@
     "owner": "ken"
    }
   ],
-  "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",
-  "status": "implemented mock-only in calibration_runner.py; every non-mock run is locked",
-  "today": "calibration_runner.py runs the matched pair against the mock provider adapter only; plate_pilot.py still builds Inventory plate plans only and the commissioning dry run still reports runner-scope unmet (calibration_runner_scope is False) and refuses every step"
+  "owner_of_change": "claude (done); the remaining gates are Ken's and external evidence",
+  "status": "runner scope implemented: the batch controller admits exactly this item and the operator runner verifies a calibration plan through the controller; the real-provider path is refused until all six conditions hold together",
+  "today": "pilot_batch_controller.calibration_plan admits only this pinned item; the commissioning dry run computes runner-scope from the controller and the runner and reads prompt acceptance from the freeze candidate (not yet final); every step is still refused and no provider is called"
  },
  "schema": "mp-infiniti-calibration-prompt-draft-v1",
  "standing": "prompt pair accepted in principle; final owner approval pending; not frozen; nothing dispatched, charged or approved; live dispatch stays locked"

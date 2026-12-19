@@ -55,7 +55,11 @@ const usage = {input_tokens: 1200, output_tokens: 6000, input_tokens_details: {i
 const raw32 = Buffer.alloc(1920 * 1280 * 3);
 for (let i = 0; i < raw32.length; i++) raw32[i] = (((i / 3 | 0) % 1920) * 255 / 1920 + (i % 3) * 20) & 255;
 const png32 = new Uint8Array(await sharp(raw32, {raw: {width: 1920, height: 1280, channels: 3}}).png().toBuffer());
-const bodyFor = (size) => ({model: MODEL, data: [{b64_json: Buffer.from(size === "1920x1280" ? png32 : png).toString("base64")}], usage});
+const raw25 = Buffer.alloc(2560 * 1440 * 3);
+for (let i = 0; i < raw25.length; i++) raw25[i] = (((i / 3 | 0) % 2560) * 255 / 2560 + (i % 3) * 30) & 255;
+const png25 = new Uint8Array(await sharp(raw25, {raw: {width: 2560, height: 1440, channels: 3}}).png().toBuffer());
+let calibrationAnswerSize = "2560x1440";
+const bodyFor = (size) => ({model: MODEL, data: [{b64_json: Buffer.from(size === "1920x1280" ? png32 : size === "2560x1440" && calibrationAnswerSize === "2560x1440" ? png25 : png).toString("base64")}], usage});
 const okBody = {model: MODEL, data: [{b64_json: Buffer.from(png).toString("base64")}], usage};
 
 let mode = "ok";
@@ -659,6 +663,113 @@ try {
     assert.equal(seen.length, before);
     const edited = fresh({verifyInputs: verify});
     assert.throws(() => edited.runner.record("authorize", "Ken"), /pilot inputs refused: manifest digest/);
+  });
+
+  const calPlan = JSON.parse(execFileSync("python3", ["-c", "import json, pilot_batch_controller as P; print(json.dumps(P.calibration_plan('infiniti', *P.committed_calibration_inputs())))"],
+    {cwd: MEDIA, encoding: "utf8"}));
+  const calPath = path.join(tmp, "calibration-plan.json");
+  writeFileSync(calPath, JSON.stringify(calPlan));
+  const CAL = "calibration-infiniti-mp-g01";
+  const calSend = (dir) => async () => ({action: "send", item: CAL, attempt: 1, billed_cents: 0, canary: true});
+  const writePlan = (name, mutate) => {
+    const p = JSON.parse(JSON.stringify(calPlan));
+    mutate(p);
+    const {plan_sha256, ...body} = p;
+    p.plan_sha256 = planDigest({...body, plan_sha256});
+    const f = path.join(tmp, name);
+    writeFileSync(f, JSON.stringify(p));
+    return f;
+  };
+
+  await t("calibration: the controller verifies the plan and the runner sends the pinned prompt text-only at 2560x1440", async () => {
+    const {runner, o} = fresh({planPath: calPath, controller: calSend(), verifyInputs: () => { throw new Error("pilot verifier must not run for a calibration plan"); }});
+    runner.record("authorize", "Ken");
+    const before = seen.length;
+    const r = await runner.send();
+    assert.equal(r.outcome, "accepted");
+    const req = seen.slice(before);
+    assert.equal(req.length, 1);
+    assert.equal(req[0].url, "/v1/images/generations");
+    assert.equal(req[0].body.size, "2560x1440");
+    const freeze = JSON.parse(readFileSync(path.join(MEDIA, "out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json"), "utf8"));
+    assert.equal(req[0].body.prompt, freeze.prompts["MP-G01"].prompt);
+    assert.equal(canonicalDigest(req[0].body.prompt), "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7");
+    const prov = JSON.parse(readFileSync(path.join(o.outDir, r.webp_sha256 + ".provenance.json"), "utf8"));
+    assert.equal(prov.kind, "calibration"); assert.equal(prov.output_class, "calibration-only"); assert.equal(prov.private, true);
+    assert.equal(prov.deliverable, false); assert.equal(prov.counts_toward_coverage, false); assert.equal(prov.reference_sha256, null);
+    assert.equal(prov.freeze_candidate_sha256, freeze.freeze_candidate_sha256);
+  });
+
+  await t("calibration: the real controller refuses the real-provider path until all six conditions hold", async () => {
+    const {runner} = fresh({planPath: calPath});
+    runner.record("authorize", "Ken");
+    const step = await runner.next();
+    assert.equal(step.action, "stop");
+    for (const c of ["prompt-final-approval", "v7-owner-authorization", "accounts", "owner-authorization-seven-days", "provider-price-confirmed", "live-switch"])
+      assert.match(step.reason, new RegExp(c));
+    const before = seen.length;
+    await assert.rejects(runner.send(), /controller says stop: real provider refused/);
+    assert.equal(seen.length, before);
+  });
+
+  await t("calibration: a changed plan is refused by the controller's verifier before anything is sent", async () => {
+    const before = seen.length;
+    for (const [name, mutate] of [
+      ["attempts", (p) => { p.items[0].attempts_allowed = 4; }],
+      ["spec", (p) => { p.items[0].spec_sha256 = "0".repeat(64); }],
+      ["price", (p) => { p.items[0].cents_per_attempt = 1; }],
+      ["extra", (p) => { p.items.push({...p.items[0], id: "calibration-infiniti-mp-g02"}); }],
+      ["model", (p) => { p.price.model = "gpt-image-2.6-sunburst"; }],
+    ]) {
+      const {runner} = fresh({planPath: writePlan("cal-" + name + ".json", mutate), controller: calSend()});
+      assert.throws(() => runner.record("authorize", "Ken"), /calibration plan refused/, name);
+      await assert.rejects(runner.send(), /calibration plan refused/, name);
+    }
+    assert.equal(seen.length, before);
+  });
+
+  await t("calibration: the runner refuses a verdict that does not match the plan, a reference, a bad prompt digest or missing historical digests", async () => {
+    const {pythonCalibrationVerifier} = await import("./pilot-plate-runner.mjs");
+    const good = pythonCalibrationVerifier()({planPath: calPath, oem: OEM});
+    assert.equal(good.ok, true);
+    const before = seen.length;
+    const cases = [
+      [{...good, item: {...good.item, spec_sha256: "1".repeat(64)}}, /not the verified calibration item/],
+      [{...good, item: {...good.item, references: [{role: "approved-oem-reference", sha256: "2".repeat(64)}]}}, /no reference image/],
+      [{...good, item: {...good.item, prompt: good.item.prompt + " "}}, /prompt digest mismatch/],
+      [{...good, item: {...good.item, output_class: "production"}}, /calibration-only/],
+      [{ok: false, reason: "no"}, /calibration plan refused: no/],
+    ];
+    for (const [v, re] of cases) {
+      let verdict = good;
+      const {runner} = fresh({planPath: calPath, controller: calSend(), calibrationVerifier: () => verdict});
+      runner.record("authorize", "Ken");
+      verdict = v;
+      await assert.rejects(runner.send(), re);
+    }
+    const mismatch = fresh({planPath: calPath, controller: calSend(), calibrationVerifier: () => ({...good, item: {...good.item, spec_sha256: "1".repeat(64)}})});
+    assert.throws(() => mismatch.runner.record("authorize", "Ken"), /not the verified calibration item/);
+    await assert.rejects(mismatch.runner.next(), /not the verified calibration item/);
+    const hist = fresh({planPath: calPath, controller: calSend(), historicalManifestPath: undefined});
+    hist.runner.record("authorize", "Ken");
+    await assert.rejects(hist.runner.send(), /historical artwork digests unavailable.*calibration refused/);
+    assert.equal(seen.length, before);
+  });
+
+  await t("calibration: the CLI sends a calibration plan without a reference registry; a plate plan still needs one", async () => {
+    const log = path.join(work, "cal-cli.jsonl");
+    await assert.rejects(main(["send", "--oem", OEM, "--log", log, "--plan", calPath], {ALX_SHARP_MODULE: sharpSpec}), /OPENAI_API_KEY is required/);
+    await assert.rejects(main(["send", "--oem", OEM, "--log", log, "--plan", planPath], {ALX_SHARP_MODULE: sharpSpec}), /--references is required/);
+  });
+
+  await t("calibration: an answer of another size is never accepted", async () => {
+    calibrationAnswerSize = "other";
+    try {
+      const {runner} = fresh({planPath: calPath, controller: calSend()});
+      runner.record("authorize", "Ken");
+      const r = await runner.send();
+      assert.notEqual(r.outcome, "accepted");
+    } finally { calibrationAnswerSize = "2560x1440"; }
   });
 
 } finally {

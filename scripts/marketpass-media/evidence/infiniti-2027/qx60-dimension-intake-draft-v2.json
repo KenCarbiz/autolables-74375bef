@@ -58,8 +58,8 @@
    "why": "the overhang split is the only dimension still missing"
   },
   {
-   "doc": "the 2027 QX60 brochure PDF as downloaded from infinitiusa.com, if its digest is to be pinned (pass 3 already read its drawing)",
-   "why": "pin the bytes behind the drawing reading"
+   "doc": "none further for the brochure: the OEM-hosted 2027 QX60 brochure is pinned by digest (oem_document_pin); its bytes are held privately and not committed",
+   "why": "committing the bytes is the owner's decision; the V5 gate reads only a git-tracked document"
   }
  ],
  "facts": [
@@ -475,6 +475,72 @@
   }
  ],
  "location_rule": "outside evidence/oem-dimensions/, the only directory the V5 gate and the virtual scene read; nothing here changes a scene, a gate or the calculator",
+ "oem_document_pin": {
+  "bytes_committed": false,
+  "bytes_rule": "the PDF bytes are not committed; the V5 gate reads only a git-tracked document, so committing them is the owner's decision",
+  "document": "2027-infiniti-qx60-brochure-en.pdf",
+  "host_tier": "OEM-hosted (infinitiusa.com)",
+  "id": "qx60-2027-oem-brochure",
+  "not_printed": {
+   "front_overhang_m": "no overhang is dimensioned anywhere in the document; the owner-adopted Pathfinder proxy is a second document and is not printed here",
+   "tyre_radius_m": "only tyre designations are printed; a nominal radius computed from a designation is arithmetic, not a printed dimension"
+  },
+  "pages": 127,
+  "printed": {
+   "height_m": {
+    "location": "p74 EXTERIOR DIMENSIONS, rear view, vertical dimension line",
+    "printed": "69.7\"",
+    "value_in": 69.7,
+    "value_m": 1.77038
+   },
+   "length_m": {
+    "location": "p73 EXTERIOR DIMENSIONS, side view, outer dimension line",
+    "printed": "198.0\"",
+    "value_in": 198.0,
+    "value_m": 5.0292
+   },
+   "track_m": {
+    "location": "p73 EXTERIOR DIMENSIONS, front view, inner dimension line (front); p74 rear view prints 66.9\" (rear)",
+    "printed": "66.9\"",
+    "value_in": 66.9,
+    "value_m": 1.69926
+   },
+   "wheelbase_m": {
+    "location": "p73 EXTERIOR DIMENSIONS, side view, inner dimension line",
+    "printed": "114.2\"",
+    "value_in": 114.2,
+    "value_m": 2.90068
+   },
+   "width_m": {
+    "location": "p73 EXTERIOR DIMENSIONS, front view, outer dimension line",
+    "printed": "78.0\"",
+    "value_in": 78.0,
+    "value_m": 1.9812
+   }
+  },
+  "retrieved": "2026-12-18",
+  "review": "independent-review-required",
+  "sha256": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+  "size_bytes": 35051886,
+  "standing": "values printed on the OEM-hosted document, read by the author and not independently reviewed; never V5 evidence until the gate's own requirements are met",
+  "status": "candidate",
+  "text_layer": "the dimension figures are part of the drawing image, not the text layer; they were read visually on p73 and p74",
+  "tyre_designations_printed": [
+   {
+    "location": "p78 PURE standard features, EXTERIOR (text layer)",
+    "value": "255/60R18 all-season tires"
+   },
+   {
+    "location": "p86 LUXE 1 of 2, EXTERIOR (text layer)",
+    "value": "255/50R20 all-season tires"
+   }
+  ],
+  "unit_statement": {
+   "location": "p73 and p74, page foot (text layer)",
+   "printed": "All dimensions are measured in inches."
+  },
+  "url": "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx60-brochure-en.pdf"
+ },
  "platform_twin_comparison": {
   "classification": "same platform, different body: the Pathfinder angles, heights and lengths never replace QX60 values",
   "combined_overhang_in": {

@@ -1,0 +1,169 @@
+"""Final staging and first-image authorization checklist for INFINITI MarketPASS (issue #239), generated, never hand-written.
+
+Reads the MP-G01 calibration runbook, the generation readiness report, the commissioning dry run, the freeze candidate, the
+calibration plan the batch controller builds and the QX60 V5 gate trial, and separates three blocker lists: (a) the first private
+calibration image, (b) the full catalog, (c) production launch. Each blocker names its owner, what clears it and its status. The
+first-image commissioning procedure is listed step by step with who acts, in what order, and the verification after each step.
+Nothing here authorizes, dispatches, migrates, deploys or activates anything.
+"""
+import sys
+
+from common import MEDIA, OUT, digest, load, rel, sha_file, write
+
+import calibration_prompt as CP  # noqa: E402
+import commissioning_dry_run as D  # noqa: E402
+import evidence_intake as EI  # noqa: E402
+import pilot_batch_controller as PBC  # noqa: E402
+
+SCHEMA = "mp-infiniti-first-image-authorization-checklist-v1"
+JSON_OUT = OUT / "first-image-authorization-checklist-v1.json"
+MD_OUT = OUT / "first-image-authorization-checklist-v1.md"
+RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
+READINESS = MEDIA / "out" / "generation-readiness-report-v1.json"
+DRY = "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1"
+RUNNER = "node services/marketpass-generation-providers/pilot-plate-runner.mjs"
+PLAN = "<private dir>/mp-g01-calibration-plan.json"
+LOG = "<private dir>/mp-g01-calibration.log.jsonl"
+OPEN = "open"
+HISTORICAL = ("Ken merges private PR #1 or tags 587fc9b9 on KenCarbiz/marketpass-artwork himself (this session's proxy refused tag and ref "
+              "writes with 403); the 210 records' bytes then sit on a pinned ref")
+CLEARS = {
+    "calibration-V5-oem-dimensions-from-pinned-evidence": "Ken's decision: supply one OEM document that prints all seven dimensions and allow its bytes "
+                                                          "to be committed, or authorize a reviewed V5 gate change; plus a registered reviewer of the transcription",
+    "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author": "a registered reviewer (not the generator or the owner) "
+                                                                                          "reproduces the MP-G01 virtual geometry and records it",
+    "calibration-V7-owner-authorization-for-a-private-calibration-candidate": "the registry owner authorizes the MP-G01 scene digests for one private "
+                                                                             "calibration candidate",
+    "calibration-canvas-records-active": "Ken adopts the proposed 2560x1440 MP-G01 records as the active calibration records",
+    "mp-g01-prompt-accepted": "Ken records final approval of the frozen pair; the freeze candidate then carries that approval under its own digest",
+    "accounts": "Ken provisions three distinct registered active accounts: generator, independent reviewer, owner",
+    "provider-price": "OpenAI confirms the model's price, custom-size support and tokens per image at 2560x1440",
+    "provider-project": "Ken creates a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2)",
+    "staging": "the hosted migrations are applied with generation mode disabled, by Lovable, under Ken's approval of that exact operation (P8)",
+    "live-provider-change": "a reviewed commit enables real dispatch for the worker only, under Ken's written authorization (P9)",
+    "owner-authorization": "Ken authorizes the calibration plan by its plan_sha256 for seven days or less (mp_generation_authorize)",
+    "C12-historical-bytes-on-a-pinned-ref": HISTORICAL,
+}
+PRODUCTION = [
+    ("production-deployment", "ken", "Ken approves each production deployment or publication of the MarketPASS surfaces, per operation"),
+    ("destination-activation", "ken", "Ken activates each destination per rooftop after independent approval of its outputs"),
+    ("official-logo-file", "ken", "Ken supplies the official INFINITI logo file; it is pinned by sha256 and placed after generation (D8 option 1); "
+                                  "until then the sign zones stay blank"),
+    ("production-records-adoption", "ken", "Ken adopts production background masters for every layout after the calibration candidate is accepted"),
+]
+
+
+def _row(i, owner, clears, now, step=None):
+    return {"id": i, "owner": owner, "what_clears_it": clears, "now": now, "status": OPEN, **({"step": step} if step is not None else {})}
+
+
+def sections(runbook, report):
+    b = runbook["blockers"]
+    first = [_row(x["id"], x["owner"], CLEARS.get(x["id"], x["description"]), x["blocking"]) for x in b["first_image"]]
+    full = [_row(x["id"], x["owner"], CLEARS.get(x["id"], x["description"] if x["description"] != "readiness report requirement"
+                                                  else f"{x['id']} is satisfied in the generation readiness report from its own evidence"),
+                 x["blocking"], x["step"]) for x in b["full_catalog_additional"]]
+    seen = {x["id"] for x in first + full}
+    prod = [_row(i, o, c, "not authorized") for i, o, c in PRODUCTION if i not in seen]
+    return {"a_first_private_calibration_image": first, "b_full_catalog": full, "c_production_launch": prod}
+
+
+def procedure(plan_sha256):
+    def step(n, who, action, verify, command=None):
+        return {"order": n, "who": who, "action": action, "verification": verify, **({"command": command} if command else {})}
+    return [
+        step(1, "Ken", "record final approval of the frozen MP-G01/MP-G02 prompt pair on #239, naming the digests "
+                       f"{PBC.CALIBRATION_PROMPT_SHA256[:12]} (MP-G01) and the MP-G02 digest in the freeze candidate",
+             "Claude records the status and approval in the freeze candidate by reviewed commit; the dry run reports mp-g01-prompt-accepted met and the "
+             "prompt digests are unchanged", DRY),
+        step(2, "Ken", "adopt the proposed 2560x1440 MP-G01 calibration records", "the dry run reports calibration-canvas-records-active met", DRY),
+        step(3, "Ken, then the reviewer", "decide the V5 path (one OEM document with all seven dimensions committed, or a reviewed gate change); the "
+                                          "reviewer checks the transcription", "virtual-layout-calibration reports V5 met for MP-G01", DRY),
+        step(4, "Ken", "provision the generator, independent reviewer and owner accounts", "the dry run reports accounts met", DRY),
+        step(5, "reviewer", "reproduce the MP-G01 virtual geometry", "V6 met for MP-G01", DRY),
+        step(6, "Ken", "authorize the MP-G01 scene digests for one private calibration candidate (V7)", "V7 met for MP-G01", DRY),
+        step(7, "Ken and OpenAI", "confirm the model price at 2560x1440 and create the dedicated project with a spending limit at or below $60",
+             "provider-price and provider-project met", DRY),
+        step(8, "Ken, through Lovable", "approve the exact hosted-migration operation with generation mode disabled (P8)",
+             "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met", DRY),
+        step(9, "Claude, under Ken's written authorization", "reviewed commit enabling real dispatch for the worker only (P9)",
+             "the dry run reports live-provider-change met; every other step still refuses", DRY),
+        step(10, "operator", "build the calibration plan from the committed inputs", "the printed plan_sha256 equals the one Ken authorizes "
+                                                                                       f"(today {plan_sha256[:12]}; it changes when the freeze candidate records final approval)",
+             f"python3 scripts/marketpass-media/pilot_batch_controller.py --oem infiniti --build-calibration {PLAN}"),
+        step(11, "Ken", "authorize the calibration plan for seven days or less and record it in the batch log",
+             f"{RUNNER} next returns send, item {PBC.calibration_item_id('infiniti')}, canary true; the controller's six real-provider conditions all hold",
+             f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type authorize --actor <owner account id>"),
+        step(12, "operator", "send the single calibration attempt", "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, "
+                                                                    "private, never delivered; digest differs from every historical digest",
+             f"{RUNNER} send --oem infiniti --plan {PLAN} --log {LOG} --out <private dir> --references <registry>"),
+        step(13, "Ken", "reconcile the day's provider cost against the ledger", "no findings; billed cents within one cent per attempt",
+             f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'"),
+        step(14, "reviewer", "inspect and certify the exact image digest (geometry, horizon at 55.8 percent, roofline, shadow, ground plane, photorealism)",
+             "certified record for the accepted image by a reviewer who is not the generator or owner",
+             f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type certified --actor <reviewer account id> --item {PBC.calibration_item_id('infiniti')} --image <webp_sha256>"),
+        step(15, "Ken", "accept or reject the certified calibration image", "approved digest equals the latest accepted attempt; it stays calibration-only",
+             f"{RUNNER} record --oem infiniti --plan {PLAN} --log {LOG} --type approved --actor <owner account id> --item {PBC.calibration_item_id('infiniti')} --image <webp_sha256>"),
+    ]
+
+
+def build():
+    runbook, report = load(RUNBOOK), load(READINESS)
+    dry = D.evaluate()
+    queue = load(EI.QUEUE_OUT)
+    freeze = load(CP.FREEZE_OUT)
+    plan = PBC.calibration_plan("infiniti", *PBC.committed_calibration_inputs())
+    secs = sections(runbook, report)
+    step1 = {p["id"]: p for p in dry["steps"][0]["preconditions"]}
+    body = {
+        "schema": SCHEMA, "issue": 239,
+        "inputs": {"runbook": {"file": rel(RUNBOOK), "sha256": sha_file(RUNBOOK)}, "readiness": {"file": rel(READINESS), "report_sha256": report["report_sha256"]},
+                   "dry_run_sha256": digest(dry), "freeze_candidate_sha256": freeze["freeze_candidate_sha256"], "review_queue_sha256": queue["queue_sha256"]},
+        "sections": secs,
+        "counts": {k: len(v) for k, v in secs.items()},
+        "first_image_met_in_this_build": sorted(i for i, p in step1.items() if p["met"]),
+        "calibration_plan": {"plan_sha256": plan["plan_sha256"], "item": plan["items"][0]["id"], "attempts_allowed": plan["items"][0]["attempts_allowed"],
+                             "worst_case_cents": plan["worst_case_cents"], "dispatch_authorized": plan["dispatch_authorized"],
+                             "real_provider_conditions": list(PBC.REAL_PROVIDER_CONDITIONS),
+                             "real_provider_refusals_today": PBC.real_provider_refusals(PBC.real_provider_evidence(), plan["plan_sha256"])},
+        "qx60_v5_gate_trial": queue["qx60_v5_gate_trial"],
+        "first_image_procedure": procedure(plan["plan_sha256"]),
+        "historical_provenance": {"id": "C12-historical-bytes-on-a-pinned-ref", "owner": "ken", "what_clears_it": HISTORICAL},
+        "dispatched": False, "authorized": False,
+        "standing": "checklist only, generated from committed outputs; nothing is authorized, dispatched, migrated, deployed or activated",
+    }
+    body["checklist_sha256"] = digest(body)
+    return body
+
+
+def markdown(b):
+    out = ["# INFINITI MarketPASS: first-image authorization checklist", "",
+           "Generated from the runbook, the readiness report and the commissioning dry run. Nothing here authorizes, dispatches, migrates, deploys or activates.", "",
+           f"Calibration plan `{b['calibration_plan']['plan_sha256'][:12]}`: {b['calibration_plan']['item']}, {b['calibration_plan']['attempts_allowed']} attempts, "
+           f"worst case {b['calibration_plan']['worst_case_cents']} cents; real provider refused today on "
+           f"{len(b['calibration_plan']['real_provider_refusals_today'])} of {len(b['calibration_plan']['real_provider_conditions'])} conditions.", ""]
+    titles = {"a_first_private_calibration_image": "(a) First private calibration image", "b_full_catalog": "(b) Full catalog (in addition)",
+              "c_production_launch": "(c) Production launch (in addition)"}
+    for k, title in titles.items():
+        out += [f"## {title}: {len(b['sections'][k])} open", "", "| Blocker | Owner | Dry-run step | What clears it | Status |", "|---|---|---|---|---|"]
+        out += [f"| {r['id']} | {r['owner']} | {r.get('step') or '-'} | {r['what_clears_it']} | {r['status']} |" for r in b["sections"][k]]
+        out.append("")
+    t = b["qx60_v5_gate_trial"]["trial_from_brochure_pin"]
+    out += ["## QX60 V5 gate trial (unchanged gate, temporary intake)", "", f"Passes: {t['passes']}.", ""] + [f"- {r}" for r in t["reasons"]] + [""]
+    out += ["## First-image commissioning procedure", ""]
+    for s in b["first_image_procedure"]:
+        out.append(f"{s['order']}. **{s['who']}**: {s['action']}. Verify: {s['verification']}." + (f" `{s['command']}`" if "command" in s else ""))
+    out += ["", f"Historical provenance: {b['historical_provenance']['what_clears_it']}.", "", f"Checklist digest `{b['checklist_sha256'][:12]}`.", ""]
+    return "\n".join(out)
+
+
+def main(argv=None):
+    b = build()
+    write(JSON_OUT, b)
+    write(MD_OUT, markdown(b))
+    print(f"first-image checklist {b['checklist_sha256'][:12]}: " + ", ".join(f"{k} {v}" for k, v in b["counts"].items()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

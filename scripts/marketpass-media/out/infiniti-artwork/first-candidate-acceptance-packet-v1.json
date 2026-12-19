@@ -22,7 +22,7 @@
    "owner": "ken",
    "source": "mp-g01-calibration-runbook-v1.json blockers.first_image",
    "status": "required",
-   "why_it_blocks": "V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 and prompt acceptance, non-mock runs stay locked in this build until the runner scope, spend authorization, accounts and the live switch are in place"
+   "why_it_blocks": "V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 and prompt acceptance, non-mock runs stay locked in this build: the real-provider path also needs the three accounts, a seven-day owner authorization of the calibration plan, a confirmed provider price and the live switch, all together"
   },
   {
    "id": "calibration-canvas-records-active",
@@ -39,14 +39,6 @@
    "source": "mp-g01-calibration-runbook-v1.json blockers.first_image",
    "status": "required",
    "why_it_blocks": "the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests f2ec6f415450 (MP-G01) and 4ecefbafd22d (MP-G02) is pending; no provider may receive the prompts until then (pair digest 81598c771855"
-  },
-  {
-   "id": "runner-scope",
-   "kind": "claude engineering",
-   "owner": "claude",
-   "source": "mp-g01-calibration-runbook-v1.json blockers.first_image",
-   "status": "required",
-   "why_it_blocks": "Claude, after prompt acceptance: a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller); the commissioning dry run reads the accepted prompt digest instead of the constant False"
   },
   {
    "id": "accounts",
@@ -384,7 +376,7 @@
   ],
   "run_sha256": "802e1e13d7a79257ffe557c39765e9c33830b8a01c2a650626d74e3dc6ef5220"
  },
- "packet_sha256": "ff20f15109b12ce0c0a2d24f7bd16304e6a8f566afe993f135079a73b4edadb8",
+ "packet_sha256": "5846a8b78cce4645c91607076f6425f4ae6cbbb31d069bc49c50e0b62bec5864",
  "prompt_pair": {
   "daylight_mp_g02_prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
   "dusk_mp_g01_prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",

@@ -55,12 +55,10 @@ class AcceptancePacket(unittest.TestCase):
         self.assertEqual([r["id"] for r in b["resolved_owner_decisions"]], ["mp-g02-canvas", "prompt-pair-in-principle"])
         self.assertIn("final owner approval", by_id_why(b, "mp-g01-prompt-accepted"))
         self.assertEqual(b["prompt_pair"]["freeze_candidate"]["status"], "accepted in principle; final owner approval pending")
-        for x in ("calibration-canvas-records-active", "provider-project", "staging", "owner-authorization", "runner-scope", "calibration-V5-oem-dimensions-from-pinned-evidence"):
+        for x in ("calibration-canvas-records-active", "provider-project", "staging", "owner-authorization", "calibration-V5-oem-dimensions-from-pinned-evidence"):
             self.assertIn(x, ids)
+        self.assertNotIn("runner-scope", ids, "runner scope is computed met, so it is not an approval")
         by = {a["id"]: a for a in b["approvals_required"]}
-        self.assertEqual((by["runner-scope"]["owner"], by["runner-scope"]["kind"]), ("claude", "claude engineering"))
-        self.assertIn("pilot batch controller", by["runner-scope"]["why_it_blocks"])
-        self.assertIn("commissioning dry run", by["runner-scope"]["why_it_blocks"])
         self.assertTrue(all(a["owner"] == x["owner"] for a, x in zip(b["approvals_required"], runbook)))
         self.assertIn("non-mock runs stay locked", by["calibration-V7-owner-authorization-for-a-private-calibration-candidate"]["why_it_blocks"])
         self.assertIn("non-OEM", by["calibration-V5-oem-dimensions-from-pinned-evidence"]["why_it_blocks"])
@@ -80,3 +78,59 @@ class AcceptancePacket(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstImageChecklist(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import first_image_checklist as FC
+        cls.FC = FC
+        cls.b = FC.build()
+        cls.runbook = load(FC.RUNBOOK)
+
+    def test_committed_checklist_and_markdown_are_fresh(self):
+        self.assertEqual(load(self.FC.JSON_OUT), json.loads(json.dumps(self.b)))
+        self.assertEqual(self.FC.MD_OUT.read_text(), self.FC.markdown(self.b))
+
+    def test_three_sections_derive_from_the_runbook_and_keep_every_blocker(self):
+        s = self.b["sections"]
+        self.assertEqual([r["id"] for r in s["a_first_private_calibration_image"]], [x["id"] for x in self.runbook["blockers"]["first_image"]])
+        self.assertEqual([r["id"] for r in s["b_full_catalog"]], [x["id"] for x in self.runbook["blockers"]["full_catalog_additional"]])
+        self.assertEqual([r["id"] for r in s["c_production_launch"]], ["production-deployment", "destination-activation", "official-logo-file",
+                                                                        "production-records-adoption"])
+        ids = [r["id"] for v in s.values() for r in v]
+        self.assertEqual(len(ids), len(set(ids)))
+        for rows in s.values():
+            for r in rows:
+                self.assertIn(r["owner"], ("claude", "chatgpt", "external-evidence", "ken"), r["id"])
+                self.assertTrue(r["what_clears_it"] and r["status"] == "open", r["id"])
+        self.assertNotIn("runner-scope", ids)
+        self.assertIn("runner-scope", self.b["first_image_met_in_this_build"])
+        self.assertEqual(self.b["counts"], {k: len(v) for k, v in s.items()})
+
+    def test_a_dropped_or_reopened_blocker_is_caught(self):
+        rb = json.loads(json.dumps(self.runbook))
+        rb["blockers"]["first_image"] = rb["blockers"]["first_image"][1:]
+        self.assertNotEqual([r["id"] for r in self.FC.sections(rb, None)["a_first_private_calibration_image"]],
+                            [x["id"] for x in self.runbook["blockers"]["first_image"]])
+
+    def test_procedure_is_ordered_and_names_who_and_how_to_verify(self):
+        p = self.b["first_image_procedure"]
+        self.assertEqual([x["order"] for x in p], list(range(1, 16)))
+        self.assertTrue(all(x["who"] and x["action"] and x["verification"] for x in p))
+        build = next(x for x in p if "--build-calibration" in x.get("command", ""))
+        self.assertIn(self.b["calibration_plan"]["plan_sha256"][:12], build["verification"])
+        self.assertEqual([x["order"] for x in p if "--type authorize" in x.get("command", "")], [11])
+        self.assertLess(next(x["order"] for x in p if "send --oem" in x.get("command", "")), next(x["order"] for x in p if "--type certified" in x.get("command", "")))
+
+    def test_plan_refused_on_all_six_and_v5_gap_reported(self):
+        c = self.b["calibration_plan"]
+        self.assertEqual((c["item"], c["attempts_allowed"], c["worst_case_cents"], c["dispatch_authorized"]), ("calibration-infiniti-mp-g01", 3, 675, False))
+        self.assertEqual([w.split(":")[0] for w in c["real_provider_refusals_today"]], c["real_provider_conditions"])
+        t = self.b["qx60_v5_gate_trial"]["trial_from_brochure_pin"]
+        self.assertFalse(t["passes"])
+        self.assertEqual(len(t["reasons"]), 4)
+        self.assertIn("587fc9b9", self.b["historical_provenance"]["what_clears_it"])
+        self.assertIn("PR #1", self.b["historical_provenance"]["what_clears_it"])
+        self.assertEqual((self.b["dispatched"], self.b["authorized"]), (False, False))
+        self.assertEqual(claims(self.b), [])

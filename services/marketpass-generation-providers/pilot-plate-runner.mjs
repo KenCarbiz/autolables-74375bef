@@ -1,6 +1,8 @@
 // Operator plate runner (E2a): executes exactly the step the batch controller
 // permits, one attempt at a time, and records everything in a hash-chained
-// JSONL log. It writes nothing to any database. Real dispatch stays impossible:
+// JSONL log. A calibration plan (one pinned private MP-G01 item) is verified by
+// the controller against the committed freeze candidate instead of the pilot
+// manifest, and is sent text-only at its pinned canvas. It writes nothing to any database. Real dispatch stays impossible:
 // the CLI builds `send` with createOpenAISend, which throws while
 // REAL_DISPATCH_ENABLED is false, before any HTTP request is made.
 import {createHash} from "node:crypto";
@@ -143,6 +145,22 @@ export function pythonController({python = "python3", script = CONTROLLER} = {})
 
 // The manifest, prompts and plan digests are Python canonical JSON (floats print
 // as Python prints them), so they are verified by the Python that made them.
+// The calibration plan and its single item are recomputed by the controller
+// from the committed freeze candidate, prompt draft and runbook plan.
+export function pythonCalibrationVerifier({python = "python3", script = CONTROLLER} = {}) {
+  return ({planPath, oem}) => {
+    let out;
+    try {
+      out = execFileSync(python, ["-I", script, "--verify-calibration", "--plan", planPath, "--oem", oem], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]});
+    } catch (e) {
+      out = e.stdout ?? "";
+    }
+    try { return JSON.parse(out); } catch { return {ok: false, reason: "calibration verifier gave no answer"}; }
+  };
+}
+
+export const isCalibrationPlan = (plan) => Array.isArray(plan?.items) && plan.items.some((i) => typeof i?.id === "string" && i.id.startsWith("calibration-"));
+
 export function pythonInputsVerifier({python = "python3", script = INPUT_VERIFIER} = {}) {
   return ({manifestPath, promptsPath, planPath, oem}) => {
     let out;
@@ -213,7 +231,8 @@ const headerOf = (headers, name) => {
 };
 
 export function createPlateRunner({oem, logPath, planPath, manifestPath, promptsPath, referenceRegistry, outDir, send, toLosslessWebp, now = () => new Date(),
-  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier(), vehicles, cropVerifier}) {
+  controller = pythonController(), readiness = pilotReadiness, historicalManifestPath, historicalPin, verifyInputs = pythonInputsVerifier(), vehicles, cropVerifier,
+  calibrationVerifier = pythonCalibrationVerifier()}) {
   if (typeof oem !== "string" || !/^[a-z0-9-]+$/.test(oem)) throw new TypeError("oem");
   if (typeof logPath !== "string" || !logPath) throw new TypeError("logPath");
   if (typeof controller !== "function") throw new TypeError("controller");
@@ -228,7 +247,33 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
 
   // The plan file is untrusted: its digest, authorizations, dispatch keys and
   // prices are recomputed from the manifest and the planner's own rules.
+  function verifiedCalibrationPlan(plan) {
+    if (!planPath) throw refusal("a calibration plan is read from --plan only");
+    const v = calibrationVerifier({planPath, oem});
+    if (v?.ok !== true) throw refusal("calibration plan refused: " + (v?.reason ?? "no verdict"));
+    try {
+      if (plan.schema !== PLAN_SCHEMA || plan.dispatch_authorized !== false || !Array.isArray(plan.authorizations)) throw refusal("not a batch plan");
+      if (!SHA.test(plan.plan_sha256 ?? "") || planDigest(plan) !== plan.plan_sha256) throw refusal("plan digest does not match its content");
+      if (plan.items.length !== 1) throw refusal("a calibration plan holds exactly one item");
+      const it = plan.items[0];
+      if (it.id !== v.item?.id || it.spec_sha256 !== v.item?.spec_sha256) throw refusal("the plan item is not the verified calibration item");
+      const a = plan.authorizations.find((x) => x.id === it.authorization_id && x.kind === it.kind);
+      if (!a || it.attempts_allowed !== v.item.max_attempts || it.attempts_allowed > a.max_attempts_per_item) throw refusal("calibration attempts are out of bounds");
+      if (canonicalJson(deriveDispatchKeys(it)) !== canonicalJson(it.dispatch_keys)) throw refusal("calibration dispatch keys do not derive from the plan");
+      if (!Number.isSafeInteger(it.cents_per_attempt) || it.cents_per_attempt > a.max_per_attempt_cents) throw refusal("calibration price is above its per-attempt cap");
+    } catch (e) {
+      if (e.name === "PlateRunnerRefusal") throw e;
+      throw refusal("batch plan is malformed: " + e.message);
+    }
+    return {plan, manifest: null, calibration: v.item};
+  }
+
   function verifiedPlan() {
+    if (planPath) {
+      let candidate;
+      try { candidate = readJson(planPath); } catch { throw refusal("plan file is unreadable"); }
+      if (isCalibrationPlan(candidate)) return verifiedCalibrationPlan(candidate);
+    }
     const checked = verifyInputs({manifestPath, promptsPath, planPath, oem});
     if (checked?.ok !== true) throw refusal("pilot inputs refused: " + (checked?.reason ?? "no verdict"));
     const plan = readPlan();
@@ -429,7 +474,7 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       const {entries} = loadLog(logPath);
       const unresolved = unresolvedAttempts(entries);
       if (unresolved.length) throw refusal("unresolved attempt: reconcile first (" + unresolved.map((u) => u.dispatch_key).join(", ") + ")");
-      const {plan, manifest} = verifiedPlan();
+      const {plan, manifest, calibration} = verifiedPlan();
       checkContext(entries, plan);
       if (existsSync(stopPath)) throw refusal("emergency stop pending: " + stopPath);
       const step = await controller(plan, controllerEvents(entries), oem);
@@ -439,16 +484,27 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       if (planItem.kind !== "plate" && planItem.kind !== "vehicle") throw refusal("unknown item kind " + planItem.kind);
       if (planItem.kind === "vehicle" && !vehicles) throw refusal("vehicle items need the vehicle registries (--plates, --configurations)");
 
-      const prompts = readJson(promptsPath);
-      const {prompts_sha256: declared, ...body} = prompts;
-      if (canonicalDigest(body) !== declared) throw refusal("prompts file digest does not match its content");
-      if (prompts.manifest_sha256 !== manifest.manifest_sha256) throw refusal("prompts file was built from another manifest");
-      const pItem = prompts.items.find((i) => i.id === step.item);
-      if (!pItem || pItem.oem !== oem || pItem.kind !== planItem.kind) throw refusal("no frozen " + planItem.kind + " prompt for this item");
-      if (typeof pItem.prompt !== "string" || canonicalDigest(pItem.prompt) !== pItem.prompt_sha256) throw refusal("frozen prompt digest mismatch");
-      if (pItem.spec_sha256 !== planItem.spec_sha256) throw refusal("prompt and plan describe different specifications");
-      const model = manifest.price_estimate?.model;
-      if (typeof model !== "string" || plan.price?.model !== model) throw refusal("plan and manifest name different models");
+      let prompts, pItem, model;
+      if (calibration) {
+        if (planItem.id !== calibration.id || planItem.spec_sha256 !== calibration.spec_sha256) throw refusal("the plan item is not the verified calibration item");
+        if (typeof calibration.prompt !== "string" || canonicalDigest(calibration.prompt) !== calibration.prompt_sha256) throw refusal("frozen calibration prompt digest mismatch");
+        if (calibration.output_class !== "calibration-only" || calibration.private !== true || !Array.isArray(calibration.references) || calibration.references.length)
+          throw refusal("a calibration item is private, calibration-only and has no reference image");
+        pItem = {prompt: calibration.prompt, prompt_sha256: calibration.prompt_sha256, quality: calibration.quality};
+        model = calibration.model;
+        if (typeof model !== "string" || plan.price?.model !== model) throw refusal("plan and calibration item name different models");
+      } else {
+        prompts = readJson(promptsPath);
+        const {prompts_sha256: declared, ...body} = prompts;
+        if (canonicalDigest(body) !== declared) throw refusal("prompts file digest does not match its content");
+        if (prompts.manifest_sha256 !== manifest.manifest_sha256) throw refusal("prompts file was built from another manifest");
+        pItem = prompts.items.find((i) => i.id === step.item);
+        if (!pItem || pItem.oem !== oem || pItem.kind !== planItem.kind) throw refusal("no frozen " + planItem.kind + " prompt for this item");
+        if (typeof pItem.prompt !== "string" || canonicalDigest(pItem.prompt) !== pItem.prompt_sha256) throw refusal("frozen prompt digest mismatch");
+        if (pItem.spec_sha256 !== planItem.spec_sha256) throw refusal("prompt and plan describe different specifications");
+        model = manifest.price_estimate?.model;
+        if (typeof model !== "string" || plan.price?.model !== model) throw refusal("plan and manifest name different models");
+      }
       const ready = readiness(model);
       if (ready?.ready !== true) throw refusal("model not ready for the pilot: " + (ready?.blockers ?? ["unknown"]).join(", "));
       const dispatchKey = planItem.dispatch_keys?.[step.attempt - 1];
@@ -456,7 +512,18 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
       if (entries.some((e) => e.event.dispatch_key === dispatchKey)) throw refusal("dispatch key already used");
 
       let spec, prepared, references, request, referenceBytes, plate, masterSpecId, ref, lineage, composer;
-      if (planItem.kind === "plate") {
+      if (calibration) {
+        const hist = loadHistorical();
+        if (hist.ok !== true) throw refusal("historical artwork digests unavailable (" + hist.reason + "): calibration refused");
+        const [width, height] = calibration.canvas ?? [];
+        spec = {oem, configurationSha: planItem.spec_sha256, compositionSha: calibration.prompt_sha256, backgroundSha: calibration.shared_specification_sha256,
+          cameraFingerprint: calibration.camera_sha256, deviceProfile: calibration.profile, width, height, destination: "marketpass"};
+        prepared = prepareDispatch({dispatchKey, spec, model}, {provider: "openai", modelRevision: model, maxChargeCents: planItem.cents_per_attempt});
+        references = [];
+        request = buildRequest(prepared, {model, quality: pItem.quality, prompt: pItem.prompt, references});
+        referenceBytes = {};
+        ref = {sha256: null};
+      } else if (planItem.kind === "plate") {
         plate = manifest.plates?.find((p) => p.id === step.item);
         if (!plate || plate.oem !== oem || plate.spec_sha256 !== planItem.spec_sha256) throw refusal("manifest plate does not match the plan item");
         masterSpecId = `${oem}-inventory-${plate.background_version}-${DEVICE_PROFILE}`;
@@ -561,7 +628,8 @@ export function createPlateRunner({oem, logPath, planPath, manifestPath, prompts
         model, prompt_sha256: pItem.prompt_sha256, reference_sha256: ref.sha256, provider_png_sha256: pngSha, webp_sha256: result.sha256,
         billed_cents: result.actualCents, generated_at: now().toISOString(),
       };
-      const provenance = planItem.kind === "plate" ? {
+      const provenance = calibration ? {kind: "calibration", layout: calibration.layout, output_class: "calibration-only", private: true, deliverable: false,
+        counts_toward_coverage: false, freeze_candidate_sha256: calibration.freeze_candidate_sha256, ...common} : planItem.kind === "plate" ? {
         p_background_sha: result.sha256, p_source: "produced", p_authorization: null, p_oem: oem, p_device_profile: DEVICE_PROFILE,
         p_background_version: plate.background_version, p_master_spec_id: masterSpecId, p_master_spec_sha256: plate.spec_sha256,
         p_licence_evidence_sha256: null, ...common,
@@ -620,9 +688,11 @@ export async function main(argv, env = process.env) {
     return 0;
   }
   if (command === "send") {
-    const registryPath = need("references");
-    const dir = path.dirname(path.resolve(registryPath));
-    const registry = Object.fromEntries(Object.entries(readJson(registryPath)).map(([k, v]) => [k, {...v, path: path.resolve(dir, v.path)}]));
+    // A calibration item is sent text-only, so it takes no reference registry.
+    const calibrationPlan = isCalibrationPlan(readJson(base.planPath));
+    const registryPath = calibrationPlan ? opts.references : need("references");
+    const dir = registryPath ? path.dirname(path.resolve(registryPath)) : null;
+    const registry = registryPath ? Object.fromEntries(Object.entries(readJson(registryPath)).map(([k, v]) => [k, {...v, path: path.resolve(dir, v.path)}])) : {};
     if (!env.ALX_SHARP_MODULE) throw refusal("ALX_SHARP_MODULE is required for lossless WebP verification");
     if (!env.OPENAI_API_KEY) throw refusal("OPENAI_API_KEY is required");
     const {createOpenAISend} = await import("./openai-transport.mjs");

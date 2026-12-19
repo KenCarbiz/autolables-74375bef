@@ -119,8 +119,8 @@ def approvals(pair, cost, draft, runbook, freeze):
                                   f"{pair['pair_sha256'][:12]}",
         "calibration-V7-owner-authorization-for-a-private-calibration-candidate":
             "V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 "
-            "and prompt acceptance, non-mock runs stay locked in this build until the runner scope, spend authorization, accounts and the live switch "
-            "are in place",
+            "and prompt acceptance, non-mock runs stay locked in this build: the real-provider path also needs the three accounts, a seven-day owner "
+            "authorization of the calibration plan, a confirmed provider price and the live switch, all together",
         "owner-authorization": f"no owner authorization (mp_generation_authorize, seven days at most) covers this plan; the pair's worst case is {w} cents "
                                "at a provider-unconfirmed price; the mock runner refuses any spend authorization",
         "live-provider-change": "REAL_DISPATCH_ENABLED is false and the worker accepts only a mock provider; going live needs a reviewed code change "
@@ -129,7 +129,6 @@ def approvals(pair, cost, draft, runbook, freeze):
                                                               "proxy is non-OEM and cannot satisfy it (supply the document or decide a gate change)",
         "provider-project": "a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2) is not in place",
         "staging": "the hosted migrations, applied with generation mode disabled under their own authorization (P8), are not applied",
-        "runner-scope": "Claude, after prompt acceptance: " + "; ".join(draft["runner_scope"]["changes_needed"]),
         "official-logo-file": "the sign zones stay blank until the official INFINITI logo file is supplied and pinned by sha256 (D8 option 1)",
     }
     rows = [{"id": b["id"], "owner": b["owner"], "kind": KIND[b["owner"]], "why_it_blocks": why.get(b["id"], b["blocking"]),

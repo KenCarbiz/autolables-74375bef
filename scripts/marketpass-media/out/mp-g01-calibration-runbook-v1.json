@@ -26,16 +26,10 @@
     "owner": "ken"
    },
    {
-    "blocking": "no accepted MP-G01 calibration prompt",
-    "description": "the owner accepts the frozen MP-G01 calibration prompt built from the approved design",
+    "blocking": "the freeze candidate is accepted in principle; the owner's final approval is not recorded",
+    "description": "the owner gives final approval of the frozen MP-G01 calibration prompt (pinned digest f2ec6f415450...) built from the approved design",
     "id": "mp-g01-prompt-accepted",
     "owner": "ken"
-   },
-   {
-    "blocking": "plate_pilot.py builds Inventory plate plans only; admitting the MP-G01 plan follows the owner's acceptance of its frozen prompt and canvas",
-    "description": "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",
-    "id": "runner-scope",
-    "owner": "claude"
    },
    {
     "blocking": "owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles",
@@ -76,9 +70,7 @@
   ],
   "first_image_by_owner": {
    "chatgpt": [],
-   "claude": [
-    "runner-scope"
-   ],
+   "claude": [],
    "external-evidence": [
     "calibration-V5-oem-dimensions-from-pinned-evidence",
     "provider-price"
@@ -793,17 +785,17 @@
    "owner": "ken"
   },
   {
-   "description": "the owner accepts the frozen MP-G01 calibration prompt built from the approved design",
-   "evidence": "no accepted MP-G01 calibration prompt",
+   "description": "the owner gives final approval of the frozen MP-G01 calibration prompt (pinned digest f2ec6f415450...) built from the approved design",
+   "evidence": "the freeze candidate is accepted in principle; the owner's final approval is not recorded",
    "id": "mp-g01-prompt-accepted",
    "met": false,
    "owner": "ken"
   },
   {
-   "description": "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",
-   "evidence": "plate_pilot.py builds Inventory plate plans only; admitting the MP-G01 plan follows the owner's acceptance of its frozen prompt and canvas",
+   "description": "the batch controller admits exactly the pinned private MP-G01 calibration item (calibration_plan) and the operator runner verifies the calibration plan through the controller before sending",
+   "evidence": "the controller does not admit the pinned calibration plan or the runner does not verify calibration plans",
    "id": "runner-scope",
-   "met": false,
+   "met": true,
    "owner": "claude"
   },
   {

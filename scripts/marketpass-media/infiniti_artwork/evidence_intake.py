@@ -85,6 +85,15 @@ ADOPTED_STATUS = "owner-adopted platform-twin proxy"
 OWNER_ADOPTION = {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817}
 OWNER_RESOLUTIONS = {"qx60-approach-departure": 7859671657, "qx65-length": 7859676133}
 RISK_ACCEPTANCE = {"infiniti-digital-program-imagery-standard": 7859667817}
+V5_DIMENSIONS = ("wheelbase_m", "length_m", "width_m", "height_m", "track_m", "front_overhang_m", "tyre_radius_m")
+OEM_PIN_SHA256 = "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa"
+OEM_PIN_URL = "https://www.infinitiusa.com/content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx60-brochure-en.pdf"
+OEM_PIN_FACTS = {"wheelbase_m": ("wheelbase",), "length_m": ("overall_length",), "width_m": ("body_width",), "height_m": ("overall_height",),
+                 "track_m": ("front_track", "rear_track")}
+OEM_PIN_NOT_PRINTED = {"front_overhang_m", "tyre_radius_m"}
+OEM_PIN_KEYS = {"id", "document", "url", "host_tier", "sha256", "size_bytes", "pages", "retrieved", "bytes_committed", "bytes_rule", "unit_statement",
+                "text_layer", "printed", "tyre_designations_printed", "not_printed", "status", "review", "standing"}
+V5_TRIAL_DOCUMENT = "scripts/marketpass-media/evidence/oem-dimensions/2027-infiniti-qx60-brochure-en.pdf"
 
 
 def adoption_valid(rec):
@@ -122,7 +131,8 @@ DOCUMENT_REQUESTS = [
 
 
 DOCUMENT_STATUS = {
-    "D1": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); pinning the bytes remains",
+    "D1": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); the OEM-hosted QX60 brochure is "
+          "pinned by digest d75bd105... (bytes held privately, not committed); pinning the QX65 and QX80 bytes remains",
     "D2": "reduced: 320 dealer label copies were read in pass 3; original Monroneys remain needed for independent confirmation; the two batch VINs are "
           "listed at Kelly INFINITI and George Harte INFINITI (pass 4, third-party), so their labels were not read",
     "D3": "largely covered by the brochures and label series found in pass 3; the order guide stays the authority for codes and availability",
@@ -260,6 +270,57 @@ def check_dimensions(doc, twins=None):
     if len(doc.get("v5_blockers", [])) < 4 or not doc.get("documents_ken_must_download"):
         why.append("the draft lists its V5 blockers and the documents to download")
     return why
+
+
+def check_oem_pin(doc):
+    """The OEM-hosted QX60 brochure pin: one digest, the values printed on it with their page locations, and what it does not print."""
+    pin = doc.get("oem_document_pin")
+    if not isinstance(pin, dict):
+        return ["the QX60 dimension draft pins the OEM-hosted brochure (oem_document_pin)"]
+    why = []
+    if set(pin) != OEM_PIN_KEYS:
+        why.append("oem_document_pin: keys")
+    if pin.get("sha256") != OEM_PIN_SHA256 or pin.get("url") != OEM_PIN_URL:
+        why.append("oem_document_pin: the pinned digest and OEM URL are fixed")
+    if pin.get("bytes_committed") is not False:
+        why.append("oem_document_pin: the brochure bytes are not committed")
+    if (pin.get("status"), pin.get("review")) != ("candidate", REVIEW):
+        why.append("oem_document_pin: candidate and independent review required")
+    printed, missing = pin.get("printed") or {}, pin.get("not_printed") or {}
+    if set(printed) != set(OEM_PIN_FACTS) or set(missing) != OEM_PIN_NOT_PRINTED or set(printed) | set(missing) != set(V5_DIMENSIONS):
+        why.append("oem_document_pin: wheelbase, length, width, height and track are printed; front overhang and tyre radius are not")
+    fields = {f.get("field"): f for f in doc.get("facts", [])}
+    for k, e in printed.items():
+        v_in, v_m = e.get("value_in"), e.get("value_m")
+        if not isinstance(v_in, (int, float)) or not isinstance(v_m, (int, float)) or abs(v_in * 0.0254 - v_m) > 5e-7:
+            why.append(f"oem_document_pin.{k}: metre value is not the exact conversion")
+            continue
+        if str(e.get("printed")) != f"{v_in:.1f}\"" or not re.match(r"p7[34] EXTERIOR DIMENSIONS, ", str(e.get("location", ""))):
+            why.append(f"oem_document_pin.{k}: printed text and page location required")
+        for name in OEM_PIN_FACTS.get(k, ()):
+            if (fields.get(name) or {}).get("value_in") != v_in:
+                why.append(f"oem_document_pin.{k}: disagrees with the {name} candidate")
+    return why
+
+
+def v5_gate_trial(doc, oem_dir=None):
+    """Runs the unchanged V5 gate twice: on the real evidence/oem-dimensions/ directory and on a throwaway intake built from the
+    brochure pin in a temporary directory outside the repository. Nothing is written into the repository."""
+    import tempfile
+    import virtual_layout_calibration as VL
+    pin = doc["oem_document_pin"]
+    real_dims, real = VL.load_oem_dimension_intake(oem_dir)
+    intake = {"schema": "mp-oem-dimension-intake-v1", "document": {"path": V5_TRIAL_DOCUMENT, "sha256": pin["sha256"]},
+              "dimensions": {k: {"value_m": e["value_m"], "printed": e["printed"], "location": e["location"]} for k, e in pin["printed"].items()},
+              "transcription": {"reviewed_by_id": None}}
+    with tempfile.TemporaryDirectory() as t:
+        Path(t, "qx60-trial.intake.json").write_text(json.dumps(intake))
+        dims, trial = VL.load_oem_dimension_intake(t)
+    return {"gate": "virtual_layout_calibration.load_oem_dimension_intake (unchanged)",
+            "real_directory": {"reasons": real, "passes": real_dims is not None},
+            "trial_from_brochure_pin": {"document_path_named": V5_TRIAL_DOCUMENT, "dimensions_supplied": sorted(intake["dimensions"]),
+                                        "passes": dims is not None, "reasons": trial},
+            "standing": "the trial intake is never written into the repository; the gate is not changed"}
 
 
 def check_pass3(doc):
@@ -612,7 +673,7 @@ def photo_refs(docs):
 def load_all():
     docs = {"stickers": load(STICKERS), "candidates": load(CANDIDATES), "conflicts": load(CONFLICTS), "trims": load(TRIMS),
             "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4), "pass5": load(PASS5), "photos": load(PHOTOS)}
-    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) \
+    why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) + check_oem_pin(docs["dimensions"]) \
         + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_pass5(docs["pass5"]) + check_compliance(docs["architecture"]) \
         + check_photos(docs["photos"], paint_codes(docs), photo_refs(docs)) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
     if why:
@@ -653,6 +714,10 @@ def queue(docs):
         items.append({"id": f"trim:{t['model']}:{t['trim']}", "kind": "trim-paint-wheel-mapping", "model": t["model"], "priority": PRIORITY[t["model"]],
                       "subject": f"{t['model']} {t['trim']}: paints {' '.join(t['paint_codes']['codes']) or 'none listed'}; wheel {t['wheel']['descriptor']}",
                       "reviewer_task": "confirm against the order guide and pinned wheel photographs", "needs": ["D1", "D3", "D5"]})
+    items.append({"id": "qx60-oem-pin:transcription", "kind": "oem-document-transcription", "model": "QX60", "priority": 1,
+                  "subject": "wheelbase, length, width, height and track read from p73-74 of the OEM-hosted 2027 QX60 brochure (sha256 "
+                             + docs["dimensions"]["oem_document_pin"]["sha256"][:12] + "...)",
+                  "reviewer_task": "read the five values on p73-74 of the pinned document and confirm that no overhang or tyre radius is printed", "needs": ["D1"]})
     for i, b in enumerate(docs["dimensions"]["v5_blockers"], 1):
         items.append({"id": f"qx60-v5:{i}", "kind": "dimension-v5-blocker", "model": "QX60", "priority": 1, "subject": b, "reviewer_task": "clear before any V5 intake",
                       "needs": ["D1", "D4"]})
@@ -708,6 +773,7 @@ def build():
             "resolved_by_owner": [{"id": c["id"], "comment_id": c["owner_resolution"]["comment_id"], "adopted": c["owner_resolution"]["adopted"],
                                    "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]]}
                                   for c in docs["conflicts"].get("resolved_by_owner", [])],
+            "qx60_v5_gate_trial": v5_gate_trial(docs["dimensions"]),
             "queue": q, "queue_length": len(q),
             "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"}
     body["queue_sha256"] = digest(body)

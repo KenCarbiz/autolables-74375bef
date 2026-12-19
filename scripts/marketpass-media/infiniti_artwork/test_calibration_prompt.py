@@ -101,19 +101,22 @@ class PromptDraft(unittest.TestCase):
         with self.assertRaises(ValueError):
             CP.build(bad)
 
-    def test_runner_scope_is_mock_only_and_the_dry_run_still_refuses(self):
+    def test_runner_scope_is_computed_and_the_dry_run_still_refuses(self):
         rs = self.d["runner_scope"]
-        self.assertEqual(rs["status"], "implemented mock-only in calibration_runner.py; every non-mock run is locked")
+        self.assertTrue(rs["status"].startswith("runner scope implemented"))
         self.assertEqual(rs["after_acceptance"]["transformation"], "none")
         self.assertTrue(any("real calibration-original exclusion at registration" in c for c in rs["done_mock_only"]))
-        self.assertTrue(any("pilot batch controller" in c for c in rs["changes_needed"]))
+        self.assertEqual(rs["changes_needed"], [])
+        self.assertTrue(any("pilot batch controller" in c for c in rs["done"]))
         self.assertLessEqual(rs["after_acceptance"]["worst_case_cents"], rs["after_acceptance"]["spend_ceiling_cents"])
         ids = {g["id"] for g in rs["gates_still_required"]}
-        self.assertTrue({"mp-g01-prompt-accepted", "runner-scope", "calibration-V5-oem-dimensions-from-pinned-evidence", "owner-authorization"} <= ids)
+        self.assertTrue({"mp-g01-prompt-accepted", "calibration-V5-oem-dimensions-from-pinned-evidence", "owner-authorization"} <= ids)
+        self.assertNotIn("runner-scope", ids)
         st = D.load_state()
         self.assertFalse(st["mp_g01_prompt_accepted"])
-        self.assertFalse(st["calibration_runner_scope"])
-        self.assertEqual(D.evaluate(st)["steps"][0]["ready"], False)
+        self.assertTrue(st["calibration_runner_scope"])
+        r = D.evaluate(st)
+        self.assertEqual((r["steps"][0]["ready"], r["refused"], r["dispatched"]), (False, True, False))
 
     def test_mp_g02_next_step_is_blocked_on_its_own_canvas(self):
         n = self.d["mp_g02_next_step"]

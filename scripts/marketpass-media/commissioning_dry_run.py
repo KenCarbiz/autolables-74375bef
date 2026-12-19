@@ -21,6 +21,7 @@ sys.path.insert(0, str(HERE))
 import account_requirements as AR  # noqa: E402
 import calibration_canvas_authority as CA  # noqa: E402
 import mp_g01_calibration_runbook as RB  # noqa: E402
+import pilot_batch_controller as PBC  # noqa: E402
 
 REFUSED = 3
 RUNNER = "node services/marketpass-generation-providers/pilot-plate-runner.mjs"
@@ -94,6 +95,26 @@ def load_log(path):
         return {"path": str(p), "entries": [], "error": str(e)}
 
 
+RUNNER_SOURCE = REPO / "services" / "marketpass-generation-providers" / "pilot-plate-runner.mjs"
+
+
+def calibration_runner_scope(inputs=None, runner_source=None):
+    """Computed: the batch controller builds and admits exactly the pinned calibration item (canary first, nothing else may join),
+    and the operator runner verifies a calibration plan through the controller before it sends."""
+    try:
+        inputs = inputs if inputs is not None else PBC.committed_calibration_inputs()
+        plan = PBC.calibration_plan("infiniti", *inputs)
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
+    auth = [{"type": "authorize", "actor": "owner", "plan_sha256": plan["plan_sha256"]}]
+    step = PBC.next_step(plan, auth, "infiniti")
+    mixed = dict(plan, items=plan["items"] + [dict(plan["items"][0], id="plate-infiniti-straight-on")])
+    src = runner_source if runner_source is not None else RUNNER_SOURCE.read_text()
+    return PBC.calibration_plan_problems(plan, "infiniti", inputs) == [] and (step.get("action"), step.get("item"), step.get("canary")) == \
+        ("send", PBC.calibration_item_id("infiniti"), True) and PBC.next_step(mixed, auth, "infiniti")["action"] == "stop" \
+        and '"--verify-calibration"' in src and "calibrationVerifier" in src
+
+
 def load_state(log_path=None):
     """Everything the dry run reads, from committed files and the calibration batch log. Tests replace parts of it to prove
     no precondition is a constant."""
@@ -118,10 +139,10 @@ def load_state(log_path=None):
         "reviewers": (_json(HERE / "photographic" / "reviewer-registry-v1.json").get("accounts") or []),
         "real_dispatch_enabled": bool(re.search(r"export const REAL_DISPATCH_ENABLED = true;", prov)) and bool(re.search(r"export const REAL_DISPATCH_ENABLED = true;", adapter)),
         "provider_model": model, "provider_model_dated": bool(re.search(r"-\d{4}-\d{2}-\d{2}$", model)),
-        "calibration_runner_scope": False,
+        "calibration_runner_scope": calibration_runner_scope(),
         "logs": {"calibration": load_log(log_path)}, "owner_spend_authorization": None,
         "account_check": AR.validate(scope="first_image"), "account_check_full": AR.validate(scope="full_catalog"),
-        "calibration_plan": RB.load_plan(), "mp_g01_prompt_accepted": False,
+        "calibration_plan": RB.load_plan(), "mp_g01_prompt_accepted": PBC.prompt_final_approval(_json(PBC.FREEZE_FILE)),
         "calibration_canvas_selection": selection, "calibration_canvas_choice": selection["profile"] if CA.selection_valid(selection) else None,
         "calibration_canvas_engineering": bool((authority.get("engineering") or {}).get("complete")), "calibration_canvas_contract_problems": stale,
         "calibration_records_profile": sorted({r["canvas"]["profile"] for r in calibration["layouts"][CALIBRATION_LAYOUT]["records"]}),
@@ -227,11 +248,12 @@ def steps(s):
                                       choice is not None and s["calibration_records_profile"] == [choice],
                                       f"the active MP-G01 records are on {', '.join(s['calibration_records_profile'])}; the proposed {choice} records stay "
                                       "alongside them, inactive, until the owner adopts them"),
-                                  pre("mp-g01-prompt-accepted", "the owner accepts the frozen MP-G01 calibration prompt built from the approved design", "ken",
-                                      s["mp_g01_prompt_accepted"], "no accepted MP-G01 calibration prompt"),
-                                  pre("runner-scope", "the batch controller admits the calibration-only MP-G01 plan (today it admits only the Inventory plates-only plan)",
-                                      "claude", s["calibration_runner_scope"], "plate_pilot.py builds Inventory plate plans only; admitting the MP-G01 plan follows the owner's "
-                                      "acceptance of its frozen prompt and canvas"),
+                                  pre("mp-g01-prompt-accepted", "the owner gives final approval of the frozen MP-G01 calibration prompt (pinned digest "
+                                      f"{PBC.CALIBRATION_PROMPT_SHA256[:12]}...) built from the approved design", "ken",
+                                      s["mp_g01_prompt_accepted"], "the freeze candidate is accepted in principle; the owner's final approval is not recorded"),
+                                  pre("runner-scope", "the batch controller admits exactly the pinned private MP-G01 calibration item (calibration_plan) and the "
+                                      "operator runner verifies the calibration plan through the controller before sending", "claude", s["calibration_runner_scope"],
+                                      "the controller does not admit the pinned calibration plan or the runner does not verify calibration plans"),
                                   pre("worst-case-within-ceiling", f"one calibration candidate's worst case ({first_worst * 3} cents for three attempts) stays within the $60 pilot ceiling",
                                       "claude", first_worst * 3 <= SPEND_CEILING_CENTS, None)]
                 + shared_preconditions(s, CALIBRATION_LAYOUT),

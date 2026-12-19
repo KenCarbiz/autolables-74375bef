@@ -275,23 +275,30 @@ def build_all(spec_body=None):
     }
     gates = [{"id": b["id"], "owner": b["owner"]} for b in runbook["blockers"]["first_image"]]
     runner_scope = {
-        "status": "implemented mock-only in calibration_runner.py; every non-mock run is locked",
-        "today": "calibration_runner.py runs the matched pair against the mock provider adapter only; plate_pilot.py still builds Inventory plate plans only "
-                 "and the commissioning dry run still reports runner-scope unmet (calibration_runner_scope is False) and refuses every step",
+        "status": "runner scope implemented: the batch controller admits exactly this item and the operator runner verifies a calibration plan "
+                  "through the controller; the real-provider path is refused until all six conditions hold together",
+        "today": "pilot_batch_controller.calibration_plan admits only this pinned item; the commissioning dry run computes runner-scope from the controller "
+                 "and the runner and reads prompt acceptance from the freeze candidate (not yet final); every step is still refused and no provider is called",
         "after_acceptance": {"items": 1, "kind": "plate", "layout": "MP-G01", "placement": "primary", "profile": CA.CALIBRATION_PROFILE, "canvas": [2560, 1440],
                              "model": sel["model"], "max_attempts": runbook["plan"]["max_attempts"],
                              "planning_cents_per_attempt": runbook["plan"]["planning_cents_per_attempt"], "worst_case_cents": runbook["plan"]["worst_case_cents"],
                              "spend_ceiling_cents": runbook["plan"]["spend_ceiling_cents"], "prompt_sha256": mp_g01["prompt_sha256"],
                              "output_class": "calibration-only", "storage": runbook["plan"]["storage"], "lineage": runbook["plan"]["lineage"],
                              "transformation": CA.TRANSFORMATION, "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused"},
-        "changes_needed": ["a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
-                           "the commissioning dry run reads the accepted prompt digest instead of the constant False"],
+        "changes_needed": [],
+        "done": ["pilot batch controller: calibration_plan admits exactly this item with the pinned prompt digest; a changed prompt, canvas, model, "
+                 "attempts or output class is refused, and the item is its own canary",
+                 "pilot-plate-runner.mjs: a calibration plan is verified by the controller against the committed freeze candidate and sent text-only "
+                 "at 2560x1440 with calibration-only provenance",
+                 "real_provider_refusals: prompt final approval, V7, the three accounts, a seven-day owner authorization of this plan, a confirmed "
+                 "provider price and the live switch, all together",
+                 "the commissioning dry run computes runner-scope and reads prompt acceptance from the freeze candidate instead of constants"],
         "done_mock_only": ["calibration_runner.py: frozen prompt pair, canvas, camera solution and background pair as inputs; mock adapter only",
                            "real calibration-original exclusion at registration: calibration_runner.registration_refusal refuses every stored original's "
                            "digests, with the transitive lineage gate and the pinned historical digest set",
                            "tests: a changed prompt, canvas, camera, background pair, adapter, mode or spend authorization is refused; the stored output stays "
                            "calibration-only"],
-        "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",
+        "owner_of_change": "claude (done); the remaining gates are Ken's and external evidence",
         "gates_still_required": gates,
     }
     mp_g02 = {

@@ -68,7 +68,7 @@
     "wheel photographs",
     "PURE presence"
    ],
-   "status": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); pinning the bytes remains"
+   "status": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); the OEM-hosted QX60 brochure is pinned by digest d75bd105... (bytes held privately, not committed); pinning the QX65 and QX80 bytes remains"
   },
   {
    "doc": "original VIN-specific Monroney labels (PDF or image, not dealer text copies) printed from the Harte INFINITI DMS or the INFINITI dealer portal for in-stock units; for non-stock VINs only if a dealer provides the image",
@@ -149,7 +149,7 @@
   "architecture": "93407029ac7e91015bb5de28ff1c94dd80ca0e18a606b25b0add2425024aecd0",
   "candidates": "ff9d5b7d73a2b516344ffca53fdce807d72a862b8db307bc362861c6a24f8711",
   "conflicts": "f68eb01a27de736fbfd00577eccc7621d8385d5faf472130986f88516d07dd72",
-  "dimensions": "cef64adc1b9c0736653f3243a025e983092b54f30bc7abba9837001ec4215624",
+  "dimensions": "648c7b47e8d21a1d8fe569f769ddfeecaa6d22f9adf0fa346ca3bcadb6312bc2",
   "pass3": "8232394e48b9919de46e027af38e6480a36c16a011d6c68ed54966be9c82d8c9",
   "pass4": "1493f096b5a99739e96576d575f9bd92599286443c29ede1fb987a7da3d3123c",
   "pass5": "3f8209d25aee6cea3e38f7db946d84f5313d6e4ff40eb8929f4d87e08909b463",
@@ -552,6 +552,17 @@
    ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Brochure page anchors #page=7/64/69/73 correspond to cited content"
+  },
+  {
+   "id": "qx60-oem-pin:transcription",
+   "kind": "oem-document-transcription",
+   "model": "QX60",
+   "needs": [
+    "D1"
+   ],
+   "priority": 1,
+   "reviewer_task": "read the five values on p73-74 of the pinned document and confirm that no overhang or tyre radius is printed",
+   "subject": "wheelbase, length, width, height and track read from p73-74 of the OEM-hosted 2027 QX60 brochure (sha256 d75bd105ac65...)"
   },
   {
    "id": "owner-adopted-proxy:qx60-overhang",
@@ -1532,8 +1543,35 @@
    "subject": "Owner reference E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg"
   }
  ],
- "queue_length": 74,
- "queue_sha256": "6844e1461003fef5495a603ad392eb24e3fbd7dd0b2887e8a1710d6dcbc23a86",
+ "queue_length": 75,
+ "queue_sha256": "94da8717d295ad8337178f4311f1f9c08b24a26656080932f800f8db9dddc299",
+ "qx60_v5_gate_trial": {
+  "gate": "virtual_layout_calibration.load_oem_dimension_intake (unchanged)",
+  "real_directory": {
+   "passes": false,
+   "reasons": [
+    "no pinned OEM dimension intake (scripts/marketpass-media/evidence/oem-dimensions/*.intake.json)"
+   ]
+  },
+  "standing": "the trial intake is never written into the repository; the gate is not changed",
+  "trial_from_brochure_pin": {
+   "dimensions_supplied": [
+    "height_m",
+    "length_m",
+    "track_m",
+    "wheelbase_m",
+    "width_m"
+   ],
+   "document_path_named": "scripts/marketpass-media/evidence/oem-dimensions/2027-infiniti-qx60-brochure-en.pdf",
+   "passes": false,
+   "reasons": [
+    "document path must name a git-tracked file inside the repository",
+    "front_overhang_m: positive value, printed text and location required",
+    "tyre_radius_m: positive value, printed text and location required",
+    "transcription needs a registered reviewer who is neither the generator nor the owner"
+   ]
+  }
+ },
  "resolved_by_owner": [
   {
    "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",
