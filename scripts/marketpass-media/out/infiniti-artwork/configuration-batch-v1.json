@@ -1,0 +1,579 @@
+{
+ "batch": [
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "QBE",
+    "revision": "2027",
+    "trim": "LUXE",
+    "wheel": "20 in machined dark silver"
+   },
+   "appearance_key_sha256": "97e39da7000f636f0610a0e313c6f01aea36e72a6f0c983e6ac31fca3501a8f3",
+   "marketpass_compositions": [
+    "MP-01",
+    "MP-02",
+    "MP-03",
+    "MP-04"
+   ],
+   "vins": [
+    "5N1AL1F83VC332112"
+   ]
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "XKJ",
+    "revision": "2027",
+    "trim": "AUTOGRAPH",
+    "wheel": "20 in machined tinted clear"
+   },
+   "appearance_key_sha256": "65ab52b1ad5842472e9f93501de56782377bf1ab7b60bc309ad84af394d9caa5",
+   "marketpass_compositions": [
+    "MP-01",
+    "MP-02",
+    "MP-03",
+    "MP-04"
+   ],
+   "vins": [
+    "5N1AL1HZ6VC346379"
+   ]
+  }
+ ],
+ "batch_configurations": 2,
+ "batch_hero_compositions": 8,
+ "batch_sha256": "cc42caad9ef4f3b9c93781b829bef751a7f41e34b75d44f7c0f03368feeb6e5f",
+ "before_generation": [
+  "independent review of each batch VIN's transcription against its original copy (or an original Monroney label, D2)",
+  "re-confirm the VIN is in Hartford stock on the day (the snapshot records no rooftop)",
+  "order guide confirmation of paint and wheel by trim (D3)",
+  "vehicle generation stays held by the vehicle-side gates; this batch authorizes nothing"
+ ],
+ "counts": {
+  "candidate_configurations_in_batch": 2,
+  "owner_held_vins": 11,
+  "provider_decoded_only": 1,
+  "rows_missing_evidence": 9,
+  "verified_configurations": 0
+ },
+ "coverage": {
+  "QX60 AUTOGRAPH": {
+   "displayed_paint_codes": 8,
+   "in_batch": [
+    "5N1AL1HZ6VC346379"
+   ],
+   "owner_held_vins": [
+    "5N1AL1HZ6VC346379",
+    "5N1AL1HZ8VC350739"
+   ],
+   "status": "covered by a candidate"
+  },
+  "QX60 LUXE": {
+   "displayed_paint_codes": 8,
+   "in_batch": [
+    "5N1AL1F83VC332112"
+   ],
+   "owner_held_vins": [
+    "5N1AL1F83VC332112",
+    "5N1AL1F86VC331178"
+   ],
+   "status": "covered by a candidate"
+  },
+  "QX60 PURE": {
+   "displayed_paint_codes": 0,
+   "in_batch": [],
+   "owner_held_vins": [],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX60 SPORT": {
+   "displayed_paint_codes": 6,
+   "in_batch": [],
+   "owner_held_vins": [
+    "5N1AL1F99VC350574"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX65 AUTOGRAPH": {
+   "displayed_paint_codes": 10,
+   "in_batch": [],
+   "owner_held_vins": [
+    "5N1AC0JY4VC613899"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX65 LUXE": {
+   "displayed_paint_codes": 4,
+   "in_batch": [],
+   "owner_held_vins": [
+    "5N1AC0EX8VC610764"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX65 SPORT": {
+   "displayed_paint_codes": 11,
+   "in_batch": [],
+   "owner_held_vins": [
+    "5N1AC0FX8VC613601"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX80 AUTOGRAPH": {
+   "displayed_paint_codes": 6,
+   "in_batch": [],
+   "owner_held_vins": [
+    "JN8AZ3CC5T9624253"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX80 LUXE": {
+   "displayed_paint_codes": 2,
+   "in_batch": [],
+   "owner_held_vins": [
+    "JN8AZ3BE9V9730002"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX80 PURE": {
+   "displayed_paint_codes": 2,
+   "in_batch": [],
+   "owner_held_vins": [],
+   "status": "missing VIN-level in-stock evidence"
+  },
+  "QX80 SPORT": {
+   "displayed_paint_codes": 4,
+   "in_batch": [],
+   "owner_held_vins": [
+    "JN8AZ3DB4V9470496"
+   ],
+   "status": "missing VIN-level in-stock evidence"
+  }
+ },
+ "enumerated_combinations": 0,
+ "issue": 239,
+ "order": "QX60 first, then QX80, then QX65",
+ "provider_decoded_only": [
+  {
+   "decoded_paint": "KAD Graphite Shadow",
+   "grade": "SPORT",
+   "missing": [
+    "no OEM document for this VIN: a provider decode is not configuration evidence"
+   ],
+   "vin": "5N1AL1F96VC330170"
+  }
+ ],
+ "rows": [
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "QBE",
+    "revision": "2027",
+    "trim": "LUXE",
+    "wheel": "20 in machined dark silver"
+   },
+   "appearance_key_sha256": "97e39da7000f636f0610a0e313c6f01aea36e72a6f0c983e6ac31fca3501a8f3",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": true,
+   "exterior_printed": "RADIANT WHITE",
+   "in_stock_evidence": {
+    "captured": "2026-12-15T19:40Z",
+    "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+    "model_counts": {
+     "active_listings": 41,
+     "new_listings": 65,
+     "provider_decoded_vins": 29
+    },
+    "source": "scripts/marketpass-media/photographic/hosted-oem-evidence-snapshot-2026-12-15.json"
+   },
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [],
+   "model_code": "84217",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "60-16",
+    "wheel": "60-12"
+   },
+   "vin": "5N1AL1F83VC332112"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "XKJ",
+    "revision": "2027",
+    "trim": "AUTOGRAPH",
+    "wheel": "20 in machined tinted clear"
+   },
+   "appearance_key_sha256": "65ab52b1ad5842472e9f93501de56782377bf1ab7b60bc309ad84af394d9caa5",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE - Dark",
+    "INFINITI RADIANT\u00ae DARK ILLUMINATED CARGO SCUFF PLATES",
+    "TECHNOLOGY PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": true,
+   "exterior_printed": "2T RAD WHT",
+   "in_stock_evidence": {
+    "captured": "2026-12-15T19:40Z",
+    "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+    "model_counts": {
+     "active_listings": 41,
+     "new_listings": 65,
+     "provider_decoded_vins": 29
+    },
+    "source": "scripts/marketpass-media/photographic/hosted-oem-evidence-snapshot-2026-12-15.json"
+   },
+   "interior_code": "P",
+   "interior_printed": "SADDLE BROWN",
+   "missing": [],
+   "model_code": "84617",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "60-18",
+    "wheel": "60-14"
+   },
+   "vin": "5N1AL1HZ6VC346379"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "KCG",
+    "revision": "2027",
+    "trim": "LUXE",
+    "wheel": "20 in machined dark silver"
+   },
+   "appearance_key_sha256": "352592fc82b882bbfb24a17cb5b6a225736053c713c13cbceeb026f53f64f994",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "MOONBOW BLUE",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "84217",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "60-16",
+    "wheel": "60-12"
+   },
+   "vin": "5N1AL1F86VC331178"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "KAD",
+    "revision": "2027",
+    "trim": "SPORT",
+    "wheel": "20 in gloss black (angular)"
+   },
+   "appearance_key_sha256": "693afb61a5e3c5af05475e7cc3462f21a1a8e688f2170741110e1fb894e59c62",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE - Dark",
+    "INFINITI RADIANT\u00ae DARK ILLUMINATED KICK PLATES w/ PASS-THRU LIGHTING"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "GRAPHITE SHADOW",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "84417",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "60-17",
+    "wheel": "60-13"
+   },
+   "vin": "5N1AL1F99VC350574"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX60",
+    "paint_code": "XKJ",
+    "revision": "2027",
+    "trim": "AUTOGRAPH",
+    "wheel": "20 in machined tinted clear"
+   },
+   "appearance_key_sha256": "65ab52b1ad5842472e9f93501de56782377bf1ab7b60bc309ad84af394d9caa5",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE - Dark",
+    "INFINITI RADIANT\u00ae DARK ILLUMINATED CARGO SCUFF PLATES"
+   ],
+   "dealer_printed": "INFINITI OF WHITE PLAINS",
+   "eligible": false,
+   "exterior_printed": "2T RAD WHT",
+   "in_stock_evidence": null,
+   "interior_code": "P",
+   "interior_printed": "SADDLE BROWN",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: INFINITI OF WHITE PLAINS); current stock must be confirmed"
+   ],
+   "model_code": "84617",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "60-18",
+    "wheel": "60-14"
+   },
+   "vin": "5N1AL1HZ8VC350739"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [],
+    "drivetrain": "4WD",
+    "model": "QX80",
+    "paint_code": "QBE",
+    "revision": "2027",
+    "trim": "LUXE",
+    "wheel": "22 in machine finished"
+   },
+   "appearance_key_sha256": "54f2a898db2e87acd087f3d8df9204fd2bd6bf4356bef67c593afa60c9ee4970",
+   "cabin_only_options_no_extra_hero": [
+    "INFINITI RADIANT\u00ae SILVER ILLUMINATED KICK PLATES+",
+    "ProPILOT ASSIST 2.1 w/ 3-YEAR TRIAL++/+++",
+    "SPLIT BENCH SEAT PACKAGE",
+    "USB CHARGING CABLE SET"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "RADIANT WHITE",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "83217",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "80-07",
+    "wheel": "80-06"
+   },
+   "vin": "JN8AZ3BE9V9730002"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "splash-guards"
+    ],
+    "drivetrain": "4WD",
+    "model": "QX80",
+    "paint_code": "XKJ",
+    "revision": "2026",
+    "trim": "AUTOGRAPH",
+    "wheel": "22 in machined, dark chrome exterior trim"
+   },
+   "appearance_key_sha256": "5fa78ecca6f599182e6d142307b540bd318b25d7f7f383723fad9aa4fc0390a5",
+   "cabin_only_options_no_extra_hero": [
+    "PREMIUM CARGO PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "2T RADIANT WHIT",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "model year 2026 is outside the 2027 scope",
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "83616",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "80-09",
+    "wheel": "80-06"
+   },
+   "vin": "JN8AZ3CC5T9624253"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "dark-exterior-package (dark rear bumper protector, black roof rail crossbars)",
+     "splash-guards"
+    ],
+    "drivetrain": "4WD",
+    "model": "QX80",
+    "paint_code": "XLF",
+    "revision": "2027.5",
+    "trim": "SPORT",
+    "wheel": "22 in black/machine finished"
+   },
+   "appearance_key_sha256": "62401f4e4f12f6f04388f7268af2184a8a6723694e05e10924993f94fc73951c",
+   "cabin_only_options_no_extra_hero": [
+    "PREMIUM CARGO PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "2T DYNAMIC META",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "86417",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "80-08",
+    "wheel": "80-06"
+   },
+   "vin": "JN8AZ3DB4V9470496"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX65",
+    "paint_code": "KH3",
+    "revision": "2027 MID-YEAR CHANGE",
+    "trim": "LUXE",
+    "wheel": "20 in machined"
+   },
+   "appearance_key_sha256": "98e8237845981b7a4314f1a9a3ae4711b852996ef97dffc157f7d77d176a3fdf",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "BLACK OBSIDIAN",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "85017",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "65-11",
+    "wheel": "65-06"
+   },
+   "vin": "5N1AC0EX8VC610764"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX65",
+    "paint_code": "KBY",
+    "revision": "2027 MID-YEAR CHANGE",
+    "trim": "SPORT",
+    "wheel": "20 in gloss black (conflict qx65-sport-wheel: press kit says machined)"
+   },
+   "appearance_key_sha256": "e48e30d00e168c78cf89647af147464824532ab4e3c27f56b7434377a2a06e7c",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE",
+    "PREMIUM PACKAGE"
+   ],
+   "dealer_printed": "RAMSEY INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "HARBOR GRAY",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: RAMSEY INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "85117",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "65-12",
+    "wheel": "65-07"
+   },
+   "vin": "5N1AC0FX8VC613601"
+  },
+  {
+   "appearance_key": {
+    "appearance_options": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ],
+    "drivetrain": "AWD",
+    "model": "QX65",
+    "paint_code": "YCF",
+    "revision": "2027 MID-YEAR CHANGE",
+    "trim": "AUTOGRAPH",
+    "wheel": "21 in machined"
+   },
+   "appearance_key_sha256": "0f183e9378593fe8a354ddc40ecb57825e43e845b1f51ddc0b86752870396a16",
+   "cabin_only_options_no_extra_hero": [
+    "CARGO PACKAGE",
+    "TECHNOLOGY PACKAGE"
+   ],
+   "dealer_printed": "HARTE INFINITI, INC.",
+   "eligible": false,
+   "exterior_printed": "2T DEEP EMRD",
+   "in_stock_evidence": null,
+   "interior_code": "G",
+   "interior_printed": "GRAPHITE",
+   "missing": [
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+   ],
+   "model_code": "85217",
+   "review": "independent-review-required",
+   "status": "candidate",
+   "trim_mapping_claims": {
+    "paint": "65-13",
+    "wheel": "65-08"
+   },
+   "vin": "5N1AC0JY4VC613899"
+  }
+ ],
+ "rule": "VIN-level OEM evidence plus trim-level paint and wheel mapping plus in-stock evidence; never a Cartesian enumeration; cabin-only options add no hero",
+ "schema": "mp-infiniti-configuration-batch-v1",
+ "standing": "candidate batch for review; nothing verified, generated or authorized"
+}

@@ -1,0 +1,79 @@
+{
+ "topic": "architecture",
+ "retrieved": "2026-12-18",
+ "caveat": "WebFetch returns a small-model summary, not raw page text. Excerpts are as returned and are not verified verbatim. Image-only content (drawings, window stickers) is invisible to this tool.",
+ "claims": [
+  {
+   "id": "A-01",
+   "claim": "Official 2023 brand refresh release",
+   "cited_url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d3040d31-infiniti-brings-brand-refresh-for-a-new-era",
+   "second_source": null,
+   "own_retrieval_result": "not_retrievable",
+   "excerpt_as_returned_by_fetch_tool": "failed at its site (client_error)",
+   "fetch_note": "",
+   "retrieved": "2026-12-18",
+   "status": "not verifiable",
+   "priority": "3"
+  },
+  {
+   "id": "A-02",
+   "claim": "Official 2023 retail architecture release",
+   "cited_url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d30691d5-retail-architecture",
+   "second_source": null,
+   "own_retrieval_result": "not_retrievable",
+   "excerpt_as_returned_by_fetch_tool": "failed at its site (client_error)",
+   "fetch_note": "",
+   "retrieved": "2026-12-18",
+   "status": "not verifiable",
+   "priority": "3"
+  },
+  {
+   "id": "A-03",
+   "claim": "Option B reference image infiniti-cpo-dealership.jpg",
+   "cited_url": "https://www.infinitiusa.com/content/dam/Infiniti/US/nst/config-global-setup/infiniti-cpo-dealership.jpg",
+   "second_source": null,
+   "own_retrieval_result": "not_retrievable",
+   "excerpt_as_returned_by_fetch_tool": "There was an error while fetching.",
+   "fetch_note": "Image; fetch tool cannot describe it here.",
+   "retrieved": "2026-12-18",
+   "status": "not verifiable",
+   "priority": "3"
+  },
+  {
+   "id": "A-04",
+   "claim": "Option C Modesto page URL poharchitects.com",
+   "cited_url": "https://poharchitects.com/Projects/infiniti-dealership-modesto",
+   "second_source": null,
+   "own_retrieval_result": "conflict",
+   "excerpt_as_returned_by_fetch_tool": "Redirect URL: https://pohwarchitects.com/Projects/infiniti-dealership-modesto (302)",
+   "fetch_note": "Cited domain is 'poharchitects.com' (missing w); it 302-redirects to pohwarchitects.com. Page text: 'signature Infiniti design utilizing bold design gestures in glass'; NO mention of 'light stone' or 'tall glass'.",
+   "retrieved": "2026-12-18",
+   "status": "independently re-read, owner review required",
+   "priority": "3"
+  },
+  {
+   "id": "A-05",
+   "claim": "pohwarchitects national facility program page: IREDI prototype, conceptual design, elevations, material standards",
+   "cited_url": "https://pohwarchitects.com/Projects/infiniti-national-facility-program",
+   "second_source": null,
+   "own_retrieval_result": "agrees",
+   "excerpt_as_returned_by_fetch_tool": "Infiniti Retail Environmental Design Initiative (IREDI)",
+   "fetch_note": "Page expands IREDI as 'Retail Environmental', not 'Retailer Environment' as in the owner handoff; stored copy 2026-10-21. Page describes the program; it does not publish geometry.",
+   "retrieved": "2026-12-18",
+   "status": "independently re-read, owner review required",
+   "priority": "3"
+  },
+  {
+   "id": "A-06",
+   "claim": "Owner reference E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg",
+   "cited_url": "owner attachment",
+   "second_source": null,
+   "own_retrieval_result": "not_retrievable",
+   "excerpt_as_returned_by_fetch_tool": "n/a",
+   "fetch_note": "Bytes not available; request original.",
+   "retrieved": "2026-12-18",
+   "status": "not verifiable",
+   "priority": "3"
+  }
+ ]
+}

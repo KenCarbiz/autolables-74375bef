@@ -1,0 +1,191 @@
+"""MP-G01 private calibration: frozen prompt DRAFT, provenance record and calibration-only runner scope plan; MP-G02 daylight next step.
+
+The draft is built only from the locked camera targets, the building direction B specifications (dusk derived from the daylight
+architectural master) and the approved framing of the active virtual calibration records, on the owner's private calibration
+canvas (MP-G01, 2560x1440, Option A, calibration engineering only). The architecture paragraph is generated from the master
+geometry and is identical in the dusk and daylight drafts; only the lighting paragraph differs.
+
+The draft is UNACCEPTED. It names no brand, prints no lettering and leaves the emblem and wordmark zones blank: emblem and lettering
+rights are an open evidence item, and authorized artwork is composited later, never generated. Accepting the prompt is Ken's
+decision and is separate from V5, V6, V7, the active-record adoption and every spend gate. The runner scope is a plan: the batch
+controller is not changed here and the commissioning dry run keeps refusing. Nothing here dispatches, charges or writes outside out/.
+"""
+import re
+import sys
+
+from common import MEDIA, OUT, canonical, digest, load, rel, sha_file, write
+
+import building_direction as B  # noqa: E402
+import calibration_canvas_authority as CA  # noqa: E402
+from pilot_prompts import COMMON_RULES, code_like  # noqa: E402
+
+SCHEMA = "mp-infiniti-calibration-prompt-draft-v1"
+PROMPT_OUT = OUT / "mp-g01-calibration-prompt-draft-v1.json"
+RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
+STATUS = "draft-unaccepted"
+BRANDS = re.compile(r"(?i)\b(infiniti|nissan|hyundai|genesis|lexus|acura|volkswagen|vw|toyota|honda|bmw|audi|mercedes|retailer|iredi|marketpass|autolabels|qx\d+)\b")
+CALIBRATION_ITEM = {"layout": "MP-G01", "placement": "primary", "profile": CA.CALIBRATION_PROFILE, "canvas": [2560, 1440]}
+
+
+def _n(v, d=1):
+    s = f"{v:.{d}f}"
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+def architecture(geometry):
+    """One paragraph describing the master architecture; a function of the geometry alone."""
+    m, el = geometry["massing"], geometry["elements"]
+    f, g, c, em, wm = el["fascia_band"], el["glazing"], el["canopy"], el["emblem_zone"], el["wordmark_zone"]
+    wl, wr = el["wing_left"], el["wing_right"]
+    return " ".join([
+        f"Architecture: a single-story rectilinear showroom {_n(m['facade_width_m'])} metres long and {_n(m['facade_height_m'])} metres tall with a low flat roof "
+        f"and a thin coping, its long front facade receding at {_n(m['facade_yaw_deg_to_image_plane'])} degrees to the image plane with the right end nearer the "
+        f"camera, about {_n(m['setback_m'], 0)} metres beyond the empty apron.",
+        f"A brushed silver-gray metal-panel fascia band {_n(f['z'][1] - f['z'][0])} metres deep runs the full length under the roof edge.",
+        f"Solid silver-gray metal-panel wings close both ends ({_n(wl['s'][1] - wl['s'][0])} metres on the left, {_n(wr['s'][1] - wr['s'][0])} metres on the right); "
+        f"between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about {_n(g['mullion_pitch_m'])} metres apart.",
+        f"Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting {_n(c['projection_m'])} metres; warm wood accents and "
+        "warm interior lighting are visible through the glass.",
+        f"On the right wing a flat blank rectangular panel {_n(em['s'][1] - em['s'][0])} metres wide and {_n(em['z'][1] - em['z'][0])} metres tall, and on the "
+        f"fascia above it a flat blank band {_n(wm['s'][1] - wm['s'][0])} metres long, are left completely plain: no letters, no logo, no emblem, no marks.",
+        "Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building.",
+    ])
+
+
+def framing(geometry):
+    t, fr = geometry["camera_targets"], geometry["framing"]
+    return " ".join([
+        f"Camera: {_n(t['lens_equivalent_mm'])} mm full-frame-equivalent lens at {_n(t['camera_height_m'], 2)} metres above the ground, pitch 0 degrees, "
+        f"roll {_n(t['roll_deg'])} degrees, level horizon at {_n(fr['horizon_y_norm'] * 100)} percent of the image height from the top; vertical lines stay vertical.",
+        f"The camera looks at the empty vehicle position on the apron, {_n(geometry['camera_solutions']['primary']['distance_m'])} metres away, from "
+        f"{_n(t['yaw_deg_from_head_on'])} degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame.",
+        f"Sky fills about {_n(fr['sky_pct'], 0)} percent of the frame height above the roofline.",
+        "The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted "
+        "lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty.",
+    ])
+
+
+def lighting(spec):
+    rec = spec["lighting"]
+    if spec["variant"] == "daylight":
+        return (f"Light: clear daylight, sun {_n(rec['sun_elevation_deg'])} degrees above the horizon at azimuth {_n(rec['sun_azimuth_deg_vehicle_frame'])} degrees "
+                f"in the scene frame, about {rec['colour_temperature_k']['sun']} K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm "
+                "interior lights are softly visible through the glass; the concrete forecourt is dry and light grey.")
+    k = rec["colour_temperature_k"]
+    return (f"Light: cinematic dusk just after sunset, sun {_n(abs(rec['sun_elevation_deg']))} degrees below the horizon, deep blue sky dome around {k['sky']} K, "
+            f"warm {k['facade']} K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same light-grey concrete forecourt "
+            "with a gentle dusk sheen reflecting the warm light; the blank panel and band stay unlit and plain.")
+
+
+def prompt(spec, canvas):
+    w, h = canvas
+    return " ".join([f"Photorealistic exterior photograph of a contemporary luxury automotive showroom, {w}x{h} pixels.",
+                     architecture(spec["geometry"]), framing(spec["geometry"]), lighting(spec),
+                     "Do not show: " + "; ".join(spec["prohibitions"]) + ".", COMMON_RULES])
+
+
+def problems(text):
+    why = []
+    if not 1 <= len(text) <= 32000:
+        why.append("prompt length outside 1..32000")
+    if code_like(text):
+        why.append("code-like tokens: " + ", ".join(code_like(text)))
+    if BRANDS.search(text):
+        why.append("names a brand, model or lettering: " + BRANDS.search(text).group(0))
+    return why
+
+
+def build(spec_body=None):
+    body = spec_body or B.build()[0]
+    master, dusk = body["master"], body["dusk"]
+    pair = B.check_pair(master, dusk)
+    if pair:
+        raise ValueError("dusk is refused against the daylight master: " + "; ".join(pair))
+    stale = [r["placement"] for r in B.records_check() if not r["identical"]]
+    if stale:
+        raise ValueError("the active MP-G01 records differ from the MP-G02 master records: " + ", ".join(stale))
+    if canonical(master["geometry"]) != canonical(B.master_geometry()):
+        raise ValueError("the master geometry is not the one derived from the active MP-G02 records")
+    runbook = load(RUNBOOK)
+    authority = load(CA.OUT)
+    sel = CA.OWNER_CANVAS_SELECTION
+    text = prompt(dusk, CALIBRATION_ITEM["canvas"])
+    day_text = prompt(master, CALIBRATION_ITEM["canvas"])
+    hidpi = {r["placement"]: r["record_sha256"] for r in authority["proposed_hidpi_records"]}
+    mp_g01 = {
+        "item": dict(CALIBRATION_ITEM, output_class="calibration-only", private=True, deliverable=False, counts_toward_coverage=False),
+        "status": STATUS, "accepted": False, "accepted_by": None, "accepted_at": None,
+        "prompt": text, "prompt_chars": len(text), "prompt_sha256": digest(text), "problems": problems(text),
+        "references": [], "reference_policy": "no reference image: the owner's reference rendering is not held and no authorized architectural reference exists; "
+                                              "historical artwork is never an input",
+        "quality": "high", "model": sel["model"],
+    }
+    provenance = {
+        "derived_from": {
+            "building_spec": {"file": rel(B.SPEC_OUT), "spec_sha256": body["spec_sha256"], "dusk_geometry_sha256": dusk["geometry_sha256"],
+                              "master_geometry_sha256": master["geometry_sha256"], "dusk_derived_from": dusk["derived_from"]},
+            "camera_targets": master["geometry"]["camera_targets"],
+            "active_desktop_records": master["geometry"]["source"]["records"],
+            "proposed_calibration_records": {"file": rel(CA.OUT), "record_sha256": hidpi, "active": False},
+            "scene_contract_sha256": sha_file(B.SCENE_CONTRACT), "virtual_calibration_sha256": sha_file(B.CALIBRATION),
+            "runbook": {"file": rel(RUNBOOK), "sha256": sha_file(RUNBOOK)},
+            "owner": {"canvas_selection": {"pr": sel["source"]["pr"], "comment_id": sel["source"]["comment_id"], "scope": sel["scope"]},
+                      **{k: {"comment_id": v["comment_id"]} for k, v in B.OWNER.items()}},
+        },
+        "not_inputs": ["the owner's reference rendering (referenced, not held)", "any historical MarketPASS artwork", "any IREDI or dealer photograph",
+                       "any web-retrieved image"],
+        "open_items": [
+            {"id": "emblem-and-lettering-rights", "owner": "ken", "detail": "prominent emblem and spaced wordmark are owner direction; rights evidence is missing, so the "
+                                                                          "prompt leaves both zones blank and nothing is composited"},
+            {"id": "roofline-vs-primary-reference", "owner": "ken", "detail": "the active records derive a 2.67 deg roofline; the daylight sheet prints +10.2 deg "
+                                                                            "(non-gating, unresolved annotation reconciliation)"},
+            {"id": "ground-surface", "owner": "ken", "detail": "the active dusk record names wet-look asphalt; this draft keeps the master's concrete for both lighting states"},
+            {"id": "placement-scope", "owner": "ken", "detail": "the single calibration item is the MP-G01 centred (primary) composition; the right composition is its own "
+                                                               "native composition (lens shift), never a crop, and is not in this item"},
+        ],
+    }
+    gates = [{"id": b["id"], "owner": b["owner"]} for b in runbook["blockers"]["first_image"]]
+    runner_scope = {
+        "status": "plan only; not implemented", "today": "plate_pilot.py builds Inventory plate plans only; the commissioning dry run reports runner-scope unmet "
+                                                         "(calibration_runner_scope is False) and refuses every step",
+        "after_acceptance": {"items": 1, "kind": "plate", "layout": "MP-G01", "placement": "primary", "profile": CA.CALIBRATION_PROFILE, "canvas": [2560, 1440],
+                             "model": sel["model"], "max_attempts": runbook["plan"]["max_attempts"],
+                             "planning_cents_per_attempt": runbook["plan"]["planning_cents_per_attempt"], "worst_case_cents": runbook["plan"]["worst_case_cents"],
+                             "spend_ceiling_cents": runbook["plan"]["spend_ceiling_cents"], "prompt_sha256": mp_g01["prompt_sha256"],
+                             "output_class": "calibration-only", "storage": runbook["plan"]["storage"], "lineage": runbook["plan"]["lineage"],
+                             "transformation": CA.TRANSFORMATION, "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused"},
+        "changes_needed": ["a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
+                           "real calibration-original exclusion at registration: the stored original's digests are refused by every destination registration path "
+                           "(the mock proof uses a local stub only)",
+                           "the commissioning dry run reads the accepted prompt digest instead of the constant False",
+                           "tests: a changed prompt, canvas, model, attempt count or output class is refused; the stored output stays calibration-only"],
+        "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",
+        "gates_still_required": gates,
+    }
+    mp_g02 = {
+        "layout": "MP-G02", "variant": "daylight (architectural master)", "status": STATUS, "accepted": False,
+        "prompt_draft_on_2560x1440": day_text, "prompt_sha256": digest(day_text), "problems": problems(day_text),
+        "architecture_identical_to_mp_g01": architecture(master["geometry"]) == architecture(dusk["geometry"]),
+        "blockers": [{"id": "mp-g02-calibration-canvas", "owner": "ken", "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule "
+                                                                                  "(1080 is not a multiple of 16); MP-G02 needs its own canvas decision"},
+                     {"id": "mp-g02-hidpi-records", "owner": "claude", "detail": "after a canvas decision, compute MP-G02 records on that canvas from the authoritative "
+                                                                                 "scene and prove normalized equivalence with the desktop records"},
+                     {"id": "mp-g02-gates", "owner": "ken / external-evidence", "detail": "V5, V6, V7, prompt acceptance and every spend gate, as for MP-G01"}],
+        "recommended_order": "calibrate MP-G01 first as engineered (its canvas, records and runbook exist); because dusk takes its geometry from the daylight master, "
+                             "the MP-G02 daylight calibration follows on the same geometry and only the light changes",
+    }
+    out = {"schema": SCHEMA, "issue": 239, "mp_g01": mp_g01, "provenance": provenance, "runner_scope": runner_scope, "mp_g02_next_step": mp_g02,
+           "standing": "draft for Ken's review; unaccepted; nothing dispatched, charged or approved; live dispatch stays locked"}
+    out["draft_sha256"] = digest(out)
+    return out
+
+
+def main(argv=None):
+    d = build()
+    write(PROMPT_OUT, d)
+    print(f"MP-G01 calibration prompt draft {d['mp_g01']['prompt_sha256'][:12]} ({d['mp_g01']['prompt_chars']} chars), {STATUS}; problems {d['mp_g01']['problems']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

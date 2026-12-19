@@ -1,0 +1,109 @@
+"""2027 evidence intake: candidates keep their sources and raw readings, conflicts are preserved, nothing is verified, V5 stays held."""
+import copy
+import json
+import unittest
+
+import evidence_intake as EI
+from common import MEDIA, claims, load
+
+
+class Intake(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.docs = EI.load_all()
+        cls.body = EI.build()
+
+    def test_committed_queue_is_a_fresh_derivation(self):
+        self.assertEqual(load(EI.QUEUE_OUT), json.loads(json.dumps(self.body)))
+
+    def test_nothing_is_verified(self):
+        c = self.body["counts"]
+        self.assertEqual((c["verified"], c["certified"]), (0, 0))
+        self.assertGreater(c["candidate_records"], 100)
+        for d in self.docs.values():
+            self.assertEqual(claims(d), [])
+        self.assertTrue(claims({"x": {"verified": True}}))
+
+    def test_conflicts_keep_every_raw_reading(self):
+        conf = {c["id"]: [r["value"] for r in c["readings"]] for c in self.docs["conflicts"]["conflicts"]}
+        self.assertTrue({"KCN", "KNC"} <= set(conf["kcn-vs-knc"]))
+        self.assertTrue({"YCT", "VCT-G", "VCT-N"} <= set(conf["yct-vs-vct"]))
+        self.assertTrue({"B4317", "84317"} <= set(conf["b4317-vs-84317"]))
+        self.assertTrue({"198.5 in", "199.2 in"} <= set(conf["qx65-length"]))
+        self.assertEqual(set(conf["revisions-distinct"]), {"2027", "2027.5", "2027 MID-YEAR CHANGE"})
+        self.assertIn("qx80-luxe-upholstery", conf)
+        bad = copy.deepcopy(self.docs["conflicts"])
+        bad["conflicts"][0]["resolved_value"] = "KNC"
+        self.assertTrue(EI.check_conflicts(bad))
+        self.assertTrue(all(len(c["readings"]) >= 2 for c in self.docs["conflicts"]["conflicts"]))
+        bad = copy.deepcopy(self.docs["conflicts"])
+        bad["conflicts"][0]["readings"] = bad["conflicts"][0]["readings"][:1]
+        self.assertTrue(any("two or more" in w for w in EI.check_conflicts(bad)))
+        for text in ("hold RCJ as the page reading", "provider decodes are wrong on model code"):
+            bad = copy.deepcopy(self.docs["conflicts"])
+            bad["conflicts"][0]["resolution"] = text
+            self.assertTrue(any("preference" in w for w in EI.check_conflicts(bad)), text)
+        self.assertIn("qx65-sport-alt-text", {n["id"] for n in self.docs["conflicts"]["basis_notes"]})
+        self.assertIn("PURE (provider-decoded grade", json.dumps(next(c for c in self.docs["conflicts"]["conflicts"] if c["id"] == "qx60-pure")))
+
+    def test_revisions_stay_distinct(self):
+        labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}
+        self.assertEqual(labels["JN8AZ3DB4V9470496"], "2027.5")
+        self.assertEqual(labels["5N1AC0EX8VC610764"], "2027 MID-YEAR CHANGE")
+        self.assertEqual(labels["5N1AL1F83VC332112"], "2027")
+        bad = copy.deepcopy(self.docs["stickers"])
+        next(r for r in bad["owner_held"] if r["vin"] == "JN8AZ3DB4V9470496")["revision_label"] = "2027"
+        self.assertTrue(any("revision label" in w for w in EI.check_stickers(bad)))
+
+    def test_owner_held_copies_are_vin_identity_only(self):
+        for r in self.docs["stickers"]["owner_held"]:
+            self.assertIn("VIN identity only", r["use"])
+            self.assertIsNone(r["transcription"]["reviewed_by"])
+        bad = copy.deepcopy(self.docs["stickers"])
+        bad["owner_held"][0]["structural_reading"]["paint_code"] = "QBE"
+        self.assertTrue(any("structural reading" in w for w in EI.check_stickers(bad)))
+        bad = copy.deepcopy(self.docs["stickers"])
+        bad["owner_held"][0]["use"] = "dimension certification"
+        self.assertTrue(EI.check_stickers(bad))
+        self.assertTrue(all(r["independent_reread"]["result"] == "not verifiable" for r in self.docs["stickers"]["web_indexed"]))
+
+    def test_candidates_are_reviewable_and_never_verified(self):
+        bad = copy.deepcopy(self.docs["candidates"])
+        bad["candidates"][0]["status"] = "evidence-verified"
+        self.assertTrue(EI.check_candidates(bad))
+        bad = copy.deepcopy(self.docs["candidates"])
+        bad["candidates"][0]["independent_reread"]["claim"] = "60-99"
+        self.assertTrue(any("not in the re-read" in w for w in EI.check_candidates(bad)))
+        bad = copy.deepcopy(self.docs["candidates"])
+        bad["candidates"][0]["independent_reread"]["result"] = "verified"
+        self.assertTrue(any("never recorded as verification" in w for w in EI.check_candidates(bad)))
+
+    def test_qx60_dimension_draft_cannot_satisfy_v5_and_never_splits_overhang(self):
+        d = self.docs["dimensions"]
+        self.assertFalse(d["can_satisfy_v5"])
+        f = {x["field"]: x for x in d["facts"]}
+        self.assertEqual((f["wheelbase"]["value_m"], f["front_track"]["value_m"], f["body_width"]["value_m"], f["overall_length"]["value_m"], f["overall_height"]["value_m"]),
+                         (2.90068, 1.69926, 1.9812, 5.0292, 1.77038))
+        self.assertEqual(d["tyres"]["standard"]["value"], "P255/50HR20")
+        self.assertEqual(d["tyres"]["nominal_unloaded_radius_m"]["P255/50R20"], 0.3815)
+        self.assertNotIn("front_overhang", f)
+        self.assertEqual(f["wheelbase"]["independent_reread"]["result"].split(":")[0], "not verifiable")
+        for k, v in (("can_satisfy_v5", True),):
+            self.assertTrue(EI.check_dimensions(dict(d, **{k: v})))
+        bad = copy.deepcopy(d)
+        bad["facts"].append({"field": "front_overhang", "value_in": 41.9, "value_m": 41.9 * 0.0254, "status": "candidate", "review": EI.REVIEW})
+        self.assertIn("the overhang is never split", EI.check_dimensions(bad))
+        self.assertNotIn("oem-dimensions", str(EI.DIMENSIONS))
+        self.assertEqual(list((MEDIA / "evidence" / "oem-dimensions").glob("*infiniti-2027*")), [])
+
+    def test_queue_puts_qx60_first_and_names_document_requests(self):
+        q = self.body["queue"]
+        self.assertEqual([x["priority"] for x in q], sorted(x["priority"] for x in q))
+        first = [x["model"] for x in q if x["priority"] == 1 and x["model"]]
+        self.assertTrue(first and set(first) == {"QX60"})
+        self.assertEqual({d["id"] for d in self.body["document_requests"]}, {f"D{i}" for i in range(1, 9)})
+        self.assertIn("Harte INFINITI DMS", json.dumps(self.body["document_requests"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

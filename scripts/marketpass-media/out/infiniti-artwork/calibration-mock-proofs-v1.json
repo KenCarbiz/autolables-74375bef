@@ -1,0 +1,163 @@
+{
+ "all_hold": true,
+ "cost_reconciliation": {
+  "attempts": 3,
+  "holds": true,
+  "plan_sha256": "29b902cc7fec3e0f3ae11bfdf7c014cf62cacd0b7739e3f0c5b38835f2416109",
+  "results": {
+   "above_estimate": {
+    "actual_cents": 265,
+    "findings": [
+     "above-estimated-price"
+    ],
+    "status": "findings"
+   },
+   "one_attempt_within_estimate": {
+    "actual_cents": 180,
+    "findings": [],
+    "status": "reconciled"
+   },
+   "settled_twice": {
+    "actual_cents": 200,
+    "findings": [
+     "settled-twice"
+    ],
+    "status": "findings"
+   },
+   "unplanned_charge": {
+    "actual_cents": 50,
+    "findings": [
+     "unplanned-charge"
+    ],
+    "status": "findings"
+   }
+  },
+  "within_runbook_worst_case": true,
+  "worst_case_cents": 675
+ },
+ "fixtures": "synthetic gradients made in memory; no artwork, no provider, no network, no spend",
+ "issue": 239,
+ "item": {
+  "canvas": [
+   2560,
+   1440
+  ],
+  "id": "mp-g01-calibration-primary",
+  "layout": "MP-G01",
+  "output_class": "calibration-only",
+  "placement": "primary",
+  "prompt_sha256": "fbd6098cda64025b81a7262b1487188d87582a45a79d97c899f82d9f5591e629"
+ },
+ "original_digest_exclusion": {
+  "calibration_original_exclusions": {
+   "calibration_only_originals": [
+    "25009097a6af45c896c03f7926d7163273379dc1634d3d88ba6621b92cdfb26c"
+   ],
+   "implementation": "LOCAL STUB for this mock proof only; the real exclusion at registration is listed in the runner scope changes_needed",
+   "rule": "a calibration original's digests are never registered as a destination asset"
+  },
+  "candidate_in_historical_set": false,
+  "destination_registration_of_calibration_original_local_stub": "refused",
+  "historical_set_size": 716,
+  "holds": true,
+  "lineage_clean": null,
+  "lineage_from_historical": "lineage-reaches-historical-artwork:25009097a6af->004d223d3f38",
+  "lineage_without_receipt": "lineage-not-recorded:25009097a6af"
+ },
+ "photorealism_qc": {
+  "automated": {
+   "byte_identical": "fail",
+   "distinct_from_historical": "pass",
+   "exact_native_size": true,
+   "near_duplicate": "fail",
+   "no_historical_hashes": "hold"
+  },
+  "holds": true,
+  "human_photorealism_items": [
+   {
+    "automated": false,
+    "id": "building-perspective",
+    "status": "pending-independent-reviewer"
+   },
+   {
+    "automated": false,
+    "id": "reflections",
+    "status": "pending-independent-reviewer"
+   },
+   {
+    "automated": false,
+    "id": "shadows",
+    "status": "pending-independent-reviewer"
+   },
+   {
+    "automated": false,
+    "id": "native-dimensions",
+    "status": "pending-independent-reviewer"
+   },
+   {
+    "automated": false,
+    "id": "no-generated-marks",
+    "status": "pending-independent-reviewer"
+   }
+  ],
+  "overall": "hold: photorealism needs the independent reviewer; automated checks never pass it"
+ },
+ "private_registration": {
+  "calibration_canvas_as_destination": {
+   "class": "provider-native-original",
+   "counts_toward_coverage": false,
+   "deliverable": false,
+   "destination_asset": false,
+   "reason": "an approved destination asset needs an approved production-eligible destination profile of the exact canvas, owner approval and independent certification; delivery and coverage are decided by their own gates"
+  },
+  "canvas_admission": {
+   "exact": {
+    "action": "store-original",
+    "admitted": true,
+    "reason": null,
+    "resized": false
+   },
+   "mismatch": {
+    "action": "reject",
+    "admitted": false,
+    "reason": "provider output differs from the requested native canvas",
+    "resized": false
+   }
+  },
+  "classification": {
+   "class": "calibration-only",
+   "counts_toward_coverage": false,
+   "deliverable": false,
+   "destination_asset": false,
+   "reason": "calibration evidence only"
+  },
+  "holds": true,
+  "image_pixel_sha256": "25009097a6af45c896c03f7926d7163273379dc1634d3d88ba6621b92cdfb26c",
+  "log_progress": {
+   "reconciled": true,
+   "stored": true,
+   "synthetic_owner_event_logged": false,
+   "synthetic_review_event_logged": true
+  },
+  "readback": {
+   "size": [
+    2560,
+    1440
+   ],
+   "webp_pixels_equal_png_pixels": true
+  },
+  "stored_privately": true,
+  "tampered_log": "refused: log broken at seq 2: entry was edited",
+  "transformation_request": {
+   "admitted": false,
+   "policy": "native-only",
+   "reason": "no transformation is permitted; Option B is not authorized and a methodology revision needs its own owner approval",
+   "requested": "resample-0.75",
+   "transformation": "none"
+  }
+ },
+ "proofs_sha256": "bb458982df6dda377a31f15d54c37f0349e47023fd06462f0ef4be4d0c62709b",
+ "satisfies_real_gates": false,
+ "schema": "mp-infiniti-calibration-mock-proofs-v1",
+ "standing": "mock-only proofs; synthetic fixtures never satisfy a real gate, never count as coverage and are never stored"
+}

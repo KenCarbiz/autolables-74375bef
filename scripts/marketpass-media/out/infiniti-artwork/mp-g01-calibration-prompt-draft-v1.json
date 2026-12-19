@@ -1,0 +1,232 @@
+{
+ "draft_sha256": "a47cbffdc754269d0bc8d134268193b25cab27a061da84c04c2f3cc4bb4d8fb0",
+ "issue": 239,
+ "mp_g01": {
+  "accepted": false,
+  "accepted_at": null,
+  "accepted_by": null,
+  "item": {
+   "canvas": [
+    2560,
+    1440
+   ],
+   "counts_toward_coverage": false,
+   "deliverable": false,
+   "layout": "MP-G01",
+   "output_class": "calibration-only",
+   "placement": "primary",
+   "private": true,
+   "profile": "mp-ref02-desktop-hidpi"
+  },
+  "model": "gpt-image-2.5-sunburst-2026-09-08",
+  "problems": [],
+  "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same light-grey concrete forecourt with a gentle dusk sheen reflecting the warm light; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+  "prompt_chars": 2928,
+  "prompt_sha256": "fbd6098cda64025b81a7262b1487188d87582a45a79d97c899f82d9f5591e629",
+  "quality": "high",
+  "reference_policy": "no reference image: the owner's reference rendering is not held and no authorized architectural reference exists; historical artwork is never an input",
+  "references": [],
+  "status": "draft-unaccepted"
+ },
+ "mp_g02_next_step": {
+  "accepted": false,
+  "architecture_identical_to_mp_g01": true,
+  "blockers": [
+   {
+    "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule (1080 is not a multiple of 16); MP-G02 needs its own canvas decision",
+    "id": "mp-g02-calibration-canvas",
+    "owner": "ken"
+   },
+   {
+    "detail": "after a canvas decision, compute MP-G02 records on that canvas from the authoritative scene and prove normalized equivalence with the desktop records",
+    "id": "mp-g02-hidpi-records",
+    "owner": "claude"
+   },
+   {
+    "detail": "V5, V6, V7, prompt acceptance and every spend gate, as for MP-G01",
+    "id": "mp-g02-gates",
+    "owner": "ken / external-evidence"
+   }
+  ],
+  "layout": "MP-G02",
+  "problems": [],
+  "prompt_draft_on_2560x1440": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+  "prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
+  "recommended_order": "calibrate MP-G01 first as engineered (its canvas, records and runbook exist); because dusk takes its geometry from the daylight master, the MP-G02 daylight calibration follows on the same geometry and only the light changes",
+  "status": "draft-unaccepted",
+  "variant": "daylight (architectural master)"
+ },
+ "provenance": {
+  "derived_from": {
+   "active_desktop_records": {
+    "primary": {
+     "record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+     "scene_sha256": "56be2bdd6011a4bed49bb042d528f3d6bf7e9c23ee09a7db942f9a7535dab8b8"
+    },
+    "right": {
+     "record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+     "scene_sha256": "6b3a18e2bbd15d1d67b68eae21f5384e2abdfaffb26064a3d6cc10e605de668c"
+    }
+   },
+   "building_spec": {
+    "dusk_derived_from": "8fb4d471089c9013ba1c9ed1f53307ec2adc50f75c110fd65f364a40b7f5ecac",
+    "dusk_geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+    "file": "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
+    "master_geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+    "spec_sha256": "d1a1244c64ba5284e1e62a97e1e4b3a36357912882202426bf667aea18c16544"
+   },
+   "camera_targets": {
+    "camera_height_m": 0.65,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0.0,
+    "roll_deg": 0,
+    "source": "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json cameras.marketpass-signature.design_targets",
+    "wheel_steering_deg": 0,
+    "yaw_deg_from_head_on": 38
+   },
+   "owner": {
+    "canvas_selection": {
+     "comment_id": 7851920582,
+     "pr": 235,
+     "scope": "private-calibration-engineering-only"
+    },
+    "daylight_master": {
+     "comment_id": 7857090326
+    },
+    "refinement": {
+     "comment_id": 7857026310
+    },
+    "selection": {
+     "comment_id": 7857002465
+    }
+   },
+   "proposed_calibration_records": {
+    "active": false,
+    "file": "scripts/marketpass-media/out/calibration-canvas-authority-v1.json",
+    "record_sha256": {
+     "primary": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
+     "right": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+    }
+   },
+   "runbook": {
+    "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
+    "sha256": "74f911ea21b6e4c30d7eddaa1b1018ac84a1edc60ab319efa6d8b2bb9fe07b64"
+   },
+   "scene_contract_sha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
+   "virtual_calibration_sha256": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701"
+  },
+  "not_inputs": [
+   "the owner's reference rendering (referenced, not held)",
+   "any historical MarketPASS artwork",
+   "any IREDI or dealer photograph",
+   "any web-retrieved image"
+  ],
+  "open_items": [
+   {
+    "detail": "prominent emblem and spaced wordmark are owner direction; rights evidence is missing, so the prompt leaves both zones blank and nothing is composited",
+    "id": "emblem-and-lettering-rights",
+    "owner": "ken"
+   },
+   {
+    "detail": "the active records derive a 2.67 deg roofline; the daylight sheet prints +10.2 deg (non-gating, unresolved annotation reconciliation)",
+    "id": "roofline-vs-primary-reference",
+    "owner": "ken"
+   },
+   {
+    "detail": "the active dusk record names wet-look asphalt; this draft keeps the master's concrete for both lighting states",
+    "id": "ground-surface",
+    "owner": "ken"
+   },
+   {
+    "detail": "the single calibration item is the MP-G01 centred (primary) composition; the right composition is its own native composition (lens shift), never a crop, and is not in this item",
+    "id": "placement-scope",
+    "owner": "ken"
+   }
+  ]
+ },
+ "runner_scope": {
+  "after_acceptance": {
+   "canvas": [
+    2560,
+    1440
+   ],
+   "items": 1,
+   "kind": "plate",
+   "layout": "MP-G01",
+   "lineage": "no historical ancestor at any depth (mp_generation_lineage_ancestry and the worker's lineage gate); the fingerprint differs from all 716 historical fingerprints",
+   "max_attempts": 3,
+   "model": "gpt-image-2.5-sunburst-2026-09-08",
+   "output_class": "calibration-only",
+   "placement": "primary",
+   "planning_cents_per_attempt": 225,
+   "profile": "mp-ref02-desktop-hidpi",
+   "prompt_sha256": "fbd6098cda64025b81a7262b1487188d87582a45a79d97c899f82d9f5591e629",
+   "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused",
+   "spend_ceiling_cents": 6000,
+   "storage": "private lossless WebP plus PNG, digest-verified on readback; never delivered or published",
+   "transformation": "none",
+   "worst_case_cents": 675
+  },
+  "changes_needed": [
+   "a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
+   "real calibration-original exclusion at registration: the stored original's digests are refused by every destination registration path (the mock proof uses a local stub only)",
+   "the commissioning dry run reads the accepted prompt digest instead of the constant False",
+   "tests: a changed prompt, canvas, model, attempt count or output class is refused; the stored output stays calibration-only"
+  ],
+  "gates_still_required": [
+   {
+    "id": "calibration-V5-oem-dimensions-from-pinned-evidence",
+    "owner": "external-evidence"
+   },
+   {
+    "id": "calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author",
+    "owner": "ken"
+   },
+   {
+    "id": "calibration-V7-owner-authorization-for-a-private-calibration-candidate",
+    "owner": "ken"
+   },
+   {
+    "id": "calibration-canvas-records-active",
+    "owner": "ken"
+   },
+   {
+    "id": "mp-g01-prompt-accepted",
+    "owner": "ken"
+   },
+   {
+    "id": "runner-scope",
+    "owner": "claude"
+   },
+   {
+    "id": "accounts",
+    "owner": "ken"
+   },
+   {
+    "id": "provider-price",
+    "owner": "external-evidence"
+   },
+   {
+    "id": "provider-project",
+    "owner": "ken"
+   },
+   {
+    "id": "staging",
+    "owner": "ken"
+   },
+   {
+    "id": "live-provider-change",
+    "owner": "ken"
+   },
+   {
+    "id": "owner-authorization",
+    "owner": "ken"
+   }
+  ],
+  "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",
+  "status": "plan only; not implemented",
+  "today": "plate_pilot.py builds Inventory plate plans only; the commissioning dry run reports runner-scope unmet (calibration_runner_scope is False) and refuses every step"
+ },
+ "schema": "mp-infiniti-calibration-prompt-draft-v1",
+ "standing": "draft for Ken's review; unaccepted; nothing dispatched, charged or approved; live dispatch stays locked"
+}

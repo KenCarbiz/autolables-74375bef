@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+<polygon points="0.00,0.00 2560.00,0.00 2560.00,803.52 0.00,803.52" fill="#b9d3ea" stroke="#202020" stroke-width="0.8"/>
+<polygon points="0.00,803.52 2560.00,803.52 2560.00,1440.00 0.00,1440.00" fill="#c9c7c1" stroke="#202020" stroke-width="0.8"/>
+<polygon points="437.81,827.41 2311.77,835.57 2311.77,460.80 437.81,548.05" fill="#a9adb3" stroke="#202020" stroke-width="0.8"/>
+<polygon points="437.81,827.41 699.13,828.55 699.13,589.80 437.81,599.51" fill="#a9adb3" stroke="#202020" stroke-width="0.8"/>
+<polygon points="1969.34,834.08 2311.77,835.57 2311.77,529.84 1969.34,542.57" fill="#a9adb3" stroke="#202020" stroke-width="0.8"/>
+<polygon points="699.13,828.55 1969.34,834.08 1969.34,542.57 699.13,589.80" fill="#3b4650" stroke="#202020" stroke-width="0.8"/>
+<polygon points="1700.96,831.69 2003.34,832.95 2003.34,579.41 1700.96,589.02" fill="#8a5a32" stroke="#202020" stroke-width="0.8"/>
+<polygon points="1254.54,830.97 1423.57,831.71 1423.57,705.96 1254.54,708.50" fill="#2c353e" stroke="#202020" stroke-width="0.8"/>
+<polygon points="437.81,599.51 2311.77,529.84 2311.77,460.80 437.81,548.05" fill="#bfc3c9" stroke="#202020" stroke-width="0.8"/>
+<polyline points="699.13,828.55 699.13,589.80" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="751.62,828.78 751.62,587.85" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="805.08,829.01 805.08,585.86" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="859.53,829.25 859.53,583.83" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="915.01,829.49 915.01,581.77" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="971.53,829.74 971.53,579.67" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1029.14,829.99 1029.14,577.53" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1087.86,830.24 1087.86,575.34" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1147.73,830.50 1147.73,573.12" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1208.78,830.77 1208.78,570.85" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1271.04,831.04 1271.04,568.53" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1334.56,831.32 1334.56,566.17" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1399.36,831.60 1399.36,563.76" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1465.49,831.89 1465.49,561.30" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1532.99,832.18 1532.99,558.79" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1601.91,832.48 1601.91,556.23" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1672.29,832.79 1672.29,553.61" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1744.17,833.10 1744.17,550.94" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1817.60,833.42 1817.60,548.21" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1892.64,833.75 1892.64,545.42" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polyline points="1969.34,834.08 1969.34,542.57" fill="none" stroke="#1d2126" stroke-width="1.5"/>
+<polygon points="1027.81,677.27 1505.43,667.34 1583.64,670.22 1109.79,679.74" fill="#b07a4a" stroke="#202020" stroke-width="0.8"/>
+<polygon points="1027.81,687.79 1505.43,678.69 1505.43,667.34 1027.81,677.27" fill="#c8a27a" stroke="#202020" stroke-width="0.8"/>
+<polygon points="420.86,827.73 630.19,828.66 630.19,805.45 420.86,805.38" fill="#6f8a5a" stroke="#202020" stroke-width="0.8"/>
+<polygon points="1953.32,834.52 2232.48,835.75 2232.48,806.00 1953.32,805.90" fill="#6f8a5a" stroke="#202020" stroke-width="0.8"/>
+<polygon points="2068.68,701.00 2196.87,699.15 2196.87,582.65 2068.68,586.56" fill="none" stroke="#d04a4a" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="2002.14,527.18 2196.87,519.55 2196.87,480.71 2002.14,489.39" fill="none" stroke="#d04a4a" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="1581.01,946.30 -892.43,1043.58 718.89,1136.65 2902.15,974.76" fill="none" stroke="#2f7fd1" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="173.77,324.13 717.16,274.26 2178.20,446.31 2178.20,977.94 717.16,1061.95 173.77,1037.60" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="0.00,803.52 2560.00,803.52" fill="none" stroke="#6fa8dc" stroke-width="2"/>
+<rect x="0" y="0" width="2560" height="182" fill="#000000" fill-opacity="0.72"/>
+<text x="24" y="36" fill="#ffffff" font-family="monospace" font-size="24">SCHEMATIC REVIEW CONCEPT - VIRTUAL GEOMETRY - NOT ARTWORK - NOT A RENDER</text>
+<text x="24" y="70" fill="#ffffff" font-family="monospace" font-size="24">building direction B, daylight (architectural master) - MP-G02 primary - mp-ref02-desktop-hidpi 2560x1440</text>
+<text x="24" y="103" fill="#ffffff" font-family="monospace" font-size="20">red dashed: reserved blank sign zones (authorized artwork only after rights evidence); blue dashed: hero clear zone</text>
+<text x="24" y="137" fill="#ffffff" font-family="monospace" font-size="20">white dashed: worst-case envelope of QX60, QX65 and QX80 (candidate dimensions); sign-zone visibility is an open owner item</text>
+<text x="24" y="170" fill="#ffffff" font-family="monospace" font-size="20">facade elements are a proposed virtual design, not measurements</text>
+</svg>

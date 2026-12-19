@@ -1,0 +1,962 @@
+{
+ "clearance": {
+  "all_elements_beyond_zone": true,
+  "min_distance_m": 79.592,
+  "nearest_element_depth_m": 100.378,
+  "zone_far_depth_m": 22.661
+ },
+ "direction": "building-direction-b-contemporary-luxury",
+ "dusk": {
+  "derived_from": "8fb4d471089c9013ba1c9ed1f53307ec2adc50f75c110fd65f364a40b7f5ecac",
+  "direction": "building-direction-b-contemporary-luxury",
+  "geometry": {
+   "camera_solutions": {
+    "primary": {
+     "azimuth_deg": 38.0,
+     "camera_height_m": 0.65,
+     "distance_m": 16.186689,
+     "focal_mm": 70.0,
+     "pitch_deg": 0.0,
+     "roll_deg": 0.0,
+     "shift_x": 0.016546,
+     "shift_y": 0.058
+    },
+    "right": {
+     "azimuth_deg": 38.0,
+     "camera_height_m": 0.65,
+     "distance_m": 16.186689,
+     "focal_mm": 70.0,
+     "pitch_deg": 0.0,
+     "roll_deg": 0.0,
+     "shift_x": 0.156546,
+     "shift_y": 0.058
+    }
+   },
+   "camera_targets": {
+    "camera_height_m": 0.65,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0.0,
+    "roll_deg": 0,
+    "source": "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json cameras.marketpass-signature.design_targets",
+    "wheel_steering_deg": 0,
+    "yaw_deg_from_head_on": 38
+   },
+   "canvases": {
+    "mp-ref02-desktop": {
+     "canvas": [
+      1920,
+      1080
+     ],
+     "role": "approved destination canvas (unchanged)"
+    },
+    "mp-ref02-desktop-hidpi": {
+     "canvas": [
+      2560,
+      1440
+     ],
+     "role": "private MP-G01 calibration canvas only (owner Option A, PR #235 comment 7851920582); never a destination"
+    }
+   },
+   "elements": {
+    "canopy": {
+     "finish": "thin warm-toned canopy, wood-look soffit",
+     "projection_m": 3.0,
+     "s": [
+      24.0,
+      38.0
+     ],
+     "z": [
+      3.4,
+      3.65
+     ]
+    },
+    "emblem_zone": {
+     "finish": "reserved blank panel for the authorized emblem; never drawn by the generator",
+     "s": [
+      50.4,
+      53.4
+     ],
+     "z": [
+      2.8,
+      5.2
+     ]
+    },
+    "entrance": {
+     "finish": "glass doors within the glazing",
+     "s": [
+      28.5,
+      33.5
+     ],
+     "z": [
+      0.0,
+      2.9
+     ]
+    },
+    "fascia_band": {
+     "finish": "brushed silver-gray metal panel, horizontal joints",
+     "s": [
+      0.0,
+      56.0
+     ],
+     "z": [
+      6.2,
+      7.6
+     ]
+    },
+    "glazing": {
+     "finish": "full-height clear low-iron glazing",
+     "mullion_finish": "dark bronze-black",
+     "mullion_pitch_m": 1.9,
+     "s": [
+      10.0,
+      48.0
+     ],
+     "z": [
+      0.0,
+      6.2
+     ]
+    },
+    "planting_left": {
+     "finish": "restrained low planting bed",
+     "projection_m": 1.5,
+     "s": [
+      1.0,
+      9.0
+     ],
+     "z": [
+      0.0,
+      0.6
+     ]
+    },
+    "planting_right": {
+     "finish": "restrained low planting bed",
+     "projection_m": 1.5,
+     "s": [
+      48.5,
+      55.0
+     ],
+     "z": [
+      0.0,
+      0.6
+     ]
+    },
+    "roof": {
+     "coping_m": 0.3,
+     "kind": "low flat roof with thin coping"
+    },
+    "wing_left": {
+     "finish": "silver-gray metal panel",
+     "s": [
+      0.0,
+      10.0
+     ],
+     "z": [
+      0.0,
+      6.2
+     ]
+    },
+    "wing_right": {
+     "finish": "silver-gray metal panel",
+     "s": [
+      48.0,
+      56.0
+     ],
+     "z": [
+      0.0,
+      6.2
+     ]
+    },
+    "wood_feature": {
+     "behind_glass_m": 4.0,
+     "finish": "warm wood interior feature wall seen through the glazing",
+     "s": [
+      38.5,
+      46.5
+     ],
+     "z": [
+      0.0,
+      5.6
+     ]
+    },
+    "wordmark_zone": {
+     "finish": "reserved blank band for the authorized spaced wordmark; never drawn by the generator",
+     "s": [
+      48.8,
+      53.4
+     ],
+     "z": [
+      6.5,
+      7.3
+     ]
+    }
+   },
+   "framing": {
+    "horizon_y_norm": 0.558,
+    "placement_rule": "centred and right differ by lens shift only; each is its own native composition, never a crop of the other",
+    "placements": [
+     "primary",
+     "right"
+    ],
+    "sky_pct": 32.0,
+    "vehicle_width_pct": 56.0
+   },
+   "hero_clear_zone": {
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
+    "x_m": [
+     -5.82651,
+     5.82651
+    ],
+    "y_m": [
+     -3.05791,
+     3.05791
+    ],
+    "z_m": [
+     0.0,
+     2.481
+    ]
+   },
+   "massing": {
+    "depth_m": 18.0,
+    "facade_height_m": 7.6,
+    "facade_width_m": 56.0,
+    "facade_yaw_deg_to_image_plane": 38.0,
+    "lateral_offset_m": -2.0,
+    "setback_m": 101.995914
+   },
+   "source": {
+    "file": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json",
+    "layout": "MP-G02",
+    "records": {
+     "primary": {
+      "record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+      "scene_sha256": "56be2bdd6011a4bed49bb042d528f3d6bf7e9c23ee09a7db942f9a7535dab8b8"
+     },
+     "right": {
+      "record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+      "scene_sha256": "6b3a18e2bbd15d1d67b68eae21f5384e2abdfaffb26064a3d6cc10e605de668c"
+     }
+    }
+   },
+   "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background",
+   "vehicle_envelope": {
+    "half_width_m": 1.05791,
+    "height_m": 1.9812,
+    "models": {
+     "QX60": {
+      "claims": [
+       "60-01",
+       "60-02",
+       "60-03",
+       "60-04"
+      ],
+      "half_width_m": 0.9906,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 198.0,
+      "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read",
+      "reach_m": 3.57886,
+      "wheelbase_in": 114.2,
+      "width_in": 78.0
+     },
+     "QX65": {
+      "claims": [
+       "65-01",
+       "65-02",
+       "65-03"
+      ],
+      "half_width_m": 0.98933,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 199.2,
+      "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative",
+      "reach_m": 3.60972,
+      "wheelbase_in": 114.17,
+      "width_in": 77.9
+     },
+     "QX80": {
+      "claims": [
+       "80-01",
+       "80-19"
+      ],
+      "half_width_m": 1.05791,
+      "height_in": 78.0,
+      "height_m": 1.9812,
+      "length_in": 211.2,
+      "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim",
+      "reach_m": 3.82651,
+      "wheelbase_in": 121.1,
+      "width_in": 83.3
+     }
+    },
+    "reach_m": 3.82651,
+    "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split",
+    "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
+   }
+  },
+  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+  "layout": "MP-G01",
+  "lighting": {
+   "apron_sheen_reflectance": 0.18,
+   "canopy_downlights": "on, warm",
+   "colour_temperature_k": {
+    "facade": 3200,
+    "sky": 9000
+   },
+   "contact_shadow_falloff_m": 0.25,
+   "fill": "sky dome",
+   "interior_lights": "on, warm 3200 K glow filling the showroom",
+   "key": "facade interior glow and canopy downlights",
+   "key_elevation_deg": 12.0,
+   "kind": "dusk",
+   "shadow_penumbra": "diffuse",
+   "sign_illumination": "none; authorized artwork is composited later",
+   "source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json MP-G01 primary proposed_virtual_design.lighting and .surface",
+   "sun_azimuth_deg_vehicle_frame": null,
+   "sun_elevation_deg": -4.0
+  },
+  "materials": {
+   "apron": "uniform dry light-grey concrete forecourt, no painted stripes, no curbs, no wheel stops in the hero footprint",
+   "canopy": "thin warm-toned canopy with a warm wood-look soffit",
+   "fascia_and_wings": "brushed silver-gray metal panel, satin finish",
+   "glazing": "clear low-iron glass, dark bronze-black vertical mullions",
+   "interior": "warm wood accents and warm interior lighting visible through the glazing",
+   "landscaping": "restrained low planting beds at the solid wings only",
+   "sky": "clear, uncluttered; no poles, banners or overhead wires"
+  },
+  "process_rules": [
+   "historical MarketPASS artwork is never an input, reference or likeness target",
+   "the reference rendering's generic dealer-category lettering is omitted",
+   "brand artwork is composited later from authorized vectors only, after rights evidence"
+  ],
+  "prohibitions": [
+   "vehicles of any kind anywhere in the image",
+   "people",
+   "parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint",
+   "generic dealer-category lettering",
+   "any lettering, logo, emblem or wordmark drawn by the generator",
+   "dealer names, phone numbers, prices, flags, banners or temporary signage",
+   "another manufacturer's facade design"
+  ],
+  "variant": "dusk"
+ },
+ "element_problems": [],
+ "is_not": "calibration-option-b-resample",
+ "issue": 239,
+ "master": {
+  "direction": "building-direction-b-contemporary-luxury",
+  "geometry": {
+   "camera_solutions": {
+    "primary": {
+     "azimuth_deg": 38.0,
+     "camera_height_m": 0.65,
+     "distance_m": 16.186689,
+     "focal_mm": 70.0,
+     "pitch_deg": 0.0,
+     "roll_deg": 0.0,
+     "shift_x": 0.016546,
+     "shift_y": 0.058
+    },
+    "right": {
+     "azimuth_deg": 38.0,
+     "camera_height_m": 0.65,
+     "distance_m": 16.186689,
+     "focal_mm": 70.0,
+     "pitch_deg": 0.0,
+     "roll_deg": 0.0,
+     "shift_x": 0.156546,
+     "shift_y": 0.058
+    }
+   },
+   "camera_targets": {
+    "camera_height_m": 0.65,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0.0,
+    "roll_deg": 0,
+    "source": "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json cameras.marketpass-signature.design_targets",
+    "wheel_steering_deg": 0,
+    "yaw_deg_from_head_on": 38
+   },
+   "canvases": {
+    "mp-ref02-desktop": {
+     "canvas": [
+      1920,
+      1080
+     ],
+     "role": "approved destination canvas (unchanged)"
+    },
+    "mp-ref02-desktop-hidpi": {
+     "canvas": [
+      2560,
+      1440
+     ],
+     "role": "private MP-G01 calibration canvas only (owner Option A, PR #235 comment 7851920582); never a destination"
+    }
+   },
+   "elements": {
+    "canopy": {
+     "finish": "thin warm-toned canopy, wood-look soffit",
+     "projection_m": 3.0,
+     "s": [
+      24.0,
+      38.0
+     ],
+     "z": [
+      3.4,
+      3.65
+     ]
+    },
+    "emblem_zone": {
+     "finish": "reserved blank panel for the authorized emblem; never drawn by the generator",
+     "s": [
+      50.4,
+      53.4
+     ],
+     "z": [
+      2.8,
+      5.2
+     ]
+    },
+    "entrance": {
+     "finish": "glass doors within the glazing",
+     "s": [
+      28.5,
+      33.5
+     ],
+     "z": [
+      0.0,
+      2.9
+     ]
+    },
+    "fascia_band": {
+     "finish": "brushed silver-gray metal panel, horizontal joints",
+     "s": [
+      0.0,
+      56.0
+     ],
+     "z": [
+      6.2,
+      7.6
+     ]
+    },
+    "glazing": {
+     "finish": "full-height clear low-iron glazing",
+     "mullion_finish": "dark bronze-black",
+     "mullion_pitch_m": 1.9,
+     "s": [
+      10.0,
+      48.0
+     ],
+     "z": [
+      0.0,
+      6.2
+     ]
+    },
+    "planting_left": {
+     "finish": "restrained low planting bed",
+     "projection_m": 1.5,
+     "s": [
+      1.0,
+      9.0
+     ],
+     "z": [
+      0.0,
+      0.6
+     ]
+    },
+    "planting_right": {
+     "finish": "restrained low planting bed",
+     "projection_m": 1.5,
+     "s": [
+      48.5,
+      55.0
+     ],
+     "z": [
+      0.0,
+      0.6
+     ]
+    },
+    "roof": {
+     "coping_m": 0.3,
+     "kind": "low flat roof with thin coping"
+    },
+    "wing_left": {
+     "finish": "silver-gray metal panel",
+     "s": [
+      0.0,
+      10.0
+     ],
+     "z": [
+      0.0,
+      6.2
+     ]
+    },
+    "wing_right": {
+     "finish": "silver-gray metal panel",
+     "s": [
+      48.0,
+      56.0
+     ],
+     "z": [
+      0.0,
+      6.2
+     ]
+    },
+    "wood_feature": {
+     "behind_glass_m": 4.0,
+     "finish": "warm wood interior feature wall seen through the glazing",
+     "s": [
+      38.5,
+      46.5
+     ],
+     "z": [
+      0.0,
+      5.6
+     ]
+    },
+    "wordmark_zone": {
+     "finish": "reserved blank band for the authorized spaced wordmark; never drawn by the generator",
+     "s": [
+      48.8,
+      53.4
+     ],
+     "z": [
+      6.5,
+      7.3
+     ]
+    }
+   },
+   "framing": {
+    "horizon_y_norm": 0.558,
+    "placement_rule": "centred and right differ by lens shift only; each is its own native composition, never a crop of the other",
+    "placements": [
+     "primary",
+     "right"
+    ],
+    "sky_pct": 32.0,
+    "vehicle_width_pct": 56.0
+   },
+   "hero_clear_zone": {
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
+    "x_m": [
+     -5.82651,
+     5.82651
+    ],
+    "y_m": [
+     -3.05791,
+     3.05791
+    ],
+    "z_m": [
+     0.0,
+     2.481
+    ]
+   },
+   "massing": {
+    "depth_m": 18.0,
+    "facade_height_m": 7.6,
+    "facade_width_m": 56.0,
+    "facade_yaw_deg_to_image_plane": 38.0,
+    "lateral_offset_m": -2.0,
+    "setback_m": 101.995914
+   },
+   "source": {
+    "file": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json",
+    "layout": "MP-G02",
+    "records": {
+     "primary": {
+      "record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+      "scene_sha256": "56be2bdd6011a4bed49bb042d528f3d6bf7e9c23ee09a7db942f9a7535dab8b8"
+     },
+     "right": {
+      "record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+      "scene_sha256": "6b3a18e2bbd15d1d67b68eae21f5384e2abdfaffb26064a3d6cc10e605de668c"
+     }
+    }
+   },
+   "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background",
+   "vehicle_envelope": {
+    "half_width_m": 1.05791,
+    "height_m": 1.9812,
+    "models": {
+     "QX60": {
+      "claims": [
+       "60-01",
+       "60-02",
+       "60-03",
+       "60-04"
+      ],
+      "half_width_m": 0.9906,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 198.0,
+      "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read",
+      "reach_m": 3.57886,
+      "wheelbase_in": 114.2,
+      "width_in": 78.0
+     },
+     "QX65": {
+      "claims": [
+       "65-01",
+       "65-02",
+       "65-03"
+      ],
+      "half_width_m": 0.98933,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 199.2,
+      "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative",
+      "reach_m": 3.60972,
+      "wheelbase_in": 114.17,
+      "width_in": 77.9
+     },
+     "QX80": {
+      "claims": [
+       "80-01",
+       "80-19"
+      ],
+      "half_width_m": 1.05791,
+      "height_in": 78.0,
+      "height_m": 1.9812,
+      "length_in": 211.2,
+      "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim",
+      "reach_m": 3.82651,
+      "wheelbase_in": 121.1,
+      "width_in": 83.3
+     }
+    },
+    "reach_m": 3.82651,
+    "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split",
+    "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
+   }
+  },
+  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+  "layout": "MP-G02",
+  "lighting": {
+   "apron_sheen_reflectance": 0.06,
+   "canopy_downlights": "off",
+   "colour_temperature_k": {
+    "sun": 5600
+   },
+   "contact_shadow_falloff_m": 0.12,
+   "fill": "sky dome",
+   "interior_lights": "on, soft and warm, visible inside the showroom",
+   "kind": "daylight",
+   "shadow_penumbra": "hard",
+   "sign_illumination": "none",
+   "source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json MP-G02 primary proposed_virtual_design.lighting and .surface",
+   "sun_azimuth_deg_vehicle_frame": 75.0,
+   "sun_elevation_deg": 42.0
+  },
+  "materials": {
+   "apron": "uniform dry light-grey concrete forecourt, no painted stripes, no curbs, no wheel stops in the hero footprint",
+   "canopy": "thin warm-toned canopy with a warm wood-look soffit",
+   "fascia_and_wings": "brushed silver-gray metal panel, satin finish",
+   "glazing": "clear low-iron glass, dark bronze-black vertical mullions",
+   "interior": "warm wood accents and warm interior lighting visible through the glazing",
+   "landscaping": "restrained low planting beds at the solid wings only",
+   "sky": "clear, uncluttered; no poles, banners or overhead wires"
+  },
+  "process_rules": [
+   "historical MarketPASS artwork is never an input, reference or likeness target",
+   "the reference rendering's generic dealer-category lettering is omitted",
+   "brand artwork is composited later from authorized vectors only, after rights evidence"
+  ],
+  "prohibitions": [
+   "vehicles of any kind anywhere in the image",
+   "people",
+   "parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint",
+   "generic dealer-category lettering",
+   "any lettering, logo, emblem or wordmark drawn by the generator",
+   "dealer names, phone numbers, prices, flags, banners or temporary signage",
+   "another manufacturer's facade design"
+  ],
+  "variant": "daylight"
+ },
+ "open_evidence": [
+  {
+   "id": "emblem-and-wordmark-rights",
+   "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank",
+   "owner": "ken"
+  },
+  {
+   "id": "reference-original-bytes",
+   "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned",
+   "owner": "ken"
+  },
+  {
+   "id": "iredi-references",
+   "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic contemporary design, so these corroborate, they are not required",
+   "owner": "external-evidence"
+  },
+  {
+   "id": "ground-surface",
+   "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt; the specification keeps the master's dry concrete and carries only the dusk sheen as lighting)",
+   "owner": "ken"
+  },
+  {
+   "id": "sign-zone-visibility",
+   "need": "choose how the emblem and wordmark behave where the worst-case vehicle hides them (see sign_visibility.owner_options)",
+   "owner": "ken"
+  }
+ ],
+ "owner": {
+  "daylight_master": {
+   "comment_id": 7857090326,
+   "created_at": "2026-12-19T00:13:14Z",
+   "issue": 239,
+   "summary": "owner prefers the daylight building as master, identical geometry in dusk, not separate architecture"
+  },
+  "refinement": {
+   "comment_id": 7857026310,
+   "created_at": "2026-12-19T00:09:40Z",
+   "issue": 239,
+   "summary": "single-story rectilinear silver-gray metal-panel fascia, low flat roof, thin warm canopy, full-height glazed showroom with dark vertical mullions, warm wood accents and interior light, prominent emblem and spaced wordmark, restrained landscaping; omit generic dealer-category lettering; uncluttered hero foreground; identical architecture day and dusk"
+  },
+  "selection": {
+   "comment_id": 7857002465,
+   "created_at": "2026-12-19T00:08:20Z",
+   "issue": 239,
+   "summary": "Ken selected building Option B, contemporary luxury dealership; Option A, the A+B hybrid and Option C are not selected"
+  }
+ },
+ "pair_check": [],
+ "provenance_findings": {
+  "camera_distance": {
+   "daylight_sheet_difference_m": 0.0107,
+   "note": "the distance is solved from the framing; the daylight master sheet prints 16.176 m and the dusk sheet 16.18 m (the overview grid prints 7.6 m); recorded beside the dusk-sheet citations, numbers unchanged",
+   "printed_by_sheet": [
+    {
+     "image": "ref-grid-b",
+     "layout": "MP-G01",
+     "printed": "Distance (vehicle): 7.6 m",
+     "value": 7.6
+    },
+    {
+     "image": "ref-grid-b",
+     "layout": "MP-G02",
+     "printed": "Distance (vehicle): 7.6 m",
+     "value": 7.6
+    },
+    {
+     "image": "ref-mp-dusk",
+     "layout": "MP-G01",
+     "printed": "Camera Distance to Vehicle 16.18 m (+-0.25)",
+     "value": 16.18
+    },
+    {
+     "image": "ref-mp-daylight",
+     "layout": "MP-G02",
+     "printed": "Distance to Vehicle 16.176 m",
+     "value": 16.176
+    }
+   ],
+   "solved_m": 16.186689,
+   "source": "scripts/marketpass-media/photographic/reference-annotations-v1.json"
+  },
+  "decision": "numbers stay as they are; re-attributing these targets to the daylight sheet changes record digests and needs the owner to adopt re-derived records",
+  "geometry_targets_citing_the_dusk_sheet": [
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G02",
+    "target": "facade_height_m",
+    "value": 7.6
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G02",
+    "target": "placement_horizon_y_norm",
+    "value": 0.558
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G01",
+    "target": "facade_height_m",
+    "value": 7.6
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G01",
+    "target": "facade_yaw_deg",
+    "value": 38.0
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G01",
+    "target": "horizon_y_norm",
+    "value": 0.558
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G01",
+    "target": "placement_horizon_y_norm",
+    "value": 0.558
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G01",
+    "target": "frame_width_pct",
+    "value": 56
+   },
+   {
+    "cites": "ref-mp-dusk#whole",
+    "layout": "MP-G01",
+    "target": "sky_min_pct",
+    "value": 18
+   }
+  ],
+  "ground_surface": {
+   "daylight": {
+    "ground_reflectance": 0.06,
+    "mirror_plane": "z = 0 (ground plane)",
+    "surface": "dry concrete forecourt"
+   },
+   "dusk": {
+    "ground_reflectance": 0.18,
+    "mirror_plane": "z = 0 (ground plane)",
+    "surface": "wet-look dark asphalt"
+   },
+   "note": "the active dusk record names a different apron surface from the daylight record; under 'only lighting changes' the master keeps one apron material for both and any dusk sheen is lighting; owner confirmation requested",
+   "same_material": false
+  },
+  "horizon": {
+   "daylight_sheet_target": 0.556,
+   "difference": 0.002,
+   "note": "the placement horizon comes from the dusk sheet; the daylight sheet prints its own value; the difference is inside the 0.010 tolerance",
+   "placement_target_used_by_both": 0.558,
+   "within_tolerance": true
+  },
+  "ledger_image_space_estimates": "six-layout-authority-v1.json carries 8.0 m and 68.87 deg for MP as image-space estimates fitted to an illustration; the active calibration records (7.6 m, 38 deg, printed design values) are the geometry used here"
+ },
+ "records_check": [
+  {
+   "differences": [],
+   "dusk_record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+   "identical": true,
+   "master_record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+   "placement": "primary"
+  },
+  {
+   "differences": [],
+   "dusk_record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
+   "identical": true,
+   "master_record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+   "placement": "right"
+  }
+ ],
+ "reference": {
+  "file": "E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg",
+  "held": false,
+  "rights": "source provenance and rights unverified",
+  "sha256": "935195c505b2e4ba3a62e0e9c3584755451ed5e51d8d3825ce5a33f8c770b87d",
+  "size": [
+   1140,
+   856
+  ],
+  "status": "referenced-not-held",
+  "use": "visual direction only: never a production background, never cropped, stretched or measured; no metric architecture is inferred from it",
+  "where": "original bytes remain in the owner's ChatGPT attachment; not committed and not available to this lane"
+ },
+ "schema": "mp-infiniti-building-direction-v1",
+ "schematics": {
+  "building-b-daylight-mp-g02-primary-mp-ref02-desktop-hidpi.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-primary-mp-ref02-desktop-hidpi.svg",
+   "sha256": "f56ba35f23a6ba3998eea4d7d9a5afdcdf826eea18978d1ecd380a0e8b04a3de"
+  },
+  "building-b-daylight-mp-g02-primary-mp-ref02-desktop.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-primary-mp-ref02-desktop.svg",
+   "sha256": "803cce19dcbdcc1f27703d8617d1507a22226048ab4b9152ffd532db042b8688"
+  },
+  "building-b-daylight-mp-g02-right-mp-ref02-desktop-hidpi.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-right-mp-ref02-desktop-hidpi.svg",
+   "sha256": "7703991b7e82807d0b697a9b2062283710ee779a4522faf555248d6075e8c2ef"
+  },
+  "building-b-daylight-mp-g02-right-mp-ref02-desktop.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-right-mp-ref02-desktop.svg",
+   "sha256": "f948a97b1110253fde96311989d1d2f76be32f3595d8ed831d8b3987c94ef4c9"
+  },
+  "building-b-dusk-mp-g01-primary-mp-ref02-desktop-hidpi.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-primary-mp-ref02-desktop-hidpi.svg",
+   "sha256": "d03a828deae53bdc2b9df5181e4927d3dacb7414044972c58da797937d23cb08"
+  },
+  "building-b-dusk-mp-g01-primary-mp-ref02-desktop.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-primary-mp-ref02-desktop.svg",
+   "sha256": "458970bcd34190ca3e7fbd9244bed70c6c6d0ed6f0122e572f1450acaa746f88"
+  },
+  "building-b-dusk-mp-g01-right-mp-ref02-desktop-hidpi.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-right-mp-ref02-desktop-hidpi.svg",
+   "sha256": "977ff1977f8cd063b4aba842170b213ee64209daea191b66c74dc37d6e286734"
+  },
+  "building-b-dusk-mp-g01-right-mp-ref02-desktop.svg": {
+   "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-right-mp-ref02-desktop.svg",
+   "sha256": "46b73cdaad1bd722707a1e18cc3f8f839d9a57484e2b1d750131bd410e8193cd"
+  }
+ },
+ "sign_visibility": {
+  "clear_facade_window_s_m_at_4m": {
+   "primary/mp-ref02-desktop": [
+    53.0,
+    56.0
+   ],
+   "primary/mp-ref02-desktop-hidpi": [
+    53.0,
+    56.0
+   ],
+   "right/mp-ref02-desktop": [
+    53.0,
+    53.5
+   ],
+   "right/mp-ref02-desktop-hidpi": [
+    53.0,
+    53.5
+   ]
+  },
+  "framing_problems": [],
+  "meets_requirement": false,
+  "occluder": "worst-case vehicle envelope (vehicle_envelope)",
+  "owner_options": [
+   "accept partial occlusion of the sign zones by the larger models in the right placement",
+   "accept the emblem fully visible in the centred placement only",
+   "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
+   "composite brand artwork only where the per-image vehicle leaves it visible"
+  ],
+  "requirement": {
+   "emblem_zone": 1.0,
+   "wordmark_zone": 0.7
+  },
+  "status": "open owner item: no placement of the sign zones on the approved massing keeps the emblem fully visible beside the worst-case vehicle in both placements; the shares above are analysis, not design properties",
+  "ui_safe_areas": {
+   "controls": [
+    0.0,
+    0.9,
+    1.0,
+    1.0
+   ],
+   "header": [
+    0.0,
+    0.0,
+    1.0,
+    0.1
+   ],
+   "left_info": [
+    0.0,
+    0.0,
+    0.34,
+    1.0
+   ]
+  },
+  "ui_safe_source": "scripts/marketpass-media/photographic/out/MP-01..MP-04.spec.json safe_areas_normalized (identical for all four)",
+  "unoccluded_share_analysis": {
+   "emblem_zone/primary/mp-ref02-desktop": 0.16,
+   "emblem_zone/primary/mp-ref02-desktop-hidpi": 0.16,
+   "emblem_zone/right/mp-ref02-desktop": 0.16,
+   "emblem_zone/right/mp-ref02-desktop-hidpi": 0.16,
+   "wordmark_zone/primary/mp-ref02-desktop": 0.12,
+   "wordmark_zone/primary/mp-ref02-desktop-hidpi": 0.12,
+   "wordmark_zone/right/mp-ref02-desktop": 0.12,
+   "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
+  }
+ },
+ "spec_sha256": "d1a1244c64ba5284e1e62a97e1e4b3a36357912882202426bf667aea18c16544",
+ "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
+}

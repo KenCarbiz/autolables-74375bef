@@ -1,0 +1,241 @@
+{
+ "alternatives": [
+  {
+   "evidence_needed": [
+    "provider documentation that 1920x1080 is accepted natively, retrieved and pinned",
+    "a dated, pinnable model snapshot",
+    "price per image at 1920x1080",
+    "a provider adapter and dispatch review (live dispatch stays locked until separately approved)"
+   ],
+   "id": "N1-native-provider",
+   "implemented": false,
+   "meets_native_rule": null,
+   "method": "generate the background at exactly 1920x1080; the returned size must equal the request (checkSize-equivalent rule)",
+   "status": "no such provider or model is evidenced in this repository today",
+   "title": "A provider and dated model that accept exactly 1920x1080",
+   "transformation": "none"
+  },
+  {
+   "evidence_needed": [
+    "3D material and lighting assets for both lighting states",
+    "renderer choice and licence",
+    "photorealism proof against the checklist",
+    "the same geometry digests as the daylight master"
+   ],
+   "id": "N2-deterministic-render",
+   "implemented": false,
+   "meets_native_rule": true,
+   "method": "model the building direction B massing and facade elements in 3D from the virtual geometry and render natively at 1920x1080 with a physically based renderer at the locked camera; no generative model, no resample",
+   "status": "possible in principle; photorealism unproven; larger engineering effort",
+   "title": "Deterministic composition pipeline at 1920x1080",
+   "transformation": "none"
+  },
+  {
+   "evidence_needed": [
+    "owner authorization of a crop transformation",
+    "transformation record in lineage"
+   ],
+   "id": "N3-generate-1920x1088-crop-8",
+   "implemented": false,
+   "meets_native_rule": false,
+   "method": "a provider-accepted canvas 8 px taller, cropped to 1920x1080",
+   "status": "a transformation: not authorized; listed for comparison",
+   "title": "Generate 1920x1088 and remove 8 rows",
+   "transformation": "crop"
+  },
+  {
+   "evidence_needed": [
+    "owner authorization of a downscale transformation",
+    "the model's support at 3840x2160 (experimental above 2560x1440 for the pinned model)",
+    "higher cost per attempt"
+   ],
+   "id": "N4-generate-3840x2160-half",
+   "implemented": false,
+   "meets_native_rule": false,
+   "method": "integer 2:1 reduction (each output pixel from a 2x2 block)",
+   "status": "a transformation: not authorized; listed for comparison",
+   "title": "Generate 3840x2160 and reduce by exactly one half",
+   "transformation": "integer-downscale"
+  },
+  {
+   "evidence_needed": [
+    "owner authorization (not given; 'the 0.75 resample is NOT authorized')"
+   ],
+   "id": "N5-calibration-option-b",
+   "implemented": false,
+   "meets_native_rule": false,
+   "method": "non-integer resample",
+   "status": "held; not authorized; no implementation or test exists",
+   "title": "Held calibration Option B: resample a 2560x1440 original by 0.75",
+   "transformation": "resample-0.75"
+  },
+  {
+   "evidence_needed": [
+    "a change to an approved dimension, which the owner has directed must be preserved"
+   ],
+   "id": "N6-change-destination",
+   "implemented": false,
+   "meets_native_rule": null,
+   "method": "alter the approved destination dimensions",
+   "status": "rejected: approved dimensions are preserved",
+   "title": "Change the destination canvas (for example 1920x1088)",
+   "transformation": "none"
+  }
+ ],
+ "alternatives_sha256": "e76c454f7faf57f3a5d6778e45dcf6fdd8b3b7f62dee18391c95066d1b08426a",
+ "destination": [
+  1920,
+  1080
+ ],
+ "destination_unchanged": true,
+ "implemented": false,
+ "issue": 239,
+ "owner_decision_requested": {
+  "choose_one_of": [
+   "N1-native-provider",
+   "N2-deterministic-render",
+   "N3-generate-1920x1088-crop-8",
+   "N4-generate-3840x2160-half",
+   "N5-calibration-option-b"
+  ],
+  "distinct_from": [
+   "Option A calibration canvas",
+   "prompt acceptance",
+   "spend authorization",
+   "V7"
+  ],
+  "id": "mp-native-1920x1080-method",
+  "owner": "ken"
+ },
+ "provider_rule": {
+  "by_canvas": {
+   "calibration-option-a": {
+    "canvas": [
+     2560,
+     1440
+    ],
+    "models": {
+     "gpt-image-2.5-sunburst-2026-09-08": {
+      "ok": true,
+      "violations": []
+     },
+     "gpt-image-2.6-sunburst": {
+      "ok": true,
+      "violations": []
+     }
+    }
+   },
+   "destination": {
+    "canvas": [
+     1920,
+     1080
+    ],
+    "models": {
+     "gpt-image-2.5-sunburst-2026-09-08": {
+      "ok": false,
+      "violations": [
+       "edge-not-multiple-of-16"
+      ]
+     },
+     "gpt-image-2.6-sunburst": {
+      "ok": false,
+      "violations": [
+       "edge-not-multiple-of-16"
+      ]
+     }
+    }
+   },
+   "exact-half-scale": {
+    "canvas": [
+     3840,
+     2160
+    ],
+    "models": {
+     "gpt-image-2.5-sunburst-2026-09-08": {
+      "ok": false,
+      "violations": [
+       "experimental-size-for-model"
+      ]
+     },
+     "gpt-image-2.6-sunburst": {
+      "ok": true,
+      "violations": []
+     }
+    }
+   },
+   "multiple-of-16-cover": {
+    "canvas": [
+     1920,
+     1088
+    ],
+    "models": {
+     "gpt-image-2.5-sunburst-2026-09-08": {
+      "ok": true,
+      "violations": []
+     },
+     "gpt-image-2.6-sunburst": {
+      "ok": true,
+      "violations": []
+     }
+    }
+   }
+  },
+  "destination_native_with_candidates": false,
+  "source": "services/marketpass-generation-providers/openai-image-provider.mjs checkSize"
+ },
+ "quality_proof_protocol": [
+  {
+   "check": "the delivered file decodes completely at exactly 1920x1080 in the expected mode",
+   "id": "P1-exact-native-size",
+   "source": "real-render-acceptance-checklist-v2 native-dimensions"
+  },
+  {
+   "check": "lineage records the generation canvas and every transformation; transformation 'none' unless the owner authorized one",
+   "id": "P2-lineage-declares-method",
+   "source": "calibration_canvas_authority.classify (any transformation is derived-not-authorized)"
+  },
+  {
+   "check": "horizon, vanishing points, roofline and facade yaw measured on the output match the virtual records within the reprojection tolerances",
+   "id": "P3-geometry",
+   "source": "out/virtual-layout-calibration-v1.json reprojection checks; infiniti_layout_requirements.TOL"
+  },
+  {
+   "check": "mullions and panel joints show no aliasing, moire or ringing at 100 percent; edge acutance not lower than the native comparison",
+   "id": "P4-fine-detail",
+   "source": "new proof for this decision; reviewer measures on the glazing and fascia"
+  },
+  {
+   "check": "independent photographic inspection of materials, lighting, shadows and reflections",
+   "id": "P5-photorealism",
+   "source": "real-render-acceptance-checklist-v2 background items"
+  },
+  {
+   "check": "no byte or perceptual match to any of the 716 pinned historical digests",
+   "id": "P6-historical-distinct",
+   "source": "image_qc duplicate_historical; lineage.refusal"
+  },
+  {
+   "check": "the owner reviews the candidate method beside a native reference of the same scene at 100 percent",
+   "id": "P7-side-by-side",
+   "source": "owner decision"
+  }
+ ],
+ "recommendation": "N2 (deterministic render) or N1 (a native provider) keep transformation 'none'; N3-N5 are transformations and need their own authorization; N6 is rejected. Recommended next step: Ken chooses whether to fund an N1 provider search or an N2 render proof, while MP-G01 calibration proceeds on 2560x1440 as calibration only.",
+ "schema": "mp-infiniti-native-output-alternatives-v1",
+ "standards": {
+  "acceptance_checklist": {
+   "background_items": [
+    "building-perspective",
+    "reflections",
+    "shadows",
+    "native-dimensions",
+    "composite-integrity"
+   ],
+   "file": "scripts/marketpass-media/photographic/real-render-acceptance-checklist-v2.json"
+  },
+  "qc_tolerances": {
+   "file": "scripts/marketpass-media/photographic/image-qc-tolerances-v1.json"
+  }
+ },
+ "standing": "document only; no method implemented, nothing generated or transformed; the destination stays 1920x1080"
+}
