@@ -1,9 +1,9 @@
 {
- "draft_sha256": "dd4e1a2ecdced89a1512847a9a30ea657b5e03306fdddf50a2f285e7c04f13a2",
+ "draft_sha256": "dd93c8138f26e4706fcbc99bade628123c308e1a86f4e46d8fa743cf49088912",
  "issue": 239,
  "matched_pair": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
-  "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e",
+  "pair_sha256": "b19a987a8d243dafe40b0d6b4fbb8b04f60cdc50bd8223b38576cd09f263c66f",
   "shared_sections_sha256": "be87ae36848b3fa41024b54dfd21504542e40bb85a5e37d99795e4034103918c"
  },
  "mp_g01": {
@@ -92,11 +92,12 @@
     }
    },
    "building_spec": {
+    "architecture_sha256": "dfcd39faada94d825bff29634264b8e5d2b614a860b209d2d3b49c81728a9a1b",
     "dusk_derived_from": "ea68add3cafa26300425abac1109dae0b6cde1a50f4d327612d947c5be9495e3",
     "dusk_geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
     "file": "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
     "master_geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
-    "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+    "spec_sha256": "b9b41b5e788aa2b22b18403de8e71972e51020ddc26a762dff5f90e66739c551"
    },
    "camera_targets": {
     "camera_height_m": 0.65,
@@ -127,13 +128,13 @@
     "active": false,
     "file": "scripts/marketpass-media/out/calibration-canvas-authority-v1.json",
     "record_sha256": {
-     "primary": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
-     "right": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+     "primary": "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
+     "right": "5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b"
     }
    },
    "runbook": {
     "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
-    "sha256": "756911209cd69a54f9ffea206c09ffea4f8815e859b8dc13f8c59b3ef5cb32bd"
+    "sha256": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0"
    },
    "scene_contract_sha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
    "virtual_calibration_sha256": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701"

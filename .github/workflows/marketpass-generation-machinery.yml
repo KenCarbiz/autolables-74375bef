@@ -21,6 +21,7 @@ on:
       - claude/infiniti-marketpass-photo-hardening-20261219
       - claude/infiniti-marketpass-prompt-freeze-prep-20261219
       - claude/marketpass-launch-commissioning-20261219
+      - claude/infiniti-marketpass-launch-acceleration-20261219
       - claude/infiniti-marketpass-evidence-methodology-20261219
       - claude/infiniti-marketpass-methodology-followup-20261219
   pull_request:

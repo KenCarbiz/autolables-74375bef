@@ -2,10 +2,10 @@
 
 Standing: mock-only, not certified, satisfies_real_gates false. Nothing was dispatched, charged or approved.
 
-- Prompt pair `81598c771855`: MP-G01 dusk `f2ec6f415450`, MP-G02 daylight `4ecefbafd22d`; only the lighting section differs; accepted in principle; final owner approval pending.
+- Prompt pair `b19a987a8d24`: MP-G01 dusk `f2ec6f415450`, MP-G02 daylight `4ecefbafd22d`; only the lighting section differs; accepted in principle; final owner approval pending.
 - Canvas 2560x1440 (private calibration only, owner Option A); MP-G02 owner-selected private calibration canvas (#239 comment 7871614153); destination sizes unchanged.
 - Camera 0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels; background pair: MP-G02 daylight master and its derived MP-G01 dusk.
-- Mock run `802e1e13d7a7`; QC automated pass; overall hold (photorealism needs the independent reviewer); every bad fixture rejected.
+- Mock run `86acb26e427f`; QC automated pass; overall hold (photorealism needs the independent reviewer); every bad fixture rejected.
 - Cost estimate: 2 items, 6 attempts planned, worst case 1350 cents (ceiling 6000); provider-unconfirmed; real spend 0.
 
 ## Evidence closure
@@ -21,7 +21,7 @@ Standing: mock-only, not certified, satisfies_real_gates false. Nothing was disp
 - calibration-V6-virtual-geometry-reproduced-by-a-registered-reviewer-not-the-author (Ken): no reproduction record by a registered active reviewer distinct from the registry generator (scene author) and owner
 - calibration-V7-owner-authorization-for-a-private-calibration-candidate (Ken): V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 and prompt acceptance, non-mock runs stay locked in this build: the real-provider path also needs the three accounts, a seven-day owner authorization of the calibration plan, a confirmed provider price and the live switch, all together
 - calibration-canvas-records-active (Ken): the active MP-G01 records are on mp-ref02-desktop; the proposed mp-ref02-desktop-hidpi records stay alongside them, inactive, until the owner adopts them
-- mp-g01-prompt-accepted (Ken): the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests f2ec6f415450 (MP-G01) and 4ecefbafd22d (MP-G02) is pending; no provider may receive the prompts until then (pair digest 81598c771855
+- mp-g01-prompt-accepted (Ken): the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests f2ec6f415450 (MP-G01) and 4ecefbafd22d (MP-G02) is pending; no provider may receive the prompts until then (pair digest b19a987a8d24
 - accounts (Ken): owner: no owner account id in the registry roles; reviewer: no reviewer account id in the registry roles; generator: no generator account id in the registry roles
 - provider-price (external evidence): provider price is an unconfirmed estimate
 - provider-project (Ken): a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2) is not in place

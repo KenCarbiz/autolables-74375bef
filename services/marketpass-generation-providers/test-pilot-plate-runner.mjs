@@ -806,6 +806,78 @@ try {
     await assert.rejects(main(["send", "--oem", OEM, "--log", log, "--plan", planPath], {ALX_SHARP_MODULE: sharpSpec}), /--references is required/);
   });
 
+  await t("calibration: a send is refused while any existing calibration output is missing from the exclusion record", async () => {
+    const {calibrationExclusionProblems} = await import("./pilot-plate-runner.mjs");
+    const {runner, o} = fresh({planPath: calPath, controller: calSend()});
+    runner.record("authorize", "Ken", AUTH);
+    mkdirSync(o.outDir, {recursive: true});
+    writeFileSync(path.join(o.outDir, "x.provenance.json"), JSON.stringify({kind: "calibration", webp_sha256: "a".repeat(64), provider_png_sha256: "b".repeat(64)}));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /missing or unreadable/);
+    const before = seen.length;
+    await assert.rejects(runner.send(), /calibration exclusion record incomplete/);
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), JSON.stringify({schema: "mp-calibration-original-exclusions-v1",
+      entries: [{webp_sha256: "a".repeat(64), provider_png_sha256: "c".repeat(64)}]}));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /not in the exclusion record/);
+    await assert.rejects(runner.send(), /calibration exclusion record incomplete/);
+    assert.equal(seen.length, before);
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), JSON.stringify({schema: "mp-calibration-original-exclusions-v1",
+      entries: [{webp_sha256: "a".repeat(64), provider_png_sha256: "b".repeat(64)}]}));
+    assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+    assert.equal((await runner.send()).outcome, "accepted");
+    assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+    const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+    assert.equal(ex.entries.length, 2);
+    writeFileSync(path.join(o.outDir, "orphan.png"), Buffer.from("not listed"));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /image orphan.png/);
+    unlinkSync(path.join(o.outDir, "orphan.png"));
+    mkdirSync(path.join(o.outDir, "sub", "deeper"), {recursive: true});
+    writeFileSync(path.join(o.outDir, "sub", "deeper", "nested.webp"), Buffer.from("nested, not listed"));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /nested\.webp/);
+    unlinkSync(path.join(o.outDir, "sub", "deeper", "nested.webp"));
+    const {symlinkSync} = await import("node:fs");
+    symlinkSync(path.join(tmp, "ref.bin"), path.join(o.outDir, "link.png"));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /symlinks are not allowed in a calibration directory: link\.png/);
+    unlinkSync(path.join(o.outDir, "link.png"));
+    writeFileSync(path.join(o.outDir, "orphan.png"), Buffer.from("not listed"));
+    unlinkSync(path.join(o.outDir, "orphan.png"));
+    writeFileSync(path.join(o.outDir, "z.provenance.json"), "[1]");
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /provenance is not an object/);
+    unlinkSync(path.join(o.outDir, "z.provenance.json"));
+    const keep = readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8");
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), JSON.stringify({...ex, entries: [...ex.entries, {webp_sha256: "a".repeat(64)}]}));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /missing or unreadable/, "an entry without its PNG digest");
+    writeFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), keep);
+    assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+  });
+
+  await t("calibration: a refused attempt's billed PNG is listed in the exclusion record before it is written", async () => {
+    const {calibrationExclusionProblems} = await import("./pilot-plate-runner.mjs");
+    mode = "overcharge";
+    try {
+      const {runner, o} = fresh({planPath: calPath, controller: calSend()});
+      runner.record("authorize", "Ken", AUTH);
+      const r = await runner.send();
+      assert.notEqual(r.outcome, "accepted");
+      assert.ok(r.provider_png_sha256);
+      const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+      assert.deepEqual(ex.entries.map((e) => [e.webp_sha256, e.provider_png_sha256, e.refused]), [[null, r.provider_png_sha256, true]]);
+      assert.ok(existsSync(path.join(o.outDir, r.provider_png_sha256 + ".png")));
+      assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
+    } finally { mode = "ok"; }
+  });
+
+  await t("calibration: the exclusion entry is on disk before any image byte is written", async () => {
+    const webp = await sharpToLosslessWebp(sharp)(png25);
+    const webpSha = sha(webp.webp);
+    const {runner, o} = fresh({planPath: calPath, controller: calSend()});
+    runner.record("authorize", "Ken", AUTH);
+    mkdirSync(path.join(o.outDir, webpSha + ".webp"), {recursive: true});
+    await assert.rejects(runner.send());
+    const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+    assert.deepEqual(ex.entries.map((e) => e.webp_sha256), [webpSha]);
+    assert.ok(!existsSync(path.join(o.outDir, sha(png25) + ".png")), "no image byte was written after the failed write");
+  });
+
   await t("calibration: an answer of another size is never accepted", async () => {
     calibrationAnswerSize = "other";
     try {

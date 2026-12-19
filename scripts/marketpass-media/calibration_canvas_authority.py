@@ -57,6 +57,25 @@ OWNER_CANVAS_SELECTION = {
 }
 
 
+OWNER_CANVAS_SELECTION_MP_G02 = {
+    "id": "owner-calibration-canvas-selection-mp-g02-2026-12-19",
+    "kind": "owner-canvas-selection",
+    "layout": "MP-G02", "profile": CALIBRATION_PROFILE, "canvas": [2560, 1440], "model": None,
+    "model_note": "the decision names no model; the calibration plan pins its model separately and model choice stays a separate owner item",
+    "scope": "private-calibration-engineering-only",
+    "source": {"issue": 239, "comment_id": 7871614153, "author": "KenCarbiz", "created_at": "2026-12-19T17:36:42Z",
+               "url": "https://github.com/KenCarbiz/autolables-74375bef/issues/239#issuecomment-7871614153"},
+    "quote": "number 2 approved",
+    "corroborated_by": [{"issue": 239, "comment_id": 7871693720,
+                         "condition_4": "2560x1440 is used only for private calibration; 1920x1080 and every approved output dimension are preserved"},
+                        {"issue": 239, "comment_id": 7874155368, "reading": "both 2560x1440 canvases selected privately; record adoption still separate"}],
+    "limits": ["private calibration canvas only, the same 2560x1440 as MP-G01 dusk", "1920x1080 and every destination size unchanged",
+               "no production transformation or resample"],
+    "is_not": NEVER + ["prompt-acceptance", "record-adoption"],
+}
+OWNER_CANVAS_SELECTIONS = {LAYOUT: OWNER_CANVAS_SELECTION, "MP-G02": OWNER_CANVAS_SELECTION_MP_G02}
+
+
 def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
@@ -72,14 +91,19 @@ def _scene():
     return V, VL
 
 
-def selection_valid(rec):
-    """The recorded owner canvas selection, checked for its exact scope; anything else is not a selection."""
-    if not isinstance(rec, dict):
+# Each selection record is pinned by its canonical digest (its source comment included), so an edited record never validates.
+_PINNED = {LAYOUT: "8934f8ab491d9287d8ae757926feee1f1bad28f2ca04e93e98fd905854bc92b3",
+           "MP-G02": "8b8263cb6d155efb2ac4ae03a7ec35f689747d76a1cbbb4006d34e1f826bcbe0"}
+
+
+def selection_valid(rec, layout=LAYOUT):
+    """A layout's recorded owner canvas selection, checked against that layout's own pinned record and source; anything else is not
+    a selection."""
+    if not isinstance(rec, dict) or layout not in _PINNED:
         return False
-    src = rec.get("source") or {}
-    return (rec.get("kind") == "owner-canvas-selection" and rec.get("layout") == LAYOUT and rec.get("profile") == CALIBRATION_PROFILE
-            and rec.get("model") == MODEL and rec.get("scope") == "private-calibration-engineering-only" and rec.get("canvas") == [2560, 1440]
-            and src.get("comment_id") == 7851920582 and src.get("pr") == 235 and set(NEVER) <= set(rec.get("is_not") or []))
+    return (_canonical_sha(rec) == _PINNED[layout] and rec.get("kind") == "owner-canvas-selection" and rec.get("layout") == layout
+            and rec.get("profile") == CALIBRATION_PROFILE and rec.get("scope") == "private-calibration-engineering-only"
+            and rec.get("canvas") == [2560, 1440] and set(NEVER) <= set(rec.get("is_not") or []))
 
 
 def pinned_profiles():
@@ -139,7 +163,7 @@ def admit_provider_canvas(requested, returned):
 def hidpi_records():
     _, VL = _scene()
     cv = VL.pinned_canvas(CALIBRATION_PROFILE)
-    return [VL.scene(LAYOUT, pl, pr, canvas_override=cv) for pl, pr in VL.VARIANTS[LAYOUT]]
+    return [VL.scene(LAYOUT, pl, pr, canvas_override=cv, ground_decision=VL.GROUND_DECISION["comment_id"]) for pl, pr in VL.VARIANTS[LAYOUT]]
 
 
 def normalized(r):
@@ -366,7 +390,8 @@ def build():
                                                    "nothing is resized, cropped or padded)",
                                            "accepted_by_pinned_model": next(x["ok"] for x in matrix if x["model"] == MODEL and x["canvas"] == [2560, 1440])},
             "virtual_calibration_canvas": {"profile": CALIBRATION_PROFILE, "canvas": [2560, 1440], "status": "proposed", "active": False,
-                                           "record_sha256": [r["record_sha256"] for r in hidpi],
+                                           "record_sha256": [r["record_sha256"] for r in hidpi], "ground_decision": VL.GROUND_DECISION,
+                                           "ground": "re-derived under the owner's dry light-grey concrete apron decision; geometry and camera unchanged",
                                            "rule": "an intermediate calibration canvas is never an approved destination asset"},
             "active_calibration_records": {"profile": desktop[0]["canvas"]["profile"], "canvas": [desktop[0]["canvas"]["width"], desktop[0]["canvas"]["height"]],
                                            "record_sha256": [r["record_sha256"] for r in desktop], "status": "unchanged"},
@@ -379,6 +404,8 @@ def build():
                                                 "note": "owner decision 2026-12-18 authorizes Option A only; derived production artwork stays prohibited "
                                                         "pending a separate owner-approved methodology revision"}]},
             "records": {"owner_canvas_selection": OWNER_CANVAS_SELECTION, "owner_canvas_selection_sha256": _canonical_sha(OWNER_CANVAS_SELECTION),
+                        "owner_canvas_selection_mp_g02": OWNER_CANVAS_SELECTION_MP_G02,
+                        "owner_canvas_selection_mp_g02_sha256": _canonical_sha(OWNER_CANVAS_SELECTION_MP_G02),
                         "owner_calibration_authorization_v7": None, "independent_certification": None, "independent_reproduction_v6": None,
                         "spend_authorization": None, "prompt_acceptance": None},
         },
@@ -431,6 +458,9 @@ def verify(doc):
     sel = rec.get("owner_canvas_selection")
     if not selection_valid(sel) or _canonical_sha(sel) != rec.get("owner_canvas_selection_sha256"):
         why.append("owner canvas selection record or its digest")
+    sel2 = rec.get("owner_canvas_selection_mp_g02")
+    if not selection_valid(sel2, "MP-G02") or _canonical_sha(sel2) != rec.get("owner_canvas_selection_mp_g02_sha256"):
+        why.append("MP-G02 owner canvas selection record or its digest")
     recs = doc.get("proposed_hidpi_records") or []
     digests = [r.get("record_sha256") for r in recs]
     if not recs or any(_record_digest(r) != r.get("record_sha256") for r in recs):

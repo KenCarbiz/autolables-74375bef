@@ -202,6 +202,8 @@ class DryRun(unittest.TestCase):
         src = (HERE / "commissioning_dry_run.py").read_text()
         for banned in ("import subprocess", "import socket", "urllib", "http.client", "requests", "openai-transport", "fetch(", "os.system"):
             self.assertNotIn(banned, src, banned)
+        for banned in ("openai-transport", "fetch(", "createOpenAISend", ".send(", "sendOne", "OPENAI_API_KEY", "http", "child_process"):
+            self.assertNotIn(banned, D.PBC.PROBE_JS, "the runner probe the dry run uses: " + banned)
         self.assertFalse(STATE["real_dispatch_enabled"])
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

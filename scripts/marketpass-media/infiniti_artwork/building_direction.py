@@ -804,8 +804,18 @@ def build(cal=None):
     why = refusals(body)
     if why:
         raise Refused("; ".join(why))
+    body["architecture_sha256"] = architecture_digest(body)
     body["spec_sha256"] = digest(body)
     return body, files
+
+
+ARCHITECTURE_EXCLUDES = ("records_check", "provenance_findings", "architecture_sha256", "spec_sha256")
+
+
+def architecture_digest(body):
+    """The spec without its checks against the active records: the architecture, camera, lighting and owner decisions only. Adopting
+    re-derived records changes the record checks, never this digest, so a freeze candidate pinned to it survives adoption."""
+    return digest({k: v for k, v in body.items() if k not in ARCHITECTURE_EXCLUDES})
 
 
 def main(argv=None):

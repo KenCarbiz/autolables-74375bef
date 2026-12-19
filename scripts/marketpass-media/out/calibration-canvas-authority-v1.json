@@ -247,6 +247,57 @@
      "url": "https://github.com/KenCarbiz/autolables-74375bef/pull/235#issuecomment-7851920582"
     }
    },
+   "owner_canvas_selection_mp_g02": {
+    "canvas": [
+     2560,
+     1440
+    ],
+    "corroborated_by": [
+     {
+      "comment_id": 7871693720,
+      "condition_4": "2560x1440 is used only for private calibration; 1920x1080 and every approved output dimension are preserved",
+      "issue": 239
+     },
+     {
+      "comment_id": 7874155368,
+      "issue": 239,
+      "reading": "both 2560x1440 canvases selected privately; record adoption still separate"
+     }
+    ],
+    "id": "owner-calibration-canvas-selection-mp-g02-2026-12-19",
+    "is_not": [
+     "V7-owner-authorization-for-a-private-calibration-candidate",
+     "spend-authorization",
+     "prompt-acceptance",
+     "independent-certification",
+     "destination-approval",
+     "production-transformation",
+     "generation-authorization",
+     "activation",
+     "prompt-acceptance",
+     "record-adoption"
+    ],
+    "kind": "owner-canvas-selection",
+    "layout": "MP-G02",
+    "limits": [
+     "private calibration canvas only, the same 2560x1440 as MP-G01 dusk",
+     "1920x1080 and every destination size unchanged",
+     "no production transformation or resample"
+    ],
+    "model": null,
+    "model_note": "the decision names no model; the calibration plan pins its model separately and model choice stays a separate owner item",
+    "profile": "mp-ref02-desktop-hidpi",
+    "quote": "number 2 approved",
+    "scope": "private-calibration-engineering-only",
+    "source": {
+     "author": "KenCarbiz",
+     "comment_id": 7871614153,
+     "created_at": "2026-12-19T17:36:42Z",
+     "issue": 239,
+     "url": "https://github.com/KenCarbiz/autolables-74375bef/issues/239#issuecomment-7871614153"
+    }
+   },
+   "owner_canvas_selection_mp_g02_sha256": "8b8263cb6d155efb2ac4ae03a7ec35f689747d76a1cbbb4006d34e1f826bcbe0",
    "owner_canvas_selection_sha256": "8934f8ab491d9287d8ae757926feee1f1bad28f2ca04e93e98fd905854bc92b3",
    "prompt_acceptance": null,
    "spend_authorization": null
@@ -279,10 +330,15 @@
     2560,
     1440
    ],
+   "ground": "re-derived under the owner's dry light-grey concrete apron decision; geometry and camera unchanged",
+   "ground_decision": {
+    "comment_id": 7858510008,
+    "issue": 239
+   },
    "profile": "mp-ref02-desktop-hidpi",
    "record_sha256": [
-    "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
-    "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb"
+    "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
+    "5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b"
    ],
    "rule": "an intermediate calibration canvas is never an approved destination asset",
    "status": "proposed"
@@ -317,7 +373,7 @@
   }
  },
  "certified": false,
- "contract_sha256": "d89c845c52d6824c90c87c7b65f62d284925688a828eb9a6adfed4d865dd0415",
+ "contract_sha256": "2a8797f434e4ff5a9401f1a650da5dc4ba4aada23f2d9c5edad168fa997a1a82",
  "cost_projection": {
   "basis": "estimateMaxCents in openai-image-provider.mjs (estimate-unconfirmed price proxy); planning only",
   "delta": "the HiDPI canvas raises the per-attempt ceiling estimate for MP-G01 calibration only; destination canvases and every other layout's projection are unchanged",
@@ -721,7 +777,7 @@
    ],
    "desktop_record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
    "equivalent": true,
-   "hidpi_record_sha256": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
+   "hidpi_record_sha256": "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
    "placement": "primary"
   },
   {
@@ -851,7 +907,7 @@
    ],
    "desktop_record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
    "equivalent": true,
-   "hidpi_record_sha256": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb",
+   "hidpi_record_sha256": "5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b",
    "placement": "right"
   }
  ],
@@ -1162,10 +1218,14 @@
     "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
     "surface": {
      "class": "proposed-virtual-design",
+     "ground_decision": {
+      "comment_id": 7858510008,
+      "issue": 239
+     },
      "reflection": {
       "ground_reflectance": 0.18,
       "mirror_plane": "z = 0 (ground plane)",
-      "surface": "wet-look dark asphalt"
+      "surface": "dry concrete forecourt"
      },
      "shadow": {
       "cast": null,
@@ -1175,7 +1235,7 @@
      }
     }
    },
-   "record_sha256": "6ebbad61c8829558fd101af16bfb70e79ed6dd24ba081be3518387709ddeb3d2",
+   "record_sha256": "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
    "reprojection_checks": [
     {
      "derived": 56.0,
@@ -1388,7 +1448,7 @@
      "width_m": "third-party 78 in without mirrors"
     }
    },
-   "scene_sha256": "4f3a53a261b438d5b653cb885448eaf3078046a21418d5be5a1b1b63c7eb31fc",
+   "scene_sha256": "5d490067a036043a87c52962234fa80ca4338220a00b506c426a4c6b0c477a02",
    "vehicle_profile": "signature-straight"
   },
   {
@@ -1593,10 +1653,14 @@
     "standing": "architectural dimensions are a proposed virtual design, never a measured dealership",
     "surface": {
      "class": "proposed-virtual-design",
+     "ground_decision": {
+      "comment_id": 7858510008,
+      "issue": 239
+     },
      "reflection": {
       "ground_reflectance": 0.18,
       "mirror_plane": "z = 0 (ground plane)",
-      "surface": "wet-look dark asphalt"
+      "surface": "dry concrete forecourt"
      },
      "shadow": {
       "cast": null,
@@ -1606,7 +1670,7 @@
      }
     }
    },
-   "record_sha256": "9ffaefb9ee08f35d39e7e4175f302e10df3272ed53b9092f860f51951e4978eb",
+   "record_sha256": "5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b",
    "reprojection_checks": [
     {
      "derived": 56.0,
@@ -1819,7 +1883,7 @@
      "width_m": "third-party 78 in without mirrors"
     }
    },
-   "scene_sha256": "3931f000987f92b2e8faa8c7f146818a778fe3462064f2c00c60c79e7724d600",
+   "scene_sha256": "b113da585e82e76651bb377ad362b58508973816e144130ba3876518228d73d2",
    "vehicle_profile": "signature-straight"
   }
  ],
