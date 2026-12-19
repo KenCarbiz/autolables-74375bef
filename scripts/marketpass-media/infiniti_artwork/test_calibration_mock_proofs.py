@@ -36,6 +36,7 @@ class MockProofs(unittest.TestCase):
         self.assertIn("calibration_runner.registration_refusal", self.b["original_digest_exclusion"]["calibration_original_exclusions"]["implementation"])
         self.assertNotIn("STUB", json.dumps(self.b))
         self.assertEqual(self.b["original_digest_exclusion"]["destination_registration_of_calibration_original"], "refused")
+        self.assertTrue(self.b["original_digest_exclusion"]["descendant_of_calibration_original"]["refusal"].startswith("calibration-original-lineage"))
         self.assertTrue(r["tampered_log"].startswith("refused"))
         self.assertEqual((r["classification"]["class"], r["classification"]["deliverable"]), ("calibration-only", False))
         self.assertFalse(r["transformation_request"]["admitted"])
@@ -49,6 +50,13 @@ class MockProofs(unittest.TestCase):
     def test_a_deliverable_calibration_output_breaks_the_registration_proof(self):
         with mock.patch.object(CA, "classify", return_value={"class": "calibration-only", "deliverable": True, "counts_toward_coverage": False, "destination_asset": False}):
             self.assertFalse(MP.build()["private_registration"]["holds"])
+
+    def test_the_exclusion_proof_depends_on_the_real_registration_gate(self):
+        e = self.b["original_digest_exclusion"]
+        child = digest({"synthetic-resample-0.75-of": e["calibration_original_exclusions"]["calibration_only_originals"][0]})
+        real = R.registration_refusal
+        with mock.patch.object(R, "registration_refusal", lambda d, *a, **k: None if d == child else real(d, *a, **k)):
+            self.assertFalse(MP.build()["original_digest_exclusion"]["holds"])
 
     def test_a_resizing_canvas_admission_breaks_the_registration_proof(self):
         with mock.patch.object(CA, "admit_provider_canvas", return_value={"admitted": True, "action": "store-original", "resized": True, "reason": None}):
@@ -80,8 +88,11 @@ class MockRunner(unittest.TestCase):
         for o in self.rec["outputs"]:
             self.assertEqual((o["classification"]["class"], o["classification"]["deliverable"], o["classification"]["destination_asset"]), ("calibration-only", False, False))
             self.assertTrue(o["readback_pixels_equal"])
-            self.assertFalse(o["in_historical_set"])
+            self.assertFalse(o["file_digests_in_historical_set"])
+            self.assertFalse(o["pixels_in_historical_fingerprints"])
             self.assertEqual(o["real_cents"], 0)
+        self.assertEqual(self.rec["outputs"][1]["canvas_status"], "proposed pending owner canvas adoption")
+        self.assertNotIn("canvas_status", self.rec["outputs"][0])
         self.assertEqual(len(list((Path(self.tmp.name) / "a").iterdir())), 4)
         self.assertFalse(self.rec["satisfies_real_gates"])
 
@@ -133,6 +144,41 @@ class MockRunner(unittest.TestCase):
         extra = dict(copy.deepcopy(self.frozen), seed=1)
         self.assertIn("unexpected inputs", self.refused(extra, R.mock_adapter(), self.tmp.name))
 
+    def test_a_forged_spec_or_an_unlocked_camera_is_refused(self):
+        forged = copy.deepcopy(load(FQ.B.SPEC_OUT))
+        for v in ("master", "dusk"):
+            forged[v]["geometry"]["camera_solutions"]["primary"].update(focal_mm=35.0, camera_height_m=1.6)
+        forged["spec_sha256"] = digest({k: v for k, v in forged.items() if k != "spec_sha256"})
+        with self.assertRaises(R.Refused) as cm:
+            R.frozen_inputs(forged)
+        self.assertIn("differs from the committed building direction spec", str(cm.exception))
+        self.assertIn("differs from the committed building direction spec", self.refused(copy.deepcopy(self.frozen), R.mock_adapter(), self.tmp.name, spec=forged))
+        inputs = copy.deepcopy(self.frozen)
+        inputs["camera_solution"].update(focal_mm=35.0)
+        self.assertIn("camera focal_mm 35.0 differs from the locked 70.0", self.refused(inputs, R.mock_adapter(), self.tmp.name))
+        self.assertEqual(R.camera_problems(self.frozen["camera_solution"]), [])
+        self.assertTrue(R.camera_problems(dict(self.frozen["camera_solution"], azimuth_deg=30.0)))
+        committed = load(FQ.B.SPEC_OUT)
+        bent = copy.deepcopy(committed)
+        bent["master"]["geometry"]["camera_solutions"]["primary"]["camera_height_m"] = 1.6
+        real_load = R.load
+        with mock.patch.object(R, "load", lambda p: bent if p == FQ.B.SPEC_OUT else real_load(p)):
+            with self.assertRaises(R.Refused) as cm:
+                R.frozen_inputs()
+        msg = str(cm.exception)
+        self.assertIn("does not hash to its spec_sha256", msg)
+        self.assertIn("camera camera_height_m 1.6 differs from the locked 0.65", msg)
+        bent["spec_sha256"] = digest({k: v for k, v in bent.items() if k != "spec_sha256"})
+        with mock.patch.object(R, "load", lambda p: bent if p == FQ.B.SPEC_OUT else real_load(p)):
+            with self.assertRaises(R.Refused) as cm:
+                R.frozen_inputs()
+        self.assertIn("not derived from the committed spec", str(cm.exception))
+
+    def test_an_output_matching_historical_pixels_is_refused(self):
+        px = self.rec["outputs"][0]["canonical_pixel_sha256"]
+        with mock.patch.object(R, "historical_pixel_digests", return_value=frozenset({px})):
+            self.assertIn("matches pinned historical artwork", self.refused(copy.deepcopy(self.frozen), R.mock_adapter(), Path(self.tmp.name) / "h"))
+
     def test_frozen_inputs_refuse_a_draft_and_manifest_that_disagree_or_a_broken_pair(self):
         import calibration_prompt as CP
         draft, pair = load(CP.PROMPT_OUT), load(CP.PAIR_OUT)
@@ -158,6 +204,16 @@ class MockRunner(unittest.TestCase):
         self.assertTrue(R.registration_refusal(h, [], historical=self.hist).startswith("historical-digest"))
         child = digest("child")
         self.assertTrue(R.registration_refusal(child, [], {child: {"derived_from": [h]}}, historical=self.hist).startswith("lineage-reaches-historical-artwork"))
+        px = sorted(R.historical_pixel_digests(self.hist))[0]
+        self.assertTrue(R.registration_refusal(px, [], historical=self.hist).startswith("historical-pixels"))
+        root = self.rec["calibration_original_exclusions"]["canonical_pixel_sha256"][0]
+        rr = digest("root-receipt")
+        child, grandchild = digest("child-of-calibration"), digest("grandchild-of-calibration")
+        g = {root: {"origin": "original-provider-generation", "provider_receipt_sha256": rr},
+             child: {"derived_from": [root], "transformation": "resample-0.75"}, grandchild: {"source": child}}
+        for d in (child, grandchild):
+            self.assertTrue(R.registration_refusal(d, ex, g, {rr: root}, self.hist).startswith("calibration-original-lineage"), d)
+        self.assertIsNone(R.registration_refusal(child, [], g, {rr: root}, self.hist))
         clean, receipt = digest("clean"), digest("receipt")
         g = {clean: {"origin": "original-provider-generation", "provider_receipt_sha256": receipt}}
         self.assertIsNone(R.registration_refusal(clean, ex, g, {receipt: clean}, self.hist))
@@ -198,6 +254,7 @@ class FirstCandidateQC(unittest.TestCase):
         self.assertEqual(f["wrong_horizon"]["failing"], ["horizon_y_norm"])
         self.assertEqual(f["vehicle_width_out_of_tolerance"]["failing"], ["vehicle_frame_width_pct"])
         self.assertEqual(f["historical_digest"]["image_qc_duplicate_historical"], "fail")
+        self.assertTrue(f["historical_digest"]["registration_of_historical_pixel_digest"].startswith("historical-pixels"))
         self.assertTrue(f["sign_zone_clipped_by_frame"]["zones"]["emblem_zone"]["touches_frame"])
         self.assertTrue(f["sign_zone_under_ui_area"]["zones"]["emblem_zone"]["in_ui_area"])
         self.assertFalse(f["mark_in_sign_zone"]["zones"]["emblem_zone"]["plain"])
@@ -217,12 +274,26 @@ class FirstCandidateQC(unittest.TestCase):
         r = FQ.registration(self.day, "daylight", placed, dict(self.cam, focal_mm=50.0), self.geom)
         self.assertEqual([c["id"] for c in r["checks"] if c["status"] != "pass"], ["camera_solution_is_locked"])
         self.assertEqual(FQ.registration(self.day, "daylight", self.day, self.cam, self.geom)["status"], "fail")
+        self.assertTrue(all("projection-derived placement proof" in c["basis"] for c in r["checks"] if c["id"].startswith("vehicle_")))
+        dirty = np.array(self.day)
+        dirty[1300:1310, 100:110] = R.VEHICLE_MARKER
+        dirty = Image.fromarray(dirty)
+        r = FQ.registration(dirty, "daylight", R.place_vehicle(dirty, self.cam, self.dims), self.cam, self.geom)
+        self.assertEqual(r["status"], "fail")
+        self.assertEqual(next(c for c in r["checks"] if c["id"] == "placement_marker_absent_from_plate")["status"], "fail")
+        self.assertEqual(next(c for c in r["checks"] if c["id"] == "vehicle_frame_width_pct")["status"], "pass")
 
     def test_each_sign_zone_check_gates_on_its_own(self):
         self.assertEqual(FQ.sign_zones(self.day, "daylight", self.cam, self.geom)["status"], "pass")
         zc = R.colours("daylight")["emblem_zone"]
+        wing = R.colours("daylight")["wing_right"]
         z = FQ.sign_zones(self.day, "daylight", self.cam, self.geom)["zones"]["emblem_zone"]
         x0, y0, x1, y1 = z["bbox_px"]
+        g = dict(self.geom, camera_solutions={"_": self.cam})
+        poly = next(p["poly"] for p in FQ.B.primitives(g, "_", R.CANVAS) if p["role"] == "emblem_zone")
+        inner, band = FQ._zone_masks(poly, *R.CANVAS)
+        p = np.pad(band, 1)
+        touching = inner & np.logical_or.reduce([p[1 + dy:1441 + dy, 1 + dx:2561 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
         cases = {}
         a = np.array(self.day)
         a[700, 2559] = zc
@@ -231,25 +302,50 @@ class FirstCandidateQC(unittest.TestCase):
         a[20, 1200] = zc
         cases["in_ui_area"] = a
         a = np.array(self.day)
-        a[y0:y1 + 1, x0:x0 + 5] = R.colours("daylight")["wing_right"]
-        cases["area_ratio"] = a
+        a[y0 + 20:y0 + 60, x0 - 30:x0 - 1] = zc
+        cases["area_ratio_upper"] = a
         a = np.array(self.day)
-        a[(y0 + y1) // 2, (x0 + x1) // 2] = (0, 0, 0)
+        a[tuple(np.argwhere(touching)[0])] = (0, 0, 0)
         cases["plain"] = a
+        a = np.array(self.day)
+        a[tuple(np.argwhere(band)[len(np.argwhere(band)) // 2])] = (0, 0, 0)
+        cases["edge_band_plain"] = a
+        expect = {"touches_frame": False, "in_ui_area": False, "plain": True, "edge_band_plain": True}
         for k, arr in cases.items():
             r = FQ.sign_zones(Image.fromarray(arr), "daylight", self.cam, self.geom)
             self.assertEqual(r["status"], "fail", k)
             e = r["zones"]["emblem_zone"]
-            others = {"touches_frame": False, "in_ui_area": False, "plain": True}
-            for o, v in others.items():
+            for o, v in expect.items():
                 if o != k:
                     self.assertEqual(e[o], v, (k, o))
-            if k != "area_ratio":
-                self.assertGreaterEqual(e["area_ratio"], FQ.MIN_ZONE_AREA_RATIO, k)
+            if k == "area_ratio_upper":
+                self.assertGreater(e["area_ratio"], FQ.MAX_ZONE_AREA_RATIO)
+            else:
+                self.assertTrue(FQ.MIN_ZONE_AREA_RATIO <= e["area_ratio"] <= FQ.MAX_ZONE_AREA_RATIO, k)
+        self.assertEqual(FQ.EDGE_MARGIN_PX, 1)
+        real = FQ._zone_masks
+
+        def partial(poly, w, h):
+            i, b = real(poly, w, h)
+            return i & (np.arange(w)[None, :] > x0 + 40), b & (np.arange(w)[None, :] > x0 + 40)
+        a = np.array(self.day)
+        a[y0:y1 + 1, x0:x0 + 40] = wing
+        with mock.patch.object(FQ, "_zone_masks", partial):
+            e = FQ.sign_zones(Image.fromarray(a), "daylight", self.cam, self.geom)["zones"]["emblem_zone"]
+        self.assertEqual((e["plain"], e["edge_band_plain"], e["status"]), (True, True, "fail"))
+        self.assertLess(e["area_ratio"], FQ.MIN_ZONE_AREA_RATIO)
         blank = np.array(self.day)
         blank[np.all(blank == np.array(zc, np.uint8), axis=2)] = R.colours("daylight")["wing_right"]
         r = FQ.sign_zones(Image.fromarray(blank), "daylight", self.cam, self.geom)
         self.assertEqual((r["zones"]["emblem_zone"]["present"], r["zones"]["emblem_zone"]["status"], r["status"]), (False, "fail", "fail"))
+
+    def test_the_historical_fixture_needs_the_pixel_leg(self):
+        px0 = sorted(R.historical_pixel_digests(load_full_historical()))[0]
+        real = R.registration_refusal
+        with mock.patch.object(R, "registration_refusal", lambda d, *a, **k: None if d == px0 else real(d, *a, **k)):
+            b = FQ.build()
+        self.assertIsNone(b["bad_fixtures"]["historical_digest"]["registration_of_historical_pixel_digest"])
+        self.assertFalse(b["bad_fixtures"]["historical_digest"]["rejected"])
 
     def test_a_pair_that_differs_in_geometry_or_a_failed_exclusion_fails_the_automated_qc(self):
         real = FQ.measure_plate

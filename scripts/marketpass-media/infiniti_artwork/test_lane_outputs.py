@@ -43,16 +43,33 @@ class AcceptancePacket(unittest.TestCase):
         self.assertIn("provider-unconfirmed", b["cost_estimate"]["price_status"])
         self.assertEqual(b["cost_estimate"]["real_spend_cents"], 0)
 
-    def test_exact_approvals_each_say_why_and_the_standing_is_mock_only(self):
+    def test_approvals_derive_from_the_runbook_and_the_standing_is_mock_only(self):
         b = self.b
-        self.assertEqual([a["id"] for a in b["approvals_required"]],
-                         ["prompt-acceptance", "mp-g02-canvas", "reviewer-and-accounts", "v7", "spend", "live-switch", "official-logo-file"])
+        runbook = load(self.FP.CP.RUNBOOK)["blockers"]["first_image"]
+        ids = [a["id"] for a in b["approvals_required"]]
+        self.assertEqual(ids, [x["id"] for x in runbook] + ["mp-g02-canvas", "official-logo-file"])
+        for x in ("calibration-canvas-records-active", "provider-project", "staging", "owner-authorization", "runner-scope", "calibration-V5-oem-dimensions-from-pinned-evidence"):
+            self.assertIn(x, ids)
+        by = {a["id"]: a for a in b["approvals_required"]}
+        self.assertEqual((by["runner-scope"]["owner"], by["runner-scope"]["kind"]), ("claude", "claude engineering"))
+        self.assertIn("pilot batch controller", by["runner-scope"]["why_it_blocks"])
+        self.assertIn("commissioning dry run", by["runner-scope"]["why_it_blocks"])
+        self.assertTrue(all(a["owner"] == x["owner"] for a, x in zip(b["approvals_required"], runbook)))
+        self.assertIn("non-mock runs stay locked", by["calibration-V7-owner-authorization-for-a-private-calibration-candidate"]["why_it_blocks"])
+        self.assertIn("non-OEM", by["calibration-V5-oem-dimensions-from-pinned-evidence"]["why_it_blocks"])
         self.assertTrue(all(a["why_it_blocks"] and a["status"] == "required" for a in b["approvals_required"]))
+        self.assertNotIn("evidence_gates", b)
         self.assertEqual((b["satisfies_real_gates"], b["mock_only"]), (False, True))
         self.assertIn("not certified", b["standing"])
         self.assertEqual(claims(b), [])
-        self.assertIn("non-OEM", next(g for g in b["evidence_gates"] if g["id"] == "V5")["why_it_blocks"])
 
+    def test_the_secondary_vin_says_it_has_no_main_transcription(self):
+        rows = {r["vin"]: r for r in self.b["evidence_closure"]}
+        self.assertTrue(rows["5N1AL1F83VC332112"]["c_codes"]["transcription_basis"].startswith("no main transcription: a separate owner upload (document 2b49ec40"))
+        self.assertIn("machine transcription", rows["5N1AL1F83VC332112"]["c_codes"]["transcription_basis"])
+        self.assertTrue(rows["5N1AL1HZ6VC346379"]["c_codes"]["transcription_basis"].startswith("main transcription"))
+        self.assertEqual((rows["5N1AL1F83VC332112"]["c_codes"]["paint_code"]["value"], rows["5N1AL1HZ6VC346379"]["c_codes"]["paint_code"]["value"]), ("QBE", "XKJ"))
+        self.assertIn("no main transcription", self.FP.PACKET_MD.read_text())
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,7 +29,17 @@ RANK = {PRIMARY: ("primary", "listed at George Harte INFINITI, a Harte group sto
 LISTING = "P4-G5-01"
 PAINT_NOTES = {"XKJ": "two-tone: public candidates read XKJ as Black Obsidian roof on Radiant White (KH3 + QBE); printed '2T RAD WHT'; unconfirmed",
                "QBE": "Radiant White (printed 'RADIANT WHITE'); unconfirmed against an order guide"}
-APPROVALS = ["prompt-acceptance", "mp-g02-canvas", "reviewer-and-accounts", "v7", "spend", "live-switch", "official-logo-file"]
+KIND = {"ken": "owner", "external-evidence": "external evidence", "claude": "claude engineering"}
+EXTRA = ["mp-g02-canvas", "official-logo-file"]
+
+
+def transcription_basis(sticker):
+    t = sticker["transcription"]
+    src = t["source"]
+    if src.get("repository"):
+        return f"main transcription: {src['path']} at commit {src['commit'][:8]} ({src['repository']}); {t['method']}"
+    return (f"no main transcription: a separate owner upload (document {sticker['document_sha256'][:8]}, held by the owner, not committed) with an "
+            f"{t['method']}; intake {src['path']}")
 
 
 def closure_row(vin, sticker, row, listing, draft):
@@ -49,7 +59,7 @@ def closure_row(vin, sticker, row, listing, draft):
                                 "exact_stock_confirmed": False,
                                 "status": "not confirmed: the snapshot records no rooftop and the listing is third-party (dealer page 403, not bypassed); "
                                           "re-confirm stock and rooftop on the day"},
-        "c_codes": {"model_code": {"value": s["model_code"], "status": "structural reading; meaning needs the 2027 order guide (D3)"},
+        "c_codes": {"transcription_basis": transcription_basis(sticker), "model_code": {"value": s["model_code"], "status": "structural reading; meaning needs the 2027 order guide (D3)"},
                     "paint_code": {"value": s["paint_code"], "printed": p["exterior"], "note": PAINT_NOTES[s["paint_code"]],
                                    "in_trim_displayed_list": not any("paint" in m for m in row["missing"]),
                                    "claim": row["trim_mapping_claims"]["paint"], "status": "candidate; the listing's paint is unconfirmed (no Monroney read)"},
@@ -98,21 +108,33 @@ def evidence_closure():
     return rows
 
 
-def approvals(pair, cost):
+def approvals(pair, cost, draft, runbook):
+    """Everything still required before a real run: every first-image blocker of the MP-G01 runbook (the same list runner_scope.gates_still_required
+    carries), plus the MP-G02 canvas and the official logo file. Owners are the runbook's; Claude-owned items are Claude's engineering."""
     w = cost["worst_case_cents"]
     why = {
-        "prompt-acceptance": ("ken", f"no provider may receive the prompt pair until the owner accepts the frozen pair digest {pair['pair_sha256'][:12]}"),
-        "mp-g02-canvas": ("ken", "Option A covers MP-G01 only; the MP-G02 daylight draft uses 2560x1440 only as proposed pending owner canvas adoption"),
-        "reviewer-and-accounts": ("ken", "generator, independent reviewer and owner must be three distinct registered accounts; V6 reproduction and the "
-                                         "photorealism review have no reviewer"),
-        "v7": ("ken", "the runner refuses every non-mock run until V7 owner authorization is recorded for these scene digests"),
-        "spend": ("ken", f"no spend authorization exists; the pair's worst case is {w} cents at a provider-unconfirmed price, and the runner refuses any "
-                         "spend authorization in mock mode"),
-        "live-switch": ("ken", "REAL_DISPATCH_ENABLED is false and the worker accepts only a mock provider; going live needs a reviewed code change and "
-                               "written authorization"),
-        "official-logo-file": ("ken", "the sign zones stay blank until the official INFINITI logo file is supplied and pinned by sha256 (D8 option 1)"),
+        "mp-g01-prompt-accepted": f"no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest "
+                                  f"{pair['pair_sha256'][:12]}",
+        "calibration-V7-owner-authorization-for-a-private-calibration-candidate":
+            "V7 is the owner's authorization of these scene digests for a private calibration candidate; it clears that one calibration gate. Even with V7 "
+            "and prompt acceptance, non-mock runs stay locked in this build until the runner scope, spend authorization, accounts and the live switch "
+            "are in place",
+        "owner-authorization": f"no owner authorization (mp_generation_authorize, seven days at most) covers this plan; the pair's worst case is {w} cents "
+                               "at a provider-unconfirmed price; the mock runner refuses any spend authorization",
+        "live-provider-change": "REAL_DISPATCH_ENABLED is false and the worker accepts only a mock provider; going live needs a reviewed code change "
+                                "and written authorization (P9)",
+        "calibration-V5-oem-dimensions-from-pinned-evidence": "the gate needs one pinned OEM document printing every dimension; the owner-adopted QX60 "
+                                                              "proxy is non-OEM and cannot satisfy it (supply the document or decide a gate change)",
+        "provider-project": "a dedicated OpenAI project with a spending limit at or below $60 and project-scoped keys (P2) is not in place",
+        "staging": "the hosted migrations, applied with generation mode disabled under their own authorization (P8), are not applied",
+        "runner-scope": "Claude, after prompt acceptance: " + "; ".join(draft["runner_scope"]["changes_needed"]),
+        "mp-g02-canvas": "Option A covers MP-G01 only; the MP-G02 daylight draft uses 2560x1440 only as proposed pending owner canvas adoption",
+        "official-logo-file": "the sign zones stay blank until the official INFINITI logo file is supplied and pinned by sha256 (D8 option 1)",
     }
-    return [{"id": k, "owner": why[k][0], "why_it_blocks": why[k][1], "status": "required"} for k in APPROVALS]
+    rows = [{"id": b["id"], "owner": b["owner"], "kind": KIND[b["owner"]], "why_it_blocks": why.get(b["id"], b["blocking"]),
+             "source": "mp-g01-calibration-runbook-v1.json blockers.first_image", "status": "required"} for b in runbook["blockers"]["first_image"]]
+    rows += [{"id": k, "owner": "ken", "kind": "owner", "why_it_blocks": why[k], "source": "this packet", "status": "required"} for k in EXTRA]
+    return rows
 
 
 def build():
@@ -140,10 +162,7 @@ def build():
         "evidence_closure": rows,
         "cost_estimate": {k: run["cost"][k] for k in ("items", "attempts_planned", "planning_cents_per_attempt", "expected_cents", "worst_case_cents",
                                                      "spend_ceiling_cents", "price_status", "real_spend_cents")},
-        "approvals_required": approvals(pair, run["cost"]),
-        "evidence_gates": [{"id": "V5", "owner": "ken", "why_it_blocks": "the gate needs one pinned OEM document printing every dimension; the owner-adopted "
-                                                                          "QX60 proxy is non-OEM and cannot satisfy it (supply the document or decide a gate change)"},
-                           {"id": "provider-price", "owner": "external-evidence", "why_it_blocks": "the planning price is web-retrieved and unconfirmed"}],
+        "approvals_required": approvals(pair, run["cost"], draft, load(CP.RUNBOOK)),
         "satisfies_real_gates": False, "mock_only": True,
         "standing": "mock-only acceptance packet for a private calibration candidate; not certified; satisfies_real_gates false; nothing approved, "
                     "dispatched, charged or stored outside a temporary directory",
@@ -167,11 +186,13 @@ def markdown(b):
              "## Evidence closure", "", "| VIN | Rank | (a) Identity | (b) Stock / rooftop | (c) Paint / wheel | (d) V5 |", "|---|---|---|---|---|---|"]
     for r in b["evidence_closure"]:
         c = r["c_codes"]
-        lines.append(f"| {r['vin']} | {r['rank']} | owner-held copy, unreviewed | {r['b_stock_and_rooftop']['third_party_listing']['reading'].split(' (')[0]}; "
+        ident = ("separate owner upload, unreviewed machine transcription (no main transcription)" if c["transcription_basis"].startswith("no main")
+                 else "owner-held copy, main transcription unreviewed")
+        lines.append(f"| {r['vin']} | {r['rank']} | {ident} | {r['b_stock_and_rooftop']['third_party_listing']['reading'].split(' (')[0]}; "
                      f"not confirmed | {c['paint_code']['value']} candidate; {c['wheel']['descriptor']}, design unpinned | proxy non-OEM; V5 open |")
-    lines += ["", "## Approvals still required", ""]
-    lines += [f"- {a['id']}: {a['why_it_blocks']}" for a in b["approvals_required"]]
-    lines += ["", "## Evidence gates", ""] + [f"- {g['id']}: {g['why_it_blocks']}" for g in b["evidence_gates"]]
+    lines += ["", "## Required before a real run", ""]
+    who = {"owner": "Ken", "external evidence": "external evidence", "claude engineering": "Claude"}
+    lines += [f"- {a['id']} ({who[a['kind']]}): {a['why_it_blocks']}" for a in b["approvals_required"]]
     return "\n".join(lines) + "\n"
 
 

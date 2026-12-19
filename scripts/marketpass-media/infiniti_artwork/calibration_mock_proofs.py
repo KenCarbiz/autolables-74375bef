@@ -138,17 +138,25 @@ def exclusion_proof(candidate_sha):
                   "implementation": "calibration_runner.registration_refusal: the calibration-original exclusion with the pinned historical digest set "
                                     "and the transitive lineage gate"}
 
-    def admissible(d):
-        return CR.registration_refusal(d, exclusions["calibration_only_originals"], historical=hist) is None
+    child = digest({"synthetic-resample-0.75-of": candidate_sha})
+    descendant = dict(clean, **{child: {"derived_from": [candidate_sha], "transformation": "resample-0.75"}})
+
+    def refusal(d, graph=None, receipts=None):
+        return CR.registration_refusal(d, exclusions["calibration_only_originals"], graph, receipts, historical=hist)
+
+    def admissible(d, graph=None, receipts=None):
+        return refusal(d, graph, receipts) is None
+    child_refusal = refusal(child, descendant, {receipt: candidate_sha})
     return {"historical_set_size": len(hist), "candidate_in_historical_set": candidate_sha in hist,
             "lineage_clean": LN.refusal(candidate_sha, clean, hist, receipts={receipt: candidate_sha}),
             "lineage_without_receipt": LN.refusal(candidate_sha, clean, hist),
             "lineage_from_historical": LN.refusal(candidate_sha, derived, hist),
             "calibration_original_exclusions": exclusions,
             "destination_registration_of_calibration_original": "refused" if not admissible(candidate_sha) else "admitted",
+            "descendant_of_calibration_original": {"case": "a resample-0.75 child of the receipted calibration original", "refusal": child_refusal},
             "holds": len(hist) == 716 and candidate_sha not in hist and LN.refusal(candidate_sha, clean, hist, receipts={receipt: candidate_sha}) is None
             and LN.refusal(candidate_sha, clean, hist) is not None and str(LN.refusal(candidate_sha, derived, hist)).startswith("lineage-reaches-historical-artwork")
-            and not admissible(candidate_sha)}
+            and not admissible(candidate_sha) and not admissible(child, descendant, {receipt: candidate_sha})}
 
 
 def cost_proof(spec_sha256):

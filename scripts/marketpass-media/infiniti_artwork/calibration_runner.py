@@ -31,7 +31,7 @@ import calibration_prompt as CP  # noqa: E402
 import generation_batch_plan as GP  # noqa: E402
 import image_fingerprint as F  # noqa: E402
 import lineage as LN  # noqa: E402
-from historical_set import load_full_historical  # noqa: E402
+from historical_set import load_full_historical, load_historical_fingerprints  # noqa: E402
 
 SCHEMA = "mp-infiniti-calibration-runner-v1"
 CANVAS = [2560, 1440]
@@ -133,14 +133,44 @@ def pixel_sha(im):
 
 # ---- frozen inputs
 
+def locked_targets():
+    """The locked MarketPASS camera targets, read from the scene contract (never from a spec)."""
+    t = load(B.SCENE_CONTRACT)["cameras"]["marketpass-signature"]["design_targets"]
+    return {"azimuth_deg": float(t["yaw_deg_from_head_on"]), "camera_height_m": float(t["camera_height_m"]), "focal_mm": float(t["lens_equivalent_mm"]),
+            "pitch_deg": 0.0, "roll_deg": float(t["roll_deg"]), "wheel_steering_deg": float(t["wheel_steering_deg"])}
+
+
+def camera_problems(camera):
+    t = locked_targets()
+    if not isinstance(camera, dict):
+        return ["camera solution missing"]
+    why = [f"camera {k} {camera.get(k)!r} differs from the locked {t[k]}" for k in ("azimuth_deg", "camera_height_m", "focal_mm", "pitch_deg", "roll_deg")
+           if camera.get(k) != t[k]]
+    if t["wheel_steering_deg"] != 0.0:
+        why.append("the locked targets no longer have straight wheels")
+    return why
+
+
 def frozen_inputs(spec=None, draft=None, pair=None):
-    spec = spec or load(B.SPEC_OUT)
+    """The frozen inputs, always from the committed building spec; a caller-supplied spec is only compared, never used."""
+    committed = load(B.SPEC_OUT)
+    why = []
+    if spec is not None and canonical(spec) != canonical(committed):
+        why.append("the supplied spec differs from the committed building direction spec")
+    spec = committed
     draft = draft or load(CP.PROMPT_OUT)
     pair = pair or load(CP.PAIR_OUT)
+    if digest({k: v for k, v in spec.items() if k != "spec_sha256"}) != spec.get("spec_sha256"):
+        why.append("the committed spec does not hash to its spec_sha256")
+    if draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"] != spec.get("spec_sha256"):
+        why.append("the prompt draft was not derived from the committed spec")
     if draft["mp_g01"]["prompt_sha256"] != pair["dusk"]["prompt_sha256"] or draft["mp_g02_next_step"]["prompt_sha256"] != pair["daylight"]["prompt_sha256"]:
-        raise Refused("the prompt draft and the matched pair manifest disagree")
+        why.append("the prompt draft and the matched pair manifest disagree")
     if pair["pair_problems"]:
-        raise Refused("the matched pair manifest records problems: " + "; ".join(pair["pair_problems"]))
+        why.append("the matched pair manifest records problems: " + "; ".join(pair["pair_problems"]))
+    why += camera_problems(spec["master"]["geometry"]["camera_solutions"][PLACEMENT])
+    if why:
+        raise Refused("; ".join(why))
     return {"prompt_pair": {"pair_sha256": pair["pair_sha256"], "dusk_prompt_sha256": pair["dusk"]["prompt_sha256"],
                             "daylight_prompt_sha256": pair["daylight"]["prompt_sha256"]},
             "canvas": list(CANVAS), "placement": PLACEMENT, "camera_solution": spec["master"]["geometry"]["camera_solutions"][PLACEMENT],
@@ -182,6 +212,8 @@ def run_refusals(inputs, adapter, frozen, mode="mock", spend_authorization=None,
         if v7_granted is not True:
             why.append("V7 owner authorization for a private calibration candidate is not granted")
         why.append("non-mock calibration runs are locked in this build")
+    if isinstance(inputs, dict):
+        why += camera_problems(inputs.get("camera_solution"))
     return why + input_problems(inputs, frozen)
 
 
@@ -211,15 +243,39 @@ def cost_plan(frozen):
 
 # ---- the calibration-original exclusion at registration
 
-def registration_refusal(digest_, exclusions, graph=None, receipts=None, historical=None):
-    """Why a digest may not be registered as a destination asset (None when this gate does not refuse it). A calibration original,
-    a pinned historical digest or anything whose lineage reaches historical artwork (or is unrecorded) is refused."""
+def ancestors(d, graph):
+    """Every digest reachable from d through derived_from / source / inputs / lineage, cycles tolerated."""
+    seen, stack = set(), [LN.norm(d)]
+    while stack:
+        n = stack.pop()
+        for p in LN.parents((graph or {}).get(n) or {}):
+            p = LN.norm(p)
+            if p not in seen:
+                seen.add(p)
+                stack.append(p)
+    return seen
+
+
+def historical_pixel_digests(historical=None):
+    return frozenset(f["canonical_pixel_sha256"] for f in load_historical_fingerprints(pinned=historical).values())
+
+
+def registration_refusal(digest_, exclusions, graph=None, receipts=None, historical=None, historical_pixels=None):
+    """Why a digest may not be registered as a destination asset (None when this gate does not refuse it). A calibration original
+    or anything derived from one at any depth, a pinned historical file digest or canonical pixel digest, and anything whose lineage
+    reaches historical artwork (or is unrecorded) is refused."""
     d = LN.norm(digest_)
-    if d in {LN.norm(x) for x in exclusions}:
+    ex = {LN.norm(x) for x in exclusions}
+    if d in ex:
         return "calibration-original: a calibration original's digests are never registered as a destination asset"
+    hit = sorted(ancestors(d, graph) & ex)
+    if hit:
+        return "calibration-original-lineage: derived from calibration original " + hit[0][:12]
     hist = load_full_historical() if historical is None else historical
     if d in hist:
         return "historical-digest: pinned historical artwork is never registered"
+    if d in (historical_pixel_digests(hist) if historical_pixels is None else historical_pixels):
+        return "historical-pixels: the canonical pixels of pinned historical artwork are never registered"
     return LN.refusal(d, graph or {}, hist, receipts=receipts)
 
 
@@ -239,13 +295,14 @@ def store_private(directory, name, im):
 
 def run(inputs, adapter, store_dir, mode="mock", spend_authorization=None, prompt_accepted=False, v7_granted=False, spec=None):
     """Run the matched pair once through the mock adapter. Returns the run record and the images (in memory, for QC)."""
-    spec = spec or load(B.SPEC_OUT)
     frozen = frozen_inputs(spec)
+    spec = load(B.SPEC_OUT)
     why = run_refusals(inputs, adapter, frozen, mode, spend_authorization, prompt_accepted, v7_granted)
     if why:
         raise Refused("; ".join(why))
     batch, plan = cost_plan(frozen)
     hist = load_full_historical()
+    hist_px = historical_pixel_digests(hist)
     outputs, images, settlements, exclusions, file_digests = [], {}, [], [], []
     specs = {"daylight": spec["master"], "dusk": spec["dusk"]}
     by_id = {it["id"]: it for it in batch["items"]}
@@ -266,10 +323,14 @@ def run(inputs, adapter, store_dir, mode="mock", spend_authorization=None, promp
         file_digests += [stored[e]["file_sha256"] for e in ("png", "webp")]
         settlements.append({"dispatch_key": key, "cents": res["synthetic_cents"], "settled_via": "completion"})
         images[kind] = im
-        outputs.append({"layout": lid, "variant": kind, "placement": PLACEMENT, "item": item["id"], "dispatch_key": key, "size": list(im.size),
+        if any(stored[e]["file_sha256"] in hist for e in ("png", "webp")) or px in hist_px:
+            raise Refused(f"{lid}: the output matches pinned historical artwork")
+        outputs.append({"layout": lid, "variant": kind, "placement": PLACEMENT,
+                        **({"canvas_status": CP.MP_G02_CANVAS_STATUS} if lid == "MP-G02" else {}), "item": item["id"], "dispatch_key": key, "size": list(im.size),
                         "canonical_pixel_sha256": px, "admission": admission, "classification": cls,
                         "readback_pixels_equal": all(stored[e]["readback_pixels_equal"] for e in ("png", "webp")),
-                        "in_historical_set": px in hist, "mock_receipt_sha256": res["receipt_sha256"], "real_cents": res["real_cents"]})
+                        "file_digests_in_historical_set": any(stored[e]["file_sha256"] in hist for e in ("png", "webp")),
+                        "pixels_in_historical_fingerprints": px in hist_px, "mock_receipt_sha256": res["receipt_sha256"], "real_cents": res["real_cents"]})
     rec = GP.reconcile(batch, settlements)
     record = {"schema": SCHEMA, "issue": 239, "mode": mode, "adapter": "mock (mock_adapter(); the only adapter accepted)", "inputs": inputs,
               "outputs": outputs, "calibration_original_exclusions": {"canonical_pixel_sha256": sorted(exclusions),

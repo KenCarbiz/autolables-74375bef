@@ -33,8 +33,10 @@ from historical_set import load_full_historical, load_historical_fingerprints  #
 SCHEMA = "mp-infiniti-first-candidate-mock-qc-v1"
 RUN_OUT = OUT / "first-candidate-mock-run-v1.json"
 HUMAN_ITEMS = ("building-perspective", "reflections", "shadows", "concrete-apron-dry-light-grey", "native-dimensions", "no-generated-marks")
-EDGE_MARGIN_PX = 6
+EDGE_MARGIN_PX = 1
 MIN_ZONE_AREA_RATIO = 0.97
+MAX_ZONE_AREA_RATIO = 1.03
+PLACEMENT_BASIS = "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions"
 
 
 def locked():
@@ -90,10 +92,15 @@ def measure_plate(im, kind):
             "roofline_deg": None if roof is None else round(roof, 4), "facade_left_x_norm": None if not len(fascia) else round(float(fascia.min()) / w, 6)}
 
 
-def measure_vehicle(im):
+def measure_vehicle(im, plate=None):
+    """Width and anchor of the QC-drawn silhouette: a projection-derived placement proof, not a property of the candidate image. Only
+    pixels that the placement changed to the marker colour count."""
     a = np.asarray(im)
     w = a.shape[1]
-    cols = np.nonzero(_mask(a, R.VEHICLE_MARKER).any(axis=0))[0]
+    mk = _mask(a, R.VEHICLE_MARKER)
+    if plate is not None:
+        mk &= ~_mask(np.asarray(plate), R.VEHICLE_MARKER)
+    cols = np.nonzero(mk.any(axis=0))[0]
     if not len(cols):
         return {"frame_width_pct": None, "anchor_x_norm": None}
     return {"frame_width_pct": round(float(cols.max() - cols.min() + 1) / w * 100, 4), "anchor_x_norm": round(float(cols.min() + cols.max() + 1) / 2 / w, 6)}
@@ -110,12 +117,15 @@ def registration(plate, kind, placed, camera, geometry, placement=R.PLACEMENT):
     dg = recs[placement]["derived_virtual_geometry"]
     w, h = plate.size
     fascia = next(p for p in B.primitives(geometry, placement, [w, h]) if p["role"] == "fascia_band")
-    m, v = measure_plate(plate, kind), measure_vehicle(placed)
+    m, v = measure_plate(plate, kind), measure_vehicle(placed, plate)
+    marker_in_plate = bool(_mask(np.asarray(plate), R.VEHICLE_MARKER).any())
     checks = [_check("horizon_y_norm", m["horizon_y_norm"], dg["horizon_y_norm"], tol["horizon_y_norm"]),
               _check("roofline_deg", m["roofline_deg"], dg["roofline_deg"], tol["facade_yaw_deg"]),
               _check("facade_left_x_norm", m["facade_left_x_norm"], min(x for x, _ in fascia["poly"]) / w, tol["anchor_norm"]),
-              _check("vehicle_frame_width_pct", v["frame_width_pct"], dg["frame_width_pct"], tol["frame_width_pct"]),
-              _check("vehicle_anchor_x_norm", v["anchor_x_norm"], dg["anchor_x_norm"], tol["anchor_norm"]),
+              dict(_check("vehicle_frame_width_pct", v["frame_width_pct"], dg["frame_width_pct"], tol["frame_width_pct"]), basis=PLACEMENT_BASIS),
+              dict(_check("vehicle_anchor_x_norm", v["anchor_x_norm"], dg["anchor_x_norm"], tol["anchor_norm"]), basis=PLACEMENT_BASIS),
+              {"id": "placement_marker_absent_from_plate", "measured": marker_in_plate, "expected": False, "status": _status(not marker_in_plate),
+               "basis": "fail closed: a plate that already holds the marker colour cannot give a placement reading"},
               {"id": "camera_solution_is_locked", "measured": camera, "expected": "0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels",
                "status": _status(camera_matches_locked(camera, geometry))}]
     return {"checks": checks, "status": "pass" if all(c["status"] == "pass" for c in checks) else "fail",
@@ -126,16 +136,17 @@ def _in_ui_rect(x0, y0, x1, y1, w, h):
     return any(not (x1 / w < a or x0 / w > c or y1 / h < b or y0 / h > d) for a, b, c, d in B.UI_SAFE_AREAS.values())
 
 
-def _eroded(poly, w, h, margin=EDGE_MARGIN_PX):
-    """The projected zone's interior, eroded by a few pixels: every pixel in it must be the plain zone colour (no marks)."""
+def _zone_masks(poly, w, h, margin=EDGE_MARGIN_PX):
+    """The projected zone rasterized as the renderer does, its interior eroded by margin pixels (8-neighbour, no wrap) and the edge band
+    between them; every pixel of both must be the plain zone colour."""
     a = np.zeros((h, w, 3), np.uint8)
     R.fill(a, poly, (1, 1, 1))
     m = a[:, :, 0] == 1
-    out = m.copy()
-    for dy in range(-margin, margin + 1):
-        for dx in (-margin, 0, margin):
-            out &= np.roll(np.roll(m, dy, axis=0), dx, axis=1)
-    return out
+    inner = m.copy()
+    for _ in range(margin):
+        p = np.pad(inner, 1)
+        inner = np.logical_and.reduce([p[1 + dy:h + 1 + dy, 1 + dx:w + 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+    return inner, m & ~inner
 
 
 def sign_zones(im, kind, camera, geometry):
@@ -156,11 +167,12 @@ def sign_zones(im, kind, camera, geometry):
             r = {"present": False, "status": "fail"}
         else:
             x0, x1, y0, y1 = int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())
-            inner = _eroded(poly, w, h)
+            inner, band = _zone_masks(poly, w, h)
             r = {"present": True, "bbox_px": [x0, y0, x1, y1], "area_ratio": round(float(mk.sum() / area), 4),
                  "touches_frame": x0 == 0 or y0 == 0 or x1 == w - 1 or y1 == h - 1, "in_ui_area": _in_ui_rect(x0, y0, x1, y1, w, h),
-                 "plain": bool(inner.any() and mk[inner].all())}
-            r["status"] = _status(r["area_ratio"] >= MIN_ZONE_AREA_RATIO and not r["touches_frame"] and not r["in_ui_area"] and r["plain"])
+                 "plain": bool(inner.any() and mk[inner].all()), "edge_band_plain": bool(band.any() and mk[band].all())}
+            r["status"] = _status(MIN_ZONE_AREA_RATIO <= r["area_ratio"] <= MAX_ZONE_AREA_RATIO and not r["touches_frame"] and not r["in_ui_area"]
+                                  and r["plain"] and r["edge_band_plain"])
         ok = ok and r["status"] == "pass"
         out[zone] = r
     return {"zones": out, "status": _status(ok), "rule": "each zone whole, inside the frame, clear of the UI areas and plain; occlusion by the vehicle is "
@@ -224,14 +236,17 @@ def bad_fixtures(images, record, file_digests, spec, dims, historical, tmp):
     day.save(png)
     case = {"spec": {"native_width": R.CANVAS[0], "native_height": R.CANVAS[1]}, "files": {"composite": str(png)},
             "historical_sha256": sorted(set(historical) | {Q.sha256_file(png)}), "historical_phashes": [Q.phash(images["dusk"])]}
-    out["historical_digest"] = {"fixture": "the candidate's bytes listed as historical, a pinned historical digest presented for registration, and a "
-                                           "lineage derived from a pinned historical digest",
+    px0 = sorted(R.historical_pixel_digests(historical))[0]
+    out["historical_digest"] = {"fixture": "the candidate's file digest listed in the historical file set, a pinned historical file digest and a pinned "
+                                           "historical canonical pixel digest presented for registration, and a lineage derived from a pinned historical digest",
+                                "registration_of_historical_pixel_digest": R.registration_refusal(px0, [], historical=historical),
                                 "image_qc_duplicate_historical": Q.run_check(case, "duplicate_historical")["status"],
                                 "registration_of_pinned_historical_digest": R.registration_refusal(hist0, [], historical=historical),
                                 "registration_of_derived_from_historical": R.registration_refusal(digest("synthetic-derived"), [], {digest("synthetic-derived"): {"derived_from": [hist0]}},
                                                                                                     historical=historical)}
     h = out["historical_digest"]
     h["status"] = _status(not (h["image_qc_duplicate_historical"] == "fail" and str(h["registration_of_pinned_historical_digest"]).startswith("historical-digest")
+                               and str(h["registration_of_historical_pixel_digest"]).startswith("historical-pixels")
                                and str(h["registration_of_derived_from_historical"]).startswith("lineage-reaches-historical-artwork")))
     shifted = dict(cam, shift_x=cam["shift_x"] + 0.16)
     sz = sign_zones(R.render(geom, shifted, "daylight", R.CANVAS), "daylight", shifted, geom)

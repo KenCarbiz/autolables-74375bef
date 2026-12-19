@@ -28,6 +28,12 @@ PAIR_SCHEMA = "mp-infiniti-matched-prompt-pair-v1"
 SECTIONS = ("header", "architecture", "framing", "lighting", "prohibitions", "rules")
 LIGHTING_SECTION = "lighting"
 MP_G02_CANVAS_STATUS = "proposed pending owner canvas adoption"
+APRON_STATEMENT = {"dusk": "the same dry light-grey concrete forecourt", "daylight": "the concrete forecourt is dry and light grey"}
+LIGHTING_WORDS = frozenset("""a about above after and are around at azimuth band below blank blue canopy cinematic clear concrete crisp daylight deep degrees
+diffuse dome downlights dry dusk filling forecourt frame from glass glow grey ground hard horizon in interior is just k light light-grey lights look no
+on only open panel plain plane puddles same scene shadows sheen showroom showroom's sky soft softly stay sun sunset the through unlit visible warm wet
+with""".split())
+WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
 RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
 STATUS = "draft-unaccepted"
 BRANDS = re.compile(r"(?i)\b(infiniti|nissan|hyundai|genesis|lexus|acura|volkswagen|vw|toyota|honda|bmw|audi|mercedes|retailer|iredi|marketpass|autolabels|qx\d+)\b")
@@ -111,6 +117,15 @@ def pair_problems(dusk, daylight, dusk_text=None, daylight_text=None):
             why.append(f"non-lighting divergence in the {k} section")
     if a.get(LIGHTING_SECTION) == b.get(LIGHTING_SECTION):
         why.append("the lighting sections are identical: not a dusk/daylight pair")
+    for name, secs in (("dusk", a), ("daylight", b)):
+        light = secs.get(LIGHTING_SECTION) or ""
+        extra = sorted({w for w in (x.lower() for x in WORD.findall(light)) if w not in LIGHTING_WORDS})
+        if extra:
+            why.append(f"the {name} lighting section uses words outside the lighting vocabulary: " + ", ".join(extra))
+        if BRANDS.search(light):
+            why.append(f"the {name} lighting section names a brand or model")
+        if APRON_STATEMENT[name] not in light:
+            why.append(f"the {name} lighting section does not state the dry light-grey concrete apron")
     return why
 
 
@@ -122,8 +137,9 @@ def pair_manifest(dusk, daylight, dusk_text, daylight_text, canvas):
             "shared_sections_sha256": digest(shared), "dusk": {"layout": "MP-G01", "prompt_sha256": digest(dusk_text)},
             "daylight": {"layout": "MP-G02", "prompt_sha256": digest(daylight_text), "canvas_status": MP_G02_CANVAS_STATUS},
             "only_differing_section": LIGHTING_SECTION, "pair_problems": pair_problems(dusk, daylight, dusk_text, daylight_text),
-            "rule": "architecture, materials, concrete apron, camera, framing, prohibitions and rules are byte-identical; only the allowlisted lighting "
-                    "section differs; any other divergence is refused",
+            "rule": "header, architecture, framing, prohibitions and rules are byte-identical; only the lighting section differs, and it is held to "
+                    "an enumerated lighting vocabulary (no geometry, other material or brand words) and must state the dry light-grey concrete apron "
+                    "(dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); any other divergence is refused",
             "standing": "matched draft pair for Ken's review; both drafts unaccepted; nothing dispatched or approved"}
     body["pair_sha256"] = digest(body)
     return body

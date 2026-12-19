@@ -164,11 +164,28 @@ class MatchedPair(unittest.TestCase):
         self.assertEqual(CP.pair_problems(self.dusk, self.day, " ".join(t for _, t in self.dusk), text), [])
         self.assertIn("the daylight prompt text is not exactly the join of its sections", CP.pair_problems(self.dusk, self.day, None, text + " sneaked"))
 
+    def test_lighting_holds_the_apron_and_only_lighting_vocabulary(self):
+        for name, secs in (("dusk", self.dusk), ("daylight", self.day)):
+            self.assertIn(CP.APRON_STATEMENT[name], dict(secs)["lighting"])
+        self.assertIn("dry light-grey concrete", dict(self.dusk)["lighting"])
+        self.assertIn("dry light-grey concrete apron", self.pair["rule"])
+        for extra, why in ((" Two-storey tower 30 metres tall.", "outside the lighting vocabulary"), (" Polished marble forecourt.", "outside the lighting vocabulary"),
+                           (" Lexus glow.", "names a brand or model")):
+            bad = [(n, t + extra if n == "lighting" else t) for n, t in self.day]
+            self.assertTrue(any(why in w for w in CP.pair_problems(self.dusk, bad)), extra)
+        bad = [(n, t.replace(CP.APRON_STATEMENT["daylight"], "the forecourt is open") if n == "lighting" else t) for n, t in self.day]
+        self.assertIn("the daylight lighting section does not state the dry light-grey concrete apron", CP.pair_problems(self.dusk, bad))
+        bad = [(n, t.replace("dry light-grey concrete", "wet asphalt") if n == "lighting" else t) for n, t in self.dusk]
+        problems = CP.pair_problems(bad, self.day)
+        self.assertIn("the dusk lighting section does not state the dry light-grey concrete apron", problems)
+        self.assertTrue(any("asphalt" in w for w in problems))
+
     def test_build_refuses_a_lighting_section_not_derived_from_its_block_or_a_broken_pair(self):
         real = CP.sections
 
         def doctored(spec, canvas):
-            return [(n, t + " Wet asphalt." if n == "lighting" else t) for n, t in real(spec, canvas)]
+            return [(n, t + " Soft warm glow." if n == "lighting" else t) for n, t in real(spec, canvas)]
+        self.assertEqual(CP.pair_problems(doctored(self.spec["dusk"], [2560, 1440]), doctored(self.spec["master"], [2560, 1440])), [])
         with mock.patch.object(CP, "sections", doctored):
             with self.assertRaises(ValueError):
                 CP.build_all(self.spec)

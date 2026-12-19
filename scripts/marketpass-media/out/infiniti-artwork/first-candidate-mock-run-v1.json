@@ -2,9 +2,10 @@
  "automated_qc": "pass",
  "bad_fixtures": {
   "historical_digest": {
-   "fixture": "the candidate's bytes listed as historical, a pinned historical digest presented for registration, and a lineage derived from a pinned historical digest",
+   "fixture": "the candidate's file digest listed in the historical file set, a pinned historical file digest and a pinned historical canonical pixel digest presented for registration, and a lineage derived from a pinned historical digest",
    "image_qc_duplicate_historical": "fail",
    "registration_of_derived_from_historical": "lineage-reaches-historical-artwork:d0df54c00986->004d223d3f38",
+   "registration_of_historical_pixel_digest": "historical-pixels: the canonical pixels of pinned historical artwork are never registered",
    "registration_of_pinned_historical_digest": "historical-digest: pinned historical artwork is never registered",
    "rejected": true,
    "status": "fail"
@@ -183,6 +184,7 @@
       "tolerance": 0.01
      },
      {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
       "expected": 56.0,
       "id": "vehicle_frame_width_pct",
       "measured": 56.0156,
@@ -190,11 +192,19 @@
       "tolerance": 2.0
      },
      {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
       "expected": 0.5,
       "id": "vehicle_anchor_x_norm",
       "measured": 0.4988,
       "status": "pass",
       "tolerance": 0.01
+     },
+     {
+      "basis": "fail closed: a plate that already holds the marker colour cannot give a placement reading",
+      "expected": false,
+      "id": "placement_marker_absent_from_plate",
+      "measured": false,
+      "status": "pass"
      },
      {
       "expected": "0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels",
@@ -228,6 +238,7 @@
        2196,
        700
       ],
+      "edge_band_plain": true,
       "in_ui_area": false,
       "plain": true,
       "present": true,
@@ -242,6 +253,7 @@
        2196,
        526
       ],
+      "edge_band_plain": true,
       "in_ui_area": false,
       "plain": true,
       "present": true,
@@ -319,6 +331,7 @@
       "tolerance": 0.01
      },
      {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
       "expected": 56.0,
       "id": "vehicle_frame_width_pct",
       "measured": 56.0156,
@@ -326,11 +339,19 @@
       "tolerance": 2.0
      },
      {
+      "basis": "projection-derived placement proof, not an image property: the QC draws the silhouette from the camera and the proxy dimensions",
       "expected": 0.5,
       "id": "vehicle_anchor_x_norm",
       "measured": 0.4988,
       "status": "pass",
       "tolerance": 0.01
+     },
+     {
+      "basis": "fail closed: a plate that already holds the marker colour cannot give a placement reading",
+      "expected": false,
+      "id": "placement_marker_absent_from_plate",
+      "measured": false,
+      "status": "pass"
      },
      {
       "expected": "0.65 m, 70 mm, 38 deg, pitch 0, roll 0, straight wheels",
@@ -364,6 +385,7 @@
        2196,
        700
       ],
+      "edge_band_plain": true,
       "in_ui_area": false,
       "plain": true,
       "present": true,
@@ -378,6 +400,7 @@
        2196,
        526
       ],
+      "edge_band_plain": true,
       "in_ui_area": false,
       "plain": true,
       "present": true,
@@ -388,7 +411,7 @@
    }
   }
  },
- "qc_sha256": "342a4839b945327656d9a0ed6fcfe45d1f60604728e1bf89b33bea46b3721ef4",
+ "qc_sha256": "de20fbaa52402d87929633d9880c826ade94795230fdb5a8b9943af68db3de85",
  "run": {
   "adapter": "mock (mock_adapter(); the only adapter accepted)",
   "calibration_original_exclusions": {
@@ -453,7 +476,7 @@
    "prompt_pair": {
     "daylight_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
     "dusk_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
-    "pair_sha256": "c1d07d6bb92397cf9fe029e5f8e53218b8528d2a1d6b1d1d43327d85edce8473"
+    "pair_sha256": "2d17337e8aba2c79a786497f439843edc76a5081ae11b8fbbd6b4cd66e28d046"
    }
   },
   "issue": 239,
@@ -475,10 +498,11 @@
      "reason": "calibration evidence only"
     },
     "dispatch_key": "8921f3fc3ab8dbc3ede966ac1ecea3750fb11826beef4f2801d6048635a71d14",
-    "in_historical_set": false,
+    "file_digests_in_historical_set": false,
     "item": "first-candidate-mp-g01-dusk-primary",
     "layout": "MP-G01",
     "mock_receipt_sha256": "bff30ccb3d8faa0a46de1b1376d0af1c0944fd702ea9c3797228dade05b2f4f3",
+    "pixels_in_historical_fingerprints": false,
     "placement": "primary",
     "readback_pixels_equal": true,
     "real_cents": 0,
@@ -496,6 +520,7 @@
      "resized": false
     },
     "canonical_pixel_sha256": "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240",
+    "canvas_status": "proposed pending owner canvas adoption",
     "classification": {
      "class": "calibration-only",
      "counts_toward_coverage": false,
@@ -504,10 +529,11 @@
      "reason": "calibration evidence only"
     },
     "dispatch_key": "73856417eab730b47ea2916fefd9ea33279a0197b553d7b432c96606aac318a0",
-    "in_historical_set": false,
+    "file_digests_in_historical_set": false,
     "item": "first-candidate-mp-g02-daylight-primary",
     "layout": "MP-G02",
     "mock_receipt_sha256": "078209ef0f52aed3794f165707261fa156633451a97fbe684d16e7cbffdcfb40",
+    "pixels_in_historical_fingerprints": false,
     "placement": "primary",
     "readback_pixels_equal": true,
     "real_cents": 0,
@@ -518,7 +544,7 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "d8879f85a7311acc26e0b6ae0f7e1b916dfd1f8edf7f9aed3bbe655fbafe290f",
+  "run_sha256": "2b1fee2329f907630b8840f23b0165db4157cac296eda8af1e9376d8d6dfc3c7",
   "satisfies_real_gates": false,
   "schema": "mp-infiniti-calibration-runner-v1",
   "standing": "mock-only run: synthetic geometry drawn by the mock adapter; never artwork, never a provider output, never stored outside the caller's private directory, never registered, never counted"

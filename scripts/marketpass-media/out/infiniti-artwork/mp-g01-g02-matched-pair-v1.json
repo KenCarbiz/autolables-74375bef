@@ -15,8 +15,8 @@
  "issue": 239,
  "only_differing_section": "lighting",
  "pair_problems": [],
- "pair_sha256": "c1d07d6bb92397cf9fe029e5f8e53218b8528d2a1d6b1d1d43327d85edce8473",
- "rule": "architecture, materials, concrete apron, camera, framing, prohibitions and rules are byte-identical; only the allowlisted lighting section differs; any other divergence is refused",
+ "pair_sha256": "2d17337e8aba2c79a786497f439843edc76a5081ae11b8fbbd6b4cd66e28d046",
+ "rule": "header, architecture, framing, prohibitions and rules are byte-identical; only the lighting section differs, and it is held to an enumerated lighting vocabulary (no geometry, other material or brand words) and must state the dry light-grey concrete apron (dusk: 'the same dry light-grey concrete forecourt'; daylight: 'the concrete forecourt is dry and light grey'); any other divergence is refused",
  "schema": "mp-infiniti-matched-prompt-pair-v1",
  "sections": [
   {

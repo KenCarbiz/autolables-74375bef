@@ -57,6 +57,10 @@
    "rule": "a calibration original's digests are never registered as a destination asset"
   },
   "candidate_in_historical_set": false,
+  "descendant_of_calibration_original": {
+   "case": "a resample-0.75 child of the receipted calibration original",
+   "refusal": "calibration-original-lineage: derived from calibration original 25009097a6af"
+  },
   "destination_registration_of_calibration_original": "refused",
   "historical_set_size": 716,
   "holds": true,
@@ -156,7 +160,7 @@
    "transformation": "none"
   }
  },
- "proofs_sha256": "fb212eeb02b18ff971524744f3473c9e82c5215048294968ccc200592c091099",
+ "proofs_sha256": "02825b68e2d7353c539a560f38be6e323a451ba3d7b7d9ea53906f047c40e647",
  "satisfies_real_gates": false,
  "schema": "mp-infiniti-calibration-mock-proofs-v1",
  "standing": "mock-only proofs; synthetic fixtures never satisfy a real gate, never count as coverage and are never stored"
