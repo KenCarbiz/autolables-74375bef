@@ -30,7 +30,16 @@ PASS5 = EVIDENCE / "research-pass-5-v1.json"
 PHOTOS = EVIDENCE / "photo-evidence-intake-v1.json"
 PHOTO_ENTRY_KEYS = {"id", "pack", "archive", "member", "owner_recorded_sha256", "width", "height", "duplicate_of", "copyright"}
 PHOTO_GRADE_BASES = ("badge visible in this frame: ", "member file name names", "archive name names")
-PHOTO_ORIGINALS = "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"
+PHOTO_HELD = "held privately; every member sha256 verified against the owner inventory on 2026-12-19"
+PHOTO_HELD_ARCHIVES = {"P1": "16cd38aa6250b9074710e0e49663c9feedeedb43f40379a3e77add0af2e64c00",
+                       "P2": "b9f14f8a32a060035dc9ee0aa7fede15c7e0ef5d58722ba622c7396e1b8d091a",
+                       "P3": "b178ff9b83c289127ffd09d948458649b8e3410ce001092e54c97721655019c0",
+                       "P7": "7676a055b61d5967b6d6bfd32d681a88a108dc6641f6b6ce102d0359378afb59"}
+PHOTO_ORIGINALS = "partially held privately: P1, P2, P3 and P7 verified; P4, P5 and P6 not held"
+PHOTO_REREAD_KEYS = {"id", "photo", "basis", "observation", "standing"}
+PHOTO_SIDEWALL_STANDING = "a sidewall reading is an observation; not V5 evidence and never a vehicle dimension"
+PHOTO_SIDEWALL_TEXT = re.compile(r"[0-9A-Z/+;. \u2026]+")
+PHOTO_SIDEWALL_PATH = re.compile(r"\.original_rereads\[\d+\]\.sidewall_text")
 PHOTO_FORBIDDEN_KEYS = {"paint_code", "paint", "dimension", "dimensions", "measurement", "measured_mm", "length", "size_in", "epc", "part_number", "part_id"}
 PHOTO_UNITS = re.compile(r"\b\d+(?:\.\d+)?\s*-?\s*(?:mm|cm|in|inch|inches|m|metre|metres|meter|meters|ft|foot|feet)\b|\b\d+(?:\.\d+)?\s*(?:\"|''|\u201d|\u2033|\u2032\u2032)"
                          r"|(?<![a-z0-9])[a-z]?\d{3}\s*/\s*\d{2}(?![0-9])")
@@ -59,10 +68,10 @@ PHOTO_BADGES = {"autograph": ("AUTOGRAPH", {"QX60", "QX65", "QX80"}), "qx60 spor
 PHOTO_COUNT_RULES = {"one bucket per photo": {"appearance_consistent", "conflicting", "possible_conflict", "undetermined", "new_observation"},
                      "markers among photos": {"markers_observed"}}
 PHOTO_TOP_KEYS = {"schema", "issue", "source", "originals", "use", "use_rule", "packs", "entries", "observations", "never_inferred", "status", "correlations",
-                  "contradictions_with_pinned_sources", "gaps", "count_semantics"}
+                  "contradictions_with_pinned_sources", "gaps", "count_semantics", "original_rereads"}
 PHOTO_SOURCE_KEYS = {"kind", "inventory_sha256", "entries_lock_sha256", "observations_lock_sha256", "handoff_rules", "review_derivatives_not_committed",
                      "exclusion_limit"}
-PHOTO_ORIGINALS_KEYS = {"status", "held", "member_sha256_standing", "storage_rule"}
+PHOTO_ORIGINALS_KEYS = {"status", "member_sha256_standing", "storage_rule", "packs"}
 PHOTO_PACK_KEYS = {"id", "archive", "entries", "unique"}
 PHOTO_OBS_KEYS = {"id", "model", "grade", "view", "wheel_visible", "badge_text_visible", "basis"}
 PHOTO_OBS_OPTIONAL = {"notes", "same_as"}
@@ -373,7 +382,8 @@ def photo_derivation_problems(doc, paint_codes):
     for path, t, is_key in _scan(doc):
         if is_key and t in PHOTO_FORBIDDEN_KEYS:
             why.append(f"photo document {path} uses a forbidden key")
-        elif not is_key and (PHOTO_UNITS.search(t) or EPC_LIKE.search(t) or set(re.findall(r"\b[a-z0-9]{3}\b", t)) & codes):
+        elif not is_key and ((PHOTO_UNITS.search(t) and not PHOTO_SIDEWALL_PATH.fullmatch(path)) or EPC_LIKE.search(t)
+                             or set(re.findall(r"\b[a-z0-9]{3}\b", t)) & codes):
             why.append(f"photo document {path} derives a paint code, dimension or part ID from a photograph")
     return why
 
@@ -451,8 +461,37 @@ def check_photos(doc, paint_codes, refs=None):
     why = _extra("document", doc, PHOTO_TOP_KEYS) + _extra("source", doc.get("source"), PHOTO_SOURCE_KEYS) \
         + _extra("originals", doc.get("originals"), PHOTO_ORIGINALS_KEYS)
     o = doc.get("originals") or {}
-    if o.get("held") is not False or o.get("status") != PHOTO_ORIGINALS:
-        why.append("photo originals must be recorded as not held: " + PHOTO_ORIGINALS)
+    if o.get("status") != PHOTO_ORIGINALS:
+        why.append("photo originals status must be: " + PHOTO_ORIGINALS)
+    op = o.get("packs") if isinstance(o.get("packs"), dict) else {}
+    counts_by_pack = {p.get("id"): p.get("entries") for p in doc.get("packs", [])}
+    if set(op) != set(PHOTO_ARCHIVES):
+        why.append("photo originals must give a status for each of the seven packs")
+    for pk, rec in op.items():
+        if pk in PHOTO_HELD_ARCHIVES:
+            if rec != {"status": PHOTO_HELD, "archive_sha256": PHOTO_HELD_ARCHIVES[pk], "members_verified": counts_by_pack.get(pk)}:
+                why.append(f"photo originals {pk} must be held with its pinned archive digest and every member verified")
+        elif rec != {"status": "not held"}:
+            why.append(f"photo originals {pk} is not held and must say only that")
+    held = {pk for pk in PHOTO_HELD_ARCHIVES}
+    rr = doc.get("original_rereads")
+    if not isinstance(rr, list):
+        why.append("photo original_rereads must be a list")
+        rr = []
+    dup = sorted(k for k, n in Counter(r.get("id") for r in rr if isinstance(r, dict)).items() if n > 1)
+    if dup:
+        why.append(f"duplicate photo original_rereads ids: {dup}")
+    for r in rr:
+        why += _extra(f"original_reread {r.get('id') if isinstance(r, dict) else r}", r, PHOTO_REREAD_KEYS, {"sidewall_text"})
+        if not isinstance(r, dict):
+            continue
+        if str(r.get("photo", "")).split("-")[0] not in held or r.get("photo") not in {e.get("id") for e in doc.get("entries", [])}:
+            why.append(f"photo original_reread {r.get('id')} names a photo whose original is not held")
+        if not all(isinstance(r.get(k), str) and r[k].strip() for k in PHOTO_REREAD_KEYS):
+            why.append(f"photo original_reread {r.get('id')} lacks a basis, observation or standing")
+        if "sidewall_text" in r and (r.get("standing") != PHOTO_SIDEWALL_STANDING or not isinstance(r["sidewall_text"], str)
+                                     or not PHOTO_SIDEWALL_TEXT.fullmatch(r["sidewall_text"])):
+            why.append(f"photo original_reread {r.get('id')} sidewall text must be plain marking text with the standing: {PHOTO_SIDEWALL_STANDING}")
     use = doc.get("use")
     if not isinstance(use, dict) or set(use) != PHOTO_USE_KEYS or any(use[k] is not False for k in PHOTO_USE_KEYS):
         why.append("photo evidence must never be a generation input, reference, background or production image (use: exactly "
@@ -550,7 +589,7 @@ def check_photos(doc, paint_codes, refs=None):
         if PHOTO_CORRELATION_RULES.get(cid) != rule:
             why.append(f"photo correlation {cid} has a count rule other than its pinned one ({PHOTO_CORRELATION_RULES.get(cid)})")
         pinned = PHOTO_COUNTS_PINNED_UNTIL_ORIGINALS.get(cid)
-        if pinned is not None and (doc.get("originals") or {}).get("held") is not True and counts != pinned:
+        if pinned is not None and not {"P4", "P5"} <= set(PHOTO_HELD_ARCHIVES) and counts != pinned:
             why.append(f"photo correlation {cid} counts stay {pinned} until the originals are verified")
         ok = (c.get("closes") is None and isinstance(counts, dict) and counts and rule in PHOTO_COUNT_RULES and set(counts) <= PHOTO_COUNT_RULES[rule]
               and all(_count_int(v) for v in counts.values()))
@@ -648,7 +687,7 @@ def counts(docs):
                                           "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
             "photo_evidence": {"packs": len(docs["photos"]["packs"]), "entries": len(docs["photos"]["entries"]), "observations": len(docs["photos"]["observations"]),
                                "counted_separately": "photo observations are not candidate records and are not in candidate_records",
-                               "correlations": len(docs["photos"]["correlations"]), "originals_held": docs["photos"]["originals"]["held"],
+                               "correlations": len(docs["photos"]["correlations"]), "originals_held": sorted(PHOTO_HELD_ARCHIVES),
                                "contradictions_with_pinned_sources": len(docs["photos"]["contradictions_with_pinned_sources"]["found"])},
             "public_source_by_model": dict(sorted(by_model.items())),
             "independent_reread_results": dict(sorted(rr.items())),

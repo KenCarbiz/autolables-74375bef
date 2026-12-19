@@ -27,7 +27,12 @@
    "counted_separately": "photo observations are not candidate records and are not in candidate_records",
    "entries": 141,
    "observations": 141,
-   "originals_held": false,
+   "originals_held": [
+    "P1",
+    "P2",
+    "P3",
+    "P7"
+   ],
    "packs": 7
   },
   "platform_twin_records": 33,
@@ -148,7 +153,7 @@
   "pass3": "8232394e48b9919de46e027af38e6480a36c16a011d6c68ed54966be9c82d8c9",
   "pass4": "1493f096b5a99739e96576d575f9bd92599286443c29ede1fb987a7da3d3123c",
   "pass5": "3f8209d25aee6cea3e38f7db946d84f5313d6e4ff40eb8929f4d87e08909b463",
-  "photos": "aeb8bcb8eaa4d6c80f6140884a8925f16535ad23eaa34b0482329f3c06779a9a",
+  "photos": "ffc444c74fc3784cdd1658c102d32e380aac78be243f7f73bbbe1ebd70f84364",
   "stickers": "c4200ff42212b8bc850d739f54e257bea597df3f8a3a37e6a911cdcbe19fe60d",
   "trims": "b2f1058320eb98df620a90e9f66c5350338e9f5d874d6403cbe0dca0aed84276"
  },
@@ -714,7 +719,7 @@
    ],
    "priority": 1,
    "reviewer_task": "verify every member sha256 against the owner-recorded inventory on receipt; keep the originals private",
-   "subject": "141 press-photo members in 7 packs; not held; owner to supply 7 ZIPs; verify member sha256 on receipt"
+   "subject": "141 press-photo members in 7 packs; partially held privately: P1, P2, P3 and P7 verified; P4, P5 and P6 not held"
   },
   {
    "id": "trim:QX60:AUTOGRAPH",
@@ -1528,7 +1533,7 @@
   }
  ],
  "queue_length": 74,
- "queue_sha256": "045e1f5a5d06e7af9ca1bdfc3a6622777079ea45df7c4b122aca31d3fe38e6fc",
+ "queue_sha256": "6844e1461003fef5495a603ad392eb24e3fbd7dd0b2887e8a1710d6dcbc23a86",
  "resolved_by_owner": [
   {
    "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",

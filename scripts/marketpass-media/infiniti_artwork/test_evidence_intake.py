@@ -419,7 +419,7 @@ class PhotoEvidence(unittest.TestCase):
 
     def test_load_all_refuses_a_bad_photo_intake(self):
         bad = copy.deepcopy(self.doc)
-        bad["originals"]["held"] = True
+        bad["originals"]["packs"]["P4"] = {"status": "held"}
         real = EI.load
         with mock.patch.object(EI, "load", lambda p: bad if p == EI.PHOTOS else real(p)):
             with self.assertRaises(ValueError):
@@ -467,11 +467,12 @@ class PhotoEvidence(unittest.TestCase):
         self.assertIn("derives a paint code, dimension or part ID", " ".join(self.problems(bad)))
 
     def test_originals_are_not_held_and_photos_are_never_inputs(self):
-        self.assertEqual((self.doc["originals"]["held"], self.doc["originals"]["status"]), (False, "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"))
-        for k, v in (("held", True), ("status", "held")):
+        self.assertEqual(self.doc["originals"]["status"], "partially held privately: P1, P2, P3 and P7 verified; P4, P5 and P6 not held")
+        self.assertEqual({k for k, v in self.doc["originals"]["packs"].items() if v == {"status": "not held"}}, {"P4", "P5", "P6"})
+        for k, v in (("status", "held"), ("status", "not held; owner to supply 7 ZIPs; verify member sha256 on receipt")):
             bad = copy.deepcopy(self.doc)
             bad["originals"][k] = v
-            self.assertIn("not held", " ".join(self.problems(bad)), k)
+            self.assertIn("photo originals status must be", " ".join(self.problems(bad)), k)
         bad = copy.deepcopy(self.doc)
         bad["use"]["reference_image"] = True
         self.assertIn("never be a generation input", " ".join(self.problems(bad)))
@@ -845,6 +846,67 @@ class PhotoLockExtensions(unittest.TestCase):
         msg = "derives a paint code, dimension or part ID"
         for text in ("K\u034fAD", "K\u3164AD", "K\u115fAD", "K\ufe0fAD", "K\u180bAD", "K\U000e0041AD", "20\u034f in"):
             self.refused(lambda d: self.obs(d, "P1-08").update(notes=text), msg)
+
+
+class PhotoOriginalsHeld(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docs = EI.load_all()
+        cls.doc = docs["photos"]
+        cls.codes = EI.paint_codes(docs)
+        cls.refs = EI.photo_refs(docs)
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad)
+        self.assertIn(expect, " | ".join(EI.check_photos(bad, self.codes, self.refs)))
+
+    @staticmethod
+    def rr(doc, i):
+        return next(r for r in doc["original_rereads"] if r["id"] == i)
+
+    def test_control_four_packs_held_with_verified_members(self):
+        self.assertEqual(EI.check_photos(self.doc, self.codes, self.refs), [])
+        packs = self.doc["originals"]["packs"]
+        self.assertEqual({k: v["archive_sha256"] for k, v in packs.items() if "archive_sha256" in v}, EI.PHOTO_HELD_ARCHIVES)
+        self.assertEqual({k: v["members_verified"] for k, v in packs.items() if "members_verified" in v}, {"P1": 19, "P2": 23, "P3": 21, "P7": 1})
+        self.assertTrue(all(v["status"] == EI.PHOTO_HELD for k, v in packs.items() if k in EI.PHOTO_HELD_ARCHIVES))
+        self.assertTrue(all(v is False for v in self.doc["use"].values()))
+
+    def test_pack_statuses_are_exact(self):
+        self.refused(lambda d: d["originals"]["packs"]["P5"].update(status="held privately"), "P5 is not held and must say only that")
+        self.refused(lambda d: d["originals"]["packs"]["P1"].update(archive_sha256="0" * 64), "P1 must be held with its pinned archive digest")
+        self.refused(lambda d: d["originals"]["packs"]["P2"].update(members_verified=22), "P2 must be held with its pinned archive digest")
+        self.refused(lambda d: d["originals"]["packs"]["P3"].update(status="not held"), "P3 must be held")
+        self.refused(lambda d: d["originals"]["packs"].pop("P6"), "a status for each of the seven packs")
+        self.refused(lambda d: d["originals"].update(held=True), "originals keys are not exactly")
+
+    def test_rereads_are_observations_from_held_originals(self):
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(photo="P5-27"), "whose original is not held")
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(observation=""), "lacks a basis, observation or standing")
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(finish="machined"), "keys are not exactly")
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(standing="V5 evidence"), "sidewall text must be plain marking text")
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(sidewall_text="255/50R20 <script>"), "sidewall text must be plain marking text")
+        self.refused(lambda d: d["original_rereads"].append(dict(d["original_rereads"][0])), "duplicate photo original_rereads ids")
+        self.refused(lambda d: d.update(original_rereads={}), "must be a list")
+        rim = self.rr(self.doc, "P3-03-rim-lip")
+        self.assertIn("lathe-turned", rim["observation"])
+        self.assertIn("stays open", rim["standing"])
+        sport = next(c for c in self.doc["correlations"] if c["id"] == "qx60-sport-wheel")
+        self.assertEqual(sport["counts"], {"appearance_consistent": 0, "conflicting": 0, "possible_conflict": 1})
+        self.assertEqual(self.rr(self.doc, "P7-01-vs-P5-28")["standing"], "open")
+
+    def test_the_sidewall_exemption_is_scoped_to_sidewall_text(self):
+        msg = "derives a paint code, dimension or part ID"
+        self.refused(lambda d: self.rr(d, "P3-03-rim-lip").update(observation="rim 255/50R20"), msg)
+        self.refused(lambda d: next(c for c in d["correlations"] if c["id"] == "tyres").update(note="255/50R20"), msg)
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(sidewall_text="KAD 255/50R20"), msg)
+        self.refused(lambda d: self.rr(d, "P1-12-sidewall").update(sidewall_text="40300-6SA0A"), msg)
+        self.assertEqual(EI.photo_derivation_problems({"original_rereads": [{"sidewall_text": "255/50R20 105H M+S"}]}, set()), [])
+
+    def test_mid_year_markers_stay_pinned_while_p4_and_p5_are_not_held(self):
+        self.refused(lambda d: next(c for c in d["correlations"] if c["id"] == "qx65-mid-year-markers")["counts"].update(markers_observed=1),
+                     "counts stay {'markers_observed': 0}")
 
 if __name__ == "__main__":
     unittest.main()
