@@ -380,5 +380,331 @@ class FirstCandidateClosure(unittest.TestCase):
                 FP.evidence_closure()
 
 
+class PhotoEvidence(unittest.TestCase):
+    RASTER = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".tif", ".tiff", ".bmp", ".avif")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = load(EI.PHOTOS)
+        cls.codes = EI.paint_codes(EI.load_all())
+
+    def problems(self, doc):
+        return EI.check_photos(doc, self.codes)
+
+    def test_no_image_files_are_committed(self):
+        import hashlib
+        import subprocess
+        from common import OUT, REPO
+        for d in (EI.EVIDENCE.parent, OUT):
+            found = [str(p) for p in d.rglob("*") if p.suffix.lower() in self.RASTER]
+            self.assertEqual(found, [], d)
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout.decode().split("\0")
+        images = [t for t in tracked if t.lower().endswith(self.RASTER)]
+        self.assertGreater(len(images), 0)
+        banned = {e["owner_recorded_sha256"] for e in self.doc["entries"]} | {r["sha256"] for r in self.doc["source"]["review_derivatives_not_committed"]}
+        names = {e["member"] for e in self.doc["entries"] if "QX" in e["member"]} | {r["name"] for r in self.doc["source"]["review_derivatives_not_committed"]}
+        for t in images:
+            p = REPO / t
+            self.assertNotIn(Path(t).name, names, t)
+            if p.exists():
+                self.assertNotIn(hashlib.sha256(p.read_bytes()).hexdigest(), banned, t)
+
+    def test_committed_photo_intake_is_clean_and_queued(self):
+        self.assertEqual(self.problems(self.doc), [])
+        self.assertEqual((len(self.doc["packs"]), len(self.doc["entries"]), len(self.doc["observations"])), (7, 141, 141))
+        q = {i["id"] for i in EI.build()["queue"]}
+        self.assertTrue({"photo:" + c["id"] for c in self.doc["correlations"]} | {"photo:originals"} <= q)
+        self.assertTrue(all(c["closes"] is None for c in self.doc["correlations"]))
+        self.assertEqual(self.doc["contradictions_with_pinned_sources"]["found"], [])
+
+    def test_load_all_refuses_a_bad_photo_intake(self):
+        bad = copy.deepcopy(self.doc)
+        bad["originals"]["held"] = True
+        real = EI.load
+        with mock.patch.object(EI, "load", lambda p: bad if p == EI.PHOTOS else real(p)):
+            with self.assertRaises(ValueError):
+                EI.load_all()
+
+    def test_every_observation_carries_a_basis(self):
+        for k in ("basis",):
+            bad = copy.deepcopy(self.doc)
+            del bad["observations"][3][k]
+            self.assertIn("lacks a basis", " ".join(self.problems(bad)))
+        for k in ("model", "grade"):
+            bad = copy.deepcopy(self.doc)
+            bad["observations"][3][k]["basis"] = ""
+            self.assertIn("lacks a basis", " ".join(self.problems(bad)), k)
+        self.assertTrue(all(o["basis"] and o["model"]["basis"] and o["grade"]["basis"] for o in self.doc["observations"]))
+
+    def test_grade_needs_a_visible_badge_or_a_naming_source(self):
+        by = {o["id"]: o for o in self.doc["observations"]}
+        self.assertEqual(by["P1-04"]["grade"]["value"], "AUTOGRAPH")
+        self.assertEqual(by["P3-07"]["grade"]["value"], "SPORT")
+        self.assertEqual(by["P6-12"]["grade"]["value"], "AUTOGRAPH")
+        for i in ("P1-11", "P1-12", "P5-27", "P6-18", "P6-03"):
+            self.assertIsNone(by[i]["grade"]["value"], i)
+        for i, g in (("P1-11", "AUTOGRAPH"), ("P5-27", "SPORT"), ("P6-18", "SPORT")):
+            bad = copy.deepcopy(self.doc)
+            o = next(x for x in bad["observations"] if x["id"] == i)
+            o["grade"] = {"value": g, "basis": "badge visible in this frame: Autograph", "status": "observed"}
+            self.assertIn("badge basis that does not map to this grade and model", " ".join(self.problems(bad)), i)
+        bad = copy.deepcopy(self.doc)
+        next(x for x in bad["observations"] if x["id"] == "P1-11")["grade"]["status"] = "observed"
+        self.assertIn("not marked unobserved", " ".join(self.problems(bad)))
+
+    def test_no_paint_code_dimension_or_part_id_from_a_photo(self):
+        for change in (lambda o: o.update(notes="green paint KAD"), lambda o: o.update(notes="wheel 20 in"), lambda o: o.update(notes="width 1981 mm"),
+                       lambda o: o.update(notes="part 40300-6SA0A")):
+            bad = copy.deepcopy(self.doc)
+            change(next(x for x in bad["observations"] if x["id"] == "P1-08"))
+            self.assertIn("derives a paint code, dimension or part ID", " ".join(self.problems(bad)))
+        for change in (lambda o: o.update(paint_code="unknown"), lambda o: o.update(epc=None)):
+            bad = copy.deepcopy(self.doc)
+            change(next(x for x in bad["observations"] if x["id"] == "P1-08"))
+            self.assertIn("uses a forbidden key", " ".join(self.problems(bad)))
+        bad = copy.deepcopy(self.doc)
+        bad["correlations"][0]["observed"] += " (QBE)"
+        self.assertIn("derives a paint code, dimension or part ID", " ".join(self.problems(bad)))
+
+    def test_originals_are_not_held_and_photos_are_never_inputs(self):
+        self.assertEqual((self.doc["originals"]["held"], self.doc["originals"]["status"]), (False, "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"))
+        for k, v in (("held", True), ("status", "held")):
+            bad = copy.deepcopy(self.doc)
+            bad["originals"][k] = v
+            self.assertIn("not held", " ".join(self.problems(bad)), k)
+        bad = copy.deepcopy(self.doc)
+        bad["use"]["reference_image"] = True
+        self.assertIn("never be a generation input", " ".join(self.problems(bad)))
+        bad = copy.deepcopy(self.doc)
+        bad["entries"][0]["description"] = "press caption"
+        self.assertIn("fields other than the listed metadata", " ".join(self.problems(bad)))
+        bad = copy.deepcopy(self.doc)
+        bad["correlations"][1]["closes"] = "qx60-sport-wheel"
+        self.assertIn("close nothing", " ".join(self.problems(bad)))
+
+
+
+
+class PhotoContracts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docs = EI.load_all()
+        cls.doc = docs["photos"]
+        cls.codes = EI.paint_codes(docs)
+        cls.refs = EI.photo_refs(docs)
+
+    def check(self, doc):
+        return " | ".join(EI.check_photos(doc, self.codes, self.refs))
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad)
+        problems = self.check(bad)
+        self.assertIn(expect, problems)
+        return problems
+
+    def accepted(self, change):
+        ok = copy.deepcopy(self.doc)
+        change(ok)
+        self.assertEqual(self.check(ok), "")
+
+    @staticmethod
+    def obs(doc, i):
+        return next(o for o in doc["observations"] if o["id"] == i)
+
+    @staticmethod
+    def entry(doc, i):
+        return next(e for e in doc["entries"] if e["id"] == i)
+
+    def test_valid_controls(self):
+        self.assertEqual(self.check(self.doc), "")
+        by = {o["id"]: o for o in self.doc["observations"]}
+        self.assertEqual([(by[i]["grade"]["value"], by[i]["grade"]["basis"]) for i in ("P1-01", "P3-07", "P6-12", "P3-03", "P3-01")],
+                         [("AUTOGRAPH", "badge visible in this frame: Autograph"), ("SPORT", "badge visible in this frame: QX60 SPORT"),
+                          ("AUTOGRAPH", "badge visible in this frame: Autograph"), ("SPORT", "member file name names the SPORT grade"),
+                          ("SPORT", "archive name names the SPORT grade")])
+        self.assertEqual(set(self.doc["use"]), EI.PHOTO_USE_KEYS)
+        self.assertIn("observational evidence for review only", self.doc["use_rule"])
+        self.accepted(lambda d: self.obs(d, "P1-08").update(notes="two-tone with a dark roof"))
+        self.accepted(lambda d: self.obs(d, "P3-07")["grade"].update(basis="badge visible in this frame: QX60 SPORT (partly legible)"))
+
+    def test_badge_basis_is_bound_to_the_grade_model_and_visible_text(self):
+        msg = "badge basis that does not map to this grade and model"
+        self.refused(lambda d: self.obs(d, "P1-01")["grade"].update(value="SPORT"), msg)
+        self.refused(lambda d: self.obs(d, "P5-27")["grade"].update(value="SPORT", basis="badge visible in this frame: ", status="observed"), msg)
+        self.refused(lambda d: self.obs(d, "P1-11")["grade"].update(value="AUTOGRAPH", basis="badge visible in this frame: BRIDGESTONE", status="observed"), msg)
+        self.refused(lambda d: self.obs(d, "P1-02")["grade"].update(value="AUTOGRAPH", basis="badge visible in this frame: INFINITI", status="observed"), msg)
+        self.refused(lambda d: self.obs(d, "P1-08")["grade"].update(value="AUTOGRAPH", basis="badge visible in this frame: Autograph", status="observed"), msg)
+
+        def qx60_badge_on_qx65(d):
+            o = self.obs(d, "P5-30")
+            o["badge_text_visible"].append("QX60 SPORT")
+            o["grade"] = {"value": "SPORT", "basis": "badge visible in this frame: QX60 SPORT", "status": "observed"}
+        self.refused(qx60_badge_on_qx65, msg)
+        with mock.patch.dict(EI.PHOTO_BADGES, {"autograph sport": ("AUTOGRAPH", {"QX60"})}):
+            def remapped(d):
+                o = self.obs(d, "P1-01")
+                o["badge_text_visible"].append("Autograph Sport")
+                o["grade"] = {"value": "SPORT", "basis": "badge visible in this frame: Autograph Sport", "status": "observed"}
+            self.refused(remapped, msg)
+
+    def test_grade_enum_and_name_bases_are_exact(self):
+        self.refused(lambda d: self.obs(d, "P3-03")["grade"].update(value="PORT"), "outside the closed QX60 enum")
+        self.refused(lambda d: self.obs(d, "P3-03")["grade"].update(value="", basis="member file name names the  grade"), "outside the closed QX60 enum")
+        self.refused(lambda d: self.obs(d, "P3-01")["grade"].update(value="QX60", basis="archive name names the QX60 grade"), "outside the closed QX60 enum")
+        self.refused(lambda d: self.obs(d, "P4-01")["grade"].update(value="PURE", basis="member file name names the PURE grade", status="observed"),
+                     "outside the closed QX65 enum")
+        self.refused(lambda d: self.obs(d, "P1-08")["grade"].update(value="SPORT", basis="member file name names the SPORT grade", status="observed"),
+                     "member file name that does not name this model and grade")
+        self.refused(lambda d: self.entry(d, "P3-03").update(member="2027 INFINITI QX60 TRANSPORT-9.jpg"), "member file name that does not name this model and grade")
+        self.refused(lambda d: self.obs(d, "P3-03")["grade"].update(basis="member file name names the SPORT grade (and more)"), "a grade basis other than")
+
+        def archive(d):
+            for e in d["entries"]:
+                if e["pack"] == "P3":
+                    e["archive"] = "2027-infiniti-qx60-transport-grade - Photos.zip"
+            next(p for p in d["packs"] if p["id"] == "P3")["archive"] = "2027-infiniti-qx60-transport-grade - Photos.zip"
+        self.refused(archive, "an archive name that does not name this model and grade")
+
+    def test_model_consistency(self):
+        self.refused(lambda d: self.obs(d, "P1-01")["model"].update(value="QX65"), "a model its member file name does not name")
+        self.refused(lambda d: self.obs(d, "P1-01")["model"].update(basis="archive name"), "a model its archive name does not name")
+        self.refused(lambda d: self.obs(d, "P1-01")["model"].update(value="QX70"), "a model outside")
+        self.refused(lambda d: self.obs(d, "P1-01")["model"].update(basis="looks like one"), "a model basis other than")
+
+    def test_no_paint_code_dimension_tyre_size_or_part_id_anywhere(self):
+        msg = "derives a paint code, dimension or part ID"
+        for text in ("kad roof", "qbe", "20-in wheel", "20-inch wheel", '20" wheel', "20\u2033 wheel", "20\u201d wheel", "5 metres", "2 meters", "255/50R20", "P255/50HR20",
+                     "403006SA0A", "40300\u20136SA0A", "\uff4b\uff41\uff44 roof", "20\uff49\uff4e wheel", "40300-6sa0a", "40300-6SA", "\uff14\uff10\uff13\uff10\uff10-6SA0A"):
+            self.refused(lambda d: self.obs(d, "P1-08").update(notes="x " + text), msg)
+        for where in (lambda d: d["gaps"][0].update(need="paint KAD"), lambda d: d["correlations"][0]["against"]["refs"].append("trim:QX60:AUTOGRAPH 20 in"),
+                      lambda d: d["source"].update(handoff_rules="20 in"), lambda d: d["never_inferred"].append("qbe"),
+                      lambda d: d["correlations"][0].update(note="20 in"), lambda d: d["contradictions_with_pinned_sources"].update(basis="KAD")):
+            self.refused(where, msg)
+        for key in ("Paint_Code", "EPC", "Dimensions"):
+            self.refused(lambda d: self.obs(d, "P1-08").update({key: "x"}), "uses a forbidden key")
+        self.accepted(lambda d: self.entry(d, "P1-01").update(copyright="\u00a9 2026 INFINITI"))
+
+    def test_closed_key_sets(self):
+        self.refused(lambda d: self.obs(d, "P1-08").update(caption="press caption"), "photo observation P1-08 keys are not exactly")
+        self.refused(lambda d: self.obs(d, "P1-08")["grade"].update(source="x"), "photo observation P1-08 grade keys are not exactly")
+        self.refused(lambda d: d.update(gps="41.7,-72.6"), "photo document keys are not exactly")
+        self.refused(lambda d: d["originals"].update(path="/private/zips"), "photo originals keys are not exactly")
+        self.refused(lambda d: d["source"].update(caption="x"), "photo source keys are not exactly")
+        self.refused(lambda d: d["packs"][0].update(bytes=1), "photo pack P1 keys are not exactly")
+        self.refused(lambda d: d["correlations"][0].update(status="closed"), "photo correlation qx60-autograph-wheel keys are not exactly")
+        self.refused(lambda d: d["correlations"][0]["against"].update(value="x"), "against keys are not exactly")
+        self.refused(lambda d: d["gaps"][0].update(status="closed"), "photo gap photo-originals keys are not exactly")
+
+    def test_use_must_be_exactly_four_false_flags(self):
+        msg = "must never be a generation input"
+        self.refused(lambda d: d.update(use={"rule": "x"}), msg)
+        self.refused(lambda d: d["use"].pop("background"), msg)
+        self.refused(lambda d: d["use"].update(rule="x"), msg)
+        self.refused(lambda d: d["use"].update(background=0), msg)
+        self.refused(lambda d: d["use"].update(production_imagery=True), msg)
+
+    def test_entries_are_locked_to_the_owner_inventory(self):
+        msg = "differ from the locked owner inventory"
+        self.assertEqual(self.doc["source"]["entries_lock_sha256"], EI.PHOTO_INVENTORY_LOCK)
+        self.refused(lambda d: self.entry(d, "P1-04").update(owner_recorded_sha256="0" * 64), msg)
+        self.refused(lambda d: self.entry(d, "P1-04").update(width=100), msg)
+        self.refused(lambda d: self.entry(d, "P5-01").update(duplicate_of=None), msg)
+        self.refused(lambda d: d["source"].update(entries_lock_sha256="0" * 64), msg)
+
+    def test_ids_are_unique_and_entries_match_observations_one_to_one(self):
+        self.refused(lambda d: d["packs"].append(dict(d["packs"][0])), "duplicate photo pack ids")
+        self.refused(lambda d: d["entries"].append(dict(d["entries"][0])), "duplicate photo entry ids")
+        self.refused(lambda d: d["observations"].append(copy.deepcopy(d["observations"][0])), "duplicate photo observation ids")
+        self.refused(lambda d: d["observations"].append(copy.deepcopy(d["observations"][0])), "exactly one observation")
+        self.refused(lambda d: d["observations"].pop(), "exactly one observation")
+        self.refused(lambda d: d["observations"].append(dict(copy.deepcopy(d["observations"][0]), id="P1-99")), "exactly one observation")
+
+    def test_packs_archives_counts_and_dimensions(self):
+        self.refused(lambda d: self.entry(d, "P1-01").update(pack="P2"), "does not match its pack and archive")
+        self.refused(lambda d: self.entry(d, "P1-01").update(archive="other.zip"), "does not match its pack and archive")
+        self.refused(lambda d: d["packs"][0].update(entries=20), "photo pack P1 counts do not match")
+        self.refused(lambda d: next(p for p in d["packs"] if p["id"] == "P5").update(unique=40), "photo pack P5 counts do not match")
+        for v in (0, -1, True, 1.5, "100", None):
+            self.refused(lambda d: self.entry(d, "P1-01").update(width=v), "not positive integers")
+
+    def test_duplicates_are_canonical_and_digest_equal(self):
+        msg = "which is missing, itself, a different digest or not canonical"
+        self.refused(lambda d: self.entry(d, "P5-01").update(duplicate_of="P9-01"), msg)
+        self.refused(lambda d: self.entry(d, "P4-01").update(duplicate_of="P4-01"), msg)
+        self.refused(lambda d: self.entry(d, "P5-01").update(duplicate_of="P4-02"), msg)
+        self.refused(lambda d: self.entry(d, "P4-01").update(duplicate_of="P5-01"), "photo entry P4-01 duplicates P5-01")
+        self.refused(lambda d: self.obs(d, "P5-01").update(same_as="P4-02"), "same_as does not match")
+        self.refused(lambda d: self.obs(d, "P4-01").update(same_as="P5-01"), "same_as does not match")
+
+    def test_correlations_ids_photos_refs_and_counts(self):
+        self.refused(lambda d: d["correlations"].append(copy.deepcopy(d["correlations"][0])), "duplicate photo correlation ids")
+        bad_ref = "invalid id or references a photo"
+        for change in ({"id": "Bad_ID"}, {"photos": ["P9-99"]}, {"photos": ["P4-*"]}, {"photos": []}, {"photos": ["P1-11", "P1-11"]}):
+            self.refused(lambda d: d["correlations"][0].update(change), bad_ref)
+        self.refused(lambda d: d["correlations"][0]["against"].update(refs=["trim:QX60:TOURING"]), "does not exist")
+        self.refused(lambda d: d["correlations"][0]["against"].update(refs=[]), "does not exist")
+        msg = "non-negative integer counts tied to its photos"
+        for change in ({"undetermined": True}, {"conflicting": -1}, {"undetermined": 2.0}, {"undetermined": 1}, {"undetermined": 3}, {"guessed": 0},
+                       {"markers_observed": 0}):
+            self.refused(lambda d: d["correlations"][0]["counts"].update(change), msg)
+        self.refused(lambda d: d["correlations"][0].update(counts={}), msg)
+        self.refused(lambda d: d["correlations"][0].update(count_rule="anything"), msg)
+        self.refused(lambda d: d["correlations"][0].update(closes="qx60-sport-wheel"), msg)
+        mid = next(c for c in self.doc["correlations"] if c["id"] == "qx65-mid-year-markers")
+        self.refused(lambda d: next(c for c in d["correlations"] if c["id"] == "qx65-mid-year-markers")["counts"].update(markers_observed=len(mid["photos"]) + 1), msg)
+        self.assertTrue(all("*" not in p for c in self.doc["correlations"] for p in c["photos"]))
+        self.assertEqual(len(mid["photos"]), 59)
+
+    def test_wheel_counts_are_consistent_with_grade_observation(self):
+        c = {x["id"]: x for x in self.doc["correlations"]}
+        by = {o["id"]: o for o in self.doc["observations"]}
+        for cid in ("qx60-autograph-wheel", "qx60-sport-wheel", "qx65-wheel", "qx80-dark-wheel"):
+            unobserved = [p for p in c[cid]["photos"] if by[p]["grade"]["value"] is None]
+            counted = sum(v for k, v in c[cid]["counts"].items() if k != "undetermined")
+            self.assertEqual(c[cid]["counts"].get("undetermined", 0), len(unobserved), cid)
+            self.assertEqual(counted + len(unobserved), len(c[cid]["photos"]), cid)
+        self.assertEqual(c["qx60-autograph-wheel"]["counts"], {"appearance_consistent": 0, "conflicting": 0, "undetermined": 2})
+        self.assertEqual(c["qx60-sport-wheel"]["counts"], {"appearance_consistent": 0, "conflicting": 0, "possible_conflict": 1})
+        self.assertIn("legible on the review sheet", c["tyres"]["observed"])
+        self.assertIn("re-encoded", self.doc["source"]["exclusion_limit"])
+
+    def test_load_all_resolves_correlation_refs(self):
+        bad = copy.deepcopy(self.doc)
+        bad["correlations"][0]["against"]["refs"] = ["trim:QX60:TOURING"]
+        real = EI.load
+        with mock.patch.object(EI, "load", lambda p: bad if p == EI.PHOTOS else real(p)):
+            with self.assertRaises(ValueError) as cm:
+                EI.load_all()
+        self.assertIn("does not exist", str(cm.exception))
+
+    def test_photo_observations_are_counted_apart_from_candidate_records(self):
+        counts = EI.build()["counts"]
+        self.assertNotIn("photo_observations", counts["candidate_records_by_kind"])
+        self.assertEqual(counts["candidate_records"], sum(counts["candidate_records_by_kind"].values()))
+        self.assertEqual(counts["photo_evidence"]["observations"], 141)
+
+    def test_lane_holds_no_binary_or_archive_files(self):
+        import subprocess
+        from common import OUT, REPO
+        lane = [EI.EVIDENCE, OUT]
+        files = [(p, p.read_bytes()) for d in lane for p in d.rglob("*") if p.is_file()]
+        tracked = subprocess.run(["git", "ls-files", "-z", "--"] + [str(d.relative_to(REPO)) for d in lane], cwd=REPO, capture_output=True, check=True)
+        for t in (x for x in tracked.stdout.decode().split("\0") if x):
+            files.append((REPO / t, subprocess.run(["git", "show", ":" + t], cwd=REPO, capture_output=True, check=True).stdout))
+        self.assertGreater(len(files), 20)
+        self.assertEqual(EI.lane_file_problems(files), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "renamed.json").write_bytes(b"\xff\xd8\xff\xe0" + b"JFIF" + bytes(64))
+            (t / "noext").write_bytes(b"PK\x03\x04" + bytes(32))
+            (t / "originals.zip").write_bytes(b"PK\x03\x04" + bytes(32))
+            (t / "latin.md").write_bytes(b"caf\xe9")
+            (t / "ok.json").write_text("{}")
+            problems = " | ".join(EI.lane_file_problems([(p, p.read_bytes()) for p in t.iterdir()]))
+        for name in ("renamed.json: binary", "noext: suffix (none)", "noext: binary", "originals.zip: suffix .zip", "latin.md: not UTF-8"):
+            self.assertIn(name, problems)
+        self.assertNotIn("ok.json", problems)
+
 if __name__ == "__main__":
     unittest.main()

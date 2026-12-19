@@ -1,0 +1,4299 @@
+{
+ "contradictions_with_pinned_sources": {
+  "basis": "no pinned order guide (D3) or EPC (D5) exists to contradict; the owner-held VIN label readings name no wheel finish (the only wheel line read, on 5N1AL1F83VC332112, a LUXE that is not photographed, names an aluminium-alloy wheel without a finish); no photograph contradicts a VIN label reading",
+  "found": []
+ },
+ "correlations": [
+  {
+   "against": {
+    "refs": [
+     "trim:QX60:AUTOGRAPH"
+    ]
+   },
+   "closes": null,
+   "count_rule": "one bucket per photo",
+   "counts": {
+    "appearance_consistent": 0,
+    "conflicting": 0,
+    "undetermined": 2
+   },
+   "grade_basis": "unobserved in these frames; pack context only (Autograph badge on P1-01 and P1-04), which is not a naming source",
+   "id": "qx60-autograph-wheel",
+   "note": "the appearance resembles a tinted machined finish, but with the grade unobserved in these frames no count is added (as for P5-27 and P6-18); the finish name and size are not determinable from a photograph",
+   "observed": "dark multi-spoke wheel whose spoke faces read lighter than the pockets",
+   "photos": [
+    "P1-11",
+    "P1-12"
+   ]
+  },
+  {
+   "against": {
+    "refs": [
+     "trim:QX60:SPORT"
+    ]
+   },
+   "closes": null,
+   "count_rule": "one bucket per photo",
+   "counts": {
+    "appearance_consistent": 0,
+    "conflicting": 0,
+    "possible_conflict": 1
+   },
+   "grade_basis": "archive and member file name name the SPORT grade",
+   "id": "qx60-sport-wheel",
+   "note": "counted once, as a possible conflict: the black angular design agrees, but if the bright ring at the rim lip is machined rather than a reflection, 'gloss black' is not the complete finish description; the order guide (D3) or an EPC wheel photograph (D5) decides",
+   "observed": "black angular double-spoke wheel; a thin bright ring is visible at the rim lip",
+   "photos": [
+    "P3-03"
+   ]
+  },
+  {
+   "against": {
+    "refs": [
+     "trim:QX65:LUXE",
+     "trim:QX65:SPORT",
+     "trim:QX65:AUTOGRAPH",
+     "conflict:qx65-sport-wheel"
+    ]
+   },
+   "closes": null,
+   "count_rule": "one bucket per photo",
+   "counts": {
+    "appearance_consistent": 0,
+    "conflicting": 0,
+    "undetermined": 1
+   },
+   "grade_basis": "unobserved: no badge in frame and neither the member nor the archive names a grade",
+   "id": "qx65-wheel",
+   "note": "grade and size are not determinable, so the photo adds no count to any QX65 trim or to the qx65-sport-wheel conflict",
+   "observed": "dark wheel with bright spoke edges",
+   "photos": [
+    "P5-27"
+   ]
+  },
+  {
+   "against": {
+    "refs": [
+     "trim:QX80:PURE",
+     "trim:QX80:LUXE",
+     "trim:QX80:SPORT",
+     "trim:QX80:AUTOGRAPH"
+    ]
+   },
+   "closes": null,
+   "count_rule": "one bucket per photo",
+   "counts": {
+    "appearance_consistent": 0,
+    "conflicting": 0,
+    "undetermined": 1
+   },
+   "grade_basis": "unobserved: no badge in frame and neither the member nor the archive names a grade",
+   "id": "qx80-dark-wheel",
+   "note": "the appearance resembles the SPORT descriptor, but with the grade uncorroborated no count is added",
+   "observed": "black multi-spoke wheel with a thin bright ring at the rim lip",
+   "photos": [
+    "P6-18"
+   ]
+  },
+  {
+   "against": {
+    "refs": [
+     "trim:QX60:AUTOGRAPH",
+     "trim:QX60:SPORT"
+    ]
+   },
+   "closes": null,
+   "count_rule": "one bucket per photo",
+   "counts": {
+    "appearance_consistent": 0,
+    "conflicting": 0,
+    "new_observation": 5
+   },
+   "id": "tyres",
+   "note": "tyre sizes are not legible on the review sheet; no candidate names a tyre brand, so there is nothing to agree or conflict with",
+   "observed": "BRIDGESTONE legible on the review sheet for all five wheel close-ups; ALENZA legible on the review sheet for P1-12, P3-03 and P6-18",
+   "photos": [
+    "P1-11",
+    "P1-12",
+    "P3-03",
+    "P5-27",
+    "P6-18"
+   ]
+  },
+  {
+   "against": {
+    "refs": [
+     "conflict:revisions-distinct"
+    ]
+   },
+   "closes": null,
+   "count_rule": "markers among photos",
+   "counts": {
+    "markers_observed": 0
+   },
+   "id": "qx65-mid-year-markers",
+   "note": "the owner-held QX65 copies print a MID-YEAR CHANGE line in the equipment column; absence in press photographs neither confirms nor contradicts it, so the conflict stays open",
+   "observed": "member names say MY27 (P5-25 to P5-40, P7-01) or 4D-QX65; no 2027.5, MY27.5 or mid-year marker in any member name, archive name or visible badge",
+   "photos": [
+    "P4-01",
+    "P4-02",
+    "P4-03",
+    "P4-04",
+    "P4-05",
+    "P4-06",
+    "P4-07",
+    "P4-08",
+    "P4-09",
+    "P4-10",
+    "P4-11",
+    "P4-12",
+    "P4-13",
+    "P4-14",
+    "P4-15",
+    "P4-16",
+    "P4-17",
+    "P4-18",
+    "P5-01",
+    "P5-02",
+    "P5-03",
+    "P5-04",
+    "P5-05",
+    "P5-06",
+    "P5-07",
+    "P5-08",
+    "P5-09",
+    "P5-10",
+    "P5-11",
+    "P5-12",
+    "P5-13",
+    "P5-14",
+    "P5-15",
+    "P5-16",
+    "P5-17",
+    "P5-18",
+    "P5-19",
+    "P5-20",
+    "P5-21",
+    "P5-22",
+    "P5-23",
+    "P5-24",
+    "P5-25",
+    "P5-26",
+    "P5-27",
+    "P5-28",
+    "P5-29",
+    "P5-30",
+    "P5-31",
+    "P5-32",
+    "P5-33",
+    "P5-34",
+    "P5-35",
+    "P5-36",
+    "P5-37",
+    "P5-38",
+    "P5-39",
+    "P5-40",
+    "P7-01"
+   ]
+  },
+  {
+   "against": {
+    "refs": [
+     "candidate:cand-60-22",
+     "vin-label:5N1AL1F99VC350574"
+    ]
+   },
+   "closes": null,
+   "count_rule": "one bucket per photo",
+   "counts": {
+    "appearance_consistent": 5,
+    "conflicting": 0,
+    "undetermined": 0
+   },
+   "grade_basis": "archive and member file names name the SPORT grade",
+   "id": "qx60-sport-interior",
+   "note": "consistent in appearance with a dark Graphite interior (cand-60-22 lists SPORT Graphite or Dusk Blue; the 5N1AL1F99VC350574 copy prints GRAPHITE); Dusk Blue is not seen in these frames; colour names are not determinable from lit photographs",
+   "observed": "dark upholstery throughout the SPORT interior frames",
+   "photos": [
+    "P3-08",
+    "P3-09",
+    "P3-10",
+    "P3-17",
+    "P3-21"
+   ]
+  }
+ ],
+ "count_semantics": "one bucket per photo: every referenced photo is counted in exactly one bucket, so the counts sum to the number of photos; markers among photos: markers_observed counts the referenced photos that show a marker (0 to the number of photos)",
+ "entries": [
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-01",
+   "member": "2027 INFINITI QX60-11769.jpg",
+   "owner_recorded_sha256": "c0e609a88543476f86ac2bdbc433b2cd708e8edddf9e26e561477def0b677917",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-02",
+   "member": "2027 INFINITI QX60-11755.jpg",
+   "owner_recorded_sha256": "ddfa30474ecf2c7bbeb93b5e8649fc107a71146f3badc8b50e0335605d71d1d4",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8342,
+   "id": "P1-03",
+   "member": "2027 INFINITI QX60-12008.jpg",
+   "owner_recorded_sha256": "99dace8a7350fae1db1ea9d6276625722bcd3830502d8a5bd1141c37a18aef43",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-04",
+   "member": "2027 INFINITI QX60-10630.jpg",
+   "owner_recorded_sha256": "b2d86b04d7b8f1ae9217f8ce6c6cb51c74a9c512d1775349ff06859edbd1b80d",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P1-05",
+   "member": "2027 INFINITI QX60-11801.jpg",
+   "owner_recorded_sha256": "30e9976c0a2eeb92f2f661d3b72bba3088204f8ea31c1d427d0e541f64fd97af",
+   "pack": "P1",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P1-06",
+   "member": "2027 INFINITI QX60-11254.jpg",
+   "owner_recorded_sha256": "658624380c01502d25cf793cae260b0ce756e1a06b59010869266ba40be5c7f1",
+   "pack": "P1",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-07",
+   "member": "2027 INFINITI QX60-12005.jpg",
+   "owner_recorded_sha256": "5c4296c3fa534dd2674b707bcd46db5b06b7a1374ae6276477d307d477b03061",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-08",
+   "member": "2027 INFINITI QX60-11933.jpg",
+   "owner_recorded_sha256": "c966b5d9548fa5a601b28c468621013fd32e77bad81fb1f96af6a23b6139fe13",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 7470,
+   "id": "P1-09",
+   "member": "2027 INFINITI QX60-2-2.jpg",
+   "owner_recorded_sha256": "11483c7b4a71464d600319d01e2e11f821a020da152eebaa524be47bb5410b98",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P1-10",
+   "member": "2027 INFINITI QX60-10776.jpg",
+   "owner_recorded_sha256": "d7fa730f74bb1cae779b7d68a407155f56d7ae0733e1ff213824f0ca7f833f5e",
+   "pack": "P1",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P1-11",
+   "member": "2027 INFINITI QX60-2.jpg",
+   "owner_recorded_sha256": "046d0f236cdf9e857fe01df7fc11ab7ea208b1fac2630af443a2741a0423a001",
+   "pack": "P1",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P1-12",
+   "member": "2027 INFINITI QX60-10588.jpg",
+   "owner_recorded_sha256": "543ed909c45d231bb8e4186365f93aad714e2c6cf3726bef2cf4079f4b7dcb65",
+   "pack": "P1",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-13",
+   "member": "2027 INFINITI QX60-2-3.jpg",
+   "owner_recorded_sha256": "30cfbdbe535d4f4aebfed2821524e20604d68c7648204e1ffbb591bac866bd3e",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-14",
+   "member": "2027 INFINITI QX60-10544.jpg",
+   "owner_recorded_sha256": "42efc0af46bc74aaa485818f596ecef350871dad71e1d4c8b0fa3f26472bb9b0",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P1-15",
+   "member": "2027 INFINITI QX60-11889.jpg",
+   "owner_recorded_sha256": "32a9930ef0807e4660665493f0044dcd90dee95eb26758bfd3f98d8ae315e2b1",
+   "pack": "P1",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8607,
+   "id": "P1-16",
+   "member": "2027 INFINITI QX60-11995.jpg",
+   "owner_recorded_sha256": "86f3328ff82b3fdf008771fa75115cac8fee537136a7e07e8a543fba2ddcce5b",
+   "pack": "P1",
+   "width": 10708
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8591,
+   "id": "P1-17",
+   "member": "2027 INFINITI QX60-11917.jpg",
+   "owner_recorded_sha256": "a0071d322f3be382eb941262f23b2707af644c42fc1b5f386c9d27933ae73334",
+   "pack": "P1",
+   "width": 11454
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 2782,
+   "id": "P1-18",
+   "member": "2027 INFINITI QX60-938.jpg",
+   "owner_recorded_sha256": "26584ecdf4a6aa31c502d098ac3fb79ada7557bcd993ad9b99c73a5cb5a61fff",
+   "pack": "P1",
+   "width": 5254
+  },
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 2680,
+   "id": "P1-19",
+   "member": "2027 INFINITI QX60--6.jpg",
+   "owner_recorded_sha256": "8a95e7c323ac6cd870a22cf2449cdffb8e98c81a41db8ab3bba7517504fab579",
+   "pack": "P1",
+   "width": 4598
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5166,
+   "id": "P2-01",
+   "member": "2027 INFINITI QX60-.jpg",
+   "owner_recorded_sha256": "66af2f17d0e0ea9b2fc90b891a625b7624edd9623976a3dab2cfa29661881aed",
+   "pack": "P2",
+   "width": 8021
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-02",
+   "member": "2027 INFINITI QX60-11101.jpg",
+   "owner_recorded_sha256": "20949c612e5f6dc936c9681cc65c7a36f3abab31f86ec9560880a218c46e6861",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-03",
+   "member": "2027 INFINITI QX60-11220.jpg",
+   "owner_recorded_sha256": "835995b4c4583675ba285cbefc7192df651b35ec4248ac5a97310888b53e0475",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-04",
+   "member": "2027 INFINITI QX60-11077.jpg",
+   "owner_recorded_sha256": "119f69d8fb51e0e7d5f09ff55bc032aefc14d59c759c08edb510f97353225c27",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5166,
+   "id": "P2-05",
+   "member": "2027 INFINITI QX60--2.jpg",
+   "owner_recorded_sha256": "c542e0c76fb51d142cf4582f3cbf8a2447ea76613399732445d9b735856f36ad",
+   "pack": "P2",
+   "width": 8021
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-06",
+   "member": "2027 INFINITI QX60-12026.jpg",
+   "owner_recorded_sha256": "90b37d3152b1101a597df382919dd9349c7f13d63f4735628a0a98a9528eb644",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8162,
+   "id": "P2-07",
+   "member": "2027 INFINITI QX60-12089.jpg",
+   "owner_recorded_sha256": "7f0abaeea2bec2f0d28d06bbd454821a75bb07f47a987d450600f00062e401af",
+   "pack": "P2",
+   "width": 10862
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-08",
+   "member": "2027 INFINITI QX60-12018.jpg",
+   "owner_recorded_sha256": "9d715dfc6164f6dc3983cac2e952f9f0cfbb6ab2b9a8ac70d197d02c1234c303",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-09",
+   "member": "2027 INFINITI QX60-10969.jpg",
+   "owner_recorded_sha256": "b93c362582e6d682054342a65bd152a54a5902f0493409806029c25fe655ec72",
+   "pack": "P2",
+   "width": 11527
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P2-10",
+   "member": "2027 INFINITI QX60-10983.jpg",
+   "owner_recorded_sha256": "1f849f2eb58e55772b335ba662d9278b6759f06834dee6695a5891d14713bb1e",
+   "pack": "P2",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-11",
+   "member": "2027 INFINITI QX60-11618.jpg",
+   "owner_recorded_sha256": "b22585d9e613fba42b29faec891ba128f1f046db1f1d4cc24efcd2a12029392c",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-12",
+   "member": "2027 INFINITI QX60-10797.jpg",
+   "owner_recorded_sha256": "0bd6bdeb543b0ea38c7748236496a332b8f6fd909ced0797fb2d6ccbcc447e70",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5166,
+   "id": "P2-13",
+   "member": "2027 INFINITI QX60--3.jpg",
+   "owner_recorded_sha256": "db757792d4f46c1d7d001721cb755354ddeceb9303170b89cd48f1506adde34d",
+   "pack": "P2",
+   "width": 8021
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 7961,
+   "id": "P2-14",
+   "member": "2027 INFINITI QX60-11032.jpg",
+   "owner_recorded_sha256": "8344e7d6ec6a5cfbc7554d2ccf6c5998d7d9f6a9f959117783b9c9d0dba0f990",
+   "pack": "P2",
+   "width": 10615
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P2-15",
+   "member": "2027 INFINITI QX60-11021.jpg",
+   "owner_recorded_sha256": "1b6461c0071ed6b000bdbabdfbc15d50b1fee5678f3dd90cb36588d5516f7a66",
+   "pack": "P2",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-16",
+   "member": "2027 INFINITI QX60-10996.jpg",
+   "owner_recorded_sha256": "f0336404236ca6a0ec10511725dc1ae6c417d1cf47893d705009813cea2c3be9",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-17",
+   "member": "2027 INFINITI QX60-12067.jpg",
+   "owner_recorded_sha256": "4add0e076af591fd5cdac7c91e737cd9991bdbee0fc73469e9cdc79313f3f218",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11238,
+   "id": "P2-18",
+   "member": "2027 INFINITI QX60-10833.jpg",
+   "owner_recorded_sha256": "6a853c9f44387ebbeff41eced0c817ec80e266e3cbb7a3e8929e6cb980486e98",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8599,
+   "id": "P2-19",
+   "member": "2027 INFINITI QX60-11672.jpg",
+   "owner_recorded_sha256": "6b7871b1dc4868a0163f0f4132cd8b3a1ac1775e78345b4e005a9920633f0f4a",
+   "pack": "P2",
+   "width": 11466
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8722,
+   "id": "P2-20",
+   "member": "2027 INFINITI QX60-11456.jpg",
+   "owner_recorded_sha256": "94cdd637d08919297c0e636d4dbb9cbe024826a14882bc53784f5bf097dc8a1c",
+   "pack": "P2",
+   "width": 11636
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-21",
+   "member": "2027 INFINITI QX60-11136.jpg",
+   "owner_recorded_sha256": "6fe025d48c95bbdb51cf8dac2ad9e188253f61322c3f925abc75113f4b81a622",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8435,
+   "id": "P2-22",
+   "member": "2027 INFINITI QX60-11589.jpg",
+   "owner_recorded_sha256": "bd830023fdc5b20b65f927ad0667fbc12d7302f30d92755c540296ad6a8e02e4",
+   "pack": "P2",
+   "width": 11247
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P2-23",
+   "member": "2027 INFINITI QX60-12075.jpg",
+   "owner_recorded_sha256": "bc30c7030dd3a93da4206b65c7333d0e61fe8a834436485ed53d48886ccaea4f",
+   "pack": "P2",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1112,
+   "id": "P3-01",
+   "member": "06.png",
+   "owner_recorded_sha256": "6a9f00db66656f26934a2e314dcfa31b6d1d80196fd418ed03f0497728eedd00",
+   "pack": "P3",
+   "width": 3092
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1002,
+   "id": "P3-02",
+   "member": "03.png",
+   "owner_recorded_sha256": "508d568b55c07ee9456bf3e0b951ebf6b869a640d0164ded424b7eaa7affcf20",
+   "pack": "P3",
+   "width": 1820
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-03",
+   "member": "2027 INFINITI QX60 SPORT-9.jpg",
+   "owner_recorded_sha256": "f67a40f79c8123e9995e22f5a0378c2d6e6583b73a38de035c251867b6ff2d33",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8750,
+   "id": "P3-04",
+   "member": "2027 INFINITI QX60 SPORT--6.jpg",
+   "owner_recorded_sha256": "c6e5fae8608340bb83b2247c7a1920d8242e307e1ce45cb887947cecd9651365",
+   "pack": "P3",
+   "width": 11660
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1210,
+   "id": "P3-05",
+   "member": "05.png",
+   "owner_recorded_sha256": "34b71e1cc4272bbbf369db81ac5625a8b23e41e9f8c3689a57bb0beab9d7eaed",
+   "pack": "P3",
+   "width": 3126
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8746,
+   "id": "P3-06",
+   "member": "2027 INFINITI QX60 SPORT--5.jpg",
+   "owner_recorded_sha256": "1836fdbdecec56c318a2b96f571d6342b912a60698aeb40543eb544de81d80f0",
+   "pack": "P3",
+   "width": 11660
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-07",
+   "member": "2027 INFINITI QX60 SPORT-8.jpg",
+   "owner_recorded_sha256": "4bac2a102bfc867a5a195c6f751aabe8ccf6703ef777279f005123a5c717f7b3",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-08",
+   "member": "2027 INFINITI QX60 SPORT 3.jpg",
+   "owner_recorded_sha256": "8dd921add8e9d2a0e8466a87d055b6509715fb6dea6bcbffb01288ac2823bf69",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-09",
+   "member": "2027 INFINITI QX60 SPORT-10.jpg",
+   "owner_recorded_sha256": "cc6170a7f3a711fa988bb37574790357597dfb62012d2ca88e850a126028c232",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-10",
+   "member": "2027 INFINITI QX60 SPORT-4 (xx9uzdJ).jpg",
+   "owner_recorded_sha256": "aedde4df4e56eba9ca856b62644c3fa8dbeef90ea3130d7243438eeab52239e2",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8743,
+   "id": "P3-11",
+   "member": "2027 INFINITI QX60 SPORT-.jpg",
+   "owner_recorded_sha256": "e6f5863ab489ca6b6f441a8db313b3bffed6f3cac3135b80f8572c42b5bc8731",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8743,
+   "id": "P3-12",
+   "member": "2027 INFINITI QX60 SPORT--2.jpg",
+   "owner_recorded_sha256": "1d3aca0a50c326d764b06b5c0eaac8e05e640aa2336bb9e9c7e3a6eafb6f992e",
+   "pack": "P3",
+   "width": 11657
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1104,
+   "id": "P3-13",
+   "member": "04.png",
+   "owner_recorded_sha256": "9c9f702b4184d20c756050bec659ce3721f27c220186820027ae03fca5ca4ddc",
+   "pack": "P3",
+   "width": 2382
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8757,
+   "id": "P3-14",
+   "member": "2027 INFINITI QX60 SPORT--3.jpg",
+   "owner_recorded_sha256": "a297c46df6cbbd0205e1d48a587768291587c305981162b2e41d7726ce3b3836",
+   "pack": "P3",
+   "width": 11670
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8750,
+   "id": "P3-15",
+   "member": "2027 INFINITI QX60 SPORT-4.jpg",
+   "owner_recorded_sha256": "e666847426dc65c681e8e55c19e94c352eebcf62c16299e253de3daa9e487198",
+   "pack": "P3",
+   "width": 11661
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-16",
+   "member": "2027 INFINITI QX60 SPORT-7.jpg",
+   "owner_recorded_sha256": "e60ebf6225eabba192003a65d55aced2fef74c752f230f994445f4dae9f5c3a0",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8742,
+   "id": "P3-17",
+   "member": "2027 INFINITI QX60 SPORT 4-2.jpg",
+   "owner_recorded_sha256": "d4bf812c74b61194a294fae07b8de6398e3eeffbafa3e50abdd5f8a91ccba5e3",
+   "pack": "P3",
+   "width": 11656
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1139,
+   "id": "P3-18",
+   "member": "01.png",
+   "owner_recorded_sha256": "1725749e2373432d21560df3b97c96bb95468bd6493209232dcebe977124aaa1",
+   "pack": "P3",
+   "width": 2035
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8727,
+   "id": "P3-19",
+   "member": "2027 INFINITI QX60 SPORT--11.jpg",
+   "owner_recorded_sha256": "481b748f38fa17955380dc35165e363b865280982365ccc4b25a5327c7f261af",
+   "pack": "P3",
+   "width": 11638
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1208,
+   "id": "P3-20",
+   "member": "02.png",
+   "owner_recorded_sha256": "914de1989475c5f2f08ca8ce321f688aa9ce78100c1b131284e5bd983deee741",
+   "pack": "P3",
+   "width": 2315
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8799,
+   "id": "P3-21",
+   "member": "2027 INFINITI QX60 SPORT4-3.jpg",
+   "owner_recorded_sha256": "774636ce1227a0051f16ef9e32569769f52a28b910ff3c7a4e43897d61cbada8",
+   "pack": "P3",
+   "width": 11698
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4480,
+   "id": "P4-01",
+   "member": "4D-QX65-0422-2(edit) (m36IXn).jpg",
+   "owner_recorded_sha256": "c8468966ca2a12a860d9be8c78c0e92e55e7302d11c3686faec85fc454ee5242",
+   "pack": "P4",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4051,
+   "id": "P4-02",
+   "member": "4D-QX65-0421-38.jpg",
+   "owner_recorded_sha256": "f4e59f81ee6223b02eb31aa7d05329af79371e0278a69852c6fbf99b8fe65ef2",
+   "pack": "P4",
+   "width": 6077
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3450,
+   "id": "P4-03",
+   "member": "4D-QX65-0421-43.jpg",
+   "owner_recorded_sha256": "34bf8dd9e127f11d54d7c9031c4a5bbfdf298ea588d1568915276ee13a8dc3f3",
+   "pack": "P4",
+   "width": 5177
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4350,
+   "id": "P4-04",
+   "member": "4D-QX65-0421-35.jpg",
+   "owner_recorded_sha256": "cb8f35dce4bd9a90cc3cb899ea6681c2057d06c38895540cc0b290cf8aff368b",
+   "pack": "P4",
+   "width": 6528
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4279,
+   "id": "P4-05",
+   "member": "4D-QX65-0421-40.jpg",
+   "owner_recorded_sha256": "e4d22c860c8f078338a319aa603d7e83f52b1002740cba99d9c395a2856cddb2",
+   "pack": "P4",
+   "width": 6419
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3600,
+   "id": "P4-06",
+   "member": "4D-QX65-0421-45.jpg",
+   "owner_recorded_sha256": "080292d3ea960216c9c124f3345227d0da285d7e666b33f728b64f0a9b1b5390",
+   "pack": "P4",
+   "width": 5400
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4480,
+   "id": "P4-07",
+   "member": "4D-QX65-0422-2(edit).jpg",
+   "owner_recorded_sha256": "1fec299a9fb8e2eb9809f7e94caf3dc7755bbe00d65398f1c9f00f0e2255a461",
+   "pack": "P4",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3980,
+   "id": "P4-08",
+   "member": "4D-QX65-0421-42.jpg",
+   "owner_recorded_sha256": "2f892f7a9ce982d5fa16800c0974ff49b2ecc81698ee08a01d1de542f3d07ff5",
+   "pack": "P4",
+   "width": 5971
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4115,
+   "id": "P4-09",
+   "member": "4D-QX65-0422-7(edit).jpg",
+   "owner_recorded_sha256": "cf5a2e3a89af2de4632c6af65ee7601185a0e273480fa2e305ad2c66cba3f43e",
+   "pack": "P4",
+   "width": 6172
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4115,
+   "id": "P4-10",
+   "member": "4D-QX65-0422-7(edit) (Dy4c82).jpg",
+   "owner_recorded_sha256": "2b7de77b7bf26d0862fc3ab6ff15eb686f79b29f5d592b693ec0560e2faa3f05",
+   "pack": "P4",
+   "width": 6172
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3651,
+   "id": "P4-11",
+   "member": "4D-QX65-0421-44.jpg",
+   "owner_recorded_sha256": "3907d29aaaf228a4b12a4d3c3814cd0240b2103d2146944c4b152f32d61e101f",
+   "pack": "P4",
+   "width": 5496
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3991,
+   "id": "P4-12",
+   "member": "4D-QX65-0421-39.jpg",
+   "owner_recorded_sha256": "6b28843101a16294a05445a5dfc42eaf4f2237eef15018a6ac7e97f3cf6c25d6",
+   "pack": "P4",
+   "width": 5987
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4480,
+   "id": "P4-13",
+   "member": "4D-QX65-0421-41.jpg",
+   "owner_recorded_sha256": "43f9326a14ad8a6107ad198393cf8ff6eb33441b82584172c41da5c1bc378693",
+   "pack": "P4",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4033,
+   "id": "P4-14",
+   "member": "4D-QX65-0421-36.jpg",
+   "owner_recorded_sha256": "303f38cfa44d37a52efad4847b440e5af7812a509a62df7974106f2e49cdcf2f",
+   "pack": "P4",
+   "width": 6049
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3901,
+   "id": "P4-15",
+   "member": "4D-QX65-0422-5(edit).jpg",
+   "owner_recorded_sha256": "d9ed25b2eb7af811a959af0a8c26e0a6a6992f582bfd371a773c428b071da107",
+   "pack": "P4",
+   "width": 5852
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4391,
+   "id": "P4-16",
+   "member": "4D-QX65-0422-3(edit).jpg",
+   "owner_recorded_sha256": "1762e41be361ec6862339d67394bf65777271b44139c07ac9a8b76548bbfd5ea",
+   "pack": "P4",
+   "width": 6586
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4044,
+   "id": "P4-17",
+   "member": "4D-QX65-0421-37.jpg",
+   "owner_recorded_sha256": "5de8adc3ff893216ce63db423ec1f946263d104205f3162778538eaeb40667fa",
+   "pack": "P4",
+   "width": 6071
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4480,
+   "id": "P4-18",
+   "member": "4D-QX65-0422-4.jpg",
+   "owner_recorded_sha256": "fd8902748f54f5c0ceb4230a95331bde39b1f22b1e6e270172fc07b825911fc7",
+   "pack": "P4",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-01",
+   "height": 4480,
+   "id": "P5-01",
+   "member": "4D-QX65-0422-2(edit) (m36IXn).jpg",
+   "owner_recorded_sha256": "c8468966ca2a12a860d9be8c78c0e92e55e7302d11c3686faec85fc454ee5242",
+   "pack": "P5",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-02",
+   "height": 4051,
+   "id": "P5-02",
+   "member": "4D-QX65-0421-38.jpg",
+   "owner_recorded_sha256": "f4e59f81ee6223b02eb31aa7d05329af79371e0278a69852c6fbf99b8fe65ef2",
+   "pack": "P5",
+   "width": 6077
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-03",
+   "height": 3450,
+   "id": "P5-03",
+   "member": "4D-QX65-0421-43.jpg",
+   "owner_recorded_sha256": "34bf8dd9e127f11d54d7c9031c4a5bbfdf298ea588d1568915276ee13a8dc3f3",
+   "pack": "P5",
+   "width": 5177
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4480,
+   "id": "P5-04",
+   "member": "4D-QX65-0420-27.jpg",
+   "owner_recorded_sha256": "f49ccaf21d2ef36e1c84a9d451cf45c46f44c2ab04d7c4c9c4663f08db176ef2",
+   "pack": "P5",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-04",
+   "height": 4350,
+   "id": "P5-05",
+   "member": "4D-QX65-0421-35.jpg",
+   "owner_recorded_sha256": "cb8f35dce4bd9a90cc3cb899ea6681c2057d06c38895540cc0b290cf8aff368b",
+   "pack": "P5",
+   "width": 6528
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-05",
+   "height": 4279,
+   "id": "P5-06",
+   "member": "4D-QX65-0421-40.jpg",
+   "owner_recorded_sha256": "e4d22c860c8f078338a319aa603d7e83f52b1002740cba99d9c395a2856cddb2",
+   "pack": "P5",
+   "width": 6419
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-06",
+   "height": 3600,
+   "id": "P5-07",
+   "member": "4D-QX65-0421-45.jpg",
+   "owner_recorded_sha256": "080292d3ea960216c9c124f3345227d0da285d7e666b33f728b64f0a9b1b5390",
+   "pack": "P5",
+   "width": 5400
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-07",
+   "height": 4480,
+   "id": "P5-08",
+   "member": "4D-QX65-0422-2(edit).jpg",
+   "owner_recorded_sha256": "1fec299a9fb8e2eb9809f7e94caf3dc7755bbe00d65398f1c9f00f0e2255a461",
+   "pack": "P5",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-08",
+   "height": 3980,
+   "id": "P5-09",
+   "member": "4D-QX65-0421-42.jpg",
+   "owner_recorded_sha256": "2f892f7a9ce982d5fa16800c0974ff49b2ecc81698ee08a01d1de542f3d07ff5",
+   "pack": "P5",
+   "width": 5971
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-09",
+   "height": 4115,
+   "id": "P5-10",
+   "member": "4D-QX65-0422-7(edit).jpg",
+   "owner_recorded_sha256": "cf5a2e3a89af2de4632c6af65ee7601185a0e273480fa2e305ad2c66cba3f43e",
+   "pack": "P5",
+   "width": 6172
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4480,
+   "id": "P5-11",
+   "member": "4D-QX65-0420-20.jpg",
+   "owner_recorded_sha256": "2fc331685bd498c03d90b40faf24624a7796bd7800610e0a52ff2dd4174dbc1d",
+   "pack": "P5",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-10",
+   "height": 4115,
+   "id": "P5-12",
+   "member": "4D-QX65-0422-7(edit) (Dy4c82).jpg",
+   "owner_recorded_sha256": "2b7de77b7bf26d0862fc3ab6ff15eb686f79b29f5d592b693ec0560e2faa3f05",
+   "pack": "P5",
+   "width": 6172
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6474,
+   "id": "P5-13",
+   "member": "4D-QX65-0420-21 (1).jpg",
+   "owner_recorded_sha256": "7b23716ac30138a3817ec9ba5febe769ec5fcfa1bfd749b73ea1b6b7a66a6e16",
+   "pack": "P5",
+   "width": 4315
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 3735,
+   "id": "P5-14",
+   "member": "4D-QX65-0420-26.jpg",
+   "owner_recorded_sha256": "62a039ab770006152afd89bb992cf78b000bc218e689451dae8d5317ea93cc25",
+   "pack": "P5",
+   "width": 5602
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6472,
+   "id": "P5-15",
+   "member": "4D-QX65-0420-23.jpg",
+   "owner_recorded_sha256": "e0c252f16850297fc4fd25224f42cf2e6a567f98cf388df69c6fd71f18be2bd3",
+   "pack": "P5",
+   "width": 4315
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-11",
+   "height": 3651,
+   "id": "P5-16",
+   "member": "4D-QX65-0421-44.jpg",
+   "owner_recorded_sha256": "3907d29aaaf228a4b12a4d3c3814cd0240b2103d2146944c4b152f32d61e101f",
+   "pack": "P5",
+   "width": 5496
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-12",
+   "height": 3991,
+   "id": "P5-17",
+   "member": "4D-QX65-0421-39.jpg",
+   "owner_recorded_sha256": "6b28843101a16294a05445a5dfc42eaf4f2237eef15018a6ac7e97f3cf6c25d6",
+   "pack": "P5",
+   "width": 5987
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-13",
+   "height": 4480,
+   "id": "P5-18",
+   "member": "4D-QX65-0421-41.jpg",
+   "owner_recorded_sha256": "43f9326a14ad8a6107ad198393cf8ff6eb33441b82584172c41da5c1bc378693",
+   "pack": "P5",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-14",
+   "height": 4033,
+   "id": "P5-19",
+   "member": "4D-QX65-0421-36.jpg",
+   "owner_recorded_sha256": "303f38cfa44d37a52efad4847b440e5af7812a509a62df7974106f2e49cdcf2f",
+   "pack": "P5",
+   "width": 6049
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-15",
+   "height": 3901,
+   "id": "P5-20",
+   "member": "4D-QX65-0422-5(edit).jpg",
+   "owner_recorded_sha256": "d9ed25b2eb7af811a959af0a8c26e0a6a6992f582bfd371a773c428b071da107",
+   "pack": "P5",
+   "width": 5852
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-16",
+   "height": 4391,
+   "id": "P5-21",
+   "member": "4D-QX65-0422-3(edit).jpg",
+   "owner_recorded_sha256": "1762e41be361ec6862339d67394bf65777271b44139c07ac9a8b76548bbfd5ea",
+   "pack": "P5",
+   "width": 6586
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6720,
+   "id": "P5-22",
+   "member": "4D-QX65-0420-22.jpg",
+   "owner_recorded_sha256": "eccc5c4d89532fe41acf2dc1d090f74aa611a94c3b503db9b5c98830bff0a418",
+   "pack": "P5",
+   "width": 4480
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-17",
+   "height": 4044,
+   "id": "P5-23",
+   "member": "4D-QX65-0421-37.jpg",
+   "owner_recorded_sha256": "5de8adc3ff893216ce63db423ec1f946263d104205f3162778538eaeb40667fa",
+   "pack": "P5",
+   "width": 6071
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": "P4-18",
+   "height": 4480,
+   "id": "P5-24",
+   "member": "4D-QX65-0422-4.jpg",
+   "owner_recorded_sha256": "fd8902748f54f5c0ceb4230a95331bde39b1f22b1e6e270172fc07b825911fc7",
+   "pack": "P5",
+   "width": 6720
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8350,
+   "id": "P5-25",
+   "member": "MY27 INFINITI QX65-10291.jpg",
+   "owner_recorded_sha256": "0989af33cb11d4c6c6b0007e77537e1129b6991f0d959a7e6b64559eb29b8dc1",
+   "pack": "P5",
+   "width": 11523
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8583,
+   "id": "P5-26",
+   "member": "MY27 INFINITI QX65--8.jpg",
+   "owner_recorded_sha256": "9cfc03fe92c0ae05b4dfb522a7a1400f8f54ec18c4bdea29d1e9bcd63506e2e5",
+   "pack": "P5",
+   "width": 11444
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11648,
+   "id": "P5-27",
+   "member": "MY27 INFINITI QX65-19297.jpg",
+   "owner_recorded_sha256": "ea18652f5e64420bb60f983fa11a666a41532b590f57ce578454d94b960963e6",
+   "pack": "P5",
+   "width": 8736
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8483,
+   "id": "P5-28",
+   "member": "MY27 INFINITI QX65--7.jpg",
+   "owner_recorded_sha256": "93835616e54dc8ef407675581985d7ac929fefadc1d32056ca83435eaad5b95c",
+   "pack": "P5",
+   "width": 11310
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 7852,
+   "id": "P5-29",
+   "member": "MY27 INFINITI QX65--6.jpg",
+   "owner_recorded_sha256": "e87a9c46366e4f0b3901f2646dbdf1fa67c3a3916708ae445863b33eaa96ed40",
+   "pack": "P5",
+   "width": 10982
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8176,
+   "id": "P5-30",
+   "member": "MY27 INFINITI QX65-10304.jpg",
+   "owner_recorded_sha256": "ff01bb8366ba965cbf9fba59a3c3bf7c187a313121205a5c7b923b1759cd6363",
+   "pack": "P5",
+   "width": 11283
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8218,
+   "id": "P5-31",
+   "member": "MY27 INFINITI QX65-10672.jpg",
+   "owner_recorded_sha256": "fd08c17ce6a4ffff121c680690bb3f832c043ab9b3ba9bfca9893f94b544f8e6",
+   "pack": "P5",
+   "width": 10957
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6670,
+   "id": "P5-32",
+   "member": "MY27 INFINITI QX65-10160.jpg",
+   "owner_recorded_sha256": "e4ecb2e60079460062bada4033e45cb935e5a29a7dce909465a7e5433e3cfaa1",
+   "pack": "P5",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P5-33",
+   "member": "MY27 INFINITI QX65--10.jpg",
+   "owner_recorded_sha256": "061a3bf694a0296b25bb150ad983c6a7d3dea09d4ab04e90cbf5644d6b9027c4",
+   "pack": "P5",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8587,
+   "id": "P5-34",
+   "member": "MY27 INFINITI QX65--4.jpg",
+   "owner_recorded_sha256": "b914c05877d3b9130082afa71bfe9ef4245d2ea482198a2cf7ec306741946706",
+   "pack": "P5",
+   "width": 11449
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8350,
+   "id": "P5-35",
+   "member": "MY27 INFINITI QX65-10253.jpg",
+   "owner_recorded_sha256": "80fe31119e34e7bd868efb3cc68306b737621b04bcd9d6e2cc0ecbe93f298246",
+   "pack": "P5",
+   "width": 11523
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 10371,
+   "id": "P5-36",
+   "member": "MY27 INFINITI QX65-10669.jpg",
+   "owner_recorded_sha256": "3ed90e39a1ae2267defa838dbe338bbc6e7987324e49a0a559fdcdc13f6e2a6c",
+   "pack": "P5",
+   "width": 8400
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 11541,
+   "id": "P5-37",
+   "member": "MY27 INFINITI QX65--9.jpg",
+   "owner_recorded_sha256": "b24c99eda9f258651d0ce5fb7307255dbefd79d5485f2a000a0db9d6b6bd2a01",
+   "pack": "P5",
+   "width": 8656
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8465,
+   "id": "P5-38",
+   "member": "MY27 INFINITI QX65-19731.jpg",
+   "owner_recorded_sha256": "4fe65dad8546b024d7b21cefb7df2c76b7fb8b13cb35a96e8a2d359af79e16b2",
+   "pack": "P5",
+   "width": 11287
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8083,
+   "id": "P5-39",
+   "member": "MY27 INFINITI QX65--11.jpg",
+   "owner_recorded_sha256": "398761cf643110711b8288ed1ceae3111df77bfebfcd30792ed103b03cc7f681",
+   "pack": "P5",
+   "width": 11880
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P5-40",
+   "member": "MY27 INFINITI QX65-10612.jpg",
+   "owner_recorded_sha256": "492b4032f69577c364cb83b9f7d59fbabc0ce26fe3fe9f80709e6c9cadbd7c6a",
+   "pack": "P5",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-01",
+   "member": "27OMP_QX802b257.jpg",
+   "owner_recorded_sha256": "a9b289dd10e8d48b8a11047a3e69ce83e44d422e55c1d03c1aa4784cfd234e80",
+   "pack": "P6",
+   "width": 8192
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-02",
+   "member": "27OMP_QX802b016.jpg",
+   "owner_recorded_sha256": "4420a6f76f30572c29af43bf0784a7df7fd6c4341d714728e19653b8f7392e76",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-03",
+   "member": "2027 QX80 (8).jpg",
+   "owner_recorded_sha256": "fd3231a5d701246881aa70aad2c5e5ce4e254f540979ee1e1418cee031019149",
+   "pack": "P6",
+   "width": 8192
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-04",
+   "member": "27OMP_QX802b256.jpg",
+   "owner_recorded_sha256": "9bf69aabe169ac2fc9ae4fb692d3e3193f5d76510e0bb90ca53b6ed73160f319",
+   "pack": "P6",
+   "width": 8192
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-05",
+   "member": "27OMP_QX802b236.jpg",
+   "owner_recorded_sha256": "15469487892db88c018fb6fc7d9b7769560f341c8cd3fc29981b98e172142e33",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-06",
+   "member": "27OMP_QX802b017.jpg",
+   "owner_recorded_sha256": "9c8b77b488c3d1dfa8071c20ab02a140e2453c4f94b186fbd55ba96d43a1bae7",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-07",
+   "member": "27OMP_QX802b044.jpg",
+   "owner_recorded_sha256": "a417d7a04a0e52e0812d60b86391c175a7b5dbef405eaf803f746a45de2404f7",
+   "pack": "P6",
+   "width": 8192
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5090,
+   "id": "P6-08",
+   "member": "2027 QX80 (9).jpg",
+   "owner_recorded_sha256": "ded1330f4b6c770081325e18c145c4e5a1d496cdb3e7e1e26334a170765b846b",
+   "pack": "P6",
+   "width": 7633
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6336,
+   "id": "P6-09",
+   "member": "27OMP_QX802b240.jpg",
+   "owner_recorded_sha256": "fcf0da527f69214e99eb97af4059f850978ccb9ba65ba7d38f58a98194192325",
+   "pack": "P6",
+   "width": 8448
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-10",
+   "member": "27OMP_QX802b011.jpg",
+   "owner_recorded_sha256": "006c0f38acbb58f1f7cf8c966c5231e085cf8242a41093d67151a3e8f7984328",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 4995,
+   "id": "P6-11",
+   "member": "27OMP_QX802b246.jpg",
+   "owner_recorded_sha256": "9aea48ef1620efce92104bf8ad563870114faa8f54129dc094c50688f10c1df2",
+   "pack": "P6",
+   "width": 7980
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-12",
+   "member": "27OMP_QX802b015.jpg",
+   "owner_recorded_sha256": "d8bedcf7b25f214501b52f4dbab9526cd955838495af9645f2247ef66dcd8c1c",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-13",
+   "member": "27OMP_QX802b060.jpg",
+   "owner_recorded_sha256": "180700e1f6ad0734d1ce295be1ed77464b9bc088c4e255d1682deccf7f5c173a",
+   "pack": "P6",
+   "width": 8192
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-14",
+   "member": "27OMP_QX802b226.jpg",
+   "owner_recorded_sha256": "3a4274092efaa5d7074374763fb2bf7811c76643ee418108c2b5b188872252e0",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P6-15",
+   "member": "27OMP_QX802b025.jpg",
+   "owner_recorded_sha256": "795500c8e0669435558bdeb7ceed1781968dd0b7e4a1d8cc74007756c8970272",
+   "pack": "P6",
+   "width": 11648
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-16",
+   "member": "27OMP_QX802b039.jpg",
+   "owner_recorded_sha256": "3fc69a2e6b2da6fb5ed1dcb9b554d0207475e84cdefca1945c6c87fa29852453",
+   "pack": "P6",
+   "width": 7640
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 6000,
+   "id": "P6-17",
+   "member": "27OMP_QX802b014.jpg",
+   "owner_recorded_sha256": "8f3e7ec3e4a1798518f22989edbcabc44efaa4965df92f5fc8f27906c70bb517",
+   "pack": "P6",
+   "width": 6000
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 5464,
+   "id": "P6-18",
+   "member": "2027 QX80 (10).jpg",
+   "owner_recorded_sha256": "38d0f2117ce93ef6d94897e4e8a1024f8fbc486cd16dabda98fdc6ea98d3a2c9",
+   "pack": "P6",
+   "width": 8192
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "copyright": "\u00a9 2026 INFINITI",
+   "duplicate_of": null,
+   "height": 8736,
+   "id": "P6-19",
+   "member": "27OMP_QX802b027.jpg",
+   "owner_recorded_sha256": "9b6573851c29dd6b8a040d8e91183f21c1ca26bc6ec01bb49f41723851d69137",
+   "pack": "P6",
+   "width": 11648
+  },
+  {
+   "archive": "all-new-infiniti-qx65-earns-2026-iihs-top-safety-pick-adding-to-brands-safety-accolades - Photos.zip",
+   "copyright": null,
+   "duplicate_of": null,
+   "height": 1080,
+   "id": "P7-01",
+   "member": "MY27 INFINITI QX65--7 (1).jpg",
+   "owner_recorded_sha256": "cfb374e6dd363f918a58d1ed3df37b91b3f4fac80f706a993fa7676bf5decccf",
+   "pack": "P7",
+   "width": 1440
+  }
+ ],
+ "gaps": [
+  {
+   "id": "photo-originals",
+   "need": "the 7 original ZIP archives, kept private; verify every member sha256 against this inventory on receipt",
+   "owner": "ken"
+  },
+  {
+   "id": "photo-grade-corroboration",
+   "need": "the grade of the QX65 in P5-27 and of the dark QX80 in P6-03, P6-08 and P6-18 (press release text or caption naming the grade)",
+   "owner": "ken / reviewer"
+  },
+  {
+   "id": "qx60-sport-rim-lip",
+   "need": "whether the bright ring on the P3-03 rim lip is machined (order guide D3 or EPC wheel image D5)",
+   "owner": "reviewer"
+  },
+  {
+   "id": "wheel-and-tyre-sizes",
+   "need": "wheel and tyre sizes are not legible in the previews; read them on the originals or confirm from labels",
+   "owner": "reviewer"
+  },
+  {
+   "id": "press-vehicle-paint",
+   "need": "paint codes of the press vehicles are not determinable from photographs; no VIN or label accompanies them",
+   "owner": "none"
+  },
+  {
+   "id": "photo-usage-rights",
+   "need": "press imagery is (c) 2026 INFINITI; any use beyond private review needs rights and owner approval",
+   "owner": "ken"
+  },
+  {
+   "id": "p7-01-vs-p5-28",
+   "need": "P7-01 shares P5-28's member name stem with different bytes; confirm whether it is a reduced copy",
+   "owner": "reviewer"
+  }
+ ],
+ "issue": 239,
+ "never_inferred": [
+  "paint codes (lit photographs)",
+  "dimensions (uncalibrated photographs)",
+  "EPC or part numbers (spoke appearance)",
+  "trim or grade without a visible badge or a source that names it"
+ ],
+ "observations": [
+  {
+   "badge_text_visible": [
+    "Autograph"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "badge visible in this frame: Autograph",
+    "status": "observed",
+    "value": "AUTOGRAPH"
+   },
+   "id": "P1-01",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior rear three-quarter detail (D-pillar, tail lamp)",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI",
+    "QX60"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-02",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "rear wheel partly in frame; the rear placard reads QX60",
+   "view": "exterior rear detail (tailgate)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-03",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "wheel only partly in frame",
+   "view": "exterior side sill detail",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "Autograph"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "badge visible in this frame: Autograph",
+    "status": "observed",
+    "value": "AUTOGRAPH"
+   },
+   "id": "P1-04",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior rear pillar detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-05",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior grille and emblem detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-06",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "INFINITI text is a puddle-lamp projection on the ground; wheel partly in frame",
+   "view": "exterior lower door and puddle-lamp projection",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-07",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior headlamp and grille detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-08",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "two-tone with a dark roof",
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-09",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior headlamp detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-10",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior front straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "BRIDGESTONE"
+   ],
+   "basis": "visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-11",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "tyre sidewall text",
+   "view": "wheel close-up (front)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "BRIDGESTONE",
+    "ALENZA"
+   ],
+   "basis": "visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-12",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "tyre sidewall text",
+   "view": "wheel close-up (front, alternate viewpoint)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "QX60"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-13",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior tailgate badge detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-14",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior rear straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-15",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior rear three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-16",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior grille and emblem detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-17",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "proportional reference only, not metrology",
+   "view": "exterior side profile",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-18",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior overhead (top view)",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "pack_context": "an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P1-19",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior elevated three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-01",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "light-coloured quilted upholstery",
+   "view": "interior front seats from the rear",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-02",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior second-row seats",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-03",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior floor mat detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-04",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior door trim detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-05",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior front seats from the rear",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "QX60"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-06",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "the rear placard reads QX60",
+   "view": "cargo area with tailgate open",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-07",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "instrument cluster",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-08",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior kick plate detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-09",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior upholstery and trim detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-10",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior front seat",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-11",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior dashboard vent detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-12",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior rear-view mirror display",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-13",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior front seats from the rear",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-14",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior upholstery perforation and stitching detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-15",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior upholstery stitching and contrasting piping",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-16",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior headrest detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-17",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior centre display",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-18",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior centre display",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-19",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior shifter detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-20",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior cabin from the passenger side",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-21",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior rear cabin with seats folded",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-22",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior cockpit",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P2-23",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "interior centre display",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI",
+    "QX60 S (partly legible)"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "archive name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-01",
+   "model": {
+    "basis": "archive name",
+    "value": "QX60"
+   },
+   "view": "exterior tailgate badge detail (studio image)",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "archive name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-02",
+   "model": {
+    "basis": "archive name",
+    "value": "QX60"
+   },
+   "view": "exterior front three-quarter (studio image)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "BRIDGESTONE",
+    "ALENZA"
+   ],
+   "basis": "visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-03",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "tyre sidewall text; a thin bright ring is visible at the rim lip",
+   "view": "wheel close-up (front)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-04",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior front straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "archive name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-05",
+   "model": {
+    "basis": "archive name",
+    "value": "QX60"
+   },
+   "view": "exterior rear three-quarter (studio image)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-06",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "two-tone with a dark roof",
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "QX60 SPORT (partly legible)"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "badge visible in this frame: QX60 SPORT",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-07",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior tailgate badge detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-08",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "dark upholstery",
+   "view": "interior front seat",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-09",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "dark upholstery",
+   "view": "interior cockpit",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-10",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "dark upholstery",
+   "view": "interior cockpit",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-11",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior side profile",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-12",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior front three-quarter close",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "archive name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-13",
+   "model": {
+    "basis": "archive name",
+    "value": "QX60"
+   },
+   "view": "exterior side three-quarter (studio image)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-14",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-15",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior rear three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-16",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior rear straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-17",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "dark upholstery",
+   "view": "interior front cabin",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "archive name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-18",
+   "model": {
+    "basis": "archive name",
+    "value": "QX60"
+   },
+   "view": "exterior front straight-on (studio image)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-19",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "archive name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-20",
+   "model": {
+    "basis": "archive name",
+    "value": "QX60"
+   },
+   "view": "exterior front three-quarter (studio image)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "member file name names the SPORT grade",
+    "status": "observed",
+    "value": "SPORT"
+   },
+   "id": "P3-21",
+   "model": {
+    "basis": "member file name",
+    "value": "QX60"
+   },
+   "notes": "dark upholstery",
+   "view": "interior second row",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-01",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-02",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-03",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-04",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side profile, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-05",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side profile, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-06",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-07",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-08",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-09",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-10",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-11",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-12",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-13",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side profile, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-14",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side profile, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-15",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-16",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-17",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P4-18",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-01 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-01",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-01",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-02 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-02",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-02",
+   "view": "exterior side three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-03 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-03",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-03",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-04",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "a licence plate is visible; not transcribed",
+   "view": "cargo area with tailgate open",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-04 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-05",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-04",
+   "view": "exterior side profile, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-05 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-06",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-05",
+   "view": "exterior side profile, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-06 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-07",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-06",
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-07 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-08",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-07",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-08 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-09",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-08",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-09 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-10",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-09",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-11",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-10 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-12",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-10",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-13",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-14",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-15",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "a licence plate is visible; not transcribed",
+   "view": "exterior rear straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-11 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-16",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-11",
+   "view": "exterior front three-quarter, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-12 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-17",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-12",
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-13 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-18",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-13",
+   "view": "exterior side profile, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-14 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-19",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-14",
+   "view": "exterior side profile, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-15 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-20",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-15",
+   "view": "exterior front, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-16 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-21",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-16",
+   "view": "exterior front, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-22",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-17 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-23",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-17",
+   "view": "exterior side three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-18 by the owner-recorded sha256, observation copied",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-24",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "same_as": "P4-18",
+   "view": "exterior front, moving",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-25",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior grille and emblem detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-26",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "wheel only partly in frame",
+   "view": "exterior rear three-quarter detail (roof and pillar)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "BRIDGESTONE"
+   ],
+   "basis": "visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-27",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "tyre sidewall text; dark wheel with bright spoke edges",
+   "view": "wheel close-up (front)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-28",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "two-tone with a dark roof",
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-29",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "proportional reference only, not metrology",
+   "view": "exterior side profile",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI",
+    "QX65"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-30",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "the rear placard reads QX65",
+   "view": "exterior rear straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-31",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side detail at night with puddle lamp",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-32",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "a person is in frame; not identified",
+   "view": "exterior overhead with a person in frame",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "QX65"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-33",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "the rear placard reads QX65",
+   "view": "exterior rear three-quarter detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-34",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-35",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-36",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior side detail at night with puddle lamp",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-37",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior overhead",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-38",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-39",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior rear three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P5-40",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "view": "exterior elevated front three-quarter at dusk",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-01",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "burgundy-appearing upholstery",
+   "view": "interior dashboard",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-02",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-03",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front three-quarter (studio, dark)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-04",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "burgundy-appearing trim",
+   "view": "interior dashboard detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-05",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "interior rear controls detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-06",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior overhead",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "INFINITI"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-07",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior rear detail",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-08",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front straight-on (studio, dark)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-09",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "burgundy-appearing upholstery",
+   "view": "interior seat",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-10",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior side three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-11",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "burgundy-appearing upholstery",
+   "view": "interior cabin through all rows",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [
+    "Autograph"
+   ],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "badge visible in this frame: Autograph",
+    "status": "observed",
+    "value": "AUTOGRAPH"
+   },
+   "id": "P6-12",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "wheel only partly in frame",
+   "view": "exterior side and rear pillar detail",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-13",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "two-tone with a dark roof",
+   "view": "exterior rear three-quarter",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-14",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "burgundy-appearing upholstery",
+   "view": "interior sunroof and seats",
+   "wheel_visible": false
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-15",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front three-quarter, distant",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-16",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front straight-on",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-17",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front three-quarter close",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [
+    "BRIDGESTONE",
+    "ALENZA"
+   ],
+   "basis": "visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-18",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "notes": "tyre sidewall text; a thin bright ring is visible at the rim lip",
+   "view": "wheel close-up (front, studio, dark)",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P6-19",
+   "model": {
+    "basis": "member file name",
+    "value": "QX80"
+   },
+   "view": "exterior front straight-on at dusk",
+   "wheel_visible": true
+  },
+  {
+   "badge_text_visible": [],
+   "basis": "visual reading of the review contact sheet (reduced previews, not the originals)",
+   "grade": {
+    "basis": "no grade badge visible in this frame and neither the member nor the archive names a grade",
+    "status": "unobserved",
+    "value": null
+   },
+   "id": "P7-01",
+   "model": {
+    "basis": "member file name",
+    "value": "QX65"
+   },
+   "notes": "the member name matches P5-28 apart from ' (1)'; the bytes differ, so it is not recorded as a duplicate",
+   "view": "exterior front three-quarter (reduced image)",
+   "wheel_visible": true
+  }
+ ],
+ "originals": {
+  "held": false,
+  "member_sha256_standing": "owner-recorded in the inventory; unverified until the original archives arrive",
+  "status": "not held; owner to supply 7 ZIPs; verify member sha256 on receipt",
+  "storage_rule": "originals stay private; never committed, never a generation input, reference or background"
+ },
+ "packs": [
+  {
+   "archive": "2027-infiniti-qx60-exterior - Photos.zip",
+   "entries": 19,
+   "id": "P1",
+   "unique": 19
+  },
+  {
+   "archive": "2027-infiniti-qx60-interior - Photos.zip",
+   "entries": 23,
+   "id": "P2",
+   "unique": 23
+  },
+  {
+   "archive": "2027-infiniti-qx60-sport-grade - Photos.zip",
+   "entries": 21,
+   "id": "P3",
+   "unique": 21
+  },
+  {
+   "archive": "2027-infiniti-qx65-dynamic - Photos.zip",
+   "entries": 18,
+   "id": "P4",
+   "unique": 18
+  },
+  {
+   "archive": "2027-infiniti-qx65-exterior - Photos.zip",
+   "entries": 40,
+   "id": "P5",
+   "unique": 22
+  },
+  {
+   "archive": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+   "entries": 19,
+   "id": "P6",
+   "unique": 19
+  },
+  {
+   "archive": "all-new-infiniti-qx65-earns-2026-iihs-top-safety-pick-adding-to-brands-safety-accolades - Photos.zip",
+   "entries": 1,
+   "id": "P7",
+   "unique": 1
+  }
+ ],
+ "schema": "mp-infiniti-photo-evidence-intake-v1",
+ "source": {
+  "entries_lock_sha256": "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097",
+  "exclusion_limit": "the sha-based exclusion catches byte copies only; a re-encoded or resized copy has new digests and is not caught; no perceptual check is run here",
+  "handoff_rules": "photo previews are review-only; no original photos or private metadata in the repository; no paint code, dimension or EPC ID is inferred from a photo; grade is observed only from a visible badge or a source that names it",
+  "inventory_sha256": "3848dca7d99e84f2b6d406b16de66f5d7d943527e918cbbfe1ebfa5cc33a82c8",
+  "kind": "owner review package (INFINITI photo evidence handoff)",
+  "review_derivatives_not_committed": [
+   {
+    "name": "P1.jpg",
+    "sha256": "1519270f25d304f45237b325512be0572ac8cdb7af730c52f486fc2984d7c53d"
+   },
+   {
+    "name": "P2.jpg",
+    "sha256": "b74f12a227ccf77ec22a861fa4295985377c2b5a73d8ff57a609fdd17d18bd46"
+   },
+   {
+    "name": "P3.jpg",
+    "sha256": "8f39ed62dec687a041f7c4af19927be4e14804705282713ee72b29988ee998d0"
+   },
+   {
+    "name": "P4.jpg",
+    "sha256": "e5afaf0a74427028a9cd50fb37a645edf207adaee9c9ac347bf607967825cbda"
+   },
+   {
+    "name": "P5.jpg",
+    "sha256": "b6901fb5bfe52758158e44b522e5a66ee3f199d5901cb2054f8ccfdcb79c4e68"
+   },
+   {
+    "name": "P6.jpg",
+    "sha256": "dec0420def061b977fc8780f14537be7176fdbc3bbd749579be9e96796a3ae0a"
+   },
+   {
+    "name": "P7.jpg",
+    "sha256": "a38b825693060c18011af183d743033851b187cfaeeef76d92393ff6ed489fc7"
+   },
+   {
+    "name": "wheel_review.jpg",
+    "sha256": "e7563fb93b5bdb7f7343f7da43330ac22a9bae9c633f28e86ae247420e2e5891"
+   }
+  ]
+ },
+ "status": "candidate observations for independent review; nothing verified",
+ "use": {
+  "background": false,
+  "generation_input": false,
+  "production_imagery": false,
+  "reference_image": false
+ },
+ "use_rule": "observational evidence for review only; never a generation reference, background or production image; no resizing"
+}
