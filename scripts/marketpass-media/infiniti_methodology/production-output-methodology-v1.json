@@ -46,7 +46,8 @@
    "why": "1080 is not a multiple of 16; nearest valid height 1088",
    "nearest_native": "1920x1088",
    "accessed_on": "2026-12-19",
-   "exact_1920x1080_pixels_documented": false
+   "exact_1920x1080_pixels_documented": false,
+   "survey_status": "not-documented"
   },
   {
    "provider": "Black Forest Labs FLUX.2",
@@ -56,7 +57,8 @@
    "why": "1080 is off the stated 16-pixel grid; the page does not say whether it is rejected or adjusted",
    "nearest_native": "1920x1088",
    "accessed_on": "2026-12-19",
-   "exact_1920x1080_pixels_documented": false
+   "exact_1920x1080_pixels_documented": false,
+   "survey_status": "not-documented"
   },
   {
    "provider": "Amazon Nova Canvas",
@@ -66,7 +68,8 @@
    "why": "height not divisible by 16",
    "nearest_native": "1920x1088",
    "accessed_on": "2026-12-19",
-   "exact_1920x1080_pixels_documented": false
+   "exact_1920x1080_pixels_documented": false,
+   "survey_status": "not-documented"
   },
   {
    "provider": "Adobe Firefly Image 3 (API V3)",
@@ -77,27 +80,32 @@
    "nearest_native": "2688x1536 (not an integer divisor of 1920x1080)",
    "accessed_on": "2026-12-19",
    "exact_1920x1080_pixels_documented": false,
-   "page_date_note": "the retrieved page carries no publication or revision date and the earlier stored copy had no retrieval time; re-read on the accessed_on date"
+   "page_date_note": "the retrieved page carries no publication or revision date and the earlier stored copy had no retrieval time; re-read on the accessed_on date",
+   "survey_status": "not-documented"
   },
   {
    "provider": "Stability AI APIs",
    "source_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-diffusion-stable-ultra-text-image.html",
-   "page_copy_retrieved_at": "2026-12-12T00:00Z",
+   "page_copy_retrieved_at": null,
    "size_rule": "aspect_ratio values 16:9, 1:1, 21:9, 2:3, 3:2, 4:5, 5:4, 9:16, 9:21 (16:9 is 1344x768 on the Stability knowledge-base page); width and height 640 to 1536 on the Bedrock page",
    "why": "1920 exceeds the documented 1536 maximum; 1920x1080 is not among the listed sizes",
    "nearest_native": "1344x768",
    "accessed_on": "2026-12-19",
-   "exact_1920x1080_pixels_documented": false
+   "exact_1920x1080_pixels_documented": false,
+   "page_date_note": "the source copy is dated 2026-12-12; its time of day was not recorded, so no timestamp is given",
+   "survey_status": "not-documented"
   },
   {
    "provider": "Google Imagen 4 on Vertex AI",
    "source_url": "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/imagen/4-0-generate",
-   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "page_copy_retrieved_at": null,
    "size_rule": "fixed sizes by aspect ratio; 16:9 is 1408x768 and 2816x1536 (the fast model only 1408x768); the page states a discontinuation date of June 30, 2026",
    "why": "1920x1080 not listed; the model is stated as discontinued after June 30, 2026",
    "nearest_native": "1408x768 or 2816x1536",
    "accessed_on": "2026-12-19",
-   "exact_1920x1080_pixels_documented": false
+   "exact_1920x1080_pixels_documented": false,
+   "page_date_note": "the source copy is dated 2026-12-19; its time of day was not recorded, so no timestamp is given",
+   "survey_status": "not-documented"
   },
   {
    "provider": "Runway gen4_image and gen4_image_turbo (official API and SDK)",
@@ -108,11 +116,11 @@
     "Runway help centre: Creating with Frames"
    ],
    "accessed_on": "2026-12-19",
-   "page_copy_retrieved_at": "2026-11-15T00:00Z",
+   "page_copy_retrieved_at": null,
    "size_rule": "the SDK lists ratio values including 1920:1080, 1280:720, 1440:1080 and 1360:768 for both models; the help centre names resolutions 1080p and 720p without pixel dimensions",
    "ratio_value_1920x1080_listed": true,
    "exact_1920x1080_pixels_documented": false,
-   "why": "a ratio value 1920:1080 is listed, but no page read states that the delivered image is exactly 1920x1080 pixels; a ratio string is not a pixel guarantee",
+   "why": "the SDK documents `ratio` as 'The resolution of the output image.' and lists 1920:1080 among its values; no page read states the delivered pixel dimensions, and the help centre names only 1080p and 720p; the delivered size is unverified without a test generation",
    "verification_needed": "one provider generation, read back for pixel size, which needs a distinct owner approval and a spend authorisation; nothing is requested here",
    "price": "gen4_image 8 credits per 1080p image (5 at 720p), gen4_image_turbo 2 credits; credit price 0.01 USD, so about 0.08 and 0.02 USD per image",
    "licence": "Runway states it does not claim ownership of inputs or outputs and does not restrict commercial use, subject to its Terms and Usage Policy; outputs may not be unique; trademark and likeness clearance is the user's job",
@@ -123,60 +131,76 @@
    },
    "geometry_control": "no camera, lens-shift or geometry parameter found in the documents read; up to three reference images; seed random if unspecified",
    "model_pin": "no dated snapshot documented in the pages read",
-   "nearest_native": "1920x1080 if the ratio value maps to those pixels (unconfirmed)"
+   "nearest_native": "1920x1080 if the ratio value maps to those pixels (unconfirmed)",
+   "page_date_note": "the source copy is dated 2026-11-15; its time of day was not recorded, so no timestamp is given",
+   "ratio_docstring_quote": "The resolution of the output image.",
+   "ratio_docstring_source": "runwayml sdk-python, src/runwayml/types/text_to_image_create_params.py, the `ratio` field (read 2026-12-19); the Literal values include 1920:1080",
+   "documented_output_resolution_1920x1080": true,
+   "delivered_pixel_size_verified": false,
+   "survey_status": "documented-as-output-resolution-unverified"
   },
   {
    "provider": "Ideogram (API)",
-   "source_url": "https://docs.ideogram.ai/",
+   "source_url": "https://developer.ideogram.ai/api-reference/images/generate/ideogram-4-6",
    "accessed_on": "2026-12-19",
-   "page_copy_retrieved_at": "2026-12-19T00:00Z",
-   "size_rule": "presets such as 1K 1024x1024 and 2K 2048x2048; custom sizes in multiples of 32 within 256 to 8192 and at most 16,777,216 pixels",
+   "page_copy_retrieved_at": "2026-12-19T18:52Z",
+   "size_rule": "API reference, size parameter: presets auto, auto_2k, auto_4k, source, or an exact WIDTHxHEIGHT with both sides a multiple of 32, at least 256 px, no side over 8192 px, at most 4096x4096 total pixels, aspect ratio at most 6:1; the web-app docs list presets 1K and 2K",
    "exact_1920x1080_pixels_documented": false,
    "why": "1080 is not a multiple of 32; 1920x1080 is not listed",
-   "nearest_native": "1920x1088"
+   "nearest_native": "1920x1088",
+   "also_read": [
+    "https://docs.ideogram.ai/"
+   ],
+   "survey_status": "not-documented"
   },
   {
    "provider": "Recraft (API)",
    "source_url": "https://www.recraft.ai/docs",
    "accessed_on": "2026-12-19",
-   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "page_copy_retrieved_at": null,
    "size_rule": "fixed size lists per model; 16:9 maps to 1344x768, 2688x1536 or 1820x1024",
    "exact_1920x1080_pixels_documented": false,
    "why": "1920x1080 is unsupported",
-   "nearest_native": "1820x1024 or 2688x1536"
+   "nearest_native": "1820x1024 or 2688x1536",
+   "page_date_note": "the source copy is dated 2026-12-19; its time of day was not recorded, so no timestamp is given",
+   "survey_status": "not-documented"
   },
   {
    "provider": "Leonardo (API, commonly used values page)",
    "source_url": "https://docs.leonardo.ai/docs/commonly-used-api-values",
    "accessed_on": "2026-12-19",
-   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "page_copy_retrieved_at": null,
    "size_rule": "width and height 512 to 1536 in multiples of 8; this may describe legacy models only",
    "exact_1920x1080_pixels_documented": false,
    "why": "1920 exceeds the documented maximum",
-   "nearest_native": "1536x864"
+   "nearest_native": "1536x864",
+   "page_date_note": "the source copy is dated 2026-12-19; its time of day was not recorded, so no timestamp is given",
+   "survey_status": "not-documented"
   },
   {
    "provider": "Google Gemini image models (Nano Banana)",
    "source_url": "https://ai.google.dev/gemini-api/docs/image-generation",
    "accessed_on": "2026-12-19",
-   "page_copy_retrieved_at": "2026-11-01T00:00Z",
+   "page_copy_retrieved_at": null,
    "size_rule": "aspect ratios with 1K, 2K and 4K tiers; no pixel mapping found in the part of the page read (about 100,000 of 238,043 characters)",
    "exact_1920x1080_pixels_documented": false,
    "why": "no exact pixel control documented in the part read; the read was partial",
-   "nearest_native": "undocumented"
+   "nearest_native": "undocumented",
+   "page_date_note": "the source copy is dated 2026-11-01; its time of day was not recorded, so no timestamp is given",
+   "survey_status": "not-documented"
   }
  ],
- "survey_result": "none of the eleven providers checked documents that a delivered image is exactly 1920x1080 pixels. Runway lists the ratio value 1920:1080 for gen4_image, which makes it an unconfirmed N1 candidate: a ratio value is not a pixel guarantee, and the frozen 3,000-character prompts exceed its stated 1,000-character limit. The other ten use a 16- or 32-pixel grid, a fixed size list, a smaller maximum or an aspect ratio and tier. The survey is dated, covers official documents only, is not exhaustive and should be repeated when a provider announces exact pixel sizes. The Gemini read was partial.",
+ "survey_result": "none of the other ten document exact 1920x1080; Runway's SDK documents 1920:1080 as the output resolution, delivered pixel size unverified without a test generation. Runway's other limits stand: a prompt cap of about 1,000 characters against our frozen prompts of about 3,100 (3126 and 3041), no camera, lens or pitch control found, no dated model snapshot documented, and a random seed unless set. The survey is dated, official documents only, not exhaustive; the Gemini read was partial.",
  "options": [
   {
    "id": "O1-native-provider",
    "extends": "N1-native-provider",
-   "status": "no qualifying provider today",
+   "status": "no confirmed provider today; Runway documents 1920:1080 as an output resolution but the delivered pixel size is unverified",
    "evaluation": {
     "visual_quality": "would be generative photorealism, the strongest of the options, but unavailable at the exact size",
     "geometry_fidelity": "weak: a generative model cannot be forced to the locked camera; geometry is checked afterwards by registration QC and can fail",
     "licensing_and_rights": "depends on each provider's terms and output licence; none reviewed here",
-    "cost": "per image at the provider's rate; no provider publishes a per-image price at 1920x1080 because none accepts it",
+    "cost": "per image at the provider's rate; Runway publishes a 1080p price (gen4_image 8 credits, about 0.08 USD; gen4_image_turbo 2 credits, about 0.02 USD); the other providers publish none at exactly 1920x1080",
     "provenance_and_lineage": "provider-echoed model and request id, but the image content is not reproducible",
     "performance": "seconds to a minute per image through a remote API",
     "rollback": "dispatch is locked; rollback is leaving it locked, no state"
@@ -185,7 +209,7 @@
   {
    "id": "O1b-runway-gen4-image-candidate",
    "extends": "N1-native-provider-1920x1080",
-   "status": "unconfirmed candidate; needs a provider read-back that this document does not make",
+   "status": "documented output resolution, delivered pixel size unverified; needs a read-back this document does not make",
    "evaluation": {
     "visual_quality": "unknown for this scene; no sample exists and none is generated here; gen4_image may be photoreal but the existing photographic acceptance checklist is the only judge",
     "geometry_fidelity": "weak as documented: no camera, lens-shift or pitch parameter was found; up to three reference images could steer layout but cannot guarantee the locked 0.65 m, 70 mm, 38 degree camera with lens shift, so the existing registration QC would reject many frames; identical architecture between MP-G01 and MP-G02 is not controllable by seed (random if unspecified)",
@@ -253,5 +277,9 @@
    "not": "spend authorization, prompt acceptance, V7 or a transformation approval"
   },
   "conditional_alternative": "if the owner wants provider evidence, one separately authorised, capped Runway generation at gen4_image 1080p could read back the delivered pixel size; it would confirm or refute N1 for Runway only, would not answer geometry or the prompt-length problem, and is not requested here"
+ },
+ "survey_headline_flags": {
+  "runway_is_not_a_plain_no": true,
+  "runway_status": "documented-as-output-resolution-unverified"
  }
 }
