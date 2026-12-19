@@ -33,14 +33,15 @@
 <polygon points="1027.81,687.79 1505.43,678.69 1505.43,667.34 1027.81,677.27" fill="#c8a27a" stroke="#202020" stroke-width="0.8"/>
 <polygon points="420.86,827.73 630.19,828.66 630.19,805.45 420.86,805.38" fill="#6f8a5a" stroke="#202020" stroke-width="0.8"/>
 <polygon points="1953.32,834.52 2232.48,835.75 2232.48,806.00 1953.32,805.90" fill="#6f8a5a" stroke="#202020" stroke-width="0.8"/>
-<polygon points="2031.10,701.54 2183.85,699.34 2183.85,583.05 2031.10,587.71" fill="none" stroke="#d04a4a" stroke-width="2" stroke-dasharray="8 6"/>
-<polygon points="1989.80,527.66 2245.04,517.66 2245.04,478.57 1989.80,489.94" fill="none" stroke="#d04a4a" stroke-width="2" stroke-dasharray="8 6"/>
-<polygon points="1562.28,947.79 -794.00,1040.94 781.32,1128.84 2860.96,976.13" fill="none" stroke="#2f7fd1" stroke-width="2" stroke-dasharray="8 6"/>
-<polygon points="563.20,429.08 1063.92,395.67 1996.80,487.41 1996.80,916.42 1785.12,996.04 1245.71,1026.34 822.74,1011.37 563.20,937.25" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="2068.68,701.00 2196.87,699.15 2196.87,582.65 2068.68,586.56" fill="none" stroke="#d04a4a" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="2002.14,527.18 2196.87,519.55 2196.87,480.71 2002.14,489.39" fill="none" stroke="#d04a4a" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="1581.01,946.30 -892.43,1043.58 718.89,1136.65 2902.15,974.76" fill="none" stroke="#2f7fd1" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="173.77,324.13 717.16,274.26 2178.20,446.31 2178.20,977.94 717.16,1061.95 173.77,1037.60" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>
 <polyline points="0.00,803.52 2560.00,803.52" fill="none" stroke="#6fa8dc" stroke-width="2"/>
-<rect x="0" y="0" width="2560" height="149" fill="#000000" fill-opacity="0.72"/>
+<rect x="0" y="0" width="2560" height="182" fill="#000000" fill-opacity="0.72"/>
 <text x="24" y="36" fill="#ffffff" font-family="monospace" font-size="24">SCHEMATIC REVIEW CONCEPT - VIRTUAL GEOMETRY - NOT ARTWORK - NOT A RENDER</text>
 <text x="24" y="70" fill="#ffffff" font-family="monospace" font-size="24">building direction B, daylight (architectural master) - MP-G02 primary - mp-ref02-desktop-hidpi 2560x1440</text>
-<text x="24" y="103" fill="#ffffff" font-family="monospace" font-size="20">red dashed: reserved blank sign zones, authorized emblem and wordmark only after rights evidence; blue dashed: hero clear zone; white dashed: scale-vehicle envelope (placeholder dimensions)</text>
-<text x="24" y="137" fill="#ffffff" font-family="monospace" font-size="20">facade elements are a proposed virtual design, not measurements</text>
+<text x="24" y="103" fill="#ffffff" font-family="monospace" font-size="20">red dashed: reserved blank sign zones (authorized artwork only after rights evidence); blue dashed: hero clear zone</text>
+<text x="24" y="137" fill="#ffffff" font-family="monospace" font-size="20">white dashed: worst-case envelope of QX60, QX65 and QX80 (candidate dimensions); sign-zone visibility is an open owner item</text>
+<text x="24" y="170" fill="#ffffff" font-family="monospace" font-size="20">facade elements are a proposed virtual design, not measurements</text>
 </svg>

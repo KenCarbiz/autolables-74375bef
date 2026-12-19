@@ -26,6 +26,7 @@ QUEUE_OUT = OUT / "independent-review-queue-v1.json"
 VIN = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
 SHA = re.compile(r"[0-9a-f]{64}")
 MODEL_LINE = re.compile(r"(\d{5})-(\d{6}) ([A-Z0-9]{3})-([A-Z])")
+PREFERENCE = re.compile(r"(?i)\b(hold \w+ as|are wrong|is wrong|is correct|prefer(red)?|likely)\b")
 PRIORITY = {"QX60": 1, "QX80": 2, "QX65": 3, None: 1}
 REVISIONS = {"2026", "2027", "2027.5", "2027 MID-YEAR CHANGE"}
 DOCUMENT_REQUESTS = [
@@ -106,8 +107,10 @@ def check_conflicts(doc):
     why = []
     for c in doc.get("conflicts", []):
         vals = [x.get("value") for x in c.get("readings", [])]
-        if not vals or not all(vals) or "resolved_value" in c or "alias" in c:
-            why.append(f"{c.get('id')}: every raw reading is kept and nothing is resolved or aliased")
+        if len(vals) < 2 or not all(vals) or "resolved_value" in c or "alias" in c:
+            why.append(f"{c.get('id')}: a conflict keeps two or more raw readings and nothing is resolved or aliased")
+        if PREFERENCE.search(str(c.get("resolution", ""))):
+            why.append(f"{c.get('id')}: the resolution states a preference")
     return why
 
 

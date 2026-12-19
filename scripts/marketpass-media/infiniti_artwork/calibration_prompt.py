@@ -13,7 +13,7 @@ controller is not changed here and the commissioning dry run keeps refusing. Not
 import re
 import sys
 
-from common import MEDIA, OUT, digest, load, rel, sha_file, write
+from common import MEDIA, OUT, canonical, digest, load, rel, sha_file, write
 
 import building_direction as B  # noqa: E402
 import calibration_canvas_authority as CA  # noqa: E402
@@ -66,7 +66,7 @@ def framing(geometry):
 
 
 def lighting(spec):
-    rec = spec["lighting"]["record"]["lighting"]
+    rec = spec["lighting"]
     if spec["variant"] == "daylight":
         return (f"Light: clear daylight, sun {_n(rec['sun_elevation_deg'])} degrees above the horizon at azimuth {_n(rec['sun_azimuth_deg_vehicle_frame'])} degrees "
                 f"in the scene frame, about {rec['colour_temperature_k']['sun']} K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm "
@@ -101,6 +101,11 @@ def build(spec_body=None):
     pair = B.check_pair(master, dusk)
     if pair:
         raise ValueError("dusk is refused against the daylight master: " + "; ".join(pair))
+    stale = [r["placement"] for r in B.records_check() if not r["identical"]]
+    if stale:
+        raise ValueError("the active MP-G01 records differ from the MP-G02 master records: " + ", ".join(stale))
+    if canonical(master["geometry"]) != canonical(B.master_geometry()):
+        raise ValueError("the master geometry is not the one derived from the active MP-G02 records")
     runbook = load(RUNBOOK)
     authority = load(CA.OUT)
     sel = CA.OWNER_CANVAS_SELECTION
@@ -150,6 +155,8 @@ def build(spec_body=None):
                              "output_class": "calibration-only", "storage": runbook["plan"]["storage"], "lineage": runbook["plan"]["lineage"],
                              "transformation": CA.TRANSFORMATION, "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused"},
         "changes_needed": ["a calibration-only plan builder that admits exactly this item with the accepted prompt digest (pilot batch controller)",
+                           "real calibration-original exclusion at registration: the stored original's digests are refused by every destination registration path "
+                           "(the mock proof uses a local stub only)",
                            "the commissioning dry run reads the accepted prompt digest instead of the constant False",
                            "tests: a changed prompt, canvas, model, attempt count or output class is refused; the stored output stays calibration-only"],
         "owner_of_change": "claude, after Ken accepts the prompt and adopts the proposed calibration records",

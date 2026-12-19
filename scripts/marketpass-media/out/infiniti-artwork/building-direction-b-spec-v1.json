@@ -1,13 +1,13 @@
 {
  "clearance": {
   "all_elements_beyond_zone": true,
-  "min_distance_m": 79.841,
+  "min_distance_m": 79.592,
   "nearest_element_depth_m": 100.378,
-  "zone_far_depth_m": 22.428
+  "zone_far_depth_m": 22.661
  },
  "direction": "building-direction-b-contemporary-luxury",
  "dusk": {
-  "derived_from": "5e6a08f2e8dda17ab90fa7e9b18d746c268b4471bf60b17d792110e76aba684e",
+  "derived_from": "8fb4d471089c9013ba1c9ed1f53307ec2adc50f75c110fd65f364a40b7f5ecac",
   "direction": "building-direction-b-contemporary-luxury",
   "geometry": {
    "camera_solutions": {
@@ -73,8 +73,8 @@
     "emblem_zone": {
      "finish": "reserved blank panel for the authorized emblem; never drawn by the generator",
      "s": [
-      49.5,
-      53.1
+      50.4,
+      53.4
      ],
      "z": [
       2.8,
@@ -181,8 +181,8 @@
     "wordmark_zone": {
      "finish": "reserved blank band for the authorized spaced wordmark; never drawn by the generator",
      "s": [
-      48.5,
-      54.5
+      48.8,
+      53.4
      ],
      "z": [
       6.5,
@@ -201,19 +201,19 @@
     "vehicle_width_pct": 56.0
    },
    "hero_clear_zone": {
-    "basis": "split-agnostic envelope of the scale vehicle (length minus half the wheelbase either side of the axle midpoint) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
     "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
     "x_m": [
-     -5.5835,
-     5.5835
+     -5.82651,
+     5.82651
     ],
     "y_m": [
-     -2.9905,
-     2.9905
+     -3.05791,
+     3.05791
     ],
     "z_m": [
      0.0,
-     2.27
+     2.481
     ]
    },
    "massing": {
@@ -223,28 +223,6 @@
     "facade_yaw_deg_to_image_plane": 38.0,
     "lateral_offset_m": -2.0,
     "setback_m": 101.995914
-   },
-   "scale_vehicle": {
-    "class": "third-party-published-scale-placeholder",
-    "dimensions": {
-     "front_overhang_m": 0.97,
-     "height_m": 1.77,
-     "length_m": 5.034,
-     "track_m": 1.699,
-     "tyre_radius_m": 0.381,
-     "wheelbase_m": 2.901,
-     "width_m": 1.981
-    },
-    "source": "approved-visual-references-v1.json vehicles.qx60 (third-party published; overhang and tyre radius estimated); never OEM evidence",
-    "sources": {
-     "front_overhang_m": "estimated",
-     "height_m": "third-party 69.7 in",
-     "length_m": "third-party 198.2 in",
-     "track_m": "third-party 66.9 in",
-     "tyre_radius_m": "estimated from 20 in wheel",
-     "wheelbase_m": "third-party 114.2 in",
-     "width_m": "third-party 78 in without mirrors"
-    }
    },
    "source": {
     "file": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json",
@@ -260,46 +238,82 @@
      }
     }
    },
-   "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background"
+   "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background",
+   "vehicle_envelope": {
+    "half_width_m": 1.05791,
+    "height_m": 1.9812,
+    "models": {
+     "QX60": {
+      "claims": [
+       "60-01",
+       "60-02",
+       "60-03",
+       "60-04"
+      ],
+      "half_width_m": 0.9906,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 198.0,
+      "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read",
+      "reach_m": 3.57886,
+      "wheelbase_in": 114.2,
+      "width_in": 78.0
+     },
+     "QX65": {
+      "claims": [
+       "65-01",
+       "65-02",
+       "65-03"
+      ],
+      "half_width_m": 0.98933,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 199.2,
+      "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative",
+      "reach_m": 3.60972,
+      "wheelbase_in": 114.17,
+      "width_in": 77.9
+     },
+     "QX80": {
+      "claims": [
+       "80-01",
+       "80-19"
+      ],
+      "half_width_m": 1.05791,
+      "height_in": 78.0,
+      "height_m": 1.9812,
+      "length_in": 211.2,
+      "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim",
+      "reach_m": 3.82651,
+      "wheelbase_in": 121.1,
+      "width_in": 83.3
+     }
+    },
+    "reach_m": 3.82651,
+    "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split",
+    "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
+   }
   },
-  "geometry_sha256": "2dca0046823db61b3ccb43352e8925ddf641a3e8273e6c3b2c6163d485456baf",
+  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
   "layout": "MP-G01",
   "lighting": {
-   "record": {
-    "lighting": {
-     "class": "proposed-virtual-design",
-     "colour_temperature_k": {
-      "facade": 3200,
-      "sky": 9000
-     },
-     "fill": "sky dome",
-     "key": "facade interior glow and canopy downlights",
-     "key_elevation_deg": 12.0,
-     "kind": "dusk",
-     "sun_azimuth_deg_vehicle_frame": null,
-     "sun_elevation_deg": -4.0
-    },
-    "surface_response": {
-     "class": "proposed-virtual-design",
-     "reflection": {
-      "ground_reflectance": 0.18,
-      "mirror_plane": "z = 0 (ground plane)",
-      "surface": "wet-look dark asphalt"
-     },
-     "shadow": {
-      "cast": null,
-      "contact": "under all four tyres",
-      "contact_falloff_m": 0.25,
-      "penumbra": "diffuse"
-     }
-    }
+   "apron_sheen_reflectance": 0.18,
+   "canopy_downlights": "on, warm",
+   "colour_temperature_k": {
+    "facade": 3200,
+    "sky": 9000
    },
+   "contact_shadow_falloff_m": 0.25,
+   "fill": "sky dome",
+   "interior_lights": "on, warm 3200 K glow filling the showroom",
+   "key": "facade interior glow and canopy downlights",
+   "key_elevation_deg": 12.0,
+   "kind": "dusk",
+   "shadow_penumbra": "diffuse",
+   "sign_illumination": "none; authorized artwork is composited later",
    "source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json MP-G01 primary proposed_virtual_design.lighting and .surface",
-   "state": {
-    "canopy_downlights": "on, warm",
-    "interior_lights": "on, warm 3200 K glow filling the showroom",
-    "sign_illumination": "none (authorized artwork is composited later)"
-   }
+   "sun_azimuth_deg_vehicle_frame": null,
+   "sun_elevation_deg": -4.0
   },
   "materials": {
    "apron": "uniform dry light-grey concrete forecourt, no painted stripes, no curbs, no wheel stops in the hero footprint",
@@ -395,8 +409,8 @@
     "emblem_zone": {
      "finish": "reserved blank panel for the authorized emblem; never drawn by the generator",
      "s": [
-      49.5,
-      53.1
+      50.4,
+      53.4
      ],
      "z": [
       2.8,
@@ -503,8 +517,8 @@
     "wordmark_zone": {
      "finish": "reserved blank band for the authorized spaced wordmark; never drawn by the generator",
      "s": [
-      48.5,
-      54.5
+      48.8,
+      53.4
      ],
      "z": [
       6.5,
@@ -523,19 +537,19 @@
     "vehicle_width_pct": 56.0
    },
    "hero_clear_zone": {
-    "basis": "split-agnostic envelope of the scale vehicle (length minus half the wheelbase either side of the axle midpoint) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
     "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
     "x_m": [
-     -5.5835,
-     5.5835
+     -5.82651,
+     5.82651
     ],
     "y_m": [
-     -2.9905,
-     2.9905
+     -3.05791,
+     3.05791
     ],
     "z_m": [
      0.0,
-     2.27
+     2.481
     ]
    },
    "massing": {
@@ -545,28 +559,6 @@
     "facade_yaw_deg_to_image_plane": 38.0,
     "lateral_offset_m": -2.0,
     "setback_m": 101.995914
-   },
-   "scale_vehicle": {
-    "class": "third-party-published-scale-placeholder",
-    "dimensions": {
-     "front_overhang_m": 0.97,
-     "height_m": 1.77,
-     "length_m": 5.034,
-     "track_m": 1.699,
-     "tyre_radius_m": 0.381,
-     "wheelbase_m": 2.901,
-     "width_m": 1.981
-    },
-    "source": "approved-visual-references-v1.json vehicles.qx60 (third-party published; overhang and tyre radius estimated); never OEM evidence",
-    "sources": {
-     "front_overhang_m": "estimated",
-     "height_m": "third-party 69.7 in",
-     "length_m": "third-party 198.2 in",
-     "track_m": "third-party 66.9 in",
-     "tyre_radius_m": "estimated from 20 in wheel",
-     "wheelbase_m": "third-party 114.2 in",
-     "width_m": "third-party 78 in without mirrors"
-    }
    },
    "source": {
     "file": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json",
@@ -582,43 +574,79 @@
      }
     }
    },
-   "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background"
+   "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background",
+   "vehicle_envelope": {
+    "half_width_m": 1.05791,
+    "height_m": 1.9812,
+    "models": {
+     "QX60": {
+      "claims": [
+       "60-01",
+       "60-02",
+       "60-03",
+       "60-04"
+      ],
+      "half_width_m": 0.9906,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 198.0,
+      "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read",
+      "reach_m": 3.57886,
+      "wheelbase_in": 114.2,
+      "width_in": 78.0
+     },
+     "QX65": {
+      "claims": [
+       "65-01",
+       "65-02",
+       "65-03"
+      ],
+      "half_width_m": 0.98933,
+      "height_in": 69.7,
+      "height_m": 1.77038,
+      "length_in": 199.2,
+      "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative",
+      "reach_m": 3.60972,
+      "wheelbase_in": 114.17,
+      "width_in": 77.9
+     },
+     "QX80": {
+      "claims": [
+       "80-01",
+       "80-19"
+      ],
+      "half_width_m": 1.05791,
+      "height_in": 78.0,
+      "height_m": 1.9812,
+      "length_in": 211.2,
+      "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim",
+      "reach_m": 3.82651,
+      "wheelbase_in": 121.1,
+      "width_in": 83.3
+     }
+    },
+    "reach_m": 3.82651,
+    "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split",
+    "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
+   }
   },
-  "geometry_sha256": "2dca0046823db61b3ccb43352e8925ddf641a3e8273e6c3b2c6163d485456baf",
+  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
   "layout": "MP-G02",
   "lighting": {
-   "record": {
-    "lighting": {
-     "class": "proposed-virtual-design",
-     "colour_temperature_k": {
-      "sun": 5600
-     },
-     "fill": "sky dome",
-     "kind": "daylight",
-     "sun_azimuth_deg_vehicle_frame": 75.0,
-     "sun_elevation_deg": 42.0
-    },
-    "surface_response": {
-     "class": "proposed-virtual-design",
-     "reflection": {
-      "ground_reflectance": 0.06,
-      "mirror_plane": "z = 0 (ground plane)",
-      "surface": "dry concrete forecourt"
-     },
-     "shadow": {
-      "cast": "sun direction onto the ground plane",
-      "contact": "under all four tyres",
-      "contact_falloff_m": 0.12,
-      "penumbra": "hard"
-     }
-    }
+   "apron_sheen_reflectance": 0.06,
+   "canopy_downlights": "off",
+   "colour_temperature_k": {
+    "sun": 5600
    },
+   "contact_shadow_falloff_m": 0.12,
+   "fill": "sky dome",
+   "interior_lights": "on, soft and warm, visible inside the showroom",
+   "kind": "daylight",
+   "shadow_penumbra": "hard",
+   "sign_illumination": "none",
    "source": "scripts/marketpass-media/out/virtual-layout-calibration-v1.json MP-G02 primary proposed_virtual_design.lighting and .surface",
-   "state": {
-    "canopy_downlights": "off",
-    "interior_lights": "on, soft and warm, readable through the glazing",
-    "sign_illumination": "none"
-   }
+   "sun_azimuth_deg_vehicle_frame": 75.0,
+   "sun_elevation_deg": 42.0
   },
   "materials": {
    "apron": "uniform dry light-grey concrete forecourt, no painted stripes, no curbs, no wheel stops in the hero footprint",
@@ -663,7 +691,12 @@
   },
   {
    "id": "ground-surface",
-   "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt)",
+   "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt; the specification keeps the master's dry concrete and carries only the dusk sheen as lighting)",
+   "owner": "ken"
+  },
+  {
+   "id": "sign-zone-visibility",
+   "need": "choose how the emblem and wordmark behave where the worst-case vehicle hides them (see sign_visibility.owner_options)",
    "owner": "ken"
   }
  ],
@@ -689,6 +722,38 @@
  },
  "pair_check": [],
  "provenance_findings": {
+  "camera_distance": {
+   "daylight_sheet_difference_m": 0.0107,
+   "note": "the distance is solved from the framing; the daylight master sheet prints 16.176 m and the dusk sheet 16.18 m (the overview grid prints 7.6 m); recorded beside the dusk-sheet citations, numbers unchanged",
+   "printed_by_sheet": [
+    {
+     "image": "ref-grid-b",
+     "layout": "MP-G01",
+     "printed": "Distance (vehicle): 7.6 m",
+     "value": 7.6
+    },
+    {
+     "image": "ref-grid-b",
+     "layout": "MP-G02",
+     "printed": "Distance (vehicle): 7.6 m",
+     "value": 7.6
+    },
+    {
+     "image": "ref-mp-dusk",
+     "layout": "MP-G01",
+     "printed": "Camera Distance to Vehicle 16.18 m (+-0.25)",
+     "value": 16.18
+    },
+    {
+     "image": "ref-mp-daylight",
+     "layout": "MP-G02",
+     "printed": "Distance to Vehicle 16.176 m",
+     "value": 16.176
+    }
+   ],
+   "solved_m": 16.186689,
+   "source": "scripts/marketpass-media/photographic/reference-annotations-v1.json"
+  },
   "decision": "numbers stay as they are; re-attributing these targets to the daylight sheet changes record digests and needs the owner to adopt re-derived records",
   "geometry_targets_citing_the_dusk_sheet": [
    {
@@ -796,44 +861,70 @@
  "schematics": {
   "building-b-daylight-mp-g02-primary-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-primary-mp-ref02-desktop-hidpi.svg",
-   "sha256": "dab3bf0baef7e2bf7f6a881ccd3d250a56ca815b469af70f3e703e9503b61386"
+   "sha256": "f56ba35f23a6ba3998eea4d7d9a5afdcdf826eea18978d1ecd380a0e8b04a3de"
   },
   "building-b-daylight-mp-g02-primary-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-primary-mp-ref02-desktop.svg",
-   "sha256": "583a2adda837df5e53e335ef0ee1a0c6c4b7d3a3e95c18385869b9fcaf050613"
+   "sha256": "803cce19dcbdcc1f27703d8617d1507a22226048ab4b9152ffd532db042b8688"
   },
   "building-b-daylight-mp-g02-right-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-right-mp-ref02-desktop-hidpi.svg",
-   "sha256": "c4366cf63c7d1e8a7ffd6ab1c73f0a27d606de88769062ce2cdf6dd596bc8b13"
+   "sha256": "7703991b7e82807d0b697a9b2062283710ee779a4522faf555248d6075e8c2ef"
   },
   "building-b-daylight-mp-g02-right-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-right-mp-ref02-desktop.svg",
-   "sha256": "a64564f70474853b59f490da92dc20c886aea0b2457c766ebfbd6000094957b0"
+   "sha256": "f948a97b1110253fde96311989d1d2f76be32f3595d8ed831d8b3987c94ef4c9"
   },
   "building-b-dusk-mp-g01-primary-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-primary-mp-ref02-desktop-hidpi.svg",
-   "sha256": "f03956150bb3ce72d3be46543dc659ed3c11613ed8e3524126b0974073beb792"
+   "sha256": "d03a828deae53bdc2b9df5181e4927d3dacb7414044972c58da797937d23cb08"
   },
   "building-b-dusk-mp-g01-primary-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-primary-mp-ref02-desktop.svg",
-   "sha256": "8e507d9e94832803cdf41b0d7b1dec497441677bfbb609add05f1ce66219c86a"
+   "sha256": "458970bcd34190ca3e7fbd9244bed70c6c6d0ed6f0122e572f1450acaa746f88"
   },
   "building-b-dusk-mp-g01-right-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-right-mp-ref02-desktop-hidpi.svg",
-   "sha256": "da08c646a505481b686f2e9be6efa874a491d65797514459ba00a5d9d14d6300"
+   "sha256": "977ff1977f8cd063b4aba842170b213ee64209daea191b66c74dc37d6e286734"
   },
   "building-b-dusk-mp-g01-right-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-right-mp-ref02-desktop.svg",
-   "sha256": "635346989e366da9a76bfcda2ad0702910084593d3a3c6c13927826bf75530c8"
+   "sha256": "46b73cdaad1bd722707a1e18cc3f8f839d9a57484e2b1d750131bd410e8193cd"
   }
  },
  "sign_visibility": {
-  "finding": "at the locked camera the hero vehicle covers the facade centre in both placements; the zones sit on the solid right wing and the fascia above it, the part of the facade left visible beside the vehicle and outside the UI areas",
-  "meets_minimum": true,
-  "minimum": {
-   "emblem_zone": 0.9,
+  "clear_facade_window_s_m_at_4m": {
+   "primary/mp-ref02-desktop": [
+    53.0,
+    56.0
+   ],
+   "primary/mp-ref02-desktop-hidpi": [
+    53.0,
+    56.0
+   ],
+   "right/mp-ref02-desktop": [
+    53.0,
+    53.5
+   ],
+   "right/mp-ref02-desktop-hidpi": [
+    53.0,
+    53.5
+   ]
+  },
+  "framing_problems": [],
+  "meets_requirement": false,
+  "occluder": "worst-case vehicle envelope (vehicle_envelope)",
+  "owner_options": [
+   "accept partial occlusion of the sign zones by the larger models in the right placement",
+   "accept the emblem fully visible in the centred placement only",
+   "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
+   "composite brand artwork only where the per-image vehicle leaves it visible"
+  ],
+  "requirement": {
+   "emblem_zone": 1.0,
    "wordmark_zone": 0.7
   },
+  "status": "open owner item: no placement of the sign zones on the approved massing keeps the emblem fully visible beside the worst-case vehicle in both placements; the shares above are analysis, not design properties",
   "ui_safe_areas": {
    "controls": [
     0.0,
@@ -855,17 +946,17 @@
    ]
   },
   "ui_safe_source": "scripts/marketpass-media/photographic/out/MP-01..MP-04.spec.json safe_areas_normalized (identical for all four)",
-  "visible_share": {
-   "emblem_zone/primary/mp-ref02-desktop": 1.0,
-   "emblem_zone/primary/mp-ref02-desktop-hidpi": 1.0,
-   "emblem_zone/right/mp-ref02-desktop": 1.0,
-   "emblem_zone/right/mp-ref02-desktop-hidpi": 1.0,
-   "wordmark_zone/primary/mp-ref02-desktop": 0.923,
-   "wordmark_zone/primary/mp-ref02-desktop-hidpi": 0.923,
-   "wordmark_zone/right/mp-ref02-desktop": 0.769,
-   "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.769
+  "unoccluded_share_analysis": {
+   "emblem_zone/primary/mp-ref02-desktop": 0.16,
+   "emblem_zone/primary/mp-ref02-desktop-hidpi": 0.16,
+   "emblem_zone/right/mp-ref02-desktop": 0.16,
+   "emblem_zone/right/mp-ref02-desktop-hidpi": 0.16,
+   "wordmark_zone/primary/mp-ref02-desktop": 0.12,
+   "wordmark_zone/primary/mp-ref02-desktop-hidpi": 0.12,
+   "wordmark_zone/right/mp-ref02-desktop": 0.12,
+   "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "7f5d8b7e70e56c6e5888d4a374cd5559391dc74ed666af975c9af266932e1474",
+ "spec_sha256": "d1a1244c64ba5284e1e62a97e1e4b3a36357912882202426bf667aea18c16544",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }

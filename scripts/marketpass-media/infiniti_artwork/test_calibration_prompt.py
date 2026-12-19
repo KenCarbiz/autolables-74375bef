@@ -2,6 +2,7 @@
 import copy
 import json
 import unittest
+from unittest import mock
 
 import building_direction as B
 import calibration_prompt as CP
@@ -53,10 +54,24 @@ class PromptDraft(unittest.TestCase):
         with self.assertRaises(ValueError):
             CP.build(bad)
 
+    def test_a_hand_edited_master_or_divergent_records_are_refused(self):
+        bad = copy.deepcopy(self.spec)
+        for v in ("master", "dusk"):
+            bad[v]["geometry"]["massing"]["setback_m"] = 90.0
+            bad[v]["geometry_sha256"] = digest(bad[v]["geometry"])
+        bad["dusk"]["derived_from"] = digest(bad["master"])
+        self.assertEqual(B.check_pair(bad["master"], bad["dusk"]), [])
+        with self.assertRaises(ValueError):
+            CP.build(bad)
+        with mock.patch.object(B, "records_check", return_value=[{"placement": "right", "identical": False, "differences": ["camera_solution"]}]):
+            with self.assertRaises(ValueError):
+                CP.build(self.spec)
+
     def test_runner_scope_is_a_plan_and_the_dry_run_still_refuses(self):
         rs = self.d["runner_scope"]
         self.assertEqual(rs["status"], "plan only; not implemented")
         self.assertEqual(rs["after_acceptance"]["transformation"], "none")
+        self.assertTrue(any("real calibration-original exclusion at registration" in c for c in rs["changes_needed"]))
         self.assertLessEqual(rs["after_acceptance"]["worst_case_cents"], rs["after_acceptance"]["spend_ceiling_cents"])
         ids = {g["id"] for g in rs["gates_still_required"]}
         self.assertTrue({"mp-g01-prompt-accepted", "runner-scope", "calibration-V5-oem-dimensions-from-pinned-evidence", "owner-authorization"} <= ids)

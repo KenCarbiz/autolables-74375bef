@@ -27,6 +27,12 @@ class Batch(unittest.TestCase):
         self.assertEqual(self.b["batch_hero_compositions"], 4 * len(self.b["batch"]))
         self.assertEqual(self.b["batch"][0]["marketpass_compositions"], ["MP-01", "MP-02", "MP-03", "MP-04"])
         self.assertTrue(all(r["status"] == "candidate" for r in self.b["rows"]))
+        for r in self.b["rows"]:
+            if r["in_stock_evidence"]:
+                self.assertIn("no rooftop", r["in_stock_evidence"]["kind"])
+                self.assertNotIn("active listing", r["in_stock_evidence"]["kind"])
+                self.assertEqual(r["in_stock_evidence"]["model_counts"]["active_listings"], 41)
+        self.assertNotIn("active listing of the Hartford rooftop", CB.__doc__)
         self.assertEqual([r["appearance_key"]["model"] for r in self.b["rows"]][:2], ["QX60", "QX60"])
 
     def test_each_missing_evidence_excludes(self):

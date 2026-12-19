@@ -26,6 +26,17 @@
     "198 in (2027 US specs)"
    ],
    "subject": "QX60 length"
+  },
+  {
+   "claims": [
+    "65-09"
+   ],
+   "id": "qx65-sport-alt-text",
+   "note": "single reading, not a conflict: the image is never wheel identity for QX65",
+   "readings": [
+    "alt text names the 2026 QX60 (US QX65 SPORT trim page)"
+   ],
+   "subject": "QX65 SPORT trim page image"
   }
  ],
  "conflicts": [
@@ -76,7 +87,7 @@
      "value": "VCT-N"
     }
    ],
-   "resolution": "likely transcription ambiguity; hold both raw; no alias until an original label is read",
+   "resolution": "hold all raw readings with no preference; no alias until an original label is read",
    "subject": "QX65 two-tone Sunfire Red over Black Obsidian"
   },
   {
@@ -117,7 +128,7 @@
      "value": "199.2 in"
     }
    ],
-   "resolution": "do not merge; dealer listing is not OEM evidence",
+   "resolution": "do not merge; hold all readings with no preference; an OEM document decides",
    "subject": "QX65 overall length"
   },
   {
@@ -217,7 +228,7 @@
      "value": "RCI"
     }
    ],
-   "resolution": "provider decodes are not OEM evidence; hold RCJ as the page reading",
+   "resolution": "hold both raw readings with no preference; an original label or the order guide decides",
    "subject": "Grand Blue paint code"
   },
   {
@@ -238,6 +249,10 @@
     {
      "source": "researched model-code candidates",
      "value": "84017/84117"
+    },
+    {
+     "source": "hosted read-only snapshot 2026-12-15 (photographic/hosted-oem-evidence-snapshot-2026-12-15.json provider_decoded_grades; provider decode, not OEM evidence)",
+     "value": "PURE (provider-decoded grade on 1 of 29 decoded QX60 VINs)"
     }
    ],
    "resolution": "revision-specific; the order guide decides",
@@ -284,20 +299,6 @@
    "subject": "QX80 drivetrain availability"
   },
   {
-   "claims": [
-    "65-09"
-   ],
-   "id": "qx65-sport-alt-text",
-   "readings": [
-    {
-     "source": "US QX65 SPORT trim page",
-     "value": "alt text names the 2026 QX60"
-    }
-   ],
-   "resolution": "the image is never wheel identity for QX65",
-   "subject": "QX65 SPORT trim page image"
-  },
-  {
    "claims": [],
    "id": "e09-vs-e10",
    "readings": [
@@ -326,7 +327,7 @@
      "value": "84216/84416/84816"
     }
    ],
-   "resolution": "provider decodes are wrong on model code; only OEM documents set codes",
+   "resolution": "hold both raw readings with no preference; the original labels or the order guide decide",
    "subject": "QX60 model codes"
   }
  ],

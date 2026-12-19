@@ -22,7 +22,8 @@ class MockProofs(unittest.TestCase):
         self.assertFalse(self.b["satisfies_real_gates"])
         r = self.b["private_registration"]
         self.assertTrue(r["stored_privately"])
-        self.assertFalse(r["progress"]["approved"])
+        self.assertFalse(r["log_progress"]["synthetic_owner_event_logged"])
+        self.assertIn("LOCAL STUB", self.b["original_digest_exclusion"]["calibration_original_exclusions"]["implementation"])
         self.assertTrue(r["tampered_log"].startswith("refused"))
         self.assertEqual((r["classification"]["class"], r["classification"]["deliverable"]), ("calibration-only", False))
         self.assertFalse(r["transformation_request"]["admitted"])

@@ -18,6 +18,7 @@ schematics, and are not artwork, renders or generation inputs. Nothing here gene
 """
 import copy
 import hashlib
+import re
 import sys
 
 import numpy as np
@@ -32,6 +33,7 @@ DIRECTION = "building-direction-b-contemporary-luxury"
 NOT_THIS = "calibration-option-b-resample"
 CALIBRATION = MEDIA / "out" / "virtual-layout-calibration-v1.json"
 SCENE_CONTRACT = MEDIA / "marketpass-virtual-scene-contract-v1.json"
+ANNOTATIONS = MEDIA / "photographic" / "reference-annotations-v1.json"
 SPEC_OUT = OUT / "building-direction-b-spec-v1.json"
 SCHEMATICS = OUT / "schematics"
 MASTER_LAYOUT, DUSK_LAYOUT = "MP-G02", "MP-G01"
@@ -44,6 +46,23 @@ GEOMETRY_KEYS = {"geometry", "massing", "elements", "hero_clear_zone", "camera_s
                  "mullion_pitch_m", "distance_m", "azimuth_deg", "camera_height_m", "focal_mm", "shift_x", "shift_y", "pitch_deg", "roll_deg"}
 CLEAR_MARGIN_M = 2.0
 CLEAR_HEIGHT_MARGIN_M = 0.5
+INCH = 0.0254
+# Candidate public dimensions of every model that shares the MP-G01/MP-G02 backgrounds (evidence/infiniti-2027, unverified), used only
+# to build a conservative, split-agnostic worst-case envelope: the farthest body point from the axle midpoint is at most
+# length - wheelbase / 2 whatever the overhang split.
+ENVELOPE_MODELS = {
+    "QX60": {"length_in": 198.0, "wheelbase_in": 114.2, "width_in": 78.0, "height_in": 69.7, "claims": ["60-01", "60-02", "60-03", "60-04"],
+             "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read"},
+    "QX65": {"length_in": 199.2, "wheelbase_in": 114.17, "width_in": 77.9, "height_in": 69.7, "claims": ["65-01", "65-02", "65-03"],
+             "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative"},
+    "QX80": {"length_in": 211.2, "wheelbase_in": 121.1, "width_in": 83.3, "height_in": 78.0, "claims": ["80-01", "80-19"],
+             "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim"},
+}
+LIGHTING_TEXT = {"kind", "key", "fill", "shadow_penumbra", "interior_lights", "canopy_downlights", "sign_illumination", "source"}
+LIGHTING_NUMBER = {"sun_elevation_deg", "sun_azimuth_deg_vehicle_frame", "key_elevation_deg", "contact_shadow_falloff_m", "apron_sheen_reflectance"}
+LIGHTING_COLOUR_KEYS = {"sun", "sky", "facade"}
+MATERIAL_WORDS = re.compile(r"(?i)\b(asphalt|concrete|marble|stone|granite|brick|metal|panel|panels|anodi[sz]ed|alumin(i)?um|timber|wood|glass|glazing|tile|"
+                            r"paint|finish|cladding|gold|chrome|steel|surface|material)\b")
 
 OWNER = {
     "selection": {"issue": 239, "comment_id": 7857002465, "created_at": "2026-12-19T00:08:20Z",
@@ -73,8 +92,8 @@ ELEMENTS = {
     "canopy": {"s": [24.0, 38.0], "z": [3.4, 3.65], "projection_m": 3.0, "finish": "thin warm-toned canopy, wood-look soffit"},
     "entrance": {"s": [28.5, 33.5], "z": [0.0, 2.9], "finish": "glass doors within the glazing"},
     "wood_feature": {"s": [38.5, 46.5], "z": [0.0, 5.6], "behind_glass_m": 4.0, "finish": "warm wood interior feature wall seen through the glazing"},
-    "emblem_zone": {"s": [49.5, 53.1], "z": [2.8, 5.2], "finish": "reserved blank panel for the authorized emblem; never drawn by the generator"},
-    "wordmark_zone": {"s": [48.5, 54.5], "z": [6.5, 7.3], "finish": "reserved blank band for the authorized spaced wordmark; never drawn by the generator"},
+    "emblem_zone": {"s": [50.4, 53.4], "z": [2.8, 5.2], "finish": "reserved blank panel for the authorized emblem; never drawn by the generator"},
+    "wordmark_zone": {"s": [48.8, 53.4], "z": [6.5, 7.3], "finish": "reserved blank band for the authorized spaced wordmark; never drawn by the generator"},
     "planting_left": {"s": [1.0, 9.0], "z": [0.0, 0.6], "projection_m": 1.5, "finish": "restrained low planting bed"},
     "planting_right": {"s": [48.5, 55.0], "z": [0.0, 0.6], "projection_m": 1.5, "finish": "restrained low planting bed"},
 }
@@ -93,8 +112,8 @@ PROHIBITIONS = ["vehicles of any kind anywhere in the image", "people", "parked 
 PROCESS_RULES = ["historical MarketPASS artwork is never an input, reference or likeness target", "the reference rendering's generic dealer-category lettering is omitted",
                  "brand artwork is composited later from authorized vectors only, after rights evidence"]
 LIGHTING_STATE = {
-    "daylight": {"interior_lights": "on, soft and warm, readable through the glazing", "canopy_downlights": "off", "sign_illumination": "none"},
-    "dusk": {"interior_lights": "on, warm 3200 K glow filling the showroom", "canopy_downlights": "on, warm", "sign_illumination": "none (authorized artwork is composited later)"},
+    "daylight": {"interior_lights": "on, soft and warm, visible inside the showroom", "canopy_downlights": "off", "sign_illumination": "none"},
+    "dusk": {"interior_lights": "on, warm 3200 K glow filling the showroom", "canopy_downlights": "on, warm", "sign_illumination": "none; authorized artwork is composited later"},
 }
 
 
@@ -139,6 +158,20 @@ def element_problems(geom):
     return why
 
 
+def worst_case_envelope():
+    """Split-agnostic envelope over every model sharing the MarketPASS backgrounds: reach = max(length - wheelbase / 2)."""
+    rows = {m: {"reach_m": round((d["length_in"] - d["wheelbase_in"] / 2) * INCH, 5), "half_width_m": round(d["width_in"] * INCH / 2, 5),
+                "height_m": round(d["height_in"] * INCH, 5), **d} for m, d in ENVELOPE_MODELS.items()}
+    return {"models": rows, "reach_m": max(r["reach_m"] for r in rows.values()), "half_width_m": max(r["half_width_m"] for r in rows.values()),
+            "height_m": max(r["height_m"] for r in rows.values()), "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension",
+            "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split"}
+
+
+def envelope_box(env):
+    r, hw, h = env["reach_m"], env["half_width_m"], env["height_m"]
+    return [np.array([x, y, z]) for x in (-r, r) for y in (-hw, hw) for z in (0.0, h)]
+
+
 def master_geometry(cal=None):
     """The daylight master geometry: massing and camera solutions from the active MP-G02 records, the locked camera targets from
     the scene contract, the proposed facade elements and the hero clear zone."""
@@ -147,8 +180,7 @@ def master_geometry(cal=None):
     b = _massing(recs["primary"])
     if any(_massing(r) != b for r in recs.values()):
         raise ValueError("the MP-G02 records disagree on the building massing")
-    v = recs["primary"]["scale_vehicle"]["dimensions"]
-    reach = round(v["length_m"] - v["wheelbase_m"] / 2, 4)
+    env = worst_case_envelope()
     dg = recs["primary"]["derived_virtual_geometry"]
     return {
         "source": {"file": rel(CALIBRATION), "layout": MASTER_LAYOUT,
@@ -161,10 +193,11 @@ def master_geometry(cal=None):
                     "placement_rule": "centred and right differ by lens shift only; each is its own native composition, never a crop of the other"},
         "massing": b,
         "elements": _resolved(b),
-        "scale_vehicle": recs["primary"]["scale_vehicle"],
-        "hero_clear_zone": {"x_m": [-(reach + CLEAR_MARGIN_M), reach + CLEAR_MARGIN_M], "y_m": [-(v["width_m"] / 2 + CLEAR_MARGIN_M), v["width_m"] / 2 + CLEAR_MARGIN_M],
-                            "z_m": [0.0, round(v["height_m"] + CLEAR_HEIGHT_MARGIN_M, 3)],
-                            "basis": "split-agnostic envelope of the scale vehicle (length minus half the wheelbase either side of the axle midpoint) plus "
+        "vehicle_envelope": env,
+        "hero_clear_zone": {"x_m": [-round(env["reach_m"] + CLEAR_MARGIN_M, 5), round(env["reach_m"] + CLEAR_MARGIN_M, 5)],
+                            "y_m": [-round(env["half_width_m"] + CLEAR_MARGIN_M, 5), round(env["half_width_m"] + CLEAR_MARGIN_M, 5)],
+                            "z_m": [0.0, round(env["height_m"] + CLEAR_HEIGHT_MARGIN_M, 3)],
+                            "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus "
                                      f"{CLEAR_MARGIN_M} m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
                             "rule": "nothing but the uniform apron surface inside the zone or between it and the camera"},
         "canvases": {p: {"canvas": c, "role": CANVAS_ROLE[p]} for p, c in CANVASES.items()},
@@ -178,8 +211,46 @@ def variant(geometry, kind, records=None):
     rec = recs[lid]["primary"]["proposed_virtual_design"]
     return {"variant": kind, "layout": lid, "geometry": geometry, "geometry_sha256": digest(geometry), "materials": copy.deepcopy(MATERIALS),
             "prohibitions": list(PROHIBITIONS), "process_rules": list(PROCESS_RULES), "direction": DIRECTION,
-            "lighting": {"record": {"lighting": rec["lighting"], "surface_response": rec["surface"]}, "state": LIGHTING_STATE[kind],
-                         "source": f"{rel(CALIBRATION)} {lid} primary proposed_virtual_design.lighting and .surface"}}
+            "lighting": lighting_block(rec, kind, f"{rel(CALIBRATION)} {lid} primary proposed_virtual_design.lighting and .surface")}
+
+
+def lighting_block(rec, kind, source):
+    """The allowlisted lighting of one variant. The record's ground material name is not carried: the apron material is the master's;
+    only its lighting-dependent sheen (reflectance) is kept."""
+    li, sh = rec["lighting"], rec["surface"]["shadow"]
+    out = {"kind": li["kind"], "colour_temperature_k": dict(li["colour_temperature_k"]), "sun_elevation_deg": li["sun_elevation_deg"],
+           "sun_azimuth_deg_vehicle_frame": li.get("sun_azimuth_deg_vehicle_frame"), "fill": li["fill"],
+           "shadow_penumbra": sh["penumbra"], "contact_shadow_falloff_m": sh["contact_falloff_m"],
+           "apron_sheen_reflectance": rec["surface"]["reflection"]["ground_reflectance"], "source": source, **LIGHTING_STATE[kind]}
+    for k in ("key", "key_elevation_deg"):
+        if k in li:
+            out[k] = li[k]
+    return out
+
+
+def lighting_problems(lighting):
+    """Reasons a lighting block carries anything but lighting (allowlist; empty when it holds)."""
+    why = []
+    if not isinstance(lighting, dict):
+        return ["lighting must be an object"]
+    for k, v in lighting.items():
+        if k == "colour_temperature_k":
+            if not isinstance(v, dict) or not set(v) <= LIGHTING_COLOUR_KEYS or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v.values()):
+                why.append("lighting.colour_temperature_k allows only numeric sun, sky and facade values")
+        elif k in LIGHTING_NUMBER:
+            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))):
+                why.append(f"lighting.{k} must be a number")
+        elif k in LIGHTING_TEXT:
+            if not isinstance(v, str):
+                why.append(f"lighting.{k} must be text")
+            elif k != "source" and MATERIAL_WORDS.search(v):
+                why.append(f"lighting.{k} names a material or finish: {MATERIAL_WORDS.search(v).group(0)}")
+        else:
+            why.append(f"lighting.{k} is not an allowed lighting key")
+    for k in ("kind", "sun_elevation_deg", "colour_temperature_k", "fill"):
+        if k not in lighting:
+            why.append(f"lighting.{k} is required")
+    return why
 
 
 def derive_dusk(master, records=None):
@@ -225,6 +296,8 @@ def check_pair(master, dusk):
     bad = _geometry_keys(dusk.get("lighting") or {})
     if bad:
         why.append("the dusk lighting block carries geometry: " + ", ".join(bad))
+    for name, spec in (("master", master), ("dusk", dusk)):
+        why += [f"{name} {w}" for w in lighting_problems(spec.get("lighting"))]
     if isinstance(master.get("geometry"), dict):
         why += element_problems(master["geometry"])
     return why
@@ -261,7 +334,15 @@ def provenance_findings(cal=None):
     h_day, h_place = dt["horizon_y_norm"]["value"], dt["placement_horizon_y_norm"]["value"]
     s_day = recs[MASTER_LAYOUT]["primary"]["proposed_virtual_design"]["surface"]["reflection"]
     s_dusk = recs[DUSK_LAYOUT]["primary"]["proposed_virtual_design"]["surface"]["reflection"]
+    printed = [{"image": a["image"], "layout": a["layout"], "printed": a["printed"], "value": a["value"]}
+               for a in load(ANNOTATIONS)["illustrated_values"]
+               if a.get("parameter") == "camera_distance_m" and a.get("kind") == "printed" and a.get("layout") in (MASTER_LAYOUT, DUSK_LAYOUT)]
+    solved = recs[MASTER_LAYOUT]["primary"]["proposed_virtual_design"]["camera_solution"]["distance_m"]
     return {"geometry_targets_citing_the_dusk_sheet": cites,
+            "camera_distance": {"solved_m": solved, "printed_by_sheet": printed, "source": rel(ANNOTATIONS),
+                                "daylight_sheet_difference_m": next((round(solved - x["value"], 4) for x in printed if x["image"] == "ref-mp-daylight"), None),
+                                "note": "the distance is solved from the framing; the daylight master sheet prints 16.176 m and the dusk sheet 16.18 m (the overview grid "
+                                        "prints 7.6 m); recorded beside the dusk-sheet citations, numbers unchanged"},
             "horizon": {"daylight_sheet_target": h_day, "placement_target_used_by_both": h_place, "difference": round(abs(h_day - h_place), 4),
                         "within_tolerance": abs(h_day - h_place) <= 0.010,
                         "note": "the placement horizon comes from the dusk sheet; the daylight sheet prints its own value; the difference is inside the 0.010 tolerance"},
@@ -324,7 +405,7 @@ def primitives(geometry, placement, canvas):
     (x0, x1), (y0, y1) = z["x_m"], z["y_m"]
     out.append({"role": "hero_clear_zone", "poly": proj([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]])})
     from marketpass_virtual_scene import hull
-    body = [np.array(p) for p in VL.body(VL.vehicle_points_posed(geometry["scale_vehicle"]["dimensions"]))]
+    body = envelope_box(geometry["vehicle_envelope"])
     out.append({"role": "vehicle_envelope", "poly": [[round(float(x), 2), round(float(y), 2)] for x, y in hull(V.posed_project(cam, body, w, h))]})
     out.append({"role": "horizon", "line": [[0, hy], [w, hy]]})
     return out
@@ -362,10 +443,10 @@ def svg(spec, placement, profile):
     head = [SCHEMATIC_LABEL,
             f"building direction B, {spec['variant']}{' (architectural master)' if spec['variant'] == 'daylight' else ' (geometry of the daylight master)'}"
             f" - {spec['layout']} {placement} - {profile} {w}x{h}",
-            "red dashed: reserved blank sign zones, authorized emblem and wordmark only after rights evidence; blue dashed: hero clear zone; "
-            "white dashed: scale-vehicle envelope (placeholder dimensions)",
+            "red dashed: reserved blank sign zones (authorized artwork only after rights evidence); blue dashed: hero clear zone",
+            "white dashed: worst-case envelope of QX60, QX65 and QX80 (candidate dimensions); sign-zone visibility is an open owner item",
             "facade elements are a proposed virtual design, not measurements"]
-    lines.append(f'<rect x="0" y="0" width="{w}" height="{round(fs * 6.2)}" fill="#000000" fill-opacity="0.72"/>')
+    lines.append(f'<rect x="0" y="0" width="{w}" height="{round(fs * 7.6)}" fill="#000000" fill-opacity="0.72"/>')
     for i, t in enumerate(head):
         lines.append(f'<text x="{fs}" y="{round(fs * (1.5 + 1.4 * i))}" fill="#ffffff" font-family="monospace" font-size="{fs if i < 2 else round(fs * 0.85)}">{t}</text>')
     lines.append("</svg>")
@@ -374,7 +455,7 @@ def svg(spec, placement, profile):
 
 UI_SAFE_AREAS = {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.0, 1.0, 0.1], "controls": [0.0, 0.9, 1.0, 1.0]}
 UI_SAFE_SOURCE = "scripts/marketpass-media/photographic/out/MP-01..MP-04.spec.json safe_areas_normalized (identical for all four)"
-SIGN_MIN_VISIBLE = {"emblem_zone": 0.9, "wordmark_zone": 0.7}
+SIGN_MIN_VISIBLE = {"emblem_zone": 1.0, "wordmark_zone": 0.7}
 
 
 def _inside_convex(poly, p):
@@ -390,32 +471,54 @@ def _inside_convex(poly, p):
     return True
 
 
-def sign_visibility(geometry):
-    """Share of each reserved sign zone that is inside the canvas, outside the UI safe areas and not behind the hero vehicle (the
-    scale vehicle's body box), per placement and canvas. Lens-shift placement moves vehicle and building together, so occlusion is
-    the same in both placements; only the canvas edges and UI areas differ."""
-    from marketpass_virtual_scene import hull
-    body = [np.array(p) for p in VL.body(VL.vehicle_points_posed(geometry["scale_vehicle"]["dimensions"]))]
+def _facade_points(cam, m, e, ns=25, nz=9):
+    base, tng, _ = _frame(cam, m)
     up = np.array([0.0, 0.0, 1.0])
-    out = {}
+    return [base + s * tng + z * up for s in np.linspace(e["s"][0], e["s"][1], ns) for z in np.linspace(e["z"][0], e["z"][1], nz)]
+
+
+def _in_ui(xn, yn):
+    return any(a <= xn <= c and b <= yn <= d for a, b, c, d in UI_SAFE_AREAS.values())
+
+
+def sign_visibility(geometry):
+    """For each reserved sign zone, placement and canvas: whether the whole zone is inside the canvas and outside the UI safe areas
+    (a hard rule: the frame and the UI never cut a zone), and the share not hidden by the worst-case vehicle envelope (the
+    split-agnostic envelope of every model sharing these backgrounds). Lens-shift placement moves vehicle and building together, so
+    occlusion is the same in both placements; only the frame and the UI areas differ. When no placement of the zones on the
+    approved massing meets the requirement, the result is an open owner item and the shares are analysis, not design properties."""
+    from marketpass_virtual_scene import hull
+    box = envelope_box(geometry["vehicle_envelope"])
+    share, framing = {}, []
     for zone in ("emblem_zone", "wordmark_zone"):
         e = geometry["elements"][zone]
         for pl, cam in sorted(geometry["camera_solutions"].items()):
-            base, tng, _ = _frame(cam, geometry["massing"])
-            pts = [base + s * tng + z * up for s in np.linspace(e["s"][0], e["s"][1], 13) for z in np.linspace(e["z"][0], e["z"][1], 7)]
+            pts = _facade_points(cam, geometry["massing"], e)
             for profile, (w, h) in CANVASES.items():
-                hv = hull(V.posed_project(cam, body, w, h))
-                ok = 0
-                for x, y in V.posed_project(cam, pts, w, h):
-                    xn, yn = x / w, y / h
-                    if 0 <= xn <= 1 and 0 <= yn <= 1 and not _inside_convex(hv, (x, y)) \
-                            and not any(a <= xn <= c and b <= yn <= d for a, b, c, d in UI_SAFE_AREAS.values()):
-                        ok += 1
-                out[f"{zone}/{pl}/{profile}"] = round(ok / len(pts), 3)
-    return {"visible_share": out, "minimum": SIGN_MIN_VISIBLE, "ui_safe_areas": UI_SAFE_AREAS, "ui_safe_source": UI_SAFE_SOURCE,
-            "meets_minimum": all(v >= SIGN_MIN_VISIBLE[k.split("/")[0]] for k, v in out.items()),
-            "finding": "at the locked camera the hero vehicle covers the facade centre in both placements; the zones sit on the solid right wing "
-                       "and the fascia above it, the part of the facade left visible beside the vehicle and outside the UI areas"}
+                hv = hull(V.posed_project(cam, box, w, h))
+                uv = V.posed_project(cam, pts, w, h)
+                if not all(0 <= x <= w and 0 <= y <= h and not _in_ui(x / w, y / h) for x, y in uv):
+                    framing.append(f"{zone} is cut by the canvas edge or a UI area in {pl} {profile}")
+                share[f"{zone}/{pl}/{profile}"] = round(sum(1 for x, y in uv if not _inside_convex(hv, (x, y))) / len(uv), 3)
+    window = {}
+    up = np.array([0.0, 0.0, 1.0])
+    for pl, cam in sorted(geometry["camera_solutions"].items()):
+        base, tng, _ = _frame(cam, geometry["massing"])
+        ss = np.arange(0.0, geometry["massing"]["facade_width_m"] + 1e-9, 0.1)
+        for profile, (w, h) in CANVASES.items():
+            hv = hull(V.posed_project(cam, box, w, h))
+            uv = V.posed_project(cam, [base + s * tng + 4.0 * up for s in ss], w, h)
+            ok = [round(float(s), 1) for s, (x, y) in zip(ss, uv) if 0 <= x <= w and not _in_ui(x / w, y / h) and not _inside_convex(hv, (x, y))]
+            window[f"{pl}/{profile}"] = [ok[0], ok[-1]] if ok else None
+    meets = not framing and all(v >= SIGN_MIN_VISIBLE[k.split("/")[0]] for k, v in share.items())
+    return {"framing_problems": framing, "unoccluded_share_analysis": share, "requirement": SIGN_MIN_VISIBLE, "meets_requirement": meets,
+            "clear_facade_window_s_m_at_4m": window, "occluder": "worst-case vehicle envelope (vehicle_envelope)", "ui_safe_areas": UI_SAFE_AREAS, "ui_safe_source": UI_SAFE_SOURCE,
+            "status": "meets the requirement" if meets else "open owner item: no placement of the sign zones on the approved massing keeps the emblem fully "
+                      "visible beside the worst-case vehicle in both placements; the shares above are analysis, not design properties",
+            "owner_options": [] if meets else ["accept partial occlusion of the sign zones by the larger models in the right placement",
+                                               "accept the emblem fully visible in the centred placement only",
+                                               "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
+                                               "composite brand artwork only where the per-image vehicle leaves it visible"]}
 
 
 def clearance(geometry):
@@ -442,8 +545,22 @@ OPEN_EVIDENCE = [
     {"id": "iredi-references", "owner": "external-evidence",
      "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic "
              "contemporary design, so these corroborate, they are not required"},
-    {"id": "ground-surface", "owner": "ken", "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt)"},
+    {"id": "ground-surface", "owner": "ken", "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt; the specification "
+                                                      "keeps the master's dry concrete and carries only the dusk sheen as lighting)"},
 ]
+SIGN_VISIBILITY_ITEM = {"id": "sign-zone-visibility", "owner": "ken",
+                        "need": "choose how the emblem and wordmark behave where the worst-case vehicle hides them (see sign_visibility.owner_options)"}
+
+
+class Refused(ValueError):
+    pass
+
+
+def refusals(body):
+    """Reasons the specification may not be written or used (empty when it may)."""
+    why = list(body["pair_check"]) + list(body["element_problems"]) + list(body["sign_visibility"]["framing_problems"])
+    why += [f"active MP-G01 record {r['placement']} differs from the MP-G02 master: {', '.join(r['differences'])}" for r in body["records_check"] if not r["identical"]]
+    return why
 
 
 def build(cal=None):
@@ -461,8 +578,11 @@ def build(cal=None):
             "provenance_findings": provenance_findings(cal), "element_problems": element_problems(geometry), "clearance": clearance(geometry),
             "sign_visibility": sign_visibility(geometry),
             "schematics": {n: {"sha256": hashlib.sha256(t.encode()).hexdigest(), "path": rel(SCHEMATICS / n)} for n, t in sorted(files.items())},
-            "open_evidence": OPEN_EVIDENCE,
+            "open_evidence": OPEN_EVIDENCE + ([] if sign_visibility(geometry)["meets_requirement"] else [SIGN_VISIBILITY_ITEM]),
             "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"}
+    why = refusals(body)
+    if why:
+        raise Refused("; ".join(why))
     body["spec_sha256"] = digest(body)
     return body, files
 
@@ -472,9 +592,9 @@ def main(argv=None):
     write(SPEC_OUT, body)
     for n, t in files.items():
         write(SCHEMATICS / n, t)
-    print(f"building direction B: pair check {'holds' if not body['pair_check'] else 'REFUSED'}; MP-G01 records identical to the master "
-          f"{all(r['identical'] for r in body['records_check'])}; {len(files)} schematics")
-    return 0 if not body["pair_check"] else 1
+    print(f"building direction B: pair check holds; MP-G01 records identical to the master; sign zones framed; visibility "
+          f"{body['sign_visibility']['status'].split(':')[0]}; {len(files)} schematics")
+    return 0
 
 
 if __name__ == "__main__":

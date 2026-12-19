@@ -3,7 +3,7 @@
  "cost_reconciliation": {
   "attempts": 3,
   "holds": true,
-  "plan_sha256": "593c2a139b0cec122d4ba9e19b17a2d6561ae509e8153aa8175cc0e77a0dc5b2",
+  "plan_sha256": "29b902cc7fec3e0f3ae11bfdf7c014cf62cacd0b7739e3f0c5b38835f2416109",
   "results": {
    "above_estimate": {
     "actual_cents": 265,
@@ -46,17 +46,18 @@
   "layout": "MP-G01",
   "output_class": "calibration-only",
   "placement": "primary",
-  "prompt_sha256": "e0f2e26cf0af26df02544fafebb764caa508ed6e6cbeaa4b51d9d4472d59138b"
+  "prompt_sha256": "fbd6098cda64025b81a7262b1487188d87582a45a79d97c899f82d9f5591e629"
  },
  "original_digest_exclusion": {
   "calibration_original_exclusions": {
    "calibration_only_originals": [
     "25009097a6af45c896c03f7926d7163273379dc1634d3d88ba6621b92cdfb26c"
    ],
+   "implementation": "LOCAL STUB for this mock proof only; the real exclusion at registration is listed in the runner scope changes_needed",
    "rule": "a calibration original's digests are never registered as a destination asset"
   },
   "candidate_in_historical_set": false,
-  "destination_registration_of_calibration_original": "refused",
+  "destination_registration_of_calibration_original_local_stub": "refused",
   "historical_set_size": 716,
   "holds": true,
   "lineage_clean": null,
@@ -132,11 +133,11 @@
   },
   "holds": true,
   "image_pixel_sha256": "25009097a6af45c896c03f7926d7163273379dc1634d3d88ba6621b92cdfb26c",
-  "progress": {
-   "approved": false,
-   "certified": true,
+  "log_progress": {
    "reconciled": true,
-   "stored": true
+   "stored": true,
+   "synthetic_owner_event_logged": false,
+   "synthetic_review_event_logged": true
   },
   "readback": {
    "size": [
@@ -155,7 +156,7 @@
    "transformation": "none"
   }
  },
- "proofs_sha256": "3e97cc5ecd8ca3af67a7a604fa4aa1e1d1b94ae492ba24128ffc8a4fa2237e1e",
+ "proofs_sha256": "bb458982df6dda377a31f15d54c37f0349e47023fd06462f0ef4be4d0c62709b",
  "satisfies_real_gates": false,
  "schema": "mp-infiniti-calibration-mock-proofs-v1",
  "standing": "mock-only proofs; synthetic fixtures never satisfy a real gate, never count as coverage and are never stored"

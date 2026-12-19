@@ -3,7 +3,9 @@
 A configuration enters the batch only when all of these hold for one VIN:
   - an owner-held OEM informational copy identifies the VIN (model line, paint and interior codes, options as printed);
   - the VIN is model year 2027 and its revision label is kept as printed (2027, 2027.5, 2027 MID-YEAR CHANGE);
-  - the VIN was an active listing of the Hartford rooftop in the hosted read-only snapshot (2026-12-15);
+  - the VIN is one of the pilot_candidates of the hosted read-only snapshot of 2026-12-15. That snapshot counts 41 active and 65 new
+    QX60 listings and 29 provider-decoded VINs, and names 3 QX60 pilot candidates; it records no rooftop and no per-candidate active
+    flag, so this is weak in-stock evidence that must be re-confirmed;
   - the printed paint code is in the trim's publicly displayed paint list and the trim has a wheel descriptor.
 Everything else is listed with the evidence it is missing. Configurations are never enumerated as a paint x interior x option
 product. Options are classified: appearance-affecting options visible at the locked camera (crossbars, splash guards, dark exterior
@@ -44,7 +46,7 @@ def evaluate(rec, trims, listed):
     if not str(p["title_year"]).startswith("2027"):
         missing.append(f"model year {p['title_year']} is outside the 2027 scope")
     if rec["vin"] not in listed:
-        missing.append("no in-stock evidence for the Hartford rooftop (dealer printed: " + p["dealer_printed"] + "); current stock must be confirmed")
+        missing.append("no in-stock evidence: not a snapshot pilot candidate (dealer printed: " + p["dealer_printed"] + "); current stock must be confirmed")
     if trim is None:
         missing.append("no trim paint/wheel mapping for " + p["trim"])
     else:
@@ -65,7 +67,11 @@ def build():
     docs = EI.load_all()
     trims = docs["trims"]["trims"]
     snap = snapshot_vins()
-    listed = {v: {"source": rel(SNAPSHOT), "captured": load(SNAPSHOT)["captured"], "kind": "active hosted listing (read-only snapshot)"} for v in snap}
+    snapshot = load(SNAPSHOT)
+    listed = {v: {"source": rel(SNAPSHOT), "captured": snapshot["captured"],
+                  "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+                  "model_counts": {k: snapshot["by_model"][d["model_key"]][k] for k in ("new_listings", "active_listings", "provider_decoded_vins")}}
+              for v, d in snap.items()}
     rows = sorted((evaluate(r, trims, listed) for r in docs["stickers"]["owner_held"]),
                   key=lambda r: (ORDER[r["appearance_key"]["model"]], not r["eligible"], r["vin"]))
     heroes = defaultdict(list)
@@ -91,7 +97,7 @@ def build():
             "counts": {"verified_configurations": 0, "candidate_configurations_in_batch": len(batch), "owner_held_vins": len(rows),
                        "rows_missing_evidence": sum(1 for r in rows if not r["eligible"]), "provider_decoded_only": len(decoded_only)},
             "before_generation": ["independent review of each batch VIN's transcription against its original copy (or an original Monroney label, D2)",
-                                  "re-confirm the VIN is in Hartford stock on the day", "order guide confirmation of paint and wheel by trim (D3)",
+                                  "re-confirm the VIN is in Hartford stock on the day (the snapshot records no rooftop)", "order guide confirmation of paint and wheel by trim (D3)",
                                   "vehicle generation stays held by the vehicle-side gates; this batch authorizes nothing"],
             "standing": "candidate batch for review; nothing verified, generated or authorized"}
     body["batch_sha256"] = digest(body)

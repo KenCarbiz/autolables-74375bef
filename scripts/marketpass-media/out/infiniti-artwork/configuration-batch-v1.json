@@ -50,10 +50,10 @@
  ],
  "batch_configurations": 2,
  "batch_hero_compositions": 8,
- "batch_sha256": "a481849bff58ae0ce50b5f61f6956a742b882af3ec14dcf98800c6c064381145",
+ "batch_sha256": "cc42caad9ef4f3b9c93781b829bef751a7f41e34b75d44f7c0f03368feeb6e5f",
  "before_generation": [
   "independent review of each batch VIN's transcription against its original copy (or an original Monroney label, D2)",
-  "re-confirm the VIN is in Hartford stock on the day",
+  "re-confirm the VIN is in Hartford stock on the day (the snapshot records no rooftop)",
   "order guide confirmation of paint and wheel by trim (D3)",
   "vehicle generation stays held by the vehicle-side gates; this batch authorizes nothing"
  ],
@@ -191,7 +191,12 @@
    "exterior_printed": "RADIANT WHITE",
    "in_stock_evidence": {
     "captured": "2026-12-15T19:40Z",
-    "kind": "active hosted listing (read-only snapshot)",
+    "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+    "model_counts": {
+     "active_listings": 41,
+     "new_listings": 65,
+     "provider_decoded_vins": 29
+    },
     "source": "scripts/marketpass-media/photographic/hosted-oem-evidence-snapshot-2026-12-15.json"
    },
    "interior_code": "G",
@@ -230,7 +235,12 @@
    "exterior_printed": "2T RAD WHT",
    "in_stock_evidence": {
     "captured": "2026-12-15T19:40Z",
-    "kind": "active hosted listing (read-only snapshot)",
+    "kind": "pilot candidate in the hosted read-only snapshot; no rooftop or per-candidate active flag recorded",
+    "model_counts": {
+     "active_listings": 41,
+     "new_listings": 65,
+     "provider_decoded_vins": 29
+    },
     "source": "scripts/marketpass-media/photographic/hosted-oem-evidence-snapshot-2026-12-15.json"
    },
    "interior_code": "P",
@@ -268,7 +278,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "84217",
    "review": "independent-review-required",
@@ -304,7 +314,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "84417",
    "review": "independent-review-required",
@@ -340,7 +350,7 @@
    "interior_code": "P",
    "interior_printed": "SADDLE BROWN",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: INFINITI OF WHITE PLAINS); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: INFINITI OF WHITE PLAINS); current stock must be confirmed"
    ],
    "model_code": "84617",
    "review": "independent-review-required",
@@ -375,7 +385,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "83217",
    "review": "independent-review-required",
@@ -410,7 +420,7 @@
    "interior_printed": "GRAPHITE",
    "missing": [
     "model year 2026 is outside the 2027 scope",
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "83616",
    "review": "independent-review-required",
@@ -445,7 +455,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "86417",
    "review": "independent-review-required",
@@ -479,7 +489,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "85017",
    "review": "independent-review-required",
@@ -515,7 +525,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: RAMSEY INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: RAMSEY INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "85117",
    "review": "independent-review-required",
@@ -551,7 +561,7 @@
    "interior_code": "G",
    "interior_printed": "GRAPHITE",
    "missing": [
-    "no in-stock evidence for the Hartford rooftop (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
+    "no in-stock evidence: not a snapshot pilot candidate (dealer printed: HARTE INFINITI, INC.); current stock must be confirmed"
    ],
    "model_code": "85217",
    "review": "independent-review-required",

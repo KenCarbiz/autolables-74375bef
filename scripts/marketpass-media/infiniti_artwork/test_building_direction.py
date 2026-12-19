@@ -4,6 +4,7 @@ import json
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import building_direction as B
 from common import HERE, digest, load
@@ -50,8 +51,29 @@ class Contract(unittest.TestCase):
         self.assertTrue(any("materials" in w for w in B.check_pair(self.master, mutated(self.dusk, ("materials", "apron"), "wet-look dark asphalt"))))
         self.assertTrue(any("outside lighting: prohibitions" in w for w in B.check_pair(self.master, mutated(self.dusk, ("prohibitions",), []))))
         self.assertTrue(any("carries geometry" in w for w in B.check_pair(self.master, mutated(self.dusk, ("lighting", "setback_m"), 90.0))))
+        self.assertTrue(any("not an allowed lighting key" in w for w in B.check_pair(self.master, mutated(self.dusk, ("lighting", "setback_m"), 90.0))))
         self.assertTrue(any("not derived" in w for w in B.check_pair(self.master, mutated(self.dusk, ("derived_from",), "0" * 64))))
         self.assertTrue(any("master is the daylight" in w for w in B.check_pair(mutated(self.master, ("variant",), "dusk"), self.dusk)))
+
+    def test_lighting_is_an_allowlist(self):
+        self.assertEqual(B.lighting_problems(self.dusk["lighting"]), [])
+        self.assertEqual(B.lighting_problems(self.master["lighting"]), [])
+        for path, value, words in ((("lighting", "surface"), "polished marble", "not an allowed lighting key"),
+                                   (("lighting", "facade_finish"), "gold anodised panels", "not an allowed lighting key"),
+                                   (("lighting", "height"), 12, "not an allowed lighting key"),
+                                   (("lighting", "key"), "gold anodised panels lit from below", "names a material or finish"),
+                                   (("lighting", "fill"), "sky dome over polished marble", "names a material or finish"),
+                                   (("lighting", "colour_temperature_k", "roof"), 4000, "colour_temperature_k"),
+                                   (("lighting", "apron_sheen_reflectance"), "wet", "must be a number")):
+            self.assertTrue(any(words in w for w in B.check_pair(self.master, mutated(self.dusk, path, value))), path)
+            self.assertTrue(any(words in w for w in B.check_pair(mutated(self.master, path, value), B.derive_dusk(mutated(self.master, path, value)))), path)
+
+    def test_dusk_carries_no_material_of_its_own(self):
+        text = json.dumps(self.dusk["lighting"]).lower()
+        for word in ("asphalt", "concrete", "surface_response", "marble"):
+            self.assertNotIn(word, text)
+        self.assertEqual(self.dusk["materials"]["apron"], self.master["materials"]["apron"])
+        self.assertEqual((self.master["lighting"]["apron_sheen_reflectance"], self.dusk["lighting"]["apron_sheen_reflectance"]), (0.06, 0.18))
 
     def test_dusk_follows_a_changed_master(self):
         m2 = mutated(self.master, ("geometry", "elements", "canopy", "projection_m"), 3.5)
@@ -86,15 +108,54 @@ class Contract(unittest.TestCase):
         g = mutated(self.master["geometry"], ("elements", "glazing", "z"), [0.0, 9.0])
         self.assertTrue(any("outside the approved massing" in w for w in B.element_problems(g)))
 
-    def test_hero_foreground_is_clear_and_signs_are_visible(self):
+    def test_envelope_is_split_agnostic_over_every_model(self):
+        env = self.master["geometry"]["vehicle_envelope"]
+        self.assertEqual(set(env["models"]), {"QX60", "QX65", "QX80"})
+        for m in env["models"].values():
+            self.assertAlmostEqual(m["reach_m"], (m["length_in"] - m["wheelbase_in"] / 2) * 0.0254, places=4)
+        self.assertEqual(env["reach_m"], max(m["reach_m"] for m in env["models"].values()))
+        self.assertEqual(env["height_m"], max(m["height_m"] for m in env["models"].values()))
+        z = self.master["geometry"]["hero_clear_zone"]
+        self.assertAlmostEqual(z["x_m"][1], env["reach_m"] + B.CLEAR_MARGIN_M, places=4)
+        self.assertNotIn("scale_vehicle", self.master["geometry"])
+
+    def test_hero_foreground_is_clear(self):
         c = self.body["clearance"]
         self.assertTrue(c["all_elements_beyond_zone"])
         self.assertGreater(c["min_distance_m"], 50)
+
+    def test_sign_zones_are_never_cut_by_the_frame(self):
         v = self.body["sign_visibility"]
-        self.assertTrue(v["meets_minimum"])
-        self.assertTrue(all(x == 1.0 for k, x in v["visible_share"].items() if k.startswith("emblem_zone")))
-        g = mutated(self.master["geometry"], ("elements", "emblem_zone", "s"), [30.0, 33.6])
-        self.assertFalse(B.sign_visibility(g)["meets_minimum"])
+        self.assertEqual(v["framing_problems"], [])
+        g = mutated(self.master["geometry"], ("elements", "wordmark_zone", "s"), [48.5, 54.5])
+        self.assertTrue(any("wordmark_zone is cut" in w for w in B.sign_visibility(g)["framing_problems"]))
+        with mock.patch.dict(B.ELEMENTS, {"wordmark_zone": dict(B.ELEMENTS["wordmark_zone"], s=[48.5, 54.5])}):
+            with self.assertRaises(B.Refused):
+                B.build()
+
+    def test_sign_visibility_is_an_open_owner_item_not_a_design_property(self):
+        v = self.body["sign_visibility"]
+        self.assertEqual(v["requirement"]["emblem_zone"], 1.0)
+        self.assertFalse(v["meets_requirement"])
+        self.assertTrue(v["status"].startswith("open owner item"))
+        self.assertIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
+        self.assertEqual(v["clear_facade_window_s_m_at_4m"]["right/mp-ref02-desktop"], [53.0, 53.5])
+        fake = copy.deepcopy(self.master["geometry"])
+        fake["vehicle_envelope"] = dict(fake["vehicle_envelope"], reach_m=0.5, half_width_m=0.3, height_m=0.4)
+        self.assertNotEqual(B.sign_visibility(fake)["unoccluded_share_analysis"], v["unoccluded_share_analysis"])
+
+    def test_build_refuses_divergent_active_records(self):
+        cal = load(B.CALIBRATION)
+        bad = copy.deepcopy(cal)
+        bad["layouts"]["MP-G01"]["records"][1]["proposed_virtual_design"]["camera_solution"]["shift_x"] += 0.01
+        with self.assertRaises(B.Refused):
+            B.build(bad)
+
+    def test_provenance_records_the_printed_distances(self):
+        d = self.body["provenance_findings"]["camera_distance"]
+        printed = {x["image"]: x["value"] for x in d["printed_by_sheet"]}
+        self.assertEqual((printed["ref-mp-daylight"], printed["ref-mp-dusk"]), (16.176, 16.18))
+        self.assertAlmostEqual(d["daylight_sheet_difference_m"], 0.0107, places=4)
 
     def test_schematics_share_linework_and_are_labelled(self):
         for profile, canvas in B.CANVASES.items():

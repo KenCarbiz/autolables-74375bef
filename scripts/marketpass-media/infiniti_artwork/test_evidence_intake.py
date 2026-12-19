@@ -35,6 +35,16 @@ class Intake(unittest.TestCase):
         bad = copy.deepcopy(self.docs["conflicts"])
         bad["conflicts"][0]["resolved_value"] = "KNC"
         self.assertTrue(EI.check_conflicts(bad))
+        self.assertTrue(all(len(c["readings"]) >= 2 for c in self.docs["conflicts"]["conflicts"]))
+        bad = copy.deepcopy(self.docs["conflicts"])
+        bad["conflicts"][0]["readings"] = bad["conflicts"][0]["readings"][:1]
+        self.assertTrue(any("two or more" in w for w in EI.check_conflicts(bad)))
+        for text in ("hold RCJ as the page reading", "provider decodes are wrong on model code"):
+            bad = copy.deepcopy(self.docs["conflicts"])
+            bad["conflicts"][0]["resolution"] = text
+            self.assertTrue(any("preference" in w for w in EI.check_conflicts(bad)), text)
+        self.assertIn("qx65-sport-alt-text", {n["id"] for n in self.docs["conflicts"]["basis_notes"]})
+        self.assertIn("PURE (provider-decoded grade", json.dumps(next(c for c in self.docs["conflicts"]["conflicts"] if c["id"] == "qx60-pure")))
 
     def test_revisions_stay_distinct(self):
         labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}

@@ -92,7 +92,8 @@ def registration_proof(img, webp_png_equal, size):
     cls = CA.classify({"output_class": "calibration-only", "canvas": list(CANVAS), "canvas_authority": "virtual-calibration"})
     disguised = CA.classify({"canvas_authority": "provider-generation", "canvas": list(CANVAS), "destination_profile": "mp-ref02-desktop-hidpi",
                              "calibration_only": False, "owner_approval": True, "independent_certification": True})
-    return {"stored_privately": progress["stored"], "progress": {k: progress[k] for k in ("stored", "certified", "reconciled", "approved")},
+    names = {"stored": "stored", "certified": "synthetic_review_event_logged", "reconciled": "reconciled", "approved": "synthetic_owner_event_logged"}
+    return {"stored_privately": progress["stored"], "log_progress": {names[k]: progress[k] for k in names},
             "image_pixel_sha256": img, "readback": readback, "tampered_log": tamper,
             "classification": cls, "calibration_canvas_as_destination": disguised,
             "canvas_admission": {"exact": CA.admit_provider_canvas(list(CANVAS), list(CANVAS)), "mismatch": CA.admit_provider_canvas(list(CANVAS), [1920, 1080])},
@@ -132,7 +133,8 @@ def exclusion_proof(candidate_sha):
     clean = {candidate_sha: {"origin": "original-provider-generation", "provider_receipt_sha256": receipt}}
     a_hist = sorted(hist)[0]
     derived = {candidate_sha: {"derived_from": [a_hist]}}
-    exclusions = {"calibration_only_originals": [candidate_sha], "rule": "a calibration original's digests are never registered as a destination asset"}
+    exclusions = {"calibration_only_originals": [candidate_sha], "rule": "a calibration original's digests are never registered as a destination asset",
+                  "implementation": "LOCAL STUB for this mock proof only; the real exclusion at registration is listed in the runner scope changes_needed"}
 
     def admissible(d):
         return d not in exclusions["calibration_only_originals"]
@@ -141,7 +143,7 @@ def exclusion_proof(candidate_sha):
             "lineage_without_receipt": LN.refusal(candidate_sha, clean, hist),
             "lineage_from_historical": LN.refusal(candidate_sha, derived, hist),
             "calibration_original_exclusions": exclusions,
-            "destination_registration_of_calibration_original": "refused" if not admissible(candidate_sha) else "admitted",
+            "destination_registration_of_calibration_original_local_stub": "refused" if not admissible(candidate_sha) else "admitted",
             "holds": len(hist) == 716 and candidate_sha not in hist and LN.refusal(candidate_sha, clean, hist, receipts={receipt: candidate_sha}) is None
             and LN.refusal(candidate_sha, clean, hist) is not None and str(LN.refusal(candidate_sha, derived, hist)).startswith("lineage-reaches-historical-artwork")
             and not admissible(candidate_sha)}
