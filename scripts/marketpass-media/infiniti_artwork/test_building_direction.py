@@ -64,9 +64,33 @@ class Contract(unittest.TestCase):
                                    (("lighting", "key"), "gold anodised panels lit from below", "names a material or finish"),
                                    (("lighting", "fill"), "sky dome over polished marble", "names a material or finish"),
                                    (("lighting", "colour_temperature_k", "roof"), 4000, "colour_temperature_k"),
-                                   (("lighting", "apron_sheen_reflectance"), "wet", "must be a number")):
+                                   (("lighting", "apron_sheen_reflectance"), "wet", "must be a finite number")):
             self.assertTrue(any(words in w for w in B.check_pair(self.master, mutated(self.dusk, path, value))), path)
             self.assertTrue(any(words in w for w in B.check_pair(mutated(self.master, path, value), B.derive_dusk(mutated(self.master, path, value)))), path)
+
+    def test_lighting_text_numbers_and_kind_are_hardened(self):
+        def refused(path, value, words, spec="dusk"):
+            d = mutated(self.dusk if spec == "dusk" else self.master, path, value)
+            pair = (self.master, d) if spec == "dusk" else (d, self.dusk)
+            got = B.check_pair(*pair)
+            self.assertTrue(any(words in w for w in got), (path, value, got))
+        key = self.dusk["lighting"]["key"]
+        for text in ("oak-lit canopy", "terrazzo glow", "Concretes under the canopy"):
+            refused(("lighting", "key"), text, "names a material")
+        for text in ("\uff41sphalt glow", "\u0430sphalt glow", "asph\u200balt glow"):
+            refused(("lighting", "key"), text, "hidden or non-ASCII")
+        refused(("lighting", "fill"), "sky dome and a soft bounce", "not in the lighting vocabulary")
+        refused(("lighting", "key"), key + " ", "not in the lighting vocabulary")
+        refused(("lighting", "kind"), "daylight", "variant's kind")
+        refused(("lighting", "kind"), "dusk", "variant's kind", spec="master")
+        refused(("lighting", "sun_elevation_deg"), 42.0, "does not fit dusk")
+        refused(("lighting", "apron_sheen_reflectance"), 0.9, "within 0.0..0.3")
+        refused(("lighting", "apron_sheen_reflectance"), float("nan"), "finite number")
+        refused(("lighting", "contact_shadow_falloff_m"), 25.0, "within")
+        refused(("lighting", "sun_azimuth_deg_vehicle_frame"), float("inf"), "finite number", spec="master")
+        refused(("lighting", "sun_elevation_deg"), 120.0, "within", spec="master")
+        refused(("lighting", "colour_temperature_k", "sky"), float("nan"), "colour_temperature_k")
+        self.assertTrue(B.MATERIAL_WORDS.search("Concretes") and B.MATERIAL_WORDS.search("oak") and B.MATERIAL_WORDS.search("terrazzo"))
 
     def test_dusk_carries_no_material_of_its_own(self):
         text = json.dumps(self.dusk["lighting"]).lower()
@@ -156,6 +180,19 @@ class Contract(unittest.TestCase):
         fake = copy.deepcopy(self.master["geometry"])
         fake["vehicle_envelope"] = dict(fake["vehicle_envelope"], reach_m=0.5, half_width_m=0.3, height_m=0.4)
         self.assertNotEqual(B.sign_visibility(fake)["unoccluded_share_analysis"], v["unoccluded_share_analysis"])
+
+    def test_occlusion_analysis_and_options(self):
+        v = self.body["sign_visibility"]
+        a = v["rear_reach_analysis"]
+        self.assertTrue(2.9 <= a["emblem_fully_clear_when_rear_reach_at_most_m"] <= 3.1)
+        self.assertIn("unverified", a["note"])
+        self.assertIn("analysis only", a["standing"])
+        opts = v["owner_acceptance"]["options"]
+        self.assertIn("placement-specific zone or a relaxed frame rule", opts[1])
+        self.assertIn("tighten the envelope per model", opts[4])
+        self.assertEqual(v["owner_acceptance"]["option_selected"], 1)
+        self.assertIn("92.5 in", self.master["geometry"]["hero_clear_zone"]["basis"])
+        self.assertIn("body width", self.master["geometry"]["hero_clear_zone"]["basis"])
 
     def test_ground_surface_is_one_dry_concrete_apron(self):
         self.assertIn("dry light-grey concrete", self.master["materials"]["apron"])

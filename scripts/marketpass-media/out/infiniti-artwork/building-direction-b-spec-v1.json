@@ -7,7 +7,7 @@
  },
  "direction": "building-direction-b-contemporary-luxury",
  "dusk": {
-  "derived_from": "8fb4d471089c9013ba1c9ed1f53307ec2adc50f75c110fd65f364a40b7f5ecac",
+  "derived_from": "bdf30c3058d344c212db940aeead9bd3f3f97cf79557edaa6d29637451d8857c",
   "direction": "building-direction-b-contemporary-luxury",
   "geometry": {
    "camera_solutions": {
@@ -201,7 +201,7 @@
     "vehicle_width_pct": 56.0
    },
    "hero_clear_zone": {
-    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only; the half-width is body width (mirrors excluded): the widest mirror-inclusive figure, 92.5 in (QX80), adds about 0.12 m a side at the front, toward frame-left, and stays inside the clear-zone margin",
     "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
     "x_m": [
      -5.82651,
@@ -294,7 +294,7 @@
     "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
    }
   },
-  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+  "geometry_sha256": "86e837888611aa248e7321cb510ed09904e53d5639cedc96bd36a488bd08d243",
   "layout": "MP-G01",
   "lighting": {
    "apron_sheen_reflectance": 0.18,
@@ -537,7 +537,7 @@
     "vehicle_width_pct": 56.0
    },
    "hero_clear_zone": {
-    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only; the half-width is body width (mirrors excluded): the widest mirror-inclusive figure, 92.5 in (QX80), adds about 0.12 m a side at the front, toward frame-left, and stays inside the clear-zone margin",
     "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
     "x_m": [
      -5.82651,
@@ -630,7 +630,7 @@
     "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
    }
   },
-  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+  "geometry_sha256": "86e837888611aa248e7321cb510ed09904e53d5639cedc96bd36a488bd08d243",
   "layout": "MP-G02",
   "lighting": {
    "apron_sheen_reflectance": 0.06,
@@ -960,11 +960,19 @@
    "option_selected": 1,
    "options": [
     "accept partial or full occlusion of the sign zones by the hero vehicle (any model, either placement)",
-    "accept the emblem fully visible in the centred placement only",
+    "emblem fully visible in the centred placement only: needs a placement-specific zone or a relaxed frame rule, because the centred clear strip (s 53.0-56.0 m) runs past the right placement's frame edge (about s 53.5 m)",
     "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
-    "composite brand artwork only where the per-image vehicle leaves it visible"
+    "composite brand artwork only where the per-image vehicle leaves it visible",
+    "tighten the envelope per model once front- and rear-overhang evidence exists"
    ],
    "quote": "it's ok if logo is not visible"
+  },
+  "rear_reach_analysis": {
+   "emblem_fully_clear_when_rear_reach_at_most_m": 3.01,
+   "envelope_rear_reach_m": 3.82651,
+   "front_reach_m": 3.82651,
+   "note": "reviewer estimate, unverified: the QX80 rear reach is about 2.83 m (half wheelbase plus a rear overhang of about 1.29 m); overhang evidence (D4 for QX60 plus the QX80 equivalent) would settle it",
+   "standing": "analysis only; the owner decision and the framing rule are unchanged"
   },
   "status": "owner accepted vehicle occlusion of the sign zones (#239 comment 7858521325); the shares are reported analysis, not a requirement; framing remains a hard refusal",
   "ui_safe_areas": {
@@ -999,6 +1007,6 @@
    "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "8a3e992e16e104ee4ab8096d23c0b91a1282adc3ef12aea551b39ec1867f022b",
+ "spec_sha256": "6d035e980552449d1622471b901737f1a64a61af6710812f80e6965d4fccda6d",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }

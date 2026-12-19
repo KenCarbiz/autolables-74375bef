@@ -77,6 +77,24 @@ class PromptDraft(unittest.TestCase):
             with self.assertRaises(ValueError):
                 CP.build(self.spec)
 
+    def test_materials_prohibitions_and_process_rules_must_be_the_approved_ones(self):
+        for v, k, value in (("master", "prohibitions", []), ("dusk", "prohibitions", []), ("master", "materials", {}),
+                            ("dusk", "process_rules", ["anything"])):
+            bad = copy.deepcopy(self.spec)
+            for name in ("master", "dusk"):
+                bad[name][k] = copy.deepcopy(value) if name == v or k != "materials" else bad[name][k]
+            if k == "materials":
+                bad["dusk"][k] = copy.deepcopy(value)
+            bad["dusk"]["derived_from"] = digest(bad["master"])
+            with self.assertRaises(ValueError, msg=(v, k)):
+                CP.build(bad)
+        bad = copy.deepcopy(self.spec)
+        bad["master"]["prohibitions"] = bad["dusk"]["prohibitions"] = []
+        bad["dusk"]["derived_from"] = digest(bad["master"])
+        self.assertEqual(B.check_pair(bad["master"], bad["dusk"]), [], "the pair alone does not catch an emptied list")
+        with self.assertRaises(ValueError):
+            CP.build(bad)
+
     def test_runner_scope_is_a_plan_and_the_dry_run_still_refuses(self):
         rs = self.d["runner_scope"]
         self.assertEqual(rs["status"], "plan only; not implemented")

@@ -18,8 +18,10 @@ schematics, and are not artwork, renders or generation inputs. Nothing here gene
 """
 import copy
 import hashlib
+import math
 import re
 import sys
+import unicodedata
 
 import numpy as np
 
@@ -58,11 +60,14 @@ ENVELOPE_MODELS = {
     "QX80": {"length_in": 211.2, "wheelbase_in": 121.1, "width_in": 83.3, "height_in": 78.0, "claims": ["80-01", "80-19"],
              "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim"},
 }
-LIGHTING_TEXT = {"kind", "key", "fill", "shadow_penumbra", "interior_lights", "canopy_downlights", "sign_illumination", "source"}
-LIGHTING_NUMBER = {"sun_elevation_deg", "sun_azimuth_deg_vehicle_frame", "key_elevation_deg", "contact_shadow_falloff_m", "apron_sheen_reflectance"}
+LIGHTING_NUMBER = {"sun_elevation_deg": (-18.0, 90.0), "sun_azimuth_deg_vehicle_frame": (-360.0, 360.0), "key_elevation_deg": (-90.0, 90.0),
+                   "contact_shadow_falloff_m": (0.01, 1.0), "apron_sheen_reflectance": (0.0, 0.3)}
 LIGHTING_COLOUR_KEYS = {"sun", "sky", "facade"}
-MATERIAL_WORDS = re.compile(r"(?i)\b(asphalt|concrete|marble|stone|granite|brick|metal|panel|panels|anodi[sz]ed|alumin(i)?um|timber|wood|glass|glazing|tile|"
-                            r"paint|finish|cladding|gold|chrome|steel|surface|material)\b")
+COLOUR_TEMPERATURE_K = (1000.0, 20000.0)
+SUN_BY_KIND = {"daylight": (0.0, 90.0), "dusk": (-18.0, 0.0)}
+MATERIAL_WORDS = re.compile(r"(?i)\b(asphalt|concrete|marble|stone|granite|brick|metal|panel|anodi[sz]ed|alumin(i)?um|timber|wood|oak|walnut|terrazzo|"
+                            r"glass|glazing|tile|paint|finish|cladding|gold|chrome|steel|surface|material|veneer|copper|brass)(s|es)?\b")
+ZERO_WIDTH = re.compile("[\u00ad\u180e\u200b-\u200f\u2060-\u2064\ufeff]")
 
 OWNER = {
     "selection": {"issue": 239, "comment_id": 7857002465, "created_at": "2026-12-19T00:08:20Z",
@@ -177,9 +182,11 @@ def worst_case_envelope():
             "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split"}
 
 
-def envelope_box(env):
+def envelope_box(env, rear_reach_m=None):
+    """Envelope corners; +X is the nose. rear_reach_m (analysis only) replaces the reach behind the axle midpoint."""
     r, hw, h = env["reach_m"], env["half_width_m"], env["height_m"]
-    return [np.array([x, y, z]) for x in (-r, r) for y in (-hw, hw) for z in (0.0, h)]
+    rr = r if rear_reach_m is None else rear_reach_m
+    return [np.array([x, y, z]) for x in (-rr, r) for y in (-hw, hw) for z in (0.0, h)]
 
 
 def master_geometry(cal=None):
@@ -208,7 +215,9 @@ def master_geometry(cal=None):
                             "y_m": [-round(env["half_width_m"] + CLEAR_MARGIN_M, 5), round(env["half_width_m"] + CLEAR_MARGIN_M, 5)],
                             "z_m": [0.0, round(env["height_m"] + CLEAR_HEIGHT_MARGIN_M, 3)],
                             "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus "
-                                     f"{CLEAR_MARGIN_M} m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+                                     f"{CLEAR_MARGIN_M} m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only; "
+                                     "the half-width is body width (mirrors excluded): the widest mirror-inclusive figure, 92.5 in (QX80), adds about 0.12 m a side at "
+                                     "the front, toward frame-left, and stays inside the clear-zone margin",
                             "rule": "nothing but the uniform apron surface inside the zone or between it and the camera"},
         "canvases": {p: {"canvas": c, "role": CANVAS_ROLE[p]} for p, c in CANVASES.items()},
         "standing": "proposed virtual design inside the approved massing; not measured, not certified, not a production background",
@@ -238,28 +247,72 @@ def lighting_block(rec, kind, source):
     return out
 
 
-def lighting_problems(lighting):
-    """Reasons a lighting block carries anything but lighting (allowlist; empty when it holds)."""
+def _clean(text):
+    return ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text))
+
+
+def lighting_vocabulary():
+    """The only text a lighting block may carry, field by field: the values the active records and LIGHTING_STATE use."""
+    recs = _records()
+    vocab = {"kind": set(LIGHTING_STATE), "key": set(), "fill": set(), "shadow_penumbra": set(),
+             "source": {f"{rel(CALIBRATION)} {lid} primary proposed_virtual_design.lighting and .surface" for lid in (MASTER_LAYOUT, DUSK_LAYOUT)}}
+    for lid in (MASTER_LAYOUT, DUSK_LAYOUT):
+        rec = recs[lid]["primary"]["proposed_virtual_design"]
+        for k in ("key", "fill"):
+            if k in rec["lighting"]:
+                vocab[k].add(rec["lighting"][k])
+        vocab["shadow_penumbra"].add(rec["surface"]["shadow"]["penumbra"])
+    for st in LIGHTING_STATE.values():
+        for k, v in st.items():
+            vocab.setdefault(k, set()).add(v)
+    return vocab
+
+
+def lighting_problems(lighting, variant_kind=None, vocab=None):
+    """Reasons a lighting block carries anything but lighting (empty when it holds). Keys are an allowlist; text fields take only the
+    enumerated vocabulary, scanned after NFKC normalization and zero-width stripping, ASCII only, with a best-effort material word list
+    as a second line; numbers are finite and inside physical ranges; the kind and the sun are bound to the variant."""
+    vocab = vocab or lighting_vocabulary()
     why = []
     if not isinstance(lighting, dict):
         return ["lighting must be an object"]
     for k, v in lighting.items():
         if k == "colour_temperature_k":
-            if not isinstance(v, dict) or not set(v) <= LIGHTING_COLOUR_KEYS or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v.values()):
-                why.append("lighting.colour_temperature_k allows only numeric sun, sky and facade values")
+            ok = isinstance(v, dict) and set(v) <= LIGHTING_COLOUR_KEYS and all(
+                isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and COLOUR_TEMPERATURE_K[0] <= x <= COLOUR_TEMPERATURE_K[1] for x in v.values())
+            if not ok:
+                why.append("lighting.colour_temperature_k allows only finite sun, sky and facade values of 1000-20000 K")
         elif k in LIGHTING_NUMBER:
-            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))):
-                why.append(f"lighting.{k} must be a number")
-        elif k in LIGHTING_TEXT:
+            lo, hi = LIGHTING_NUMBER[k]
+            if v is None and k == "sun_azimuth_deg_vehicle_frame":
+                continue
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                why.append(f"lighting.{k} must be a finite number")
+            elif not lo <= v <= hi:
+                why.append(f"lighting.{k} must be within {lo}..{hi}")
+        elif k in vocab:
             if not isinstance(v, str):
                 why.append(f"lighting.{k} must be text")
-            elif k != "source" and MATERIAL_WORDS.search(v):
-                why.append(f"lighting.{k} names a material or finish: {MATERIAL_WORDS.search(v).group(0)}")
+                continue
+            c = _clean(v)
+            if c != v or not c.isascii():
+                why.append(f"lighting.{k} carries hidden or non-ASCII characters")
+            if MATERIAL_WORDS.search(c) and k != "source":
+                why.append(f"lighting.{k} names a material or finish: {MATERIAL_WORDS.search(c).group(0)}")
+            if v not in vocab[k]:
+                why.append(f"lighting.{k} is not in the lighting vocabulary")
         else:
             why.append(f"lighting.{k} is not an allowed lighting key")
     for k in ("kind", "sun_elevation_deg", "colour_temperature_k", "fill"):
         if k not in lighting:
             why.append(f"lighting.{k} is required")
+    if variant_kind is not None:
+        if lighting.get("kind") != variant_kind:
+            why.append(f"lighting.kind must be the variant's kind ({variant_kind})")
+        el = lighting.get("sun_elevation_deg")
+        lo, hi = SUN_BY_KIND.get(variant_kind, (-90, 90))
+        if isinstance(el, (int, float)) and not isinstance(el, bool) and math.isfinite(el) and not lo <= el <= hi:
+            why.append(f"lighting.sun_elevation_deg {el} does not fit {variant_kind}")
     return why
 
 
@@ -284,30 +337,44 @@ def _geometry_keys(v, path=""):
     return out
 
 
+def _safe_digest(v):
+    try:
+        return digest(v)
+    except (ValueError, TypeError):
+        return None
+
+
+def _same(a, b):
+    da = _safe_digest(a)
+    return da is not None and da == _safe_digest(b)
+
+
 def check_pair(master, dusk):
     """Reasons the dusk specification is refused against the daylight master (empty when it holds)."""
     why = []
+    if _safe_digest(master) is None or _safe_digest(dusk) is None:
+        why.append("a specification carries a non-finite or non-JSON value")
     if master.get("variant") != "daylight" or master.get("layout") != MASTER_LAYOUT:
         why.append("the master is the daylight specification of MP-G02")
     if dusk.get("variant") != "dusk" or dusk.get("layout") != DUSK_LAYOUT:
         why.append("the derived specification is the dusk specification of MP-G01")
-    if canonical(dusk.get("geometry")) != canonical(master.get("geometry")):
+    if not _same(dusk.get("geometry"), master.get("geometry")):
         why.append("dusk geometry diverges from the daylight master geometry")
-    if not (dusk.get("geometry_sha256") == master.get("geometry_sha256") == digest(master.get("geometry"))):
+    if not (dusk.get("geometry_sha256") == master.get("geometry_sha256") == _safe_digest(master.get("geometry"))):
         why.append("geometry digests do not bind dusk to the daylight master")
-    if canonical(dusk.get("materials")) != canonical(master.get("materials")):
+    if not _same(dusk.get("materials"), master.get("materials")):
         why.append("dusk materials diverge from the daylight master")
-    if dusk.get("derived_from") != digest(master):
+    if dusk.get("derived_from") != _safe_digest(master):
         why.append("dusk is not derived from this daylight master")
     fixed = {"geometry", "geometry_sha256", "materials"}
-    extra = sorted(k for k in set(master) | set(dusk) if k not in ALLOWED_VARIANT_KEYS | fixed and canonical(master.get(k)) != canonical(dusk.get(k)))
+    extra = sorted(k for k in set(master) | set(dusk) if k not in ALLOWED_VARIANT_KEYS | fixed and not _same(master.get(k), dusk.get(k)))
     if extra:
         why.append("dusk differs from the master outside lighting: " + ", ".join(extra))
     bad = _geometry_keys(dusk.get("lighting") or {})
     if bad:
         why.append("the dusk lighting block carries geometry: " + ", ".join(bad))
     for name, spec in (("master", master), ("dusk", dusk)):
-        why += [f"{name} {w}" for w in lighting_problems(spec.get("lighting"))]
+        why += [f"{name} {w}" for w in lighting_problems(spec.get("lighting"), spec.get("variant"))]
     if isinstance(master.get("geometry"), dict):
         why += element_problems(master["geometry"])
     return why
@@ -469,9 +536,13 @@ def svg(spec, placement, profile):
 UI_SAFE_AREAS = {"left_info": [0.0, 0.0, 0.34, 1.0], "header": [0.0, 0.0, 1.0, 0.1], "controls": [0.0, 0.9, 1.0, 1.0]}
 UI_SAFE_SOURCE = "scripts/marketpass-media/photographic/out/MP-01..MP-04.spec.json safe_areas_normalized (identical for all four)"
 SIGN_OCCLUSION_OPTIONS = ["accept partial or full occlusion of the sign zones by the hero vehicle (any model, either placement)",
-                          "accept the emblem fully visible in the centred placement only",
+                          "emblem fully visible in the centred placement only: needs a placement-specific zone or a relaxed frame rule, because the centred clear "
+                          "strip (s 53.0-56.0 m) runs past the right placement's frame edge (about s 53.5 m)",
                           "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
-                          "composite brand artwork only where the per-image vehicle leaves it visible"]
+                          "composite brand artwork only where the per-image vehicle leaves it visible",
+                          "tighten the envelope per model once front- and rear-overhang evidence exists"]
+REAR_REACH_NOTE = ("reviewer estimate, unverified: the QX80 rear reach is about 2.83 m (half wheelbase plus a rear overhang of about 1.29 m); "
+                   "overhang evidence (D4 for QX60 plus the QX80 equivalent) would settle it")
 
 
 def _inside_convex(poly, p):
@@ -502,7 +573,7 @@ def sign_visibility(geometry):
     (a hard rule: the frame and the UI never cut a zone), and the share not hidden by the worst-case vehicle envelope (the
     split-agnostic envelope of every model sharing these backgrounds). Lens-shift placement moves vehicle and building together, so
     occlusion is the same in both placements; only the frame and the UI areas differ. When no placement of the zones on the
-    approved massing meets the requirement, the result is an open owner item and the shares are analysis, not design properties."""
+    approved massing keeps them visible the shares stay analysis: the owner accepted vehicle occlusion (comment 7858521325)."""
     from marketpass_virtual_scene import hull
     box = envelope_box(geometry["vehicle_envelope"])
     share, framing = {}, []
@@ -526,8 +597,33 @@ def sign_visibility(geometry):
             uv = V.posed_project(cam, [base + s * tng + 4.0 * up for s in ss], w, h)
             ok = [round(float(s), 1) for s, (x, y) in zip(ss, uv) if 0 <= x <= w and not _in_ui(x / w, y / h) and not _inside_convex(hv, (x, y))]
             window[f"{pl}/{profile}"] = [ok[0], ok[-1]] if ok else None
+    emblem = geometry["elements"]["emblem_zone"]
+    env = geometry["vehicle_envelope"]
+
+    def emblem_clear(rear):
+        b = envelope_box(env, rear)
+        for pl, cam in geometry["camera_solutions"].items():
+            pts = _facade_points(cam, geometry["massing"], emblem)
+            for w, h in CANVASES.values():
+                hv = hull(V.posed_project(cam, b, w, h))
+                if any(_inside_convex(hv, (x, y)) for x, y in V.posed_project(cam, pts, w, h)):
+                    return False
+        return True
+    lo, hi = 0.5, env["reach_m"]
+    if emblem_clear(hi):
+        threshold = hi
+    elif not emblem_clear(lo):
+        threshold = None
+    else:
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if emblem_clear(mid) else (lo, mid)
+        threshold = round(lo, 2)
     d = DECISIONS["sign_zone_visibility"]
-    return {"framing_problems": framing, "framing_rule": "hard refusal: every zone fully inside the canvas and clear of the UI areas in both placements and canvases",
+    return {"framing_problems": framing,
+            "rear_reach_analysis": {"emblem_fully_clear_when_rear_reach_at_most_m": threshold, "front_reach_m": env["reach_m"],
+                                    "envelope_rear_reach_m": env["reach_m"], "note": REAR_REACH_NOTE,
+                                    "standing": "analysis only; the owner decision and the framing rule are unchanged"}, "framing_rule": "hard refusal: every zone fully inside the canvas and clear of the UI areas in both placements and canvases",
             "unoccluded_share_analysis": share, "clear_facade_window_s_m_at_4m": window, "occluder": "worst-case vehicle envelope (vehicle_envelope)",
             "ui_safe_areas": UI_SAFE_AREAS, "ui_safe_source": UI_SAFE_SOURCE,
             "occlusion_requirement": None, "owner_acceptance": {"comment_id": d["comment_id"], "quote": d["quote"], "option_selected": 1, "options": SIGN_OCCLUSION_OPTIONS},

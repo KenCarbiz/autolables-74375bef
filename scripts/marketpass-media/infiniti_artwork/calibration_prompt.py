@@ -106,6 +106,10 @@ def build(spec_body=None):
         raise ValueError("the active MP-G01 records differ from the MP-G02 master records: " + ", ".join(stale))
     if canonical(master["geometry"]) != canonical(B.master_geometry()):
         raise ValueError("the master geometry is not the one derived from the active MP-G02 records")
+    for name, spec in (("master", master), ("dusk", dusk)):
+        for k, const in (("materials", B.MATERIALS), ("prohibitions", B.PROHIBITIONS), ("process_rules", B.PROCESS_RULES)):
+            if canonical(spec.get(k)) != canonical(const):
+                raise ValueError(f"the {name} {k} differ from the approved building direction")
     runbook = load(RUNBOOK)
     authority = load(CA.OUT)
     sel = CA.OWNER_CANVAS_SELECTION
