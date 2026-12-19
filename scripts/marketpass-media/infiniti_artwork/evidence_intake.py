@@ -21,6 +21,8 @@ CONFLICTS = EVIDENCE / "conflicts-v1.json"
 TRIMS = EVIDENCE / "trim-appearance-candidates-v1.json"
 DIMENSIONS = EVIDENCE / "qx60-dimension-intake-draft-v2.json"
 ARCHITECTURE = EVIDENCE / "architecture-references-v1.json"
+PASS3 = EVIDENCE / "research-pass-3-v1.json"
+READ_METHODS = {"ocr", "ocr-with-visual-check", "visual", "pdf-metadata", "page-text", "summarizer", "arithmetic", "not-found"}
 REREAD = EVIDENCE / "independent-reread"
 QUEUE_OUT = OUT / "independent-review-queue-v1.json"
 VIN = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
@@ -49,6 +51,23 @@ DOCUMENT_REQUESTS = [
      "settles": ["dimension corroboration", "architecture background"]},
     {"id": "D8", "owner": "ken", "doc": "evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork", "settles": ["sign zones"]},
 ]
+
+
+DOCUMENT_STATUS = {
+    "D1": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); pinning the bytes remains",
+    "D2": "reduced: 320 dealer label copies were read in pass 3; original Monroneys remain needed for independent confirmation",
+    "D3": "largely covered by the brochures and label series found in pass 3; the order guide stays the authority for codes and availability",
+    "D4": "reduced to the overhang split only: wheelbase and both tracks were read from the 2027 brochure drawing in pass 3",
+    "D5": "open",
+    "D6": "open",
+    "D7": "largely covered: the QX65 press kit and 2022-23 QX60 newsroom sheets were read in pass 3; the 2023 infinitinews releases were not retrievable",
+    "D8": "open: infinitibrand.com core-VI excerpts recorded as candidates (no legal conclusion); the IREDI signage standard was not found publicly",
+}
+
+
+PASS3_FOR_CLAIM = {"60-04": ["G1-01", "G1-07"], "60-05": ["G1-04", "G1-07"], "60-25": ["G1-01"], "60-26": ["G1-01", "G1-05"], "65-02": ["G4-39"],
+                   "65-15": ["G2-27"], "65-16": ["G2-27"], "65-17": ["G2-29"], "65-18": ["G3-34"], "65-20": ["G4-35", "G4-41"], "80-02": ["G4-46"],
+                   "80-15": ["G3-30", "G3-31", "G3-32"], "60-23": ["G2-24", "G2-25"], "A-01": [], "A-02": [], "A-03": []}
 
 
 def reread_claims():
@@ -107,6 +126,8 @@ def check_conflicts(doc):
     why = []
     for c in doc.get("conflicts", []):
         vals = [x.get("value") for x in c.get("readings", [])]
+        if any(type(x.get("evidence_count")) is not int or x["evidence_count"] < 0 for x in c.get("readings", [])):
+            why.append(f"{c.get('id')}: every reading carries an evidence count")
         if len(vals) < 2 or not all(vals) or "resolved_value" in c or "alias" in c:
             why.append(f"{c.get('id')}: a conflict keeps two or more raw readings and nothing is resolved or aliased")
         if PREFERENCE.search(str(c.get("resolution", ""))):
@@ -133,6 +154,22 @@ def check_dimensions(doc):
     return why
 
 
+def check_pass3(doc):
+    why = []
+    for r in doc.get("records", []):
+        tag = r.get("id")
+        for k in ("url", "retrieved", "quoted_value", "source_type"):
+            if not r.get(k):
+                why.append(f"{tag}: {k} required")
+        if r.get("read_method") not in READ_METHODS:
+            why.append(f"{tag}: read_method must say how the value was read (OCR, visual, ...)")
+        if (r.get("status"), r.get("review")) != ("candidate", REVIEW):
+            why.append(f"{tag}: candidate and independent review required")
+    if not doc.get("not_committed"):
+        why.append("research pass 3 states that no label image or PDF is committed")
+    return why
+
+
 def check_trims(doc):
     why = []
     for t in doc.get("trims", []):
@@ -145,9 +182,9 @@ def check_trims(doc):
 
 def load_all():
     docs = {"stickers": load(STICKERS), "candidates": load(CANDIDATES), "conflicts": load(CONFLICTS), "trims": load(TRIMS),
-            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE)}
+            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3)}
     why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"]) \
-        + check_trims(docs["trims"]) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
+        + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
     if why:
         raise ValueError("; ".join(why))
     return docs
@@ -158,8 +195,14 @@ def queue(docs):
     for c in docs["conflicts"]["conflicts"]:
         model = next((m for m in ("QX60", "QX80", "QX65") if m in c["subject"]), None)
         items.append({"id": "conflict:" + c["id"], "kind": "conflict", "model": model, "priority": PRIORITY[model], "subject": c["subject"],
-                      "readings": [x["value"] for x in c["readings"]], "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
+                      "readings": [x["value"] for x in c["readings"]],
+                      "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]],
+                      "research_pass_3_confidence": c.get("research_pass_3_confidence"), "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
                       "needs": [d["id"] for d in DOCUMENT_REQUESTS if any(s in c["subject"] or s in c["id"] for s in ("paint", "code", "kcn", "yct", "b4317")) and d["id"] in ("D2", "D3")] or ["D1", "D3"]})
+    for c in docs["conflicts"].get("running_changes", []):
+        items.append({"id": "running-change:" + c["id"], "kind": "running-change", "model": "QX80", "priority": PRIORITY["QX80"], "subject": c["subject"],
+                      "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]],
+                      "reviewer_task": "confirm the running change between the revisions on original labels or the order guide", "needs": ["D2", "D3"]})
     for r in docs["stickers"]["owner_held"]:
         items.append({"id": "transcription:" + r["vin"], "kind": "owner-held-transcription", "model": r["printed"]["model"], "priority": PRIORITY[r["printed"]["model"]],
                       "subject": f"{r['printed']['title_year']} {r['printed']['model']} {r['printed']['trim']} {r['printed']['model_line']}",
@@ -178,6 +221,7 @@ def queue(docs):
     for r in docs["candidates"]["candidates"]:
         if r["independent_reread"]["result"] == "not verifiable":
             items.append({"id": "unverifiable:" + r["id"], "kind": "not-verifiable-lead", "model": r["model"],
+                          "research_pass_3": PASS3_FOR_CLAIM.get(r["independent_reread"]["claim"]) or None,
                           "priority": 4 if r["topic"] == "architecture" else PRIORITY[r["model"]], "subject": r["raw_reading"],
                           "reviewer_task": "obtain the original document; the web lead could not be read", "needs": ["D1", "D3", "D7"] if r["topic"] != "architecture" else ["D6", "D7"]})
     items.sort(key=lambda x: (x["priority"], x["kind"], x["id"]))
@@ -187,16 +231,17 @@ def queue(docs):
 def counts(docs):
     rr = Counter(r["independent_reread"]["result"] for r in docs["candidates"]["candidates"])
     conflict_claims = sorted({c for x in docs["conflicts"]["conflicts"] for c in x.get("claims", [])})
-    records = (len(docs["candidates"]["candidates"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
+    records = (len(docs["candidates"]["candidates"]) + len(docs["pass3"]["records"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
                + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]))
     by_model = Counter((r.get("model") or "architecture") for r in docs["candidates"]["candidates"])
     return {"verified": 0, "certified": 0, "candidate_records": records,
-            "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
+            "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "research_pass_3": len(docs["pass3"]["records"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
                                           "web_indexed_label_leads": len(docs["stickers"]["web_indexed"]), "trim_mappings": len(docs["trims"]["trims"]),
                                           "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
             "public_source_by_model": dict(sorted(by_model.items())),
             "independent_reread_results": dict(sorted(rr.items())),
-            "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "conflicting_claims": len(conflict_claims), "basis_notes": len(docs["conflicts"]["basis_notes"]),
+            "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "running_changes": len(docs["conflicts"].get("running_changes", [])),
+            "research_pass_3_records": len(docs["pass3"]["records"]), "research_pass_3_label_counts": docs["pass3"]["label_counts"]["code_readings"], "conflicting_claims": len(conflict_claims), "basis_notes": len(docs["conflicts"]["basis_notes"]),
             "rule": "verified counts only records independently reviewed against original documents; none is"}
 
 
@@ -204,8 +249,8 @@ def build():
     docs = load_all()
     q = queue(docs)
     body = {"schema": SCHEMA, "issue": 239, "inputs": {k: rel(p) for k, p in (("stickers", STICKERS), ("candidates", CANDIDATES), ("conflicts", CONFLICTS),
-                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE))},
-            "input_digests": {k: digest(d) for k, d in sorted(docs.items())}, "counts": counts(docs), "document_requests": DOCUMENT_REQUESTS,
+                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE), ("pass3", PASS3))},
+            "input_digests": {k: digest(d) for k, d in sorted(docs.items())}, "counts": counts(docs), "document_requests": [dict(d, status=DOCUMENT_STATUS[d["id"]]) for d in DOCUMENT_REQUESTS],
             "queue": q, "queue_length": len(q),
             "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"}
     body["queue_sha256"] = digest(body)

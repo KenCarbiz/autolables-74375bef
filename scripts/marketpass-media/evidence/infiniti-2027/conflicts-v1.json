@@ -47,22 +47,49 @@
    "id": "kcn-vs-knc",
    "readings": [
     {
-     "source": "web-indexed copy JN8AZ3BB7V9471094 reads KCN-P (unreadable on re-read)",
+     "evidence_count": 18,
+     "refs": [
+      "G2-17",
+      "G2-18",
+      "G2-19"
+     ],
+     "source": "QX80 dealer label copies, OCR (2 read visually, EXT DYNAMIC METAL), incl. JN8AZ3BB7V9471094 '86217-471094 KCN-P' and JN8AZ3CC6V9661122 '86617-661122 KCN-G'",
      "value": "KCN"
     },
     {
-     "source": "NeoVIN decode of JN8AZ3DB4V9470496 (issue #176 decoder pin; the owner-held copy prints XLF two-tone)",
+     "evidence_count": 3,
+     "refs": [
+      "G2-20",
+      "G2-21",
+      "G2-22"
+     ],
+     "source": "touch-up paint catalogues (AutomotiveTouchUp 2025, PaintScratch 2026 and 2027)",
      "value": "KCN"
     },
     {
-     "source": "ImportArchive QX80 2025- and the existing candidate file oem-model-code-candidates-v1.json",
+     "evidence_count": 1,
+     "refs": [],
+     "source": "NeoVIN decode of JN8AZ3DB4V9470496 (issue #176 decoder pin; provider decode)",
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G2-23"
+     ],
+     "source": "ImportArchive QX80 2025- (the existing candidate file oem-model-code-candidates-v1.json repeats it; not independent)",
      "value": "KNC"
     },
     {
-     "source": "US QX80 exterior page lead for AUTOGRAPH (owner comment 7857090326; codes partial on re-read)",
+     "evidence_count": 0,
+     "refs": [
+      "80-09"
+     ],
+     "source": "US QX80 exterior page lead (owner comment 7857090326); codes not on the page text (re-read partial)",
      "value": "KNC"
     }
    ],
+   "research_pass_3_confidence": "high (pass 3 assessment; not a decision)",
    "resolution": "hold both raw; no alias; the original label of an in-stock unit or the order guide decides",
    "subject": "QX80 Dynamic Metal paint code"
   },
@@ -75,18 +102,40 @@
    "id": "yct-vs-vct",
    "readings": [
     {
-     "source": "ImportArchive QX65 (YCT = KH3 roof + NCJ body); US QX65 exterior page lists YCT for SPORT and AUTOGRAPH",
+     "evidence_count": 6,
+     "refs": [
+      "G2-27"
+     ],
+     "source": "QX65 dealer label copies, OCR, all EXT 2T SUN RED (4 on 85117 SPORT, 2 on 85217 AUTOGRAPH); 5N1AC0JX4VC615370 'YCT-N' read visually",
      "value": "YCT"
     },
     {
-     "source": "web-indexed copy 5N1AC0JX8VC615341 (unreadable on re-read)",
+     "evidence_count": 1,
+     "refs": [
+      "G2-28",
+      "65-14"
+     ],
+     "source": "ImportArchive QX65 (YCT = KH3 roof + NCJ body); also listed on the US QX65 exterior page",
+     "value": "YCT"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "65-15"
+     ],
+     "source": "earlier web reading of 5N1AC0JX8VC615341 (not re-read in pass 3; 0 of the pass-3 labels read VCT)",
      "value": "VCT-G"
     },
     {
-     "source": "web-indexed copy 5N1AC0JX3VC610600 (unreadable on re-read)",
+     "evidence_count": 1,
+     "refs": [
+      "65-16"
+     ],
+     "source": "earlier web reading of 5N1AC0JX3VC610600 (not re-read in pass 3)",
      "value": "VCT-N"
     }
    ],
+   "research_pass_3_confidence": "medium-high (pass 3 assessment: OCR plus one visual read; not a decision)",
    "resolution": "hold all raw readings with no preference; no alias until an original label is read",
    "subject": "QX65 two-tone Sunfire Red over Black Obsidian"
   },
@@ -97,14 +146,24 @@
    "id": "b4317-vs-84317",
    "readings": [
     {
-     "source": "web-indexed copy reading (page returned Invalid VIN on re-read)",
-     "value": "B4317"
+     "evidence_count": 35,
+     "refs": [
+      "G2-24",
+      "G2-25"
+     ],
+     "source": "QX60 dealer label copies, OCR; 5N1AL1F50VC333420 read visually as 'MDL: 84317-333420 KBY-K' with the next line 'OPT: B-C03M92B10E10L11S55'",
+     "value": "84317"
     },
     {
-     "source": "possible OCR reading; the candidate file lists 84317 as QX60 LUXE FWD (researched-candidate)",
-     "value": "84317"
+     "evidence_count": 1,
+     "refs": [
+      "60-23"
+     ],
+     "source": "earlier web reading of 5N1AL1F54VC348843 (page returned Invalid VIN on every re-read; pass 3 explains the B as the OPT line's first character on a different VIN, 333420; the lead VIN itself was not re-read)",
+     "value": "B4317"
     }
    ],
+   "research_pass_3_confidence": "high (pass 3 assessment; not a decision)",
    "resolution": "hold raw; the original label decides",
    "subject": "QX60 LUXE model code on 5N1AL1F54VC348843"
   },
@@ -116,38 +175,36 @@
    "id": "qx65-length",
    "readings": [
     {
-     "source": "US QX65 specs (re-read agrees)",
+     "evidence_count": 3,
+     "refs": [
+      "G4-35",
+      "G4-36",
+      "65-01"
+     ],
+     "source": "2027 QX65 brochure drawing p70 (visual), press kit without plate, US QX65 specs",
      "value": "198.5 in"
     },
     {
-     "source": "press kit, with front plate bracket",
+     "evidence_count": 2,
+     "refs": [
+      "G4-36",
+      "G4-37"
+     ],
+     "source": "press kit with front plate bracket; KBB",
      "value": "198.9 in"
     },
     {
-     "source": "Greenwich dealer listing for 5N1AC0FX3VC612338 (not retrievable on re-read)",
+     "evidence_count": 1,
+     "refs": [
+      "G4-39",
+      "65-02"
+     ],
+     "source": "one dealer listing for 5N1AC0FX3VC612338, not re-fetched and uncorroborated",
      "value": "199.2 in"
     }
    ],
    "resolution": "do not merge; hold all readings with no preference; an OEM document decides",
    "subject": "QX65 overall length"
-  },
-  {
-   "claims": [
-    "80-14"
-   ],
-   "id": "qx80-luxe-upholstery",
-   "readings": [
-    {
-     "source": "US QX80 interior page",
-     "value": "leather"
-    },
-    {
-     "source": "official QX80 brochure PDF and comparison table",
-     "value": "TailorFit"
-    }
-   ],
-   "resolution": "hold material certification; cabin-only, no hero impact",
-   "subject": "QX80 LUXE upholstery"
   },
   {
    "claims": [
@@ -157,16 +214,27 @@
    "id": "qx80-sport-interior",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "US QX80 interior page",
      "value": "Dusk Blue semi-aniline only"
     },
     {
+     "evidence_count": 1,
      "source": "official QX80 brochure PDF",
      "value": "adds Graphite semi-aniline"
     },
     {
+     "evidence_count": 1,
      "source": "web-indexed copy JN8AZ3DB2V9471243 (unreadable on re-read)",
      "value": "XKJ-XJG Graphite with Dusk Blue package"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G4-45"
+     ],
+     "source": "OEM 2027.5 ('27.5QX80') brochure text; the older brochure lists only Dusk Blue",
+     "value": "Graphite and Dusk Blue semi-aniline (SPORT)"
     }
    ],
    "resolution": "hold; cabin-only, no hero impact",
@@ -178,17 +246,47 @@
     "65-18"
    ],
    "id": "revisions-distinct",
+   "note": "pass 3 found no OEM source for a QX65 mid-year change; the owner-held copies print a MID-YEAR CHANGE line in the equipment column, not in the title, so the two observations are not yet reconciled; the reviewer reads the column-1 line on an original label",
    "readings": [
     {
-     "source": "VIN model year (position 10 V) of every 2027 and 2027.5 sample",
+     "evidence_count": 46,
+     "refs": [
+      "G3-31"
+     ],
+     "source": "QX80 labels in the 83017-83617 series all titled 2027 (header OCR)",
      "value": "2027"
     },
     {
-     "source": "QX80 title year on owner-held and web-indexed copies; model codes 86x17",
+     "evidence_count": 49,
+     "refs": [
+      "G3-30",
+      "G3-31",
+      "G3-32",
+      "G3-33"
+     ],
+     "source": "QX80 labels in the 86017-86617 series all titled 2027.5 (header OCR; JN8AZ3BB7V9471094 read visually, printed 20261007); OEM QX80 brochure PDF metadata title '27.5QX80', created 2026-10-13; no press release or article mentions 2027.5",
      "value": "2027.5"
     },
     {
-     "source": "QX65 owner-held copies print the line with title year 2027 and 85x17 codes",
+     "evidence_count": 84,
+     "refs": [
+      "G3-34"
+     ],
+     "source": "QX65 labels (85017/85117/85217) all titled 2027, none 2027.5; series maps to trim, not date",
+     "value": "2027 (QX65 title)"
+    },
+    {
+     "evidence_count": 3,
+     "refs": [],
+     "source": "owner-held QX65 copies 5N1AC0EX8VC610764, 5N1AC0FX8VC613601, 5N1AC0JY4VC613899 transcribed with a MID-YEAR CHANGE line opening column 1 (issue #176, eye transcription, unreviewed); the pass-3 header OCR read titles only and does not test that line",
+     "value": "2027 MID-YEAR CHANGE"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "65-18"
+     ],
+     "source": "web-indexed QX65 SPORT 5N1AC0FX9VC615549 lead (not readable on re-read)",
      "value": "2027 MID-YEAR CHANGE"
     }
    ],
@@ -200,13 +298,32 @@
     "65-07"
    ],
    "id": "qx65-sport-wheel",
+   "note": "the press kit contradicts itself: its grade text says gloss black, its specification table says machined",
    "readings": [
     {
-     "source": "US QX65 specs and SPORT trim page",
-     "value": "gloss black"
+     "evidence_count": 31,
+     "refs": [
+      "G4-40"
+     ],
+     "source": "QX65 SPORT (85117) dealer label copies, OCR: '20-Inch Gloss Black Aluminum-Alloy Wheels'",
+     "value": "gloss black 20 in"
     },
     {
-     "source": "2027 QX65 press kit",
+     "evidence_count": 3,
+     "refs": [
+      "G4-41",
+      "G4-42",
+      "65-07"
+     ],
+     "source": "2027 QX65 brochure text, press-kit grade text, US specs and SPORT trim page",
+     "value": "gloss black 20 in"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G4-42"
+     ],
+     "source": "2027 QX65 press-kit specification table",
      "value": "machined sport-design"
     }
    ],
@@ -220,10 +337,12 @@
    "id": "rcj-vs-rci",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "US QX60 exterior page image filenames (re-read agrees)",
      "value": "RCJ"
     },
     {
+     "evidence_count": 1,
      "source": "hosted NeoVIN decode snapshot 2026-12-15 (provider decoded)",
      "value": "RCI"
     }
@@ -239,18 +358,22 @@
    "id": "qx60-pure",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "dealer-hosted 2027 brochure",
      "value": "PURE 18 in machined charcoal, 255/60R18"
     },
     {
+     "evidence_count": 1,
      "source": "current US specs and exterior pages",
      "value": "no PURE"
     },
     {
+     "evidence_count": 1,
      "source": "researched model-code candidates",
      "value": "84017/84117"
     },
     {
+     "evidence_count": 1,
      "source": "hosted read-only snapshot 2026-12-15 (photographic/hosted-oem-evidence-snapshot-2026-12-15.json provider_decoded_grades; provider decode, not OEM evidence)",
      "value": "PURE (provider-decoded grade on 1 of 29 decoded QX60 VINs)"
     }
@@ -265,10 +388,12 @@
    "id": "qx60-heading",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "US QX60 exterior page",
      "value": "Mineral Black/Graphite Shadow heading"
     },
     {
+     "evidence_count": 1,
      "source": "same page",
      "value": "Dynamic Metal description"
     }
@@ -283,14 +408,17 @@
    "id": "qx80-drivetrain",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "US QX80 specs",
      "value": "4WD only"
     },
     {
+     "evidence_count": 1,
      "source": "Cars.com",
      "value": "RWD and AWD"
     },
     {
+     "evidence_count": 1,
      "source": "researched model-code candidates",
      "value": "2WD codes 83117/83317/86117/86317"
     }
@@ -303,10 +431,12 @@
    "id": "e09-vs-e10",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "5N1AL1F83VC332112 owner-held copy",
      "value": "E09 at 900"
     },
     {
+     "evidence_count": 1,
      "source": "hosted provider decode and 5N1AL1F86VC331178 owner-held copy",
      "value": "E10 at 695"
     }
@@ -319,19 +449,88 @@
    "id": "model-code-decoder",
    "readings": [
     {
+     "evidence_count": 1,
      "source": "owner-held copies (issue #176)",
      "value": "84217/84417/84617"
     },
     {
+     "evidence_count": 1,
      "source": "NeoVIN decodes of the same VINs",
      "value": "84216/84416/84816"
     }
    ],
    "resolution": "hold both raw readings with no preference; the original labels or the order guide decide",
    "subject": "QX60 model codes"
+  },
+  {
+   "claims": [],
+   "id": "qx60-approach-departure",
+   "readings": [
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G1-08"
+     ],
+     "source": "OEM 2022-23 newsroom specification",
+     "value": "15 / 22.5 deg (breakover 15.5)"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G1-09"
+     ],
+     "source": "Edmunds 2027 AUTOGRAPH",
+     "value": "14.7 / 21.1 deg"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G1-10"
+     ],
+     "source": "auto-data 2025",
+     "value": "14.7 / 22.6 deg"
+    }
+   ],
+   "resolution": "hold all readings with no preference; no 2027 OEM figure found; not used by the virtual scene",
+   "subject": "QX60 approach and departure angles"
   }
  ],
+ "evidence_counts_rule": "evidence_count is the number of independent observations behind a reading (labels, documents or pages); a count weighs, it does not decide",
  "issue": 239,
  "rule": "Conflicts are preserved with every raw reading; nothing is merged, aliased or resolved by preference.",
+ "running_changes": [
+  {
+   "classification": "running change between the 2027 (83xxx) and 2027.5 (86xxx) revisions per research pass 3; candidate, not certified; cabin-only, no hero impact",
+   "id": "qx80-luxe-upholstery",
+   "previously": "QX80 LUXE upholstery was recorded as a conflict",
+   "readings": [
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G4-43"
+     ],
+     "source": "2027 LUXE labels (83xxx series, OCR) and the older dealer-hosted brochure p61",
+     "value": "Leather-Appointed 1st-Row & 2nd-Row Seats"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "G4-44"
+     ],
+     "source": "2027.5 LUXE label JN8AZ3BB7V9471094 (86xxx series, visual) and the OEM '27.5QX80' brochure",
+     "value": "TailorFit-Appointed Seating"
+    },
+    {
+     "evidence_count": 1,
+     "refs": [
+      "80-14"
+     ],
+     "source": "earlier: US interior page against the comparison table",
+     "value": "leather vs TailorFit"
+    }
+   ],
+   "subject": "QX80 LUXE upholstery"
+  }
+ ],
  "schema": "mp-infiniti-2027-conflicts-v1"
 }

@@ -1,8 +1,47 @@
 {
  "certified": false,
  "emblem_and_lettering": {
+  "guideline_candidates": [
+   {
+    "excerpt": "retailer lockups 'should be used globally to ensure consistency'; a logo-based lockup only for a longstanding retailer logo, colourless, 20% smaller",
+    "ref": "G5-47",
+    "source_type": "official INFINITI brand site",
+    "status": "candidate",
+    "url": "https://infinitibrand.com/core-vi-guideline"
+   },
+   {
+    "excerpt": "the logo is white or black only; the isolated symbol is not for new audiences in advertising",
+    "ref": "G5-48",
+    "source_type": "official INFINITI brand site",
+    "status": "candidate",
+    "url": "https://infinitibrand.com/core-vi-guideline"
+   },
+   {
+    "excerpt": "deviations need the explicit permission of the global brand team; partnership lockups need the Global Brand Strategy team",
+    "ref": "G5-49",
+    "source_type": "official INFINITI brand site",
+    "status": "candidate",
+    "url": "https://infinitibrand.com/core-vi-guideline"
+   },
+   {
+    "excerpt": "'No unnatural effects should be added in post production.' (vehicle imagery)",
+    "ref": "G5-50",
+    "source_type": "official INFINITI brand site",
+    "status": "candidate",
+    "url": "https://infinitibrand.com/core-vi-guideline"
+   },
+   {
+    "excerpt": "retailer logos must not appear larger than the INFINITI logo; refers to an INFINITI Retailer Advertising Program not found",
+    "ref": "G5-51",
+    "source_type": "third-party dealer-group compliance page",
+    "status": "candidate",
+    "url": "https://sites.google.com/fzautomotive.com/compliance/infiniti"
+   }
+  ],
+  "iredi_signage_standard": "not found publicly (research pass 3, G5-52)",
   "need": "evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork; until then the generator draws blank zones and nothing is composited",
   "owner": "ken",
+  "standing": "guideline excerpts are candidates for D8 only; no legal conclusion; D8 stays open and the sign zones stay blank",
   "status": "open evidence item"
  },
  "issue": 239,

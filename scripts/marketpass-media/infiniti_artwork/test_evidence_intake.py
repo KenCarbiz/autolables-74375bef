@@ -1,7 +1,10 @@
 """2027 evidence intake: candidates keep their sources and raw readings, conflicts are preserved, nothing is verified, V5 stays held."""
 import copy
 import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import evidence_intake as EI
 from common import MEDIA, claims, load
@@ -30,8 +33,9 @@ class Intake(unittest.TestCase):
         self.assertTrue({"YCT", "VCT-G", "VCT-N"} <= set(conf["yct-vs-vct"]))
         self.assertTrue({"B4317", "84317"} <= set(conf["b4317-vs-84317"]))
         self.assertTrue({"198.5 in", "199.2 in"} <= set(conf["qx65-length"]))
-        self.assertEqual(set(conf["revisions-distinct"]), {"2027", "2027.5", "2027 MID-YEAR CHANGE"})
-        self.assertIn("qx80-luxe-upholstery", conf)
+        self.assertEqual(set(conf["revisions-distinct"]), {"2027", "2027.5", "2027 (QX65 title)", "2027 MID-YEAR CHANGE"})
+        self.assertNotIn("qx80-luxe-upholstery", conf)
+        self.assertIn("qx80-luxe-upholstery", {c["id"] for c in self.docs["conflicts"]["running_changes"]})
         bad = copy.deepcopy(self.docs["conflicts"])
         bad["conflicts"][0]["resolved_value"] = "KNC"
         self.assertTrue(EI.check_conflicts(bad))
@@ -45,6 +49,63 @@ class Intake(unittest.TestCase):
             self.assertTrue(any("preference" in w for w in EI.check_conflicts(bad)), text)
         self.assertIn("qx65-sport-alt-text", {n["id"] for n in self.docs["conflicts"]["basis_notes"]})
         self.assertIn("PURE (provider-decoded grade", json.dumps(next(c for c in self.docs["conflicts"]["conflicts"] if c["id"] == "qx60-pure")))
+
+    def test_every_reading_keeps_its_evidence_count(self):
+        conf = {c["id"]: c for c in self.docs["conflicts"]["conflicts"]}
+        counts = lambda cid: [(r["value"], r["evidence_count"]) for r in conf[cid]["readings"]]  # noqa: E731
+        self.assertIn(("KCN", 18), counts("kcn-vs-knc"))
+        self.assertIn(("KNC", 1), counts("kcn-vs-knc"))
+        self.assertIn(("84317", 35), counts("b4317-vs-84317"))
+        self.assertIn(("B4317", 1), counts("b4317-vs-84317"))
+        self.assertIn(("YCT", 6), counts("yct-vs-vct"))
+        self.assertTrue({"VCT-G", "VCT-N"} <= {v for v, _ in counts("yct-vs-vct")})
+        self.assertEqual(sorted(counts("qx65-length")), [("198.5 in", 3), ("198.9 in", 2), ("199.2 in", 1)])
+        self.assertIn(("machined sport-design", 1), counts("qx65-sport-wheel"))
+        self.assertIn("contradicts itself", conf["qx65-sport-wheel"]["note"])
+        rev = dict(counts("revisions-distinct"))
+        self.assertEqual((rev["2027.5"], rev["2027"], rev["2027 (QX65 title)"]), (49, 46, 84))
+        self.assertIn("2027 MID-YEAR CHANGE", rev)
+        self.assertIn("qx60-approach-departure", conf)
+        self.assertTrue(all("not a decision" in c.get("research_pass_3_confidence", "not a decision") for c in conf.values()))
+        bad = copy.deepcopy(self.docs["conflicts"])
+        del bad["conflicts"][0]["readings"][0]["evidence_count"]
+        self.assertTrue(any("evidence count" in w for w in EI.check_conflicts(bad)))
+        self.assertEqual(self.body["queue"][0]["priority"], 1)
+        self.assertTrue(all("evidence_counts" in q for q in self.body["queue"] if q["kind"] == "conflict"))
+
+    def test_research_pass_3_is_extracted_records_only(self):
+        p3 = self.docs["pass3"]
+        self.assertEqual(len(p3["records"]), 52)
+        self.assertTrue(all(r["read_method"] in EI.READ_METHODS and r["url"] and r["retrieved"] and r["quoted_value"] for r in p3["records"]))
+        self.assertEqual(p3["label_counts"]["code_readings"], {"KCN": 18, "KNC": 0, "84317": 35, "B4317": 0, "YCT": 6, "VCT": 0})
+        self.assertEqual([p.name for p in EI.EVIDENCE.rglob("*") if p.suffix.lower() in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif")], [])
+        bad = copy.deepcopy(p3)
+        bad["records"][0]["read_method"] = "unknown"
+        self.assertTrue(EI.check_pass3(bad))
+        bad = copy.deepcopy(p3)
+        bad["records"][0]["url"] = ""
+        self.assertTrue(EI.check_pass3(bad))
+        bad = copy.deepcopy(p3)
+        bad["records"][0]["status"] = "verified"
+        self.assertTrue(EI.check_pass3(bad))
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = copy.deepcopy(p3)
+            bad["records"][0]["read_method"] = "unknown"
+            path = Path(tmp) / "pass3.json"
+            path.write_text(json.dumps(bad))
+            with mock.patch.object(EI, "PASS3", path):
+                with self.assertRaises(ValueError):
+                    EI.load_all()
+        dims = {f["field"]: f for f in self.docs["dimensions"]["facts"]}
+        self.assertIn("G1-01", dims["wheelbase"]["research_pass_3"]["records"])
+        self.assertEqual(dims["rear_track"]["value_m"], 1.69926)
+        self.assertNotIn("front_overhang", dims)
+        self.assertFalse(self.docs["dimensions"]["can_satisfy_v5"])
+        req = {d["id"]: d["status"] for d in self.body["document_requests"]}
+        self.assertIn("overhang split only", req["D4"])
+        self.assertIn("original Monroneys", req["D2"])
+        self.assertTrue(req["D8"].startswith("open"))
+        self.assertIn("no legal conclusion", self.docs["architecture"]["emblem_and_lettering"]["standing"])
 
     def test_revisions_stay_distinct(self):
         labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}

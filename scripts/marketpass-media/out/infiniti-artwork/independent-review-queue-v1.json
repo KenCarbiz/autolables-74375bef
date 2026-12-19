@@ -1,16 +1,17 @@
 {
  "counts": {
   "basis_notes": 4,
-  "candidate_records": 106,
+  "candidate_records": 159,
   "candidate_records_by_kind": {
    "owner_held_copies": 11,
    "public_source": 66,
-   "qx60_dimension_facts": 8,
+   "qx60_dimension_facts": 9,
+   "research_pass_3": 52,
    "trim_mappings": 11,
    "web_indexed_label_leads": 10
   },
   "certified": 0,
-  "conflicting_claims": 18,
+  "conflicting_claims": 17,
   "conflicts_preserved": 14,
   "independent_reread_results": {
    "not verifiable": 15,
@@ -24,7 +25,17 @@
    "QX80": 18,
    "architecture": 6
   },
+  "research_pass_3_label_counts": {
+   "84317": 35,
+   "B4317": 0,
+   "KCN": 18,
+   "KNC": 0,
+   "VCT": 0,
+   "YCT": 6
+  },
+  "research_pass_3_records": 52,
   "rule": "verified counts only records independently reviewed against original documents; none is",
+  "running_changes": 1,
   "verified": 0
  },
  "document_requests": [
@@ -36,7 +47,8 @@
     "dimension drawings",
     "wheel photographs",
     "PURE presence"
-   ]
+   ],
+   "status": "largely covered: research pass 3 read the 2027 QX60, QX65 and QX80 brochures (drawings and wheel text); pinning the bytes remains"
   },
   {
    "doc": "original VIN-specific Monroney labels (PDF or image, not dealer text copies) printed from the Harte INFINITI DMS or the INFINITI dealer portal for in-stock units; for non-stock VINs only if a dealer provides the image",
@@ -48,7 +60,8 @@
     "KCN vs KNC",
     "85117/85217/86xxx series",
     "in-stock configuration identity"
-   ]
+   ],
+   "status": "reduced: 320 dealer label copies were read in pass 3; original Monroneys remain needed for independent confirmation"
   },
   {
    "doc": "2027 INFINITI order guides (pricing and option guides) per model, plus any production-change or effective VIN/date notices for QX65 and QX80 (dealer portal; the store GM or the INFINITI field representative)",
@@ -60,7 +73,8 @@
     "paint by trim",
     "option codes",
     "drivetrains"
-   ]
+   ],
+   "status": "largely covered by the brochures and label series found in pass 3; the order guide stays the authority for codes and availability"
   },
   {
    "doc": "INFINITI dimensional drawing or product specification sheet for the 2027 QX60 (dealer portal or INFINITI USA product/media contact); alternatively a documented tape measurement of an in-stock 2027 QX60 at Harte INFINITI",
@@ -70,7 +84,8 @@
     "front overhang",
     "front and rear track",
     "V5"
-   ]
+   ],
+   "status": "reduced to the overhang split only: wheelbase and both tracks were read from the 2027 brochure drawing in pass 3"
   },
   {
    "doc": "VIN-specific 2027 electronic parts catalogue wheel part numbers from the parts department (existing 40300-* IDs are 2026 QX60)",
@@ -78,7 +93,8 @@
    "owner": "ken",
    "settles": [
     "exact wheel design per trim"
-   ]
+   ],
+   "status": "open"
   },
   {
    "doc": "original bytes of E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg (SHA-256 935195c5...) and its source/rights statement",
@@ -86,7 +102,8 @@
    "owner": "ken",
    "settles": [
     "building direction reference pinning"
-   ]
+   ],
+   "status": "open"
   },
   {
    "doc": "official 2027 QX60 and QX80 US press kits and the two 2023 infinitinews releases (browser save as PDF)",
@@ -95,7 +112,8 @@
    "settles": [
     "dimension corroboration",
     "architecture background"
-   ]
+   ],
+   "status": "largely covered: the QX65 press kit and 2022-23 QX60 newsroom sheets were read in pass 3; the 2023 infinitinews releases were not retrievable"
   },
   {
    "doc": "evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork",
@@ -103,15 +121,17 @@
    "owner": "ken",
    "settles": [
     "sign zones"
-   ]
+   ],
+   "status": "open: infinitibrand.com core-VI excerpts recorded as candidates (no legal conclusion); the IREDI signage standard was not found publicly"
   }
  ],
  "input_digests": {
-  "architecture": "adaef187045e64dd6ceb8c960e531784f3050697723e2dcef16e57623333c656",
+  "architecture": "0851abfabb9785c6182b08cc355a15288f07e90279614a952f3bdd1706475677",
   "candidates": "ff9d5b7d73a2b516344ffca53fdce807d72a862b8db307bc362861c6a24f8711",
-  "conflicts": "4d93ff699acdc07662d764afa5864b0f0b10f3e874dc68fcffcf99d156bd9449",
-  "dimensions": "83688eb3b0bd7ac0b0c13dfa0316c5deec6f5736c6d51991789ef20b57555eac",
-  "stickers": "4b5feb7e6cd3da8fb6e7c7e83297388c273588016887c450cf8440a9e24c0782",
+  "conflicts": "91a0e9930f919ecf3225a6100afdda308bd4e854463a5bc88542b76a3a6dfc8e",
+  "dimensions": "fb10950d8c6de00112332d69f7ddf0469ed7583c22b0918e1ae74129ad16ce21",
+  "pass3": "8232394e48b9919de46e027af38e6480a36c16a011d6c68ed54966be9c82d8c9",
+  "stickers": "c4200ff42212b8bc850d739f54e257bea597df3f8a3a37e6a911cdcbe19fe60d",
   "trims": "b2f1058320eb98df620a90e9f66c5350338e9f5d874d6403cbe0dca0aed84276"
  },
  "inputs": {
@@ -119,12 +139,23 @@
   "candidates": "scripts/marketpass-media/evidence/infiniti-2027/public-source-candidates-v1.json",
   "conflicts": "scripts/marketpass-media/evidence/infiniti-2027/conflicts-v1.json",
   "dimensions": "scripts/marketpass-media/evidence/infiniti-2027/qx60-dimension-intake-draft-v2.json",
+  "pass3": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
   "stickers": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
   "trims": "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json"
  },
  "issue": 239,
  "queue": [
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 35,
+     "value": "84317"
+    },
+    {
+     "evidence_count": 1,
+     "value": "B4317"
+    }
+   ],
    "id": "conflict:b4317-vs-84317",
    "kind": "conflict",
    "model": "QX60",
@@ -134,13 +165,24 @@
    ],
    "priority": 1,
    "readings": [
-    "B4317",
-    "84317"
+    "84317",
+    "B4317"
    ],
+   "research_pass_3_confidence": "high (pass 3 assessment; not a decision)",
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX60 LUXE model code on 5N1AL1F54VC348843"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "E09 at 900"
+    },
+    {
+     "evidence_count": 1,
+     "value": "E10 at 695"
+    }
+   ],
    "id": "conflict:e09-vs-e10",
    "kind": "conflict",
    "model": null,
@@ -153,10 +195,21 @@
     "E09 at 900",
     "E10 at 695"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "premium paint option code"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "84217/84417/84617"
+    },
+    {
+     "evidence_count": 1,
+     "value": "84216/84416/84816"
+    }
+   ],
    "id": "conflict:model-code-decoder",
    "kind": "conflict",
    "model": "QX60",
@@ -169,10 +222,53 @@
     "84217/84417/84617",
     "84216/84416/84816"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX60 model codes"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "15 / 22.5 deg (breakover 15.5)"
+    },
+    {
+     "evidence_count": 1,
+     "value": "14.7 / 21.1 deg"
+    },
+    {
+     "evidence_count": 1,
+     "value": "14.7 / 22.6 deg"
+    }
+   ],
+   "id": "conflict:qx60-approach-departure",
+   "kind": "conflict",
+   "model": "QX60",
+   "needs": [
+    "D1",
+    "D3"
+   ],
+   "priority": 1,
+   "readings": [
+    "15 / 22.5 deg (breakover 15.5)",
+    "14.7 / 21.1 deg",
+    "14.7 / 22.6 deg"
+   ],
+   "research_pass_3_confidence": null,
+   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
+   "subject": "QX60 approach and departure angles"
+  },
+  {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "Mineral Black/Graphite Shadow heading"
+    },
+    {
+     "evidence_count": 1,
+     "value": "Dynamic Metal description"
+    }
+   ],
    "id": "conflict:qx60-heading",
    "kind": "conflict",
    "model": "QX60",
@@ -185,10 +281,29 @@
     "Mineral Black/Graphite Shadow heading",
     "Dynamic Metal description"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX60 exterior page colour heading"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "PURE 18 in machined charcoal, 255/60R18"
+    },
+    {
+     "evidence_count": 1,
+     "value": "no PURE"
+    },
+    {
+     "evidence_count": 1,
+     "value": "84017/84117"
+    },
+    {
+     "evidence_count": 1,
+     "value": "PURE (provider-decoded grade on 1 of 29 decoded QX60 VINs)"
+    }
+   ],
    "id": "conflict:qx60-pure",
    "kind": "conflict",
    "model": "QX60",
@@ -203,10 +318,21 @@
     "84017/84117",
     "PURE (provider-decoded grade on 1 of 29 decoded QX60 VINs)"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX60 PURE trim in 2027"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "RCJ"
+    },
+    {
+     "evidence_count": 1,
+     "value": "RCI"
+    }
+   ],
    "id": "conflict:rcj-vs-rci",
    "kind": "conflict",
    "model": null,
@@ -219,10 +345,33 @@
     "RCJ",
     "RCI"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "Grand Blue paint code"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 46,
+     "value": "2027"
+    },
+    {
+     "evidence_count": 49,
+     "value": "2027.5"
+    },
+    {
+     "evidence_count": 84,
+     "value": "2027 (QX65 title)"
+    },
+    {
+     "evidence_count": 3,
+     "value": "2027 MID-YEAR CHANGE"
+    },
+    {
+     "evidence_count": 1,
+     "value": "2027 MID-YEAR CHANGE"
+    }
+   ],
    "id": "conflict:revisions-distinct",
    "kind": "conflict",
    "model": null,
@@ -234,8 +383,11 @@
    "readings": [
     "2027",
     "2027.5",
+    "2027 (QX65 title)",
+    "2027 MID-YEAR CHANGE",
     "2027 MID-YEAR CHANGE"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "2027 vs 2027.5 vs 2027 MID-YEAR CHANGE"
   },
@@ -249,7 +401,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "original bytes of the 2027 QX60 brochure (or an INFINITI dimensional drawing) pinned by SHA-256"
+   "subject": "pin the 2027 QX60 brochure bytes (or an INFINITI dimensional drawing) by SHA-256; research pass 3 read the drawing from a downloaded copy but no digest is pinned here"
   },
   {
    "id": "qx60-v5:2",
@@ -261,7 +413,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "visual transcription of the technical drawing page from those bytes (the dealer-CDN anchor #page=73 does not resolve; the drawing is image-only)"
+   "subject": "independent review of the drawing transcription (pass 3 read it visually; the reviewer is not the author or the owner)"
   },
   {
    "id": "qx60-v5:3",
@@ -285,22 +437,10 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "a front-overhang (or front/rear overhang) source; none exists today"
+   "subject": "a front-overhang (or front/rear overhang) source; none exists in any source found, so the 83.8 in total stays unsplit"
   },
   {
    "id": "qx60-v5:5",
-   "kind": "dimension-v5-blocker",
-   "model": "QX60",
-   "needs": [
-    "D1",
-    "D4"
-   ],
-   "priority": 1,
-   "reviewer_task": "clear before any V5 intake",
-   "subject": "independent review by a registered reviewer who is not the author or the owner"
-  },
-  {
-   "id": "qx60-v5:6",
    "kind": "dimension-v5-blocker",
    "model": "QX60",
    "needs": [
@@ -321,6 +461,10 @@
     "D7"
    ],
    "priority": 1,
+   "research_pass_3": [
+    "G1-01",
+    "G1-07"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Wheelbase 114.2 in (brochure p73 technical drawing)"
   },
@@ -334,6 +478,10 @@
     "D7"
    ],
    "priority": 1,
+   "research_pass_3": [
+    "G1-04",
+    "G1-07"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Front track 66.9 in (brochure p73)"
   },
@@ -347,6 +495,9 @@
     "D7"
    ],
    "priority": 1,
+   "research_pass_3": [
+    "G1-01"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Official QX60 brochure PDF fetch (infinitiusa.com .../2027-infiniti-qx60-brochure-en.pdf)"
   },
@@ -360,6 +511,10 @@
     "D7"
    ],
    "priority": 1,
+   "research_pass_3": [
+    "G1-01",
+    "G1-05"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Brochure page anchors #page=7/64/69/73 correspond to cited content"
   },
@@ -482,6 +637,28 @@
    "subject": "B4317 (possible 84317 OCR), KAD-K Stone Gray"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 18,
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 3,
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 1,
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 1,
+     "value": "KNC"
+    },
+    {
+     "evidence_count": 0,
+     "value": "KNC"
+    }
+   ],
    "id": "conflict:kcn-vs-knc",
    "kind": "conflict",
    "model": "QX80",
@@ -493,13 +670,29 @@
    "readings": [
     "KCN",
     "KCN",
+    "KCN",
     "KNC",
     "KNC"
    ],
+   "research_pass_3_confidence": "high (pass 3 assessment; not a decision)",
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX80 Dynamic Metal paint code"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "4WD only"
+    },
+    {
+     "evidence_count": 1,
+     "value": "RWD and AWD"
+    },
+    {
+     "evidence_count": 1,
+     "value": "2WD codes 83117/83317/86117/86317"
+    }
+   ],
    "id": "conflict:qx80-drivetrain",
    "kind": "conflict",
    "model": "QX80",
@@ -513,26 +706,29 @@
     "RWD and AWD",
     "2WD codes 83117/83317/86117/86317"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX80 drivetrain availability"
   },
   {
-   "id": "conflict:qx80-luxe-upholstery",
-   "kind": "conflict",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3"
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "Dusk Blue semi-aniline only"
+    },
+    {
+     "evidence_count": 1,
+     "value": "adds Graphite semi-aniline"
+    },
+    {
+     "evidence_count": 1,
+     "value": "XKJ-XJG Graphite with Dusk Blue package"
+    },
+    {
+     "evidence_count": 1,
+     "value": "Graphite and Dusk Blue semi-aniline (SPORT)"
+    }
    ],
-   "priority": 2,
-   "readings": [
-    "leather",
-    "TailorFit"
-   ],
-   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
-   "subject": "QX80 LUXE upholstery"
-  },
-  {
    "id": "conflict:qx80-sport-interior",
    "kind": "conflict",
    "model": "QX80",
@@ -544,8 +740,10 @@
    "readings": [
     "Dusk Blue semi-aniline only",
     "adds Graphite semi-aniline",
-    "XKJ-XJG Graphite with Dusk Blue package"
+    "XKJ-XJG Graphite with Dusk Blue package",
+    "Graphite and Dusk Blue semi-aniline (SPORT)"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX80 SPORT interior colours"
   },
@@ -559,6 +757,9 @@
     "D7"
    ],
    "priority": 2,
+   "research_pass_3": [
+    "G4-46"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Brochure p68: wheelbase 121.1, length 211.2, width 92.5 (mirror-inclusive)"
   },
@@ -572,6 +773,7 @@
     "D7"
    ],
    "priority": 2,
+   "research_pass_3": null,
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Canada OEM wheelbase 3075 mm, front track 1728-1731, rear 1724-1728, height range 1945-1980 mm"
   },
@@ -585,6 +787,11 @@
     "D7"
    ],
    "priority": 2,
+   "research_pass_3": [
+    "G3-30",
+    "G3-31",
+    "G3-32"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "2027.5 QX80 revision exists"
   },
@@ -598,6 +805,11 @@
     "D7"
    ],
    "priority": 2,
+   "research_pass_3": [
+    "G3-30",
+    "G3-31",
+    "G3-32"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "2027.5 QX80 is a production revision distinct from 2027 (title prints 2027.5; model codes 86x17)"
   },
@@ -633,6 +845,32 @@
    "priority": 2,
    "reviewer_task": "check the transcription against the original copy (digest d2074fb90f48...); VIN identity only",
    "subject": "2027.5 QX80 SPORT 86417-470496 XLF-G"
+  },
+  {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "Leather-Appointed 1st-Row & 2nd-Row Seats"
+    },
+    {
+     "evidence_count": 1,
+     "value": "TailorFit-Appointed Seating"
+    },
+    {
+     "evidence_count": 1,
+     "value": "leather vs TailorFit"
+    }
+   ],
+   "id": "running-change:qx80-luxe-upholstery",
+   "kind": "running-change",
+   "model": "QX80",
+   "needs": [
+    "D2",
+    "D3"
+   ],
+   "priority": 2,
+   "reviewer_task": "confirm the running change between the revisions on original labels or the order guide",
+   "subject": "QX80 LUXE upholstery"
   },
   {
    "id": "trim:QX80:AUTOGRAPH",
@@ -742,6 +980,20 @@
    "subject": "2027.5 SPORT 86417 XKJ-XJG Graphite, Dusk Blue interior package present"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 3,
+     "value": "198.5 in"
+    },
+    {
+     "evidence_count": 2,
+     "value": "198.9 in"
+    },
+    {
+     "evidence_count": 1,
+     "value": "199.2 in"
+    }
+   ],
    "id": "conflict:qx65-length",
    "kind": "conflict",
    "model": "QX65",
@@ -755,10 +1007,25 @@
     "198.9 in",
     "199.2 in"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX65 overall length"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 31,
+     "value": "gloss black 20 in"
+    },
+    {
+     "evidence_count": 3,
+     "value": "gloss black 20 in"
+    },
+    {
+     "evidence_count": 1,
+     "value": "machined sport-design"
+    }
+   ],
    "id": "conflict:qx65-sport-wheel",
    "kind": "conflict",
    "model": "QX65",
@@ -768,13 +1035,33 @@
    ],
    "priority": 3,
    "readings": [
-    "gloss black",
+    "gloss black 20 in",
+    "gloss black 20 in",
     "machined sport-design"
    ],
+   "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX65 SPORT 20-inch wheel finish"
   },
   {
+   "evidence_counts": [
+    {
+     "evidence_count": 6,
+     "value": "YCT"
+    },
+    {
+     "evidence_count": 1,
+     "value": "YCT"
+    },
+    {
+     "evidence_count": 1,
+     "value": "VCT-G"
+    },
+    {
+     "evidence_count": 1,
+     "value": "VCT-N"
+    }
+   ],
    "id": "conflict:yct-vs-vct",
    "kind": "conflict",
    "model": "QX65",
@@ -785,9 +1072,11 @@
    "priority": 3,
    "readings": [
     "YCT",
+    "YCT",
     "VCT-G",
     "VCT-N"
    ],
+   "research_pass_3_confidence": "medium-high (pass 3 assessment: OCR plus one visual read; not a decision)",
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX65 two-tone Sunfire Red over Black Obsidian"
   },
@@ -801,6 +1090,9 @@
     "D7"
    ],
    "priority": 3,
+   "research_pass_3": [
+    "G4-39"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Dealer VIN 5N1AC0FX3VC612338 lists length 199.2, wheelbase 114.2, tracks 66.9 (conflict with 198.5)"
   },
@@ -814,6 +1106,10 @@
     "D7"
    ],
    "priority": 3,
+   "research_pass_3": [
+    "G4-35",
+    "G4-41"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "QX65 brochure PDF (\u2026qx65-brochure-en-v2.pdf)"
   },
@@ -827,6 +1123,9 @@
     "D7"
    ],
    "priority": 3,
+   "research_pass_3": [
+    "G3-34"
+   ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "2027 QX65 copies print a MID-YEAR CHANGE line (a revision marker distinct from 2027.5)"
   },
@@ -955,6 +1254,7 @@
     "D7"
    ],
    "priority": 4,
+   "research_pass_3": null,
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Official 2023 brand refresh release"
   },
@@ -967,6 +1267,7 @@
     "D7"
    ],
    "priority": 4,
+   "research_pass_3": null,
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Official 2023 retail architecture release"
   },
@@ -979,6 +1280,7 @@
     "D7"
    ],
    "priority": 4,
+   "research_pass_3": null,
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Option B reference image infiniti-cpo-dealership.jpg"
   },
@@ -991,12 +1293,13 @@
     "D7"
    ],
    "priority": 4,
+   "research_pass_3": null,
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Owner reference E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg"
   }
  ],
  "queue_length": 67,
- "queue_sha256": "4af57f9d41c100cbc9d4c4c866fb02e7a4287665841d23107cc7471beb632a71",
+ "queue_sha256": "9500e5a8c7bdab4ec70aa4e9b72028a786573339dbc4b798d984347cfb746cca",
  "schema": "mp-infiniti-2027-evidence-intake-v1",
  "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"
 }

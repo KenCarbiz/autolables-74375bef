@@ -43,16 +43,12 @@
  },
  "documents_ken_must_download": [
   {
-   "doc": "2027 INFINITI QX60 brochure PDF, downloaded in a browser from infinitiusa.com (/shopping-tools/request-brochure.html -> /content/dam/Infiniti/US/vehicle-brochures/2027/2027-infiniti-qx60-brochure-en.pdf)",
-   "why": "pin bytes; read the dimension drawing and wheel photographs"
+   "doc": "INFINITI dimensional drawing or product specification sheet giving the 2027 QX60 front and rear overhang (dealer portal or INFINITI USA product contact); alternatively a documented tape measurement of an in-stock 2027 QX60 at Harte INFINITI",
+   "why": "the overhang split is the only dimension still missing"
   },
   {
-   "doc": "INFINITI dimensional drawing or product specification sheet for the 2027 QX60 (dealer portal or INFINITI USA product/media contact)",
-   "why": "front overhang, front and rear track"
-  },
-  {
-   "doc": "alternative: a documented tape measurement of an in-stock 2027 QX60 at Harte INFINITI (wheelbase, overhangs, track) with photos",
-   "why": "physical evidence if no drawing is available"
+   "doc": "the 2027 QX60 brochure PDF as downloaded from infinitiusa.com, if its digest is to be pinned (pass 3 already read its drawing)",
+   "why": "pin the bytes behind the drawing reading"
   }
  ],
  "facts": [
@@ -66,6 +62,13 @@
     "result": "re-read agrees on the specs page; the drawing is image-only and not verifiable"
    },
    "note": "the specs page rounds; the 2026 press kit printed 198.1 (198.5 with plate bracket) for MY2026",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-02"
+    ],
+    "result": "candidate: the 2027 brochure drawing agrees"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -93,6 +96,13 @@
      "60-02"
     ],
     "result": "re-read agrees on the specs page"
+   },
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-03"
+    ],
+    "result": "candidate: the 2027 brochure drawing agrees"
    },
    "review": "independent-review-required",
    "sources": [
@@ -122,6 +132,13 @@
     "result": "re-read agrees"
    },
    "note": "with or without roof rails is not stated",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-06"
+    ],
+    "result": "candidate: the 2027 brochure drawing agrees"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -143,6 +160,13 @@
     ],
     "result": "re-read agrees"
    },
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-13"
+    ],
+    "result": "candidate: KBB 2027 agrees with the 2027 US specs (6.8); 2022-25 sources give 6.7"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -163,6 +187,15 @@
      "60-04"
     ],
     "result": "not verifiable: the brochure drawing is image-only; the 2027 specs page does not list wheelbase"
+   },
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-01",
+     "G1-07",
+     "G1-12"
+    ],
+    "result": "candidate: read visually from the 2027 brochure drawing p73 (dealer-hosted copy; the same pages exist in the OEM-hosted PDF); agrees with the 2022-23 OEM newsroom (114.2) and the 2022 OEM Canada sheet (2900 mm)"
    },
    "review": "independent-review-required",
    "sources": [
@@ -197,6 +230,15 @@
     ],
     "result": "not verifiable"
    },
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-04",
+     "G1-07",
+     "G1-12"
+    ],
+    "result": "candidate: read visually from the 2027 brochure drawing p73; agrees with 2022-23 OEM sheets (66.9; 1700 mm)"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -222,9 +264,23 @@
     "claims": [],
     "result": "no 2027 source"
    },
-   "note": "no 2027 value; the MY2026 value is never entered as 2027",
+   "note": "2027 value from the brochure drawing p74 (research pass 3); the MY2026 newsroom value is not used as a 2027 value",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-05",
+     "G1-07"
+    ],
+    "result": "candidate: read visually from the 2027 brochure drawing p74; agrees with 2022-23 OEM sheets"
+   },
    "review": "independent-review-required",
    "sources": [
+    {
+     "model_year_stated": 2027,
+     "reading": "rear track 66.9 in",
+     "tier": "OEM brochure technical drawing p74 (dealer-hosted copy, read visually)",
+     "url": "https://www.faulknerinfinitiwillowgrove.com/static/brand-infiniti/Custom_Pages/MLP/QX60/2027/2026_0612_ING_27QX60meb_US_Brochure_rX-2.pdf"
+    },
     {
      "model_year_stated": 2026,
      "reading": "Rear track 66.9 (MY2026 only)",
@@ -233,8 +289,8 @@
     }
    ],
    "status": "candidate",
-   "value_in": null,
-   "value_m": null
+   "value_in": 66.9,
+   "value_m": 1.69926
   },
   {
    "field": "total_overhang",
@@ -245,6 +301,13 @@
     "result": "arithmetic re-done"
    },
    "note": "front and rear overhang are NOT split: no source gives the front overhang; the virtual scene's 0.97 m front overhang stays a labelled estimate",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "records": [
+     "G1-16"
+    ],
+    "result": "front and rear overhang still not found in any source; 83.8 in remains arithmetic only (198.0 - 114.2); no split"
+   },
    "review": "independent-review-required",
    "sources": [
     {
@@ -254,9 +317,30 @@
    "status": "candidate",
    "value_in": 83.8,
    "value_m": 2.12852
+  },
+  {
+   "conflict": "qx60-approach-departure",
+   "field": "approach_departure_deg",
+   "note": "conflicting readings kept; not used by the virtual scene",
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "reading": "15 / 22.5 (OEM 2022-23)"
+    },
+    {
+     "reading": "14.7 / 21.1 (Edmunds 2027)"
+    },
+    {
+     "reading": "14.7 / 22.6 (auto-data 2025)"
+    }
+   ],
+   "status": "candidate",
+   "value_in": null,
+   "value_m": null
   }
  ],
  "location_rule": "outside evidence/oem-dimensions/, the only directory the V5 gate and the virtual scene read; nothing here changes a scene, a gate or the calculator",
+ "research_pass_3_summary": "wheelbase 114.2, tracks 66.9/66.9, length 198.0, width 78.0 and height 69.7 read from the 2027 brochure drawing; overhang split still unknown",
  "rule": "Values keep the model year their source states. A re-read that agrees is not verification. No overhang split. Unit conversions are exact (1 in = 0.0254 m).",
  "schema": "mp-oem-dimension-intake-draft-v2",
  "status": "DRAFT",
@@ -296,11 +380,10 @@
   }
  },
  "v5_blockers": [
-  "original bytes of the 2027 QX60 brochure (or an INFINITI dimensional drawing) pinned by SHA-256",
-  "visual transcription of the technical drawing page from those bytes (the dealer-CDN anchor #page=73 does not resolve; the drawing is image-only)",
+  "pin the 2027 QX60 brochure bytes (or an INFINITI dimensional drawing) by SHA-256; research pass 3 read the drawing from a downloaded copy but no digest is pinned here",
+  "independent review of the drawing transcription (pass 3 read it visually; the reviewer is not the author or the owner)",
   "an exact configuration binding (trim and wheel) for the values",
-  "a front-overhang (or front/rear overhang) source; none exists today",
-  "independent review by a registered reviewer who is not the author or the owner",
+  "a front-overhang (or front/rear overhang) source; none exists in any source found, so the 83.8 in total stays unsplit",
   "an intake under evidence/oem-dimensions/ written only after all of the above"
  ],
  "vehicle": {

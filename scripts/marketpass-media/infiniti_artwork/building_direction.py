@@ -53,12 +53,14 @@ INCH = 0.0254
 # to build a conservative, split-agnostic worst-case envelope: the farthest body point from the axle midpoint is at most
 # length - wheelbase / 2 whatever the overhang split.
 ENVELOPE_MODELS = {
-    "QX60": {"length_in": 198.0, "wheelbase_in": 114.2, "width_in": 78.0, "height_in": 69.7, "claims": ["60-01", "60-02", "60-03", "60-04"],
-             "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read"},
+    "QX60": {"length_in": 198.0, "wheelbase_in": 114.2, "width_in": 78.0, "height_in": 69.7, "claims": ["60-01", "60-02", "60-03", "60-04", "G1-01", "G1-02", "G1-03", "G1-06"],
+             "note": "2027 brochure drawing read visually in research pass 3 (candidate); body width"},
     "QX65": {"length_in": 199.2, "wheelbase_in": 114.17, "width_in": 77.9, "height_in": 69.7, "claims": ["65-01", "65-02", "65-03"],
-             "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative"},
-    "QX80": {"length_in": 211.2, "wheelbase_in": 121.1, "width_in": 83.3, "height_in": 78.0, "claims": ["80-01", "80-19"],
-             "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim"},
+             "note": "length takes the largest reading because the envelope must be conservative: 199.2 has 1 source (one dealer page), 198.9 with plate "
+                     "has 2 (press kit, KBB), 198.5 body has 3 (brochure drawing, press kit, US specs); conflict qx65-length keeps all three"},
+    "QX80": {"length_in": 211.2, "wheelbase_in": 121.1, "width_in": 83.3, "height_in": 78.0, "claims": ["80-01", "80-19", "G4-46"],
+             "note": "wheelbase, length and heights (77.0/76.6/78.0) from the 2027 brochure drawing p68 read visually in research pass 3, candidates only; "
+                     "83.3 in body width from the US specs (92.5 in is mirror-inclusive); height is the tallest trim"},
 }
 LIGHTING_NUMBER = {"sun_elevation_deg": (-18.0, 90.0), "sun_azimuth_deg_vehicle_frame": (-360.0, 360.0), "key_elevation_deg": (-90.0, 90.0),
                    "contact_shadow_falloff_m": (0.01, 1.0), "apron_sheen_reflectance": (0.0, 0.3)}
