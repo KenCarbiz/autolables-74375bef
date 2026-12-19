@@ -811,6 +811,15 @@
    },
    "model": "QX60",
    "raw_reading": "B4317 (possible 84317 OCR), KAD-K Stone Gray",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "reading": "this VIN was not re-read; pass 3 read 5N1AL1F50VC333420 visually as 'MDL: 84317-333420 KBY-K' with the next line starting 'OPT: B-'",
+    "records": [
+     "G2-24",
+     "G2-25"
+    ],
+    "status": "candidate"
+   },
    "review": "independent-review-required",
    "source_url": "https://www.fortmyersinfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=5N1AL1F54VC348843",
    "status": "candidate",
@@ -911,6 +920,14 @@
    },
    "model": "QX80",
    "raw_reading": "2027 AUTOGRAPH 4WD 83617 QBE-A Burgundy",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "reading": "header OCR: '2027 INFINITI QX80 AUTOGRAPH 4WD', series 83617, printed 20260625",
+    "records": [
+     "G3-31"
+    ],
+    "status": "candidate"
+   },
    "review": "independent-review-required",
    "source_url": "https://www.lakenormaninfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=JN8AZ3CC6V9641338",
    "status": "candidate",
@@ -971,6 +988,16 @@
    },
    "model": "QX80",
    "raw_reading": "2027.5 LUXE 4WD 86217 KCN-P Dynamic Metal, TailorFit",
+   "research_pass_3": {
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
+    "reading": "read visually: '2027.5 INFINITI QX80 LUXE 4WD', 'MDL: 86217-471094 KCN-P', EXT DYNAMIC METAL, TailorFit-Appointed Seating, printed 20261007",
+    "records": [
+     "G2-17",
+     "G3-30",
+     "G4-44"
+    ],
+    "status": "candidate"
+   },
    "review": "independent-review-required",
    "source_url": "https://www.daytonainfiniti.com/resrc/nissanwindowsticker/getByVIN/?vin=JN8AZ3BB7V9471094",
    "status": "candidate",

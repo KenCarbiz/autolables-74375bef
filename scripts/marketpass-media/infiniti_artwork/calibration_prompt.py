@@ -73,8 +73,8 @@ def lighting(spec):
                 "interior lights are softly visible through the glass; the concrete forecourt is dry and light grey.")
     k = rec["colour_temperature_k"]
     return (f"Light: cinematic dusk just after sunset, sun {_n(abs(rec['sun_elevation_deg']))} degrees below the horizon, deep blue sky dome around {k['sky']} K, "
-            f"warm {k['facade']} K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same light-grey concrete forecourt "
-            "with a gentle dusk sheen reflecting the warm light; the blank panel and band stay unlit and plain.")
+            f"warm {k['facade']} K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete "
+            "forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain.")
 
 
 def prompt(spec, canvas):
@@ -106,6 +106,10 @@ def build(spec_body=None):
         raise ValueError("the active MP-G01 records differ from the MP-G02 master records: " + ", ".join(stale))
     if canonical(master["geometry"]) != canonical(B.master_geometry()):
         raise ValueError("the master geometry is not the one derived from the active MP-G02 records")
+    for name, spec in (("master", master), ("dusk", dusk)):
+        for k, const in (("materials", B.MATERIALS), ("prohibitions", B.PROHIBITIONS), ("process_rules", B.PROCESS_RULES)):
+            if canonical(spec.get(k)) != canonical(const):
+                raise ValueError(f"the {name} {k} differ from the approved building direction")
     runbook = load(RUNBOOK)
     authority = load(CA.OUT)
     sel = CA.OWNER_CANVAS_SELECTION
@@ -132,6 +136,11 @@ def build(spec_body=None):
             "owner": {"canvas_selection": {"pr": sel["source"]["pr"], "comment_id": sel["source"]["comment_id"], "scope": sel["scope"]},
                       **{k: {"comment_id": v["comment_id"]} for k, v in B.OWNER.items()}},
         },
+        "resolved_owner_items": [
+            {"id": "ground-surface", "resolved_by": {"issue": 239, "comment_id": B.DECISIONS["ground_surface"]["comment_id"]},
+             "detail": "dry light-grey concrete apron in both lighting states; dusk adds only a soft sheen; the dusk record's wet-look asphalt is superseded"},
+            {"id": "sign-zone-visibility", "resolved_by": {"issue": 239, "comment_id": B.DECISIONS["sign_zone_visibility"]["comment_id"]},
+             "detail": "the vehicle may hide the blank sign zones; the zones stay fully in frame and clear of the UI areas"}],
         "not_inputs": ["the owner's reference rendering (referenced, not held)", "any historical MarketPASS artwork", "any IREDI or dealer photograph",
                        "any web-retrieved image"],
         "open_items": [
@@ -139,7 +148,7 @@ def build(spec_body=None):
                                                                           "prompt leaves both zones blank and nothing is composited"},
             {"id": "roofline-vs-primary-reference", "owner": "ken", "detail": "the active records derive a 2.67 deg roofline; the daylight sheet prints +10.2 deg "
                                                                             "(non-gating, unresolved annotation reconciliation)"},
-            {"id": "ground-surface", "owner": "ken", "detail": "the active dusk record names wet-look asphalt; this draft keeps the master's concrete for both lighting states"},
+
             {"id": "placement-scope", "owner": "ken", "detail": "the single calibration item is the MP-G01 centred (primary) composition; the right composition is its own "
                                                                "native composition (lens shift), never a crop, and is not in this item"},
         ],

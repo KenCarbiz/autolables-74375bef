@@ -1,5 +1,5 @@
 {
- "draft_sha256": "a47cbffdc754269d0bc8d134268193b25cab27a061da84c04c2f3cc4bb4d8fb0",
+ "draft_sha256": "2ee7a3068e3ecd3b352dcf398256905e37356eba14d21c3e9ceed25eeda577f3",
  "issue": 239,
  "mp_g01": {
   "accepted": false,
@@ -20,9 +20,9 @@
   },
   "model": "gpt-image-2.5-sunburst-2026-09-08",
   "problems": [],
-  "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same light-grey concrete forecourt with a gentle dusk sheen reflecting the warm light; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
-  "prompt_chars": 2928,
-  "prompt_sha256": "fbd6098cda64025b81a7262b1487188d87582a45a79d97c899f82d9f5591e629",
+  "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+  "prompt_chars": 2957,
+  "prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
   "quality": "high",
   "reference_policy": "no reference image: the owner's reference rendering is not held and no authorized architectural reference exists; historical artwork is never an input",
   "references": [],
@@ -69,11 +69,11 @@
     }
    },
    "building_spec": {
-    "dusk_derived_from": "8fb4d471089c9013ba1c9ed1f53307ec2adc50f75c110fd65f364a40b7f5ecac",
-    "dusk_geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+    "dusk_derived_from": "0a154539c46fbd749573a41bc24f660a2e4d06d942b263232267518166b8ebfd",
+    "dusk_geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
     "file": "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
-    "master_geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
-    "spec_sha256": "d1a1244c64ba5284e1e62a97e1e4b3a36357912882202426bf667aea18c16544"
+    "master_geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
+    "spec_sha256": "2f633df55ea0333ea0290e1a2a4059a72abd15861a4825266595f24bd6caa771"
    },
    "camera_targets": {
     "camera_height_m": 0.65,
@@ -133,14 +133,27 @@
     "owner": "ken"
    },
    {
-    "detail": "the active dusk record names wet-look asphalt; this draft keeps the master's concrete for both lighting states",
-    "id": "ground-surface",
-    "owner": "ken"
-   },
-   {
     "detail": "the single calibration item is the MP-G01 centred (primary) composition; the right composition is its own native composition (lens shift), never a crop, and is not in this item",
     "id": "placement-scope",
     "owner": "ken"
+   }
+  ],
+  "resolved_owner_items": [
+   {
+    "detail": "dry light-grey concrete apron in both lighting states; dusk adds only a soft sheen; the dusk record's wet-look asphalt is superseded",
+    "id": "ground-surface",
+    "resolved_by": {
+     "comment_id": 7858510008,
+     "issue": 239
+    }
+   },
+   {
+    "detail": "the vehicle may hide the blank sign zones; the zones stay fully in frame and clear of the UI areas",
+    "id": "sign-zone-visibility",
+    "resolved_by": {
+     "comment_id": 7858521325,
+     "issue": 239
+    }
    }
   ]
  },
@@ -160,7 +173,7 @@
    "placement": "primary",
    "planning_cents_per_attempt": 225,
    "profile": "mp-ref02-desktop-hidpi",
-   "prompt_sha256": "fbd6098cda64025b81a7262b1487188d87582a45a79d97c899f82d9f5591e629",
+   "prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
    "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused",
    "spend_ceiling_cents": 6000,
    "storage": "private lossless WebP plus PNG, digest-verified on readback; never delivered or published",

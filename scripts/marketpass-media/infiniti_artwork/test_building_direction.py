@@ -64,9 +64,33 @@ class Contract(unittest.TestCase):
                                    (("lighting", "key"), "gold anodised panels lit from below", "names a material or finish"),
                                    (("lighting", "fill"), "sky dome over polished marble", "names a material or finish"),
                                    (("lighting", "colour_temperature_k", "roof"), 4000, "colour_temperature_k"),
-                                   (("lighting", "apron_sheen_reflectance"), "wet", "must be a number")):
+                                   (("lighting", "apron_sheen_reflectance"), "wet", "must be a finite number")):
             self.assertTrue(any(words in w for w in B.check_pair(self.master, mutated(self.dusk, path, value))), path)
             self.assertTrue(any(words in w for w in B.check_pair(mutated(self.master, path, value), B.derive_dusk(mutated(self.master, path, value)))), path)
+
+    def test_lighting_text_numbers_and_kind_are_hardened(self):
+        def refused(path, value, words, spec="dusk"):
+            d = mutated(self.dusk if spec == "dusk" else self.master, path, value)
+            pair = (self.master, d) if spec == "dusk" else (d, self.dusk)
+            got = B.check_pair(*pair)
+            self.assertTrue(any(words in w for w in got), (path, value, got))
+        key = self.dusk["lighting"]["key"]
+        for text in ("oak-lit canopy", "terrazzo glow", "Concretes under the canopy"):
+            refused(("lighting", "key"), text, "names a material")
+        for text in ("\uff41sphalt glow", "\u0430sphalt glow", "asph\u200balt glow"):
+            refused(("lighting", "key"), text, "hidden or non-ASCII")
+        refused(("lighting", "fill"), "sky dome and a soft bounce", "not in the lighting vocabulary")
+        refused(("lighting", "key"), key + " ", "not in the lighting vocabulary")
+        refused(("lighting", "kind"), "daylight", "variant's kind")
+        refused(("lighting", "kind"), "dusk", "variant's kind", spec="master")
+        refused(("lighting", "sun_elevation_deg"), 42.0, "does not fit dusk")
+        refused(("lighting", "apron_sheen_reflectance"), 0.9, "within 0.0..0.3")
+        refused(("lighting", "apron_sheen_reflectance"), float("nan"), "finite number")
+        refused(("lighting", "contact_shadow_falloff_m"), 25.0, "within")
+        refused(("lighting", "sun_azimuth_deg_vehicle_frame"), float("inf"), "finite number", spec="master")
+        refused(("lighting", "sun_elevation_deg"), 120.0, "within", spec="master")
+        refused(("lighting", "colour_temperature_k", "sky"), float("nan"), "colour_temperature_k")
+        self.assertTrue(B.MATERIAL_WORDS.search("Concretes") and B.MATERIAL_WORDS.search("oak") and B.MATERIAL_WORDS.search("terrazzo"))
 
     def test_dusk_carries_no_material_of_its_own(self):
         text = json.dumps(self.dusk["lighting"]).lower()
@@ -133,16 +157,52 @@ class Contract(unittest.TestCase):
             with self.assertRaises(B.Refused):
                 B.build()
 
-    def test_sign_visibility_is_an_open_owner_item_not_a_design_property(self):
+    def test_sign_zones_cut_by_a_ui_area_are_refused(self):
+        g = mutated(self.master["geometry"], ("elements", "emblem_zone", "s"), [1.0, 4.0])
+        self.assertTrue(any("emblem_zone is cut" in w and "primary" in w for w in B.sign_visibility(g)["framing_problems"]))
+        with mock.patch.dict(B.ELEMENTS, {"emblem_zone": dict(B.ELEMENTS["emblem_zone"], s=[1.0, 4.0])}, clear=False):
+            with self.assertRaises(B.Refused):
+                B.build()
+
+    def test_vehicle_occlusion_is_accepted_by_the_owner(self):
         v = self.body["sign_visibility"]
-        self.assertEqual(v["requirement"]["emblem_zone"], 1.0)
-        self.assertFalse(v["meets_requirement"])
-        self.assertTrue(v["status"].startswith("open owner item"))
-        self.assertIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
+        self.assertIsNone(v["occlusion_requirement"])
+        self.assertEqual((v["owner_acceptance"]["comment_id"], v["owner_acceptance"]["option_selected"]), (7858521325, 1))
+        self.assertIn("7858521325", v["status"])
+        self.assertTrue(any(x < 1.0 for x in v["unoccluded_share_analysis"].values()), "occluded zones are reported, not refused")
+        self.assertEqual(v["framing_problems"], [])
         self.assertEqual(v["clear_facade_window_s_m_at_4m"]["right/mp-ref02-desktop"], [53.0, 53.5])
+        resolved = {x["id"]: x["resolved_by"]["comment_id"] for x in self.body["resolved_owner_items"]}
+        self.assertEqual(resolved, {"sign-zone-visibility": 7858521325, "ground-surface": 7858510008})
+        self.assertNotIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
+        self.assertIn("emblem-and-wordmark-rights", {x["id"] for x in self.body["open_evidence"]})
+        self.assertEqual(self.body["owner_decisions"]["sign_zone_visibility"]["quote"], "it's ok if logo is not visible")
         fake = copy.deepcopy(self.master["geometry"])
         fake["vehicle_envelope"] = dict(fake["vehicle_envelope"], reach_m=0.5, half_width_m=0.3, height_m=0.4)
         self.assertNotEqual(B.sign_visibility(fake)["unoccluded_share_analysis"], v["unoccluded_share_analysis"])
+
+    def test_occlusion_analysis_and_options(self):
+        v = self.body["sign_visibility"]
+        a = v["rear_reach_analysis"]
+        self.assertTrue(2.9 <= a["emblem_fully_clear_when_rear_reach_at_most_m"] <= 3.1)
+        self.assertIn("unverified", a["note"])
+        self.assertIn("analysis only", a["standing"])
+        opts = v["owner_acceptance"]["options"]
+        self.assertIn("placement-specific zone or a relaxed frame rule", opts[1])
+        self.assertIn("tighten the envelope per model", opts[4])
+        self.assertEqual(v["owner_acceptance"]["option_selected"], 1)
+        self.assertIn("92.5 in", self.master["geometry"]["hero_clear_zone"]["basis"])
+        self.assertIn("body width", self.master["geometry"]["hero_clear_zone"]["basis"])
+
+    def test_ground_surface_is_one_dry_concrete_apron(self):
+        self.assertIn("dry light-grey concrete", self.master["materials"]["apron"])
+        self.assertEqual(self.dusk["materials"]["apron"], self.master["materials"]["apron"])
+        g = self.body["provenance_findings"]["ground_surface"]
+        self.assertEqual(g["superseded_design_input"]["surface"], "wet-look dark asphalt")
+        self.assertEqual(g["superseded_design_input"]["superseded_by"]["comment_id"], 7858510008)
+        self.assertIn("stay untouched", g["records"])
+        self.assertEqual(self.body["owner_decisions"]["ground_surface"]["comment_id"], 7858510008)
+        self.assertNotIn("ground-surface", {x["id"] for x in self.body["open_evidence"]})
 
     def test_build_refuses_divergent_active_records(self):
         cal = load(B.CALIBRATION)

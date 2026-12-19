@@ -7,7 +7,7 @@
  },
  "direction": "building-direction-b-contemporary-luxury",
  "dusk": {
-  "derived_from": "8fb4d471089c9013ba1c9ed1f53307ec2adc50f75c110fd65f364a40b7f5ecac",
+  "derived_from": "0a154539c46fbd749573a41bc24f660a2e4d06d942b263232267518166b8ebfd",
   "direction": "building-direction-b-contemporary-luxury",
   "geometry": {
    "camera_solutions": {
@@ -201,7 +201,7 @@
     "vehicle_width_pct": 56.0
    },
    "hero_clear_zone": {
-    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only; the half-width is body width (mirrors excluded): the widest mirror-inclusive figure, 92.5 in (QX80), adds about 0.12 m a side at the front, toward frame-left, and stays inside the clear-zone margin",
     "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
     "x_m": [
      -5.82651,
@@ -248,13 +248,17 @@
        "60-01",
        "60-02",
        "60-03",
-       "60-04"
+       "60-04",
+       "G1-01",
+       "G1-02",
+       "G1-03",
+       "G1-06"
       ],
       "half_width_m": 0.9906,
       "height_in": 69.7,
       "height_m": 1.77038,
       "length_in": 198.0,
-      "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read",
+      "note": "2027 brochure drawing read visually in research pass 3 (candidate); body width",
       "reach_m": 3.57886,
       "wheelbase_in": 114.2,
       "width_in": 78.0
@@ -269,7 +273,7 @@
       "height_in": 69.7,
       "height_m": 1.77038,
       "length_in": 199.2,
-      "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative",
+      "note": "length takes the largest reading because the envelope must be conservative: 199.2 has 1 source (one dealer page), 198.9 with plate has 2 (press kit, KBB), 198.5 body has 3 (brochure drawing, press kit, US specs); conflict qx65-length keeps all three",
       "reach_m": 3.60972,
       "wheelbase_in": 114.17,
       "width_in": 77.9
@@ -277,13 +281,14 @@
      "QX80": {
       "claims": [
        "80-01",
-       "80-19"
+       "80-19",
+       "G4-46"
       ],
       "half_width_m": 1.05791,
       "height_in": 78.0,
       "height_m": 1.9812,
       "length_in": 211.2,
-      "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim",
+      "note": "wheelbase, length and heights (77.0/76.6/78.0) from the 2027 brochure drawing p68 read visually in research pass 3, candidates only; 83.3 in body width from the US specs (92.5 in is mirror-inclusive); height is the tallest trim",
       "reach_m": 3.82651,
       "wheelbase_in": 121.1,
       "width_in": 83.3
@@ -294,7 +299,7 @@
     "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
    }
   },
-  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+  "geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
   "layout": "MP-G01",
   "lighting": {
    "apron_sheen_reflectance": 0.18,
@@ -537,7 +542,7 @@
     "vehicle_width_pct": 56.0
    },
    "hero_clear_zone": {
-    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only",
+    "basis": "the split-agnostic worst-case envelope of QX60, QX65 and QX80 (vehicle_envelope) plus 2.0 m; no overhang split is assumed; one world zone serves centred and right because placement is lens shift only; the half-width is body width (mirrors excluded): the widest mirror-inclusive figure, 92.5 in (QX80), adds about 0.12 m a side at the front, toward frame-left, and stays inside the clear-zone margin",
     "rule": "nothing but the uniform apron surface inside the zone or between it and the camera",
     "x_m": [
      -5.82651,
@@ -584,13 +589,17 @@
        "60-01",
        "60-02",
        "60-03",
-       "60-04"
+       "60-04",
+       "G1-01",
+       "G1-02",
+       "G1-03",
+       "G1-06"
       ],
       "half_width_m": 0.9906,
       "height_in": 69.7,
       "height_m": 1.77038,
       "length_in": 198.0,
-      "note": "wheelbase is a brochure/KBB lead, not verifiable on re-read",
+      "note": "2027 brochure drawing read visually in research pass 3 (candidate); body width",
       "reach_m": 3.57886,
       "wheelbase_in": 114.2,
       "width_in": 78.0
@@ -605,7 +614,7 @@
       "height_in": 69.7,
       "height_m": 1.77038,
       "length_in": 199.2,
-      "note": "length takes the largest reading (dealer 199.2 against US specs 198.5 and press kit 198.9) because the envelope must be conservative",
+      "note": "length takes the largest reading because the envelope must be conservative: 199.2 has 1 source (one dealer page), 198.9 with plate has 2 (press kit, KBB), 198.5 body has 3 (brochure drawing, press kit, US specs); conflict qx65-length keeps all three",
       "reach_m": 3.60972,
       "wheelbase_in": 114.17,
       "width_in": 77.9
@@ -613,13 +622,14 @@
      "QX80": {
       "claims": [
        "80-01",
-       "80-19"
+       "80-19",
+       "G4-46"
       ],
       "half_width_m": 1.05791,
       "height_in": 78.0,
       "height_m": 1.9812,
       "length_in": 211.2,
-      "note": "wheelbase from the MY2026 press kit and the brochure lead; height is the tallest trim",
+      "note": "wheelbase, length and heights (77.0/76.6/78.0) from the 2027 brochure drawing p68 read visually in research pass 3, candidates only; 83.3 in body width from the US specs (92.5 in is mirror-inclusive); height is the tallest trim",
       "reach_m": 3.82651,
       "wheelbase_in": 121.1,
       "width_in": 83.3
@@ -630,7 +640,7 @@
     "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
    }
   },
-  "geometry_sha256": "9165729d53684bced4b0c5ce7d405cc3d16d006b97ac8c79065cd3d98167ed0b",
+  "geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
   "layout": "MP-G02",
   "lighting": {
    "apron_sheen_reflectance": 0.06,
@@ -677,27 +687,20 @@
   {
    "id": "emblem-and-wordmark-rights",
    "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank",
-   "owner": "ken"
+   "owner": "ken",
+   "status": "open"
   },
   {
    "id": "reference-original-bytes",
    "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned",
-   "owner": "ken"
+   "owner": "ken",
+   "status": "open"
   },
   {
    "id": "iredi-references",
    "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic contemporary design, so these corroborate, they are not required",
-   "owner": "external-evidence"
-  },
-  {
-   "id": "ground-surface",
-   "need": "confirm one apron material for day and dusk (the active dusk record names wet-look asphalt; the specification keeps the master's dry concrete and carries only the dusk sheen as lighting)",
-   "owner": "ken"
-  },
-  {
-   "id": "sign-zone-visibility",
-   "need": "choose how the emblem and wordmark behave where the worst-case vehicle hides them (see sign_visibility.owner_options)",
-   "owner": "ken"
+   "owner": "external-evidence",
+   "status": "open"
   }
  ],
  "owner": {
@@ -718,6 +721,21 @@
    "created_at": "2026-12-19T00:08:20Z",
    "issue": 239,
    "summary": "Ken selected building Option B, contemporary luxury dealership; Option A, the A+B hybrid and Option C are not selected"
+  }
+ },
+ "owner_decisions": {
+  "ground_surface": {
+   "comment_id": 7858510008,
+   "created_at": "2026-12-19T01:36:20Z",
+   "decision": "one uniform dry light-grey concrete apron for daylight and dusk; dusk adds only the apron sheen lighting term (0.18 dusk, 0.06 daylight); no wet look, no asphalt, no puddle reflections; the MP-G01 record's 'wet-look dark asphalt' is superseded as a design input",
+   "issue": 239
+  },
+  "sign_zone_visibility": {
+   "comment_id": 7858521325,
+   "created_at": "2026-12-19T01:37:04Z",
+   "decision": "option 1: the hero vehicle, any model and either placement, may partly or fully hide the emblem and wordmark zones; framing stays a hard rule (zones fully in frame, clear of UI areas, never clipped by the canvas edge); no massing change; no per-image compositing; the rights item stays open and the zones stay blank",
+   "issue": 239,
+   "quote": "it's ok if logo is not visible"
   }
  },
  "pair_check": [],
@@ -806,18 +824,28 @@
    }
   ],
   "ground_surface": {
-   "daylight": {
+   "daylight_record": {
     "ground_reflectance": 0.06,
     "mirror_plane": "z = 0 (ground plane)",
     "surface": "dry concrete forecourt"
    },
-   "dusk": {
+   "decision": "one uniform dry light-grey concrete apron for daylight and dusk; dusk adds only the apron sheen lighting term (0.18 dusk, 0.06 daylight); no wet look, no asphalt, no puddle reflections; the MP-G01 record's 'wet-look dark asphalt' is superseded as a design input",
+   "dusk_record": {
     "ground_reflectance": 0.18,
     "mirror_plane": "z = 0 (ground plane)",
     "surface": "wet-look dark asphalt"
    },
-   "note": "the active dusk record names a different apron surface from the daylight record; under 'only lighting changes' the master keeps one apron material for both and any dusk sheen is lighting; owner confirmation requested",
-   "same_material": false
+   "records": "the active MP-G01 and MP-G02 records stay untouched (their digests unchanged) until they are re-derived and adopted; any re-derived record and every prompt use the dry light-grey concrete apron",
+   "same_material_in_records": false,
+   "superseded_design_input": {
+    "ground_reflectance": 0.18,
+    "layout": "MP-G01",
+    "superseded_by": {
+     "comment_id": 7858510008,
+     "issue": 239
+    },
+    "surface": "wet-look dark asphalt"
+   }
   },
   "horizon": {
    "daylight_sheet_target": 0.556,
@@ -857,39 +885,61 @@
   "use": "visual direction only: never a production background, never cropped, stretched or measured; no metric architecture is inferred from it",
   "where": "original bytes remain in the owner's ChatGPT attachment; not committed and not available to this lane"
  },
+ "resolved_owner_items": [
+  {
+   "id": "ground-surface",
+   "need": "one apron material for day and dusk: dry light-grey concrete; dusk adds only the sheen lighting term",
+   "owner": "ken",
+   "resolved_by": {
+    "comment_id": 7858510008,
+    "issue": 239
+   },
+   "status": "resolved"
+  },
+  {
+   "id": "sign-zone-visibility",
+   "need": "how the sign zones behave where the vehicle hides them: occlusion accepted (option 1); framing stays a hard refusal",
+   "owner": "ken",
+   "resolved_by": {
+    "comment_id": 7858521325,
+    "issue": 239
+   },
+   "status": "resolved"
+  }
+ ],
  "schema": "mp-infiniti-building-direction-v1",
  "schematics": {
   "building-b-daylight-mp-g02-primary-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-primary-mp-ref02-desktop-hidpi.svg",
-   "sha256": "f56ba35f23a6ba3998eea4d7d9a5afdcdf826eea18978d1ecd380a0e8b04a3de"
+   "sha256": "c4691e257afc1042522426c31d0d0a7d98d1ae8ddcbf26102379274ffe6a055d"
   },
   "building-b-daylight-mp-g02-primary-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-primary-mp-ref02-desktop.svg",
-   "sha256": "803cce19dcbdcc1f27703d8617d1507a22226048ab4b9152ffd532db042b8688"
+   "sha256": "98306afc8d4852c72741354bd16089c635533f752735f4f6ac5101face640afe"
   },
   "building-b-daylight-mp-g02-right-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-right-mp-ref02-desktop-hidpi.svg",
-   "sha256": "7703991b7e82807d0b697a9b2062283710ee779a4522faf555248d6075e8c2ef"
+   "sha256": "a8e77faaf76fee865a4f5a718d0800771f3cfecdf958ecd97e30f299660f704d"
   },
   "building-b-daylight-mp-g02-right-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-daylight-mp-g02-right-mp-ref02-desktop.svg",
-   "sha256": "f948a97b1110253fde96311989d1d2f76be32f3595d8ed831d8b3987c94ef4c9"
+   "sha256": "b4b02a237241960d375d369e3da1fbd37c9e6e9dd95659b125e6dca571d018e3"
   },
   "building-b-dusk-mp-g01-primary-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-primary-mp-ref02-desktop-hidpi.svg",
-   "sha256": "d03a828deae53bdc2b9df5181e4927d3dacb7414044972c58da797937d23cb08"
+   "sha256": "3a412517c4787b04e67a31f38eebfc9202d1504cad763a8c310d1a9d2a621df9"
   },
   "building-b-dusk-mp-g01-primary-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-primary-mp-ref02-desktop.svg",
-   "sha256": "458970bcd34190ca3e7fbd9244bed70c6c6d0ed6f0122e572f1450acaa746f88"
+   "sha256": "4e6ec198c6c443ab99e35f0c11a1203d30f80fd7eaa83ca051c24889d75e251f"
   },
   "building-b-dusk-mp-g01-right-mp-ref02-desktop-hidpi.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-right-mp-ref02-desktop-hidpi.svg",
-   "sha256": "977ff1977f8cd063b4aba842170b213ee64209daea191b66c74dc37d6e286734"
+   "sha256": "fe5aaf2e0bbdf65009e63d513012083da72bb7a8d3c5a181dbf4ac8d9f283d36"
   },
   "building-b-dusk-mp-g01-right-mp-ref02-desktop.svg": {
    "path": "scripts/marketpass-media/out/infiniti-artwork/schematics/building-b-dusk-mp-g01-right-mp-ref02-desktop.svg",
-   "sha256": "46b73cdaad1bd722707a1e18cc3f8f839d9a57484e2b1d750131bd410e8193cd"
+   "sha256": "a3a76661fdf065410ee39dc6c4e7ef37076ad8023ab2a29b85f5e854aaff4090"
   }
  },
  "sign_visibility": {
@@ -912,19 +962,29 @@
    ]
   },
   "framing_problems": [],
-  "meets_requirement": false,
+  "framing_rule": "hard refusal: every zone fully inside the canvas and clear of the UI areas in both placements and canvases",
   "occluder": "worst-case vehicle envelope (vehicle_envelope)",
-  "owner_options": [
-   "accept partial occlusion of the sign zones by the larger models in the right placement",
-   "accept the emblem fully visible in the centred placement only",
-   "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
-   "composite brand artwork only where the per-image vehicle leaves it visible"
-  ],
-  "requirement": {
-   "emblem_zone": 1.0,
-   "wordmark_zone": 0.7
+  "occlusion_requirement": null,
+  "owner_acceptance": {
+   "comment_id": 7858521325,
+   "option_selected": 1,
+   "options": [
+    "accept partial or full occlusion of the sign zones by the hero vehicle (any model, either placement)",
+    "emblem fully visible in the centred placement only: needs a placement-specific zone or a relaxed frame rule, because the centred clear strip (s 53.0-56.0 m) runs past the right placement's frame edge (about s 53.5 m)",
+    "change the massing (facade length or lateral offset), which re-derives the records and needs adoption",
+    "composite brand artwork only where the per-image vehicle leaves it visible",
+    "tighten the envelope per model once front- and rear-overhang evidence exists"
+   ],
+   "quote": "it's ok if logo is not visible"
   },
-  "status": "open owner item: no placement of the sign zones on the approved massing keeps the emblem fully visible beside the worst-case vehicle in both placements; the shares above are analysis, not design properties",
+  "rear_reach_analysis": {
+   "emblem_fully_clear_when_rear_reach_at_most_m": 3.01,
+   "envelope_rear_reach_m": 3.82651,
+   "front_reach_m": 3.82651,
+   "note": "reviewer estimate, unverified: the QX80 rear reach is about 2.83 m (half wheelbase plus a rear overhang of about 1.29 m); overhang evidence (D4 for QX60 plus the QX80 equivalent) would settle it",
+   "standing": "analysis only; the owner decision and the framing rule are unchanged"
+  },
+  "status": "owner accepted vehicle occlusion of the sign zones (#239 comment 7858521325); the shares are reported analysis, not a requirement; framing remains a hard refusal",
   "ui_safe_areas": {
    "controls": [
     0.0,
@@ -957,6 +1017,6 @@
    "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "d1a1244c64ba5284e1e62a97e1e4b3a36357912882202426bf667aea18c16544",
+ "spec_sha256": "2f633df55ea0333ea0290e1a2a4059a72abd15861a4825266595f24bd6caa771",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }
