@@ -164,7 +164,7 @@ def camera_problems(camera):
     return why
 
 
-def freeze_problems(freeze, pair, spec_sha256):
+def freeze_problems(freeze, pair, architecture_sha256):
     """The runner accepts only prompts pinned in the freeze candidate, and only while the candidate is intact and names this spec."""
     why = []
     if not isinstance(freeze, dict) or freeze.get("freeze_candidate_sha256") != digest({k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}):
@@ -180,7 +180,7 @@ def freeze_problems(freeze, pair, spec_sha256):
     for name, key in (("dusk", "dusk"), ("daylight", "daylight")):
         if pair[key]["prompt_sha256"] not in pinned:
             why.append(f"the {name} prompt digest is not pinned in the freeze candidate")
-    if (freeze.get("shared_specification") or {}).get("spec_sha256") != spec_sha256 or freeze.get("pair_sha256") != pair.get("pair_sha256"):
+    if (freeze.get("shared_specification") or {}).get("architecture_sha256") != architecture_sha256 or freeze.get("pair_sha256") != pair.get("pair_sha256"):
         why.append("the freeze candidate does not name this spec and matched pair")
     return why
 
@@ -198,8 +198,11 @@ def frozen_inputs(spec=None, draft=None, pair=None, freeze=None):
         why.append("the committed spec does not hash to its spec_sha256")
     if draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"] != spec.get("spec_sha256"):
         why.append("the prompt draft was not derived from the committed spec")
-    if pair.get("spec_sha256") != spec.get("spec_sha256") or pair.get("spec_sha256") != draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"]:
-        why.append("the spec, the prompt draft and the matched pair manifest do not name the same spec_sha256")
+    if B.architecture_digest(spec) != spec.get("architecture_sha256"):
+        why.append("the committed spec does not hash to its architecture_sha256")
+    if pair.get("architecture_sha256") != spec.get("architecture_sha256") \
+            or pair.get("architecture_sha256") != draft["provenance"]["derived_from"]["building_spec"]["architecture_sha256"]:
+        why.append("the spec, the prompt draft and the matched pair manifest do not name the same architecture_sha256")
     master = canonical(B.master_geometry())
     if canonical(spec["master"]["geometry"]) != master or canonical(spec["dusk"]["geometry"]) != master:
         why.append("the spec geometry is not the master geometry derived from the active records")
@@ -208,7 +211,7 @@ def frozen_inputs(spec=None, draft=None, pair=None, freeze=None):
     if pair["pair_problems"]:
         why.append("the matched pair manifest records problems: " + "; ".join(pair["pair_problems"]))
     why += camera_problems(spec["master"]["geometry"]["camera_solutions"][PLACEMENT])
-    why += freeze_problems(freeze if freeze is not None else load(CP.FREEZE_OUT), pair, spec.get("spec_sha256"))
+    why += freeze_problems(freeze if freeze is not None else load(CP.FREEZE_OUT), pair, spec.get("architecture_sha256"))
     if why:
         raise Refused("; ".join(why))
     return {"prompt_pair": {"pair_sha256": pair["pair_sha256"], "dusk_prompt_sha256": pair["dusk"]["prompt_sha256"],
@@ -314,6 +317,9 @@ def calibration_dir_problems(directory):
     provenance's WebP and PNG digests, and the bytes of every image file in the directory tree (an image written before its provenance,
     a refused attempt's billed PNG). A non-object provenance is refused, never skipped."""
     d = Path(directory)
+    links = sorted(str(Path(root, n).relative_to(d)) for root, dirs, files in os.walk(d) for n in dirs + files if Path(root, n).is_symlink())
+    if links:
+        return ["symlinks are not allowed in a calibration directory: " + ", ".join(links)]
     cal, images = [], []
     for p in sorted(d.rglob("*.provenance.json")):
         try:

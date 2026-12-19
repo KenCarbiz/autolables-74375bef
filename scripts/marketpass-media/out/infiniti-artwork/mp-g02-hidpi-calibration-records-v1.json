@@ -970,7 +970,7 @@
    "placement": "right"
   }
  ],
- "hidpi_pair_sha256": "977b22feab13157d75ce3c0dc0475394e26bdda8f9981f526620260d604d51b9",
+ "hidpi_pair_sha256": "5a55b1fd613e701105100f9e972d3df86e02d2672f167edfb62d7e444d87a18a",
  "isolation_findings": [],
  "issue": 239,
  "mp_g01_ground_transition": {
@@ -3041,7 +3041,7 @@
  "preserved": {
   "building": {
    "direction": "building-direction-b-contemporary-luxury",
-   "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+   "spec_sha256": "b9b41b5e788aa2b22b18403de8e71972e51020ddc26a762dff5f90e66739c551"
   },
   "camera": {
    "camera_height_m": 0.65,

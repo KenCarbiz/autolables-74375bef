@@ -188,7 +188,7 @@ class MatchedPair(unittest.TestCase):
 
     def test_wet_and_puddles_only_negated_and_numbers_only_in_their_slots(self):
         self.assertIn("no wet look and no puddles", dict(self.dusk)["lighting"])
-        self.assertEqual(self.pair["spec_sha256"], self.spec["spec_sha256"])
+        self.assertEqual(self.pair["architecture_sha256"], self.spec["architecture_sha256"])
 
         def dusk_with(f):
             return [(n, f(t) if n == "lighting" else t) for n, t in self.dusk]
@@ -234,8 +234,8 @@ class FreezeCandidate(unittest.TestCase):
         self.assertEqual(f["prompts"]["MP-G01"]["prompt_sha256"], self.d["mp_g01"]["prompt_sha256"])
         self.assertEqual(f["prompts"]["MP-G02"]["prompt_sha256"], self.d["mp_g02_next_step"]["prompt_sha256"])
         self.assertEqual(f["prompts"]["MP-G01"]["prompt_sha256"], digest(f["prompts"]["MP-G01"]["prompt"]))
-        self.assertEqual(set(f["shared_specification"]), {"architecture", "framing", "prohibitions", "spec_sha256"})
-        self.assertEqual(f["shared_specification"]["spec_sha256"], self.spec["spec_sha256"])
+        self.assertEqual(set(f["shared_specification"]), {"architecture", "framing", "prohibitions", "architecture_sha256"})
+        self.assertEqual(f["shared_specification"]["architecture_sha256"], self.spec["architecture_sha256"])
         self.assertEqual(f["shared_specification_sha256"], digest(f["shared_specification"]))
         for lid, old in (("MP-G01", "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b"),
                          ("MP-G02", "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159")):
@@ -271,7 +271,7 @@ class FreezeCandidate(unittest.TestCase):
         dusk = CP.sections(self.spec["dusk"], [2560, 1440])
         day = [(n, t + " Extra." if n == "architecture" else t) for n, t in CP.sections(self.spec["master"], [2560, 1440])]
         with self.assertRaises(ValueError):
-            CP.freeze_candidate(dusk, day, "a", "b", self.spec["spec_sha256"], self.pair, {})
+            CP.freeze_candidate(dusk, day, "a", "b", self.spec["architecture_sha256"], self.pair, {})
 
 
 if __name__ == "__main__":
@@ -283,7 +283,8 @@ class FinalApprovalAndRecordCrossCheck(unittest.TestCase):
     def setUpClass(cls):
         cls.freeze = load(CP.FREEZE_OUT)
         cls.records = load(B.CALIBRATION)
-        cls.ok = {"issue": 239, "comment_id": 1, "quote": "Approved."}
+        cls.own = cls.freeze["freeze_candidate_sha256"]
+        cls.ok = {"issue": 239, "comment_id": 1, "quote": f"Approved: freeze candidate sha256 {cls.own}."}
 
     def test_committed_freeze_records_no_final_approval(self):
         self.assertEqual(self.freeze["status"], CP.FREEZE_STATUS)
@@ -292,7 +293,7 @@ class FinalApprovalAndRecordCrossCheck(unittest.TestCase):
     def test_the_generator_path_records_a_distinct_owner_approval(self):
         import calibration_runner as R
         import pilot_batch_controller as PBC
-        final = CP.record_final_approval(self.freeze, self.ok)
+        final = CP.record_final_approval(self.freeze, self.ok, self.own)
         self.assertEqual((final["status"], final["final_approval"]), (CP.FINAL_STATUS, self.ok))
         self.assertEqual(CP.FINAL_STATUS, PBC.PROMPT_FINAL_STATUS)
         self.assertEqual(final["freeze_candidate_sha256"], digest({k: v for k, v in final.items() if k != "freeze_candidate_sha256"}))
@@ -300,44 +301,88 @@ class FinalApprovalAndRecordCrossCheck(unittest.TestCase):
         self.assertNotIn("prompt freeze", final["not_authorized"])
         self.assertTrue(PBC.prompt_final_approval(final))
         pair, spec = load(CP.PAIR_OUT), load(B.SPEC_OUT)
-        self.assertEqual(R.freeze_problems(final, pair, spec["spec_sha256"]), [])
-        self.assertEqual(R.freeze_problems(self.freeze, pair, spec["spec_sha256"]), [])
+        self.assertEqual(R.freeze_problems(final, pair, spec["architecture_sha256"]), [])
+        self.assertEqual(R.freeze_problems(self.freeze, pair, spec["architecture_sha256"]), [])
         for bad in (dict(final, final_approval={"issue": 239, "comment_id": 7871693720, "quote": "x"}), dict(final, final_approval=None)):
             bad = dict(bad)
             bad.pop("freeze_candidate_sha256")
             bad["freeze_candidate_sha256"] = digest(bad)
-            self.assertTrue(R.freeze_problems(bad, pair, spec["spec_sha256"]))
+            self.assertTrue(R.freeze_problems(bad, pair, spec["architecture_sha256"]))
         smuggled = dict(self.freeze, final_approval=self.ok)
         smuggled.pop("freeze_candidate_sha256")
         smuggled["freeze_candidate_sha256"] = digest(smuggled)
-        self.assertTrue(R.freeze_problems(smuggled, pair, spec["spec_sha256"]), "an in-principle freeze never carries an approval")
+        self.assertTrue(R.freeze_problems(smuggled, pair, spec["architecture_sha256"]), "an in-principle freeze never carries an approval")
 
     def test_the_in_principle_comment_and_bad_citations_are_refused(self):
         for bad in ({**self.ok, "comment_id": 7871693720}, {**self.ok, "comment_id": 7871614153}, {**self.ok, "comment_id": True},
                     {**self.ok, "comment_id": 0}, {**self.ok, "issue": 240}, {**self.ok, "quote": " "}, {"issue": 239, "comment_id": 1},
                     {**self.ok, "extra": 1}, None):
             with self.assertRaises(ValueError, msg=str(bad)):
-                CP.record_final_approval(self.freeze, bad)
+                CP.record_final_approval(self.freeze, bad, self.own)
         with self.assertRaises(ValueError):
-            CP.record_final_approval(dict(self.freeze, canvas=[1920, 1440]), self.ok)
+            CP.record_final_approval(dict(self.freeze, canvas=[1920, 1440]), self.ok, self.own)
         with self.assertRaises(ValueError):
-            CP.record_final_approval(CP.record_final_approval(self.freeze, self.ok), {**self.ok, "comment_id": 2})
+            final = CP.record_final_approval(self.freeze, self.ok, self.own)
+            CP.record_final_approval(final, {**self.ok, "comment_id": 2}, final["freeze_candidate_sha256"])
+
+    def test_the_approved_freeze_digest_must_be_this_candidates(self):
+        old = "4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07"
+        self.assertNotEqual(old, self.own, "the candidate was regenerated since 4ead022b")
+        with self.assertRaisesRegex(ValueError, "approved freeze digest"):
+            CP.record_final_approval(self.freeze, self.ok, old)
+        with self.assertRaisesRegex(ValueError, "approved freeze digest"):
+            CP.record_final_approval(self.freeze, self.ok, None)
+        with self.assertRaisesRegex(ValueError, "must name this candidate's freeze digest"):
+            CP.record_final_approval(self.freeze, {**self.ok, "quote": f"Approved: freeze candidate sha256 {old}."}, self.own)
+        with self.assertRaisesRegex(ValueError, "must name this candidate's freeze digest"):
+            CP.record_final_approval(self.freeze, {**self.ok, "quote": "Approved."}, self.own)
+        with self.assertRaisesRegex(ValueError, "does not carry"):
+            CP.record_final_approval(self.freeze, {**self.ok, "quote": self.ok["quote"] + " Also " + "a" * 64}, self.own)
+        p = self.freeze["prompts"]
+        full = (f"MP-G01 {p['MP-G01']['prompt_sha256']} MP-G02 {p['MP-G02']['prompt_sha256']} shared {self.freeze['shared_specification_sha256']} "
+                f"freeze candidate sha256 {self.own}")
+        self.assertEqual(CP.record_final_approval(self.freeze, {**self.ok, "quote": full}, self.own)["status"], CP.FINAL_STATUS)
+
+    def test_the_freeze_survives_record_adoption(self):
+        import copy
+        import hidpi_pair_records as HP
+        from pathlib import Path
+        cal = load(B.CALIBRATION)
+        adopted = copy.deepcopy(cal)
+        new = HP.mp_g01_rederived()
+        adopted["layouts"]["MP-G01"]["records"] = [new[r["placement"]] for r in cal["layouts"]["MP-G01"]["records"]]
+        self.assertEqual({r["placement"]: r["record_sha256"][:8] for r in adopted["layouts"]["MP-G01"]["records"]},
+                         {"primary": "81b0ec7b", "right": "d6778bdf"})
+        real = load
+        fake = lambda p: adopted if Path(p) == Path(B.CALIBRATION) else real(p)  # noqa: E731
+        with mock.patch.object(B, "load", fake), mock.patch.object(CP, "load", fake):
+            after = CP.build_all()
+            spec_after = B.build()[0]
+        self.assertEqual(after[2]["freeze_candidate_sha256"], self.own, "adoption does not change the freeze")
+        self.assertEqual(after[2], self.freeze)
+        self.assertNotEqual(spec_after["spec_sha256"], load(B.SPEC_OUT)["spec_sha256"], "control: the spec's record checks do change")
+        self.assertEqual(spec_after["architecture_sha256"], load(B.SPEC_OUT)["architecture_sha256"])
 
     def test_main_records_approval_only_when_given_and_writes_through_the_path(self):
         written = {}
         with mock.patch.object(CP, "write", lambda p, v: written.__setitem__(p, v)):
-            CP.main(["--final-approval-comment", "123", "--final-approval-quote", "Final approval."])
-            self.assertEqual(written[CP.FREEZE_OUT]["final_approval"], {"issue": 239, "comment_id": 123, "quote": "Final approval."})
+            q = f"Final approval: freeze candidate sha256 {self.own}"
+            CP.main(["--final-approval-comment", "123", "--final-approval-quote", q, "--approved-freeze-sha256", self.own])
+            self.assertEqual(written[CP.FREEZE_OUT]["final_approval"], {"issue": 239, "comment_id": 123, "quote": q})
             with self.assertRaises(ValueError):
-                CP.main(["--final-approval-comment", "7871693720", "--final-approval-quote", "x"])
+                CP.main(["--final-approval-comment", "7871693720", "--final-approval-quote", q, "--approved-freeze-sha256", self.own])
+            with self.assertRaises(ValueError):
+                CP.main(["--final-approval-comment", "123", "--final-approval-quote", q])
             written.clear()
             CP.main([])
             self.assertEqual(written[CP.FREEZE_OUT]["status"], CP.FREEZE_STATUS)
 
     def test_mp_g01_records_carry_the_master_camera_solutions(self):
         cross = CP.calibration_records_cross_check()
-        self.assertEqual({k: {p: v[:8] for p, v in by.items()} for k, by in cross.items()},
-                         {"MP-G01": {"primary": "f8a86c99", "right": "a9e07045"}, "MP-G02": {"primary": "92ce4eb5", "right": "d1963439"}})
+        self.assertEqual({p: v[:8] for p, v in cross["MP-G02"].items()}, {"primary": "92ce4eb5", "right": "d1963439"})
+        self.assertNotIn("MP-G01", cross, "no MP-G01 record digest is cited, so adoption cannot change the freeze")
+        g = load(B.CALIBRATION)["layouts"]["MP-G01"]["records"]
+        self.assertEqual(cross["camera_solution_sha256"], {r["placement"]: digest(r["proposed_virtual_design"]["camera_solution"]) for r in g})
         self.assertEqual(self.freeze["lens_shift_authority"]["sources"]["camera_solutions_identical"]["records"], cross)
         bad = copy.deepcopy(self.records)
         next(r for r in bad["layouts"]["MP-G01"]["records"] if r["placement"] == "right")["proposed_virtual_design"]["camera_solution"]["shift_x"] += 0.001
@@ -346,6 +391,10 @@ class FinalApprovalAndRecordCrossCheck(unittest.TestCase):
         geom = B.build()[0]["master"]["geometry"]
         with self.assertRaisesRegex(ValueError, "differ from the MP-G02"):
             CP.lens_shift_authority(geom, bad)
+        bent = copy.deepcopy(geom)
+        bent["camera_solutions"]["right"]["shift_x"] += 0.001
+        with self.assertRaisesRegex(ValueError, "not the active MP-G02 records"):
+            CP.lens_shift_authority(bent)
         other = copy.deepcopy(self.records)
         next(r for r in other["layouts"]["MP-G02"]["records"] if r["placement"] == "primary")["record_sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "not the active MP-G02 records"):

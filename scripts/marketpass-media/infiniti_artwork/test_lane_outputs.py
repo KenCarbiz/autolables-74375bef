@@ -117,11 +117,17 @@ class FirstImageChecklist(unittest.TestCase):
 
     def test_procedure_is_ordered_and_names_who_and_how_to_verify(self):
         p = self.b["first_image_procedure"]
-        self.assertEqual([x["order"] for x in p], list(range(1, 16)))
+        self.assertEqual([x["order"] for x in p], list(range(1, 18)))
         self.assertTrue(all(x["who"] and x["action"] and x["verification"] for x in p))
         build = next(x for x in p if "--build-calibration" in x.get("command", ""))
         self.assertIn(self.b["calibration_plan"]["plan_sha256"][:12], build["verification"])
-        self.assertEqual([x["order"] for x in p if "--type authorize" in x.get("command", "")], [11])
+        self.assertEqual([x["order"] for x in p if "--type authorize" in x.get("command", "")], [13])
+        self.assertTrue(p[0]["action"].startswith("post the record adoption statement"))
+        self.assertIn("re-point the active MP-G01", p[1]["action"])
+        self.assertTrue(p[2]["action"].startswith("record final approval"))
+        self.assertIn("--approved-freeze-sha256", p[3]["command"])
+        self.assertEqual(self.b["posting_order"][0], "Ken posts record adoption")
+        self.assertTrue(self.b["posting_order"][5].startswith("Ken authorizes the rebuilt plan last"))
         self.assertLess(next(x["order"] for x in p if "send --oem" in x.get("command", "")), next(x["order"] for x in p if "--type certified" in x.get("command", "")))
 
     def test_plan_refused_on_all_six_and_v5_gap_reported(self):
@@ -140,23 +146,25 @@ class FirstImageChecklist(unittest.TestCase):
         p = {x["order"]: x for x in self.b["first_image_procedure"]}
         freeze = load(self.FC.CP.FREEZE_OUT)
         for lid in ("MP-G01", "MP-G02"):
-            self.assertIn(freeze["prompts"][lid]["prompt_sha256"][:12], p[1]["action"])
-        self.assertIn("4ecefbafd22d", p[1]["action"])
-        self.assertIn("--final-approval-comment", p[1]["command"])
-        self.assertIn("7871693720) does not count", p[1]["action"])
+            self.assertIn(freeze["prompts"][lid]["prompt_sha256"][:12], p[3]["action"])
+        self.assertIn("4ecefbafd22d", p[3]["action"])
+        self.assertIn(freeze["freeze_candidate_sha256"][:12], p[3]["verification"])
+        self.assertIn("--final-approval-comment", p[4]["command"])
+        self.assertIn("--approved-freeze-sha256", p[4]["command"])
+        self.assertIn("7871693720) does not count", p[3]["action"])
         for k in ("--valid-from", "--valid-until", "--actor <owner account id>"):
-            self.assertIn(k, p[11]["command"])
-        self.assertIn("--log", p[11]["verification"])
+            self.assertIn(k, p[13]["command"])
+        self.assertIn("--log", p[13]["verification"])
         for k in ("ALX_SHARP_MODULE=", "OPENAI_API_KEY=", "OPENAI_PROJECT_ID=", "--historical-manifest", "MARKETPASS_ORIGINALS_MANIFEST"):
-            self.assertIn(k, p[12]["command"])
-        self.assertNotIn("--references", p[12]["command"])
-        self.assertNotRegex(p[12]["command"], r"sk-[A-Za-z0-9]")
-        self.assertIn("calibration-original-exclusions.json", p[12]["verification"])
-        self.assertIn("provider-price-evidence-v1.json", p[7]["verification"])
-        self.assertIn("S5-provider-price-confirmed", p[7]["verification"])
+            self.assertIn(k, p[14]["command"])
+        self.assertNotIn("--references", p[14]["command"])
+        self.assertNotRegex(p[14]["command"], r"sk-[A-Za-z0-9]")
+        self.assertIn("calibration-original-exclusions.json", p[14]["verification"])
+        self.assertIn("provider-price-evidence-v1.json", p[9]["verification"])
+        self.assertIn("S5-provider-price-confirmed", p[9]["verification"])
         self.assertIn("mp_generation_authorize", self.b["owner_authorization_mirror"])
         self.assertIn("both agree", self.b["owner_authorization_mirror"])
-        self.assertIn("agree", p[8]["verification"])
+        self.assertIn("agree", p[10]["verification"])
 
     def test_tier_c_is_labelled_policy_and_c12_sits_in_tier_b(self):
         for r in self.b["sections"]["c_production_launch"]:
@@ -252,6 +260,17 @@ class HidpiPairRecords(unittest.TestCase):
         with mock.patch.object(self.HP, "mp_g01_hidpi", lambda: self.HP.mp_g01_rederived(hidpi=True, ground=False)):
             with self.assertRaisesRegex(ValueError, "not the re-derived ones"):
                 self.HP.build()
+
+    def test_v1_refuses_a_layout_that_mixes_ground_decisions(self):
+        _, VL = self.HP.CA._scene()
+        new, old = self.HP.mp_g01_rederived(), self.HP.mp_g01_rederived(ground=False)
+        g = VL.calibration_render_eligible("MP-G01", [new["primary"], old["right"]], isolation=[])
+        r = next(x for x in g["requirements"] if x["id"] == "V1-deterministic-scene-recomputes-to-its-digests")
+        self.assertFalse(r["met"])
+        self.assertEqual(r["detail"], "the layout's records mix ground decisions")
+        for recs in ([new["primary"], new["right"]], [old["primary"], old["right"]]):
+            g = VL.calibration_render_eligible("MP-G01", recs, isolation=[])
+            self.assertTrue({x["id"]: x["met"] for x in g["requirements"]}["V1-deterministic-scene-recomputes-to-its-digests"])
 
     def test_pair_identity_needs_the_same_ground_material(self):
         g01 = self.HP.mp_g01_rederived(hidpi=True, ground=False)
@@ -382,6 +401,10 @@ class FinalPromptPacket(unittest.TestCase):
         for k in ("final_prompt_approval", "record_adoption", "v7"):
             self.assertIn("not", a[k])
         self.assertIn("7871693720 never counts", " ".join(a["how_to_post"]))
+        how = " ".join(a["how_to_post"])
+        self.assertLess(how.index("(1) record adoption"), how.index("(3) final prompt approval naming the current freeze digest"))
+        self.assertIn("--approved-freeze-sha256", how)
+        self.assertIn(self.b["freeze_candidate"]["freeze_candidate_sha256"], a["final_prompt_approval"])
 
 
 class CommissioningPackageAndPilot(unittest.TestCase):

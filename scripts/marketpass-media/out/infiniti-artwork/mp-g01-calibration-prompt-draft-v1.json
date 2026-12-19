@@ -1,9 +1,9 @@
 {
- "draft_sha256": "539a62869948213a4957d2b0341351d057e81909c362bbd5d42c97812ff019f1",
+ "draft_sha256": "dd93c8138f26e4706fcbc99bade628123c308e1a86f4e46d8fa743cf49088912",
  "issue": 239,
  "matched_pair": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
-  "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e",
+  "pair_sha256": "b19a987a8d243dafe40b0d6b4fbb8b04f60cdc50bd8223b38576cd09f263c66f",
   "shared_sections_sha256": "be87ae36848b3fa41024b54dfd21504542e40bb85a5e37d99795e4034103918c"
  },
  "mp_g01": {
@@ -92,11 +92,12 @@
     }
    },
    "building_spec": {
+    "architecture_sha256": "dfcd39faada94d825bff29634264b8e5d2b614a860b209d2d3b49c81728a9a1b",
     "dusk_derived_from": "ea68add3cafa26300425abac1109dae0b6cde1a50f4d327612d947c5be9495e3",
     "dusk_geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
     "file": "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
     "master_geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
-    "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+    "spec_sha256": "b9b41b5e788aa2b22b18403de8e71972e51020ddc26a762dff5f90e66739c551"
    },
    "camera_targets": {
     "camera_height_m": 0.65,

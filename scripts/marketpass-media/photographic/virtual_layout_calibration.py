@@ -818,7 +818,9 @@ def calibration_render_eligible(lid, records, review=None, authorization=None, a
         except Exception:
             fresh = None
         fresh_ok = fresh_ok and fresh is not None and fresh == r
-    req("V1-deterministic-scene-recomputes-to-its-digests", records and fresh_ok, "a record differs from a fresh derivation")
+    grounds = {json.dumps(((r.get("proposed_virtual_design") or {}).get("surface") or {}).get("ground_decision"), sort_keys=True) for r in records}
+    req("V1-deterministic-scene-recomputes-to-its-digests", records and fresh_ok and len(grounds) == 1,
+        "a record differs from a fresh derivation" if not fresh_ok else "the layout's records mix ground decisions")
     bad = sorted({c["id"] for r in records for c in r["reprojection_checks"] if c.get("gating") and not c["pass"]})
     req("V2-reprojection-checks-pass", records and not bad, "failing: " + ",".join(bad))
     req("V3-native-canvas-pinned", records and all(r["canvas"]["pinned"] for r in records)

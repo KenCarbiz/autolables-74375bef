@@ -117,7 +117,7 @@
   "id": "calibration-infiniti-mp-g01",
   "kind": "private MP-G01 empty-showroom calibration background (no vehicle; never a QX60 deliverable)",
   "plan_rule": "the plan digest regenerates after final prompt approval; authorize the rebuilt plan only",
-  "plan_sha256": "bea6a0e422115870eab5d37941ddb36cac10bc3a1a402246751a930212e1e9a7",
+  "plan_sha256": "78c2c38c0a000f9a39d7534a336ad1d10492a12122147d60f3ee1415aae5c0a2",
   "price_status": "planning estimate, provider-unconfirmed; not authorization",
   "worst_case_cents": 675,
   "worst_case_usd": "$6.75"
@@ -180,10 +180,10 @@
    "vin": "5N1AL1HZ6VC346379"
   }
  },
- "package_sha256": "43f21baff498e06fa7ca8e393906cf62240dea6f896001736fb45c1c745f7f43",
+ "package_sha256": "43ff1c82f4785a4bf5299eac808c55a8a5a7ebabf17c8726e5b3ea8c5598dea7",
  "procedure": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json",
-  "steps": 15
+  "steps": 17
  },
  "prompts": {
   "MP-G01": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",

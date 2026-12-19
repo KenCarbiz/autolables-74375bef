@@ -66,6 +66,9 @@ OWNER_CANVAS_SELECTION_MP_G02 = {
     "source": {"issue": 239, "comment_id": 7871614153, "author": "KenCarbiz", "created_at": "2026-12-19T17:36:42Z",
                "url": "https://github.com/KenCarbiz/autolables-74375bef/issues/239#issuecomment-7871614153"},
     "quote": "number 2 approved",
+    "corroborated_by": [{"issue": 239, "comment_id": 7871693720,
+                         "condition_4": "2560x1440 is used only for private calibration; 1920x1080 and every approved output dimension are preserved"},
+                        {"issue": 239, "comment_id": 7874155368, "reading": "both 2560x1440 canvases selected privately; record adoption still separate"}],
     "limits": ["private calibration canvas only, the same 2560x1440 as MP-G01 dusk", "1920x1080 and every destination size unchanged",
                "no production transformation or resample"],
     "is_not": NEVER + ["prompt-acceptance", "record-adoption"],
@@ -90,7 +93,7 @@ def _scene():
 
 # Each selection record is pinned by its canonical digest (its source comment included), so an edited record never validates.
 _PINNED = {LAYOUT: "8934f8ab491d9287d8ae757926feee1f1bad28f2ca04e93e98fd905854bc92b3",
-           "MP-G02": "d41464a7bba60f2c15e8a3b5081abf18ed2a70f79b5e12851d7297ff1ecb8927"}
+           "MP-G02": "8b8263cb6d155efb2ac4ae03a7ec35f689747d76a1cbbb4006d34e1f826bcbe0"}
 
 
 def selection_valid(rec, layout=LAYOUT):

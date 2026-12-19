@@ -252,6 +252,18 @@
      2560,
      1440
     ],
+    "corroborated_by": [
+     {
+      "comment_id": 7871693720,
+      "condition_4": "2560x1440 is used only for private calibration; 1920x1080 and every approved output dimension are preserved",
+      "issue": 239
+     },
+     {
+      "comment_id": 7874155368,
+      "issue": 239,
+      "reading": "both 2560x1440 canvases selected privately; record adoption still separate"
+     }
+    ],
     "id": "owner-calibration-canvas-selection-mp-g02-2026-12-19",
     "is_not": [
      "V7-owner-authorization-for-a-private-calibration-candidate",
@@ -285,7 +297,7 @@
      "url": "https://github.com/KenCarbiz/autolables-74375bef/issues/239#issuecomment-7871614153"
     }
    },
-   "owner_canvas_selection_mp_g02_sha256": "d41464a7bba60f2c15e8a3b5081abf18ed2a70f79b5e12851d7297ff1ecb8927",
+   "owner_canvas_selection_mp_g02_sha256": "8b8263cb6d155efb2ac4ae03a7ec35f689747d76a1cbbb4006d34e1f826bcbe0",
    "owner_canvas_selection_sha256": "8934f8ab491d9287d8ae757926feee1f1bad28f2ca04e93e98fd905854bc92b3",
    "prompt_acceptance": null,
    "spend_authorization": null
@@ -361,7 +373,7 @@
   }
  },
  "certified": false,
- "contract_sha256": "eb96e91498ad6af3de4434791d04fb820964f76680f5dd44b12baa952d0b9fc4",
+ "contract_sha256": "2a8797f434e4ff5a9401f1a650da5dc4ba4aada23f2d9c5edad168fa997a1a82",
  "cost_projection": {
   "basis": "estimateMaxCents in openai-image-provider.mjs (estimate-unconfirmed price proxy); planning only",
   "delta": "the HiDPI canvas raises the per-attempt ceiling estimate for MP-G01 calibration only; destination canvases and every other layout's projection are unchanged",

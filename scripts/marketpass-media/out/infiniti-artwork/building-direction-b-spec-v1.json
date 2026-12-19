@@ -1,4 +1,5 @@
 {
+ "architecture_sha256": "dfcd39faada94d825bff29634264b8e5d2b614a860b209d2d3b49c81728a9a1b",
  "clearance": {
   "all_elements_beyond_zone": true,
   "min_distance_m": 79.592,
@@ -1169,6 +1170,6 @@
    "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5",
+ "spec_sha256": "b9b41b5e788aa2b22b18403de8e71972e51020ddc26a762dff5f90e66739c551",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }

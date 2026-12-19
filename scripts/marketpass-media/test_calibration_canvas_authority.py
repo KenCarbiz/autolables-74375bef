@@ -369,6 +369,13 @@ class ReviewFixes(unittest.TestCase):
         self.assertEqual(VL.allowed_calibration_profiles("MP-G02"), frozenset({"mp-ref02-desktop", CA.CALIBRATION_PROFILE}))
         self.assertNotIn(CA.CALIBRATION_PROFILE, VL.allowed_calibration_profiles("CR-G01"))
 
+    def test_selections_are_keyed_by_their_own_layout(self):
+        g1, g2 = CA.OWNER_CANVAS_SELECTION, CA.OWNER_CANVAS_SELECTION_MP_G02
+        with mock.patch.object(CA, "OWNER_CANVAS_SELECTIONS", {"MP-G01": g1, "CR-G01": g2, "MP-G02": g1}):
+            self.assertNotIn(CA.CALIBRATION_PROFILE, VL.allowed_calibration_profiles("CR-G01"), "a record filed under another layout is refused")
+            self.assertNotIn(CA.CALIBRATION_PROFILE, VL.allowed_calibration_profiles("MP-G02"), "the MP-G01 record never admits MP-G02")
+        self.assertEqual([c["comment_id"] for c in g2["corroborated_by"]], [7871693720, 7874155368])
+
     def test_each_selection_is_checked_against_its_own_pinned_record_and_source(self):
         g2 = CA.OWNER_CANVAS_SELECTION_MP_G02
         self.assertTrue(CA.selection_valid(g2, "MP-G02"))

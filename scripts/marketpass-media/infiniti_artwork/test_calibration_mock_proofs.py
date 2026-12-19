@@ -180,10 +180,11 @@ class MockRunner(unittest.TestCase):
         bent = copy.deepcopy(committed)
         for v in ("master", "dusk"):
             bent[v]["geometry"]["massing"]["facade_height_m"] = 9.5
+        bent["architecture_sha256"] = FQ.B.architecture_digest(bent)
         bent["spec_sha256"] = digest({k: v for k, v in bent.items() if k != "spec_sha256"})
         bent_draft = copy.deepcopy(draft)
-        bent_draft["provenance"]["derived_from"]["building_spec"]["spec_sha256"] = bent["spec_sha256"]
-        bent_pair = dict(pair, spec_sha256=bent["spec_sha256"])
+        bent_draft["provenance"]["derived_from"]["building_spec"].update(spec_sha256=bent["spec_sha256"], architecture_sha256=bent["architecture_sha256"])
+        bent_pair = dict(pair, architecture_sha256=bent["architecture_sha256"])
         real_load = R.load
         files = {FQ.B.SPEC_OUT: bent, CP.PROMPT_OUT: bent_draft, CP.PAIR_OUT: bent_pair}
         with mock.patch.object(R, "load", lambda p: files.get(p) or real_load(p)):
@@ -192,14 +193,24 @@ class MockRunner(unittest.TestCase):
         msg = str(cm.exception)
         self.assertIn("not the master geometry derived from the active records", msg)
         self.assertNotIn("spec_sha256", msg)
+        self.assertNotIn("does not hash to its architecture_sha256", msg)
         with self.assertRaises(R.Refused) as cm:
-            R.frozen_inputs(pair=dict(pair, spec_sha256=digest("other")))
-        self.assertIn("do not name the same spec_sha256", str(cm.exception))
+            R.frozen_inputs(pair=dict(pair, architecture_sha256=digest("other")))
+        self.assertIn("do not name the same architecture_sha256", str(cm.exception))
+        arch_only = copy.deepcopy(committed)
+        arch_only["architecture_sha256"] = digest("other")
+        arch_only["spec_sha256"] = digest({k: v for k, v in arch_only.items() if k != "spec_sha256"})
+        with mock.patch.object(R, "load", lambda p: arch_only if p == FQ.B.SPEC_OUT else real_load(p)):
+            with self.assertRaises(R.Refused) as cm:
+                R.frozen_inputs()
+        self.assertIn("does not hash to its architecture_sha256", str(cm.exception))
         dusk_only = copy.deepcopy(committed)
         dusk_only["dusk"]["geometry"]["massing"]["facade_height_m"] = 9.5
+        dusk_only["architecture_sha256"] = FQ.B.architecture_digest(dusk_only)
         dusk_only["spec_sha256"] = digest({k: v for k, v in dusk_only.items() if k != "spec_sha256"})
-        files = {FQ.B.SPEC_OUT: dusk_only, CP.PROMPT_OUT: dict(draft, provenance={"derived_from": {"building_spec": {"spec_sha256": dusk_only["spec_sha256"]}}}),
-                 CP.PAIR_OUT: dict(pair, spec_sha256=dusk_only["spec_sha256"])}
+        files = {FQ.B.SPEC_OUT: dusk_only, CP.PROMPT_OUT: dict(draft, provenance={"derived_from": {"building_spec": {
+                     "spec_sha256": dusk_only["spec_sha256"], "architecture_sha256": dusk_only["architecture_sha256"]}}}),
+                 CP.PAIR_OUT: dict(pair, architecture_sha256=dusk_only["architecture_sha256"])}
         with mock.patch.object(R, "load", lambda p: files.get(p) or real_load(p)):
             with self.assertRaises(R.Refused) as cm:
                 R.frozen_inputs()
@@ -213,7 +224,7 @@ class MockRunner(unittest.TestCase):
     def test_only_prompts_pinned_in_the_freeze_candidate_run(self):
         import calibration_prompt as CP
         freeze, pair = load(CP.FREEZE_OUT), load(CP.PAIR_OUT)
-        self.assertEqual(R.freeze_problems(freeze, pair, freeze["shared_specification"]["spec_sha256"]), [])
+        self.assertEqual(R.freeze_problems(freeze, pair, freeze["shared_specification"]["architecture_sha256"]), [])
 
         def resealed(f):
             f["freeze_candidate_sha256"] = digest({k: v for k, v in f.items() if k != "freeze_candidate_sha256"})
@@ -559,3 +570,16 @@ class PersistentExclusionRecord(unittest.TestCase):
             for bad in ([{"webp_sha256": None, "provider_png_sha256": sha}], [{"webp_sha256": "a" * 64}], ["x"]):
                 rec.write_text(json.dumps({"schema": R.EXCLUSION_RECORD_SCHEMA, "entries": bad}))
                 self.assertIn("missing or unreadable", R.calibration_dir_problems(t)[0], bad)
+
+    def test_symlinks_are_refused_in_a_calibration_directory(self):
+        import os
+        with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as elsewhere:
+            target = Path(elsewhere, "real.png")
+            target.write_bytes(b"\x89PNG\r\n\x1a\nbytes")
+            os.symlink(target, Path(t, "link.png"))
+            self.assertEqual(R.calibration_dir_problems(t), ["symlinks are not allowed in a calibration directory: link.png"])
+            Path(t, "link.png").unlink()
+            os.symlink(elsewhere, Path(t, "linkdir"))
+            self.assertIn("linkdir", R.calibration_dir_problems(t)[0])
+            self.assertTrue(R.registration_refusal("c" * 64, [], calibration_dir=t, historical=set(), historical_pixels=set())
+                            .startswith("calibration-exclusion-record-incomplete"))

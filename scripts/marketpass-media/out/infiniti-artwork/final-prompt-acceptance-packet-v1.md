@@ -21,7 +21,7 @@ Photorealistic exterior photograph of a contemporary luxury automotive showroom,
 - Shared text before the lighting section: 2142 chars, sha256 `d7a0312f3fffcbca54662144685a95183ae51e9d6d107c34aff46228323aefa0`.
 - Shared text after it: 611 chars, sha256 `b8aab0219681b0147a2033a278cb0687ac85801fdcdc0b884174409a27e7833c`.
 - Lighting sections: MP-G01 `9af6fbb761fc`, MP-G02 `2e4734e0079c`.
-- Pair `81598c771855`: problems none; camera and building identical in the records: True.
+- Pair `b19a987a8d24`: problems none; camera and building identical in the records: True.
 
 ## Proposed 2560x1440 calibration records (inactive)
 
@@ -53,7 +53,7 @@ MP-G01 old to new (ground decision 7858510008; geometry, camera and reprojection
 
 Final prompt approval:
 
-> Final prompt approval (#239): I give final approval to the frozen MarketPASS prompt pair for private calibration only: MP-G01 dusk sha256 f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7 and MP-G02 daylight sha256 4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452 (SHA-256 of each prompt encoded as a JSON string), shared specification sha256 b74b03f412ddac6fc77c6c12abfe2995e1a3731fd289538c880c4e126f7af3e8, freeze candidate sha256 4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07. This is not authorization for generation, spend, provider dispatch, hosted migration, deployment or activation.
+> Final prompt approval (#239): I give final approval to the frozen MarketPASS prompt pair for private calibration only: MP-G01 dusk sha256 f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7 and MP-G02 daylight sha256 4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452 (SHA-256 of each prompt encoded as a JSON string), shared specification sha256 87479c1dcbad0d219c912d930784326875a81e943250597bda89eeb152a43b32, freeze candidate sha256 14ad533e31339c077b28a84ea94f9e18592c8c7b0b0ad129d4db2ef919636bbb. This is not authorization for generation, spend, provider dispatch, hosted migration, deployment or activation.
 
 Record adoption:
 
@@ -64,10 +64,10 @@ V7:
 > V7 (#239): As the registry owner I authorize the MP-G01 2560x1440 scene digests primary 5d490067a036043a87c52962234fa80ca4338220a00b506c426a4c6b0c477a02 (record bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21) and right b113da585e82e76651bb377ad362b58508973816e144130ba3876518228d73d2 (record 5f48dc38f27951950a3b5446dc9ef934608fbf78d6c0a36fb593828b9840ea9b) for one private calibration candidate only. This is not authorization for spend, dispatch, deployment, activation or any deliverable.
 
 - post each statement as its own new comment on #239, word for word; the in-principle comment 7871693720 never counts
-- the final prompt approval is recorded through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> by reviewed commit; the freeze candidate digest then changes and the calibration plan is rebuilt
-- record adoption and V7 name the digests above; if any digest changes before posting, regenerate this packet first
+- posting order: (1) record adoption; (2) a reviewed commit re-points the active records if needed, which does not change the freeze digest; (3) final prompt approval naming the current freeze digest; (4) the approval is recorded through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> --approved-freeze-sha256 <digest> by reviewed commit, which refuses any freeze digest but the candidate's own, and the calibration plan is rebuilt; (5) V7 and the remaining gates; (6) Ken authorizes the rebuilt plan last
+- every statement names the digests above; if any digest changes before a statement is posted, regenerate this packet and post the regenerated statement
 - V7 is recorded under Ken's registered owner account once accounts exist; the comment is the decision it cites
 - the adoption statement names the re-derived MP-G01 records (dry concrete); the active MP-G01 desktop records f8a86c99... and a9e07045... stay active until it is posted and recorded, and no record is re-pointed before then
 - prompt digests: each prompt sha256 is the SHA-256 of the prompt encoded as a JSON string (json.dumps with ensure_ascii=True, so it includes the surrounding quotes and escapes non-ASCII), not of the raw text; recompute with: python3 -c "import hashlib, json; f = json.load(open('scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json')); [print(k, hashlib.sha256(json.dumps(v['prompt'], ensure_ascii=True).encode('ascii')).hexdigest()) for k, v in sorted(f['prompts'].items())]"
 
-Packet digest `375e29962fc9`.
+Packet digest `9d6e6357187e`.

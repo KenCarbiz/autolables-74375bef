@@ -4,7 +4,7 @@
   "attempts_allowed": 3,
   "dispatch_authorized": false,
   "item": "calibration-infiniti-mp-g01",
-  "plan_sha256": "bea6a0e422115870eab5d37941ddb36cac10bc3a1a402246751a930212e1e9a7",
+  "plan_sha256": "78c2c38c0a000f9a39d7534a336ad1d10492a12122147d60f3ee1415aae5c0a2",
   "real_provider_conditions": [
    "prompt-final-approval",
    "v7-owner-authorization",
@@ -23,7 +23,7 @@
   ],
   "worst_case_cents": 675
  },
- "checklist_sha256": "aea750cda834f3f694a947a04b6ae0201da06500222f982eb18dca9566baff16",
+ "checklist_sha256": "1a5f402211b50e9c737e835bb0e8cf4220ff54d0f4e2314afdd83ce7e1bd40d1",
  "counts": {
   "a_first_private_calibration_image": 11,
   "b_full_catalog": 47,
@@ -44,107 +44,119 @@
  ],
  "first_image_procedure": [
   {
-   "action": "record final approval of the frozen MP-G01/MP-G02 prompt pair in a new owner comment on #239, naming the digests f2ec6f415450 (MP-G01 dusk) and 4ecefbafd22d (MP-G02 daylight); the in-principle acceptance (comment 7871693720) does not count",
-   "command": "python3 scripts/marketpass-media/infiniti_artwork/calibration_prompt.py --final-approval-comment <owner comment id> --final-approval-quote <text>",
+   "action": "post the record adoption statement from final-prompt-acceptance-packet-v1.md (re-derived MP-G01 records on the dry concrete apron and the proposed 2560x1440 MP-G01 and MP-G02 records)",
    "order": 1,
-   "verification": "Claude regenerates the freeze candidate through calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> by reviewed commit; the dry run reports mp-g01-prompt-accepted met and the prompt digests are unchanged",
+   "verification": "the comment names exactly the record digests in the current packet; if any digest changed, the packet is regenerated and the new statement posted instead",
    "who": "Ken"
   },
   {
-   "action": "post the record adoption statement from final-prompt-acceptance-packet-v1.md (re-derived MP-G01 records on the dry concrete apron and the proposed 2560x1440 MP-G01 and MP-G02 records); the active records are re-pointed only after it is recorded",
+   "action": "re-point the active MP-G01 calibration records to the adopted ones (only if the adoption is recorded); nothing is re-pointed before that",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
    "order": 2,
-   "verification": "the dry run reports calibration-canvas-records-active met",
+   "verification": "the freeze candidate digest is unchanged by the re-pointing (adoption-invariant); the dry run reports calibration-canvas-records-active met",
+   "who": "Claude, by reviewed commit"
+  },
+  {
+   "action": "record final approval of the frozen MP-G01/MP-G02 prompt pair in a new owner comment on #239, naming the digests f2ec6f415450 (MP-G01 dusk) and 4ecefbafd22d (MP-G02 daylight); the in-principle acceptance (comment 7871693720) does not count",
+   "order": 3,
+   "verification": "the comment names the CURRENT freeze candidate digest 14ad533e3133 (after adoption it is unchanged); a statement naming any other freeze digest is refused",
    "who": "Ken"
+  },
+  {
+   "action": "record the final approval and rebuild the calibration plan",
+   "command": "python3 scripts/marketpass-media/infiniti_artwork/calibration_prompt.py --final-approval-comment <owner comment id> --final-approval-quote <text> --approved-freeze-sha256 <freeze digest the comment names>",
+   "order": 4,
+   "verification": "record_final_approval accepts it only when the approved freeze digest and the one named in the quote equal the candidate's own; the dry run reports mp-g01-prompt-accepted met; the prompt digests are unchanged; the plan digest changes and is rebuilt",
+   "who": "Claude, by reviewed commit"
   },
   {
    "action": "decide the V5 path (one OEM document with all seven dimensions committed, or a reviewed gate change); the reviewer checks the transcription",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-   "order": 3,
+   "order": 5,
    "verification": "virtual-layout-calibration reports V5 met for MP-G01",
    "who": "Ken, then the reviewer"
   },
   {
    "action": "provision the generator, independent reviewer and owner accounts by the account procedure (account_registration_plan.py on a filled copy of the proposal template; its steps and confirmation queries)",
    "command": "python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>",
-   "order": 4,
+   "order": 6,
    "verification": "the plan reports ok and ready_to_run; the dry run reports accounts met",
    "who": "Ken"
   },
   {
    "action": "reproduce the MP-G01 virtual geometry",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-   "order": 5,
+   "order": 7,
    "verification": "V6 met for MP-G01",
    "who": "reviewer"
   },
   {
    "action": "authorize the MP-G01 scene digests for one private calibration candidate (V7)",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-   "order": 6,
+   "order": 8,
    "verification": "V7 met for MP-G01",
    "who": "Ken"
   },
   {
    "action": "work through the owner OpenAI dashboard checklist in provider-confirmation-v1.json and record the confirmation on #239",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-   "order": 7,
+   "order": 9,
    "verification": "the gate reads provider-price-evidence-v1.json (status no longer 'web-retrieved, owner confirmation required') and readiness S5-provider-price-confirmed satisfied; provider-project needs provider-model-not-ready cleared in pilot-evidence-state-v1.json; the dry run reports provider-price and provider-project met",
    "who": "Ken"
   },
   {
    "action": "approve the exact hosted-migration operation with generation mode disabled (P8)",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-   "order": 8,
+   "order": 10,
    "verification": "staging-not-activated cleared in pilot-evidence-state-v1.json; the dry run reports staging met; at staging the hosted mp_generation_authorize record and the batch-log authorize event must agree on owner, plan_sha256 and window",
    "who": "Ken, through Lovable"
   },
   {
    "action": "reviewed commit enabling real dispatch for the worker only (P9)",
    "command": "python3 scripts/marketpass-media/commissioning_dry_run.py --step 1",
-   "order": 9,
+   "order": 11,
    "verification": "the dry run reports live-provider-change met; every other step still refuses",
    "who": "Claude, under Ken's written authorization"
   },
   {
    "action": "build the calibration plan from the committed inputs",
    "command": "python3 scripts/marketpass-media/pilot_batch_controller.py --oem infiniti --build-calibration <private dir>/mp-g01-calibration-plan.json",
-   "order": 10,
-   "verification": "the printed plan_sha256 equals the one Ken authorizes (today bea6a0e42211; it changes when the freeze candidate records final approval)",
+   "order": 12,
+   "verification": "the printed plan_sha256 equals the one Ken authorizes (today 78c2c38c0a00; it changes when the freeze candidate records final approval)",
    "who": "operator"
   },
   {
    "action": "authorize the calibration plan for seven days or less in mp_generation_authorize and mirror it in the batch log under his registered owner account id",
    "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type authorize --actor <owner account id> --valid-from <ISO-8601 with offset> --valid-until <ISO-8601 with offset, at most seven days later>",
-   "order": 11,
+   "order": 13,
    "verification": "the dry run with --log <private dir>/mp-g01-calibration.log.jsonl reports owner-authorization met; node services/marketpass-generation-providers/pilot-plate-runner.mjs next returns send, item calibration-infiniti-mp-g01, canary true, which needs all six real-provider conditions, the controller reading the authorization from the verified log",
    "who": "Ken"
   },
   {
    "action": "send the single calibration attempt (environment variable names only; values come from the secret store)",
    "command": "ALX_SHARP_MODULE=<sharp module path> OPENAI_API_KEY=<from the runner's secret store> OPENAI_PROJECT_ID=<the dedicated project> node services/marketpass-generation-providers/pilot-plate-runner.mjs send --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --out <private dir> --historical-manifest <private historical manifest path (or MARKETPASS_ORIGINALS_MANIFEST)>",
-   "order": 12,
+   "order": 14,
    "verification": "accepted attempt in the log; output exactly 2560x1440; provenance calibration-only, destination calibration-private, never delivered; its digests appended to <private dir>/calibration-original-exclusions.json, mandatory wherever calibration outputs exist (the runner refuses a send and registration_refusal refuses everything while any output is missing from it; $MARKETPASS_CALIBRATION_DIR); digest differs from every historical digest",
    "who": "operator"
   },
   {
    "action": "reconcile the day's provider cost against the ledger",
    "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type reconciled --actor <owner account id> --day <YYYY-MM-DD> --findings '[]'",
-   "order": 13,
+   "order": 15,
    "verification": "no findings; billed cents within one cent per attempt",
    "who": "Ken"
   },
   {
    "action": "inspect and certify the exact image digest (geometry, horizon at 55.8 percent, roofline, shadow, ground plane, photorealism)",
    "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type certified --actor <reviewer account id> --item calibration-infiniti-mp-g01 --image <webp_sha256>",
-   "order": 14,
+   "order": 16,
    "verification": "certified record for the accepted image by a reviewer who is not the generator or owner",
    "who": "reviewer"
   },
   {
    "action": "accept or reject the certified calibration image",
    "command": "node services/marketpass-generation-providers/pilot-plate-runner.mjs record --oem infiniti --plan <private dir>/mp-g01-calibration-plan.json --log <private dir>/mp-g01-calibration.log.jsonl --type approved --actor <owner account id> --item calibration-infiniti-mp-g01 --image <webp_sha256>",
-   "order": 15,
+   "order": 17,
    "verification": "approved digest equals the latest accepted attempt; it stays calibration-only",
    "who": "Ken"
   }
@@ -158,7 +170,7 @@
  },
  "inputs": {
   "dry_run_sha256": "b5356091df6b6513deea256e4a78e401016503bbfd7c2aa68893edd023d978ee",
-  "freeze_candidate_sha256": "4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07",
+  "freeze_candidate_sha256": "14ad533e31339c077b28a84ea94f9e18592c8c7b0b0ad129d4db2ef919636bbb",
   "price_evidence": {
    "file": "scripts/marketpass-media/provider-price-evidence-v1.json",
    "sha256": "e24ee9aaa739e24204416c405daf44c17042a06d370185ac2b2d3dc8cc8b67bd",
@@ -193,6 +205,15 @@
    "still_unconfirmed": 6
   }
  },
+ "posting_order": [
+  "Ken posts record adoption",
+  "a reviewed commit re-points the active records (if needed); the freeze digest does not change",
+  "Ken posts final prompt approval naming the current freeze digest",
+  "the approval is recorded and the calibration plan rebuilt",
+  "V7 and the remaining gates",
+  "Ken authorizes the rebuilt plan last",
+  "regenerate and re-post any statement whose digests change before it is posted"
+ ],
  "qx60_v5_gate_trial": {
   "gate": "virtual_layout_calibration.load_oem_dimension_intake (unchanged)",
   "real_directory": {

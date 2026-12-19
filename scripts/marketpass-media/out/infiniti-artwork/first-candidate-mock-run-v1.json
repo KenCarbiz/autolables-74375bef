@@ -570,7 +570,7 @@
    }
   }
  },
- "qc_sha256": "9c0876d4946be9b7e6bf4a4e4a3e3ea1c83bf6ae2ef0fc96e6a9e53e0e6cf4ad",
+ "qc_sha256": "d1df17da828bda3172cff65172fd8996cc270debeae8e79a3897dc103b381df5",
  "run": {
   "adapter": "mock (mock_adapter(); the only adapter accepted)",
   "calibration_original_exclusions": {
@@ -615,7 +615,7 @@
      "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
      "layout": "MP-G01"
     },
-    "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+    "spec_sha256": "b9b41b5e788aa2b22b18403de8e71972e51020ddc26a762dff5f90e66739c551"
    },
    "camera_solution": {
     "azimuth_deg": 38.0,
@@ -635,7 +635,7 @@
    "prompt_pair": {
     "daylight_prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
     "dusk_prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
-    "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e"
+    "pair_sha256": "b19a987a8d243dafe40b0d6b4fbb8b04f60cdc50bd8223b38576cd09f263c66f"
    }
   },
   "issue": 239,
@@ -703,7 +703,7 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "802e1e13d7a79257ffe557c39765e9c33830b8a01c2a650626d74e3dc6ef5220",
+  "run_sha256": "86acb26e427f39cf15c3fa50545ff0a240f9d4e0f4a040eb0f050dab655aca5b",
   "satisfies_real_gates": false,
   "schema": "mp-infiniti-calibration-runner-v1",
   "standing": "mock-only run: synthetic geometry drawn by the mock adapter; never artwork, never a provider output, never stored outside the caller's private directory, never registered, never counted"

@@ -6,7 +6,7 @@
 // the CLI builds `send` with createOpenAISend, which throws while
 // REAL_DISPATCH_ENABLED is false, before any HTTP request is made.
 import {createHash} from "node:crypto";
-import {closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
+import {closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
@@ -102,6 +102,8 @@ export function recordCalibrationExclusion(outDir, entry) {
 export function calibrationExclusionProblems(outDir) {
   if (!existsSync(outDir)) return [];
   const files = readdirSync(outDir, {recursive: true}).map(String).sort();
+  const links = files.filter((f) => lstatSync(path.join(outDir, f)).isSymbolicLink());
+  if (links.length) return ["symlinks are not allowed in a calibration directory: " + links.join(", ")];
   const cal = [];
   for (const f of files.filter((x) => x.endsWith(".provenance.json"))) {
     let doc;
@@ -109,7 +111,7 @@ export function calibrationExclusionProblems(outDir) {
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return [f + ": provenance is not an object"];
     if (doc.kind === "calibration") cal.push(doc);
   }
-  const images = files.filter((x) => /\.(png|webp)$/i.test(x)).map((f) => [f, sha256(readFileSync(path.join(outDir, f)))]);
+  const images = files.filter((x) => /\.(png|webp)$/i.test(x) && lstatSync(path.join(outDir, x)).isFile()).map((f) => [f, sha256(readFileSync(path.join(outDir, f)))]);
   if (!cal.length && !images.length) return [];
   let listed;
   try {

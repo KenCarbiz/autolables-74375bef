@@ -2,7 +2,7 @@
 
 Status: package only; nothing authorized.
 
-- Item `calibration-infiniti-mp-g01`: private MP-G01 empty-showroom calibration background (no vehicle; never a QX60 deliverable); at most 3 attempts; worst case $6.75 (planning estimate, provider-unconfirmed; not authorization); plan `bea6a0e42211` (the plan digest regenerates after final prompt approval; authorize the rebuilt plan only).
+- Item `calibration-infiniti-mp-g01`: private MP-G01 empty-showroom calibration background (no vehicle; never a QX60 deliverable); at most 3 attempts; worst case $6.75 (planning estimate, provider-unconfirmed; not authorization); plan `78c2c38c0a00` (the plan digest regenerates after final prompt approval; authorize the rebuilt plan only).
 - Authorization: at most 7 days; mp_generation_authorize (authoritative at staging), mirrored by the batch-log authorize event with owner account id, plan_sha256, valid_from, valid_until.
 - Accounts: three distinct registered active accounts: owner, independent reviewer, generator (`python3 scripts/marketpass-media/account_registration_plan.py <copy of account-registration-proposal-template-v1.json>`).
 - Provider: restricted dedicated OpenAI project: hard cap, model allow-list (the pinned model only), restricted key (scripts/marketpass-media/provider-confirmation-v1.json owner_dashboard_checklist).
@@ -45,4 +45,4 @@ Never delivered: calibration assets and every descendant are never delivered, re
 
 Official logo files: received (raster); a white version with transparency or vector is preferred; placement post-generation only; not implemented.
 
-Package digest `43f21baff498`.
+Package digest `43ff1c82f478`.

@@ -830,6 +830,16 @@ try {
     writeFileSync(path.join(o.outDir, "orphan.png"), Buffer.from("not listed"));
     assert.match(calibrationExclusionProblems(o.outDir)[0], /image orphan.png/);
     unlinkSync(path.join(o.outDir, "orphan.png"));
+    mkdirSync(path.join(o.outDir, "sub", "deeper"), {recursive: true});
+    writeFileSync(path.join(o.outDir, "sub", "deeper", "nested.webp"), Buffer.from("nested, not listed"));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /nested\.webp/);
+    unlinkSync(path.join(o.outDir, "sub", "deeper", "nested.webp"));
+    const {symlinkSync} = await import("node:fs");
+    symlinkSync(path.join(tmp, "ref.bin"), path.join(o.outDir, "link.png"));
+    assert.match(calibrationExclusionProblems(o.outDir)[0], /symlinks are not allowed in a calibration directory: link\.png/);
+    unlinkSync(path.join(o.outDir, "link.png"));
+    writeFileSync(path.join(o.outDir, "orphan.png"), Buffer.from("not listed"));
+    unlinkSync(path.join(o.outDir, "orphan.png"));
     writeFileSync(path.join(o.outDir, "z.provenance.json"), "[1]");
     assert.match(calibrationExclusionProblems(o.outDir)[0], /provenance is not an object/);
     unlinkSync(path.join(o.outDir, "z.provenance.json"));
@@ -854,6 +864,18 @@ try {
       assert.ok(existsSync(path.join(o.outDir, r.provider_png_sha256 + ".png")));
       assert.deepEqual(calibrationExclusionProblems(o.outDir), []);
     } finally { mode = "ok"; }
+  });
+
+  await t("calibration: the exclusion entry is on disk before any image byte is written", async () => {
+    const webp = await sharpToLosslessWebp(sharp)(png25);
+    const webpSha = sha(webp.webp);
+    const {runner, o} = fresh({planPath: calPath, controller: calSend()});
+    runner.record("authorize", "Ken", AUTH);
+    mkdirSync(path.join(o.outDir, webpSha + ".webp"), {recursive: true});
+    await assert.rejects(runner.send());
+    const ex = JSON.parse(readFileSync(path.join(o.outDir, "calibration-original-exclusions.json"), "utf8"));
+    assert.deepEqual(ex.entries.map((e) => e.webp_sha256), [webpSha]);
+    assert.ok(!existsSync(path.join(o.outDir, sha(png25) + ".png")), "no image byte was written after the failed write");
   });
 
   await t("calibration: an answer of another size is never accepted", async () => {

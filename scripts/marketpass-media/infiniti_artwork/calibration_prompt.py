@@ -81,13 +81,16 @@ FINAL_STATUS = "final owner approval recorded"
 
 
 def calibration_records_cross_check(records=None):
-    """The MP-G01 dusk records must carry camera solutions identical to the MP-G02 daylight master's, placement by placement."""
+    """The MP-G01 dusk records must carry camera solutions identical to the MP-G02 daylight master's, placement by placement. It cites
+    the camera solutions by digest and the MP-G02 master records, never an MP-G01 record digest, so adopting re-derived MP-G01
+    records cannot change it."""
     doc = load(B.CALIBRATION) if records is None else records
     sols = {lid: {r["placement"]: (r["record_sha256"], r["proposed_virtual_design"]["camera_solution"]) for r in doc["layouts"][lid]["records"]}
             for lid in ("MP-G01", "MP-G02")}
     if set(sols["MP-G01"]) != set(sols["MP-G02"]) or any(sols["MP-G01"][pl][1] != sols["MP-G02"][pl][1] for pl in sols["MP-G02"]):
         raise ValueError("the MP-G01 records' camera solutions differ from the MP-G02 master's")
-    return {lid: {pl: v[0] for pl, v in sorted(by.items())} for lid, by in sols.items()}
+    return {"camera_solution_sha256": {pl: digest(v[1]) for pl, v in sorted(sols["MP-G02"].items())},
+            "MP-G02": {pl: v[0] for pl, v in sorted(sols["MP-G02"].items())}}
 
 
 def lens_shift_authority(geometry, records=None):
@@ -105,7 +108,8 @@ def lens_shift_authority(geometry, records=None):
         raise ValueError(f"horizon {fr['horizon_y_norm']} is not the principal-point row 0.5 + shift_y ({shift})")
     contract = load(B.SCENE_CONTRACT)["cameras"]["marketpass-signature"]
     cross = calibration_records_cross_check(records)
-    if cross["MP-G02"] != {pl: r["record_sha256"] for pl, r in geometry["source"]["records"].items()}:
+    if cross["MP-G02"] != {pl: r["record_sha256"] for pl, r in geometry["source"]["records"].items()} \
+            or cross["camera_solution_sha256"] != {pl: digest(c) for pl, c in sorted(sols.items())}:
         raise ValueError("the geometry's camera solutions are not the active MP-G02 records")
     return {"shift_y": shift, "horizon_y_norm": fr["horizon_y_norm"], "pitch_deg": 0.0, "roll_deg": 0.0,
             "relation": "horizon row = h/2 + shift_y * h at pitch 0 (principal point = canvas centre + shift)",
@@ -192,11 +196,11 @@ def pair_problems(dusk, daylight, dusk_text=None, daylight_text=None):
     return why
 
 
-def pair_manifest(dusk, daylight, dusk_text, daylight_text, canvas, spec_sha256):
+def pair_manifest(dusk, daylight, dusk_text, daylight_text, canvas, architecture_sha256):
     rows = [{"section": k, "dusk_sha256": digest(dict(dusk)[k]), "daylight_sha256": digest(dict(daylight)[k]),
              "identical": dict(dusk)[k] == dict(daylight)[k]} for k in SECTIONS]
     shared = [[k, t] for k, t in dusk if k != LIGHTING_SECTION]
-    body = {"schema": PAIR_SCHEMA, "issue": 239, "canvas": list(canvas), "spec_sha256": spec_sha256, "sections": rows,
+    body = {"schema": PAIR_SCHEMA, "issue": 239, "canvas": list(canvas), "architecture_sha256": architecture_sha256, "sections": rows,
             "shared_sections_sha256": digest(shared), "dusk": {"layout": "MP-G01", "prompt_sha256": digest(dusk_text)},
             "daylight": {"layout": "MP-G02", "prompt_sha256": digest(daylight_text), "canvas_status": MP_G02_CANVAS_STATUS},
             "only_differing_section": LIGHTING_SECTION, "pair_problems": pair_problems(dusk, daylight, dusk_text, daylight_text),
@@ -247,8 +251,8 @@ def build_all(spec_body=None):
     mismatch = pair_problems(dusk_secs, day_secs, text, day_text)
     if mismatch:
         raise ValueError("the dusk and daylight drafts are not a matched pair: " + "; ".join(mismatch))
-    pair = pair_manifest(dusk_secs, day_secs, text, day_text, CALIBRATION_ITEM["canvas"], body["spec_sha256"])
-    freeze = freeze_candidate(dusk_secs, day_secs, text, day_text, body["spec_sha256"], pair, lens_shift_authority(master["geometry"]))
+    pair = pair_manifest(dusk_secs, day_secs, text, day_text, CALIBRATION_ITEM["canvas"], body["architecture_sha256"])
+    freeze = freeze_candidate(dusk_secs, day_secs, text, day_text, body["architecture_sha256"], pair, lens_shift_authority(master["geometry"]))
     hidpi = {r["placement"]: r["record_sha256"] for r in authority["proposed_hidpi_records"]}
     mp_g01 = {
         "item": dict(CALIBRATION_ITEM, output_class="calibration-only", private=True, deliverable=False, counts_toward_coverage=False),
@@ -260,7 +264,8 @@ def build_all(spec_body=None):
     }
     provenance = {
         "derived_from": {
-            "building_spec": {"file": rel(B.SPEC_OUT), "spec_sha256": body["spec_sha256"], "dusk_geometry_sha256": dusk["geometry_sha256"],
+            "building_spec": {"file": rel(B.SPEC_OUT), "spec_sha256": body["spec_sha256"], "architecture_sha256": body["architecture_sha256"],
+                              "dusk_geometry_sha256": dusk["geometry_sha256"],
                               "master_geometry_sha256": master["geometry_sha256"], "dusk_derived_from": dusk["derived_from"]},
             "camera_targets": master["geometry"]["camera_targets"],
             "active_desktop_records": master["geometry"]["source"]["records"],
@@ -349,12 +354,12 @@ def build_all(spec_body=None):
     return out, pair, freeze
 
 
-def freeze_candidate(dusk_secs, day_secs, dusk_text, day_text, spec_sha256, pair, authority):
+def freeze_candidate(dusk_secs, day_secs, dusk_text, day_text, architecture_sha256, pair, authority):
     """Both prompts and their shared architectural specification pinned in one freeze candidate; accepted in principle, final approval pending."""
     shared = {k: dict(dusk_secs)[k] for k in SHARED_SPEC_SECTIONS}
     if any(dict(day_secs)[k] != v for k, v in shared.items()):
         raise ValueError("the shared architectural specification differs between the two prompts")
-    shared["spec_sha256"] = spec_sha256
+    shared["architecture_sha256"] = architecture_sha256
     prompts = {"MP-G01": {"variant": "dusk", "prompt_sha256": digest(dusk_text), "prompt": dusk_text},
                "MP-G02": {"variant": "daylight", "prompt_sha256": digest(day_text), "prompt": day_text}}
     body = {"schema": FREEZE_SCHEMA, "issue": 239, "status": FREEZE_STATUS, "decision": PROMPT_DECISION, "canvas_decision": CANVAS_DECISION,
@@ -379,9 +384,15 @@ def freeze_candidate(dusk_secs, day_secs, dusk_text, day_text, spec_sha256, pair
     return body
 
 
-def record_final_approval(freeze, approval):
+FREEZE_IN_QUOTE = re.compile(r"freeze candidate sha256 ([0-9a-f]{64})")
+HEX64 = re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
+
+
+def record_final_approval(freeze, approval, approved_freeze_sha256):
     """The generator path for Ken's final approval of the frozen pair: a new freeze with the final status and his approval citation, resealed.
-    The in-principle acceptance (comment 7871693720) never counts; a distinct owner comment on #239 is required."""
+    The in-principle acceptance (comment 7871693720) never counts; a distinct owner comment on #239 is required. The freeze digest Ken
+    approved must equal this candidate's own digest, both as given and as named in his quote; any other 64-hex value in the quote must be
+    one of this candidate's prompt, shared-specification or freeze digests."""
     if not isinstance(approval, dict) or set(approval) != {"issue", "comment_id", "quote"} or approval["issue"] != 239:
         raise ValueError("final approval needs exactly issue 239, the owner's comment id and its quoted text")
     cid = approval["comment_id"]
@@ -391,6 +402,16 @@ def record_final_approval(freeze, approval):
         raise ValueError("final approval needs the owner's quoted text")
     if freeze.get("status") != FREEZE_STATUS or freeze.get("freeze_candidate_sha256") != digest({k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}):
         raise ValueError("final approval is recorded only on an intact freeze candidate awaiting it")
+    own = freeze["freeze_candidate_sha256"]
+    if approved_freeze_sha256 != own:
+        raise ValueError(f"the approved freeze digest {str(approved_freeze_sha256)[:12]} is not this candidate's {own[:12]}")
+    named = FREEZE_IN_QUOTE.findall(approval["quote"])
+    if not named or any(x != own for x in named):
+        raise ValueError("the quote must name this candidate's freeze digest as 'freeze candidate sha256 <digest>'")
+    known = {own, freeze["shared_specification_sha256"]} | {p["prompt_sha256"] for p in freeze["prompts"].values()}
+    stray = sorted(set(HEX64.findall(approval["quote"])) - known)
+    if stray:
+        raise ValueError("the quote names digests this candidate does not carry: " + ", ".join(x[:12] for x in stray))
     body = {k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}
     body.update(status=FINAL_STATUS, final_approval=dict(approval),
                 not_authorized=[x for x in freeze["not_authorized"] if x != "prompt freeze"],
@@ -408,10 +429,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--final-approval-comment", type=int, help="Ken's final-approval comment id on #239 (only once he has given it)")
     ap.add_argument("--final-approval-quote")
+    ap.add_argument("--approved-freeze-sha256", help="the freeze candidate digest Ken's comment approves")
     a = ap.parse_args(argv)
     d, pair, freeze = build_all()
     if a.final_approval_comment is not None:
-        freeze = record_final_approval(freeze, {"issue": 239, "comment_id": a.final_approval_comment, "quote": a.final_approval_quote or ""})
+        freeze = record_final_approval(freeze, {"issue": 239, "comment_id": a.final_approval_comment, "quote": a.final_approval_quote or ""},
+                                       a.approved_freeze_sha256)
     write(PROMPT_OUT, d)
     write(PAIR_OUT, pair)
     write(FREEZE_OUT, freeze)

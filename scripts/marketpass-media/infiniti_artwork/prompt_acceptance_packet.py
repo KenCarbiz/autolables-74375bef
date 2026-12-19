@@ -66,9 +66,13 @@ def approval_language(freeze, pair_doc):
             f"{a['MP-G01']['right']}) for one private calibration candidate only. This is not authorization for spend, dispatch, deployment, "
             "activation or any deliverable."),
         "how_to_post": ["post each statement as its own new comment on #239, word for word; the in-principle comment 7871693720 never counts",
-                        "the final prompt approval is recorded through calibration_prompt.py --final-approval-comment <id> --final-approval-quote "
-                        "<text> by reviewed commit; the freeze candidate digest then changes and the calibration plan is rebuilt",
-                        "record adoption and V7 name the digests above; if any digest changes before posting, regenerate this packet first",
+                        "posting order: (1) record adoption; (2) a reviewed commit re-points the active records if needed, which does not change "
+                        "the freeze digest; (3) final prompt approval naming the current freeze digest; (4) the approval is recorded through "
+                        "calibration_prompt.py --final-approval-comment <id> --final-approval-quote <text> --approved-freeze-sha256 <digest> by "
+                        "reviewed commit, which refuses any freeze digest but the candidate's own, and the calibration plan is rebuilt; (5) V7 and "
+                        "the remaining gates; (6) Ken authorizes the rebuilt plan last",
+                        "every statement names the digests above; if any digest changes before a statement is posted, regenerate this packet and "
+                        "post the regenerated statement",
                         "V7 is recorded under Ken's registered owner account once accounts exist; the comment is the decision it cites",
                         "the adoption statement names the re-derived MP-G01 records (dry concrete); the active MP-G01 desktop records "
                         "f8a86c99... and a9e07045... stay active until it is posted and recorded, and no record is re-pointed before then",

@@ -38,7 +38,7 @@
    "owner": "ken",
    "source": "mp-g01-calibration-runbook-v1.json blockers.first_image",
    "status": "required",
-   "why_it_blocks": "the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests f2ec6f415450 (MP-G01) and 4ecefbafd22d (MP-G02) is pending; no provider may receive the prompts until then (pair digest 81598c771855"
+   "why_it_blocks": "the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests f2ec6f415450 (MP-G01) and 4ecefbafd22d (MP-G02) is pending; no provider may receive the prompts until then (pair digest b19a987a8d24"
   },
   {
    "id": "accounts",
@@ -107,7 +107,7 @@
    "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
    "layout": "MP-G01"
   },
-  "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
+  "spec_sha256": "b9b41b5e788aa2b22b18403de8e71972e51020ddc26a762dff5f90e66739c551"
  },
  "camera": {
   "solution": {
@@ -374,9 +374,9 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "802e1e13d7a79257ffe557c39765e9c33830b8a01c2a650626d74e3dc6ef5220"
+  "run_sha256": "86acb26e427f39cf15c3fa50545ff0a240f9d4e0f4a040eb0f050dab655aca5b"
  },
- "packet_sha256": "842a2f9af2b2d713e3a1dfd27c89659b023d65fb7988589c74d6df8775533c16",
+ "packet_sha256": "97a6223c61b717f7d00b72b54da6df21cf94ad63cedcc342cfc9ce4f7f3cf366",
  "prompt_pair": {
   "daylight_mp_g02_prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
   "dusk_mp_g01_prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
@@ -397,12 +397,12 @@
     }
    ],
    "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json",
-   "freeze_candidate_sha256": "4ead022b5dbb95e60e0609df881222f532d456ea5039f51fd7fbb5aed415ef07",
-   "shared_specification_sha256": "b74b03f412ddac6fc77c6c12abfe2995e1a3731fd289538c880c4e126f7af3e8",
+   "freeze_candidate_sha256": "14ad533e31339c077b28a84ea94f9e18592c8c7b0b0ad129d4db2ef919636bbb",
+   "shared_specification_sha256": "87479c1dcbad0d219c912d930784326875a81e943250597bda89eeb152a43b32",
    "status": "accepted in principle; final owner approval pending"
   },
   "only_differing_section": "lighting",
-  "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e",
+  "pair_sha256": "b19a987a8d243dafe40b0d6b4fbb8b04f60cdc50bd8223b38576cd09f263c66f",
   "shared_sections_sha256": "be87ae36848b3fa41024b54dfd21504542e40bb85a5e37d99795e4034103918c",
   "status": "accepted in principle; final owner approval pending"
  },
@@ -441,7 +441,7 @@
    "independent_reviewer_must_confirm": true,
    "status": "pass"
   },
-  "qc_sha256": "9c0876d4946be9b7e6bf4a4e4a3e3ea1c83bf6ae2ef0fc96e6a9e53e0e6cf4ad"
+  "qc_sha256": "d1df17da828bda3172cff65172fd8996cc270debeae8e79a3897dc103b381df5"
  },
  "resolved_owner_decisions": [
   {
