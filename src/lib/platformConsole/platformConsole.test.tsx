@@ -41,8 +41,8 @@ describe("platform console data source", () => {
 });
 
 describe("platform console sections", () => {
-  it("has the nine sections in order", () => {
-    expect(CONSOLE_SECTIONS.map((s) => s.label)).toEqual(["Overview", "Stores", "Connections", "Data & jobs", "Usage & billing", "Access", "Templates", "Audit", "Reliability"]);
+  it("has the sections in order", () => {
+    expect(CONSOLE_SECTIONS.map((s) => s.label)).toEqual(["Overview", "Stores", "Connections", "Data & jobs", "Usage & billing", "Access", "Templates", "Audit", "Reliability", "Brand & website"]);
   });
 
   it("maps every legacy /platform-admin tab to a console section", () => {
@@ -54,6 +54,7 @@ describe("platform console sections", () => {
   it("keeps child routes under their parent section", () => {
     expect(sectionForPath("/platform-console/incidents/INC-1")).toBe("overview");
     expect(sectionForPath("/platform-console/actions/A1")).toBe("connections");
+    expect(sectionForPath("/platform-console/brand/link-previews")).toBe("brand");
     expect(sectionForPath("/platform-console/data/imports/IMP-1")).toBe("data");
     expect(sectionForPath("/platform-console/usage/billing")).toBe("usage");
   });

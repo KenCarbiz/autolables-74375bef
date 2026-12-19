@@ -59,8 +59,8 @@ interface TitleSummary {
 }
 
 // Normalize the AAMVA VINData payload into a compact, dealer-facing summary,
-// returned for the session only. "clean" ONLY when there are zero brand records
-// AND zero junk/salvage/total-loss records, so the dealer never over-attests.
+// returned for the session only. "clean" ONLY when both record lists are present
+// and empty, so the dealer never over-attests from an empty or unrecognised body.
 // deno-lint-ignore no-explicit-any
 function summarize(raw: any): TitleSummary {
   const brandsRaw = arr(raw?.titleBrandReported);
@@ -93,8 +93,12 @@ function summarize(raw: any): TitleSummary {
   const highestOdometer = odoNums.length ? Math.max(...odoNums) : null;
 
   const hasIssue = brands.length > 0 || junkSalvage.length > 0;
+  // "clean" needs positive evidence the report was read: both record lists are
+  // present (an empty list is an answer; a missing one is not). An empty or
+  // unrecognised payload is "unknown", never "clean".
+  const recognised = Array.isArray(raw?.titleBrandReported) && Array.isArray(raw?.junkSalvageTotalLoss);
   return {
-    status: hasIssue ? "branded" : "clean",
+    status: hasIssue ? "branded" : recognised ? "clean" : "unknown",
     brandCount: brands.length,
     junkCount: junkSalvage.length,
     brands,
@@ -201,6 +205,17 @@ Deno.serve(async (req) => {
         note: `This dealership has used all ${MONTHLY_GENERATE_CAP} title reports for this month.`,
         stats: capStats,
       });
+    }
+  }
+
+  // A report is pulled or opened only for a vehicle this dealership holds.
+  if (userId) {
+    const [{ data: listed }, { data: filed }] = await Promise.all([
+      admin.from("vehicle_listings").select("id").eq("tenant_id", tenantId).eq("vin", vin).limit(1),
+      admin.from("vehicle_files").select("id").eq("tenant_id", tenantId).eq("vin", vin).limit(1),
+    ]);
+    if (!(listed || []).length && !(filed || []).length) {
+      return json(403, { error: "vin_not_in_inventory", note: "Title reports are available for vehicles in this dealership's inventory." });
     }
   }
 

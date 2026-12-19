@@ -30,6 +30,7 @@ import { isSignedUrlUsable } from "@/lib/factorySticker/assets";
 import { requestPassportDocumentDelivery } from "@/lib/passport/passportDocumentDelivery";
 import PassportCtaDock from "@/components/passport/PassportCtaDock";
 import { CARD } from "@/lib/passportTokens";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
 // VehiclePassportDocuments — /passport-v3/:vehicleSlug/documents
@@ -65,7 +66,7 @@ const fmtDate = (s?: string) => s ? new Date(s).toLocaleDateString("en-US", { mo
 // renderers), reached via ?panel= deep links rather than the stale V2 pages.
 const PASSPORT_NAV: { label: string; to?: string; panel?: string; active?: boolean }[] = [
   { label: "Overview", to: "" }, { label: "Market Intelligence", to: "market-price" }, { label: "Why This Is A Great Buy", to: "great-buy" },
-  { label: "Vehicle History", to: "vehicle-history" }, { label: "Ownership Timeline", to: "ownership-timeline" }, { label: "Factory Warranty", to: "factory-warranty" },
+  { label: "Vehicle History", panel: "vehicle-history" }, { label: "Ownership Timeline", to: "ownership-timeline" }, { label: "Factory Warranty", to: "factory-warranty" },
   { label: "What Owners Say", to: "owner-reviews" }, { label: "Features & Equipment", panel: "highlights" }, { label: "Specifications", panel: "key-specs" },
   { label: "Why Buy From This Dealership?", to: "dealer" }, { label: "Documents", to: "documents", active: true },
 ];
@@ -251,6 +252,7 @@ const EmailPacketCard = ({ listing, docs, availableCount, onClose }: { listing: 
         <button onClick={submit} disabled={sending} className="h-[42px] w-full px-5 rounded-xl bg-[#2563EB] hover:bg-[#1d4fd7] disabled:opacity-60 text-white text-sm font-bold">{sending ? "Sending..." : "Send packet"}</button>
       </div>
       <p className="text-[11px] text-[#94A3B8] mt-2">By submitting, you agree the dealership may contact you about this vehicle.</p>
+      <LegalNotice className="text-[11px] text-[#94A3B8] mt-1 leading-snug" />
     </div>
   );
 };

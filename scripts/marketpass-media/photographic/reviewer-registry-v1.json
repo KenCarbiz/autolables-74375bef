@@ -1,0 +1,11 @@
+{
+ "schema": "mp-reviewer-registry-v1",
+ "source": "mirror of supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql grants (mp_reviewer_grants.user_id); entries are auth.users ids, never display names",
+ "standing": "no account has been provisioned; every approval gate that needs a registered account id is unmet until accounts are added from the grant table",
+ "accounts": [],
+ "roles": {
+  "generator_id": null,
+  "owner_approval_id": null
+ },
+ "status_rule": "an account counts only with status active; revoked accounts are refused at every approval boundary"
+}

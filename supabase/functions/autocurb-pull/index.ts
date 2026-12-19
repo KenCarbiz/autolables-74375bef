@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { hasProvenEmail } from "../_shared/emailProof.ts";
 
 // ──────────────────────────────────────────────────────────────
 // autocurb-pull
@@ -106,12 +107,19 @@ serve(async (req) => {
     const jwt = authHeader.replace(/^Bearer\s+/i, "");
     if (!jwt) return json(401, { error: "missing bearer token" });
 
-    const { app_slug = "autolabels" } = await req.json().catch(() => ({}));
+    // This endpoint provisions AutoLabels only; other family apps are granted
+    // by Autocurb's own billing sync, never by a caller-chosen slug.
+    const { app_slug: requestedSlug = "autolabels" } = await req.json().catch(() => ({}));
+    if (requestedSlug !== "autolabels") return json(400, { matched: false, error: "unsupported_app" });
+    const app_slug = "autolabels";
 
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: userRes } = await admin.auth.getUser(jwt);
     const user = userRes?.user;
     if (!user) return json(401, { error: "invalid token" });
+    if (!user.email_confirmed_at) {
+      return json(403, { matched: false, error: "email_not_confirmed" });
+    }
 
     // 1. If the user already has a tenant_members row, this function
     //    is a no-op. Return matched=true so the client refreshes.
@@ -128,6 +136,30 @@ serve(async (req) => {
     // 2. Look the user up in Autocurb by email.
     const email = user.email || "";
     if (!email) return json(200, { matched: false });
+    if (!hasProvenEmail(user, jwt)) {
+      return json(200, { matched: false, error: "email_proof_required" });
+    }
+
+    // A pending invitation is accepted here, once the mailbox is proven. The
+    // sign-up trigger no longer accepts it on an unproven password sign-up.
+    {
+      const wanted = email.trim().toLowerCase();
+      const { data: pending } = await admin
+        .from("tenant_members")
+        .select("id, tenant_id, invited_email")
+        .is("user_id", null)
+        .ilike("invited_email", wanted.replace(/[\\%_]/g, "\\$&"))
+        .limit(10);
+      const mine = (pending || []).filter((r: { invited_email?: string | null }) =>
+        String(r.invited_email || "").trim().toLowerCase() === wanted);
+      if (mine.length > 0) {
+        await admin.from("tenant_members")
+          .update({ user_id: user.id, accepted_at: new Date().toISOString() })
+          .in("id", mine.map((r: { id: string }) => r.id))
+          .is("user_id", null);
+        return json(200, { matched: true, tenant_id: mine[0].tenant_id, source: "invitation" });
+      }
+    }
     const profile = await fetchAutocurbProfileByEmail(email);
     if (!profile) return json(200, { matched: false });
 
@@ -139,7 +171,12 @@ serve(async (req) => {
       .maybeSingle();
 
     let tenantId = linked?.id as string | undefined;
+    const createdTenant = !tenantId;
     if (!tenantId) {
+      const primaryEmail = (profile.primary_email || "").trim().toLowerCase();
+      if (primaryEmail && primaryEmail !== email.trim().toLowerCase()) {
+        return json(403, { matched: false, error: "email_mismatch" });
+      }
       const { data: created, error: createErr } = await admin
         .from("tenants")
         .insert({
@@ -175,7 +212,9 @@ serve(async (req) => {
       });
     }
 
-    // 4. Add the user as owner if not yet a member.
+    // 4. Only assign owner when creating the tenant for the first time; never
+    //    elevate a new account to owner on an already-linked tenant unless an
+    //    existing pending invitation matches their confirmed email.
     const { data: m } = await admin
       .from("tenant_members")
       .select("id")
@@ -183,13 +222,31 @@ serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
     if (!m) {
-      await admin.from("tenant_members").insert({
-        tenant_id: tenantId,
-        user_id: user.id,
-        role: "owner",
-        accepted_at: new Date().toISOString(),
-        invited_by: user.id,
-      });
+      if (createdTenant) {
+        await admin.from("tenant_members").insert({
+          tenant_id: tenantId,
+          user_id: user.id,
+          invited_email: email,
+          role: "owner",
+          accepted_at: new Date().toISOString(),
+          invited_by: user.id,
+        });
+      } else {
+        const { data: invite } = await admin
+          .from("tenant_members")
+          .select("id")
+          .eq("tenant_id", tenantId)
+          .ilike("invited_email", email)
+          .is("user_id", null)
+          .maybeSingle();
+        if (!invite) {
+          return json(403, { matched: false, error: "tenant_already_linked" });
+        }
+        await admin
+          .from("tenant_members")
+          .update({ user_id: user.id, accepted_at: new Date().toISOString() })
+          .eq("id", invite.id);
+      }
     }
 
     // 5. Provision an entitlement for the requested app. If Autocurb

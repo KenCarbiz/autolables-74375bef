@@ -3,6 +3,9 @@ import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { AdminFixtureProvider } from "@/lib/admin/dataSource";
 import { ADMIN_SECTIONS, resolveAdminTab } from "@/lib/admin/sections";
 import { AdminShell } from "@/components/admin/v2/AdminShell";
+import { AdminCategoryPage, AdminDirectory } from "@/components/admin/v3/AdminV3";
+import { findCategory } from "@/lib/admin/categories";
+import EditorGallery from "@/pages/admin/fixtures/EditorGallery";
 import { ADMIN_VIEWS } from "@/pages/admin/views";
 import { ADMIN_FIXTURES } from "@/pages/admin/fixtures";
 import { ADMIN_CHILD_ROUTE_ELEMENTS } from "@/pages/admin/childRoutes";
@@ -11,6 +14,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { navSectionsForViewer } from "@/components/layout/adminNav";
 import { useNavDrawer } from "@/components/layout/useNavDrawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { StaffCapabilities } from "@/lib/autospy/contracts";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 // Development-only. Renders one reference screen from a fixture so the parity
@@ -35,18 +39,18 @@ const FixtureNote = ({ trigger, what }: { trigger: ReactElement; what: string })
   </Popover>
 );
 
-function FixtureChrome({ railWidth, children }: { railWidth: number; children: ReactNode }) {
+export function FixtureChrome({ railWidth, children, autospy, activePath = "/admin", storeName = "Example Motors" }: { railWidth: number; children: ReactNode; autospy?: StaffCapabilities | null; activePath?: string; storeName?: string }) {
   const location = useLocation();
   const drawer = useNavDrawer(location.pathname);
   const [searchNote, setSearchNote] = useState(false);
-  const sections = navSectionsForViewer({ role: "admin", isAdmin: true, badges: ZERO_BADGES, hasFeature: () => true });
+  const sections = navSectionsForViewer({ role: "admin", isAdmin: true, badges: ZERO_BADGES, hasFeature: () => true, autospy });
   return (
     <>
       {drawer.open && <div className="fixed inset-0 z-[45] bg-black/50 lg:hidden" onClick={drawer.closeDrawer} aria-hidden="true" />}
       <AppRail
         id="fixture-rail"
         sections={sections}
-        pathname="/admin"
+        pathname={activePath}
         onNavigate={drawer.closeDrawer}
         onClose={drawer.closeDrawer}
         modal={drawer.modal}
@@ -56,9 +60,9 @@ function FixtureChrome({ railWidth, children }: { railWidth: number; children: R
       />
       <div ref={drawer.backgroundRef} className="flex-1 min-w-0">
         <AppHeader
-          groupName="Harte Auto Group"
-          storeLocation="Hartford, CT"
-          storeName="Harte Honda"
+          groupName="Example Motors Group"
+          storeLocation="Sampleville"
+          storeName={storeName}
           renderRooftopMenu={(trigger) => <FixtureNote trigger={trigger} what="the rooftop switcher" />}
           onOpenSearch={() => setSearchNote(true)}
           isMac
@@ -95,6 +99,19 @@ export default function AdminDesignFixture() {
   // The fee-review mock shows the rail and header dimmed behind its dialog, so
   // that screen draws the real frame unless ?chrome=0 asks for the stand-ins.
   const chrome = search.get("chrome") === "1" || (withDialogBackdrop && search.get("chrome") !== "0");
+  // Administration V3: the settings directory (v3-home) and each category
+  // page (v3-<category id>), drawn for an owner. Navigation only; no data.
+  const v3 = screen?.startsWith("v3-") && !ADMIN_FIXTURES[screen] ? screen.slice(3) : null;
+  if (v3) {
+    const ownerCtx = { role: "owner", isAdmin: false } as const;
+    const category = findCategory(v3);
+    const page = v3 === "components" ? <EditorGallery /> : v3 === "home" ? <AdminDirectory ctx={ownerCtx} canSeeOverview /> : category ? <AdminCategoryPage category={category} ctx={ownerCtx} /> : <p className="p-8 text-sm">Unknown category {v3}.</p>;
+    return (
+      <div data-admin-fixture={screen} data-product-surface="dealer" className="min-h-screen bg-adm-workspace flex">
+        <FixtureChrome railWidth={railWidth}>{page}</FixtureChrome>
+      </div>
+    );
+  }
   const entry = screen ? ADMIN_FIXTURES[screen] : undefined;
   if (!entry) {
     return (

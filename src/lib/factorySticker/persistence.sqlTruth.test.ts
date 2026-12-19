@@ -72,40 +72,40 @@ describe("neovin_snapshots — complete raw provider capture (F2)", () => {
 });
 
 describe("marketcheck-specs — capture first, extract second (F3)", () => {
-  const src = readFileSync(join(FUNCTIONS, "marketcheck-specs/index.ts"), "utf8")
-    // structuredSheet now lives in _shared/neovinSheet.ts so the sticker
-    // orchestrator can rehydrate from a stored snapshot instead of re-buying
-    // a decode. These assertions follow the code.
-    + readFileSync(join(FUNCTIONS, "_shared/neovinSheet.ts"), "utf8");
+  const specs = readFileSync(join(FUNCTIONS, "marketcheck-specs/index.ts"), "utf8");
+  // The capture lives in _shared/neovinCapture.ts and the extraction in
+  // _shared/neovinExtract.ts (read by neovinSheet.ts), so the saved-response
+  // recovery and the sticker share them. These assertions follow the code.
+  const capture = readFileSync(join(FUNCTIONS, "_shared/neovinCapture.ts"), "utf8");
+  const extract = readFileSync(join(FUNCTIONS, "_shared/neovinExtract.ts"), "utf8");
 
-  it("persists the raw payload into neovin_snapshots BEFORE extraction runs", () => {
-    const capture = src.indexOf('from("neovin_snapshots")');
-    // the extraction pass over the winning payload
-    const extract = src.indexOf("extractLists(payload)");
-    const sheet = src.indexOf("structuredSheet(payload)");
-    expect(capture).toBeGreaterThan(-1);
-    expect(extract).toBeGreaterThan(-1);
-    expect(sheet).toBeGreaterThan(-1);
-    expect(capture).toBeLessThan(extract);
-    expect(capture).toBeLessThan(sheet);
+  it("archives every parsed response into neovin_snapshots BEFORE it is probed, chosen or extracted", () => {
+    const archived = specs.indexOf("captureNeovinResponse(admin");
+    expect(archived).toBeGreaterThan(-1);
+    expect(archived).toBeLessThan(specs.indexOf("extractLists(data)"));
+    expect(archived).toBeLessThan(specs.indexOf("extractLists(payload)"));
+    expect(archived).toBeLessThan(specs.indexOf("structuredSheet(build)"));
+    expect(capture).toContain('from("neovin_snapshots")');
   });
 
-  it("capture is dedupe-safe and error-swallowing so it can never fail the decode", () => {
-    expect(src).toContain('onConflict: "tenant_id,vin,payload_hash"');
-    expect(src).toContain("ignoreDuplicates: true");
-    expect(src).toMatch(/catch \{ \/\* capture is best-effort/);
+  it("capture dedupes on (tenant_id, vin, payload_hash) and reports a failure instead of swallowing it", () => {
+    expect(capture).toContain('"23505"');
+    expect(capture).toContain('.is("tenant_id", null)');
+    expect(capture).toContain('.eq("payload_hash", hash)');
+    expect(capture).toContain('status: "failed"');
+    expect(specs).toContain('"capture_failed"');
+    expect(specs).toContain('exception_type: "neovin_capture_failed"');
+    expect(specs).not.toMatch(/catch \{ \/\* capture is best-effort/);
   });
 
-  it("widened build_sheet persists the sticker-grade fields (pricing, codes, colors, assembly)", () => {
-    expect(src).toContain("base_msrp");
-    expect(src).toContain("destination_charge");
-    expect(src).toContain("total_msrp");
-    // per-item factory option codes on both packages and options
-    expect(src).toMatch(/packages: \{ name: string; code\?: string; msrp\?: number; contents: string\[\] \}\[\]/);
-    expect(src).toMatch(/options: \{ name: string; code\?: string; msrp\?: number \}\[\]/);
-    expect(src).toContain("exterior_color");
-    expect(src).toContain("interior_color");
-    expect(src).toContain("made_in");
+  it("the build sheet keeps the sticker-grade fields (pricing, codes, colors, assembly)", () => {
+    expect(extract).toContain("base_msrp");
+    expect(extract).toContain("destination_charge");
+    expect(extract).toContain("combined_msrp");
+    expect(extract).toMatch(/code: string \| null;/);
+    expect(extract).toContain("exterior_color");
+    expect(extract).toContain("interior_color");
+    expect(extract).toContain("made_in");
   });
 });
 

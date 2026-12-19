@@ -16,6 +16,7 @@ import { usedSafetyInspectionForm } from "@/data/safetyInspection";
 import { useVinDecode } from "@/hooks/useVinDecode";
 import { clearIntakeQueued, markIntakeQueued, persistStockNumber, runManualIntakeOrchestration } from "@/lib/manualIntakeOrchestration";
 import { toast } from "sonner";
+import { escapeCsvCell } from "@/lib/csvSafe";
 import {
   Plus, Search, Upload, Car, FileText, Printer, Signature, ScanLine,
   X, CheckCircle2, AlertTriangle, RefreshCw, MoreVertical, MoreHorizontal, Building2,
@@ -36,6 +37,8 @@ import { useGroupInventory } from "@/hooks/useGroupInventory";
 import { DISPLAY_STATUS_LABEL, countByStore, feedTitle, groupFailureOf, mergeGroupRows, verifyAccessStores, type DisplayRow, type DisplayStatus } from "@/lib/inventoryScope/groupInventory";
 import { DealershipChip, DealershipSelector, DealershipStatusBadge, DealershipSummaryLine, groupAccessNote } from "@/components/inventory/DealershipSelector";
 import { FeedVehicleSheet } from "@/components/inventory/FeedVehicleSheet";
+import { useAutospyCapabilities } from "@/hooks/useAutospyCapabilities";
+import { AutospyPricingSwitch } from "@/components/autospy/PricingSwitch";
 
 // ──────────────────────────────────────────────────────────────
 // Inventory — dealer's primary workspace, as an Inventory Command
@@ -156,7 +159,10 @@ const InventoryModern = () => {
   const [lastSync, setLastSync] = useState<{ at: string | null; status: Record<string, unknown> | null }>({ at: null, status: null });
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>(() => {
+    const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("status");
+    return v === "published" || v === "draft" || v === "archived" ? v : "all";
+  });
   const [derived, setDerived] = useState<DerivedFilter>("all");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(PAGE_SIZE);
@@ -174,6 +180,10 @@ const InventoryModern = () => {
     setSearchParams(next, { replace: true });
   };
   const [showAdd, setShowAdd] = useState(searchParams.get("add") === "1");
+  // auto(SPY) pricing view: New only, and only when the server grants comparisons.
+  const spyCaps = useAutospyCapabilities(condition === "new");
+  const spyAllowed = condition === "new" && !!spyCaps?.canViewComparisons;
+  const spyView = spyAllowed && searchParams.get("view") === "autospy";
   const [showImport, setShowImport] = useState(false);
   const [scraping, setScraping] = useState(false);
 
@@ -594,7 +604,7 @@ const InventoryModern = () => {
 
   const exportPicked = () => {
     const chosen = rows.filter((r) => picked.has(r.id));
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const esc = (v: unknown) => escapeCsvCell(v);
     const csv = [
       [...(combinedView ? ["Dealership"] : []), "Stock", "VIN", "Vehicle", "Condition", "Status", "Price"].join(","),
       ...chosen.map((r) => [...(combinedView ? [r.gv?.storeName] : []), r.stock_number, r.vin, r.ymm, r.condition, r.gv ? DISPLAY_STATUS_LABEL[r.gv.status] : r.status, r.price].map(esc).join(",")),
@@ -645,6 +655,8 @@ const InventoryModern = () => {
 
       <section className="flex flex-col gap-3" aria-label="Vehicles">
         <LocalTabs tabs={conditionTabs} label="Condition" />
+        {spyAllowed && spyCaps && <AutospyPricingSwitch caps={spyCaps} active={spyView} />}
+        {spyView && spyCaps ? null : <>
 
         {combinedView && !groupError && !groupLoading && (
           <DealershipSummaryLine stores={group.stores} selectedIds={group.selectedIds} total={rows.length} />
@@ -723,6 +735,12 @@ const InventoryModern = () => {
         {picked.size > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[6px] border border-adm-border bg-adm-surface px-4 py-2 text-[14px]">
             <span className="font-semibold text-adm-ink">{picked.size} selected</span>
+            {(settings as unknown as Record<string, unknown>)?.lot_addendums_pilot === true && (
+              <button type="button" className="font-semibold text-adm-primary hover:underline"
+                onClick={() => navigate(`/lot-addendums?review=${encodeURIComponent(rows.filter((r) => picked.has(r.id) && !r.gv?.feedOnly).map((r) => r.id).join(","))}`)}>
+                Review addendums
+              </button>
+            )}
             <button type="button" className="font-semibold text-adm-primary hover:underline" onClick={exportPicked}>Export CSV</button>
             <button type="button" className="text-adm-muted hover:underline" onClick={() => setPicked(new Set())}>Clear selection</button>
             {rows.some((r) => picked.has(r.id) && r.gv?.feedOnly) && (
@@ -835,6 +853,7 @@ const InventoryModern = () => {
             <Pagination page={safePage} pageCount={pageCount} total={filtered.length} pageSize={perPage} onPage={setPage} onPageSize={setPerPage} />
           </>
         )}
+        </>}
       </section>
 
       <FeedVehicleSheet row={detailRow} onClose={() => setDetailRow(null)} />

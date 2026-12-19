@@ -1,23 +1,14 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import { trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
 import { clearPassportExperiment } from "@/lib/experiments/passportExperiment";
 
-// ──────────────────────────────────────────────────────────────
-// VehiclePassportRoute — /v/:slug renders the full passport for every vehicle.
-//
-// This is the complete, approved design (Customer Action Center, Verified
-// Vehicle Data, Market Intelligence, module cards, Market Comparison, Vehicle
-// Strengths, Fuel Economy, Why-Buy). The stripped-down earlier passport is no
-// longer served. The A/B split and `governed_routing_enabled` flag are ignored
-// so every vehicle gets the same complete experience.
-//
-// Rendering is IN-PLACE. No redirect, so query params + attribution
-// (?src=qr, utm_*, etc.) are never stripped.
-// ──────────────────────────────────────────────────────────────
-
+// Canonical customer links can join the VIN-scoped MarketPASS pilot. The
+// governed Passport remains the default and the explicit /v3 fallback.
+// Attribution and action return paths are kept by rendering in place.
 const VehiclePassport = lazy(() => import("./VehiclePassportGoverned"));
+const MarketPassPassport = lazy(() => import("./VehiclePassportNext"));
 
 function Loader() {
   return (
@@ -34,7 +25,9 @@ export default function VehiclePassportRoute() {
   // disambiguation happens server-side in public-listing-view.
   const rawSlug = (slug || "").trim();
   const preview = search.get("preview") === "1";
-  const { listing } = usePublicListing(rawSlug, { preview });
+  const { pathname } = useLocation();
+  const { listing, marketPassPage, marketPassPilot } = usePublicListing(rawSlug, { preview });
+  const showMarketPass = !preview && pathname.startsWith("/v/") && !!marketPassPilot && !!marketPassPage;
 
   // Retire any stale A/B enrollment left in storage so it can no longer tag
   // downstream engagement events with a variant now that V3 always renders.
@@ -57,13 +50,13 @@ export default function VehiclePassportRoute() {
       eventType: "engagement_ping",
       surface: "vehicle_passport",
       source: "passport",
-      metadata: { rendered_route: "/v/:slug", rendered_experience: "v3" },
+      metadata: { rendered_route: "/v/:slug", rendered_experience: showMarketPass ? "marketpass" : "v3" },
     });
-  }, [listing]);
+  }, [listing, showMarketPass]);
 
   return (
     <Suspense fallback={<Loader />}>
-      <VehiclePassport />
+      {showMarketPass ? <MarketPassPassport customer /> : <VehiclePassport />}
     </Suspense>
   );
 }

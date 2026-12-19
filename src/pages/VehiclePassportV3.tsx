@@ -31,6 +31,7 @@ import { identityFromListing } from "@/lib/factorySticker/vehicleIdentity";
 import type { InfoModalKey } from "@/components/passport/PassportInfoModal";
 import { Info } from "lucide-react";
 import { BLUE, GREEN, CARD } from "@/lib/passportTokens";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // Heavy, below-the-fold surfaces are code-split so the initial passport chunk
 // stays small — first paint doesn't wait for the 3200-line PassportPanel
@@ -704,7 +705,7 @@ const VehiclePassportV3 = () => {
       };
     }
     if (sold.soldPrice && d.marketMeta.soldCount != null && d.marketMeta.soldState) {
-      return { strong: "Below Typical Sold Price", sub: `vs ${d.marketMeta.soldCount} sold in ${d.marketMeta.soldState}, 90 days` };
+      return { strong: "Below Typical Last Advertised Price", sub: `vs ${d.marketMeta.soldCount} listings that left the market in ${d.marketMeta.soldState}` };
     }
     if (ourPrice <= mkt * 1.02) {
       return {
@@ -729,7 +730,7 @@ const VehiclePassportV3 = () => {
   const demandParts = [
     d.viewCount != null && d.viewCount >= 5 ? `${d.viewCount.toLocaleString()} views` : null,
     domFavorable ? `${d.dom} days on market` : null,
-    sold.velocity && d.marketMeta.soldCount != null ? `${d.marketMeta.soldCount} sold in 90 days` : null,
+    sold.velocity && d.marketMeta.soldCount != null ? `${d.marketMeta.soldCount} listings left the market in ${d.marketMeta.soldState}` : null,
   ].filter(Boolean) as string[];
   const warrantyIncl = d.dealerCoverage.find((c) => c.mode === "included");
   const warrantyAvail = d.dealerCoverage.find((c) => c.mode === "available");
@@ -1585,7 +1586,7 @@ const VehiclePassportV3 = () => {
           </div>
           <p className="text-[11px] text-[#94A3B8] text-center pb-1">Vehicle Passport · VIN {listing.vin} · {d.dealerName}</p>
           <p className="text-[11px] text-[#94A3B8] text-center pb-2">Information is provided by trusted third parties and is accurate to the best of our knowledge. Verify details with the dealer. © {new Date().getFullYear()} {d.dealerName}. All rights reserved.</p>
-          <div className="flex items-center justify-center gap-4 text-[11px] font-semibold text-[#64748B] pb-6"><a href="/privacy" className="hover:text-[#2563EB]">Privacy</a><span className="text-slate-300">·</span><a href="/terms" className="hover:text-[#2563EB]">Terms</a></div>
+          <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-[#64748B] pb-6">{LEGAL_LINKS.map((l) => (<a key={l.path} href={l.path} className="hover:text-[#2563EB]">{l.label}</a>))}</nav>
         </footer>
       </main>
 

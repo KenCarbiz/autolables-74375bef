@@ -14,7 +14,7 @@ $P -d "$DB" -f drizzle/migrations/0004_filescom_inventory_connector.sql
 $P -d "$DB" -f drizzle/migrations/0006_multistore_inventory_network.sql
 $P -d "$DB" -f drizzle/migrations/0007_marketcheck_pilot_coordinator.sql
 $P -d "$DB" -f drizzle/migrations/0008_marketcheck_bulk_feeds.sql
-$P -d "$DB" -f supabase/manual/files_inventory_worker_schedule.sql
+$P -d "$DB" -f drizzle/migrations/0087_scheduler_invocation_secret.sql
 $P -d "$DB" -f supabase/tests/inventory_network/10_behaviour.sql
 $P -d "$DB" -f supabase/tests/inventory_network/20_pilot_coordinator.sql
 $P -d "$DB" -f supabase/tests/inventory_network/30_bulk_feeds.sql
@@ -26,7 +26,11 @@ $P -d "$DB" -f drizzle/migrations/0014_inventory_duplicate_reconciliation.sql
 $P -d "$DB" -f supabase/tests/inventory_network/60_dedupe_stub.sql
 $P -d "$DB" -f supabase/tests/inventory_network/61_dedupe.sql
 $P -d "$DB" -f drizzle/migrations/0016_feed_completeness_hold.sql
+$P -d "$DB" -f drizzle/migrations/0021_held_feed_recovery_agreement.sql
+$P -d "$DB" -f drizzle/migrations/0022_held_feed_unchanged_confirms.sql
+$P -d "$DB" -f drizzle/migrations/0023_held_feed_ignore_retirement_review.sql
 $P -d "$DB" -f supabase/tests/inventory_network/70_completeness_hold.sql
+$P -d "$DB" -f supabase/tests/inventory_network/71_held_auto_confirm.sql
 $P -d "$DB" -f supabase/tests/inventory_network/79_estimator_stub.sql
 $P -d "$DB" -f drizzle/migrations/0009_passport_payment_estimator.sql
 $P -d "$DB" -f supabase/proposed/20261108000000_canonical_store_registry.sql

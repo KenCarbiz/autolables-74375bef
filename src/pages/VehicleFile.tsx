@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft, Car, ChevronRight, Copy, ExternalLink, Globe, MoreHorizontal, Pencil,
 } from "lucide-react";
+import { useAutospyCapabilities } from "@/hooks/useAutospyCapabilities";
 import { PageBody, LocalTabs, Button, LinkButton, HeroStatusTag, EmptyState, SkeletonBlock, type LocalTab } from "@/components/product";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FactStrip } from "@/components/detail/parts";
@@ -22,6 +23,8 @@ import DocumentsTab from "@/components/vehicleFile/DocumentsTab";
 import GetReadyTab from "@/components/vehicleFile/GetReadyTab";
 import CustomerTab from "@/components/vehicleFile/CustomerTab";
 import ComplianceTab from "@/components/vehicleFile/ComplianceTab";
+import { useComplianceFacts } from "@/components/vehicleFile/useComplianceFacts";
+import { buildComplianceBlockers } from "@/components/vehicleFile/complianceBlockers";
 import EditVehicleSheet from "@/components/vehicleFile/EditVehicleSheet";
 import {
   readinessSummary, resolveTab, type TabId, type VehicleRow,
@@ -37,6 +40,8 @@ import {
 // by id. Lifecycle truth comes from the stored vehicle_lifecycle row, and
 // readiness from the one readiness model in components/vehicleFile/types.
 // ──────────────────────────────────────────────────────────────
+
+const VehicleAutospyTab = lazy(() => import("@/components/autospy/VehicleAutospyTab").then((m) => ({ default: m.VehicleAutospyTab })));
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -54,13 +59,21 @@ const VehicleFile = () => {
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [tab, setTab] = useState<TabId>(() => resolveTab(searchParams.get("tab")));
+  const [requestedTab, setTab] = useState<TabId>(() => resolveTab(searchParams.get("tab")));
+  // auto(SPY) tab: only on a new vehicle and only when the server grants
+  // comparisons. A vehicle that stops being new loses the tab at once.
+  const spyCaps = useAutospyCapabilities();
+  const showSpy = vehicle?.condition === "new" && !!spyCaps?.canViewComparisons;
+  const tab: TabId = requestedTab === "autospy" && !showSpy ? "overview" : requestedTab;
   const [imgIdx, setImgIdx] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [editing, setEditing] = useState(false);
   // Open-recall service task (auto-raised by a DB trigger on every recall pull).
   const recall = useRecallTask(vehicle?.vin, vehicle?.tenant_id);
   const lifecycle = useVehicleLifecycle(vehicle?.tenant_id, vehicle?.id, vehicle?.condition);
+  // Read once for the whole file so the Overview card, the Compliance tab and
+  // the identity strip count the same compliance blockers (L05).
+  const complianceFacts = useComplianceFacts(vehicle);
 
   // Keep ?tab= in sync so deep links and refreshes land on the same tab. A
   // pre-consolidation tab name (deal, labels, addendum, scan, prep, sign,
@@ -68,6 +81,7 @@ const VehicleFile = () => {
   // Palette; resolveTab maps it onto the tab that now owns that work.
   useEffect(() => {
     const current = searchParams.get("tab");
+    if (requestedTab === "autospy") return;
     if (tab === "overview" && current) {
       const next = new URLSearchParams(searchParams);
       next.delete("tab");
@@ -77,7 +91,7 @@ const VehicleFile = () => {
       next.set("tab", tab);
       setSearchParams(next, { replace: true });
     }
-  }, [tab, searchParams, setSearchParams]);
+  }, [tab, requestedTab, searchParams, setSearchParams]);
 
   // …and the other direction, so a link pressed while the page is already open
   // still moves the tab. Guarded on the raw value actually changing, because
@@ -218,7 +232,8 @@ const VehicleFile = () => {
   };
 
   const summary: StatusFact[] = [facts.publication, facts.retail, recallLine];
-  const lc = lifecycleFacts(vehicle, lifecycle, ready.blockers.length);
+  const blockers = buildComplianceBlockers({ vehicle, ready, cf: complianceFacts });
+  const lc = lifecycleFacts(vehicle, lifecycle, blockers.rows.length);
   const subPage = tab === "documents" || tab === "getready" || tab === "compliance";
   const strip = (
     <IdentityStrip
@@ -232,7 +247,7 @@ const VehicleFile = () => {
     />
   );
 
-  const tabs: LocalTab[] = TABS.map((t) => ({
+  const tabs: LocalTab[] = [...TABS, ...(showSpy ? [{ id: "autospy" as TabId, label: "auto(SPY)" }] : [])].map((t) => ({
     key: t.id,
     label: t.label,
     to: t.id === "overview" ? `/vehicle-file/${vehicle.id}` : `/vehicle-file/${vehicle.id}?tab=${t.id}`,
@@ -355,12 +370,13 @@ const VehicleFile = () => {
       {!subPage && <LocalTabs tabs={tabs} label="Vehicle file sections" />}
 
       <div>
-        {tab === "overview" && <OverviewTab vehicle={vehicle} ready={ready} lifecycle={lifecycle} stockNumber={stockNo} onTab={setTab} onReload={load} />}
+        {tab === "overview" && <OverviewTab vehicle={vehicle} ready={ready} blockers={blockers} lifecycle={lifecycle} stockNumber={stockNo} onTab={setTab} onReload={load} />}
         {tab === "documents" && <DocumentsTab vehicle={vehicle} onReload={load} strip={strip} />}
         {tab === "getready" && <GetReadyTab vehicle={vehicle} lifecycle={lifecycle} ready={ready} strip={strip} />}
         {tab === "customer" && <CustomerTab vehicle={vehicle} stockNumber={stockNo} />}
-        {tab === "compliance" && <ComplianceTab vehicle={vehicle} ready={ready} recall={recall} lifecycle={lifecycle} onReload={load} strip={strip} />}
+        {tab === "compliance" && <ComplianceTab vehicle={vehicle} ready={ready} recall={recall} lifecycle={lifecycle} onReload={load} strip={strip} cf={complianceFacts} />}
         {tab === "history" && <HistoryTab vehicle={vehicle} lifecycle={lifecycle} />}
+        {tab === "autospy" && showSpy && spyCaps && <Suspense fallback={null}><VehicleAutospyTab caps={spyCaps} listingId={vehicle.id} /></Suspense>}
       </div>
 
       <EditVehicleSheet vehicle={vehicle} open={editing} onOpenChange={setEditing} onSaved={load} />

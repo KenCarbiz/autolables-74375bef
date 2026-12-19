@@ -10,7 +10,7 @@ import { useDealerSettings } from "@/contexts/DealerSettingsContext";
 import { useAudit } from "@/contexts/AuditContext";
 import { emptyK208, K208_INSPECTION_CATEGORIES } from "@/data/ctK208Form";
 import { resolveOperatingState } from "@/lib/dealerState";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { toast } from "sonner";
 import {
   Car,
@@ -304,7 +304,7 @@ const SaveCarInventory = () => {
               Customer, co-buyer, and dealer sign right from the phone or tablet.
             </p>
             <div className="inline-block p-4 bg-card rounded-xl border-2 border-border">
-              <QRCodeSVG value={dealSigningUrl} size={200} level="H" />
+              <PrintQr value={dealSigningUrl} size={200} level="H" />
             </div>
             <p className="text-[10px] text-muted-foreground break-all">{dealSigningUrl}</p>
             <button

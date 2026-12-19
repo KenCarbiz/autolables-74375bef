@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import Seo from "@/components/Seo";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
+  Button,
   EmptyState,
   LinkButton,
   LocalTabs,
@@ -27,17 +28,21 @@ import { useCustomerBook } from "@/components/customers/useCustomerBook";
 import { useVehicleDocuments } from "@/lib/stickerStudio/useVehicleDocuments";
 import { STATUS_META, type GeneratedDocument } from "@/lib/stickerStudio/documentWorkflow";
 import { Crumbs, DetailLayout, FactStrip, SummaryList, fmtDateTime, fmtDay } from "@/components/detail/parts";
+import FinanceWorkbench from "@/components/deals/FinanceWorkbench";
+import HandoverDialog from "@/components/deals/HandoverDialog";
+import { recordVehicleHandover } from "@/lib/lifecycle/handover";
 
 // /deals/:id — one deal, read from the same customer book as the Deals list.
 // There is no deals table: the id is the addendum id. Nothing here signs,
 // sends or overwrites a price; Resolve price opens the evidence review.
 
-type DealTabKey = "summary" | "documents" | "signing" | "delivery" | "history";
+type DealTabKey = "summary" | "documents" | "signing" | "finance" | "delivery" | "history";
 
 const TABS: { key: DealTabKey; label: string }[] = [
   { key: "summary", label: "Summary" },
   { key: "documents", label: "Documents" },
   { key: "signing", label: "Signing" },
+  { key: "finance", label: "Finance" },
   { key: "delivery", label: "Delivery" },
   { key: "history", label: "History" },
 ];
@@ -105,6 +110,20 @@ const DealDetail = () => {
   const canEditDealNumber = hasDealerCapability(member?.role, "can_create_documents", isAdmin);
   const deal = useMemo(() => book.deals.find((d) => d.id === dealId) || null, [book.deals, dealId]);
   const docsState = useVehicleDocuments(deal?.listingId ?? null);
+  const canHandover = hasDealerCapability(member?.role, "can_manage_deals", isAdmin);
+  const [handoverOpen, setHandoverOpen] = useState(false);
+  const [handoverPending, setHandoverPending] = useState(false);
+  const [handoverError, setHandoverError] = useState<string | null>(null);
+  const confirmHandover = async (receipt: string) => {
+    if (!deal) return;
+    setHandoverPending(true);
+    setHandoverError(null);
+    const res = await recordVehicleHandover(deal.id, receipt);
+    setHandoverPending(false);
+    if (!res.ok) { setHandoverError(res.reason); return; }
+    setHandoverOpen(false);
+    refetch();
+  };
 
   if (loading && !deal) {
     return (
@@ -346,6 +365,8 @@ const DealDetail = () => {
         />
       )}
 
+      {tab === "finance" && <FinanceWorkbench addendumId={deal.id} />}
+
       {tab === "delivery" && (
         <DetailLayout
           main={
@@ -356,6 +377,19 @@ const DealDetail = () => {
                   { label: "Return window", value: deal.returnInfo ? deal.returnInfo.label : "None recorded" },
                   { label: "Window closes", value: deal.returnInfo?.closesAt ? fmtDateTime(deal.returnInfo.closesAt) : "Unknown" },
                 ]}
+              />
+              {deal.state === "signed" && !deal.deliveredAt && canHandover && (
+                <div className="mt-4">
+                  <Button variant="primary" onClick={() => { setHandoverError(null); setHandoverOpen(true); }}>Record handover</Button>
+                </div>
+              )}
+              <HandoverDialog
+                vehicle={deal.vehicleLabel ?? null}
+                open={handoverOpen}
+                pending={handoverPending}
+                error={handoverError}
+                onCancel={() => setHandoverOpen(false)}
+                onConfirm={(receipt) => void confirmHandover(receipt)}
               />
             </Panel>
           }

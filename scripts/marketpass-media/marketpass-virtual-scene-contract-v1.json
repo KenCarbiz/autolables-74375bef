@@ -1,0 +1,301 @@
+{
+  "schema": "mp-virtual-scene-contract-v1",
+  "revision": "2026-12-17-r2",
+  "status": "proposed design specification; non-production virtual geometry; nothing verified or registered",
+  "approved": false,
+  "production_eligible": false,
+  "governing_contract": {
+    "repository": "KenCarbiz/marketpass-artwork",
+    "commit": "9fa920f588501a066151f4467d9970898c1a6c1a",
+    "path": "manifests/composition-calibration-v1.json",
+    "sha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
+    "revision": "2026-12-11-r1",
+    "note": "Ken's eight composition choices. The contract leaves physical calibration values pending; nothing here changes that."
+  },
+  "conventions": {
+    "vehicle_frame": "origin midpoint between axle centres on the ground; +X nose, +Y driver side, +Z up; metres, degrees",
+    "camera_azimuth": "degrees from head-on (+X) toward the driver side (+Y), measured at the vehicle origin",
+    "lens": "35 mm full-frame equivalent on the 36 mm horizontal; the same value on every native canvas, so the vehicle keeps one perspective and one width fraction",
+    "placement": "centred and right compositions move the image window with lens shift only (principal point offset); the camera position, direction and focal length never change, so the vehicle's projection differs by a pure translation"
+  },
+  "cameras": {
+    "marketpass-signature": {
+      "database_profile": "mp-locked-straight",
+      "authority": "Super Admin geometry under Ken's design targets; independent certification required",
+      "orientation": "driver-side-front-three-quarter-nose-left",
+      "design_targets": {
+        "yaw_deg_from_head_on": 38,
+        "camera_height_m": 0.65,
+        "lens_equivalent_mm": 70,
+        "roll_deg": 0,
+        "wheel_steering_deg": 0
+      },
+      "design_targets_status": "proposed virtual design target (owner final photographic handoff 2026-12-17 22:13): one standardized camera for MP-G01 dusk and MP-G02 daylight, 38 deg, 0.65 m with 70 mm equivalent, straight wheels; a design target, not a measured physical parameter",
+      "design_target_history": [
+        {
+          "yaw_deg_from_head_on": 38,
+          "camera_height_m": 0.61,
+          "lens_equivalent_mm": 70,
+          "roll_deg": 0,
+          "wheel_steering_deg": 0,
+          "source": "Ken 2026-12-15 11:37",
+          "status": "superseded 2026-12-17 22:13 by the owner final photographic handoff (0.65 m)",
+          "superseded_by": {
+            "camera_height_m": 0.65,
+            "sources": [
+              "owner final photographic handoff 2026-12-17 22:13",
+              "owner directive 2026-12-18"
+            ]
+          }
+        }
+      ],
+      "design_target_attribution": "0.65 m, 70 mm and 38 deg coincide with values printed on Hyundai tiles of the overview grid by explicit owner direction (owner final photographic handoff 2026-12-17 22:13, confirmed by the owner directive 2026-12-18); they are owner design targets, not geometry taken from a Hyundai reference, and no Hyundai measurement backs them",
+      "derived_in_virtual_geometry": [
+        "camera_distance_m",
+        "pitch_deg"
+      ],
+      "pitch_rule": "pitch 0 so vertical architecture stays vertical; framing is set by vertical lens shift. The equivalent aimed pitch is reported for comparison.",
+      "framing": {
+        "vehicle_width_fraction_desktop": 0.56,
+        "status": "proposed for review; sets the model-specific distance"
+      }
+    },
+    "retail-signature": {
+      "database_profile": "ri-signature-straight",
+      "authority": "separate from MarketPASS Signature; no value is inherited",
+      "design_targets": null,
+      "design_targets_status": "pending; the governing contract keeps the prior retail proposal (30 deg, 1.25 m, 70 mm) as history, not assigned",
+      "preview_only": {
+        "yaw_deg_from_head_on": 30,
+        "camera_height_m": 1.25,
+        "lens_equivalent_mm": 70,
+        "roll_deg": 0,
+        "wheel_steering_deg": 0,
+        "label": "PREVIEW USING THE PRIOR RETAIL PROPOSAL - NOT ASSIGNED"
+      }
+    },
+    "retail-sport": {
+      "database_profile": "ri-sport-turned",
+      "authority": "separate; requires a non-zero verified steering angle",
+      "design_targets": null,
+      "design_targets_status": "pending"
+    },
+    "customer-room": {
+      "database_profile": null,
+      "authority": "independent; held until its design and contract are separately approved; never derived from MarketPASS or Inventory",
+      "design_target_attribution": "CR-G01 1.25 m and 30 deg coincide with values printed on Hyundai tiles of the overview grid by explicit owner direction (owner final photographic handoff 2026-12-17 22:13); they are owner design targets (customer-room-design-targets-v1.json), not geometry taken from a Hyundai reference",
+      "design_targets": null,
+      "design_targets_status": "held"
+    }
+  },
+  "native_profiles": {
+    "mp-ref02-desktop": {
+      "width": 1920,
+      "height": 1080,
+      "anchors": {
+        "centered": {
+          "vehicle_x": 0.5,
+          "ground_y": 0.82
+        },
+        "right": {
+          "vehicle_x": 0.64,
+          "ground_y": 0.82
+        }
+      },
+      "safe_zone": "left data-safe region x < 0.30 for the right placement"
+    },
+    "mp-ref02-desktop-hidpi": {
+      "width": 2560,
+      "height": 1440,
+      "anchors": {
+        "centered": {
+          "vehicle_x": 0.5,
+          "ground_y": 0.82
+        },
+        "right": {
+          "vehicle_x": 0.64,
+          "ground_y": 0.82
+        }
+      },
+      "safe_zone": "same 16:9 composition at native size"
+    },
+    "mp-ref02-tablet": {
+      "width": 1600,
+      "height": 1200,
+      "anchors": {
+        "centered": {
+          "vehicle_x": 0.5,
+          "ground_y": 0.78
+        },
+        "right": {
+          "vehicle_x": 0.6,
+          "ground_y": 0.78
+        }
+      },
+      "safe_zone": "verify data and price masks"
+    },
+    "mp-ref02-mobile": {
+      "width": 1280,
+      "height": 960,
+      "anchors": {
+        "centered": {
+          "vehicle_x": 0.5,
+          "ground_y": 0.8
+        },
+        "right": {
+          "vehicle_x": 0.57,
+          "ground_y": 0.8
+        }
+      },
+      "safe_zone": "data and pricing below the image; whole vehicle inside 0.03-0.97"
+    },
+    "mp-ref02-ultrawide": {
+      "width": 3440,
+      "height": 1440,
+      "anchors": {
+        "centered": {
+          "vehicle_x": 0.5,
+          "ground_y": 0.84
+        },
+        "right": {
+          "vehicle_x": 0.68,
+          "ground_y": 0.84
+        }
+      },
+      "safe_zone": "verify vehicle and UI safe zones"
+    },
+    "anchor_status": "proposed for review; each profile is its own composition and is never cropped or scaled from another"
+  },
+  "backgrounds": {
+    "marketpass-angled-dusk": {
+      "camera": "marketpass-signature",
+      "building": {
+        "facade_yaw_deg_to_image_plane": 32,
+        "facade_width_m": 56,
+        "facade_height_m": 6.0,
+        "depth_m": 18,
+        "setback_m": 70,
+        "lateral_offset_m": -2
+      },
+      "sky": "visible above the facade; at least 0.18 of the canvas height",
+      "lighting": {
+        "kind": "cinematic-dusk",
+        "sun_elevation_deg": -4,
+        "key": "facade interior glow and canopy downlights from behind-left",
+        "fill": "sky dome",
+        "colour_temperature_k": {
+          "sky": 9000,
+          "facade": 3200
+        }
+      },
+      "shadow": {
+        "cast": "none (sun below horizon)",
+        "contact": "soft ambient occlusion under the body and tyres, 0.25 m falloff"
+      },
+      "reflection": {
+        "ground_reflectance": 0.18,
+        "surface": "dry dark asphalt with soft specular sheen; facade lights reflect in paint and glass"
+      }
+    },
+    "marketpass-angled-daylight": {
+      "camera": "marketpass-signature",
+      "building": {
+        "facade_yaw_deg_to_image_plane": 32,
+        "facade_width_m": 56,
+        "facade_height_m": 6.0,
+        "depth_m": 18,
+        "setback_m": 70,
+        "lateral_offset_m": -2
+      },
+      "sky": "visible above the facade; at least 0.18 of the canvas height",
+      "lighting": {
+        "kind": "daylight",
+        "sun_elevation_deg": 42,
+        "sun_azimuth_deg_vehicle_frame": 75,
+        "fill": "sky dome",
+        "colour_temperature_k": {
+          "sun": 5600
+        }
+      },
+      "shadow": {
+        "cast": "from the sun direction onto the ground plane",
+        "contact": "dense contact under tyres"
+      },
+      "reflection": {
+        "ground_reflectance": 0.06,
+        "surface": "dry light-grey concrete; sky and facade reflect in glass and upper body"
+      }
+    },
+    "inventory-straight-on-daylight": {
+      "camera": "retail-signature",
+      "building": {
+        "facade_yaw_deg_to_image_plane": 0,
+        "facade_width_m": 40,
+        "facade_height_m": 6.5,
+        "depth_m": 16,
+        "setback_m": 40,
+        "lateral_offset_m": 0
+      },
+      "sky": "neutral; visible above the facade",
+      "lighting": {
+        "kind": "neutral-daylight",
+        "sun_elevation_deg": 55,
+        "sun_azimuth_deg_vehicle_frame": 70,
+        "colour_temperature_k": {
+          "sun": 5600
+        }
+      },
+      "shadow": {
+        "cast": "short, soft, from the sun direction",
+        "contact": "dense contact under tyres"
+      },
+      "reflection": {
+        "ground_reflectance": 0.05,
+        "surface": "dry concrete forecourt"
+      }
+    },
+    "inventory-angled-daylight": {
+      "camera": "retail-signature",
+      "building": {
+        "facade_yaw_deg_to_image_plane": 28,
+        "facade_width_m": 40,
+        "facade_height_m": 6.5,
+        "depth_m": 16,
+        "setback_m": 40,
+        "lateral_offset_m": -1
+      },
+      "sky": "neutral; visible above the facade",
+      "lighting": {
+        "kind": "neutral-daylight",
+        "sun_elevation_deg": 55,
+        "sun_azimuth_deg_vehicle_frame": 70,
+        "colour_temperature_k": {
+          "sun": 5600
+        }
+      },
+      "shadow": {
+        "cast": "short, soft, from the sun direction",
+        "contact": "dense contact under tyres"
+      },
+      "reflection": {
+        "ground_reflectance": 0.05,
+        "surface": "dry concrete forecourt"
+      }
+    },
+    "background_status": "building massing, lighting and surface values are proposed virtual design parameters for review; no OEM elevation, plate or artwork is implied; no dealer name; setbacks are chosen so the 70 mm lens keeps the required sky above the facade",
+    "lighting_rule": "the sun stands on the camera's side (front-driver quarter) so the visible faces are lit and the cast shadow falls behind the vehicle, toward the rear passenger side"
+  },
+  "compatibility": [
+    "one ground plane (z = 0) shared by vehicle and background; tyre contact points lie on it",
+    "the horizon is the camera's eye level: with pitch 0 it is the row of the vertical principal point",
+    "the shadow and highlight direction come from the background's light; a vehicle layer lit otherwise is rejected",
+    "ground reflectance and paint/glass reflections follow the background's surface and light",
+    "a background calibrated for one camera never serves another camera"
+  ],
+  "authority": {
+    "geometry_owner": "Super Admin, within certified design targets",
+    "design_targets": "set by Ken as proposed design specifications; immutable revisions; independent certification before any calibration can be recorded",
+    "rooftop_administrators": "select an approved composition code only; cannot send or store geometry",
+    "generation_providers": "receive the certified geometry fingerprint; any answer that differs is rejected"
+  }
+}

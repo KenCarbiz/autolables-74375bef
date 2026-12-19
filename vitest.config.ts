@@ -10,8 +10,11 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
-      // Deno-free shared edge-function modules are unit-tested here too.
+      // Deno-free shared edge-function modules are unit-tested here too. Their
+      // tests live in supabase/tests, outside the folder Lovable uploads with
+      // every function, so they do not count against the per-function size.
       "supabase/functions/_shared/**/*.{test,spec}.ts",
+      "supabase/tests/edgeShared/**/*.{test,spec}.ts",
     ],
   },
   resolve: {

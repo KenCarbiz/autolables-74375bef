@@ -1,7 +1,7 @@
 // Saturday Classic Window Sticker — 8.5x11 portrait
 // Traditional blue-outline dealer sticker inspired by the Saturday reference.
 
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import type { SaturdaySticker } from "./types";
 
 type Props = { data: SaturdaySticker };
@@ -100,7 +100,7 @@ export const SaturdayClassicWindow: React.FC<Props> = ({ data }) => {
 
             <section className="rounded-[12px] border-2 p-3" style={{ borderColor: line }}>
               <div className="flex items-center gap-3">
-                <QRCodeSVG value={safeUrl} size={82} bgColor="#fff" fgColor="#111827" level="M" />
+                <PrintQr value={safeUrl} size={82} bgColor="#fff" fgColor="#111827" level="M" />
                 <div><div className="text-[13px] font-black uppercase leading-tight">Scan QR code for more details!</div><div className="mt-1 text-[10px] leading-tight text-muted-foreground">View full details, photos, and more online.</div></div>
               </div>
             </section>

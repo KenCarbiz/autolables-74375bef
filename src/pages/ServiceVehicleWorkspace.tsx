@@ -4,7 +4,7 @@ import { deriveRecallView, type RecallRowInput } from "@/lib/vehicleTruth/recall
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { LocalTabs, PageHeader } from "@/components/product";
 import { DetailLayout } from "@/components/detail/parts";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,7 +23,7 @@ import type { GetReadyItem } from "@/hooks/useGetReady";
 import K208Checklist, { K208_ITEMS, k208Answered, k208Result, k208Checklist, type K208Mark } from "@/components/service/K208Checklist";
 import { K208_CERTIFICATION_TEXT, K208_INSPECTION_RESULTS } from "@/data/ctK208Form";
 import SignaturePad from "@/components/addendum/SignaturePad";
-import { buildConsentRecord, hashPayload, fetchClientIp } from "@/lib/esign";
+import { buildDisplayedConsentRecord, hashPayload, fetchClientIp } from "@/lib/esign";
 import { uploadPhoto } from "@/lib/storage";
 import { RequestAdditionalWorkButton, ServiceApprovalsPanel } from "@/components/service/AdditionalWork";
 import { ServiceMessagesThread } from "@/components/service/ServiceMessages";
@@ -1110,7 +1110,7 @@ function InspectionChecklistPanel({ tenantId, veh, newestActive, canConduct, pas
         tenant_id: tenantId, vehicle_listing_id: veh.id, vin, ymm: veh.ymm, form_type: "CT-K208",
         checklist, result, failure_notes: failureNotes || null, notes: notes || null, documents: docs,
         inspector_name: inspectorName.trim(), inspector_role: "service", signature_data: sig.data, signature_type: sig.type,
-        content_hash, esign_consent: buildConsentRecord(), customer_ip: ip,
+        content_hash, esign_consent: buildDisplayedConsentRecord("k208_safety_inspection", K208_CERTIFICATION_TEXT), customer_ip: ip,
         user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         submitted_via: "app", status: "signed", signed_at: new Date().toISOString(), created_by: uid,
       }).select("id").single();
@@ -1701,7 +1701,7 @@ function ServiceQrCard({ tenantId, vin }: { tenantId: string; vin: string }) {
         </button>
       ) : (
         <div className="flex flex-col items-start gap-3">
-          <div className="bg-adm-surface p-3 rounded-xl border border-adm-border"><QRCodeSVG value={url} size={140} /></div>
+          <div className="bg-adm-surface p-3 rounded-xl border border-adm-border"><PrintQr value={url} size={140} /></div>
           <a href={url} target="_blank" rel="noreferrer" className="block text-xs text-primary break-all underline">{url}</a>
           <button onClick={() => void copyWithToast(url, "Link")} className={BTN_SECONDARY}>
             <Copy className="w-4 h-4" aria-hidden="true" /> Copy link

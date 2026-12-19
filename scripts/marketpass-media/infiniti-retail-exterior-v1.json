@@ -1,0 +1,245 @@
+{
+  "schema": "mp-infiniti-retail-exterior-v1",
+  "surface": "retail-inventory",
+  "status": "research-and-reference-intake",
+  "approved": false,
+  "production_eligible": false,
+  "architecture": {
+    "preferred_shared_program": "INFINITI-global-retail-2023",
+    "existing_rooftop_program": "IREDI",
+    "program_choice": "Use refreshed global design for new illustrative masters. Use IREDI only for authorized matching rooftop-specific architecture; never imply an actual location with generic art.",
+    "sources": [
+      {
+        "url": "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d30691d5-retail-architecture",
+        "role": "OEM official exterior design imagery; research reference only"
+      },
+      {
+        "url": "https://www.infinitiatlanta.com/blog/infiniti-refresh-marks-a-new-era",
+        "role": "Dealer publication of June 2023 refresh"
+      },
+      {
+        "url": "https://pohwarchitects.com/Projects/infiniti-national-facility-program",
+        "role": "IREDI architect and prototype manual context"
+      }
+    ],
+    "required_features": [
+      "long low profile and deep horizontal roof eave",
+      "thin dark structural framing and extensive floor-to-ceiling glazing",
+      "Japanese-inspired open transition space and natural material accents",
+      "straight-on level architectural perspective with clear asphalt forecourt",
+      "separate authorized current branding, no fabricated signage"
+    ],
+    "holds": [
+      "dimensioned authorized elevation",
+      "rights",
+      "native 1920x1280 master",
+      "approved plate and pavement boundary",
+      "lighting calibration"
+    ],
+    "reject": [
+      "Hyundai bronze Shaped Sky cladding",
+      "Volkswagen White Frame",
+      "generic black-and-wood facade without matching architecture",
+      "blending different facility generations"
+    ]
+  },
+  "vehicle_library": {
+    "source_manifest": "scripts/marketpass-media/audit-manifests/marketpass.json",
+    "source_manifest_blob": "425fe36a3f49b2dca553243d6e0228e39cca23ff",
+    "source_commit": "801c809736a8e835e806447353429418570de72e",
+    "records": 489,
+    "reference_count": 13,
+    "models": [
+      {
+        "model": "QX60",
+        "total_prior_records": 193,
+        "composite_heroes_held_for_other_surface": 189,
+        "reference_candidates": [
+          {
+            "id": "oem-qx60-84617",
+            "path": "02_VEHICLES/QX60/AUTOGRAPH/deep-emerald-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx60-autograph-awd-deep-emerald-black-obsidian.png",
+            "sha256": "e95d33a05408dd9e9632e14f274b7642d40ee3e72974a780baed135a8aec1233",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx60-84217",
+            "path": "02_VEHICLES/QX60/LUXE/grand-blue/OEM_REFERENCE/version-2027-infiniti-qx60-luxe-awd-grand-blue.png",
+            "sha256": "6f1b78c03cfb3c8ac581eb551efdfaee6dec900cd868f12f1ffcd6a5a535cee7",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx60-84317",
+            "path": "02_VEHICLES/QX60/LUXE/grand-blue/OEM_REFERENCE/version-2027-infiniti-qx60-luxe-fwd-grand-blue.png",
+            "sha256": "0ea2074e0f69b4423db44f96aaffca4687535ca9b23d80a8ab74a0d65504dd15",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx60-84417",
+            "path": "02_VEHICLES/QX60/SPORT/graphite-shadow/OEM_REFERENCE/version-2027-infiniti-qx60-sport-awd-graphite-shadow.png",
+            "sha256": "1022513fe91fbba8ad2787ce7a911431021583634aa4b64c713f39ec79cddd70",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          }
+        ]
+      },
+      {
+        "model": "QX65",
+        "total_prior_records": 182,
+        "composite_heroes_held_for_other_surface": 179,
+        "reference_candidates": [
+          {
+            "id": "oem-qx65-85017",
+            "path": "02_VEHICLES/QX65/LUXE/black-obsidian/OEM_REFERENCE/2027-infiniti-qx65-85017-exterior-kh3.png",
+            "sha256": "a55400a9ee585b1489411e52c7db626976f4829cca050c8ab73f71bf40a615ae",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx65-85117",
+            "path": "02_VEHICLES/QX65/SPORT/moonbow-blue/OEM_REFERENCE/2027-infiniti-qx65-85117-exterior-kby.png",
+            "sha256": "50b4a79f8dd641fc0a73cb17592021b112f8c27f4c27f2fd1036d0492e2a2149",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx65-85217",
+            "path": "02_VEHICLES/QX65/AUTOGRAPH/sunfire-red-black-obsidian/OEM_REFERENCE/2027-infiniti-qx65-85217-exterior-yct.png",
+            "sha256": "e39b4273b8e19dabf8c0e3623d90c9d1df8963305e4804aa8c290bfcbc8b503c",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          }
+        ]
+      },
+      {
+        "model": "QX80",
+        "total_prior_records": 114,
+        "composite_heroes_held_for_other_surface": 108,
+        "reference_candidates": [
+          {
+            "id": "oem-qx80-83617",
+            "path": "02_VEHICLES/QX80/AUTOGRAPH/dynamic-metal-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-autograph-4wd-dynamic-metal-black-obsidian-two-Tone.png",
+            "sha256": "857d6c3f92f6149b5da1c3fc90b4ab8f5305173b542d6e7477115f92d74f8e48",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx80-83317",
+            "path": "02_VEHICLES/QX80/LUXE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-luxe-2wd-black-obsidian.png",
+            "sha256": "c96a1b05e2eded9e8347e44b20ff4b29d14ace5fb58d1fd4f9cb0398189de650",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx80-83217",
+            "path": "02_VEHICLES/QX80/LUXE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-luxe-4wd-black-obsidian.png",
+            "sha256": "a2e7d8ed3b99c6f1f01a3058efe224c897ff9fb9c7b2675a4e70c498e8f5ca5f",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx80-83117",
+            "path": "02_VEHICLES/QX80/PURE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-pure-2wd-black-obsidian.png",
+            "sha256": "97e1f07f3d7a4dc19383f15b88fe7e981703809df3a8005c2fefd1f94feb0273",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx80-83017",
+            "path": "02_VEHICLES/QX80/PURE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-pure-4wd-black-obsidian.png",
+            "sha256": "17b20acfd5e3a716935d40668d9139beae32a1ed82823c7fd99adf43ff668802",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          },
+          {
+            "id": "oem-qx80-83417",
+            "path": "02_VEHICLES/QX80/SPORT/dynamic-metal-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-sport-4wd-dinamic-metal.png",
+            "sha256": "1653068cae4c4c86cb5ee25060ac5185949752bb82dbbab3669af4c8387b25aa",
+            "width": 1920,
+            "height": 1080,
+            "exact_configuration_verified": false,
+            "rights_verified": false,
+            "retail_pose_verified": false,
+            "production_eligible": false
+          }
+        ]
+      }
+    ],
+    "notes": [
+      "Original 16:9 references are sources for research, not approved 3:2 retail masters.",
+      "No cropping or upscaling. Do not reuse cinematic composites on retail inventory.",
+      "Exact OEM identity, wheel, paint, options, perspective, rights and source provenance must be confirmed.",
+      "Inventory includes 2027 model-family labels from the existing manifest, not independent certification of each configuration."
+    ]
+  },
+  "order": [
+    "QX60",
+    "QX65",
+    "QX80"
+  ],
+  "geometry": {
+    "canvas": [
+      1920,
+      1280
+    ],
+    "building_yaw_deg": 0,
+    "vehicle_yaw_deg_from_head_on": 30,
+    "camera_height_m": 1.25,
+    "lens_equivalent_mm": 70,
+    "orientation": "driver-side-front-three-quarter-nose-left",
+    "status": "proposed calibration; actual measurements pending"
+  },
+  "climate_policy": "Calibrate neutral master first; then independently reviewed regional and seasonal variants. Never apply winter artwork to a warm-climate rooftop by default.",
+  "fallback": "original-dealer-photography",
+  "original_image_transfer_verified": false
+}

@@ -1,0 +1,61 @@
+.al-mp-preview {
+  --page: #f1f5f9;
+  --card: #fff;
+  --card2: #eef2f8;
+  --text: #0b1220;
+  --muted: #64748b;
+  --meta: #5b6b78;
+  --line: #d2e2e8;
+  --accent: #2563eb;
+  --green: #16a34a;
+  --orange-text: #c2410c;
+}
+.al-mp-preview[data-preview-theme="dark"] {
+  --page: #0b0f17;
+  --card: #111827;
+  --card2: #1f2937;
+  --text: #f9fafb;
+  --muted: #9ca3af;
+  --meta: #9ca3af;
+  --line: #2a3342;
+  --accent: #3b82f6;
+  --green: #10b981;
+  --orange-text: #f97316;
+}
+.al-mp-controls {
+  position: fixed;
+  z-index: 160;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: 13px system-ui, sans-serif;
+  box-shadow: 0 3px 16px #0002;
+}
+.al-mp-controls select { background: var(--card); color: var(--text); margin-left: 4px; }
+.al-mp-message {
+  position: fixed;
+  z-index: 160;
+  bottom: 80px;
+  left: 16px;
+  padding: 12px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.al-mp-preview [data-mp-similar] a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 767px) {
+  .al-mp-controls { top: 64px; bottom: auto; }
+  .al-mp-preview [data-marketpass-page] { padding-top: 50px; }
+  .al-mp-preview:has([data-marketpass-page]) [data-marketpass-page]:not(:has(~ .al-mp-controls)) { padding-top: 0; }
+}
+@media print { .al-mp-controls, .al-mp-message { display: none; } }

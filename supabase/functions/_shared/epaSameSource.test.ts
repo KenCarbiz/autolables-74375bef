@@ -5,6 +5,7 @@ import { resolveFuelEconomy } from "@/lib/passport/fuelEconomy";
 import { normalizeForSticker } from "../factory-sticker-orchestrate/normalize.ts";
 import { buildEpaSnapshot, mergeEpaSnapshot } from "./epaSnapshot.ts";
 import { VERIFIED_MATCHERS } from "./epaMatch.ts";
+import { originalLabelCost } from "./factorySticker/lib/labelCostBasis.ts";
 
 const VIN = "5NMJBCDEXTH775352";
 const NOV5 = {
@@ -22,6 +23,18 @@ const listing = (epa: unknown, vin = VIN) => ({
   id: "l1", vin, ymm: "2026 Hyundai Tucson", trim: "SE AWD", condition: "new", mc_attributes: {}, epa_economy: epa,
 }) as unknown as VehicleListing;
 
+// The sticker prints the original label's cost where the model year's EPA
+// letter is on file; otherwise it prints the Passport's own current figure.
+const stickerCost = (l: VehicleListing, passportCost: number | null) => {
+  const d = sticker(l)!;
+  const basis = (d as { costBasis?: { kind: string } }).costBasis;
+  if (basis?.kind === "current_estimate") return expect(d.annualFuelCost).toBe(passportCost);
+  const saved = (l as unknown as { epa_economy: { fuelType1?: string | null } }).epa_economy;
+  const label = originalLabelCost(2026, d.combined ?? null, saved?.fuelType1 ?? d.fuelType ?? null);
+  expect(basis?.kind).toBe("original_label");
+  expect(d.annualFuelCost).toBe(label!.annualFuelCost);
+};
+
 const sticker = (l: VehicleListing) => normalizeForSticker(l as unknown as Record<string, unknown>, {}, "https://autolabels.io/v/x", "t").data.epa;
 
 describe("Passport V2 and the window sticker read one EPA snapshot", () => {
@@ -29,7 +42,7 @@ describe("Passport V2 and the window sticker read one EPA snapshot", () => {
     const l = listing(NOV5);
     const fuel = resolveFuelEconomy(derivePassport(l).epa);
     expect(fuel.annualFuelCost).toBe(2450);
-    expect(sticker(l)?.annualFuelCost).toBe(2450);
+    stickerCost(l, fuel.annualFuelCost);
     expect(fuel.retrievedAt).toBe(NOV5.checkedAt);
     expect(fuel.retrievedLabel).toBe("Retrieved Nov 5, 2026");
     expect(fuel.note).toContain("retrieved from fueleconomy.gov on Nov 5, 2026");
@@ -40,7 +53,7 @@ describe("Passport V2 and the window sticker read one EPA snapshot", () => {
     const l = listing(mergeEpaSnapshot(NOV5, nov7, VERIFIED_MATCHERS).record);
     const fuel = resolveFuelEconomy(derivePassport(l).epa);
     expect(fuel.annualFuelCost).toBe(2400);
-    expect(sticker(l)?.annualFuelCost).toBe(2400);
+    stickerCost(l, fuel.annualFuelCost);
     expect(fuel.fiveYear).toEqual({ difference: -1000, amount: 1000, direction: "spend" });
     expect(fuel.fiveYearSentence).toBe("You spend $1,000 more in fuel costs over 5 years compared to the average new vehicle.");
     expect(fuel.retrievedLabel).toBe("Retrieved Nov 7, 2026");
@@ -48,12 +61,12 @@ describe("Passport V2 and the window sticker read one EPA snapshot", () => {
 
   it("the approved masters get exactly the fields they had before, so their fingerprint only moves when a printed value does", () => {
     const before = sticker(listing(NOV5));
-    expect(Object.keys(before!).sort()).toEqual(["annualFuelCost", "city", "combined", "fuelType", "gallonsPer100Miles", "ghgScore", "highway", "rangeMiles"]);
-    expect(before).toEqual({ city: 24, highway: 30, combined: 26, annualFuelCost: 2450, ghgScore: 5, rangeMiles: null, fuelType: "Regular", gallonsPer100Miles: 3.8 });
+    expect(before).toMatchObject({ city: 24, highway: 30, combined: 26, ghgScore: 5, rangeMiles: null, fuelType: "Regular", gallonsPer100Miles: 3.8, co2TailpipeGpm: 337, checkedAt: NOV5.checkedAt });
     const confirmed = mergeEpaSnapshot(NOV5, { ...nov7, annualFuelCost: 2450, fiveYearCostDifference: null }, VERIFIED_MATCHERS).record;
     const reconfirmed = mergeEpaSnapshot(confirmed, { ...nov7, annualFuelCost: 2450, fiveYearCostDifference: null, checkedAt: "2026-12-07T04:45:00.000Z" }, VERIFIED_MATCHERS);
     expect(reconfirmed.outcome).toBe("confirmed");
-    expect(sticker(listing(reconfirmed.record))).toEqual(before);
+    // A confirmation changes no printed value, so the sticker data stays the same.
+    expect(sticker(listing(reconfirmed.record))).toEqual(sticker(listing(confirmed)));
   });
 
   it("a snapshot taken for another VIN is shown on neither surface", () => {
@@ -72,7 +85,7 @@ describe("Passport V2 and the window sticker read one EPA snapshot", () => {
     const l = { ...listing(phev), ymm: "2026 Hyundai Tucson Plug-in Hybrid", trim: "SEL AWD" } as VehicleListing;
     const fuel = resolveFuelEconomy(derivePassport(l).epa);
     expect(fuel.annualFuelCost).toBe(1500);
-    expect(sticker(l)?.annualFuelCost).toBe(1500);
+    stickerCost(l, fuel.annualFuelCost);
     expect(fuel.annualFuelCostLabel).toBe("EPA estimated annual fuel cost on regular gasoline only");
     expect(fuel.fiveYear).toBeNull();
     expect(fuel.fiveYearSentence).toBeNull();

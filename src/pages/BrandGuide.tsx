@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LegalFooterLinks } from "@/components/legal/LegalPage";
 import { AUTOCURB_BRAND } from "@/data/autocurbBrand";
 import Logo from "@/components/brand/Logo";
 import {
@@ -266,6 +267,8 @@ const BrandGuide = () => {
           <Logo variant="full" size={28} inverted tagline />
           <p className="text-xs">© {new Date().getFullYear()} AutoLabels.io · Clear. Compliant. Consistent.</p>
         </div>
+        <LegalFooterLinks className="max-w-6xl mx-auto mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs" linkClassName="hover:text-white" />
+        <p className="max-w-6xl mx-auto mt-2 text-xs">AutoLabels.io is operated by AutoCurb LLC.</p>
       </footer>
     </div>
   );

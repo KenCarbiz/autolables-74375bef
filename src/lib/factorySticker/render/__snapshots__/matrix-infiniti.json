@@ -1,8 +1,8 @@
 {
-  "minimum_content": "1p STANDARD a929a4ce",
-  "maximum_content": "1p DENSE 445f04dd",
-  "option_heavy": "2p CONTINUATION_REQUIRED 4119dea8",
-  "long_model_trim": "1p STANDARD 652c46f9",
-  "long_package_name": "1p STANDARD 49e29b9c",
-  "electrified": "2p CONTINUATION_REQUIRED 976b1b54"
+  "minimum_content": "1p STANDARD a973484e",
+  "maximum_content": "1p DENSE 40fb5aa1",
+  "option_heavy": "1p DENSE 440d9eac",
+  "long_model_trim": "1p STANDARD e357fe46",
+  "long_package_name": "1p STANDARD 6396369b",
+  "electrified": "1p DENSE 7c91b697"
 }

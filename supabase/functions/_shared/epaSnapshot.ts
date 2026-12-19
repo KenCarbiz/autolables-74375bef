@@ -75,6 +75,26 @@ export interface EpaSnapshot {
    * negative = spends more. For a dual-fuel vehicle it covers gasoline only.
    */
   fiveYearCostDifference: number | null;
+  /** EPA Fuel Economy & GHG rating context, 1-10; null for EPA's -1. */
+  feScore: number | null;
+  /**
+   * Plug-in and electric figures from the same /vehicle response, by atvType:
+   * EV: comb08 is MPGe, range is the total range. Plug-in Hybrid: combA08 is
+   * the electricity MPGe, comb08 the gasoline-only MPG, rangeA the electric
+   * range; EPA publishes no total range for a plug-in, so none is stored.
+   * combE (kWh/100 mi) and charge240 (hours at 240 V) for both.
+   */
+  combinedMpge: number | null;
+  gasCombinedMpg: number | null;
+  kwhPer100Miles: number | null;
+  chargeTimeHours: number | null;
+  electricRangeMiles: number | null;
+  totalRangeMiles: number | null;
+  /** Smog rating 1-10, set only when every emissions record EPA lists for this id agrees. */
+  smogScore?: number | null;
+  smogStatus?: "verified" | "unresolved" | "unavailable";
+  smogEvidence?: { efid: string | null; salesArea: string | null; score: number | null }[];
+  emissionsVersion?: string;
   costBasis: EpaCostBasis;
   /** When fueleconomy.gov returned these values. */
   checkedAt: string;
@@ -114,6 +134,29 @@ const text = (v: unknown): string | null => {
   const s = typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
   return s ? s : null;
 };
+
+const score10 = (v: unknown): number | null => {
+  const n = Number(v);
+  return v !== null && v !== "" && Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
+};
+
+const EV_ATV = /^ev$/i;
+const PHEV_ATV = /plug-?in hybrid/i;
+
+/** The plug-in and electric figures one /vehicle response supports; all null for other powertrains. */
+export function plugInFigures(v: Raw): Pick<EpaSnapshot, "combinedMpge" | "gasCombinedMpg" | "kwhPer100Miles" | "chargeTimeHours" | "electricRangeMiles" | "totalRangeMiles"> {
+  const atv = text(v?.atvType) ?? "";
+  const ev = EV_ATV.test(atv), phev = PHEV_ATV.test(atv);
+  if (!ev && !phev) return { combinedMpge: null, gasCombinedMpg: null, kwhPer100Miles: null, chargeTimeHours: null, electricRangeMiles: null, totalRangeMiles: null };
+  return {
+    combinedMpge: ev ? positive(v.comb08) : positive(v.combA08),
+    gasCombinedMpg: phev ? positive(v.comb08) : null,
+    kwhPer100Miles: positive(v.combE),
+    chargeTimeHours: positive(v.charge240),
+    electricRangeMiles: ev ? positive(v.range) : positive(v.rangeA),
+    totalRangeMiles: ev ? positive(v.range) : null,
+  };
+}
 
 const isoOk = (v: unknown): v is string => typeof v === "string" && Number.isFinite(Date.parse(v));
 
@@ -210,6 +253,8 @@ export function buildEpaSnapshot(v: Raw, ctx: SnapshotContext): EpaSnapshot | nu
     annualFuelCostAlt: positive(v.fuelCostA08),
     co2TailpipeAGpm: text(v.fuelType2) ? measured(v.co2TailpipeAGpm) : null,
     fiveYearCostDifference: signed(v.youSaveSpend),
+    feScore: score10(v.feScore),
+    ...plugInFigures(v),
     costBasis: { ...EPA_COST_BASIS, fuelPrices: prices },
     checkedAt: ctx.retrievedAt,
   };
@@ -232,6 +277,8 @@ export function snapshotListingMismatch(
 const VALUE_KEYS = [
   "vehicleId", "city", "highway", "combined", "co2TailpipeGpm", "co2TailpipeAGpm", "ghgScore", "rangeMiles",
   "fuelType", "fuelType1", "fuelType2", "atvType", "annualFuelCost", "annualFuelCostAlt", "fiveYearCostDifference",
+  "feScore", "smogScore", "smogStatus", "combinedMpge", "gasCombinedMpg", "kwhPer100Miles", "chargeTimeHours",
+  "electricRangeMiles", "totalRangeMiles",
 ] as const;
 
 const pricesKey = (p: unknown) => {
@@ -336,6 +383,17 @@ export interface EpaView {
   /** The latest retrieval that returned the cost figures shown. */
   retrievedAt: string | null;
   fuelPrices: EpaFuelPrices | null;
+  feScore: number | null;
+  co2TailpipeGpm: number | null;
+  atvType: string | null;
+  /** Only a verified smog rating (every EPA certification record agreed); otherwise null. */
+  smogScore: number | null;
+  combinedMpge: number | null;
+  gasCombinedMpg: number | null;
+  kwhPer100Miles: number | null;
+  chargeTimeHours: number | null;
+  electricRangeMiles: number | null;
+  totalRangeMiles: number | null;
 }
 
 /**
@@ -379,6 +437,16 @@ export function readEpa(
     fiveYearWithheld: dual && supplied !== null ? "dual_fuel_gasoline_only" : null,
     retrievedAt: dated,
     fuelPrices: dated && prices && typeof prices === "object" && isoOk(prices.retrievedAt) ? prices as EpaFuelPrices : null,
+    feScore: score10(r.feScore),
+    co2TailpipeGpm: measured(r.co2TailpipeGpm),
+    atvType: text(r.atvType),
+    smogScore: r.smogStatus === "verified" ? score10(r.smogScore) : null,
+    combinedMpge: positive(r.combinedMpge),
+    gasCombinedMpg: positive(r.gasCombinedMpg),
+    kwhPer100Miles: positive(r.kwhPer100Miles),
+    chargeTimeHours: positive(r.chargeTimeHours),
+    electricRangeMiles: positive(r.electricRangeMiles),
+    totalRangeMiles: positive(r.totalRangeMiles),
   };
 }
 

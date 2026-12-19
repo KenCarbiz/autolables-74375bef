@@ -1,0 +1,9 @@
+import {describe,it,expect} from "vitest";
+import {summarizePriceAudit,type PriceAuditObservation,type PriceAuditPair} from "./priceAccuracyAudit";
+const a:PriceAuditObservation={id:"capture-a",rooftopId:"dealer-a",vin:"1GCUDEED0TZ123456",observedAt:"2026-12-12T10:00:00Z",advertisedCents:4999500,currency:"USD",termsFingerprint:"headline-cash-v1"};
+const pair=(id:string,change:Partial<PriceAuditObservation>={},independentlyObserved=true):PriceAuditPair=>({captured:{...a,id:"capture-"+id},reference:{...a,id:"reference-"+id,...change},independentlyObserved});
+describe("price accuracy audit",()=>{
+ it("separates exact matches, coverage and price differences",()=>{const r=summarizePriceAudit([pair("1"),pair("2",{advertisedCents:4990000}),{captured:{...a,id:"capture-3"},reference:null,independentlyObserved:false}],60000);expect(r).toMatchObject({sampleSize:3,checked:2,exact:1,discrepancies:1,unverified:1,exactMatchPercent:50,meanAbsoluteDifferenceCents:4750});expect(r.auditCoveragePercent).toBeCloseTo(200/3);});
+ it("does not manufacture accuracy from stale, mismatched or self-verified evidence",()=>{const r=summarizePriceAudit([pair("1",{rooftopId:"other"}),pair("2",{termsFingerprint:"conditional"}),pair("3",{observedAt:"2026-12-12T11:00:00Z"}),pair("4",{},false),pair("5",{id:"capture-5"})],60000);expect(r).toMatchObject({checked:0,unverified:5,exactMatchPercent:null,auditCoveragePercent:0});expect(summarizePriceAudit([],60000).exactMatchPercent).toBeNull();});
+ it("rejects duplicate samples, references and invalid time windows",()=>{expect(()=>summarizePriceAudit([pair("1"),pair("1")],60000)).toThrow("invalid_or_duplicate_audit_sample");expect(()=>summarizePriceAudit([pair("1"),pair("2",{id:"reference-1"})],60000)).toThrow("duplicate_reference_evidence");expect(()=>summarizePriceAudit([],900001)).toThrow("invalid_audit_time_window");});
+});

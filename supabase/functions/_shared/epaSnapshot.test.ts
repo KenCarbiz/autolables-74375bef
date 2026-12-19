@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildEpaSnapshot, mergeEpaSnapshot, parseFuelPrices, readEpa, retireEpaRecord, snapshotListingMismatch,
   fiveYearSentence, formatEpaDate, requestFuelPriceCache, persistEpaRefresh, tallyRefresh, emptyTally,
-  isDualFuel, conventionalFuelName, type EpaSnapshot,
+  isDualFuel, conventionalFuelName, sameEpaValues, type EpaSnapshot,
 } from "./epaSnapshot.ts";
 import { VERIFIED_MATCHERS } from "./epaMatch.ts";
 
@@ -85,7 +85,8 @@ describe("strict matching", () => {
   });
 
   it("a different EPA vehicle id never replaces a verified match", () => {
-    const m = mergeEpaSnapshot(LEGACY, snap("2026-11-07T17:40:00.000Z", { id: "49501" }), VERIFIED_MATCHERS);
+    const verified = { ...LEGACY, matcherVersion: VERIFIED_MATCHERS[0] };
+    const m = mergeEpaSnapshot(verified, snap("2026-11-07T17:40:00.000Z", { id: "49501" }), VERIFIED_MATCHERS);
     expect(m.outcome).toBe("conflict");
     expect(m.reason).toBe("vehicle_id_changed");
     expect(m.record.annualFuelCost).toBe(2450);
@@ -310,5 +311,34 @@ describe("dual-fuel and plug-in hybrid cost statements", () => {
     const ev = readEpa(snap("2026-11-07T17:40:00.000Z", { fuelType: "Electricity", fuelType1: "Electricity", atvType: "EV", youSaveSpend: "6250" }))!;
     expect(ev.fiveYear).toEqual({ difference: 6250, amount: 6250, direction: "save" });
     expect(ev.annualFuelCostFuel).toBeNull();
+  });
+});
+
+describe("plug-in, smog and 5-year figures", () => {
+  const at = "2026-11-07T17:40:00.000Z";
+  const ctx = { listingVin: VIN, matchedOption: "x", matchBasis: null, matcherVersion: VERIFIED_MATCHERS[0], retrievedAt: at };
+  it("an EV takes MPGe from comb08 and its total range from range", () => {
+    const s = buildEpaSnapshot({ id: "1", year: "2026", atvType: "EV", comb08: "114", combE: "30", charge240: "7.5", range: "303", rangeA: "", youSaveSpend: "5750", feScore: "10" }, ctx)!;
+    expect(s).toMatchObject({ combinedMpge: 114, gasCombinedMpg: null, kwhPer100Miles: 30, chargeTimeHours: 7.5, electricRangeMiles: 303, totalRangeMiles: 303, fiveYearCostDifference: 5750, feScore: 10 });
+    expect(readEpa(s)).toMatchObject({ combinedMpge: 114, totalRangeMiles: 303, fiveYear: { difference: 5750, direction: "save" } });
+  });
+  it("a plug-in hybrid takes MPGe from combA08, electric range from rangeA, and stores no invented total range", () => {
+    const s = buildEpaSnapshot({ id: "2", year: "2026", atvType: "Plug-in Hybrid", fuelType2: "Electricity", comb08: "35", combA08: "80", combE: "42", charge240: "2", rangeA: "33", youSaveSpend: "2000" }, ctx)!;
+    expect(s).toMatchObject({ combinedMpge: 80, gasCombinedMpg: 35, kwhPer100Miles: 42, chargeTimeHours: 2, electricRangeMiles: 33, totalRangeMiles: null });
+    expect(readEpa(s)).toMatchObject({ fiveYear: null, fiveYearWithheld: "dual_fuel_gasoline_only" });
+  });
+  it("a gasoline car carries no plug-in figures, and EPA's -1 score is unavailable", () => {
+    const s = buildEpaSnapshot({ id: "3", year: "2026", atvType: "", comb08: "26", combE: "0", feScore: "-1", youSaveSpend: "-1000" }, ctx)!;
+    expect(s).toMatchObject({ combinedMpge: null, kwhPer100Miles: null, electricRangeMiles: null, feScore: null });
+    expect(readEpa(s)!.fiveYear).toEqual({ difference: -1000, amount: 1000, direction: "spend" });
+  });
+  it("only a verified smog rating is read", () => {
+    const s = buildEpaSnapshot({ id: "4", year: "2026", comb08: "26" }, ctx)!;
+    expect(readEpa({ ...s, smogScore: 7, smogStatus: "verified" })!.smogScore).toBe(7);
+    expect(readEpa({ ...s, smogScore: 7, smogStatus: "unresolved" })!.smogScore).toBeNull();
+  });
+  it("a changed smog status is a new value, not a confirmation", () => {
+    const s = buildEpaSnapshot({ id: "4", year: "2026", comb08: "26" }, ctx)!;
+    expect(sameEpaValues({ ...s, smogStatus: "verified", smogScore: 7 }, { ...s, smogStatus: "unresolved", smogScore: null })).toBe(false);
   });
 });

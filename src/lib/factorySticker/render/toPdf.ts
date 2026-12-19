@@ -1,7 +1,8 @@
 // pdf-lib realization of a LayoutModel. Written against a structural
 // PdfLibModule so the identical code runs with the npm package (vitest /
 // browser) and the esm.sh build (Deno edge). Output is deterministic:
-// fixed metadata dates, vector-only drawing, no randomness.
+// fixed metadata dates, vector drawing (plus authorized logo rasters), no
+// randomness.
 
 import { encodeCode128 } from "./code128.ts";
 import { encodeQrMatrix } from "./qrMatrix.ts";
@@ -42,11 +43,15 @@ export interface PdfPageLike {
     borderColor?: PdfColor;
     borderWidth?: number;
   }): void;
+  drawImage(image: PdfImageLike, options: { x: number; y: number; width: number; height: number }): void;
 }
+
+export type PdfImageLike = object;
 
 export interface PdfDocumentLike {
   addPage(size: [number, number]): PdfPageLike;
   embedFont(font: string): Promise<PdfFontLike>;
+  embedPng(png: Uint8Array): Promise<PdfImageLike>;
   setTitle(title: string): void;
   setProducer(producer: string): void;
   setCreator(creator: string): void;
@@ -57,7 +62,10 @@ export interface PdfDocumentLike {
 
 export interface PdfLibModule {
   PDFDocument: { create(): Promise<PdfDocumentLike> };
-  StandardFonts: { Helvetica: string; HelveticaBold: string; Courier: string };
+  StandardFonts: {
+    Helvetica: string; HelveticaBold: string; Courier: string;
+    HelveticaOblique?: string; HelveticaBoldOblique?: string;
+  };
   rgb(r: number, g: number, b: number): PdfColor;
 }
 
@@ -68,7 +76,16 @@ function hexToRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 0xff) / 255, ((n >> 8) & 0xff) / 255, (n & 0xff) / 255];
 }
 
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise<Uint8Array> {
+  if (!model.fit.ok) throw new Error(`one_page_review_required: ${model.fit.detail}`);
+  if (model.pages.length !== 1) throw new Error(`one_page_only: layout has ${model.pages.length} pages`);
   const doc = await lib.PDFDocument.create();
   const fonts: Record<LayoutFont, PdfFontLike> = {
     body: await doc.embedFont(lib.StandardFonts.Helvetica),
@@ -76,13 +93,23 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
     bold: await doc.embedFont(lib.StandardFonts.HelveticaBold),
     numeric: await doc.embedFont(lib.StandardFonts.Courier),
   };
+  // Oblique faces are embedded only when a primitive asks for one, so a
+  // sticker without MarketPASS Branding art produces the same bytes as before.
+  const oblique = new Map<LayoutFont, PdfFontLike>();
+  for (const layoutPage of model.pages) {
+    for (const prim of layoutPage.primitives) {
+      if (prim.kind !== "text" || !prim.italic || oblique.has(prim.font)) continue;
+      const name = prim.font === "body" ? lib.StandardFonts.HelveticaOblique : lib.StandardFonts.HelveticaBoldOblique;
+      oblique.set(prim.font, name ? await doc.embedFont(name) : fonts[prim.font]);
+    }
+  }
   const color = (hex: string): PdfColor => {
     const [r, g, b] = hexToRgb(hex);
     return lib.rgb(r, g, b);
   };
 
   const drawTextPrim = (page: PdfPageLike, t: TextPrimitive): void => {
-    const font = fonts[t.font];
+    const font = t.italic ? oblique.get(t.font) ?? fonts[t.font] : fonts[t.font];
     const spacing = t.charSpacing ?? 0;
     const width = measureText(t.str, t.font, t.size, spacing);
     const x0 = t.align === "right" ? t.x - width : t.align === "center" ? t.x - width / 2 : t.x;
@@ -98,6 +125,15 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
       page.drawText(t.str, { x: x0, y, size: t.size, font, color: fill });
     }
   };
+
+  const images = new Map<string, PdfImageLike>();
+  for (const layoutPage of model.pages) {
+    for (const prim of layoutPage.primitives) {
+      if (prim.kind === "image" && !images.has(prim.png)) {
+        images.set(prim.png, await doc.embedPng(base64ToBytes(prim.png)));
+      }
+    }
+  }
 
   for (const layoutPage of model.pages) {
     const page = doc.addPage([model.width, model.height]);
@@ -132,6 +168,13 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
           ...(prim.stroke !== undefined
             ? { borderColor: color(prim.stroke), borderWidth: prim.strokeWidth ?? 0.75 }
             : {}),
+        });
+      } else if (prim.kind === "image") {
+        page.drawImage(images.get(prim.png)!, {
+          x: prim.x,
+          y: model.height - prim.y - prim.h,
+          width: prim.w,
+          height: prim.h,
         });
       } else if (prim.kind === "barcode") {
         const encoding = encodeCode128(prim.payload);

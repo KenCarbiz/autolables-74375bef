@@ -20,7 +20,7 @@ import { applicablePrograms } from "@/lib/dealerPrograms";
 import DealerProgramsSticker from "@/components/sticker/DealerProgramsSticker";
 import { toast } from "sonner";
 import { PublishPriceGate } from "@/components/inventory/PublishPriceGate";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { Printer, Download, Sparkles, ChevronDown, ChevronUp, Globe, Copy, Code2 } from "lucide-react";
 
 const NewCarSticker = () => {
@@ -575,7 +575,7 @@ const NewCarSticker = () => {
                 <p className="text-[7px] font-bold text-foreground">UPC: {trackingCode}</p>
                 <p className="text-[6px] text-muted-foreground">Scan QR for details & sign-off · Separate from factory Monroney label</p>
               </div>
-              {signingUrl && <QRCodeSVG value={signingUrl} size={48} />}
+              {signingUrl && <PrintQr value={signingUrl} size={48} />}
             </div>
 
             <div className="text-center py-1 bg-primary text-primary-foreground text-[7px] font-semibold">

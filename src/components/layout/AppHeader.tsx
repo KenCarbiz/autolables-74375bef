@@ -129,7 +129,6 @@ export function AppHeader({
   const account = (
     <button
       type="button"
-      aria-label={`Account menu for ${userName}`}
       className={cn("ml-1 flex min-h-11 shrink-0 items-center rounded-full lg:ml-[31px] lg:min-h-0", FOCUS)}
     >
       <span
@@ -138,7 +137,8 @@ export function AppHeader({
       >
         {userInitials}
       </span>
-      <span className="ml-3 hidden max-w-[120px] truncate text-[13px] font-semibold leading-5 text-adm-ink lg:block xl:max-w-[180px]">{userName}</span>
+      <span className="sr-only">Account menu for {userName}</span>
+      <span aria-hidden="true" className="ml-3 hidden max-w-[120px] truncate text-[13px] font-semibold leading-5 text-adm-ink lg:block xl:max-w-[180px]">{userName}</span>
       <ChevronDown className="ml-1 h-5 w-5 shrink-0 text-adm-muted" strokeWidth={1.75} aria-hidden="true" />
     </button>
   );
@@ -166,7 +166,6 @@ export function AppHeader({
       <button
         type="button"
         onClick={onOpenSearch}
-        aria-label={searchLabel}
         aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
         className={cn(
           "ml-4 hidden h-[42px] min-w-0 shrink-0 items-center rounded-[6px] border border-[#E2E7EE] bg-adm-workspace pl-[13px] pr-2 text-left hover:border-adm-muted/40 md:flex md:w-[260px] lg:ml-0 lg:w-auto lg:max-w-[543px] lg:flex-1 lg:shrink",
@@ -174,8 +173,9 @@ export function AppHeader({
         )}
       >
         <Search className="h-5 w-5 shrink-0 text-adm-ink" strokeWidth={1.5} aria-hidden="true" />
-        <span className="ml-4 min-w-0 flex-1 truncate text-[14px] font-normal leading-5 text-[#6C768B]">{searchLabel}...</span>
-        <kbd className="ml-2 hidden h-[23px] shrink-0 items-center gap-1.5 rounded-[4px] border border-[#E2E7EE] bg-adm-surface px-[5px] text-[14px] font-normal text-adm-muted [font-family:inherit] lg:inline-flex">
+        <span className="sr-only">{searchLabel}</span>
+        <span aria-hidden="true" className="ml-4 min-w-0 flex-1 truncate text-[14px] font-normal leading-5 text-[#5B6579]">{searchLabel}...</span>
+        <kbd aria-hidden="true" className="ml-2 hidden h-[23px] shrink-0 items-center gap-1.5 rounded-[4px] border border-[#E2E7EE] bg-adm-surface px-[5px] text-[14px] font-normal text-adm-muted [font-family:inherit] lg:inline-flex">
           <span>{isMac ? "⌘" : "Ctrl"}</span>
           <span>K</span>
         </kbd>

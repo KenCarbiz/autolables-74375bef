@@ -1,0 +1,2189 @@
+{
+ "illustrated_values": [
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "camera_height_m",
+   "printed": "Height: 0.65 m (= 2.13 ft)",
+   "tile": "MP-G01",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal Length: 70 mm (FF)",
+   "tile": "MP-G01",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "MP-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "MP-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Yaw: 38 (+-2)",
+   "tile": "MP-G01",
+   "value": 38
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Yaw: = 16",
+   "tile": "MP-G01",
+   "value": 16
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle: = +4.2",
+   "tile": "MP-G01",
+   "value": 4.2
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width: 68% +-4%",
+   "tile": "MP-G01",
+   "value": 68
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "sky_pct",
+   "printed": "Sky: = 22%",
+   "tile": "MP-G01",
+   "value": 22
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "H = 0.50",
+   "tile": "MP-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "camera_height_m",
+   "printed": "Height: 0.65 m (= 2.13 ft)",
+   "tile": "MP-G02",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal Length: 70 mm (FF)",
+   "tile": "MP-G02",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "MP-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "MP-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Yaw: 38 (+-2)",
+   "tile": "MP-G02",
+   "value": 38
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Yaw: = 16",
+   "tile": "MP-G02",
+   "value": 16
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle: = +4.2",
+   "tile": "MP-G02",
+   "value": 4.2
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width: 68% +-4%",
+   "tile": "MP-G02",
+   "value": 68
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "sky_pct",
+   "printed": "Sky: = 22%",
+   "tile": "MP-G02",
+   "value": 22
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "H = 0.50",
+   "tile": "MP-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_height_m",
+   "printed": "Height: 1.25 m (= 4.10 ft)",
+   "tile": "CR-G01",
+   "value": 1.25
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal Length: 55 mm (FF)",
+   "tile": "CR-G01",
+   "value": 55
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: +0.6",
+   "tile": "CR-G01",
+   "value": 0.6
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "CR-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Yaw: 30 (+-2)",
+   "tile": "CR-G01",
+   "value": 30
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Yaw: = 12",
+   "tile": "CR-G01",
+   "value": 12
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle: = +3.6",
+   "tile": "CR-G01",
+   "value": 3.6
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width: 72% +-5%",
+   "tile": "CR-G01",
+   "value": 72
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "sky_pct",
+   "printed": "Sky: = 24%",
+   "tile": "CR-G01",
+   "value": 24
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "H = 0.50",
+   "tile": "CR-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "camera_height_m",
+   "printed": "Height: 1.15 m (= 3.77 ft)",
+   "tile": "CR-G02",
+   "value": 1.15
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal Length: 50 mm (FF)",
+   "tile": "CR-G02",
+   "value": 50
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: +0.4",
+   "tile": "CR-G02",
+   "value": 0.4
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "CR-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Yaw: 24 (+-2)",
+   "tile": "CR-G02",
+   "value": 24
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Yaw: = 10",
+   "tile": "CR-G02",
+   "value": 10
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle: = +3.0",
+   "tile": "CR-G02",
+   "value": 3.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width: 70% +-5%",
+   "tile": "CR-G02",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "sky_pct",
+   "printed": "Sky: = 24%",
+   "tile": "CR-G02",
+   "value": 24
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "H = 0.50",
+   "tile": "CR-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "camera_height_m",
+   "printed": "Height: 1.25 m (= 4.10 ft)",
+   "tile": "RI-G01",
+   "value": 1.25
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal Length: 70 mm (FF)",
+   "tile": "RI-G01",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Yaw: 30 (+-2)",
+   "tile": "RI-G01",
+   "value": 30
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Yaw: 0.0 (+-0.5)",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline = 0.0",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "wheel_turn_deg",
+   "printed": "Wheel Turn: 22 (+-2)",
+   "tile": "RI-G01",
+   "value": 22
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width: 76% +-5%",
+   "tile": "RI-G01",
+   "value": 76
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "sky_pct",
+   "printed": "Sky: = 20%",
+   "tile": "RI-G01",
+   "value": 20
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "H = 0.50",
+   "tile": "RI-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_height_m",
+   "printed": "Height: 1.25 m (= 4.10 ft)",
+   "tile": "RI-G02",
+   "value": 1.25
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal Length: 70 mm (FF)",
+   "tile": "RI-G02",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "RI-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "RI-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Yaw: 38 (+-2)",
+   "tile": "RI-G02",
+   "value": 38
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Yaw: = 16",
+   "tile": "RI-G02",
+   "value": 16
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle: = +4.2",
+   "tile": "RI-G02",
+   "value": 4.2
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "wheel_turn_deg",
+   "printed": "Wheel Turn: 22 (+-2)",
+   "tile": "RI-G02",
+   "value": 22
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width: 76% +-5%",
+   "tile": "RI-G02",
+   "value": 76
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "sky_pct",
+   "printed": "Sky: = 22%",
+   "tile": "RI-G02",
+   "value": 22
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "H = 0.50",
+   "tile": "RI-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Yaw (vehicle): 38.0",
+   "tile": "MP-G01",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "MP-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "MP-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal length: 70 mm",
+   "tile": "MP-G01",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "camera_height_m",
+   "printed": "Camera height: 0.65 m",
+   "tile": "MP-G01",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "camera_distance_m",
+   "printed": "Distance (vehicle): 7.6 m",
+   "tile": "MP-G01",
+   "value": 7.6
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building yaw: 38.0",
+   "tile": "MP-G01",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline angle: 6.8",
+   "tile": "MP-G01",
+   "value": 6.8
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon (y): 0.618",
+   "tile": "MP-G01",
+   "value": 0.618
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel steer: 0.0",
+   "tile": "MP-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width 72.3% (bar label 72.9%)",
+   "tile": "MP-G01",
+   "value": 72.3
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Yaw (vehicle): 38.0",
+   "tile": "MP-G02",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "MP-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "MP-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal length: 70 mm",
+   "tile": "MP-G02",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "camera_height_m",
+   "printed": "Camera height: 0.65 m",
+   "tile": "MP-G02",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "camera_distance_m",
+   "printed": "Distance (vehicle): 7.6 m",
+   "tile": "MP-G02",
+   "value": 7.6
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building yaw: 38.0",
+   "tile": "MP-G02",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline angle: 6.9",
+   "tile": "MP-G02",
+   "value": 6.9
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon (y): 0.618",
+   "tile": "MP-G02",
+   "value": 0.618
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel steer: 0.0",
+   "tile": "MP-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width 72.3% (bar label 72.1%)",
+   "tile": "MP-G02",
+   "value": 72.3
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Yaw (vehicle): 38.0",
+   "tile": "CR-G01",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: -0.5",
+   "tile": "CR-G01",
+   "value": -0.5
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "CR-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal length: 70 mm",
+   "tile": "CR-G01",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_height_m",
+   "printed": "Camera height: 0.65 m",
+   "tile": "CR-G01",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_distance_m",
+   "printed": "Distance (vehicle): 7.6 m",
+   "tile": "CR-G01",
+   "value": 7.6
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building yaw: 38.0",
+   "tile": "CR-G01",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline angle: 6.7",
+   "tile": "CR-G01",
+   "value": 6.7
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon (y): 0.62",
+   "tile": "CR-G01",
+   "value": 0.62
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel steer: 0.0",
+   "tile": "CR-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width: 73.8%",
+   "tile": "CR-G01",
+   "value": 73.8
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Yaw (vehicle): 38.0",
+   "tile": "CR-G02",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: -0.5",
+   "tile": "CR-G02",
+   "value": -0.5
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "CR-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal length: 70 mm",
+   "tile": "CR-G02",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "camera_height_m",
+   "printed": "Camera height: 0.8 m",
+   "tile": "CR-G02",
+   "value": 0.8
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "camera_distance_m",
+   "printed": "Distance (vehicle): 7.8 m",
+   "tile": "CR-G02",
+   "value": 7.8
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building yaw: 38.0",
+   "tile": "CR-G02",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline angle: 7.1",
+   "tile": "CR-G02",
+   "value": 7.1
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon (y): 0.612",
+   "tile": "CR-G02",
+   "value": 0.612
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel steer: 0.0",
+   "tile": "CR-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width 71.9% (bar label 72.1%)",
+   "tile": "CR-G02",
+   "value": 71.9
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Yaw (vehicle): 38.0",
+   "tile": "RI-G01",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: -0.5",
+   "tile": "RI-G01",
+   "value": -0.5
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal length: 70 mm",
+   "tile": "RI-G01",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "camera_height_m",
+   "printed": "Camera height: 0.65 m",
+   "tile": "RI-G01",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "camera_distance_m",
+   "printed": "Distance (vehicle): 7.5 m",
+   "tile": "RI-G01",
+   "value": 7.5
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building yaw: 0.0",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline angle: 0.0",
+   "tile": "RI-G01",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon (y): 0.62",
+   "tile": "RI-G01",
+   "value": 0.62
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel steer: 12.0",
+   "tile": "RI-G01",
+   "value": 12.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width: 73.0%",
+   "tile": "RI-G01",
+   "value": 73.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Yaw (vehicle): 38.0",
+   "tile": "RI-G02",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch: 0.0",
+   "tile": "RI-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll: 0.0",
+   "tile": "RI-G02",
+   "value": 0.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal length: 70 mm",
+   "tile": "RI-G02",
+   "value": 70
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_height_m",
+   "printed": "Camera height: 0.65 m",
+   "tile": "RI-G02",
+   "value": 0.65
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_distance_m",
+   "printed": "Distance (vehicle): 7.6 m",
+   "tile": "RI-G02",
+   "value": 7.6
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building yaw: 38.0",
+   "tile": "RI-G02",
+   "value": 38.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline angle: 6.9",
+   "tile": "RI-G02",
+   "value": 6.9
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon (y): 0.618",
+   "tile": "RI-G02",
+   "value": 0.618
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel steer: 15.0",
+   "tile": "RI-G02",
+   "value": 15.0
+  },
+  {
+   "image": "ref-grid-b",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width: 72.7%",
+   "tile": "RI-G02",
+   "value": 72.7
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Recession Angle 38.0 (+-0.5)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle (Rise) +7.8 (+-0.5)",
+   "tile": "whole",
+   "value": 7.8
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon H = 0.558 of Canvas (+-0.010)",
+   "tile": "whole",
+   "value": 0.558
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Width 0.56 x Canvas Width (+-0.02)",
+   "tile": "whole",
+   "value": 56
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "camera_distance_m",
+   "printed": "Camera Distance to Vehicle 16.18 m (+-0.25)",
+   "tile": "whole",
+   "value": 16.18
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "facade_height_m",
+   "printed": "Facade Height 7.60 m (+-0.25)",
+   "tile": "whole",
+   "value": 7.6
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "pitch_deg",
+   "printed": "Pitch 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "roll_deg",
+   "printed": "Roll 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "sky_min_pct",
+   "printed": "Sky visible: >= 18% of H",
+   "tile": "whole",
+   "value": 18
+  },
+  {
+   "image": "ref-mp-dusk",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheels: Straight (0.0)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Azimuth (Yaw): 38.0",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "camera_height_m",
+   "printed": "Height (Eye): 0.65 m (compare 0.52-1.10 m)",
+   "tile": "whole",
+   "value": 0.65
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_mm",
+   "printed": "Focal Length (35mm eq): 70 mm",
+   "tile": "whole",
+   "value": 70
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "camera_distance_m",
+   "printed": "Distance to Vehicle 16.176 m",
+   "tile": "whole",
+   "value": 16.176
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheels 0 (straight)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline Angle (Rise) +10.2",
+   "tile": "whole",
+   "value": 10.2
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Building Perspective Angle (to VP-L): 38.0",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon position (Y) ~0.556 (frame, example)",
+   "tile": "whole",
+   "value": 0.556
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "sky_pct",
+   "printed": "Visible sky (Y) ~0.320 (32.0%)",
+   "tile": "whole",
+   "value": 32.0
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "sky_min_pct",
+   "printed": "Minimum visible sky >= 18% of frame height",
+   "tile": "whole",
+   "value": 18
+  },
+  {
+   "image": "ref-mp-daylight",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle Safe Area 56% of Frame Width",
+   "tile": "whole",
+   "value": 56
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_height_m",
+   "printed": "Camera height 0.65 m",
+   "tile": "whole",
+   "value": 0.65
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_mm",
+   "printed": "Focal 70 mm",
+   "tile": "whole",
+   "value": 70
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_distance_m",
+   "printed": "Distance 16.2 m",
+   "tile": "whole",
+   "value": 16.2
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline 10.6",
+   "tile": "whole",
+   "value": 10.6
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade 38.0",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon 29.7% of height",
+   "tile": "whole",
+   "value": 0.297
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width 72%",
+   "tile": "whole",
+   "value": 72
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_height_m",
+   "printed": "Camera height 0.65 m",
+   "tile": "whole",
+   "value": 0.65
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "camera_distance_m",
+   "printed": "Distance 16.2 m",
+   "tile": "whole",
+   "value": 16.2
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roofline_deg",
+   "printed": "Roofline 16.3",
+   "tile": "whole",
+   "value": 16.3
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon 0.5579",
+   "tile": "whole",
+   "value": 0.5579
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_width_pct",
+   "printed": "Desktop 72%",
+   "tile": "whole",
+   "value": 72
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roofline_deg",
+   "printed": "Roofline 10.3",
+   "tile": "whole",
+   "value": 10.3
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "horizon_y_norm",
+   "printed": "Horizon 52.5% (Y 1050 of 2000)",
+   "tile": "whole",
+   "value": 0.525
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "wheel_steer_deg",
+   "printed": "Wheel 0 (straight)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_width_pct",
+   "printed": "Vehicle width 72%",
+   "tile": "whole",
+   "value": 72
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "sky_min_pct",
+   "printed": "Sky >= 22.7%",
+   "tile": "whole",
+   "value": 22.7
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vanishing_points_px",
+   "printed": "VP-L (-2486, 540), VP-R (4984, 540) on a 1920x1080 scene frame",
+   "tile": "whole",
+   "value": [
+    [
+     -2486,
+     540
+    ],
+    [
+     4984,
+     540
+    ]
+   ]
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vanishing_points_px",
+   "printed": "VP-L X -1864 px (off-frame), Y 0.5579 H; VP-R X +3412 px (off-frame), Y 0.5579 H",
+   "tile": "whole",
+   "value": [
+    [
+     -1864,
+     null
+    ],
+    [
+     3412,
+     null
+    ]
+   ],
+   "y_norm": 0.5579
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vanishing_points_px",
+   "printed": "VP-L (-3420, 1050) on a 3000x2000 frame",
+   "tile": "whole",
+   "value": [
+    [
+     -3420,
+     1050
+    ]
+   ]
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Camera (Proposed Targets) Azimuth (Yaw) 38.0",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "pitch_deg",
+   "printed": "Camera (Proposed Targets) Pitch 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roll_deg",
+   "printed": "Camera (Proposed Targets) Roll 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-3",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_height_m",
+   "printed": "Facade Height ~6.8 m (22.3 ft)",
+   "tile": "whole",
+   "value": 6.8
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Approved Geometry Targets View Angle (Yaw) 38.0 (+-0.5)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_mm",
+   "printed": "Approved Geometry Targets Focal Length (35 mm eq.) 70 mm",
+   "tile": "whole",
+   "value": 70
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "pitch_deg",
+   "printed": "Approved Geometry Targets Pitch (Tilt) 0.0 (+-0.2)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "roll_deg",
+   "printed": "Approved Geometry Targets Roll 0.0 (+-0.2)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-cr-calibration-4",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Angle 38.0 (camera yaw; building recedes to left)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_height_m",
+   "printed": "Camera Height (H) 0.65 m (2.13 ft)",
+   "tile": "whole",
+   "value": 0.65
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "camera_distance_m",
+   "printed": "Camera Distance (D) 16.2 m (52.9 ft)",
+   "tile": "whole",
+   "value": 16.2
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "vehicle_yaw_deg",
+   "printed": "Vehicle Angle (Azimuth) 38.0 (driver-side, nose left)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_mm",
+   "printed": "Lens (35 mm equiv.) 70 mm",
+   "tile": "whole",
+   "value": 70
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "pitch_deg",
+   "printed": "Pitch 0.0",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "roll_deg",
+   "printed": "Roll 0.0 (level)",
+   "tile": "whole",
+   "value": 0.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "facade_yaw_deg",
+   "printed": "Facade Angle 38.0 (vehicle azimuth)",
+   "tile": "whole",
+   "value": 38.0
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "facade_height_m",
+   "printed": "Building Height (visible facade) ~6.8 m",
+   "tile": "whole",
+   "value": 6.8
+  },
+  {
+   "image": "ref-inventory-blueprint",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "sky_pct",
+   "printed": "Visible Sky (main) >= 22.7% (actual: 29.4%)",
+   "tile": "whole",
+   "value": 29.4
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G01",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G01",
+   "value": 0.58
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "MP-G02",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.58",
+   "tile": "MP-G02",
+   "value": 0.58
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G01",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G01",
+   "value": 0.56
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "CR-G02",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.56",
+   "tile": "CR-G02",
+   "value": 0.56
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G01",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G01",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G01",
+   "value": 0.57
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_point_x_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G02",
+   "value": 0.5
+  },
+  {
+   "image": "ref-grid-a",
+   "kind": "printed",
+   "layout": "RI-G02",
+   "parameter": "focal_point_y_norm",
+   "printed": "Focal Point: X 0.50 / Y 0.57",
+   "tile": "RI-G02",
+   "value": 0.57
+  }
+ ],
+ "images": {
+  "ref-cr-calibration-3": {
+   "disclaimers": [
+    "Non-Production Calibration (Virtual Scene)"
+   ],
+   "tiles": {
+    "whole": {
+     "dealership": "INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    }
+   },
+   "title": "Architectural Geometry Calibration INFINITI QX60 (SCENE ID CR-01)"
+  },
+  "ref-cr-calibration-4": {
+   "disclaimers": [],
+   "tiles": {
+    "whole": {
+     "dealership": "INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    }
+   },
+   "title": "Customer Room Geometry Calibration"
+  },
+  "ref-grid-a": {
+   "disclaimers": [
+    "All values = Proposal / Design Targets (Not certified measurements)"
+   ],
+   "layout": "3 columns x 2 rows of tiles, size 1536x1024",
+   "stamp": "Design Authority v1.0 | 2025-05-18",
+   "tiles": {
+    "CR-G01": {
+     "bbox_px": [
+      10,
+      382,
+      772,
+      682
+     ],
+     "dealership": "INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    },
+    "CR-G02": {
+     "bbox_px": [
+      782,
+      382,
+      1530,
+      682
+     ],
+     "dealership": "INFINITI",
+     "lighting": "daylight",
+     "note": "vehicle grille badge is the INFINITI ring; about 750x300 px, low resolution",
+     "vehicle": "infiniti"
+    },
+    "MP-G01": {
+     "bbox_px": [
+      10,
+      42,
+      772,
+      372
+     ],
+     "dealership": "Harte INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    },
+    "MP-G02": {
+     "bbox_px": [
+      782,
+      42,
+      1530,
+      372
+     ],
+     "dealership": "Harte Auto Group",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    },
+    "RI-G01": {
+     "bbox_px": [
+      10,
+      692,
+      772,
+      982
+     ],
+     "dealership": "Hyundai",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    },
+    "RI-G02": {
+     "bbox_px": [
+      782,
+      692,
+      1530,
+      982
+     ],
+     "dealership": "Hyundai",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    }
+   },
+   "title": "Photographic Geometry - MP / CR / RI (6 Reference Compositions)"
+  },
+  "ref-grid-b": {
+   "disclaimers": [
+    "sections are headed 'Geometry (measured)' but the image is a rendered illustration; nothing on it is a physical measurement"
+   ],
+   "layout": "2 columns x 3 rows of tiles, size 1536x1024",
+   "stamp": null,
+   "tiles": {
+    "CR-G01": {
+     "bbox_px": [
+      0,
+      342,
+      766,
+      676
+     ],
+     "dealership": "INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    },
+    "CR-G02": {
+     "bbox_px": [
+      770,
+      342,
+      1536,
+      676
+     ],
+     "dealership": "INFINITI-style building",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    },
+    "MP-G01": {
+     "bbox_px": [
+      0,
+      0,
+      766,
+      336
+     ],
+     "dealership": "INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    },
+    "MP-G02": {
+     "bbox_px": [
+      770,
+      0,
+      1536,
+      336
+     ],
+     "dealership": "INFINITI",
+     "lighting": "daylight",
+     "vehicle": "infiniti"
+    },
+    "RI-G01": {
+     "bbox_px": [
+      0,
+      684,
+      766,
+      1024
+     ],
+     "dealership": "Hyundai",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    },
+    "RI-G02": {
+     "bbox_px": [
+      770,
+      684,
+      1536,
+      1024
+     ],
+     "dealership": "Hyundai",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    }
+   },
+   "title": "Dealership Camera Geometry Spec Sheet"
+  },
+  "ref-inventory-blueprint": {
+   "disclaimers": [],
+   "frame": "3000x2000",
+   "tiles": {
+    "whole": {
+     "dealership": "Harte Auto Group",
+     "lighting": "daylight",
+     "vehicle": "hyundai"
+    }
+   },
+   "title": "Inventory Geometry Calibration Blueprint"
+  },
+  "ref-mp-daylight": {
+   "disclaimers": [],
+   "drawn": {
+    "horizon_line_y_over_height": 0.52,
+    "note": "the horizon line is drawn at about 0.52, printed example 0.556"
+   },
+   "tiles": {
+    "whole": {
+     "dealership": "unlabelled",
+     "lighting": "daylight",
+     "vehicle": "infiniti"
+    }
+   },
+   "title": "MarketPASS Architectural Geometry Calibration - Approved Angled Dealership, Default Composition"
+  },
+  "ref-mp-dusk": {
+   "disclaimers": [],
+   "drawn": {
+    "horizon_line_y_over_height": 0.503,
+    "note": "the red horizon line is drawn near the vertical middle, not at the printed 0.558"
+   },
+   "tiles": {
+    "whole": {
+     "dealership": "Harte INFINITI",
+     "lighting": "dusk",
+     "vehicle": "infiniti"
+    }
+   },
+   "title": "MarketPASS Architectural Geometry Calibration - Default Angled Dealership, Signature (Dusk)"
+  }
+ },
+ "revision": "2026-12-17-r2",
+ "schema": "mp-reference-annotations-v1",
+ "standing": "hand-transcribed from visual inspection of the authenticated images; printed text is approximate; every value is an illustrated proposal or design target, none is a physical measurement",
+ "visual_authority": {
+  "evidence_class": "visual-direction",
+  "layouts": {
+   "CR-G01": {
+    "corroborating": [
+     {
+      "image": "ref-cr-calibration-4",
+      "tile": "whole"
+     },
+     {
+      "image": "ref-grid-b",
+      "tile": "CR-G01"
+     }
+    ],
+    "design_target": {
+     "class": "visual-design-target",
+     "file": "customer-room-design-targets-v1.json"
+    },
+    "excluded": [],
+    "primary": {
+     "image": "ref-grid-a",
+     "tile": "CR-G01"
+    },
+    "superseded": [
+     {
+      "image": "ref-cr-calibration-3",
+      "reason": "owner decision 2026-12-17 20:01: it composes like MarketPASS (0.65 m, 70 mm, yaw 38 deg, building right), which conflicts with Customer Room independence; CR-G01 follows the independent grid-a CR-G01 tile",
+      "tile": "whole"
+     }
+    ]
+   },
+   "CR-G02": {
+    "corroborating": [],
+    "design_target": {
+     "class": "visual-design-target",
+     "file": "customer-room-design-targets-v1.json"
+    },
+    "excluded": [
+     {
+      "image": "ref-grid-b",
+      "reason": "vehicle in the tile is a Hyundai",
+      "tile": "CR-G02"
+     }
+    ],
+    "note": "the only INFINITI daylight Customer Room view among the seven; a roughly 750x300 px region of a sheet",
+    "primary": {
+     "image": "ref-grid-a",
+     "tile": "CR-G02"
+    }
+   },
+   "MP-G01": {
+    "corroborating": [
+     {
+      "image": "ref-grid-a",
+      "tile": "MP-G01"
+     },
+     {
+      "image": "ref-grid-b",
+      "tile": "MP-G01"
+     }
+    ],
+    "excluded": [],
+    "primary": {
+     "image": "ref-mp-dusk",
+     "tile": "whole"
+    }
+   },
+   "MP-G02": {
+    "corroborating": [
+     {
+      "image": "ref-grid-b",
+      "tile": "MP-G02"
+     }
+    ],
+    "excluded": [
+     {
+      "image": "ref-grid-a",
+      "reason": "vehicle in the tile is a Hyundai",
+      "tile": "MP-G02"
+     }
+    ],
+    "primary": {
+     "image": "ref-mp-daylight",
+     "tile": "whole"
+    }
+   },
+   "RI-G01": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "corroborating": [],
+    "excluded": [
+     {
+      "image": "ref-grid-a",
+      "reason": "Hyundai vehicle and dealership",
+      "tile": "RI-G01"
+     },
+     {
+      "image": "ref-grid-b",
+      "reason": "Hyundai vehicle and dealership",
+      "tile": "RI-G01"
+     }
+    ],
+    "primary": null
+   },
+   "RI-G02": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+    "corroborating": [],
+    "excluded": [
+     {
+      "image": "ref-grid-a",
+      "reason": "Hyundai vehicle and dealership",
+      "tile": "RI-G02"
+     },
+     {
+      "image": "ref-grid-b",
+      "reason": "Hyundai vehicle and dealership",
+      "tile": "RI-G02"
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "reason": "Hyundai vehicle; shows the MarketPASS rear-right building, which the directive forbids reusing for Inventory",
+      "tile": "whole"
+     }
+    ],
+    "primary": null
+   }
+  },
+  "rule": "A bound image is design authority for appearance and composition only. It is an annotated illustration, never an original photograph, and never satisfies the original-reference or surface-certification requirements."
+ }
+}

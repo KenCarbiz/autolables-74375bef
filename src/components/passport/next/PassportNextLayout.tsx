@@ -30,6 +30,7 @@
    | 'unavailable' | 'error'. Missing data NEVER renders as a positive fact.
    ========================================================================== */
 
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 import React, { useState, useRef, useEffect, useCallback, createContext, useContext } from "react";
 import {
   ChevronLeft, ChevronRight, Bell, User, Menu, Maximize2, CheckCircle2, Clock,
@@ -37,6 +38,8 @@ import {
   DollarSign, HelpCircle, BookOpen, Car, Phone, MessageSquare, ExternalLink,
   TrendingUp, RefreshCw,
 } from "lucide-react";
+import type { MarketPassPublicContract } from "@/lib/intelligence/marketPass/contracts";
+import MarketPassIndicators from "./MarketPassIndicators";
 
 /* ==========================================================================
    1. STATUS VOCABULARY  (§9 — semantics are product-wide, do not localize)
@@ -1051,23 +1054,28 @@ export default function PassportNextLayout({
   dealer = DEFAULT_DEALER,
   onEvent,
   onAction,
+  marketPass,
 }: {
   data?: any;
   dealer?: any;
   onEvent?: (name: string, payload: any) => void;
   onAction?: (intent: string, payload: any) => void;
+  marketPass?: { contract: MarketPassPublicContract; synthetic: boolean } | null;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const engine = useAnalyticsEngine({ vehicle: data.vehicle, dealerId: dealer.dealer_id, onEvent, onAction });
 
   return (
     <AnalyticsCtx.Provider value={engine}>
-      <PassportBody rootRef={rootRef} data={data} dealer={dealer} />
+      <PassportBody rootRef={rootRef} data={data} dealer={dealer} marketPass={marketPass ?? null} />
     </AnalyticsCtx.Provider>
   );
 }
 
-function PassportBody({ rootRef, data, dealer }: { rootRef: React.RefObject<HTMLDivElement>; data: any; dealer: any }) {
+function PassportBody({ rootRef, data, dealer, marketPass }: {
+  rootRef: React.RefObject<HTMLDivElement>; data: any; dealer: any;
+  marketPass: { contract: MarketPassPublicContract; synthetic: boolean } | null;
+}) {
   const { track, act } = useAnalytics();
   useScrollDepth(rootRef);
 
@@ -1096,6 +1104,7 @@ function PassportBody({ rootRef, data, dealer }: { rootRef: React.RefObject<HTML
           <QuickActions onQuick={quick} />
           <VerificationSection verification={data.verification} onDetail={detail} />
           <MarketSection market={data.market} onDetail={detail} />
+          {marketPass && <MarketPassIndicators contract={marketPass.contract} synthetic={marketPass.synthetic} />}
           <ReasonsSection reasons={data.reasons} onDetail={detail} />
           <ConfirmSection confirm={data.confirm} onDetail={detail} />
           <TimelineSection timeline={data.timeline} onDetail={detail} />
@@ -1109,12 +1118,16 @@ function PassportBody({ rootRef, data, dealer }: { rootRef: React.RefObject<HTML
 
           <footer className="text-center py-4">
             <p className="text-gray-400" style={{ fontSize: "10px" }}>
-              Secured &amp; Private · No Obligation
+              No Obligation
             </p>
             <p className="text-gray-400 mt-0.5" style={{ fontSize: "10px" }}>
-              Powered by auto<span className="font-semibold">(LABELS)</span> ·{" "}
-              <a href="#privacy" className="underline">Privacy</a>
+              Powered by auto<span className="font-semibold">(LABELS)</span>, operated by AutoCurb LLC
             </p>
+            <nav aria-label="Legal" className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-gray-400" style={{ fontSize: "10px" }}>
+              {LEGAL_LINKS.map((l) => (
+                <a key={l.path} href={l.path} className="underline">{l.label}</a>
+              ))}
+            </nav>
             <p className="text-gray-400 mt-1 px-4 leading-relaxed" style={{ fontSize: "9px" }}>
               VIN {vehicle.vin} · Stock {vehicle.stock}. Verification reflects information returned by third-party
               sources at the time shown. Items marked Pending or Not available have not been confirmed.

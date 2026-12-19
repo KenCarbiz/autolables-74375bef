@@ -2,7 +2,9 @@ import { ExternalLink } from "lucide-react";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
 import { AdminCard, AdminLinkButton, AdminTable, Td, Th } from "@/components/admin/v2/primitives";
 import { ADMIN_CHILD_ROUTES, adminTabHref } from "@/lib/admin/sections";
-import { useAdminNow } from "@/lib/admin/dataSource";
+import { useAdminFixture, useAdminNow } from "@/lib/admin/dataSource";
+import { useAuth } from "@/contexts/AuthContext";
+import { MarketPassPilotSettings } from "./MarketPassPilotSettings";
 import { RoutingPreview } from "./RoutingPreview";
 
 const PASSPORT_PREVIEWS = [
@@ -13,7 +15,9 @@ const PASSPORT_PREVIEWS = [
 ];
 
 export default function CustomerPreviewsView() {
-  const { settings } = useDealerSettings();
+  const { settings, updateSettings, tenantId, loading } = useDealerSettings();
+  const { isAdmin } = useAuth();
+  const fixture = useAdminFixture();
   const now = useAdminNow();
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
@@ -48,6 +52,11 @@ export default function CustomerPreviewsView() {
         </AdminTable>
       </AdminCard>
       <div className="space-y-3">
+        {!fixture && isAdmin && tenantId && !loading && <MarketPassPilotSettings
+          key={tenantId}
+          saved={settings.marketpass_public_pilot ?? null}
+          onSave={(pilot) => updateSettings({ marketpass_public_pilot: pilot })}
+        />}
         <RoutingPreview routing={settings.passport_contact_routing} agents={settings.passport_agents ?? []} now={now} />
         <AdminLinkButton to={adminTabHref("routing")} variant="secondary" className="w-full">Edit routing</AdminLinkButton>
       </div>

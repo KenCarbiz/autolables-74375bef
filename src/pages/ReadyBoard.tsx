@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { deriveGetReadyDispatch } from "@/hooks/useGetReady";
 import { executedVinSet } from "@/lib/commandCenter/inspectionState";
+import { openStationEnteredAt } from "@/lib/lifecycle/stageClock";
 import { isFailureResolved } from "@/lib/service/transitions";
 import { useTenant } from "@/contexts/TenantContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -48,6 +49,7 @@ export default function ReadyBoard() {
   const [service, setService] = useState<Set<string>>(new Set());
   const [detail, setDetail] = useState<Set<string>>(new Set());
   const [prep, setPrep] = useState<Set<string>>(new Set());
+  const [signedAt, setSignedAt] = useState<Map<string, string | null>>(new Map());
   const [recallReview, setRecallReview] = useState<Set<string>>(new Set());
   const [reconNeeds, setReconNeeds] = useState<Set<string>>(new Set());
   const [addMap, setAddMap] = useState<Map<string, Addn>>(new Map());
@@ -84,8 +86,8 @@ export default function ReadyBoard() {
       // over unresolved failures is NOT done (same fact the workspace and the
       // certify gate read).
       (supabase as any).from("safety_inspection_item_failures").select("vin, repair_state").eq("tenant_id", tenantId),
-      (supabase as any).from("detail_signoffs").select("vin").eq("tenant_id", tenantId).eq("status", "signed"),
-      (supabase as any).from("prep_sign_offs").select("vin").eq("tenant_id", tenantId).eq("listing_unlocked", true),
+      (supabase as any).from("detail_signoffs").select("vin, signed_at").eq("tenant_id", tenantId).eq("status", "signed"),
+      (supabase as any).from("prep_sign_offs").select("vin, signed_at").eq("tenant_id", tenantId).eq("listing_unlocked", true),
       (supabase as any).from("recall_service_tasks").select("vin").eq("tenant_id", tenantId).eq("status", "open_review"),
       (supabase as any).from("recon_estimates").select("vin").eq("tenant_id", tenantId).eq("status", "submitted"),
       (supabase as any).from("dealer_profiles").select("settings").eq("tenant_id", tenantId).maybeSingle(),
@@ -101,6 +103,15 @@ export default function ReadyBoard() {
       if (!isFailureResolved(f.repair_state)) svc.delete(f.vin);
     }
     setService(svc);
+    const stamps = new Map<string, string | null>();
+    const latest = (key: string, at: string | null) => {
+      const prev = stamps.get(key);
+      if (!stamps.has(key) || (at && (!prev || at > prev))) stamps.set(key, at);
+    };
+    for (const r of ((si.data as { vin: string; signed_at: string | null }[]) || [])) if (svc.has(r.vin)) latest(`Service K-208|${r.vin}`, r.signed_at);
+    for (const r of ((ds.data as { vin: string; signed_at: string | null }[]) || [])) latest(`Detail|${r.vin}`, r.signed_at);
+    for (const r of ((ps.data as { vin: string; signed_at: string | null }[]) || [])) latest(`Prep and install|${r.vin}`, r.signed_at);
+    setSignedAt(stamps);
     setDetail(new Set(((ds.data as { vin: string }[]) || []).map((r) => r.vin)));
     setPrep(new Set(((ps.data as { vin: string }[]) || []).map((r) => r.vin)));
     setRecallReview(new Set(((rr.data as { vin: string }[]) || []).map((r) => r.vin)));
@@ -402,8 +413,12 @@ export default function ReadyBoard() {
                   ["Recon", !reconNeeds.has(r.vin)],
                 ];
                 const open = stations.find(([, done]) => !done);
+                const remaining = stations.filter(([, done]) => !done).map(([name]) => name);
                 const stage = open ? open[0] : recallReview.has(r.vin) ? "Recall review" : "All stations clear";
-                const since = addMap.get(r.vin)?.updated_at || r.orchestrated_at;
+                const { enteredAt: since } = openStationEnteredAt(
+                  stations.map(([name, done]) => ({ name, done, completedAt: signedAt.get(`${name}|${r.vin}`) ?? null })),
+                  r.orchestrated_at ?? null,
+                );
                 const days = since ? Math.max(0, Math.floor((Date.now() - new Date(since).getTime()) / 864e5)) : null;
                 const primary: { label: string; run: () => void; busy: boolean } | null =
                   canDecideRetailReady && lifecycleOf(r) === "FINAL_READY_VERIFICATION"
@@ -443,8 +458,20 @@ export default function ReadyBoard() {
                         </button>
                       ) : bucketOf(r) === "ready" && r.deal_processed_at ? (
                         <StatusText tone="success">Filed</StatusText>
+                      ) : bucketOf(r) === "acceptance" ? (
+                        <span className="inline-flex items-center gap-3">
+                          <button type="button" className="text-[14px] font-medium text-adm-ink hover:underline" onClick={() => navigate(`/get-ready-command/${r.id}`)}>Open {open ? open[0] : "get-ready"} task</button>
+                          <button type="button" aria-disabled="true" className="cursor-not-allowed text-[13px] text-adm-muted"
+                            title={`Authorize and dispatch needs a manager with approval rights.${remaining.length ? ` Still open: ${remaining.join(", ")}.` : ""}`}
+                            onClick={(e) => e.preventDefault()}>
+                            Authorize and dispatch
+                          </button>
+                        </span>
                       ) : (
-                        <button type="button" className="text-[14px] font-medium text-adm-ink hover:underline" onClick={() => navigate(`/vehicle-file/${r.id}?tab=getready`)}>Open get-ready</button>
+                        <button type="button" className="text-[14px] font-medium text-adm-ink hover:underline" onClick={() => navigate(`/get-ready-command/${r.id}`)}>Open {open ? open[0] : "get-ready"} task</button>
+                      )}
+                      {!primary && remaining.length > 0 && (
+                        <div className="text-[12px] text-adm-muted">Waiting on {remaining.join(", ")}</div>
                       )}
                     </Td>
                     <Td className="whitespace-nowrap text-adm-muted">{owners.get(r.vin) || "Unassigned"}</Td>
@@ -490,7 +517,7 @@ export default function ReadyBoard() {
             <p className="font-mono text-[12px] text-adm-muted">{qrVin}</p>
             {qrToken ? (
               <>
-                <div className="inline-block rounded-[6px] border border-adm-border bg-white p-3"><QRCodeSVG value={qrUrl} size={180} /></div>
+                <div className="inline-block rounded-[6px] border border-adm-border bg-white p-3"><PrintQr value={qrUrl} size={180} /></div>
                 <a href={qrUrl} target="_blank" rel="noreferrer" className="block break-all text-[12px] text-adm-primary underline">{qrUrl}</a>
                 <div className="flex items-center justify-center gap-2">
                   <Button size="sm" onClick={() => { navigator.clipboard.writeText(qrUrl); toast.success("Link copied"); }}>Copy link</Button>

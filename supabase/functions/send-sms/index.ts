@@ -5,6 +5,7 @@ import {
   sendSignalHouseSms,
   toSignalHouseNumber,
 } from "../_shared/signalhouse.ts";
+import { isAllowedRedirectUrl } from "../_shared/security.ts";
 
 // ──────────────────────────────────────────────────────────────
 // send-sms · forwards a signing-link SMS to Signal House.
@@ -15,7 +16,8 @@ import {
 // Contract:
 //   POST /functions/v1/send-sms
 //   Authorization: Bearer <user or service jwt>
-//   Body: { to: string, body: string }
+//   Body (signed-in user): { to, template: "addendum_signing_link", signing_url, vehicle_info }
+//   Body (service role):   { to, body }
 //   Returns: { success: boolean, sid?: string, error?: string }
 // ──────────────────────────────────────────────────────────────
 
@@ -50,10 +52,39 @@ serve(async (req) => {
     callerUserId = userRes.user.id;
   }
 
-  let payload: { to?: string; body?: string } = {};
+  let payload: { to?: string; body?: string; template?: string; signing_url?: string; vehicle_info?: string } = {};
   try { payload = await req.json(); } catch { /* empty */ }
   const to = toSignalHouseNumber(payload.to || "");
-  const body = (payload.body || "").trim();
+  let body = "";
+  let linkKind = "";
+  let linkToken = "";
+  if (isServiceRole) {
+    body = (typeof payload.body === "string" ? payload.body : "").trim();
+  } else {
+    // A signed-in user never writes the message. The server composes the one
+    // signing-link text from a link on this app and a plain vehicle name. The
+    // older { body } shape is accepted only when it is exactly that text.
+    let signingUrl = typeof payload.signing_url === "string" ? payload.signing_url.trim() : "";
+    let vehicleInfo = typeof payload.vehicle_info === "string" ? payload.vehicle_info : "";
+    if (!payload.template && typeof payload.body === "string") {
+      const m = payload.body.trim().match(/^Review & sign your (.{0,80}) addendum: (https:\/\/\S+)$/);
+      if (!m) return json({ success: false, error: "template_required" }, 403);
+      vehicleInfo = m[1];
+      signingUrl = m[2];
+    } else if (payload.template !== "addendum_signing_link") {
+      return json({ success: false, error: "template_required" }, 403);
+    }
+    let path = "";
+    try { path = new URL(signingUrl).pathname; } catch { /* rejected below */ }
+    if (!isAllowedRedirectUrl(signingUrl) || !/^\/(sign|deal|review)\/[A-Za-z0-9-]{8,80}$/.test(path) || signingUrl.length > 200) {
+      return json({ success: false, error: "invalid_signing_url" }, 400);
+    }
+    const vehicle = vehicleInfo.replace(/[^A-Za-z0-9 .'&\/-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "vehicle";
+    body = `Review & sign your ${vehicle} addendum: ${new URL(signingUrl).origin}${path}`;
+    const parts = path.split("/");
+    linkKind = parts[1];
+    linkToken = parts[2];
+  }
   if (!to) return json({ success: false, error: "Invalid phone number" }, 400);
   if (!body) return json({ success: false, error: "Empty message" }, 400);
 
@@ -71,6 +102,20 @@ serve(async (req) => {
     if (tenantIds.length === 0) {
       return json({ success: false, error: "caller has no tenant memberships" }, 403);
     }
+    // The link in the text must open a signing page this dealership created.
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(linkToken);
+    let linkOwned = false;
+    if (linkKind === "deal") {
+      const { data: tok } = await admin.from("deal_signing_tokens")
+        .select("id").eq("token", linkToken).in("tenant_id", tenantIds).limit(1);
+      linkOwned = (tok || []).length > 0;
+    } else if (isUuid) {
+      const { data: add } = await admin.from("addendums")
+        .select("id").eq("signing_token", linkToken).in("tenant_id", tenantIds).limit(1);
+      linkOwned = (add || []).length > 0;
+    }
+    if (!linkOwned) return json({ success: false, error: "signing_link_not_found" }, 403);
+
     const allow = new Set<string>();
     const collect = (rows: Array<Record<string, unknown>> | null, field: string) => {
       for (const r of rows || []) {

@@ -11,6 +11,7 @@ import { MONITORING_FIXTURE, MONITORING_UNINSTRUMENTED_FIXTURE, RELIABILITY_FIXT
 // end builder B
 import { STORES_FIXTURE, STORE_FIXTURE } from "./stores";
 import { FEEDS_FIXTURE, IMPORT_FIXTURE, LINEAGE_FIXTURE, QUALITY_FIXTURE, RATINGS_FIXTURE } from "./data";
+import { createCommandCenterFixtureTransport } from "./marketpassCommandCenter";
 import { ACTION_FIXTURE, ACTION_PHONE_FIXTURE, CONNECTIONS_FIXTURE, FILESCOM_FIXTURE, MAPPING_FIXTURE } from "./connections";
 
 // Reference screen id -> the console path it renders and the synthetic data it
@@ -28,6 +29,9 @@ const NOW = Date.parse("2026-10-31T09:30:00Z");
 const base = (id: string, views: Record<string, unknown>, extra: Partial<ConsoleFixture> = {}): ConsoleFixture => ({ id, views, now: NOW, environment: "PRODUCTION", ...extra });
 
 export const CONSOLE_FIXTURES: Record<string, ConsoleFixtureEntry> = {
+  // Link previews loads through its own function; the harness stubs that request.
+  "D-link-previews": { path: "/platform-console/brand/link-previews", frame: "desktop", fixture: base("D-link-previews", {}) },
+  "M-link-previews": { path: "/platform-console/brand/link-previews", frame: "phone", fixture: base("M-link-previews", {}) },
   "D01-overview": { path: "/platform-console", frame: "desktop", fixture: base("D01-overview", { overview: OVERVIEW_FIXTURE }) },
   "T01-overview": { path: "/platform-console", frame: "tablet", fixture: base("T01-overview", { overview: OVERVIEW_FIXTURE }) },
   "M01-overview": { path: "/platform-console", frame: "phone", fixture: base("M01-overview", { overview: OVERVIEW_PHONE_FIXTURE }) },
@@ -62,4 +66,8 @@ export const CONSOLE_FIXTURES: Record<string, ConsoleFixtureEntry> = {
   "D10-ratings": { path: "/platform-console/data/ratings", frame: "desktop", fixture: base("D10-ratings", { ratings: RATINGS_FIXTURE }) },
   "M03-import": { path: "/platform-console/data/imports/IMP-1042", frame: "phone", fixture: base("M03-import", { import: IMPORT_FIXTURE }) },
   // end builder A
+  ...Object.fromEntries((["platform", "rooftops", "artwork", "compositions", "diagnostics"] as const).flatMap((section) => (["desktop", "tablet", "phone"] as const).map((frame) => {
+    const id = `${frame === "phone" ? "M" : frame === "tablet" ? "T" : "D"}-mp-command-${section}`;
+    return [id, { path: "/platform-console/brand/marketpass-intelligence", frame, fixture: base(id, { "marketpass-command-center": { transport: createCommandCenterFixtureTransport(), section } }) }];
+  }))),
 };

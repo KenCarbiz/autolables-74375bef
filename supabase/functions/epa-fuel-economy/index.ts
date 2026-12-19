@@ -11,35 +11,11 @@
 // ──────────────────────────────────────────────────────────────────────
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
-import { matchEpa, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, EPA_MATCHER_VERSION, VERIFIED_MATCHERS, type EpaClient } from "../_shared/epaMatch.ts";
+import { matchEpa, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, EPA_MATCHER_VERSION, VERIFIED_MATCHERS } from "../_shared/epaMatch.ts";
+import { FE_BASE, fetchJson, fuelEconomyGov as api, enrichEpaRecord } from "../_shared/epaLookup.ts";
 import { buildEpaSnapshot, emptyTally, persistEpaRefresh, readEpa, requestFuelPriceCache, retireEpaRecord, snapshotListingMismatch, tallyRefresh, type EpaEconomyRecord, type EpaFuelPrices, type EpaSnapshot, type WriteResult } from "../_shared/epaSnapshot.ts";
 
-const FE_BASE = "https://www.fueleconomy.gov/ws/rest";
-const JSON_HDR = { Accept: "application/json" };
-
 const validVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
-
-// fueleconomy.gov returns a bare object for a single menu item and an array
-// for many — normalize both shapes.
-// deno-lint-ignore no-explicit-any
-const menuItems = (b: any): { text: string; value: string }[] => {
-  const raw = b?.menuItem ?? [];
-  const arr = Array.isArray(raw) ? raw : [raw];
-  return arr.filter((m) => m && m.value != null).map((m) => ({ text: String(m.text ?? ""), value: String(m.value) }));
-};
-
-const fetchJson = async (url: string) => {
-  const res = await fetch(url, { headers: JSON_HDR, signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw new Error(`fueleconomy_${res.status}`);
-  return await res.json().catch(() => ({}));
-};
-
-const api: EpaClient = {
-  models: async (year, make) => menuItems(await fetchJson(`${FE_BASE}/vehicle/menu/model?year=${encodeURIComponent(year)}&make=${encodeURIComponent(make)}`)),
-  options: async (year, make, model) => menuItems(await fetchJson(`${FE_BASE}/vehicle/menu/options?year=${encodeURIComponent(year)}&make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}`)),
-  // deno-lint-ignore no-explicit-any
-  vehicle: async (id) => { const v: any = await fetchJson(`${FE_BASE}/vehicle/${encodeURIComponent(id)}`); return v && v.id != null ? v : null; },
-};
 
 type FuelPrices = () => Promise<EpaFuelPrices | null>;
 
@@ -56,6 +32,10 @@ async function lookupEpa(l: { vin: string | null; ymm: string | null; trim: stri
     trans: transOf(String(l.mc.transmission ?? "")),
     cylinders: cylindersOf(String(l.mc.engine ?? "")),
     powertrain: listingPowertrain({ powertrainType: l.mc.powertrain_type, fuelType: l.mc.fuel_type, trim, model }),
+    decodedMpg: (() => {
+      const city = Number(l.mc.city_mpg), highway = Number(l.mc.highway_mpg);
+      return Number.isFinite(city) && city > 0 && Number.isFinite(highway) && highway > 0 ? { city, highway } : null;
+    })(),
   };
   try {
     const r = await matchEpa(facts, api);
@@ -71,7 +51,10 @@ async function lookupEpa(l: { vin: string | null; ymm: string | null; trim: stri
     });
     if (!snap) return { error: "invalid_vehicle_record" };
     const mismatch = snapshotListingMismatch(snap, { vin: l.vin, year });
-    return mismatch ? { error: mismatch } : snap;
+    if (mismatch) return { error: mismatch };
+    // Smog rating from the same EPA id; a failed emissions read leaves it unavailable.
+    const e = await enrichEpaRecord(snap, api, r.vehicle as Record<string, unknown>);
+    return { ...snap, smogScore: e.smogScore, smogStatus: e.smogStatus, smogEvidence: e.smogEvidence, emissionsVersion: e.emissionsVersion };
   } catch (_e) {
     return { error: "timeout_or_network" };
   }
@@ -145,11 +128,14 @@ Deno.serve(async (req) => {
 
   if (body.batch) {
     // Batch sweep: all tenants under cron; pinned to one tenant for a JWT
-    // caller. EPA data is static per model-year, so a 30-day re-check is
-    // plenty; force overrides.
+    // caller. EPA data is static per model-year, so a matched car is
+    // re-checked every 30 days; a car with no match is retried daily, since
+    // a later NeoVIN decode can supply the facts the matcher was missing.
+    // Never-checked cars go first so the 400-row page cannot starve them.
     const force = !!body.force;
     let q = admin.from("vehicle_listings")
       .select("id, vin, ymm, trim, mc_attributes, epa_economy, epa_checked_at")
+      .order("epa_checked_at", { ascending: true, nullsFirst: true })
       .limit(400);
     if (tenantId) q = q.eq("tenant_id", tenantId);
     const { data: vehicles, error: readError } = await q;

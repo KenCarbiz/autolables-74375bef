@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { Loader2, Printer } from "lucide-react";
@@ -70,7 +70,7 @@ export default function VehicleQrPrint() {
         {/* Windshield cling */}
         <div className="border-2 border-dashed border-border rounded-2xl p-6 flex items-center gap-6">
           <div className="shrink-0 border border-border rounded-xl p-3 bg-white">
-            <QRCodeSVG value={readyUrl} size={200} level="M" />
+            <PrintQr value={readyUrl} size={200} level="M" />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-widest text-blue-700">Back windshield</p>
@@ -83,7 +83,7 @@ export default function VehicleQrPrint() {
         {/* Service · CT K-208 — deep-links straight to the safety inspection */}
         <div className="border-2 border-dashed border-blue-300 rounded-2xl p-6 flex items-center gap-6">
           <div className="shrink-0 border border-border rounded-xl p-3 bg-white">
-            <QRCodeSVG value={k208Url} size={200} level="M" />
+            <PrintQr value={k208Url} size={200} level="M" />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-widest text-blue-700">Service department</p>
@@ -96,7 +96,7 @@ export default function VehicleQrPrint() {
         {/* Key-fob tag */}
         <div className="border-2 border-dashed border-border rounded-2xl p-4 flex items-center gap-4 max-w-sm">
           <div className="shrink-0 border border-border rounded-lg p-2 bg-white">
-            <QRCodeSVG value={readyUrl} size={96} level="M" />
+            <PrintQr value={readyUrl} size={96} level="M" />
           </div>
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Key fob tag</p>

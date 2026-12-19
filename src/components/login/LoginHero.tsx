@@ -44,8 +44,8 @@ interface HeroProofPoint {
 // unverified. The mockup's "10,000+ vehicles processed" is withheld on the
 // owner's instruction; keep any future figure out of here until it is verified.
 const PROOF_POINTS: HeroProofPoint[] = [
-  { value: "NATIONWIDE", label: "DEALERSHIPS" },
-  { value: "ZERO COMPROMISE", label: "ON COMPLIANCE" },
+  { value: "50-STATE", label: "DISCLOSURE ENGINE" },
+  { value: "FTC-ALIGNED", label: "WORKFLOWS" },
 ];
 
 export default function LoginHero({ year }: LoginHeroProps): JSX.Element {

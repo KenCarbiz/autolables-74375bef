@@ -9,9 +9,10 @@
 //
 // Run: bun run sync:edge-sticker
 
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SOURCE_DIR = join(root, "src/lib/factorySticker");
@@ -37,9 +38,124 @@ export const VEHICLE_FILE_PREFIX = "vehicleFile/";
 // one directory up from lib/market/, where the flattened engine lives.
 export const MARKET_SOURCE_DIR = join(root, "src/lib/market");
 export const MARKET_PREFIX = "market/";
+// AutoSpy's pure engine ships inside the one autospy function, not in _shared:
+// every _shared byte counts toward every function's upload limit.
+export const AUTOSPY_SOURCE_DIR = join(root, "src/lib/autospy");
+export const AUTOSPY_LOCAL_DIR = "autospy/lib/";
+// The scheduled jobs function carries an identical copy.
+export const AUTOSPY_LIVE_DIR = "autospy-live-chevrolet/lib/";
+export const AUTOSPY_MORNING_DIR = "autospy-morning-reports/lib/";
+export const AUTOSPY_NOTIFICATIONS_DIR = "autospy-morning-notifications/lib/";
+const AUTOSPY_AUTHENTICATED_DIRS = [AUTOSPY_LIVE_DIR, AUTOSPY_MORNING_DIR, AUTOSPY_NOTIFICATIONS_DIR];
+export const AUTOSPY_LOCAL_DIRS = [AUTOSPY_LOCAL_DIR, "autospy-jobs/lib/", ...AUTOSPY_AUTHENTICATED_DIRS];
+const AUTOSPY_READ_CONTEXTS = ["autospy-live-chevrolet/context.ts", "autospy-morning-reports/context.ts", "autospy-morning-notifications/context.ts"];
+const autospyContext = () => readFileSync(join(FUNCTIONS_DIR, "autospy/context.ts"), "utf8");
+// The intelligence layer (MarketPass and the shadow scorers) imports the market
+// engine, the truth layer and one warranty helper as siblings; all three land
+// as siblings of lib/intelligence/ too, so its imports resolve unchanged.
+export const INTELLIGENCE_SOURCE_DIR = join(root, "src/lib/intelligence");
+export const INTELLIGENCE_PREFIX = "intelligence/";
+export const WARRANTY_FILES = ["inServiceEvidence.ts"];
+// Integration contracts that exactly one edge function uses ship in that
+// function's own folder, not in _shared: Lovable counts all of _shared toward
+// every function's upload limit (see edgeLibSync.test.ts). Their relative
+// imports are re-pointed at the _shared mirror.
+export const FUNCTION_LOCAL_INTELLIGENCE = {
+  "autocurbContract.ts": "autocurb-handoff/autocurbContract.ts",
+  "autofilmMpiContract.ts": "autofilm-mpi-ingest/autofilmMpiContract.ts",
+};
+export const FUNCTIONS_DIR = join(root, "supabase/functions");
+export const WARRANTY_PREFIX = "warranty/";
 const rewriteEngineImports = (body) => body.replace(/from "\.\.\/factorySticker\//g, 'from "../');
 
-const SKIP_DIRS = new Set(["__fixtures__", "__snapshots__"]);
+
+// The customer Passport page view (src/lib/marketPass/pageView.ts) runs the
+// same functions the locked page runs, and the edge function serves it, so the
+// closure of those functions is mirrored too. Unlike the trees above these
+// files import each other through `@/lib/...` and through paths into
+// supabase/functions/_shared, so every specifier is resolved against src/ and
+// re-pointed at where its target lands in the mirror (or in _shared, which
+// already lives under supabase/functions/). Relative specifiers gain the .ts
+// extension Deno requires. Each file is copied one key per file; nothing else
+// in these directories ships.
+export const PAGE_VIEW_FILES = [
+  "src/lib/passportV2Data.ts",
+  "src/lib/photos.ts",
+  "src/lib/packetModules.ts",
+  "src/lib/stickyButtons.ts",
+  "src/lib/oemWarranty.ts",
+  "src/lib/iihsAwards.ts",
+  "src/lib/passportRouting.ts",
+  "src/lib/priceModel.ts",
+  "src/lib/passport/comparables.ts",
+  "src/lib/passport/evidenceFingerprint.ts",
+  "src/lib/passport/fuelEconomy.ts",
+  "src/lib/passport/marketComparison.ts",
+  "src/lib/passport/priceProofView.ts",
+  "src/lib/passport/saleCard.ts",
+  "src/lib/passport/sellingPrice.ts",
+  "src/lib/passport/verificationSummary.ts",
+  "src/lib/payment/estimator.ts",
+];
+export const PAGE_VIEW_DIR = "src/lib/marketPass";
+// The page view only names this type; the real interface lives in a React hook
+// file the edge runtime cannot load. The mirror carries a structural stand-in.
+export const LISTING_TYPE_KEY = "vehicleListingType.ts";
+const LISTING_TYPE_SOURCE = "src/hooks/useVehicleListing.ts";
+const LISTING_TYPE_BODY = `// deno-lint-ignore-file no-explicit-any
+export type VehicleListing = Record<string, any>;
+`;
+
+const SPECIFIER = /(\bfrom\s+|\bimport\(\s*)(["'])([^"']+)\2/g;
+const EXTENSIONS = [".ts", ".tsx", "/index.ts"];
+const SIBLING_TREES = ["vehicleTruth", "documents", "market", "vehicleFile", "intelligence", "warranty"];
+
+function resolveSource(fromFile, spec) {
+  const base = spec.startsWith("@/") ? join(root, "src", spec.slice(2)) : resolve(dirname(fromFile), spec);
+  for (const ext of ["", ...EXTENSIONS]) {
+    const candidate = base + ext;
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  }
+  throw new Error(`sync-edge-sticker-lib: ${relative(root, fromFile)} imports ${spec}, which does not resolve`);
+}
+
+/** Where a source file lives once mirrored: an absolute path under the mirror, or under _shared. */
+function mirrorLocation(srcAbs) {
+  const rel = relative(root, srcAbs).split(sep).join("/");
+  if (rel.startsWith("supabase/functions/")) return srcAbs;
+  if (rel === LISTING_TYPE_SOURCE) return join(TARGET_DIR, LISTING_TYPE_KEY);
+  const lib = rel.match(/^src\/lib\/(.+)$/);
+  if (!lib) throw new Error(`sync-edge-sticker-lib: ${rel} has no mirror location`);
+  const inner = lib[1];
+  if (inner.startsWith("factorySticker/")) return join(TARGET_DIR, inner.slice("factorySticker/".length));
+  return join(TARGET_DIR, inner);
+}
+
+function rewriteSpecifiers(srcAbs, body) {
+  const here = dirname(mirrorLocation(srcAbs));
+  return body.replace(SPECIFIER, (whole, lead, quote, spec) => {
+    if (!spec.startsWith("@/") && !spec.startsWith(".")) return whole;
+    const target = mirrorLocation(resolveSource(srcAbs, spec));
+    let rel = relative(here, target).split(sep).join("/");
+    if (!rel.startsWith(".")) rel = `./${rel}`;
+    return `${lead}${quote}${rel}${quote}`;
+  });
+}
+
+function collectPageView(out) {
+  const files = [...PAGE_VIEW_FILES];
+  for (const name of readdirSync(join(root, PAGE_VIEW_DIR))) {
+    if (isCopyable(name)) files.push(`${PAGE_VIEW_DIR}/${name}`);
+  }
+  for (const rel of files) {
+    const abs = join(root, rel);
+    const key = relative(TARGET_DIR, mirrorLocation(abs)).split(sep).join("/");
+    out.set(key, HEADER.replace("{src}", rel) + rewriteSpecifiers(abs, readFileSync(abs, "utf8")));
+  }
+  out.set(LISTING_TYPE_KEY, HEADER.replace("{src}", LISTING_TYPE_SOURCE) + LISTING_TYPE_BODY);
+}
+
+const SKIP_DIRS = new Set(["__fixtures__", "__snapshots__", "__acceptance__"]);
 const isCopyable = (name) => name.endsWith(".ts") && !name.endsWith(".test.ts");
 
 const HEADER = `// GENERATED — do not edit.
@@ -67,7 +183,7 @@ export function collect(dir, base = dir, out = new Map(), withHeader = true) {
   return out;
 }
 
-/** Every file the mirror should contain: the engine, the truth layer, shared document primitives, the Vehicle File read model, and the market engine. */
+/** Every file the mirror should contain: the engine, the truth layer, shared document primitives, the Vehicle File read model, the market engine, the intelligence layer, and the closure the customer Passport page view runs. */
 export function collectAll() {
   const out = collect(SOURCE_DIR);
   const truth = collect(TRUTH_SOURCE_DIR, TRUTH_SOURCE_DIR, new Map(), false);
@@ -88,6 +204,126 @@ export function collectAll() {
   for (const [rel, body] of vehicleFile) {
     const key = VEHICLE_FILE_PREFIX + rel;
     out.set(key, HEADER.replace("{src}", `src/lib/vehicleFile/${rel}`) + rewriteEngineImports(body));
+  }
+  const intelligence = collect(INTELLIGENCE_SOURCE_DIR, INTELLIGENCE_SOURCE_DIR, new Map(), false);
+  for (const [rel, body] of intelligence) {
+    if (rel in FUNCTION_LOCAL_INTELLIGENCE) continue;
+    out.set(INTELLIGENCE_PREFIX + rel, HEADER.replace("{src}", `src/lib/intelligence/${rel}`) + body);
+  }
+  for (const name of WARRANTY_FILES) {
+    const body = readFileSync(join(root, "src/lib/warranty", name), "utf8");
+    out.set(WARRANTY_PREFIX + name, HEADER.replace("{src}", `src/lib/warranty/${name}`) + body);
+  }
+  collectPageView(out);
+  for (const [rel, body] of out) out.set(rel, stripComments(rel, body));
+  return out;
+}
+
+// Lovable's deploy counts every file under supabase/functions/_shared toward each
+// function's ~4.5 MB upload limit, so the generated mirror ships without the
+// source's comments: the source in src/ keeps them, and only the header stays.
+const HEADER_END = "source file and run `bun run sync:edge-sticker`.\n";
+const printer = ts.createPrinter({ removeComments: true });
+function stripComments(rel, body) {
+  const cut = body.indexOf(HEADER_END);
+  const head = cut >= 0 ? body.slice(0, cut + HEADER_END.length) : "";
+  const code = cut >= 0 ? body.slice(cut + HEADER_END.length) : body;
+  const sf = ts.createSourceFile(rel, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  return head + printer.printFile(sf);
+}
+
+/** Function-local copies, keyed by path under supabase/functions/. */
+export function collectFunctionLocal() {
+  const out = new Map();
+  for (const [rel, dest] of Object.entries(FUNCTION_LOCAL_INTELLIGENCE)) {
+    const from = join(TARGET_DIR, "intelligence");
+    const to = dirname(join(FUNCTIONS_DIR, dest));
+    const body = readFileSync(join(INTELLIGENCE_SOURCE_DIR, rel), "utf8").replace(/from "(\.{1,2}\/[^"]+)"/g, (_m, spec) => {
+      const target = relative(to, resolve(from, spec)).split(sep).join("/");
+      return `from "${target.startsWith(".") ? target : "./" + target}"`;
+    });
+    out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/intelligence/${rel}`) + body));
+  }
+  return out;
+}
+
+// Each function ships only the engine files its own code reaches, because the
+// autospy function sits at the shared upload ceiling (edgeLibSync.test.ts).
+function autospyReach(dir, lib) {
+  const fnDir = join(FUNCTIONS_DIR, dirname(dir));
+  const libImports = (body) => [...body.matchAll(/from\s+"\.\/lib\/([^"]+)"/g)].map((m) => m[1]);
+  const siblings = (body) => [...body.matchAll(/from\s+"\.\/([^"/]+)"/g)].map((m) => m[1]);
+  const queue = existsSync(fnDir)
+    ? readdirSync(fnDir).filter((n) => n.endsWith(".ts")).flatMap((n) => libImports(readFileSync(join(fnDir, n), "utf8")))
+    : [];
+  if (AUTOSPY_AUTHENTICATED_DIRS.includes(dir)) queue.push(...libImports(autospyContext()));
+  const reached = new Set();
+  while (queue.length) {
+    const rel = queue.pop();
+    if (reached.has(rel) || !lib.has(rel)) continue;
+    reached.add(rel);
+    queue.push(...siblings(lib.get(rel)));
+  }
+  return reached;
+}
+
+export function collectAutospyLocal() {
+  const out = new Map();
+  const lib = collect(AUTOSPY_SOURCE_DIR, AUTOSPY_SOURCE_DIR, new Map(), false);
+  const reach = new Map(AUTOSPY_LOCAL_DIRS.map((dir) => [dir, autospyReach(dir, lib)]));
+  for (const [rel, body] of lib) {
+    // V2 routes remain default off. Runtime integration must explicitly select
+    // each function's required closure instead of shipping unused candidates.
+    if (/V2\.ts$/.test(rel)) {
+      // Only the dependency closure reached by each default-off Chevrolet
+      // reader is eligible for that function. No optimizer or write
+      // module is pulled in simply because it exists in src.
+      for (const dir of AUTOSPY_AUTHENTICATED_DIRS) {
+        if (reach.get(dir).has(rel)) {
+          const dest = dir + rel;
+          out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+        }
+      }
+      // Explicit dependency closure for the guarded collection route only.
+      // Keep these local to jobs; no new shared bytes or staff API modules.
+      if (new Set(["batchInventoryV2.ts","collectV2.ts","collectionInvocationV2.ts","collectionPersistenceV2.ts","intelligenceV2.ts","morningReportPublicationV2.ts","persistenceV2.ts","runtimeCollectionV2.ts","scopedCollectionV2.ts","sponsorScopeV2.ts"]).has(rel)) {
+        const dest = "autospy-jobs/lib/" + rel;
+        out.set(dest, HEADER.replace("{src}", "src/lib/autospy/" + rel) + body);
+      }
+      continue;
+    }
+    for (const dir of AUTOSPY_LOCAL_DIRS) {
+      if (!reach.get(dir).has(rel)) continue;
+      const dest = dir + rel;
+      out.set(dest, stripComments(dest, HEADER.replace("{src}", `src/lib/autospy/${rel}`) + body));
+    }
+  }
+  for (const context of AUTOSPY_READ_CONTEXTS) {
+    out.set(context, stripComments(context,
+      HEADER.replace("{src}", "supabase/functions/autospy/context.ts") + autospyContext()));
+  }
+  return out;
+}
+
+export function readAutospyLocal() {
+  const out = new Map();
+  for (const local of AUTOSPY_LOCAL_DIRS) {
+    const dir = join(FUNCTIONS_DIR, local);
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir)) out.set(local + name, readFileSync(join(dir, name), "utf8"));
+  }
+  for (const context of AUTOSPY_READ_CONTEXTS) {
+    const contextPath = join(FUNCTIONS_DIR, context);
+    if (existsSync(contextPath)) out.set(context, readFileSync(contextPath, "utf8"));
+  }
+  return out;
+}
+
+export function readFunctionLocal() {
+  const out = new Map();
+  for (const dest of Object.values(FUNCTION_LOCAL_INTELLIGENCE)) {
+    const file = join(FUNCTIONS_DIR, dest);
+    if (existsSync(file)) out.set(dest, readFileSync(file, "utf8"));
   }
   return out;
 }
@@ -110,6 +346,12 @@ function main() {
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, body);
   }
+  for (const [dest, body] of collectFunctionLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
+  for (const local of AUTOSPY_LOCAL_DIRS) {
+    rmSync(join(FUNCTIONS_DIR, local), { recursive: true, force: true });
+    mkdirSync(join(FUNCTIONS_DIR, local), { recursive: true });
+  }
+  for (const [dest, body] of collectAutospyLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
   console.log(`synced ${source.size} files -> ${relative(root, TARGET_DIR)}`);
 }
 

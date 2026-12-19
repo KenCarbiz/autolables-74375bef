@@ -23,7 +23,10 @@
 // overlap) is safe. No Deno globals — unit-testable under vitest.
 // ──────────────────────────────────────────────────────────────────────
 
-import { invokeFunction } from "./invoke.ts";
+import { invokeFunction, type InvokeResult } from "./invoke.ts";
+import {
+  blockerText, classifyDecodeResponse, classifyStickerResponse, type StepVerdict,
+} from "./factorySticker/lib/autoGeneration.ts";
 import { OemDocKey, oemDocKeyFromYmm, oemDocKeyString } from "./oemDocKey.ts";
 // The negative-cache policy is the packet-backfill sweep's, imported rather
 // than restated: ingest and the sweep spend from the same global budget, and
@@ -62,7 +65,17 @@ const EXCEPTION_TYPE = "artifact_autogen_failed";
 const SWEEP_RETRIED = new Set([
   "addendum", "buyers_guide", "k208", "get_ready", "window_sticker",
   "get_ready_token", "ingest_orchestrate", "description", "factory_sticker",
+  // A missing build sheet is retried by the factory-sticker sweep, which
+  // decodes primary inventory under the MarketCheck policy.
+  "vin_decode",
 ]);
+
+// An HTTP 200 is not a result for these two: the answer body says whether a
+// usable build sheet was saved, or whether a document exists.
+const ASSESSORS: Record<string, (r: InvokeResult) => StepVerdict> = {
+  vin_decode: classifyDecodeResponse,
+  factory_sticker: classifyStickerResponse,
+};
 
 export function recommendedActionFor(artifacts: string[]): string {
   const sweep = artifacts.filter((a) => SWEEP_RETRIED.has(a));
@@ -307,6 +320,15 @@ function firePost(
       ...(opts.deadlineMs ? { deadlineMs: opts.deadlineMs } : {}),
     });
     const detail = { function: fn, status: res.status, attempts: res.attempts };
+    const assess = ASSESSORS[artifact];
+    if (assess && !res.rateLimited) {
+      const v = assess(res);
+      const text = v.code === "ok" ? `${fn}: ${v.detail}` : `${blockerText(v.code, v.detail)}. ${v.status === "parked" ? swept : "It needs data, an approval or a person before it can proceed."}`;
+      await recordIngestStep(admin, tenantId, vin, artifact, v.status === "skipped" ? "skipped" : v.status, text,
+        { vehicleId: opts.vehicleId ?? null, detail: { ...detail, code: v.code } });
+      if (v.status === "failed" && v.code !== "ok") await recordArtifactFailure(admin, tenantId, vin, artifact, blockerText(v.code, v.detail));
+      return;
+    }
     if (res.ok) {
       // A success has to be recorded too, or the ledger repeats the exact
       // mistake vehicle_exceptions makes: silence meaning both "fine" and
@@ -1006,7 +1028,7 @@ export async function autoPreload(
     // anyway; it just happens now instead of tonight.
     firePost(admin, serviceKey, tenantId, vin,
       `${supabaseUrl}/functions/v1/marketcheck-specs`,
-      { tenant_id: tenantId, vin, vehicle_id: listingId },
+      { tenant_id: tenantId, vin, vehicle_id: listingId, reuse_saved: true },
       // NeoVIN is asked strictly first and only then generically, each with a
       // 30s timeout, so this one call can legitimately outlast the default
       // per-attempt and total budgets.

@@ -1,4 +1,4 @@
-// The nine platform sections and their routes. The console lives at
+// The platform sections and their routes. The console lives at
 // /platform-console so the accepted /platform-admin screen and its ?tab= deep
 // links keep working unchanged; LEGACY_TAB_ALIASES maps every old tab to the
 // section that now carries it, for the cutover redirect.
@@ -12,7 +12,8 @@ export type ConsoleSectionId =
   | "access"
   | "templates"
   | "audit"
-  | "reliability";
+  | "reliability"
+  | "brand";
 
 export interface ConsoleSection {
   id: ConsoleSectionId;
@@ -32,6 +33,7 @@ export const CONSOLE_SECTIONS: readonly ConsoleSection[] = [
   { id: "templates", label: "Templates", path: `${CONSOLE_BASE}/templates` },
   { id: "audit", label: "Audit", path: `${CONSOLE_BASE}/audit` },
   { id: "reliability", label: "Reliability", path: `${CONSOLE_BASE}/reliability` },
+  { id: "brand", label: "Brand & website", path: `${CONSOLE_BASE}/brand/link-previews` },
 ] as const;
 
 export const consolePath = {
@@ -55,6 +57,7 @@ export const consolePath = {
   audit: () => `${CONSOLE_BASE}/audit`,
   reliability: () => `${CONSOLE_BASE}/reliability`,
   monitoring: () => `${CONSOLE_BASE}/reliability/monitoring`,
+  linkPreviews: () => `${CONSOLE_BASE}/brand/link-previews`,
 };
 
 /** Old /platform-admin?tab= values and where their content lives in the console. */
@@ -98,6 +101,8 @@ export function sectionForPath(pathname: string): ConsoleSectionId {
       return "audit";
     case "reliability":
       return "reliability";
+    case "brand":
+      return "brand";
     default:
       return "overview";
   }

@@ -2,8 +2,27 @@ import { ReactNode } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Seo from "@/components/Seo";
 import Logo from "@/components/brand/Logo";
+import { LEGAL_LINKS, LEGAL_ALIASES, LEGAL_CONTACTS } from "./legalLinks";
 
-export const LAST_UPDATED = "June 20, 2026";
+export { LEGAL_LINKS, LEGAL_ALIASES, LEGAL_CONTACTS };
+
+export const LAST_UPDATED = "December 4, 2026";
+
+export const LegalFooterLinks = ({ className = "", linkClassName = "hover:text-slate-700" }: { className?: string; linkClassName?: string }) => (
+  <nav aria-label="Legal" className={className}>
+    {LEGAL_LINKS.map((l) => (
+      <Link key={l.path} to={l.path} className={linkClassName}>{l.label}</Link>
+    ))}
+  </nav>
+);
+
+export const ILink = ({ to, children }: { to: string; children: ReactNode }) => (
+  <Link to={to} className="font-medium text-blue-700 hover:underline">{children}</Link>
+);
+
+export const Mail = ({ to }: { to: string }) => (
+  <a href={`mailto:${to}`} className="font-medium text-blue-700 hover:underline">{to}</a>
+);
 
 export function Section({ id, n, title, children }: { id?: string; n: number; title: string; children: ReactNode }) {
   return (
@@ -52,27 +71,24 @@ export default function LegalPage({
             <Logo variant="full" size={32} />
           </button>
           <div className="flex items-center gap-4 text-sm text-slate-600">
-            <Link to="/privacy" className="hover:text-slate-900">Privacy</Link>
-            <Link to="/terms" className="hover:text-slate-900">Terms</Link>
+            <Link to={LEGAL_LINKS[1].path} className="hover:text-slate-900">Privacy</Link>
+            <Link to={LEGAL_LINKS[0].path} className="hover:text-slate-900">Terms</Link>
             <button onClick={() => navigate("/")} className="hover:text-slate-900">Home</button>
           </div>
         </div>
       </nav>
 
       <main className="mx-auto max-w-3xl px-6 py-12 lg:py-16">
-        <h1 className="font-display text-4xl font-black tracking-tighter text-slate-900">{title}</h1>
-        <p className="mt-2 text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
+        <h1 className="font-display text-3xl font-black tracking-tighter text-slate-900 sm:text-4xl">{title}</h1>
+        <p className="mt-2 text-sm text-slate-500">Last updated {LAST_UPDATED}</p>
         {intro && <div className="mt-5 text-[15px] leading-relaxed text-slate-700">{intro}</div>}
         <div className="mt-8 space-y-8">{children}</div>
       </main>
 
       <footer className="border-t border-slate-100 px-6 py-8">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <span>© {new Date().getFullYear()} AutoLabels.io · Clear. Compliant. Consistent.</span>
-          <div className="flex gap-4">
-            <Link to="/privacy" className="hover:text-slate-700">Privacy</Link>
-            <Link to="/terms" className="hover:text-slate-700">Terms</Link>
-          </div>
+        <div className="mx-auto flex max-w-3xl flex-col gap-3 text-xs text-slate-500">
+          <LegalFooterLinks className="flex flex-wrap gap-x-4 gap-y-2" />
+          <span>© {new Date().getFullYear()} AutoCurb LLC. AutoLabels.io is operated by AutoCurb LLC.</span>
         </div>
       </footer>
     </div>

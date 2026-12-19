@@ -1,0 +1,407 @@
+{
+ "schema": "mp-cr-horizon-v1",
+ "revision": "r2-concurrency-tested",
+ "method": "Customer Room horizon from vanishing directions.",
+ "references": {
+  "orig-cr-qx60-white-dealership": {
+   "facade_segments": [
+    [
+     1151,
+     319,
+     1339,
+     292
+    ],
+    [
+     1801,
+     289,
+     2030,
+     263
+    ],
+    [
+     1865,
+     232,
+     2131,
+     191
+    ],
+    [
+     1821,
+     321,
+     2069,
+     300
+    ],
+    [
+     1851,
+     241,
+     2061,
+     210
+    ],
+    [
+     1800,
+     331,
+     1991,
+     315
+    ],
+    [
+     1800,
+     328,
+     2069,
+     306
+    ],
+    [
+     1650,
+     263,
+     1874,
+     231
+    ],
+    [
+     1884,
+     331,
+     2015,
+     322
+    ],
+    [
+     1424,
+     279,
+     1707,
+     238
+    ],
+    [
+     1795,
+     227,
+     2118,
+     170
+    ],
+    [
+     1971,
+     347,
+     2133,
+     341
+    ],
+    [
+     1800,
+     307,
+     2003,
+     287
+    ],
+    [
+     1214,
+     331,
+     1337,
+     314
+    ],
+    [
+     1171,
+     333,
+     1336,
+     311
+    ],
+    [
+     1915,
+     232,
+     2079,
+     208
+    ],
+    [
+     1963,
+     270,
+     2120,
+     253
+    ]
+   ],
+   "facade_inliers": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "facade_vp_px": [
+    560.5,
+    428.4
+   ],
+   "horizon_row_px": 428.4,
+   "bootstrap": {
+    "draws": 400,
+    "row_sd_px": 21.37,
+    "row_p05": 402.4,
+    "row_p95": 459.7
+   },
+   "superseded_estimate": {
+    "method": "weighted least squares with iterative end-point rejection (r1); mixed non-concurrent wing and main-fascia lines",
+    "vp_px": [
+     723.1,
+     410.2
+    ],
+    "inliers": 14
+   },
+   "vehicle_direction_check": {
+    "vp_px": [
+     2437.2,
+     429.3
+    ],
+    "row_p05": 412.9,
+    "row_p95": 491.5,
+    "note": "short baselines (about 160 px) make this direction weak; used only as a consistency check"
+   },
+   "previous_marks": {
+    "author_building_row": 410.2,
+    "reviewer_eye_row": 410
+   }
+  },
+  "orig-cr-qx80-white-dealership": {
+   "facade_segments": [
+    [
+     1806,
+     197,
+     2171,
+     133
+    ],
+    [
+     1421,
+     269,
+     1698,
+     216
+    ],
+    [
+     1887,
+     187,
+     2080,
+     153
+    ],
+    [
+     1600,
+     248,
+     1758,
+     221
+    ],
+    [
+     2014,
+     165,
+     2165,
+     139
+    ],
+    [
+     1616,
+     255,
+     2020,
+     191
+    ],
+    [
+     1895,
+     206,
+     2009,
+     188
+    ],
+    [
+     1800,
+     282,
+     2126,
+     245
+    ],
+    [
+     1775,
+     208,
+     2131,
+     147
+    ],
+    [
+     1912,
+     332,
+     2075,
+     321
+    ],
+    [
+     1800,
+     269,
+     2102,
+     230
+    ],
+    [
+     1794,
+     203,
+     1923,
+     180
+    ],
+    [
+     1612,
+     250,
+     1758,
+     226
+    ],
+    [
+     1805,
+     285,
+     2069,
+     256
+    ],
+    [
+     1800,
+     306,
+     2074,
+     279
+    ],
+    [
+     1832,
+     311,
+     2120,
+     284
+    ],
+    [
+     1629,
+     250,
+     1744,
+     230
+    ],
+    [
+     1895,
+     301,
+     2037,
+     288
+    ],
+    [
+     1868,
+     301,
+     2075,
+     281
+    ],
+    [
+     1713,
+     228,
+     1941,
+     191
+    ],
+    [
+     1229,
+     307,
+     1359,
+     281
+    ],
+    [
+     1919,
+     320,
+     2064,
+     306
+    ],
+    [
+     1963,
+     317,
+     2102,
+     305
+    ],
+    [
+     1956,
+     268,
+     2102,
+     252
+    ]
+   ],
+   "facade_inliers": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "facade_vp_px": [
+    433.5,
+    440.4
+   ],
+   "horizon_row_px": 440.4,
+   "bootstrap": {
+    "draws": 400,
+    "row_sd_px": 11.61,
+    "row_p05": 412.2,
+    "row_p95": 449.3
+   },
+   "superseded_estimate": {
+    "method": "weighted least squares with iterative end-point rejection (r1); mixed non-concurrent wing and main-fascia lines",
+    "vp_px": [
+     490.2,
+     433.8
+    ],
+    "inliers": 24
+   },
+   "vehicle_direction_check": {
+    "vp_px": [
+     2722.2,
+     419.4
+    ],
+    "row_p05": 397.4,
+    "row_p95": 512.2,
+    "note": "short baselines (about 160 px) make this direction weak; used only as a consistency check"
+   },
+   "previous_marks": {
+    "author_building_row": 433.8,
+    "reviewer_eye_row": 400
+   }
+  }
+ },
+ "camera_height_effect_70mm": {
+  "p05": {
+   "horizons_px": {
+    "orig-cr-qx60-white-dealership": 402.4,
+    "orig-cr-qx80-white-dealership": 412.2
+   },
+   "free_yaw_deg": 28.25,
+   "height_m": 0.939,
+   "rms_px": 3.68,
+   "rms_px_at_owner_yaw": 3.67
+  },
+  "estimate": {
+   "horizons_px": {
+    "orig-cr-qx60-white-dealership": 428.4,
+    "orig-cr-qx80-white-dealership": 440.4
+   },
+   "free_yaw_deg": 28.26,
+   "height_m": 0.716,
+   "rms_px": 4.94,
+   "rms_px_at_owner_yaw": 4.95
+  },
+  "p95": {
+   "horizons_px": {
+    "orig-cr-qx60-white-dealership": 459.7,
+    "orig-cr-qx80-white-dealership": 449.3
+   },
+   "free_yaw_deg": 28.28,
+   "height_m": 0.55,
+   "rms_px": 8.56,
+   "rms_px_at_owner_yaw": 8.57
+  }
+ },
+ "owner_starting_pairing": {
+  "yaw_deg": 28.3,
+  "camera_height_m": 0.73,
+  "focal_mm": 70,
+  "standing": "proposed virtual design pairing (owner 2026-12-15), not a measurement"
+ },
+ "standing": "image-space estimate on the original artwork; not verified"
+}
