@@ -78,6 +78,7 @@ def check(proposal, scope="first_image", now=None, allow_placeholders=False):
         if sql:
             sql = sql.replace("<owner id>", shown["owner"]).replace("<reviewer id>", shown["reviewer"])
             if st["step"] == 4:
+                st = dict(st, who=st["who"] + "; run as an RPC call from the owner's authenticated session (it uses auth.uid() via mp_admin_require_super), NOT from the SQL editor as postgres")
                 arr = ",".join(_sql_text(s) for s in sorted(set(scopes)))
                 when = _sql_text(exp.astimezone(timezone.utc).isoformat()) + "::timestamptz" if exp else "<expires_at>"
                 sql = f"SELECT public.mp_provision_reviewer({_sql_text(shown['reviewer'])},{_sql_text((purpose or '<purpose>').strip())},ARRAY[{arr}],{when});"
@@ -89,7 +90,7 @@ def check(proposal, scope="first_image", now=None, allow_placeholders=False):
         reg = {"accounts": [{"account_id": ids["generator"], "status": "active", "role": "generator"},
                             {"account_id": ids["owner"], "status": "active", "role": "owner"},
                             {"account_id": ids["reviewer"], "status": "active", "role": "reviewer",
-                             "grant": {"granted_by": ids["owner"], "scopes": sorted(set(scopes)), "granted_at": now.isoformat(), "expires_at": exp.isoformat()}}],
+                             "grant": {"granted_by": ids["owner"], "scopes": sorted(set(scopes)), "granted_at": now.isoformat(), "granted_at_note": "dry-run time; replace with the server row's granted_at", "expires_at": exp.isoformat()}}],
                "roles": {"generator_id": ids["generator"], "owner_approval_id": ids["owner"], "reviewer_id": ids["reviewer"]}}
         # The grant must satisfy the existing mirror validator; granted_at is mirrored from the server row after step 4.
         check_reg = copy.deepcopy(reg)

@@ -93,6 +93,17 @@ class Plan(unittest.TestCase):
         p["reviewer"]["expires_at"] = (NOW + timedelta(days=90)).isoformat()
         self.assertTrue(P.check(p, now=NOW)["ok"])
 
+    def test_purpose_length_bounds_are_inclusive(self):
+        for n, ok in ((9, False), (10, True), (500, True), (501, False)):
+            p = proposal()
+            p["reviewer"]["purpose"] = "x" * n
+            self.assertIs(P.check(p, now=NOW)["ok"], ok, n)
+
+    def test_step_4_says_owner_session_rpc_and_mirror_labels_granted_at(self):
+        r = P.check(proposal(), now=NOW)
+        self.assertIn("NOT from the SQL editor as postgres", r["steps"][3]["who"])
+        self.assertIn("replace with the server row", r["registry_mirror_preview"]["accounts"][2]["grant"]["granted_at_note"])
+
     def test_purpose_length_and_quote_escaping(self):
         p = proposal()
         p["reviewer"]["purpose"] = "short"

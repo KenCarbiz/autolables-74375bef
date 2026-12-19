@@ -44,6 +44,12 @@ class Confirmation(unittest.TestCase):
         d["pricing_usd_per_million_tokens"]["standard"]["image_output"] = 40
         self.assertTrue(PC.check(d))
 
+    def test_cached_rate_drift_against_the_price_evidence_is_caught(self):
+        for k in ("image_cached_input", "text_cached_input"):
+            d = copy.deepcopy(DOC)
+            d["pricing_usd_per_million_tokens"]["standard"][k] += 1
+            self.assertTrue(any("provider-price-evidence" in p for p in PC.check(d)), k)
+
     def test_secret_shapes_and_unofficial_sources_are_refused(self):
         for bad in ("sk-proj-abcdefghijklmnop1234", "Bearer abcdefghijklmnopqrstuvwxyz", "org-abcdefghijklmnop1234", "proj_abcdefghijklmnop1234",
                     "OPENAI_API_KEY=abc"):
