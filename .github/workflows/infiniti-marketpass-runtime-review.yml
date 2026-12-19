@@ -21,4 +21,4 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run test src/lib/marketpass/infinitiGenerationReview.test.ts src/lib/marketpass/generationEvidence.test.ts src/pages/platformConsole/views/MarketpassIntelligenceView.test.tsx
-      - run: bunx tsc --noEmit
+      - run: bunx tsc --noEmit -p tsconfig.app.json
