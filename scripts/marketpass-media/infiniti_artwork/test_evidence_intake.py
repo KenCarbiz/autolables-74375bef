@@ -790,5 +790,61 @@ class PhotoHardening(unittest.TestCase):
             self.cor(d, "tyres")["id"] = "tyres-2"
         self.refused(renamed, "count rule other than its pinned one")
 
+
+class PhotoLockExtensions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docs = EI.load_all()
+        cls.doc = docs["photos"]
+        cls.codes = EI.paint_codes(docs)
+        cls.refs = EI.photo_refs(docs)
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad)
+        self.assertIn(expect, " | ".join(EI.check_photos(bad, self.codes, self.refs)))
+
+    @staticmethod
+    def obs(doc, i):
+        return next(o for o in doc["observations"] if o["id"] == i)
+
+    def test_control(self):
+        self.assertEqual(EI.check_photos(self.doc, self.codes, self.refs), [])
+        self.assertEqual({p["id"]: p["archive"] for p in self.doc["packs"]}, EI.PHOTO_ARCHIVES)
+        self.assertEqual((self.doc["source"]["entries_lock_sha256"], self.doc["source"]["observations_lock_sha256"]),
+                         (EI.PHOTO_INVENTORY_LOCK, EI.PHOTO_OBSERVATION_LOCK))
+
+    def test_archive_names_are_pinned(self):
+        msg = "differ from the pinned seven archives"
+
+        def rename(d):
+            for x in d["entries"] + d["packs"]:
+                if x.get("pack", x.get("id")) == "P1":
+                    x["archive"] = "2027-infiniti-qx60-exterior-v2 - Photos.zip"
+        self.refused(rename, msg)
+        self.refused(lambda d: d["packs"].pop(), msg)
+
+    def test_member_names_are_in_the_entries_lock(self):
+        self.refused(lambda d: d["entries"][0].update(member="2027 INFINITI QX60-99999.jpg"), "differ from the locked owner inventory")
+
+    def test_view_wheel_and_model_basis_are_in_the_observation_lock(self):
+        msg = "differ from the locked review"
+        self.refused(lambda d: self.obs(d, "P1-08").update(view="exterior side profile"), msg)
+        self.refused(lambda d: self.obs(d, "P1-08").update(wheel_visible=False), msg)
+        self.refused(lambda d: self.obs(d, "P3-01")["model"].update(basis="member file name"), msg)
+
+    def test_correlation_ids_must_equal_the_pinned_set(self):
+        msg = "photo correlation ids differ from the pinned set"
+        self.refused(lambda d: d["correlations"].pop(), msg)
+
+        def renamed(d):
+            next(c for c in d["correlations"] if c["id"] == "tyres")["id"] = "tyres-2"
+        self.refused(renamed, msg)
+
+    def test_default_ignorable_code_points_are_stripped(self):
+        msg = "derives a paint code, dimension or part ID"
+        for text in ("K\u034fAD", "K\u3164AD", "K\u115fAD", "K\ufe0fAD", "K\u180bAD", "K\U000e0041AD", "20\u034f in"):
+            self.refused(lambda d: self.obs(d, "P1-08").update(notes=text), msg)
+
 if __name__ == "__main__":
     unittest.main()

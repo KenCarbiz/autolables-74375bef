@@ -14,6 +14,7 @@ On each synthetic output of the mock runner (MP-G01 dusk, MP-G02 daylight, prima
 The matched pair is also proved in the pixels: every geometric measurement is identical between dusk and daylight. Fixtures are
 synthetic and in memory; nothing here satisfies a real gate.
 """
+import copy
 import math
 import sys
 import tempfile
@@ -268,6 +269,87 @@ def bad_fixtures(images, record, file_digests, spec, dims, historical, tmp):
     return out
 
 
+PAIR_TOLERANCE_PX = {"horizon_row": 2.0, "horizon_tilt": 2.0, "roofline_row_at_centre": 3.0, "facade_left": 3.0, "facade_right": 3.0,
+                     "mullion_spacing": 2.0, "canopy_edge": 3.0, "sign_zone": 3.0}
+PAIR_TOLERANCE_DEG = {"roofline_angle": 0.05}
+
+
+def pair_geometry(im, kind):
+    """Pixel measurements for the independent pair comparison: horizon row and tilt from the clean sky-over-ground columns either side of the
+    building, roofline (coping) angle and row at the frame centre, the facade's end verticals, the mullion count and rhythm across the glazing,
+    the canopy edge and the two sign-zone rectangles. Mock outputs only: the colour masks are the mock palette's."""
+    a = np.asarray(im)
+    h, w = a.shape[:2]
+    col = R.colours(kind)
+    sky, ground = _mask(a, col["sky"]), _mask(a, col["ground"])
+    n = sky.sum(axis=0)
+    clean = (sky | ground).all(axis=0) & ((np.arange(h)[:, None] < n[None, :]) == sky).all(axis=0)
+    left, right = clean & (np.arange(w) < w // 2), clean & (np.arange(w) >= w // 2)
+    hl = float(np.median(n[left])) if left.any() else None
+    hr = float(np.median(n[right])) if right.any() else None
+    horizon = hl if hr is None else (hr if hl is None else (hl + hr) / 2)
+    first = np.argmax(~sky, axis=0).astype(float)
+    xs = np.nonzero((~sky).any(axis=0) & (first < (horizon if horizon is not None else h) - 50))[0]
+    m, c = np.polyfit(xs + 0.5, first[xs], 1) if len(xs) > 10 else (None, None)
+    mul = _mask(a, col["mullion"])
+    out = {"horizon_row": horizon, "horizon_tilt": None if hl is None or hr is None else hr - hl,
+           "roofline_angle": None if m is None else round(math.degrees(math.atan(-m)), 4),
+           "roofline_row_at_centre": None if m is None else round(float(m * (w / 2) + c), 3),
+           "facade_left": int(xs.min()) if len(xs) else None, "facade_right": int(xs.max()) if len(xs) else None}
+    if mul.any():
+        row = int(np.median(np.nonzero(mul)[0]))
+        r = mul[row].astype(int)
+        starts, ends = np.nonzero(np.diff(np.r_[0, r]) == 1)[0], np.nonzero(np.diff(np.r_[r, 0]) == -1)[0]
+        centres = (starts + ends) / 2
+        out.update(mullion_count=len(centres), mullion_spacing=round(float(np.median(np.diff(centres))), 3) if len(centres) > 1 else None)
+    else:
+        out.update(mullion_count=0, mullion_spacing=None)
+    for role, key in (("canopy_edge", "canopy_edge"), ("emblem_zone", "sign_zone_emblem"), ("wordmark_zone", "sign_zone_wordmark")):
+        ys, xx = np.nonzero(_mask(a, col[role]))
+        out[key] = [int(xx.min()), int(ys.min()), int(xx.max()), int(ys.max())] if len(xx) else None
+    return {k: (round(v, 3) if isinstance(v, float) else v) for k, v in out.items()}
+
+
+def compare_pair(a, b):
+    """Agreement of two pair_geometry readings within the stated pixel tolerances; any missing reading fails."""
+    checks = []
+    for k in ("horizon_row", "horizon_tilt", "roofline_row_at_centre", "facade_left", "facade_right", "mullion_spacing"):
+        tol = PAIR_TOLERANCE_PX[k]
+        ok = a.get(k) is not None and b.get(k) is not None and abs(a[k] - b[k]) <= tol
+        checks.append({"id": k, "dusk": a.get(k), "daylight": b.get(k), "tolerance_px": tol, "status": _status(ok)})
+    ok = a.get("roofline_angle") is not None and b.get("roofline_angle") is not None and abs(a["roofline_angle"] - b["roofline_angle"]) <= PAIR_TOLERANCE_DEG["roofline_angle"]
+    checks.append({"id": "roofline_angle", "dusk": a.get("roofline_angle"), "daylight": b.get("roofline_angle"),
+                   "tolerance_deg": PAIR_TOLERANCE_DEG["roofline_angle"], "status": _status(ok)})
+    checks.append({"id": "mullion_count", "dusk": a.get("mullion_count"), "daylight": b.get("mullion_count"), "tolerance": 0,
+                   "status": _status(bool(a.get("mullion_count")) and a.get("mullion_count") == b.get("mullion_count"))})
+    for k, tol in (("canopy_edge", PAIR_TOLERANCE_PX["canopy_edge"]), ("sign_zone_emblem", PAIR_TOLERANCE_PX["sign_zone"]),
+                   ("sign_zone_wordmark", PAIR_TOLERANCE_PX["sign_zone"])):
+        ok = a.get(k) is not None and b.get(k) is not None and max(abs(x - y) for x, y in zip(a[k], b[k])) <= tol
+        checks.append({"id": k, "dusk": a.get(k), "daylight": b.get(k), "tolerance_px": tol, "status": _status(ok)})
+    return {"checks": checks, "status": _status(all(c["status"] == "pass" for c in checks)),
+            "failing": [c["id"] for c in checks if c["status"] != "pass"],
+            "independent_reviewer_must_confirm": True,
+            "note": "automated pixel agreement only; an independent reviewer must confirm the pair geometry on the real generated pair"}
+
+
+def pair_geometry_fixtures(images, geom, cam):
+    dusk = pair_geometry(images["dusk"], "dusk")
+
+    def bent(change):
+        g = copy.deepcopy(geom)
+        change(g)
+        return g
+    cases = {"shifted_roofline": ("facade 0.6 m taller (roofline moves)", bent(lambda g: g["massing"].update(facade_height_m=g["massing"]["facade_height_m"] + 0.6)), cam),
+             "different_facade_length": ("facade 6 m longer", bent(lambda g: g["massing"].update(facade_width_m=g["massing"]["facade_width_m"] + 6.0)), cam),
+             "moved_sign_zone": ("emblem zone 1 m along the facade", bent(lambda g: g["elements"]["emblem_zone"].update(s=[x - 1.0 for x in g["elements"]["emblem_zone"]["s"]])), cam),
+             "tilted_horizon": ("camera roll 1 degree", geom, dict(cam, roll_deg=1.0))}
+    out = {}
+    for name, (what, g, c) in cases.items():
+        r = compare_pair(dusk, pair_geometry(R.render(g, c, "daylight", R.CANVAS), "daylight"))
+        out[name] = {"fixture": what, "status": r["status"], "failing": r["failing"], "rejected": r["status"] == "fail"}
+    return out
+
+
 def build(spec=None):
     spec = spec or load(B.SPEC_OUT)
     historical = load_full_historical()
@@ -286,6 +368,8 @@ def build(spec=None):
                         "photorealism": photorealism(images[kind], other, png, historical, fingerprints)}
         ex, _, _ = exclusion(record, file_digests, historical)
         fixtures = bad_fixtures(images, record, file_digests, spec, dims, historical, tmp)
+    pair_cmp = compare_pair(pair_geometry(images["dusk"], "dusk"), pair_geometry(images["daylight"], "daylight"))
+    pair_cmp["bad_fixtures"] = pair_geometry_fixtures(images, geom, cam)
     m = {k: measure_plate(images[k], k) for k in ("dusk", "daylight")}
     pair_pixels = {"dusk": m["dusk"], "daylight": m["daylight"], "identical": m["dusk"] == m["daylight"]}
     automated_ok = all(qc[k]["registration"]["status"] == "pass" and qc[k]["sign_zones"]["status"] == "pass" and qc[k]["photorealism"]["automated_status"] == "pass"
@@ -293,7 +377,8 @@ def build(spec=None):
     body = {"schema": SCHEMA, "issue": 239, "run": record, "qc": qc, "exclusion": ex, "matched_pair_pixels": pair_pixels, "bad_fixtures": fixtures,
             "placement_proof_vehicle": {"dimensions_m": dims, "basis": "owner-adopted QX60 platform-twin proxy (comment 7859667817) and candidate public "
                                                                        "dimensions; non-OEM, never V5; QC placement proof only"},
-            "automated_qc": "pass" if automated_ok else "fail", "every_bad_fixture_rejected": all(v["rejected"] for v in fixtures.values()),
+            "pair_geometry": pair_cmp,
+            "automated_qc": "pass" if automated_ok and pair_cmp["status"] == "pass" else "fail", "every_bad_fixture_rejected": all(v["rejected"] for v in fixtures.values()) and all(v["rejected"] for v in pair_cmp["bad_fixtures"].values()),
             "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image" if automated_ok else "fail",
             "satisfies_real_gates": False, "standing": "mock-only QC on synthetic outputs; never artwork, never certified, never counts"}
     body["qc_sha256"] = digest(body)

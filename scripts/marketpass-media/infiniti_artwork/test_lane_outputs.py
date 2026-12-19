@@ -17,6 +17,10 @@ class NoStandingClaims(unittest.TestCase):
         self.assertEqual(claims({"a": {"certified": False, "approved": None}}), [])
 
 
+def by_id_why(b, i):
+    return next(a["why_it_blocks"] for a in b["approvals_required"] if a["id"] == i)
+
+
 class AcceptancePacket(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -33,7 +37,7 @@ class AcceptancePacket(unittest.TestCase):
         pair = load(OUT / "mp-g01-g02-matched-pair-v1.json")
         self.assertEqual(b["prompt_pair"]["pair_sha256"], pair["pair_sha256"])
         self.assertEqual(b["prompt_pair"]["only_differing_section"], "lighting")
-        self.assertEqual((b["canvas"]["canvas"], b["canvas"]["transformation"], b["canvas"]["mp_g02"]), ([2560, 1440], "none", "proposed pending owner canvas adoption"))
+        self.assertEqual((b["canvas"]["canvas"], b["canvas"]["transformation"], b["canvas"]["mp_g02"]), ([2560, 1440], "none", "owner-selected private calibration canvas (#239 comment 7871614153)"))
         t = b["camera"]["targets"]
         self.assertEqual((t["camera_height_m"], t["lens_equivalent_mm"], t["yaw_deg_from_head_on"], t["wheel_steering_deg"]), (0.65, 70.0, 38.0, 0.0))
         self.assertEqual(set(b["background_pair"]), {"daylight", "dusk", "spec_sha256"})
@@ -47,7 +51,10 @@ class AcceptancePacket(unittest.TestCase):
         b = self.b
         runbook = load(self.FP.CP.RUNBOOK)["blockers"]["first_image"]
         ids = [a["id"] for a in b["approvals_required"]]
-        self.assertEqual(ids, [x["id"] for x in runbook] + ["mp-g02-canvas", "official-logo-file"])
+        self.assertEqual(ids, [x["id"] for x in runbook] + ["official-logo-file"])
+        self.assertEqual([r["id"] for r in b["resolved_owner_decisions"]], ["mp-g02-canvas", "prompt-pair-in-principle"])
+        self.assertIn("final owner approval", by_id_why(b, "mp-g01-prompt-accepted"))
+        self.assertEqual(b["prompt_pair"]["freeze_candidate"]["status"], "accepted in principle; final owner approval pending")
         for x in ("calibration-canvas-records-active", "provider-project", "staging", "owner-authorization", "runner-scope", "calibration-V5-oem-dimensions-from-pinned-evidence"):
             self.assertIn(x, ids)
         by = {a["id"]: a for a in b["approvals_required"]}

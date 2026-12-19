@@ -4248,12 +4248,12 @@
  ],
  "schema": "mp-infiniti-photo-evidence-intake-v1",
  "source": {
-  "entries_lock_sha256": "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097",
+  "entries_lock_sha256": "7651aac8533252bfe3680bab5c2b0aef72424df59cb8f7bb59a406a0dafce209",
   "exclusion_limit": "the sha-based exclusion catches byte copies only; a re-encoded or resized copy has new digests and is not caught; no perceptual check is run here",
   "handoff_rules": "photo previews are review-only; no original photos or private metadata in the repository; no paint code, dimension or EPC ID is inferred from a photo; grade is observed only from a visible badge or a source that names it",
   "inventory_sha256": "3848dca7d99e84f2b6d406b16de66f5d7d943527e918cbbfe1ebfa5cc33a82c8",
   "kind": "owner review package (INFINITI photo evidence handoff)",
-  "observations_lock_sha256": "b6167455e897fcba83d4c7f2ea35e204b81bed9cfe74c2c459e06fda97ed026c",
+  "observations_lock_sha256": "bd749a76713f5f6cc180fa3406a5a2377a7b6c46f98a71330c28fdbc6948fd27",
   "review_derivatives_not_committed": [
    {
     "name": "P1.jpg",

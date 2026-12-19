@@ -21,7 +21,7 @@ class PromptDraft(unittest.TestCase):
 
     def test_draft_is_unaccepted_and_calibration_only(self):
         m = self.d["mp_g01"]
-        self.assertEqual((m["status"], m["accepted"], m["accepted_by"]), ("draft-unaccepted", False, None))
+        self.assertEqual((m["status"], m["accepted"], m["accepted_by"]), ("accepted in principle; final owner approval pending", False, None))
         self.assertEqual((m["item"]["layout"], m["item"]["placement"], m["item"]["canvas"], m["item"]["output_class"]), ("MP-G01", "primary", [2560, 1440], "calibration-only"))
         self.assertFalse(m["item"]["deliverable"])
         self.assertEqual(m["prompt_sha256"], digest(m["prompt"]))
@@ -117,18 +117,20 @@ class PromptDraft(unittest.TestCase):
 
     def test_mp_g02_next_step_is_blocked_on_its_own_canvas(self):
         n = self.d["mp_g02_next_step"]
-        self.assertEqual((n["status"], n["accepted"]), ("draft-unaccepted", False))
+        self.assertEqual((n["status"], n["accepted"]), ("accepted in principle; final owner approval pending", False))
         self.assertEqual((n["canvas"], n["canvas_status"], n["output_class"], n["private"]),
-                         ([2560, 1440], "proposed pending owner canvas adoption", "calibration-only", True))
-        self.assertIn("mp-g02-calibration-canvas", {b["id"] for b in n["blockers"]})
-        self.assertIn("1080 is not a multiple of 16", json.dumps(n["blockers"]))
+                         ([2560, 1440], "owner-selected private calibration canvas (#239 comment 7871614153)", "calibration-only", True))
+        self.assertIn("mp-g02-calibration-canvas", {b["id"] for b in n["resolved"]})
+        self.assertNotIn("mp-g02-calibration-canvas", {b["id"] for b in n["blockers"]})
+        self.assertEqual(n["resolved"][0]["resolved_by"]["comment_id"], 7871614153)
+        self.assertIn("1080 is not a multiple of 16", json.dumps(n["resolved"]))
 
 
 class MatchedPair(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.spec = B.build()[0]
-        cls.d, cls.pair = CP.build_all(cls.spec)
+        cls.d, cls.pair, cls.freeze = CP.build_all(cls.spec)
         cls.dusk = CP.sections(cls.spec["dusk"], [2560, 1440])
         cls.day = CP.sections(cls.spec["master"], [2560, 1440])
 
@@ -143,8 +145,9 @@ class MatchedPair(unittest.TestCase):
         self.assertEqual([r["section"] for r in p["sections"] if not r["identical"]], ["lighting"])
         self.assertEqual(p["dusk"]["prompt_sha256"], self.d["mp_g01"]["prompt_sha256"])
         self.assertEqual(p["daylight"]["prompt_sha256"], self.d["mp_g02_next_step"]["prompt_sha256"])
-        self.assertEqual(p["daylight"]["canvas_status"], "proposed pending owner canvas adoption")
-        self.assertEqual(p["dusk"]["prompt_sha256"][:12], "d2fa82abfd1c")
+        self.assertEqual(p["daylight"]["canvas_status"], "owner-selected private calibration canvas (#239 comment 7871614153)")
+        self.assertNotEqual(p["dusk"]["prompt_sha256"][:12], "d2fa82abfd1c")
+        self.assertNotEqual(p["daylight"]["prompt_sha256"][:12], "fecfab4eecd9")
         self.assertEqual(p["canvas"], [2560, 1440])
 
     def test_any_non_lighting_divergence_is_refused(self):
@@ -209,6 +212,63 @@ class MatchedPair(unittest.TestCase):
         with mock.patch.object(CP, "pair_problems", return_value=["non-lighting divergence in the framing section"]):
             with self.assertRaises(ValueError):
                 CP.build_all(self.spec)
+
+
+
+class FreezeCandidate(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = B.build()[0]
+        cls.d, cls.pair, cls.freeze = CP.build_all(cls.spec)
+        cls.geom = cls.spec["master"]["geometry"]
+
+    def test_committed_freeze_candidate_is_fresh_and_pins_both_prompts_and_the_shared_spec(self):
+        f = self.freeze
+        self.assertEqual(load(CP.FREEZE_OUT), json.loads(json.dumps(f)))
+        self.assertEqual(f["status"], "accepted in principle; final owner approval pending")
+        self.assertNotIn(f["status"], ("frozen", "accepted"))
+        self.assertEqual((f["decision"]["comment_id"], f["canvas_decision"]["comment_id"]), (7871693720, 7871614153))
+        self.assertEqual(f["prompts"]["MP-G01"]["prompt_sha256"], self.d["mp_g01"]["prompt_sha256"])
+        self.assertEqual(f["prompts"]["MP-G02"]["prompt_sha256"], self.d["mp_g02_next_step"]["prompt_sha256"])
+        self.assertEqual(f["prompts"]["MP-G01"]["prompt_sha256"], digest(f["prompts"]["MP-G01"]["prompt"]))
+        self.assertEqual(set(f["shared_specification"]), {"architecture", "framing", "prohibitions", "spec_sha256"})
+        self.assertEqual(f["shared_specification"]["spec_sha256"], self.spec["spec_sha256"])
+        self.assertEqual(f["shared_specification_sha256"], digest(f["shared_specification"]))
+        for lid, old in (("MP-G01", "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b"),
+                         ("MP-G02", "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159")):
+            ch = next(c for c in f["digest_changes"] if c["layout"] == lid)
+            self.assertEqual((ch["from"], ch["to"]), (old, f["prompts"][lid]["prompt_sha256"]))
+            self.assertIn("lens shift", ch["reason"])
+        self.assertTrue({"paid generation", "provider dispatch", "prompt freeze", "V7", "record adoption"} <= set(f["not_authorized"]))
+        self.assertEqual(f["freeze_candidate_sha256"], digest({k: v for k, v in f.items() if k != "freeze_candidate_sha256"}))
+
+    def test_the_camera_sentence_reconciles_pitch_zero_with_the_horizon_by_lens_shift(self):
+        a = CP.lens_shift_authority(self.geom)
+        self.assertEqual((a["shift_y"], a["horizon_y_norm"], a["pitch_deg"], a["roll_deg"]), (0.058, 0.558, 0.0, 0.0))
+        self.assertIn("pitch 0 so vertical architecture stays vertical", a["sources"]["pitch_rule"]["text"])
+        for t in (self.d["mp_g01"]["prompt"], self.d["mp_g02_next_step"]["prompt_draft_on_2560x1440"]):
+            for phrase in ("held level and untilted, pitch 0 degrees and roll 0 degrees", "vertical perspective-control lens shift moves the principal point "
+                           "5.8 percent of the image height below the frame centre", "places the level horizon at 55.8 percent of the image height from the top",
+                           "vertical lines stay vertical", "70 mm", "0.65 metres", "16.2 metres away", "38 degrees off the head-on axis"):
+                self.assertIn(phrase, t)
+            self.assertNotIn("pitch 0 degrees, roll 0 degrees, level horizon", t)
+        self.assertEqual(self.pair["pair_problems"], [])
+
+    def test_the_lens_shift_authority_refuses_any_inconsistency(self):
+        for change, msg in ((lambda g: g["camera_solutions"]["right"].update(shift_y=0.06), "disagree"),
+                            (lambda g: g["camera_solutions"]["primary"].update(pitch_deg=1.0), "not level"),
+                            (lambda g: g["framing"].update(horizon_y_norm=0.56), "principal-point row")):
+            g = copy.deepcopy(self.geom)
+            change(g)
+            with self.assertRaises(ValueError) as cm:
+                CP.lens_shift_authority(g)
+            self.assertIn(msg, str(cm.exception))
+
+    def test_a_shared_specification_mismatch_is_refused(self):
+        dusk = CP.sections(self.spec["dusk"], [2560, 1440])
+        day = [(n, t + " Extra." if n == "architecture" else t) for n, t in CP.sections(self.spec["master"], [2560, 1440])]
+        with self.assertRaises(ValueError):
+            CP.freeze_candidate(dusk, day, "a", "b", self.spec["spec_sha256"], self.pair, {})
 
 
 if __name__ == "__main__":

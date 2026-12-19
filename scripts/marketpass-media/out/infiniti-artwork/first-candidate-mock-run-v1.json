@@ -81,8 +81,8 @@
   "stored_file_digests_refused": 4,
   "stored_originals_refused": true,
   "stored_pixel_digests": {
-   "10616dd0dbea": "calibration-original: a calibration original's digests are never registered as a destination asset",
-   "46847b17fdca": "calibration-original: a calibration original's digests are never registered as a destination asset"
+   "60ea19828341": "calibration-original: a calibration original's digests are never registered as a destination asset",
+   "a564e160f063": "calibration-original: a calibration original's digests are never registered as a destination asset"
   },
   "unrecorded_lineage": "lineage-record-missing:40912d209879"
  },
@@ -103,6 +103,165 @@
   "identical": true
  },
  "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image",
+ "pair_geometry": {
+  "bad_fixtures": {
+   "different_facade_length": {
+    "failing": [
+     "facade_left",
+     "facade_right",
+     "canopy_edge",
+     "sign_zone_emblem",
+     "sign_zone_wordmark"
+    ],
+    "fixture": "facade 6 m longer",
+    "rejected": true,
+    "status": "fail"
+   },
+   "moved_sign_zone": {
+    "failing": [
+     "sign_zone_emblem"
+    ],
+    "fixture": "emblem zone 1 m along the facade",
+    "rejected": true,
+    "status": "fail"
+   },
+   "shifted_roofline": {
+    "failing": [
+     "roofline_row_at_centre",
+     "roofline_angle"
+    ],
+    "fixture": "facade 0.6 m taller (roofline moves)",
+    "rejected": true,
+    "status": "fail"
+   },
+   "tilted_horizon": {
+    "failing": [
+     "horizon_tilt",
+     "facade_left",
+     "roofline_angle",
+     "canopy_edge",
+     "sign_zone_emblem",
+     "sign_zone_wordmark"
+    ],
+    "fixture": "camera roll 1 degree",
+    "rejected": true,
+    "status": "fail"
+   }
+  },
+  "checks": [
+   {
+    "daylight": 804.0,
+    "dusk": 804.0,
+    "id": "horizon_row",
+    "status": "pass",
+    "tolerance_px": 2.0
+   },
+   {
+    "daylight": 0.0,
+    "dusk": 0.0,
+    "id": "horizon_tilt",
+    "status": "pass",
+    "tolerance_px": 2.0
+   },
+   {
+    "daylight": 508.839,
+    "dusk": 508.839,
+    "id": "roofline_row_at_centre",
+    "status": "pass",
+    "tolerance_px": 3.0
+   },
+   {
+    "daylight": 438,
+    "dusk": 438,
+    "id": "facade_left",
+    "status": "pass",
+    "tolerance_px": 3.0
+   },
+   {
+    "daylight": 2311,
+    "dusk": 2311,
+    "id": "facade_right",
+    "status": "pass",
+    "tolerance_px": 3.0
+   },
+   {
+    "daylight": 63.0,
+    "dusk": 63.0,
+    "id": "mullion_spacing",
+    "status": "pass",
+    "tolerance_px": 2.0
+   },
+   {
+    "daylight": 2.666,
+    "dusk": 2.666,
+    "id": "roofline_angle",
+    "status": "pass",
+    "tolerance_deg": 0.05
+   },
+   {
+    "daylight": 21,
+    "dusk": 21,
+    "id": "mullion_count",
+    "status": "pass",
+    "tolerance": 0
+   },
+   {
+    "daylight": [
+     1028,
+     667,
+     1504,
+     687
+    ],
+    "dusk": [
+     1028,
+     667,
+     1504,
+     687
+    ],
+    "id": "canopy_edge",
+    "status": "pass",
+    "tolerance_px": 3.0
+   },
+   {
+    "daylight": [
+     2069,
+     583,
+     2196,
+     700
+    ],
+    "dusk": [
+     2069,
+     583,
+     2196,
+     700
+    ],
+    "id": "sign_zone_emblem",
+    "status": "pass",
+    "tolerance_px": 3.0
+   },
+   {
+    "daylight": [
+     2002,
+     481,
+     2196,
+     526
+    ],
+    "dusk": [
+     2002,
+     481,
+     2196,
+     526
+    ],
+    "id": "sign_zone_wordmark",
+    "status": "pass",
+    "tolerance_px": 3.0
+   }
+  ],
+  "failing": [],
+  "independent_reviewer_must_confirm": true,
+  "note": "automated pixel agreement only; an independent reviewer must confirm the pair geometry on the real generated pair",
+  "status": "pass"
+ },
  "placement_proof_vehicle": {
   "basis": "owner-adopted QX60 platform-twin proxy (comment 7859667817) and candidate public dimensions; non-OEM, never V5; QC placement proof only",
   "dimensions_m": {
@@ -411,13 +570,13 @@
    }
   }
  },
- "qc_sha256": "9e5e15151be95e8cf459ecdd25a9faa8da5587b46d9eb4f62b967e601cb4394a",
+ "qc_sha256": "9c0876d4946be9b7e6bf4a4e4a3e3ea1c83bf6ae2ef0fc96e6a9e53e0e6cf4ad",
  "run": {
   "adapter": "mock (mock_adapter(); the only adapter accepted)",
   "calibration_original_exclusions": {
    "canonical_pixel_sha256": [
-    "10616dd0dbeab6f152eb1af8507193e053372236cd704fac54d47dda777913d2",
-    "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240"
+    "60ea19828341c13733ed63358ceff0d646d5e53d63107375bb12618b889f1309",
+    "a564e160f063a84e889bbb956a2e318d2d836dad81f31109cea28bab43b23b87"
    ],
    "file_sha256": "recomputed at run time from the private copies; encoder-dependent, so not committed",
    "gate": "calibration_runner.registration_refusal"
@@ -427,7 +586,7 @@
    "dispatch_authorized": false,
    "expected_cents": 450,
    "items": 2,
-   "plan_sha256": "719c88db953c72b7760a11ab1433f6bac9bc4c115fe6a8a40e24010f4f8f81cb",
+   "plan_sha256": "fb71dec347a68d44256d3371641b649ab9fc44afa804a39ced665d83fa4939e4",
    "planning_cents_per_attempt": 225,
    "price_evidence": {
     "file": "scripts/marketpass-media/provider-price-evidence-v1.json",
@@ -474,9 +633,9 @@
    ],
    "placement": "primary",
    "prompt_pair": {
-    "daylight_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
-    "dusk_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
-    "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f"
+    "daylight_prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
+    "dusk_prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
+    "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e"
    }
   },
   "issue": 239,
@@ -489,7 +648,7 @@
      "reason": null,
      "resized": false
     },
-    "canonical_pixel_sha256": "10616dd0dbeab6f152eb1af8507193e053372236cd704fac54d47dda777913d2",
+    "canonical_pixel_sha256": "60ea19828341c13733ed63358ceff0d646d5e53d63107375bb12618b889f1309",
     "classification": {
      "class": "calibration-only",
      "counts_toward_coverage": false,
@@ -497,11 +656,11 @@
      "destination_asset": false,
      "reason": "calibration evidence only"
     },
-    "dispatch_key": "8921f3fc3ab8dbc3ede966ac1ecea3750fb11826beef4f2801d6048635a71d14",
+    "dispatch_key": "fa2845c354b55474e2f8306a9abf1dd57e3a088c79f44fdc3e2f7116b6cdb8f7",
     "file_digests_in_historical_set": false,
     "item": "first-candidate-mp-g01-dusk-primary",
     "layout": "MP-G01",
-    "mock_receipt_sha256": "bff30ccb3d8faa0a46de1b1376d0af1c0944fd702ea9c3797228dade05b2f4f3",
+    "mock_receipt_sha256": "5ab07f5e52fffd7ed06dbfffef0ba1dd725d84edfc7708b74734c1b37b35c4e0",
     "pixels_in_historical_fingerprints": false,
     "placement": "primary",
     "readback_pixels_equal": true,
@@ -519,8 +678,8 @@
      "reason": null,
      "resized": false
     },
-    "canonical_pixel_sha256": "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240",
-    "canvas_status": "proposed pending owner canvas adoption",
+    "canonical_pixel_sha256": "a564e160f063a84e889bbb956a2e318d2d836dad81f31109cea28bab43b23b87",
+    "canvas_status": "owner-selected private calibration canvas (#239 comment 7871614153)",
     "classification": {
      "class": "calibration-only",
      "counts_toward_coverage": false,
@@ -528,11 +687,11 @@
      "destination_asset": false,
      "reason": "calibration evidence only"
     },
-    "dispatch_key": "73856417eab730b47ea2916fefd9ea33279a0197b553d7b432c96606aac318a0",
+    "dispatch_key": "ce65ab6da26c51adfd241f8a1578fbfcf4a1550fb351bcafef1bbfc050189177",
     "file_digests_in_historical_set": false,
     "item": "first-candidate-mp-g02-daylight-primary",
     "layout": "MP-G02",
-    "mock_receipt_sha256": "078209ef0f52aed3794f165707261fa156633451a97fbe684d16e7cbffdcfb40",
+    "mock_receipt_sha256": "997861c15533826088691054b814bb0926baa87548a15b4aa64fffc76a3c1345",
     "pixels_in_historical_fingerprints": false,
     "placement": "primary",
     "readback_pixels_equal": true,
@@ -544,7 +703,7 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "c06626d475bc8ee47ed8193ed7d6757f2dae9d1beb79d8bcbb9d65f052a6a07e",
+  "run_sha256": "802e1e13d7a79257ffe557c39765e9c33830b8a01c2a650626d74e3dc6ef5220",
   "satisfies_real_gates": false,
   "schema": "mp-infiniti-calibration-runner-v1",
   "standing": "mock-only run: synthetic geometry drawn by the mock adapter; never artwork, never a provider output, never stored outside the caller's private directory, never registered, never counted"

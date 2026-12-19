@@ -38,8 +38,16 @@ EPC_LIKE = re.compile(r"\b\d{5}\s*-?\s*[a-z0-9]{3,5}\b")
 DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d"), "-")
 PHOTO_UNSCANNED = re.compile(r"\.entries\[\d+\]\.(?:member|archive|owner_recorded_sha256)|\.packs\[\d+\]\.archive"
                              r"|\.source\.(?:inventory_sha256|entries_lock_sha256|observations_lock_sha256)|\.source\.review_derivatives_not_committed\[\d+\]\.sha256")
-PHOTO_INVENTORY_LOCK = "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097"
-PHOTO_OBSERVATION_LOCK = "b6167455e897fcba83d4c7f2ea35e204b81bed9cfe74c2c459e06fda97ed026c"
+PHOTO_INVENTORY_LOCK = "7651aac8533252bfe3680bab5c2b0aef72424df59cb8f7bb59a406a0dafce209"
+PHOTO_OBSERVATION_LOCK = "bd749a76713f5f6cc180fa3406a5a2377a7b6c46f98a71330c28fdbc6948fd27"
+PHOTO_ARCHIVES = {
+    "P1": "2027-infiniti-qx60-exterior - Photos.zip", "P2": "2027-infiniti-qx60-interior - Photos.zip",
+    "P3": "2027-infiniti-qx60-sport-grade - Photos.zip", "P4": "2027-infiniti-qx65-dynamic - Photos.zip",
+    "P5": "2027-infiniti-qx65-exterior - Photos.zip",
+    "P6": "2027-infiniti-qx80-brings-commanding-presence-powerful-technology-and-first-class-comforton-sale-from-85590 - Photos.zip",
+    "P7": "all-new-infiniti-qx65-earns-2026-iihs-top-safety-pick-adding-to-brands-safety-accolades - Photos.zip"}
+DEFAULT_IGNORABLE = (0x00AD, 0x034F, 0x061C, (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x206F),
+                     0x3164, (0xFE00, 0xFE0F), 0xFEFF, 0xFFA0, (0xFFF0, 0xFFF8), (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF))
 PHOTO_STORAGE_RULE = "originals stay private; never committed, never a generation input, reference or background"
 PHOTO_CORRELATION_RULES = {"qx60-autograph-wheel": "one bucket per photo", "qx60-sport-wheel": "one bucket per photo", "qx65-wheel": "one bucket per photo",
                            "qx80-dark-wheel": "one bucket per photo", "tyres": "one bucket per photo", "qx65-mid-year-markers": "markers among photos",
@@ -331,8 +339,12 @@ def _count_int(v):
     return type(v) is int and v >= 0
 
 
+def _ignorable(cp):
+    return any(cp == r if isinstance(r, int) else r[0] <= cp <= r[1] for r in DEFAULT_IGNORABLE)
+
+
 def _norm_text(t):
-    t = "".join(ch for ch in unicodedata.normalize("NFKC", str(t)) if unicodedata.category(ch) != "Cf")
+    t = "".join(ch for ch in unicodedata.normalize("NFKC", str(t)) if unicodedata.category(ch) != "Cf" and not _ignorable(ord(ch)))
     return t.translate(DASHES).lower()
 
 
@@ -469,10 +481,13 @@ def check_photos(doc, paint_codes, refs=None):
             why.append(f"photo {k} must be non-empty text")
     if (doc.get("originals") or {}).get("storage_rule") != PHOTO_STORAGE_RULE:
         why.append("photo originals storage_rule must stay: " + PHOTO_STORAGE_RULE)
-    olock = digest([[x.get("id"), (x.get("model") or {}).get("value"), (x.get("grade") or {}).get("value"), x.get("badge_text_visible")] for x in obs])
+    olock = digest([[x.get("id"), (x.get("model") or {}).get("value"), (x.get("model") or {}).get("basis"), (x.get("grade") or {}).get("value"),
+                     x.get("badge_text_visible"), x.get("view"), x.get("wheel_visible")] for x in obs])
     if olock != PHOTO_OBSERVATION_LOCK or src.get("observations_lock_sha256") != PHOTO_OBSERVATION_LOCK:
         why.append("photo observations (id, model, grade, badge text) differ from the locked review; a changed reading needs a reviewed lock update")
-    lock = digest([[e.get("id"), e.get("owner_recorded_sha256"), e.get("width"), e.get("height"), e.get("duplicate_of")] for e in entries])
+    lock = digest([[e.get("id"), e.get("owner_recorded_sha256"), e.get("width"), e.get("height"), e.get("duplicate_of"), e.get("member")] for e in entries])
+    if {p.get("id"): p.get("archive") for p in packs} != PHOTO_ARCHIVES or len(packs) != len(PHOTO_ARCHIVES):
+        why.append("photo packs and archive names differ from the pinned seven archives")
     if lock != PHOTO_INVENTORY_LOCK or (doc.get("source") or {}).get("entries_lock_sha256") != PHOTO_INVENTORY_LOCK:
         why.append("photo entries (id, sha256, width, height, duplicate_of) differ from the locked owner inventory")
     pack_by = {p.get("id"): p for p in packs}
@@ -517,6 +532,8 @@ def check_photos(doc, paint_codes, refs=None):
             why.append(f"photo observation {i} lacks view, wheel visibility or badge text")
     why += photo_derivation_problems(doc, paint_codes)
     cors = doc.get("correlations", [])
+    if sorted(c.get("id") for c in cors) != sorted(PHOTO_CORRELATION_RULES):
+        why.append("photo correlation ids differ from the pinned set: " + ", ".join(sorted(PHOTO_CORRELATION_RULES)))
     dup = sorted(k for k, n in Counter(c.get("id") for c in cors).items() if n > 1)
     if dup:
         why.append(f"duplicate photo correlation ids: {dup}")

@@ -43,6 +43,7 @@ VARIANTS = (("dusk", "MP-G01"), ("daylight", "MP-G02"))
 ZONE_COLOUR = {"daylight": {"emblem_zone": "#d6d8dc", "wordmark_zone": "#d2d5da"}, "dusk": {"emblem_zone": "#4a4e55", "wordmark_zone": "#464a51"}}
 VEHICLE_MARKER = (251, 251, 247)
 SKIP_ROLES = {"hero_clear_zone", "vehicle_envelope"}
+MULLION_HALF_PX = 1.5
 
 
 class Refused(ValueError):
@@ -110,9 +111,18 @@ def render(geometry, camera, kind, canvas):
     g = dict(geometry, camera_solutions={"_": camera})
     col = colours(kind)
     a = np.zeros((h, w, 3), np.uint8)
+    import virtual_layout_calibration as VL
+    y0, y1 = VL.horizon_row(camera, w, h, 0.0), VL.horizon_row(camera, w, h, float(w))
+    fill(a, [[0, 0], [w, 0], [w, y1], [0, y0]], col["sky"])
+    fill(a, [[0, y0], [w, y1], [w, h], [0, h]], col["ground"])
     for p in B.primitives(g, "_", [w, h]):
+        if p["role"] in ("sky", "ground"):
+            continue
         if "poly" in p and p["role"] not in SKIP_ROLES:
             fill(a, p["poly"], col[p["role"]])
+        elif p["role"] == "mullion":
+            (x0, y0), (x1, y1) = p["line"]
+            fill(a, [[x0 - MULLION_HALF_PX, y0], [x0 + MULLION_HALF_PX, y0], [x1 + MULLION_HALF_PX, y1], [x1 - MULLION_HALF_PX, y1]], col["mullion"])
     return Image.fromarray(a)
 
 
@@ -151,7 +161,23 @@ def camera_problems(camera):
     return why
 
 
-def frozen_inputs(spec=None, draft=None, pair=None):
+def freeze_problems(freeze, pair, spec_sha256):
+    """The runner accepts only prompts pinned in the freeze candidate, and only while the candidate is intact and names this spec."""
+    why = []
+    if not isinstance(freeze, dict) or freeze.get("freeze_candidate_sha256") != digest({k: v for k, v in freeze.items() if k != "freeze_candidate_sha256"}):
+        return ["the freeze candidate does not hash to its freeze_candidate_sha256"]
+    if freeze.get("status") != CP.FREEZE_STATUS:
+        why.append(f"the freeze candidate status is not '{CP.FREEZE_STATUS}'")
+    pinned = {p.get("prompt_sha256") for p in (freeze.get("prompts") or {}).values()}
+    for name, key in (("dusk", "dusk"), ("daylight", "daylight")):
+        if pair[key]["prompt_sha256"] not in pinned:
+            why.append(f"the {name} prompt digest is not pinned in the freeze candidate")
+    if (freeze.get("shared_specification") or {}).get("spec_sha256") != spec_sha256 or freeze.get("pair_sha256") != pair.get("pair_sha256"):
+        why.append("the freeze candidate does not name this spec and matched pair")
+    return why
+
+
+def frozen_inputs(spec=None, draft=None, pair=None, freeze=None):
     """The frozen inputs, always from the committed building spec; a caller-supplied spec is only compared, never used."""
     committed = load(B.SPEC_OUT)
     why = []
@@ -174,6 +200,7 @@ def frozen_inputs(spec=None, draft=None, pair=None):
     if pair["pair_problems"]:
         why.append("the matched pair manifest records problems: " + "; ".join(pair["pair_problems"]))
     why += camera_problems(spec["master"]["geometry"]["camera_solutions"][PLACEMENT])
+    why += freeze_problems(freeze if freeze is not None else load(CP.FREEZE_OUT), pair, spec.get("spec_sha256"))
     if why:
         raise Refused("; ".join(why))
     return {"prompt_pair": {"pair_sha256": pair["pair_sha256"], "dusk_prompt_sha256": pair["dusk"]["prompt_sha256"],

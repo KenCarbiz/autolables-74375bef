@@ -38,7 +38,7 @@
    "owner": "ken",
    "source": "mp-g01-calibration-runbook-v1.json blockers.first_image",
    "status": "required",
-   "why_it_blocks": "no provider may receive the prompt pair (MP-G01 dusk and MP-G02 daylight) until the owner accepts the frozen pair digest 5677862ef60c"
+   "why_it_blocks": "the pair is accepted in principle (#239 comment 7871693720) but final owner approval of the freeze-candidate digests f2ec6f415450 (MP-G01) and 4ecefbafd22d (MP-G02) is pending; no provider may receive the prompts until then (pair digest 81598c771855"
   },
   {
    "id": "runner-scope",
@@ -97,14 +97,6 @@
    "why_it_blocks": "no owner authorization (mp_generation_authorize, seven days at most) covers this plan; the pair's worst case is 1350 cents at a provider-unconfirmed price; the mock runner refuses any spend authorization"
   },
   {
-   "id": "mp-g02-canvas",
-   "kind": "owner",
-   "owner": "ken",
-   "source": "this packet",
-   "status": "required",
-   "why_it_blocks": "Option A covers MP-G01 only; the MP-G02 daylight draft uses 2560x1440 only as proposed pending owner canvas adoption"
-  },
-  {
    "id": "official-logo-file",
    "kind": "owner",
    "owner": "ken",
@@ -157,7 +149,7 @@
    1440
   ],
   "destination_canvases": "unchanged (1920x1080 desktop and every pinned destination size)",
-  "mp_g02": "proposed pending owner canvas adoption",
+  "mp_g02": "owner-selected private calibration canvas (#239 comment 7871614153)",
   "profile": "mp-ref02-desktop-hidpi",
   "scope": "private calibration only, owner Option A",
   "transformation": "none"
@@ -370,7 +362,7 @@
   "mode": "mock",
   "outputs": [
    {
-    "canonical_pixel_sha256": "10616dd0dbeab6f152eb1af8507193e053372236cd704fac54d47dda777913d2",
+    "canonical_pixel_sha256": "60ea19828341c13733ed63358ceff0d646d5e53d63107375bb12618b889f1309",
     "layout": "MP-G01",
     "readback_pixels_equal": true,
     "size": [
@@ -380,7 +372,7 @@
     "variant": "dusk"
    },
    {
-    "canonical_pixel_sha256": "46847b17fdcacad6f534e8741a08b1650fdbe1ef0c4a0ba8bf3af013518ab240",
+    "canonical_pixel_sha256": "a564e160f063a84e889bbb956a2e318d2d836dad81f31109cea28bab43b23b87",
     "layout": "MP-G02",
     "readback_pixels_equal": true,
     "size": [
@@ -390,17 +382,37 @@
     "variant": "daylight"
    }
   ],
-  "run_sha256": "c06626d475bc8ee47ed8193ed7d6757f2dae9d1beb79d8bcbb9d65f052a6a07e"
+  "run_sha256": "802e1e13d7a79257ffe557c39765e9c33830b8a01c2a650626d74e3dc6ef5220"
  },
- "packet_sha256": "583529b8ad42f8299bf6b3d41fa2ba7e79f5eefd3491dd1e6957c3076ff41490",
+ "packet_sha256": "ff20f15109b12ce0c0a2d24f7bd16304e6a8f566afe993f135079a73b4edadb8",
  "prompt_pair": {
-  "daylight_mp_g02_prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
-  "dusk_mp_g01_prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+  "daylight_mp_g02_prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
+  "dusk_mp_g01_prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
+  "freeze_candidate": {
+   "digest_changes": [
+    {
+     "from": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+     "layout": "MP-G01",
+     "reason": "owner condition 2 (comment 7871693720): the camera sentence now states a level, untilted camera (pitch 0, roll 0) with a vertical perspective-control lens shift of the principal point that places the level horizon at 55.8 percent; no approved value changed",
+     "to": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7"
+    },
+    {
+     "from": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
+     "layout": "MP-G02",
+     "reason": "owner condition 2 (comment 7871693720): the camera sentence now states a level, untilted camera (pitch 0, roll 0) with a vertical perspective-control lens shift of the principal point that places the level horizon at 55.8 percent; no approved value changed",
+     "to": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452"
+    }
+   ],
+   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json",
+   "freeze_candidate_sha256": "9d8f87d81580265dd942ad40044bbc5ba1d281c9b4c736256de44bc670691c86",
+   "shared_specification_sha256": "b74b03f412ddac6fc77c6c12abfe2995e1a3731fd289538c880c4e126f7af3e8",
+   "status": "accepted in principle; final owner approval pending"
+  },
   "only_differing_section": "lighting",
-  "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f",
-  "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a",
-  "status": "draft-unaccepted"
+  "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e",
+  "shared_sections_sha256": "be87ae36848b3fa41024b54dfd21504542e40bb85a5e37d99795e4034103918c",
+  "status": "accepted in principle; final owner approval pending"
  },
  "qc": {
   "automated": "pass",
@@ -427,8 +439,40 @@
   "exclusion": "pass",
   "matched_pair_pixels_identical": true,
   "overall": "hold: automated checks pass on the mock outputs; photorealism needs the independent reviewer on a real image",
-  "qc_sha256": "9e5e15151be95e8cf459ecdd25a9faa8da5587b46d9eb4f62b967e601cb4394a"
+  "pair_geometry": {
+   "bad_fixtures_rejected": {
+    "different_facade_length": true,
+    "moved_sign_zone": true,
+    "shifted_roofline": true,
+    "tilted_horizon": true
+   },
+   "independent_reviewer_must_confirm": true,
+   "status": "pass"
+  },
+  "qc_sha256": "9c0876d4946be9b7e6bf4a4e4a3e3ea1c83bf6ae2ef0fc96e6a9e53e0e6cf4ad"
  },
+ "resolved_owner_decisions": [
+  {
+   "id": "mp-g02-canvas",
+   "resolved_by": {
+    "canvas": [
+     2560,
+     1440
+    ],
+    "comment_id": 7871614153,
+    "issue": 239,
+    "scope": "MP-G02 private calibration canvas only"
+   }
+  },
+  {
+   "detail": "accepted in principle with conditions; final owner approval of the freeze candidate is still required",
+   "id": "prompt-pair-in-principle",
+   "resolved_by": {
+    "comment_id": 7871693720,
+    "issue": 239
+   }
+  }
+ ],
  "satisfies_real_gates": false,
  "schema": "mp-infiniti-first-candidate-acceptance-packet-v1",
  "standing": "mock-only acceptance packet for a private calibration candidate; not certified; satisfies_real_gates false; nothing approved, dispatched, charged or stored outside a temporary directory"

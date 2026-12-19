@@ -91,7 +91,7 @@ class MockRunner(unittest.TestCase):
             self.assertFalse(o["file_digests_in_historical_set"])
             self.assertFalse(o["pixels_in_historical_fingerprints"])
             self.assertEqual(o["real_cents"], 0)
-        self.assertEqual(self.rec["outputs"][1]["canvas_status"], "proposed pending owner canvas adoption")
+        self.assertEqual(self.rec["outputs"][1]["canvas_status"], "owner-selected private calibration canvas (#239 comment 7871614153)")
         self.assertNotIn("canvas_status", self.rec["outputs"][0])
         self.assertEqual(len(list((Path(self.tmp.name) / "a").iterdir())), 4)
         self.assertFalse(self.rec["satisfies_real_gates"])
@@ -209,6 +209,39 @@ class MockRunner(unittest.TestCase):
         px = self.rec["outputs"][0]["canonical_pixel_sha256"]
         with mock.patch.object(R, "historical_pixel_digests", return_value=frozenset({px})):
             self.assertIn("matches pinned historical artwork", self.refused(copy.deepcopy(self.frozen), R.mock_adapter(), Path(self.tmp.name) / "h"))
+
+    def test_only_prompts_pinned_in_the_freeze_candidate_run(self):
+        import calibration_prompt as CP
+        freeze, pair = load(CP.FREEZE_OUT), load(CP.PAIR_OUT)
+        self.assertEqual(R.freeze_problems(freeze, pair, freeze["shared_specification"]["spec_sha256"]), [])
+
+        def resealed(f):
+            f["freeze_candidate_sha256"] = digest({k: v for k, v in f.items() if k != "freeze_candidate_sha256"})
+            return f
+        bad = copy.deepcopy(freeze)
+        bad["prompts"]["MP-G01"]["prompt_sha256"] = digest("another prompt")
+        with self.assertRaises(R.Refused) as cm:
+            R.frozen_inputs(freeze=resealed(bad))
+        self.assertIn("dusk prompt digest is not pinned", str(cm.exception))
+        bad = copy.deepcopy(freeze)
+        bad["prompts"]["MP-G02"]["prompt_sha256"] = digest("another prompt")
+        with self.assertRaises(R.Refused) as cm:
+            R.frozen_inputs(freeze=resealed(bad))
+        self.assertIn("daylight prompt digest is not pinned", str(cm.exception))
+        for k, v, msg in (("status", "frozen", "status is not"), ("pair_sha256", digest("x"), "does not name this spec")):
+            bad = copy.deepcopy(freeze)
+            bad[k] = v
+            with self.assertRaises(R.Refused) as cm:
+                R.frozen_inputs(freeze=resealed(bad))
+            self.assertIn(msg, str(cm.exception))
+        bad = copy.deepcopy(freeze)
+        bad["status"] = "frozen"
+        with self.assertRaises(R.Refused) as cm:
+            R.frozen_inputs(freeze=bad)
+        self.assertIn("does not hash", str(cm.exception))
+        real = R.load
+        with mock.patch.object(R, "load", lambda p: resealed(dict(copy.deepcopy(freeze), prompts={})) if p == CP.FREEZE_OUT else real(p)):
+            self.assertIn("not pinned in the freeze candidate", self.refused(copy.deepcopy(self.frozen), R.mock_adapter(), self.tmp.name))
 
     def test_frozen_inputs_refuse_a_draft_and_manifest_that_disagree_or_a_broken_pair(self):
         import calibration_prompt as CP
@@ -377,6 +410,40 @@ class FirstCandidateQC(unittest.TestCase):
             b = FQ.build()
         self.assertIsNone(b["bad_fixtures"]["historical_digest"]["registration_of_historical_pixel_digest"])
         self.assertFalse(b["bad_fixtures"]["historical_digest"]["rejected"])
+
+    def test_pair_geometry_agrees_on_the_mock_pair_and_rejects_each_bad_fixture(self):
+        pg = self.b["pair_geometry"]
+        self.assertEqual((pg["status"], pg["failing"], pg["independent_reviewer_must_confirm"]), ("pass", [], True))
+        self.assertEqual({c["id"] for c in pg["checks"]}, {"horizon_row", "horizon_tilt", "roofline_row_at_centre", "roofline_angle", "facade_left", "facade_right",
+                                                           "mullion_spacing", "mullion_count", "canopy_edge", "sign_zone_emblem", "sign_zone_wordmark"})
+        f = pg["bad_fixtures"]
+        self.assertEqual(set(f), {"shifted_roofline", "different_facade_length", "moved_sign_zone", "tilted_horizon"})
+        self.assertTrue(all(v["rejected"] for v in f.values()))
+        self.assertIn("roofline_row_at_centre", f["shifted_roofline"]["failing"])
+        self.assertTrue({"facade_left", "facade_right"} & set(f["different_facade_length"]["failing"]))
+        self.assertEqual(f["moved_sign_zone"]["failing"], ["sign_zone_emblem"])
+        self.assertIn("horizon_tilt", f["tilted_horizon"]["failing"])
+        self.assertTrue(self.b["every_bad_fixture_rejected"])
+        dusk = FQ.pair_geometry(R.render(self.geom, self.cam, "dusk", R.CANVAS), "dusk")
+        day = FQ.pair_geometry(self.day, "daylight")
+        self.assertEqual(dusk["mullion_count"], 21)
+        for key, delta in (("horizon_row", 3), ("horizon_tilt", 3), ("roofline_row_at_centre", 4), ("facade_left", 4), ("facade_right", 4), ("mullion_spacing", 3),
+                           ("roofline_angle", 0.06), ("mullion_count", 1)):
+            bad = dict(day, **{key: day[key] + delta})
+            self.assertEqual(FQ.compare_pair(dusk, bad)["failing"], [key], key)
+        for key in ("canopy_edge", "sign_zone_emblem", "sign_zone_wordmark"):
+            bad = dict(day, **{key: [day[key][0] + 4] + day[key][1:]})
+            self.assertEqual(FQ.compare_pair(dusk, bad)["failing"], [key], key)
+            self.assertEqual(FQ.compare_pair(dusk, dict(day, **{key: None}))["failing"], [key], key)
+        self.assertEqual(FQ.compare_pair(dusk, dict(day, mullion_count=0))["failing"], ["mullion_count"])
+        self.assertEqual(FQ.compare_pair(dict(dusk, mullion_count=0), dict(day, mullion_count=0))["failing"], ["mullion_count"])
+
+    def test_a_failed_pair_geometry_or_an_accepted_pair_fixture_fails_the_build(self):
+        real = FQ.compare_pair
+        with mock.patch.object(FQ, "compare_pair", lambda a, b: dict(real(a, b), status="fail", failing=["horizon_row"])):
+            self.assertEqual(FQ.build()["automated_qc"], "fail")
+        with mock.patch.object(FQ, "pair_geometry_fixtures", lambda *a: {"tilted_horizon": {"status": "pass", "failing": [], "rejected": False}}):
+            self.assertFalse(FQ.build()["every_bad_fixture_rejected"])
 
     def test_a_pair_that_differs_in_geometry_or_a_failed_exclusion_fails_the_automated_qc(self):
         real = FQ.measure_plate

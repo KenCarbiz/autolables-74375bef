@@ -27,7 +27,15 @@ PAIR_OUT = OUT / "mp-g01-g02-matched-pair-v1.json"
 PAIR_SCHEMA = "mp-infiniti-matched-prompt-pair-v1"
 SECTIONS = ("header", "architecture", "framing", "lighting", "prohibitions", "rules")
 LIGHTING_SECTION = "lighting"
-MP_G02_CANVAS_STATUS = "proposed pending owner canvas adoption"
+MP_G02_CANVAS_STATUS = "owner-selected private calibration canvas (#239 comment 7871614153)"
+FREEZE_OUT = OUT / "mp-g01-g02-freeze-candidate-v1.json"
+FREEZE_SCHEMA = "mp-infiniti-prompt-freeze-candidate-v1"
+FREEZE_STATUS = "accepted in principle; final owner approval pending"
+PROMPT_DECISION = {"issue": 239, "comment_id": 7871693720, "quote": "The prompt pair is accepted in principle, subject to Ken's final approval."}
+CANVAS_DECISION = {"issue": 239, "comment_id": 7871614153, "canvas": [2560, 1440], "scope": "MP-G02 private calibration canvas only"}
+SUPERSEDED_PROMPTS = {"MP-G01": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+                      "MP-G02": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159"}
+SHARED_SPEC_SECTIONS = ("architecture", "framing", "prohibitions")
 APRON_STATEMENT = {"dusk": "the same dry light-grey concrete forecourt", "daylight": "the concrete forecourt is dry and light grey"}
 LIGHTING_WORDS = frozenset("""a about above after and are around at azimuth band below blank blue canopy cinematic clear concrete crisp daylight deep degrees
 diffuse dome downlights dry dusk filling forecourt frame from glass glow grey ground hard horizon in interior is just k light light-grey lights look no
@@ -39,7 +47,7 @@ DUSK_DRY_STATEMENT = "no wet look and no puddles"
 NUMBER = re.compile(r"\d")
 NUMBER_SLOT = re.compile(r"\b\d+(?:\.\d+)? (?:degrees|K)\b")
 RUNBOOK = MEDIA / "out" / "mp-g01-calibration-runbook-v1.json"
-STATUS = "draft-unaccepted"
+STATUS = FREEZE_STATUS
 BRANDS = re.compile(r"(?i)\b(infiniti|nissan|hyundai|genesis|lexus|acura|volkswagen|vw|toyota|honda|bmw|audi|mercedes|retailer|iredi|marketpass|autolabels|qx\d+)\b")
 CALIBRATION_ITEM = {"layout": "MP-G01", "placement": "primary", "profile": CA.CALIBRATION_PROFILE, "canvas": [2560, 1440]}
 
@@ -69,11 +77,36 @@ def architecture(geometry):
     ])
 
 
+def lens_shift_authority(geometry):
+    """The vertical lens shift that reconciles pitch 0 with the 55.8 percent horizon, read from the active camera solutions: with pitch 0 the
+    horizon is the principal point's row, h/2 + shift_y*h (virtual_calibration_scene.posed_matrices, photographic/geometry.camera_matrices), and
+    the scene contract's pitch rule sets framing by vertical lens shift. Refused unless every placement agrees and the arithmetic holds."""
+    t, fr, sols = geometry["camera_targets"], geometry["framing"], geometry["camera_solutions"]
+    shifts = {round(c["shift_y"], 9) for c in sols.values()}
+    if len(shifts) != 1:
+        raise ValueError("the placements disagree on the vertical lens shift")
+    shift = shifts.pop()
+    if any(c["pitch_deg"] != 0.0 or c["roll_deg"] != 0.0 for c in sols.values()) or t["pitch_deg"] != 0.0 or t["roll_deg"] != 0:
+        raise ValueError("the camera is not level: pitch and roll must be 0")
+    if round(0.5 + shift, 9) != round(fr["horizon_y_norm"], 9):
+        raise ValueError(f"horizon {fr['horizon_y_norm']} is not the principal-point row 0.5 + shift_y ({shift})")
+    contract = load(B.SCENE_CONTRACT)["cameras"]["marketpass-signature"]
+    return {"shift_y": shift, "horizon_y_norm": fr["horizon_y_norm"], "pitch_deg": 0.0, "roll_deg": 0.0,
+            "relation": "horizon row = h/2 + shift_y * h at pitch 0 (principal point = canvas centre + shift)",
+            "sources": {"camera_solutions": geometry["source"]["records"], "records_file": geometry["source"]["file"],
+                        "principal_point": "scripts/marketpass-media/virtual_calibration_scene.py posed_matrices; scripts/marketpass-media/photographic/geometry.py camera_matrices",
+                        "pitch_rule": {"file": rel(B.SCENE_CONTRACT), "text": contract["pitch_rule"]},
+                        "placement_note": "photographic/marketpass_camera_standard.py treats shift_x/shift_y as placement framing, not camera pose"}}
+
+
 def framing(geometry):
     t, fr = geometry["camera_targets"], geometry["framing"]
+    shift = lens_shift_authority(geometry)["shift_y"]
     return " ".join([
-        f"Camera: {_n(t['lens_equivalent_mm'])} mm full-frame-equivalent lens at {_n(t['camera_height_m'], 2)} metres above the ground, pitch 0 degrees, "
-        f"roll {_n(t['roll_deg'])} degrees, level horizon at {_n(fr['horizon_y_norm'] * 100)} percent of the image height from the top; vertical lines stay vertical.",
+        f"Camera: {_n(t['lens_equivalent_mm'])} mm full-frame-equivalent lens at {_n(t['camera_height_m'], 2)} metres above the ground, held level and untilted, "
+        f"pitch 0 degrees and roll {_n(t['roll_deg'])} degrees; a vertical perspective-control lens shift moves the principal point {_n(shift * 100)} percent of "
+        f"the image height below the frame centre, which places the level horizon at {_n(fr['horizon_y_norm'] * 100)} percent of the image height from the top; "
+        "vertical lines stay vertical.",
         f"The camera looks at the empty vehicle position on the apron, {_n(geometry['camera_solutions']['primary']['distance_m'])} metres away, from "
         f"{_n(t['yaw_deg_from_head_on'])} degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame.",
         f"Sky fills about {_n(fr['sky_pct'], 0)} percent of the frame height above the roofline.",
@@ -197,6 +230,7 @@ def build_all(spec_body=None):
     if mismatch:
         raise ValueError("the dusk and daylight drafts are not a matched pair: " + "; ".join(mismatch))
     pair = pair_manifest(dusk_secs, day_secs, text, day_text, CALIBRATION_ITEM["canvas"], body["spec_sha256"])
+    freeze = freeze_candidate(dusk_secs, day_secs, text, day_text, body["spec_sha256"], pair, lens_shift_authority(master["geometry"]))
     hidpi = {r["placement"]: r["record_sha256"] for r in authority["proposed_hidpi_records"]}
     mp_g01 = {
         "item": dict(CALIBRATION_ITEM, output_class="calibration-only", private=True, deliverable=False, counts_toward_coverage=False),
@@ -266,20 +300,51 @@ def build_all(spec_body=None):
         "output_class": "calibration-only", "private": True,
         "prompt_draft_on_2560x1440": day_text, "prompt_sha256": digest(day_text), "problems": problems(day_text),
         "architecture_identical_to_mp_g01": architecture(master["geometry"]) == architecture(dusk["geometry"]),
-        "blockers": [{"id": "mp-g02-calibration-canvas", "owner": "ken", "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule "
-                                                                                  "(1080 is not a multiple of 16); the MP-G02 draft uses the same private 2560x1440 "
-                                                                                  "canvas, proposed pending owner canvas adoption"},
-                     {"id": "mp-g02-hidpi-records", "owner": "claude", "detail": "after a canvas decision, compute MP-G02 records on that canvas from the authoritative "
-                                                                                 "scene and prove normalized equivalence with the desktop records"},
+        "resolved": [{"id": "mp-g02-calibration-canvas", "resolved_by": CANVAS_DECISION,
+                      "detail": "the owner selected 2560x1440 as the MP-G02 private calibration canvas, the same as MP-G01; 1920x1080 and every destination "
+                                "size are unchanged (1080 is not a multiple of 16, so 1920x1080 is refused by the provider size rule)"}],
+        "blockers": [
+                     {"id": "mp-g02-hidpi-records", "owner": "claude", "detail": "the canvas is decided (comment 7871614153): compute MP-G02 records on it from the "
+                                                                                 "authoritative scene and prove normalized equivalence with the desktop records"},
                      {"id": "mp-g02-gates", "owner": "ken / external-evidence", "detail": "V5, V6, V7, prompt acceptance and every spend gate, as for MP-G01"}],
         "recommended_order": "calibrate MP-G01 first as engineered (its canvas, records and runbook exist); because dusk takes its geometry from the daylight master, "
                              "the MP-G02 daylight calibration follows on the same geometry and only the light changes",
     }
     out = {"schema": SCHEMA, "issue": 239, "mp_g01": mp_g01, "provenance": provenance, "runner_scope": runner_scope, "mp_g02_next_step": mp_g02,
            "matched_pair": {"file": rel(PAIR_OUT), "pair_sha256": pair["pair_sha256"], "shared_sections_sha256": pair["shared_sections_sha256"]},
-           "standing": "draft for Ken's review; unaccepted; nothing dispatched, charged or approved; live dispatch stays locked"}
+           "standing": "prompt pair accepted in principle; final owner approval pending; not frozen; nothing dispatched, charged or approved; live dispatch stays locked"}
     out["draft_sha256"] = digest(out)
-    return out, pair
+    return out, pair, freeze
+
+
+def freeze_candidate(dusk_secs, day_secs, dusk_text, day_text, spec_sha256, pair, authority):
+    """Both prompts and their shared architectural specification pinned in one freeze candidate; accepted in principle, final approval pending."""
+    shared = {k: dict(dusk_secs)[k] for k in SHARED_SPEC_SECTIONS}
+    if any(dict(day_secs)[k] != v for k, v in shared.items()):
+        raise ValueError("the shared architectural specification differs between the two prompts")
+    shared["spec_sha256"] = spec_sha256
+    prompts = {"MP-G01": {"variant": "dusk", "prompt_sha256": digest(dusk_text), "prompt": dusk_text},
+               "MP-G02": {"variant": "daylight", "prompt_sha256": digest(day_text), "prompt": day_text}}
+    body = {"schema": FREEZE_SCHEMA, "issue": 239, "status": FREEZE_STATUS, "decision": PROMPT_DECISION, "canvas_decision": CANVAS_DECISION,
+            "canvas": list(CALIBRATION_ITEM["canvas"]), "prompts": prompts, "pair_sha256": pair["pair_sha256"],
+            "shared_specification": shared, "shared_specification_sha256": digest(shared), "lens_shift_authority": authority,
+            "digest_changes": [{"layout": lid, "from": SUPERSEDED_PROMPTS[lid], "to": prompts[lid]["prompt_sha256"],
+                                "reason": "owner condition 2 (comment 7871693720): the camera sentence now states a level, untilted camera (pitch 0, roll 0) with "
+                                          "a vertical perspective-control lens shift of the principal point that places the level horizon at 55.8 percent; "
+                                          "no approved value changed"} for lid in ("MP-G01", "MP-G02")],
+            "conditions": [{"id": "building-and-specs", "status": "met: the approved building direction and photographic specifications are unchanged"},
+                           {"id": "horizon-vs-pitch", "status": "met in the text: lens shift from the active camera solutions; independent review applies"},
+                           {"id": "identical-geometry", "status": "met: header, architecture, framing, prohibitions and rules are byte-identical; only lighting differs"},
+                           {"id": "canvas", "status": "met: 2560x1440 private calibration only; destination sizes unchanged"},
+                           {"id": "pinning", "status": "met: this freeze candidate pins both prompts and the shared specification"},
+                           {"id": "pair-comparison", "status": "open: the pixel pair-geometry check exists and runs on mock outputs only; a real generated pair "
+                                                                "needs it and an independent reviewer"},
+                           {"id": "branding", "status": "met: no generated lettering or logos; the official logo file is placed afterwards and is not received"}],
+            "not_authorized": ["paid generation", "provider dispatch", "hosted migrations", "deployment", "activation", "prompt freeze", "V7",
+                               "record adoption"],
+            "standing": "freeze candidate for Ken's final approval; not frozen; nothing dispatched or charged"}
+    body["freeze_candidate_sha256"] = digest(body)
+    return body
 
 
 def build(spec_body=None):
@@ -287,9 +352,10 @@ def build(spec_body=None):
 
 
 def main(argv=None):
-    d, pair = build_all()
+    d, pair, freeze = build_all()
     write(PROMPT_OUT, d)
     write(PAIR_OUT, pair)
+    write(FREEZE_OUT, freeze)
     print(f"MP-G01 calibration prompt draft {d['mp_g01']['prompt_sha256'][:12]} ({d['mp_g01']['prompt_chars']} chars), {STATUS}; problems {d['mp_g01']['problems']}")
     return 0
 

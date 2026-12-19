@@ -1,10 +1,10 @@
 {
- "draft_sha256": "1ebe72cf89c8ce7fc4525d6e1326980e9ce397159cbe20ce5aaee06731d6522d",
+ "draft_sha256": "5e77c975d57bad3117dc549d946c64e4a961c655f5e9481d48aa2373d4c0171f",
  "issue": 239,
  "matched_pair": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
-  "pair_sha256": "5677862ef60cf1aa7e3e9d1b8faf8e79ab18d99f31e343db0b08ccae1ca0fd2f",
-  "shared_sections_sha256": "2a8a0ac82010bdf6545e034f4b3183ebe339a3a8e2b8494aad8d5dfc18c3c31a"
+  "pair_sha256": "81598c771855b99dd792b8107b239aae97e04c026a540127806f6bbe86c50d3e",
+  "shared_sections_sha256": "be87ae36848b3fa41024b54dfd21504542e40bb85a5e37d99795e4034103918c"
  },
  "mp_g01": {
   "accepted": false,
@@ -25,25 +25,20 @@
   },
   "model": "gpt-image-2.5-sunburst-2026-09-08",
   "problems": [],
-  "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
-  "prompt_chars": 2957,
-  "prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+  "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level and untilted, pitch 0 degrees and roll 0 degrees; a vertical perspective-control lens shift moves the principal point 5.8 percent of the image height below the frame centre, which places the level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+  "prompt_chars": 3126,
+  "prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
   "quality": "high",
   "reference_policy": "no reference image: the owner's reference rendering is not held and no authorized architectural reference exists; historical artwork is never an input",
   "references": [],
-  "status": "draft-unaccepted"
+  "status": "accepted in principle; final owner approval pending"
  },
  "mp_g02_next_step": {
   "accepted": false,
   "architecture_identical_to_mp_g01": true,
   "blockers": [
    {
-    "detail": "Option A covers MP-G01 only; 1920x1080 is refused by the provider size rule (1080 is not a multiple of 16); the MP-G02 draft uses the same private 2560x1440 canvas, proposed pending owner canvas adoption",
-    "id": "mp-g02-calibration-canvas",
-    "owner": "ken"
-   },
-   {
-    "detail": "after a canvas decision, compute MP-G02 records on that canvas from the authoritative scene and prove normalized equivalence with the desktop records",
+    "detail": "the canvas is decided (comment 7871614153): compute MP-G02 records on it from the authoritative scene and prove normalized equivalence with the desktop records",
     "id": "mp-g02-hidpi-records",
     "owner": "claude"
    },
@@ -57,16 +52,31 @@
    2560,
    1440
   ],
-  "canvas_status": "proposed pending owner canvas adoption",
+  "canvas_status": "owner-selected private calibration canvas (#239 comment 7871614153)",
   "layout": "MP-G02",
   "output_class": "calibration-only",
   "private": true,
   "problems": [],
   "profile": "mp-ref02-desktop-hidpi",
-  "prompt_draft_on_2560x1440": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, pitch 0 degrees, roll 0 degrees, level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
-  "prompt_sha256": "fecfab4eecd97208e3e4e78a8ab13f444e12415888fc1d1b1520f3ff372c0159",
+  "prompt_draft_on_2560x1440": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 2560x1440 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level and untilted, pitch 0 degrees and roll 0 degrees; a vertical perspective-control lens shift moves the principal point 5.8 percent of the image height below the frame centre, which places the level horizon at 55.8 percent of the image height from the top; vertical lines stay vertical. The camera looks at the empty vehicle position on the apron, 16.2 metres away, from 38 degrees off the head-on axis toward that position's front-left corner, as for a vehicle facing the left of the frame. Sky fills about 32 percent of the frame height above the roofline. The apron from the camera to the building is one uniform, evenly surfaced forecourt: no vehicles, no people, no curbs, no wheel stops, no painted lines or parking stripes, no cones, poles, flags or signs. The lower middle of the frame, where a vehicle will later be placed, is completely empty. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+  "prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
   "recommended_order": "calibrate MP-G01 first as engineered (its canvas, records and runbook exist); because dusk takes its geometry from the daylight master, the MP-G02 daylight calibration follows on the same geometry and only the light changes",
-  "status": "draft-unaccepted",
+  "resolved": [
+   {
+    "detail": "the owner selected 2560x1440 as the MP-G02 private calibration canvas, the same as MP-G01; 1920x1080 and every destination size are unchanged (1080 is not a multiple of 16, so 1920x1080 is refused by the provider size rule)",
+    "id": "mp-g02-calibration-canvas",
+    "resolved_by": {
+     "canvas": [
+      2560,
+      1440
+     ],
+     "comment_id": 7871614153,
+     "issue": 239,
+     "scope": "MP-G02 private calibration canvas only"
+    }
+   }
+  ],
+  "status": "accepted in principle; final owner approval pending",
   "variant": "daylight (architectural master)"
  },
  "provenance": {
@@ -209,7 +219,7 @@
    "placement": "primary",
    "planning_cents_per_attempt": 225,
    "profile": "mp-ref02-desktop-hidpi",
-   "prompt_sha256": "d2fa82abfd1cac3ccc8e03d84e25fb65bd17eea19207e1c658dc9482adeb898b",
+   "prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
    "returned_canvas_rule": "the provider output must equal 2560x1440 exactly; any other size is refused",
    "spend_ceiling_cents": 6000,
    "storage": "private lossless WebP plus PNG, digest-verified on readback; never delivered or published",
@@ -280,5 +290,5 @@
   "today": "calibration_runner.py runs the matched pair against the mock provider adapter only; plate_pilot.py still builds Inventory plate plans only and the commissioning dry run still reports runner-scope unmet (calibration_runner_scope is False) and refuses every step"
  },
  "schema": "mp-infiniti-calibration-prompt-draft-v1",
- "standing": "draft for Ken's review; unaccepted; nothing dispatched, charged or approved; live dispatch stays locked"
+ "standing": "prompt pair accepted in principle; final owner approval pending; not frozen; nothing dispatched, charged or approved; live dispatch stays locked"
 }
