@@ -380,5 +380,105 @@ class FirstCandidateClosure(unittest.TestCase):
                 FP.evidence_closure()
 
 
+class PhotoEvidence(unittest.TestCase):
+    RASTER = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".tif", ".tiff", ".bmp", ".avif")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = load(EI.PHOTOS)
+        cls.codes = EI.paint_codes(EI.load_all())
+
+    def problems(self, doc):
+        return EI.check_photos(doc, self.codes)
+
+    def test_no_image_files_are_committed(self):
+        import hashlib
+        import subprocess
+        from common import OUT, REPO
+        for d in (EI.EVIDENCE.parent, OUT):
+            found = [str(p) for p in d.rglob("*") if p.suffix.lower() in self.RASTER]
+            self.assertEqual(found, [], d)
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout.decode().split("\0")
+        images = [t for t in tracked if t.lower().endswith(self.RASTER)]
+        self.assertGreater(len(images), 0)
+        banned = {e["owner_recorded_sha256"] for e in self.doc["entries"]} | {r["sha256"] for r in self.doc["source"]["review_derivatives_not_committed"]}
+        names = {e["member"] for e in self.doc["entries"] if "QX" in e["member"]} | {r["name"] for r in self.doc["source"]["review_derivatives_not_committed"]}
+        for t in images:
+            p = REPO / t
+            self.assertNotIn(Path(t).name, names, t)
+            if p.exists():
+                self.assertNotIn(hashlib.sha256(p.read_bytes()).hexdigest(), banned, t)
+
+    def test_committed_photo_intake_is_clean_and_queued(self):
+        self.assertEqual(self.problems(self.doc), [])
+        self.assertEqual((len(self.doc["packs"]), len(self.doc["entries"]), len(self.doc["observations"])), (7, 141, 141))
+        q = {i["id"] for i in EI.build()["queue"]}
+        self.assertTrue({"photo:" + c["id"] for c in self.doc["correlations"]} | {"photo:originals"} <= q)
+        self.assertTrue(all(c["closes"] is None for c in self.doc["correlations"]))
+        self.assertEqual(self.doc["contradictions_with_pinned_sources"]["found"], [])
+
+    def test_load_all_refuses_a_bad_photo_intake(self):
+        bad = copy.deepcopy(self.doc)
+        bad["originals"]["held"] = True
+        real = EI.load
+        with mock.patch.object(EI, "load", lambda p: bad if p == EI.PHOTOS else real(p)):
+            with self.assertRaises(ValueError):
+                EI.load_all()
+
+    def test_every_observation_carries_a_basis(self):
+        for k in ("basis",):
+            bad = copy.deepcopy(self.doc)
+            del bad["observations"][3][k]
+            self.assertIn("lacks a basis", " ".join(self.problems(bad)))
+        for k in ("model", "grade"):
+            bad = copy.deepcopy(self.doc)
+            bad["observations"][3][k]["basis"] = ""
+            self.assertIn("lacks a basis", " ".join(self.problems(bad)), k)
+        self.assertTrue(all(o["basis"] and o["model"]["basis"] and o["grade"]["basis"] for o in self.doc["observations"]))
+
+    def test_grade_needs_a_visible_badge_or_a_naming_source(self):
+        by = {o["id"]: o for o in self.doc["observations"]}
+        self.assertEqual(by["P1-04"]["grade"]["value"], "AUTOGRAPH")
+        self.assertEqual(by["P3-07"]["grade"]["value"], "SPORT")
+        self.assertEqual(by["P6-12"]["grade"]["value"], "AUTOGRAPH")
+        for i in ("P1-11", "P1-12", "P5-27", "P6-18", "P6-03"):
+            self.assertIsNone(by[i]["grade"]["value"], i)
+        for i, g in (("P1-11", "AUTOGRAPH"), ("P5-27", "SPORT"), ("P6-18", "SPORT")):
+            bad = copy.deepcopy(self.doc)
+            o = next(x for x in bad["observations"] if x["id"] == i)
+            o["grade"] = {"value": g, "basis": "badge visible in this frame: Autograph", "status": "observed"}
+            self.assertIn("without a visible badge or a source that names it", " ".join(self.problems(bad)), i)
+        bad = copy.deepcopy(self.doc)
+        next(x for x in bad["observations"] if x["id"] == "P1-11")["grade"]["status"] = "observed"
+        self.assertIn("not marked unobserved", " ".join(self.problems(bad)))
+
+    def test_no_paint_code_dimension_or_part_id_from_a_photo(self):
+        for change in (lambda o: o.update(notes="green paint KAD"), lambda o: o.update(notes="wheel 20 in"), lambda o: o.update(notes="width 1981 mm"),
+                       lambda o: o.update(notes="part 40300-6SA0A"), lambda o: o.update(paint_code="unknown"), lambda o: o.update(epc=None)):
+            bad = copy.deepcopy(self.doc)
+            change(next(x for x in bad["observations"] if x["id"] == "P1-08"))
+            self.assertIn("derives a paint code, dimension or part ID", " ".join(self.problems(bad)))
+        bad = copy.deepcopy(self.doc)
+        bad["correlations"][0]["observed"] += " (QBE)"
+        self.assertIn("derives a paint code, dimension or part ID", " ".join(self.problems(bad)))
+
+    def test_originals_are_not_held_and_photos_are_never_inputs(self):
+        self.assertEqual((self.doc["originals"]["held"], self.doc["originals"]["status"]), (False, "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"))
+        for k, v in (("held", True), ("status", "held")):
+            bad = copy.deepcopy(self.doc)
+            bad["originals"][k] = v
+            self.assertIn("not held", " ".join(self.problems(bad)), k)
+        bad = copy.deepcopy(self.doc)
+        bad["use"]["reference_image"] = True
+        self.assertIn("never be a generation input", " ".join(self.problems(bad)))
+        bad = copy.deepcopy(self.doc)
+        bad["entries"][0]["description"] = "press caption"
+        self.assertIn("fields other than the listed metadata", " ".join(self.problems(bad)))
+        bad = copy.deepcopy(self.doc)
+        bad["correlations"][1]["closes"] = "qx60-sport-wheel"
+        self.assertIn("close nothing", " ".join(self.problems(bad)))
+
+
+
 if __name__ == "__main__":
     unittest.main()

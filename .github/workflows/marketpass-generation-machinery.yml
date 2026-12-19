@@ -17,6 +17,7 @@ on:
       - claude/infiniti-marketpass-evidence-pass4-20261218
       - claude/infiniti-marketpass-owner-decisions-3-20261218
       - claude/infiniti-marketpass-first-candidate-20261219
+      - claude/infiniti-marketpass-photo-evidence-20261219
   pull_request:
     paths:
       - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql

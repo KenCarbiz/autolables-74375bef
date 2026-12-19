@@ -25,6 +25,13 @@ ARCHITECTURE = EVIDENCE / "architecture-references-v1.json"
 PASS3 = EVIDENCE / "research-pass-3-v1.json"
 PASS4 = EVIDENCE / "research-pass-4-v1.json"
 PASS5 = EVIDENCE / "research-pass-5-v1.json"
+PHOTOS = EVIDENCE / "photo-evidence-intake-v1.json"
+PHOTO_ENTRY_KEYS = {"id", "pack", "archive", "member", "owner_recorded_sha256", "width", "height", "duplicate_of", "copyright"}
+PHOTO_GRADE_BASES = ("badge visible in this frame: ", "member file name names", "archive name names")
+PHOTO_ORIGINALS = "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"
+PHOTO_FORBIDDEN_KEYS = {"paint_code", "paint", "dimension", "dimensions", "measurement", "measured_mm", "length", "size_in", "epc", "part_number", "part_id"}
+PHOTO_UNITS = re.compile(r"(?i)\b\d+(?:\.\d+)?\s?(?:mm|cm|in|inch|inches|m|ft)\b")
+EPC_LIKE = re.compile(r"\b\d{5}-[A-Z0-9]{4,5}\b")
 TWIN_WORDS = ("pathfinder", "platform twin", "platform-twin")
 ADOPTED_STATUS = "owner-adopted platform-twin proxy"
 OWNER_ADOPTION = {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817}
@@ -265,14 +272,86 @@ def check_trims(doc):
     return why
 
 
+def _strings(v):
+    if isinstance(v, dict):
+        return [x for k, y in v.items() for x in [k] + _strings(y)]
+    if isinstance(v, list):
+        return [x for y in v for x in _strings(y)]
+    return [v] if isinstance(v, str) else []
+
+
+def _keys(v):
+    if isinstance(v, dict):
+        return set(v) | {k for y in v.values() for k in _keys(y)}
+    if isinstance(v, list):
+        return {k for y in v for k in _keys(y)}
+    return set()
+
+
+def check_photos(doc, paint_codes):
+    """Photo evidence is observational: originals not held, metadata limited to the listed fields, every observation with a basis, grade only
+    from a visible badge or a source that names it, and no paint code, dimension or part ID read from a photograph."""
+    why = []
+    o = doc.get("originals") or {}
+    if o.get("held") is not False or o.get("status") != PHOTO_ORIGINALS:
+        why.append("photo originals must be recorded as not held: " + PHOTO_ORIGINALS)
+    if any(v is not False for k, v in (doc.get("use") or {}).items() if k != "rule") or not doc.get("use"):
+        why.append("photo evidence must never be a generation input, reference, background or production image")
+    entries = {e.get("id"): e for e in doc.get("entries", [])}
+    for e in doc.get("entries", []):
+        if set(e) != PHOTO_ENTRY_KEYS:
+            why.append(f"photo entry {e.get('id')} carries fields other than the listed metadata: {sorted(set(e) ^ PHOTO_ENTRY_KEYS)}")
+        if not SHA.fullmatch(str(e.get("owner_recorded_sha256"))):
+            why.append(f"photo entry {e.get('id')} has no owner-recorded sha256")
+        if e.get("duplicate_of") is not None and e["duplicate_of"] not in entries:
+            why.append(f"photo entry {e.get('id')} duplicates an unknown entry")
+    obs = doc.get("observations", [])
+    if sorted(x.get("id") for x in obs) != sorted(entries):
+        why.append("every photo entry needs exactly one observation")
+    for x in obs:
+        i = x.get("id")
+        if not x.get("basis") or not (x.get("model") or {}).get("basis") or not (x.get("grade") or {}).get("basis"):
+            why.append(f"photo observation {i} lacks a basis")
+        g = x.get("grade") or {}
+        if g.get("value") is not None:
+            b = g.get("basis", "")
+            e = entries.get(i, {})
+            ok = (b.startswith(PHOTO_GRADE_BASES[0]) and any(t.startswith(b[len(PHOTO_GRADE_BASES[0]):]) for t in x.get("badge_text_visible", []))
+                  or b.startswith(PHOTO_GRADE_BASES[1]) and g["value"] in e.get("member", "").upper()
+                  or b.startswith(PHOTO_GRADE_BASES[2]) and g["value"].lower() in e.get("archive", "").lower())
+            if not ok or g.get("status") != "observed":
+                why.append(f"photo observation {i} states a grade without a visible badge or a source that names it")
+        elif g.get("status") != "unobserved":
+            why.append(f"photo observation {i} has no grade but is not marked unobserved")
+        if not isinstance(x.get("wheel_visible"), bool) or not isinstance(x.get("badge_text_visible"), list) or not x.get("view"):
+            why.append(f"photo observation {i} lacks view, wheel visibility or badge text")
+    derived = obs + [{"observed": c.get("observed"), "keys": sorted(_keys(c) - {"against"})} for c in doc.get("correlations", [])]
+    for x in derived:
+        bad = _keys(x) & PHOTO_FORBIDDEN_KEYS | (set(x.get("keys", [])) & PHOTO_FORBIDDEN_KEYS)
+        text = " ".join(_strings({k: v for k, v in x.items() if k != "keys"}))
+        tokens = set(re.findall(r"\b[A-Z0-9]{3}\b", text))
+        if bad or PHOTO_UNITS.search(text) or EPC_LIKE.search(text) or tokens & paint_codes:
+            why.append(f"photo record {x.get('id', x.get('observed'))} derives a paint code, dimension or part ID from a photograph")
+    for c in doc.get("correlations", []):
+        if c.get("closes") is not None or not c.get("counts") or not all(isinstance(v, int) for v in c["counts"].values()):
+            why.append(f"photo correlation {c.get('id')} must keep integer counts and close nothing")
+    return why
+
+
 def load_all():
     docs = {"stickers": load(STICKERS), "candidates": load(CANDIDATES), "conflicts": load(CONFLICTS), "trims": load(TRIMS),
-            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4), "pass5": load(PASS5)}
+            "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4), "pass5": load(PASS5), "photos": load(PHOTOS)}
     why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) \
-        + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_pass5(docs["pass5"]) + check_compliance(docs["architecture"]) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
+        + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_pass5(docs["pass5"]) + check_compliance(docs["architecture"]) \
+        + check_photos(docs["photos"], paint_codes(docs)) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
     if why:
         raise ValueError("; ".join(why))
     return docs
+
+
+def paint_codes(docs):
+    codes = {c for t in docs["trims"]["trims"] for c in t["paint_codes"]["codes"]}
+    return codes | {r["structural_reading"]["paint_code"] for r in docs["stickers"]["owner_held"]}
 
 
 def queue(docs):
@@ -312,6 +391,15 @@ def queue(docs):
                           "research_pass_3": PASS3_FOR_CLAIM.get(r["independent_reread"]["claim"]) or None,
                           "priority": 4 if r["topic"] == "architecture" else PRIORITY[r["model"]], "subject": r["raw_reading"],
                           "reviewer_task": "obtain the original document; the web lead could not be read", "needs": ["D1", "D3", "D7"] if r["topic"] != "architecture" else ["D6", "D7"]})
+    for c in docs["photos"]["correlations"]:
+        model = next((m for m in ("QX60", "QX80", "QX65") if m.lower() in c["id"]), None)
+        items.append({"id": "photo:" + c["id"], "kind": "photo-evidence-correlation", "model": model, "priority": PRIORITY[model], "subject": c["observed"],
+                      "photos": c["photos"], "counts": c["counts"],
+                      "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
+                      "needs": ["photo originals", "D3", "D5"] if "wheel" in c["id"] else ["photo originals", "D3"]})
+    items.append({"id": "photo:originals", "kind": "photo-evidence-originals", "model": None, "priority": PRIORITY[None],
+                  "subject": f"{len(docs['photos']['entries'])} press-photo members in {len(docs['photos']['packs'])} packs; " + docs["photos"]["originals"]["status"],
+                  "reviewer_task": "verify every member sha256 against the owner-recorded inventory on receipt; keep the originals private", "needs": ["photo originals"]})
     items.sort(key=lambda x: (x["priority"], x["kind"], x["id"]))
     return items
 
@@ -320,12 +408,15 @@ def counts(docs):
     rr = Counter(r["independent_reread"]["result"] for r in docs["candidates"]["candidates"])
     conflict_claims = sorted({c for x in docs["conflicts"]["conflicts"] for c in x.get("claims", [])})
     records = (len(docs["candidates"]["candidates"]) + len(docs["pass3"]["records"]) + len(docs["pass4"]["records"]) + len(docs["pass5"]["records"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
-               + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]))
+               + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]) + len(docs["photos"]["observations"]))
     by_model = Counter((r.get("model") or "architecture") for r in docs["candidates"]["candidates"])
     return {"verified": 0, "certified": 0, "candidate_records": records,
             "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "research_pass_3": len(docs["pass3"]["records"]), "research_pass_4": len(docs["pass4"]["records"]), "research_pass_5": len(docs["pass5"]["records"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
                                           "web_indexed_label_leads": len(docs["stickers"]["web_indexed"]), "trim_mappings": len(docs["trims"]["trims"]),
-                                          "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
+                                          "qx60_dimension_facts": len(docs["dimensions"]["facts"]), "photo_observations": len(docs["photos"]["observations"])},
+            "photo_evidence": {"packs": len(docs["photos"]["packs"]), "entries": len(docs["photos"]["entries"]),
+                               "correlations": len(docs["photos"]["correlations"]), "originals_held": docs["photos"]["originals"]["held"],
+                               "contradictions_with_pinned_sources": len(docs["photos"]["contradictions_with_pinned_sources"]["found"])},
             "public_source_by_model": dict(sorted(by_model.items())),
             "independent_reread_results": dict(sorted(rr.items())),
             "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "resolved_by_owner": len(docs["conflicts"].get("resolved_by_owner", [])), "running_changes": len(docs["conflicts"].get("running_changes", [])),
@@ -338,7 +429,7 @@ def build():
     docs = load_all()
     q = queue(docs)
     body = {"schema": SCHEMA, "issue": 239, "inputs": {k: rel(p) for k, p in (("stickers", STICKERS), ("candidates", CANDIDATES), ("conflicts", CONFLICTS),
-                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE), ("pass3", PASS3), ("pass4", PASS4), ("pass5", PASS5))},
+                                                                             ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE), ("pass3", PASS3), ("pass4", PASS4), ("pass5", PASS5), ("photos", PHOTOS))},
             "input_digests": {k: digest(d) for k, d in sorted(docs.items())}, "counts": counts(docs), "document_requests": [dict(d, status=DOCUMENT_STATUS[d["id"]]) for d in DOCUMENT_REQUESTS],
             "owner_review_items": [c for c in docs["architecture"].get("compliance_items", []) if c["status"] == "open"],
             "owner_accepted_risks": [c for c in docs["architecture"].get("compliance_items", []) if c["status"] == "owner-accepted-risk"],
