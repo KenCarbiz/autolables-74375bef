@@ -1,0 +1,24 @@
+name: INFINITI MarketPASS runtime review
+on:
+  push:
+    branches:
+      - chatgpt/infiniti-marketpass-runtime-review-20261219
+  pull_request:
+    paths:
+      - src/lib/marketpass/infinitiGenerationReview*
+      - src/pages/platformConsole/views/marketpass/GenerationEvidencePanel.tsx
+      - .github/workflows/infiniti-marketpass-runtime-review.yml
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test src/lib/marketpass/infinitiGenerationReview.test.ts src/lib/marketpass/generationEvidence.test.ts src/pages/platformConsole/views/MarketpassIntelligenceView.test.tsx
+      - run: bunx tsc --noEmit -p tsconfig.app.json
