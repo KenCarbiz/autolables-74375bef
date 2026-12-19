@@ -1,26 +1,27 @@
 {
  "counts": {
   "basis_notes": 4,
-  "candidate_records": 178,
+  "candidate_records": 211,
   "candidate_records_by_kind": {
    "owner_held_copies": 11,
    "public_source": 66,
-   "qx60_dimension_facts": 9,
+   "qx60_dimension_facts": 11,
    "research_pass_3": 52,
    "research_pass_4": 19,
+   "research_pass_5": 31,
    "trim_mappings": 11,
    "web_indexed_label_leads": 10
   },
   "certified": 0,
-  "conflicting_claims": 17,
-  "conflicts_preserved": 14,
+  "conflicting_claims": 15,
+  "conflicts_preserved": 12,
   "independent_reread_results": {
    "not verifiable": 15,
    "re-read agrees (summarizer reading, not verbatim)": 43,
    "re-read found a conflict": 4,
    "re-read partial (names agree, codes not on the page)": 4
   },
-  "platform_twin_records": 2,
+  "platform_twin_records": 33,
   "public_source_by_model": {
    "QX60": 25,
    "QX65": 17,
@@ -37,6 +38,8 @@
   },
   "research_pass_3_records": 52,
   "research_pass_4_records": 19,
+  "research_pass_5_records": 31,
+  "resolved_by_owner": 2,
   "rule": "verified counts only records independently reviewed against original documents; none is",
   "running_changes": 1,
   "verified": 0
@@ -88,7 +91,7 @@
     "front and rear track",
     "V5"
    ],
-   "status": "reduced to the overhang split only: wheelbase and both tracks were read from the 2027 brochure drawing (pass 3, both copies in pass 4); a Pathfinder platform-twin proxy is recorded but never used for the QX60"
+   "status": "the overhang split is now an owner-adopted Pathfinder proxy (comment 7859667817): front 982 mm, rear 1146.52 mm as the remainder; an INFINITI drawing or a measurement at Harte would replace it; V5 still needs a single pinned OEM document printing every dimension"
   },
   {
    "doc": "VIN-specific 2027 electronic parts catalogue wheel part numbers from the parts department (existing 40300-* IDs are 2026 QX60)",
@@ -125,16 +128,17 @@
    "settles": [
     "sign zones"
    ],
-   "status": "open: infinitibrand.com core-VI excerpts recorded as candidates (no legal conclusion); the IREDI signage standard was not found publicly"
+   "status": "closed by owner decision (comment 7865331244, option 1) for Harte INFINITI's own marketing; no legal conclusion; the official logo file (official-logo-asset) is still to be supplied and pinned, and the sign zones stay blank until then"
   }
  ],
  "input_digests": {
-  "architecture": "8340dbd618910613ded35de1d08277481c8c34a559fa913147d50b13c07ef779",
+  "architecture": "93407029ac7e91015bb5de28ff1c94dd80ca0e18a606b25b0add2425024aecd0",
   "candidates": "ff9d5b7d73a2b516344ffca53fdce807d72a862b8db307bc362861c6a24f8711",
-  "conflicts": "f2d4a4cb35c97251f01d6449874afd76bee49eb8d1590855a48558d0aab27c0f",
-  "dimensions": "f5418820af55451774764b97ba3309389e3934e27faf254ebeddd98f9882ffbe",
+  "conflicts": "f68eb01a27de736fbfd00577eccc7621d8385d5faf472130986f88516d07dd72",
+  "dimensions": "cef64adc1b9c0736653f3243a025e983092b54f30bc7abba9837001ec4215624",
   "pass3": "8232394e48b9919de46e027af38e6480a36c16a011d6c68ed54966be9c82d8c9",
   "pass4": "1493f096b5a99739e96576d575f9bd92599286443c29ede1fb987a7da3d3123c",
+  "pass5": "3f8209d25aee6cea3e38f7db946d84f5313d6e4ff40eb8929f4d87e08909b463",
   "stickers": "c4200ff42212b8bc850d739f54e257bea597df3f8a3a37e6a911cdcbe19fe60d",
   "trims": "b2f1058320eb98df620a90e9f66c5350338e9f5d874d6403cbe0dca0aed84276"
  },
@@ -145,16 +149,22 @@
   "dimensions": "scripts/marketpass-media/evidence/infiniti-2027/qx60-dimension-intake-draft-v2.json",
   "pass3": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
   "pass4": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
+  "pass5": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-5-v1.json",
   "stickers": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
   "trims": "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json"
  },
  "issue": 239,
- "owner_review_items": [
+ "owner_accepted_risks": [
   {
+   "closed_by": {
+    "comment_id": 7859667817,
+    "issue": 239,
+    "quote": "Don't worry about the compliance flag go past that."
+   },
    "id": "infiniti-digital-program-imagery-standard",
    "legal_conclusion": null,
    "linked_to": "D8",
-   "needs": "owner review",
+   "needs": null,
    "not_public": [
     "INFINITI Retailer Advertising Program rules (login-gated)",
     "IREDI signage standard"
@@ -180,9 +190,11 @@
     "title": "INFINITI Vehicle Inventory Imagery Standards",
     "url": "https://www.infinitidigitalprogram.com/docs/INFINITI_Vehicle_Inventory_Imagery_Standards.pdf"
    },
-   "status": "open"
+   "standing": "closed as an owner-accepted risk; quotes kept for provenance; no legal conclusion; D8 was later closed by owner decision 7865331244 (Harte INFINITI only) and the sign zones stay blank until the official logo asset is pinned",
+   "status": "owner-accepted-risk"
   }
  ],
+ "owner_review_items": [],
  "queue": [
   {
    "evidence_counts": [
@@ -264,43 +276,6 @@
    "research_pass_3_confidence": null,
    "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
    "subject": "QX60 model codes"
-  },
-  {
-   "evidence_counts": [
-    {
-     "evidence_count": 3,
-     "value": "14.7 / 21.1 deg, breakover 15.5 (2026-2027; departure 22.6 without tow hitch)"
-    },
-    {
-     "evidence_count": 1,
-     "value": "14.7 / 21.1 deg"
-    },
-    {
-     "evidence_count": 3,
-     "value": "15 / 22.5 deg, breakover 15.5 (2022-2025)"
-    },
-    {
-     "evidence_count": 1,
-     "value": "14.7 / 22.6 deg"
-    }
-   ],
-   "id": "conflict:qx60-approach-departure",
-   "kind": "conflict",
-   "model": "QX60",
-   "needs": [
-    "D1",
-    "D3"
-   ],
-   "priority": 1,
-   "readings": [
-    "14.7 / 21.1 deg, breakover 15.5 (2026-2027; departure 22.6 without tow hitch)",
-    "14.7 / 21.1 deg",
-    "15 / 22.5 deg, breakover 15.5 (2022-2025)",
-    "14.7 / 22.6 deg"
-   ],
-   "research_pass_3_confidence": null,
-   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
-   "subject": "QX60 approach and departure angles"
   },
   {
    "evidence_counts": [
@@ -445,7 +420,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "pin the 2027 QX60 brochure bytes (or an INFINITI dimensional drawing) by SHA-256; research pass 3 read the drawing from a downloaded copy but no digest is pinned here"
+   "subject": "the V5 gate (virtual_layout_calibration.load_oem_dimension_intake) reads exactly one evidence/oem-dimensions/*.intake.json of schema mp-oem-dimension-intake-v1 naming ONE git-tracked document whose bytes hash to the pinned digest, with every dimension (wheelbase, length, width, height, track, front overhang, tyre radius) printed on that document with its location; an owner-adopted proxy taken from a second document (the Pathfinder NHTSA report) cannot satisfy it as written"
   },
   {
    "id": "qx60-v5:2",
@@ -457,7 +432,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "independent review of the drawing transcription (pass 3 read it visually; the reviewer is not the author or the owner)"
+   "subject": "pinning requires committing the document bytes, which the evidence policy has not done for brochure or NHTSA PDFs"
   },
   {
    "id": "qx60-v5:3",
@@ -469,7 +444,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "an exact configuration binding (trim and wheel) for the values"
+   "subject": "independent review of the transcription by a registered reviewer who is neither the generator nor the owner"
   },
   {
    "id": "qx60-v5:4",
@@ -481,7 +456,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "a front-overhang (or front/rear overhang) source; none exists in any source found, so the 83.8 in total stays unsplit"
+   "subject": "an exact configuration binding (trim and wheel) for the values"
   },
   {
    "id": "qx60-v5:5",
@@ -493,7 +468,7 @@
    ],
    "priority": 1,
    "reviewer_task": "clear before any V5 intake",
-   "subject": "an intake under evidence/oem-dimensions/ written only after all of the above"
+   "subject": "an intake under evidence/oem-dimensions/ written only after all of the above; changing the gate to accept an owner-adopted multi-document proxy is an owner decision, not made here"
   },
   {
    "id": "unverifiable:cand-60-04",
@@ -561,6 +536,17 @@
    ],
    "reviewer_task": "obtain the original document; the web lead could not be read",
    "subject": "Brochure page anchors #page=7/64/69/73 correspond to cited content"
+  },
+  {
+   "id": "owner-adopted-proxy:qx60-overhang",
+   "kind": "owner-adopted-proxy",
+   "model": "QX60",
+   "needs": [
+    "D4"
+   ],
+   "priority": 1,
+   "reviewer_task": "review the adoption record and the arithmetic; the proxy is not OEM and predates the 2026 body change",
+   "subject": "QX60 front overhang 982 mm and rear remainder adopted from the 2022 Pathfinder NHTSA test (comment 7859667817)"
   },
   {
    "id": "transcription:5N1AL1F83VC332112",
@@ -1026,38 +1012,6 @@
   {
    "evidence_counts": [
     {
-     "evidence_count": 4,
-     "value": "198.5 in"
-    },
-    {
-     "evidence_count": 3,
-     "value": "198.9 in"
-    },
-    {
-     "evidence_count": 1,
-     "value": "199.2 in"
-    }
-   ],
-   "id": "conflict:qx65-length",
-   "kind": "conflict",
-   "model": "QX65",
-   "needs": [
-    "D1",
-    "D3"
-   ],
-   "priority": 3,
-   "readings": [
-    "198.5 in",
-    "198.9 in",
-    "199.2 in"
-   ],
-   "research_pass_3_confidence": null,
-   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
-   "subject": "QX65 overall length"
-  },
-  {
-   "evidence_counts": [
-    {
      "evidence_count": 31,
      "value": "gloss black 20 in"
     },
@@ -1342,8 +1296,52 @@
    "subject": "Owner reference E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg"
   }
  ],
- "queue_length": 67,
- "queue_sha256": "31afc279e7fa4f3d6599267d3f9e61ef18a9411498bd351c1dcb9d66c9b648a5",
+ "queue_length": 66,
+ "queue_sha256": "4c8498a1394f6bafffa9910518e6ef7dd92be2ae76a2763ace070f62a6eab941",
+ "resolved_by_owner": [
+  {
+   "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",
+   "comment_id": 7859671657,
+   "evidence_counts": [
+    {
+     "evidence_count": 3,
+     "value": "14.7 / 21.1 deg, breakover 15.5 (2026-2027; departure 22.6 without tow hitch)"
+    },
+    {
+     "evidence_count": 1,
+     "value": "14.7 / 21.1 deg"
+    },
+    {
+     "evidence_count": 3,
+     "value": "15 / 22.5 deg, breakover 15.5 (2022-2025)"
+    },
+    {
+     "evidence_count": 1,
+     "value": "14.7 / 22.6 deg"
+    }
+   ],
+   "id": "qx60-approach-departure"
+  },
+  {
+   "adopted": "198.5 in (5040.8 mm)",
+   "comment_id": 7859676133,
+   "evidence_counts": [
+    {
+     "evidence_count": 4,
+     "value": "198.5 in"
+    },
+    {
+     "evidence_count": 3,
+     "value": "198.9 in"
+    },
+    {
+     "evidence_count": 1,
+     "value": "199.2 in"
+    }
+   ],
+   "id": "qx65-length"
+  }
+ ],
  "schema": "mp-infiniti-2027-evidence-intake-v1",
  "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"
 }

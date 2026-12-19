@@ -7,7 +7,7 @@
  },
  "direction": "building-direction-b-contemporary-luxury",
  "dusk": {
-  "derived_from": "0a154539c46fbd749573a41bc24f660a2e4d06d942b263232267518166b8ebfd",
+  "derived_from": "ea68add3cafa26300425abac1109dae0b6cde1a50f4d327612d947c5be9495e3",
   "direction": "building-direction-b-contemporary-luxury",
   "geometry": {
    "camera_solutions": {
@@ -266,15 +266,21 @@
      "QX65": {
       "claims": [
        "65-01",
-       "65-02",
-       "65-03"
+       "65-03",
+       "G4-35",
+       "P4-G1-08"
       ],
       "half_width_m": 0.98933,
       "height_in": 69.7,
       "height_m": 1.77038,
-      "length_in": 199.2,
-      "note": "length takes the largest reading because the envelope must be conservative: 199.2 has 1 source (one dealer page), 198.9 with plate has 2 (press kit, KBB), 198.5 body has 3 (brochure drawing, press kit, US specs); conflict qx65-length keeps all three",
-      "reach_m": 3.60972,
+      "length_in": 198.5,
+      "note": "length 198.5 in by owner decision (comment 7859676133; 4 sources: brochure drawing, press kit, US specs, owner's manual); the readings 198.9 (with plate bracket, 3 sources) and 199.2 (one dealer page, not adopted) are kept in conflicts-v1.json resolved_by_owner",
+      "owner_decision": {
+       "adopted": "198.5 in (5040.8 mm), the body figure",
+       "comment_id": 7859676133,
+       "issue": 239
+      },
+      "reach_m": 3.59194,
       "wheelbase_in": 114.17,
       "width_in": 77.9
      },
@@ -299,7 +305,7 @@
     "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
    }
   },
-  "geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
+  "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
   "layout": "MP-G01",
   "lighting": {
    "apron_sheen_reflectance": 0.18,
@@ -348,6 +354,41 @@
  "element_problems": [],
  "is_not": "calibration-option-b-resample",
  "issue": 239,
+ "logo_application": {
+  "asset": {
+   "id": "official-logo-asset",
+   "rule": "Ken supplies the official INFINITI logo file (brand site or dealer portal), pinned by sha256; until it exists the zones stay blank",
+   "sha256": null,
+   "status": "open"
+  },
+  "branding_instances_in_frame": 1,
+  "colours": [
+   "white",
+   "black"
+  ],
+  "decision": {
+   "comment_id": 7865331244,
+   "issue": 239,
+   "option": 1
+  },
+  "followup": {
+   "id": "post-generation-logo-placement",
+   "requirements": [
+    "placement inside the reserved sign zones only",
+    "perspective matched to the facade plane of the virtual geometry",
+    "vehicle occlusion respected (the logo sits behind the hero vehicle)",
+    "the placed file is byte-identical to the pinned asset before warping",
+    "white or black only; branding once; no 'Retailer' lettering",
+    "lineage records the asset digest and the placement transform"
+   ],
+   "status": "specify and review before implementation; not implemented"
+  },
+  "generation": "never generated: every prompt keeps the sign zones blank and names no brand",
+  "other_dealers": "any use for another dealer needs a separate owner decision",
+  "placement": "after generation, the official INFINITI logo artwork file is placed into the sign zones unedited",
+  "retailer_lettering": false,
+  "scope": "Harte INFINITI"
+ },
  "master": {
   "direction": "building-direction-b-contemporary-luxury",
   "geometry": {
@@ -607,15 +648,21 @@
      "QX65": {
       "claims": [
        "65-01",
-       "65-02",
-       "65-03"
+       "65-03",
+       "G4-35",
+       "P4-G1-08"
       ],
       "half_width_m": 0.98933,
       "height_in": 69.7,
       "height_m": 1.77038,
-      "length_in": 199.2,
-      "note": "length takes the largest reading because the envelope must be conservative: 199.2 has 1 source (one dealer page), 198.9 with plate has 2 (press kit, KBB), 198.5 body has 3 (brochure drawing, press kit, US specs); conflict qx65-length keeps all three",
-      "reach_m": 3.60972,
+      "length_in": 198.5,
+      "note": "length 198.5 in by owner decision (comment 7859676133; 4 sources: brochure drawing, press kit, US specs, owner's manual); the readings 198.9 (with plate bracket, 3 sources) and 199.2 (one dealer page, not adopted) are kept in conflicts-v1.json resolved_by_owner",
+      "owner_decision": {
+       "adopted": "198.5 in (5040.8 mm), the body figure",
+       "comment_id": 7859676133,
+       "issue": 239
+      },
+      "reach_m": 3.59194,
       "wheelbase_in": 114.17,
       "width_in": 77.9
      },
@@ -640,7 +687,7 @@
     "status": "candidate public dimensions; conservative envelope only, never a vehicle dimension"
    }
   },
-  "geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
+  "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
   "layout": "MP-G02",
   "lighting": {
    "apron_sheen_reflectance": 0.06,
@@ -685,21 +732,21 @@
  },
  "open_evidence": [
   {
-   "id": "emblem-and-wordmark-rights",
-   "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank",
+   "id": "official-logo-asset",
+   "need": "the official INFINITI logo artwork file, pinned by sha256; until it exists the sign zones stay blank",
    "owner": "ken",
+   "status": "open"
+  },
+  {
+   "id": "post-generation-logo-placement",
+   "kind": "follow-up engineering",
+   "need": "specify and review a perspective-matched, occlusion-respecting placement of the pinned logo file; not implemented",
+   "owner": "claude",
    "status": "open"
   },
   {
    "id": "reference-original-bytes",
    "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned",
-   "owner": "ken",
-   "status": "open"
-  },
-  {
-   "id": "infiniti-digital-program-imagery-standard",
-   "linked_to": "D8",
-   "need": "owner review of the INFINITI Vehicle Inventory Imagery Standards (2025-04-03), which may restrict generated or composited inventory imagery on INFINITI-program retailer websites; quotes in evidence/infiniti-2027/architecture-references-v1.json; no legal conclusion",
    "owner": "ken",
    "status": "open"
   },
@@ -736,6 +783,13 @@
    "created_at": "2026-12-19T01:36:20Z",
    "decision": "one uniform dry light-grey concrete apron for daylight and dusk; dusk adds only the apron sheen lighting term (0.18 dusk, 0.06 daylight); no wet look, no asphalt, no puddle reflections; the MP-G01 record's 'wet-look dark asphalt' is superseded as a design input",
    "issue": 239
+  },
+  "logo_use": {
+   "comment_id": 7865331244,
+   "created_at": "2026-12-19T10:23:04Z",
+   "decision": "D8 closed as an owner-accepted item: the INFINITI emblem and wordmark may appear in MarketPASS dealership backgrounds for Harte INFINITI's own marketing, under Harte's dealer rights; no legal conclusion",
+   "issue": 239,
+   "option": 1
   },
   "sign_zone_visibility": {
    "comment_id": 7858521325,
@@ -894,6 +948,27 @@
  },
  "resolved_owner_items": [
   {
+   "id": "emblem-and-wordmark-rights",
+   "need": "D8 closed as an owner-accepted item for Harte INFINITI's own marketing (option 1); no legal conclusion; see logo_application",
+   "owner": "ken",
+   "resolved_by": {
+    "comment_id": 7865331244,
+    "issue": 239
+   },
+   "status": "resolved"
+  },
+  {
+   "id": "infiniti-digital-program-imagery-standard",
+   "linked_to": "D8",
+   "need": "closed as an owner-accepted risk ('go past that'); the 2025-04-03 Imagery Standards quotes stay in architecture-references-v1.json for provenance; no legal conclusion; D8 was later closed for Harte INFINITI (comment 7865331244)",
+   "owner": "ken",
+   "resolved_by": {
+    "comment_id": 7859667817,
+    "issue": 239
+   },
+   "status": "resolved"
+  },
+  {
    "id": "ground-surface",
    "need": "one apron material for day and dusk: dry light-grey concrete; dusk adds only the sheen lighting term",
    "owner": "ken",
@@ -984,6 +1059,76 @@
    ],
    "quote": "it's ok if logo is not visible"
   },
+  "per_model_analysis": {
+   "envelopes": {
+    "QX60": {
+     "basis": "owner-adopted overhang split",
+     "claims": [
+      "P4-G1-01",
+      "60-04",
+      "G1-01"
+     ],
+     "front_reach_m": 2.43234,
+     "half_width_m": 0.9906,
+     "height_m": 1.77038,
+     "note": "front 982 mm from the 2022 Pathfinder NHTSA test (predates the 2026 QX60 body change; comment 7859671657); rear = published total minus front",
+     "owner_adoption": {
+      "comment_id": 7859667817,
+      "decision_id": "owner-adopted-platform-twin-qx60-overhang",
+      "issue": 239,
+      "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review still applies"
+     },
+     "rear_reach_m": 2.59686
+    },
+    "QX65": {
+     "basis": "split-agnostic (length - wheelbase / 2 either side)",
+     "front_reach_m": 3.59194,
+     "half_width_m": 0.98933,
+     "height_m": 1.77038,
+     "rear_reach_m": 3.59194
+    },
+    "QX80": {
+     "basis": "split-agnostic (length - wheelbase / 2 either side)",
+     "front_reach_m": 3.82651,
+     "half_width_m": 1.05791,
+     "height_m": 1.9812,
+     "rear_reach_m": 3.82651
+    }
+   },
+   "shares": {
+    "QX60": {
+     "emblem_zone": {
+      "fully_clear": true,
+      "min_unoccluded_share": 1.0
+     },
+     "wordmark_zone": {
+      "fully_clear": true,
+      "min_unoccluded_share": 1.0
+     }
+    },
+    "QX65": {
+     "emblem_zone": {
+      "fully_clear": false,
+      "min_unoccluded_share": 0.52
+     },
+     "wordmark_zone": {
+      "fully_clear": false,
+      "min_unoccluded_share": 0.48
+     }
+    },
+    "QX80": {
+     "emblem_zone": {
+      "fully_clear": false,
+      "min_unoccluded_share": 0.16
+     },
+     "wordmark_zone": {
+      "fully_clear": false,
+      "min_unoccluded_share": 0.12
+     }
+    }
+   },
+   "standing": "analysis only, at the shared camera solution; the hero clear zone and the worst-case envelope keep the all-model split-agnostic values; the owner decision (occlusion accepted) and the framing rule are unchanged"
+  },
   "rear_reach_analysis": {
    "emblem_fully_clear_when_rear_reach_at_most_m": 3.01,
    "envelope_rear_reach_m": 3.82651,
@@ -1024,6 +1169,6 @@
    "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "27f208e96346450af21ec8abe6b4cf9ad98361fec53abbcae042f4d500228e6c",
+ "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }

@@ -152,12 +152,66 @@ class Contract(unittest.TestCase):
         bad = copy.deepcopy(env)
         bad["models"]["QX60"]["note"] = "front overhang from the Pathfinder test"
         self.assertTrue(B.envelope_problems(bad))
-        self.assertIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["open_evidence"]})
+        self.assertNotIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["open_evidence"]})
+        self.assertEqual({x["id"]: x["resolved_by"]["comment_id"] for x in self.body["resolved_owner_items"]}["infiniti-digital-program-imagery-standard"], 7859667817)
         tainted = copy.deepcopy(B.ENVELOPE_MODELS)
         tainted["QX60"]["claims"] = tainted["QX60"]["claims"] + ["P4-G1-01"]
         with mock.patch.object(B, "ENVELOPE_MODELS", tainted):
             with self.assertRaises(B.Refused):
                 B.build()
+
+    def test_qx65_length_is_the_owner_decision(self):
+        q = B.ENVELOPE_MODELS["QX65"]
+        self.assertEqual((q["length_in"], q["owner_decision"]["comment_id"]), (198.5, 7859676133))
+        env = self.master["geometry"]["vehicle_envelope"]
+        self.assertAlmostEqual(env["models"]["QX65"]["reach_m"], (198.5 - 114.17 / 2) * 0.0254, places=4)
+        self.assertEqual(env["reach_m"], env["models"]["QX80"]["reach_m"])
+
+    def test_per_model_qx60_envelope_uses_the_owner_adopted_split_only_for_analysis(self):
+        a = self.body["sign_visibility"]["per_model_analysis"]
+        q = a["envelopes"]["QX60"]
+        self.assertEqual((q["front_reach_m"], q["rear_reach_m"]), (2.43234, 2.59686))
+        self.assertEqual(q["owner_adoption"]["comment_id"], 7859667817)
+        self.assertTrue(a["shares"]["QX60"]["emblem_zone"]["fully_clear"])
+        self.assertFalse(a["shares"]["QX80"]["emblem_zone"]["fully_clear"])
+        self.assertEqual(a["envelopes"]["QX80"]["rear_reach_m"], a["envelopes"]["QX80"]["front_reach_m"])
+        env = self.master["geometry"]["vehicle_envelope"]
+        self.assertEqual(env["reach_m"], 3.82651)
+        self.assertEqual(self.master["geometry"]["hero_clear_zone"]["x_m"], [-5.82651, 5.82651])
+        unadopted = copy.deepcopy(a["envelopes"])
+        unadopted["QX60"].pop("owner_adoption")
+        self.assertTrue(B.envelope_problems(env, per_model=unadopted), "unadopted platform-twin evidence is still refused")
+        borrowed = copy.deepcopy(a["envelopes"])
+        borrowed["QX65"]["claims"] = ["P4-G1-01"]
+        borrowed["QX65"]["owner_adoption"] = q["owner_adoption"]
+        self.assertTrue(B.envelope_problems(env, per_model=borrowed), "the adoption covers the QX60 only")
+        self.assertEqual(B.envelope_problems(env, per_model=a["envelopes"]), [])
+        forged = copy.deepcopy(B.PER_MODEL_OVERHANG)
+        forged["QX60"]["owner_adoption"] = dict(forged["QX60"]["owner_adoption"], comment_id=1)
+        with mock.patch.object(B, "PER_MODEL_OVERHANG", forged):
+            with self.assertRaises(B.Refused):
+                B.build()
+
+    def test_logo_application_follows_the_d8_decision(self):
+        logo = self.body["logo_application"]
+        self.assertEqual((logo["decision"]["comment_id"], logo["scope"]), (7865331244, "Harte INFINITI"))
+        self.assertEqual(self.body["owner_decisions"]["logo_use"]["comment_id"], 7865331244)
+        self.assertEqual(B.logo_problems(logo), [])
+        opened = {x["id"]: x for x in self.body["open_evidence"]}
+        self.assertEqual(opened["official-logo-asset"]["status"], "open")
+        self.assertIn("not implemented", opened["post-generation-logo-placement"]["need"])
+        self.assertIsNone(logo["asset"]["sha256"])
+        for path, value, words in ((("scope",), "All INFINITI dealers", "Harte INFINITI only"), (("colours",), ["white", "gold"], "white or black"),
+                                   (("retailer_lettering",), True, "Retailer"), (("branding_instances_in_frame",), 2, "branding once"),
+                                   (("generation",), "generated with the brand", "never generated"), (("asset", "status"), "pinned", "pinned by sha256"),
+                                   (("followup", "status"), "implemented", "before it is implemented"), (("decision", "comment_id"), 1, "D8 decision")):
+            bad = mutated(logo, path, value)
+            self.assertTrue(any(words in w for w in B.logo_problems(bad)), path)
+        with mock.patch.dict(B.LOGO_APPLICATION, {"scope": "All INFINITI dealers"}):
+            with self.assertRaises(B.Refused):
+                B.build()
+        for name in self.files:
+            self.assertNotIn("INFINITI", self.files[name].split("<text")[0])
 
     def test_hero_foreground_is_clear(self):
         c = self.body["clearance"]
@@ -189,9 +243,10 @@ class Contract(unittest.TestCase):
         self.assertEqual(v["framing_problems"], [])
         self.assertEqual(v["clear_facade_window_s_m_at_4m"]["right/mp-ref02-desktop"], [53.0, 53.5])
         resolved = {x["id"]: x["resolved_by"]["comment_id"] for x in self.body["resolved_owner_items"]}
-        self.assertEqual(resolved, {"sign-zone-visibility": 7858521325, "ground-surface": 7858510008})
+        self.assertEqual(resolved, {"sign-zone-visibility": 7858521325, "ground-surface": 7858510008, "infiniti-digital-program-imagery-standard": 7859667817,
+                                    "emblem-and-wordmark-rights": 7865331244})
         self.assertNotIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
-        self.assertIn("emblem-and-wordmark-rights", {x["id"] for x in self.body["open_evidence"]})
+        self.assertIn("official-logo-asset", {x["id"] for x in self.body["open_evidence"]})
         self.assertEqual(self.body["owner_decisions"]["sign_zone_visibility"]["quote"], "it's ok if logo is not visible")
         fake = copy.deepcopy(self.master["geometry"])
         fake["vehicle_envelope"] = dict(fake["vehicle_envelope"], reach_m=0.5, half_width_m=0.3, height_m=0.4)

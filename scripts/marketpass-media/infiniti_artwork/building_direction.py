@@ -55,9 +55,10 @@ INCH = 0.0254
 ENVELOPE_MODELS = {
     "QX60": {"length_in": 198.0, "wheelbase_in": 114.2, "width_in": 78.0, "height_in": 69.7, "claims": ["60-01", "60-02", "60-03", "60-04", "G1-01", "G1-02", "G1-03", "G1-06"],
              "note": "2027 brochure drawing read visually in research pass 3 (candidate); body width"},
-    "QX65": {"length_in": 199.2, "wheelbase_in": 114.17, "width_in": 77.9, "height_in": 69.7, "claims": ["65-01", "65-02", "65-03"],
-             "note": "length takes the largest reading because the envelope must be conservative: 199.2 has 1 source (one dealer page), 198.9 with plate "
-                     "has 2 (press kit, KBB), 198.5 body has 3 (brochure drawing, press kit, US specs); conflict qx65-length keeps all three"},
+    "QX65": {"length_in": 198.5, "wheelbase_in": 114.17, "width_in": 77.9, "height_in": 69.7, "claims": ["65-01", "65-03", "G4-35", "P4-G1-08"],
+             "owner_decision": {"issue": 239, "comment_id": 7859676133, "adopted": "198.5 in (5040.8 mm), the body figure"},
+             "note": "length 198.5 in by owner decision (comment 7859676133; 4 sources: brochure drawing, press kit, US specs, owner's manual); the readings "
+                     "198.9 (with plate bracket, 3 sources) and 199.2 (one dealer page, not adopted) are kept in conflicts-v1.json resolved_by_owner"},
     "QX80": {"length_in": 211.2, "wheelbase_in": 121.1, "width_in": 83.3, "height_in": 78.0, "claims": ["80-01", "80-19", "G4-46"],
              "note": "wheelbase, length and heights (77.0/76.6/78.0) from the 2027 brochure drawing p68 read visually in research pass 3, candidates only; "
                      "83.3 in body width from the US specs (92.5 in is mirror-inclusive); height is the tallest trim"},
@@ -90,7 +91,47 @@ DECISIONS = {
                              "decision": "option 1: the hero vehicle, any model and either placement, may partly or fully hide the emblem and wordmark zones; "
                                          "framing stays a hard rule (zones fully in frame, clear of UI areas, never clipped by the canvas edge); no massing change; "
                                          "no per-image compositing; the rights item stays open and the zones stay blank"},
+    "logo_use": {"issue": 239, "comment_id": 7865331244, "created_at": "2026-12-19T10:23:04Z", "option": 1,
+                 "decision": "D8 closed as an owner-accepted item: the INFINITI emblem and wordmark may appear in MarketPASS dealership backgrounds for Harte "
+                             "INFINITI's own marketing, under Harte's dealer rights; no legal conclusion"},
 }
+LOGO_APPLICATION = {
+    "decision": {"issue": 239, "comment_id": 7865331244, "option": 1},
+    "scope": "Harte INFINITI",
+    "generation": "never generated: every prompt keeps the sign zones blank and names no brand",
+    "placement": "after generation, the official INFINITI logo artwork file is placed into the sign zones unedited",
+    "colours": ["white", "black"],
+    "retailer_lettering": False,
+    "branding_instances_in_frame": 1,
+    "asset": {"id": "official-logo-asset", "status": "open", "sha256": None,
+              "rule": "Ken supplies the official INFINITI logo file (brand site or dealer portal), pinned by sha256; until it exists the zones stay blank"},
+    "followup": {"id": "post-generation-logo-placement", "status": "specify and review before implementation; not implemented",
+                 "requirements": ["placement inside the reserved sign zones only", "perspective matched to the facade plane of the virtual geometry",
+                                  "vehicle occlusion respected (the logo sits behind the hero vehicle)", "the placed file is byte-identical to the pinned asset before warping",
+                                  "white or black only; branding once; no 'Retailer' lettering", "lineage records the asset digest and the placement transform"]},
+    "other_dealers": "any use for another dealer needs a separate owner decision",
+}
+
+
+def logo_problems(logo):
+    """Reasons the logo application breaks the owner's D8 constraints (empty when it holds)."""
+    why = []
+    if (logo.get("decision") or {}).get("comment_id") != 7865331244:
+        why.append("the logo application cites the D8 decision (comment 7865331244)")
+    if logo.get("scope") != "Harte INFINITI":
+        why.append("the logo scope is Harte INFINITI only; another dealer needs a separate decision")
+    if not str(logo.get("generation", "")).startswith("never generated"):
+        why.append("the logo is never generated")
+    if not set(logo.get("colours") or []) <= {"white", "black"} or not logo.get("colours"):
+        why.append("the logo is white or black only")
+    if logo.get("retailer_lettering") is not False or logo.get("branding_instances_in_frame") != 1:
+        why.append("no 'Retailer' lettering and branding once in the frame")
+    a = logo.get("asset") or {}
+    if a.get("id") != "official-logo-asset" or (a.get("status") != "open" and not re.fullmatch(r"[0-9a-f]{64}", str(a.get("sha256")))):
+        why.append("the official logo asset stays open until it is pinned by sha256")
+    if "not implemented" not in str((logo.get("followup") or {}).get("status", "")):
+        why.append("post-generation logo placement is specified and reviewed before it is implemented")
+    return why
 REFERENCE = {"file": "E532C863-6DCA-4839-828D-E7685CDF6D6A.jpeg", "size": [1140, 856],
              "sha256": "935195c505b2e4ba3a62e0e9c3584755451ed5e51d8d3825ce5a33f8c770b87d",
              "held": False, "status": "referenced-not-held",
@@ -184,8 +225,31 @@ def worst_case_envelope():
             "rule": "farthest body point from the axle midpoint is at most length - wheelbase / 2 for any overhang split"}
 
 
-def envelope_problems(env, twins=None):
-    """The envelope takes only the models' own candidate dimensions; platform-twin (Pathfinder) evidence never feeds it."""
+PER_MODEL_OVERHANG = {
+    "QX60": {"front_overhang_m": 0.982, "rear_overhang_m": 1.14652, "claims": ["P4-G1-01", "60-04", "G1-01"],
+             "owner_adoption": {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817,
+                                "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review still applies"},
+             "note": "front 982 mm from the 2022 Pathfinder NHTSA test (predates the 2026 QX60 body change; comment 7859671657); rear = published total minus front"}}
+
+
+def per_model_envelopes(env):
+    """One envelope per model for analysis: the QX60 uses the owner-adopted overhang split; QX65 and QX80 keep the split-agnostic reach.
+    The shared-background clear zone and the worst-case envelope are not affected."""
+    out = {}
+    for m, d in env["models"].items():
+        half_wb = d["wheelbase_in"] * INCH / 2
+        o = PER_MODEL_OVERHANG.get(m)
+        front = round(half_wb + o["front_overhang_m"], 5) if o else d["reach_m"]
+        rear = round(half_wb + o["rear_overhang_m"], 5) if o else d["reach_m"]
+        out[m] = {"front_reach_m": front, "rear_reach_m": rear, "half_width_m": d["half_width_m"], "height_m": d["height_m"],
+                  "basis": "owner-adopted overhang split" if o else "split-agnostic (length - wheelbase / 2 either side)",
+                  **({"owner_adoption": o["owner_adoption"], "claims": o["claims"], "note": o["note"]} if o else {})}
+    return out
+
+
+def envelope_problems(env, twins=None, per_model=None):
+    """The worst-case envelope takes only the models' own candidate dimensions; platform-twin (Pathfinder) evidence never feeds it.
+    A per-model envelope may carry platform-twin evidence only with the owner's adoption record (comment 7859667817)."""
     if twins is None:
         from common import EVIDENCE
         p = EVIDENCE / "research-pass-4-v1.json"
@@ -194,6 +258,11 @@ def envelope_problems(env, twins=None):
     for m, d in env["models"].items():
         if set(d.get("claims", [])) & set(twins) or "pathfinder" in canonical(d).lower():
             why.append(f"{m}: platform-twin evidence may not feed the worst-case envelope")
+    import evidence_intake as EI
+    for m, d in (per_model or {}).items():
+        twin = bool(set(d.get("claims", [])) & set(twins)) or "pathfinder" in canonical(d).lower()
+        if twin and not (m == "QX60" and EI.adoption_valid(d.get("owner_adoption"))):
+            why.append(f"{m}: platform-twin evidence feeds a per-model envelope only with the owner adoption for the QX60")
     return why
 
 
@@ -634,8 +703,25 @@ def sign_visibility(geometry):
             mid = (lo + hi) / 2
             lo, hi = (mid, hi) if emblem_clear(mid) else (lo, mid)
         threshold = round(lo, 2)
+    per = per_model_envelopes(env)
+    per_share = {}
+    for m, e in per.items():
+        b = [np.array([x, y, z]) for x in (-e["rear_reach_m"], e["front_reach_m"]) for y in (-e["half_width_m"], e["half_width_m"]) for z in (0.0, e["height_m"])]
+        res = {}
+        for zone in ("emblem_zone", "wordmark_zone"):
+            vals = []
+            for pl, cam in sorted(geometry["camera_solutions"].items()):
+                pts = _facade_points(cam, geometry["massing"], geometry["elements"][zone])
+                for w, h in CANVASES.values():
+                    hv = hull(V.posed_project(cam, b, w, h))
+                    vals.append(sum(1 for x, y in V.posed_project(cam, pts, w, h) if not _inside_convex(hv, (x, y))) / len(pts))
+            res[zone] = {"min_unoccluded_share": round(min(vals), 3), "fully_clear": min(vals) == 1.0}
+        per_share[m] = res
     d = DECISIONS["sign_zone_visibility"]
     return {"framing_problems": framing,
+            "per_model_analysis": {"envelopes": per, "shares": per_share,
+                                   "standing": "analysis only, at the shared camera solution; the hero clear zone and the worst-case envelope keep the all-model "
+                                               "split-agnostic values; the owner decision (occlusion accepted) and the framing rule are unchanged"},
             "rear_reach_analysis": {"emblem_fully_clear_when_rear_reach_at_most_m": threshold, "front_reach_m": env["reach_m"],
                                     "envelope_rear_reach_m": env["reach_m"], "note": REAR_REACH_NOTE,
                                     "standing": "analysis only; the owner decision and the framing rule are unchanged"}, "framing_rule": "hard refusal: every zone fully inside the canvas and clear of the UI areas in both placements and canvases",
@@ -664,12 +750,17 @@ def clearance(geometry):
 
 
 OPEN_EVIDENCE = [
-    {"id": "emblem-and-wordmark-rights", "owner": "ken", "status": "open",
-     "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank"},
+    {"id": "emblem-and-wordmark-rights", "owner": "ken", "status": "resolved", "resolved_by": {"issue": 239, "comment_id": 7865331244},
+     "need": "D8 closed as an owner-accepted item for Harte INFINITI's own marketing (option 1); no legal conclusion; see logo_application"},
+    {"id": "official-logo-asset", "owner": "ken", "status": "open",
+     "need": "the official INFINITI logo artwork file, pinned by sha256; until it exists the sign zones stay blank"},
+    {"id": "post-generation-logo-placement", "owner": "claude", "status": "open", "kind": "follow-up engineering",
+     "need": "specify and review a perspective-matched, occlusion-respecting placement of the pinned logo file; not implemented"},
     {"id": "reference-original-bytes", "owner": "ken", "status": "open", "need": "original bytes and a source/rights statement for the reference rendering (sha256 935195c5...) if it is to be pinned"},
-    {"id": "infiniti-digital-program-imagery-standard", "owner": "ken", "status": "open", "linked_to": "D8",
-     "need": "owner review of the INFINITI Vehicle Inventory Imagery Standards (2025-04-03), which may restrict generated or composited inventory imagery on "
-             "INFINITI-program retailer websites; quotes in evidence/infiniti-2027/architecture-references-v1.json; no legal conclusion"},
+    {"id": "infiniti-digital-program-imagery-standard", "owner": "ken", "status": "resolved", "linked_to": "D8",
+     "resolved_by": {"issue": 239, "comment_id": 7859667817},
+     "need": "closed as an owner-accepted risk ('go past that'); the 2025-04-03 Imagery Standards quotes stay in architecture-references-v1.json for provenance; "
+             "no legal conclusion; D8 was later closed for Harte INFINITI (comment 7865331244)"},
     {"id": "iredi-references", "owner": "external-evidence", "status": "open",
      "need": "authorized IREDI conceptual elevations or material standards (pohwarchitects national facility program is a lead only); the owner chose a generic "
              "contemporary design, so these corroborate, they are not required"},
@@ -686,8 +777,8 @@ class Refused(ValueError):
 
 def refusals(body):
     """Reasons the specification may not be written or used (empty when it may)."""
-    why = list(body["pair_check"]) + list(body["element_problems"]) + list(body["sign_visibility"]["framing_problems"])
-    why += envelope_problems(body["master"]["geometry"]["vehicle_envelope"])
+    why = list(body["pair_check"]) + list(body["element_problems"]) + list(body["sign_visibility"]["framing_problems"]) + logo_problems(body["logo_application"])
+    why += envelope_problems(body["master"]["geometry"]["vehicle_envelope"], per_model=body["sign_visibility"]["per_model_analysis"]["envelopes"])
     why += [f"active MP-G01 record {r['placement']} differs from the MP-G02 master: {', '.join(r['differences'])}" for r in body["records_check"] if not r["identical"]]
     return why
 
@@ -708,7 +799,7 @@ def build(cal=None):
             "sign_visibility": sign_visibility(geometry),
             "schematics": {n: {"sha256": hashlib.sha256(t.encode()).hexdigest(), "path": rel(SCHEMATICS / n)} for n, t in sorted(files.items())},
             "open_evidence": [x for x in OPEN_EVIDENCE if x["status"] == "open"], "resolved_owner_items": [x for x in OPEN_EVIDENCE if x["status"] == "resolved"],
-            "owner_decisions": DECISIONS,
+            "owner_decisions": DECISIONS, "logo_application": copy.deepcopy(LOGO_APPLICATION),
             "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"}
     why = refusals(body)
     if why:

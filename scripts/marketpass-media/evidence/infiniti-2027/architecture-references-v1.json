@@ -2,10 +2,15 @@
  "certified": false,
  "compliance_items": [
   {
+   "closed_by": {
+    "comment_id": 7859667817,
+    "issue": 239,
+    "quote": "Don't worry about the compliance flag go past that."
+   },
    "id": "infiniti-digital-program-imagery-standard",
    "legal_conclusion": null,
    "linked_to": "D8",
-   "needs": "owner review",
+   "needs": null,
    "not_public": [
     "INFINITI Retailer Advertising Program rules (login-gated)",
     "IREDI signage standard"
@@ -31,7 +36,8 @@
     "title": "INFINITI Vehicle Inventory Imagery Standards",
     "url": "https://www.infinitidigitalprogram.com/docs/INFINITI_Vehicle_Inventory_Imagery_Standards.pdf"
    },
-   "status": "open"
+   "standing": "closed as an owner-accepted risk; quotes kept for provenance; no legal conclusion; D8 was later closed by owner decision 7865331244 (Harte INFINITI only) and the sign zones stay blank until the official logo asset is pinned",
+   "status": "owner-accepted-risk"
   }
  ],
  "emblem_and_lettering": {
@@ -75,8 +81,22 @@
   "iredi_signage_standard": "not found publicly (research pass 3, G5-52)",
   "need": "evidence of permitted INFINITI emblem and wordmark use for MarketPASS artwork; until then the generator draws blank zones and nothing is composited",
   "owner": "ken",
-  "standing": "guideline excerpts are candidates for D8 only; no legal conclusion; D8 stays open and the sign zones stay blank",
-  "status": "open evidence item"
+  "owner_decision": {
+   "comment_id": 7865331244,
+   "constraints": [
+    "never generated: prompts keep the sign zones blank",
+    "official INFINITI logo artwork placed after generation, unedited",
+    "white or black only; no 'Retailer' lettering; INFINITI branding appears once in the frame",
+    "the logo file is supplied and pinned by sha256 before use; until then the zones stay blank",
+    "any use for another dealer needs a separate decision"
+   ],
+   "issue": 239,
+   "legal_conclusion": null,
+   "option": 1,
+   "scope": "Harte INFINITI's own marketing only"
+  },
+  "standing": "D8 closed by owner decision 7865331244 for Harte INFINITI's own marketing; the guideline excerpts remain candidates; no legal conclusion; the sign zones stay blank until the official logo asset is pinned",
+  "status": "owner-accepted (D8 closed, comment 7865331244)"
  },
  "issue": 239,
  "references": [

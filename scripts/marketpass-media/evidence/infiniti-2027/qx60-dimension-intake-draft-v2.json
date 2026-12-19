@@ -43,6 +43,11 @@
  },
  "derived_combined_overhang_in": {
   "QX60": 83.8,
+  "QX60_split_owner_adopted_mm": {
+   "front": 982.0,
+   "rear": 1146.52,
+   "total": 2128.52
+  },
   "QX65": 84.3,
   "QX80": 90.1,
   "standing": "arithmetic from candidate lengths and wheelbases; no split"
@@ -355,7 +360,7 @@
     ],
     "result": "arithmetic re-done"
    },
-   "note": "front and rear overhang are NOT split: no source gives the front overhang; the virtual scene's 0.97 m front overhang stays a labelled estimate",
+   "note": "the published total is NOT split by any OEM source; the owner's adopted split is recorded in front_overhang and rear_overhang (comment 7859667817)",
    "research_pass_3": {
     "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-3-v1.json",
     "records": [
@@ -380,7 +385,24 @@
   {
    "conflict": "qx60-approach-departure",
    "field": "approach_departure_deg",
-   "note": "conflicting readings kept; not used by the virtual scene",
+   "note": "resolved by owner statement (comment 7859671657) on model-year and body-style basis; all readings kept in conflicts-v1.json",
+   "owner_resolution": {
+    "applies_to_model_years": "2026-2027 (new body style)",
+    "comment_id": 7859671657,
+    "earlier_body_2022_2025": {
+     "approach_deg": 15,
+     "breakover_deg": 15.5,
+     "departure_deg": 22.5,
+     "ground_clearance_in": 6.7
+    },
+    "values": {
+     "approach_deg": 14.7,
+     "breakover_deg": 15.5,
+     "departure_deg": 21.1,
+     "departure_without_tow_hitch_deg": 22.6,
+     "ground_clearance_in": 6.8
+    }
+   },
    "research_pass_4": {
     "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-4-v1.json",
     "records": [
@@ -405,22 +427,204 @@
    "status": "candidate",
    "value_in": null,
    "value_m": null
+  },
+  {
+   "field": "front_overhang",
+   "note": "the 2022 Pathfinder test vehicle predates the 2026 QX60 body change (comment 7859671657); any 2026+ front-fascia difference is unmeasured",
+   "owner_adoption": {
+    "comment_id": 7859667817,
+    "created_at": "2026-12-19T02:58:09Z",
+    "decision_id": "owner-adopted-platform-twin-qx60-overhang",
+    "issue": 239,
+    "quote": "The QX 60 you could use the same measurements as the pathfinder because it's the same car.",
+    "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies"
+   },
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "reading": "NHTSA NCAP-CAL-22-003 (2022 Nissan Pathfinder): Front Bumper - Front Axle Distance 982 mm (test-measured)",
+     "ref": "P4-G1-01"
+    }
+   ],
+   "status": "owner-adopted platform-twin proxy",
+   "value_in": 38.661417,
+   "value_m": 0.982,
+   "value_mm": 982.0
+  },
+  {
+   "field": "rear_overhang",
+   "note": "the published QX60 length (198.0 in) and wheelbase (114.2 in) stay exact; the QX60 is about 28 mm longer than the Pathfinder test vehicle (5005 mm), and that difference is assigned to the rear as a stated assumption",
+   "owner_adoption": {
+    "comment_id": 7859667817,
+    "created_at": "2026-12-19T02:58:09Z",
+    "decision_id": "owner-adopted-platform-twin-qx60-overhang",
+    "issue": 239,
+    "quote": "The QX 60 you could use the same measurements as the pathfinder because it's the same car.",
+    "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies"
+   },
+   "review": "independent-review-required",
+   "sources": [
+    {
+     "derived": "(198.0 - 114.2) in = 2128.52 mm total, minus the adopted 982 mm front"
+    }
+   ],
+   "status": "owner-adopted platform-twin proxy",
+   "value_in": 45.138583,
+   "value_m": 1.14652,
+   "value_mm": 1146.52
   }
  ],
  "location_rule": "outside evidence/oem-dimensions/, the only directory the V5 gate and the virtual scene read; nothing here changes a scene, a gate or the calculator",
+ "platform_twin_comparison": {
+  "classification": "same platform, different body: the Pathfinder angles, heights and lengths never replace QX60 values",
+  "combined_overhang_in": {
+   "pathfinder": 83.5,
+   "qx60": 83.8
+  },
+  "differ": {
+   "angles_deg": {
+    "pathfinder": {
+     "approach": 15.6,
+     "breakover": 15.6,
+     "departure": 20.9
+    },
+    "qx60": {
+     "approach": 14.7,
+     "breakover": 15.5,
+     "departure": 21.1
+    }
+   },
+   "ground_clearance_in": {
+    "pathfinder": 7.1,
+    "qx60": 6.8
+   },
+   "height_in": {
+    "pathfinder": 70.9,
+    "qx60": 69.7
+   },
+   "length_in": {
+    "pathfinder": 197.7,
+    "qx60": 198.0
+   },
+   "width_in": {
+    "pathfinder": 77.9,
+    "qx60": 78.0
+   }
+  },
+  "pathfinder_rock_creek": {
+   "angles_deg": {
+    "approach": 18.8,
+    "breakover": 19.3,
+    "departure": 22.8
+   },
+   "ground_clearance_in": 7.7,
+   "height_in": 73.7,
+   "length_in": 198.8,
+   "track_in": 66.7
+  },
+  "records": [
+   "P5-01",
+   "P5-02",
+   "P5-03",
+   "P5-04",
+   "P5-05",
+   "P5-06",
+   "P5-07",
+   "P5-08",
+   "P5-09",
+   "P5-10",
+   "P5-11",
+   "P5-12",
+   "P5-13",
+   "P5-14",
+   "P5-15",
+   "P5-16",
+   "P5-17",
+   "P5-18",
+   "P5-19",
+   "P5-20",
+   "P5-21",
+   "P5-22",
+   "P5-23",
+   "P5-24",
+   "P5-25",
+   "P5-26"
+  ],
+  "same": {
+   "track_front_in": 66.9,
+   "track_rear_in": 66.9,
+   "wheelbase_in": 114.2
+  },
+  "sources": [
+   {
+    "sha256": "7e3bd5b6666ce24fa269e58e31f7d3dc8cdbfc58db0c80d720af7918b5c968a0",
+    "url": "https://usa.nissannews.com/en-US/releases/2026-nissan-pathfinder-specifications"
+   },
+   {
+    "sha256": "06e87e9ca7700fb2af7f9cd78f10357b63c97cec3b2a28e28c2aad02b0e64245",
+    "url": "https://usa.nissannews.com/en-US/releases/2027-nissan-pathfinder-press-kit"
+   }
+  ]
+ },
  "platform_twin_proxies": [
   {
    "applies_to": "2022 Nissan Pathfinder (QX60 platform twin), NOT the QX60",
+   "body_change_note": "the 2022 source predates the 2026 QX60 body change (comment 7859671657); it stays owner-adopted under 7859667817; any 2026+ front-fascia difference is unmeasured",
+   "corroboration_research_pass_5": {
+    "adopted_rear_minus_measured_pathfinder_rear_mm": 19.52,
+    "adopted_values_unchanged": {
+     "front_mm": 982.0,
+     "rear_mm": 1146.52
+    },
+    "agreement": "the measured 1124-1128 mm agree with the 1128 mm derived from the front-test report (5005 - 2895 - 982)",
+    "difference_explained": "the QX60 body is about 28 mm longer than the Pathfinder test vehicle (comment 7859667817); the published QX60 total overhang (2128.52 mm) exceeds the Pathfinder test total (5005 - 2895 = 2110 mm) by 18.52 mm, and the adoption assigns the extra length to the rear",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/research-pass-5-v1.json",
+    "front_report": {
+     "front_bumper_to_front_axle_mm": 982,
+     "report": "v14086R001",
+     "sha256": "137cbfe19d3fb9b84cbec60e765b7a111d0d38d19ce9f7b601c2ed2de196d4eb"
+    },
+    "interpretation_needs_review": "the 'rear axle to RSOV' row is read as rear axle to rear surface of vehicle (researcher's interpretation)",
+    "rear_axle_to_rear_surface_mm": [
+     {
+      "report": "v14088R001",
+      "sha256": "6b6e32f2a75a60eb50bf66d52937ebb2cbce9ce7c9bc5acf76314a3ca6cc24d1",
+      "test": "SPNCAP-CAL-22-002 pole test, wheelbase 2894",
+      "value": 1127
+     },
+     {
+      "report": "v14089R001",
+      "sha256": "432c366a3bb5e5d3b38743880e0e811f285bdaa1523f42e71844c8b833c34abb",
+      "test": "SINCAP-CAL-22-002 side (MDB) test, two sides, wheelbase 2895",
+      "value": [
+       1124,
+       1128
+      ]
+     }
+    ],
+    "standing": "corroboration of the Pathfinder figures only; the QX60 values stay the owner-adopted proxy"
+   },
    "derived_rear_overhang_mm": 1128,
    "front_bumper_to_front_axle_mm": 982,
    "id": "pathfinder-2022-front-overhang",
-   "may_feed": [],
-   "never_feeds": [
-    "QX60 dimension facts",
-    "the worst-case vehicle envelope",
-    "V5",
-    "the QX60 overhang split"
+   "may_feed": [
+    "QX60 front_overhang (owner-adopted)",
+    "QX60 rear_overhang as the remainder (owner-adopted)",
+    "the per-model QX60 envelope"
    ],
+   "never_feeds": [
+    "the all-model worst-case envelope",
+    "the shared-background hero clear zone",
+    "any QX65 or QX80 value"
+   ],
+   "owner_adoption": {
+    "comment_id": 7859667817,
+    "created_at": "2026-12-19T02:58:09Z",
+    "decision_id": "owner-adopted-platform-twin-qx60-overhang",
+    "issue": 239,
+    "quote": "The QX 60 you could use the same measurements as the pathfinder because it's the same car.",
+    "standing": "owner-adopted platform-twin proxy; not OEM, not verified; independent review of the record still applies"
+   },
    "records": [
     "P4-G1-01",
     "P4-G1-02"
@@ -471,11 +675,11 @@
   }
  },
  "v5_blockers": [
-  "pin the 2027 QX60 brochure bytes (or an INFINITI dimensional drawing) by SHA-256; research pass 3 read the drawing from a downloaded copy but no digest is pinned here",
-  "independent review of the drawing transcription (pass 3 read it visually; the reviewer is not the author or the owner)",
+  "the V5 gate (virtual_layout_calibration.load_oem_dimension_intake) reads exactly one evidence/oem-dimensions/*.intake.json of schema mp-oem-dimension-intake-v1 naming ONE git-tracked document whose bytes hash to the pinned digest, with every dimension (wheelbase, length, width, height, track, front overhang, tyre radius) printed on that document with its location; an owner-adopted proxy taken from a second document (the Pathfinder NHTSA report) cannot satisfy it as written",
+  "pinning requires committing the document bytes, which the evidence policy has not done for brochure or NHTSA PDFs",
+  "independent review of the transcription by a registered reviewer who is neither the generator nor the owner",
   "an exact configuration binding (trim and wheel) for the values",
-  "a front-overhang (or front/rear overhang) source; none exists in any source found, so the 83.8 in total stays unsplit",
-  "an intake under evidence/oem-dimensions/ written only after all of the above"
+  "an intake under evidence/oem-dimensions/ written only after all of the above; changing the gate to accept an owner-adopted multi-document proxy is an owner decision, not made here"
  ],
  "vehicle": {
   "configuration": "not bound: trims LUXE/SPORT/AUTOGRAPH share the listed values on the specs page; PURE unconfirmed",

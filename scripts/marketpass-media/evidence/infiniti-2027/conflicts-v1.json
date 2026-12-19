@@ -169,48 +169,6 @@
   },
   {
    "claims": [
-    "65-01",
-    "65-02"
-   ],
-   "id": "qx65-length",
-   "note": "the OEM URL named 2027-infiniti-qx65-brochure-en.pdf serves the 2027 QX65 Owner's Manual (516 pages), not a brochure; its values are counted as owner's-manual readings",
-   "readings": [
-    {
-     "evidence_count": 4,
-     "refs": [
-      "G4-35",
-      "G4-36",
-      "65-01",
-      "P4-G1-08"
-     ],
-     "source": "2027 QX65 brochure drawing p70, press kit without plate, US QX65 specs, 2027 QX65 owner's manual (5040.8 mm without plate bracket)",
-     "value": "198.5 in"
-    },
-    {
-     "evidence_count": 3,
-     "refs": [
-      "G4-36",
-      "G4-37",
-      "P4-G1-08"
-     ],
-     "source": "press kit with front plate bracket, KBB, 2027 QX65 owner's manual (5052.7 mm with plate bracket)",
-     "value": "198.9 in"
-    },
-    {
-     "evidence_count": 1,
-     "refs": [
-      "G4-39",
-      "65-02"
-     ],
-     "source": "one dealer listing for 5N1AC0FX3VC612338, not re-fetched and uncorroborated",
-     "value": "199.2 in"
-    }
-   ],
-   "resolution": "do not merge; hold all readings with no preference; an OEM document decides",
-   "subject": "QX65 overall length"
-  },
-  {
-   "claims": [
     "80-13",
     "80-16"
    ],
@@ -464,10 +422,20 @@
    ],
    "resolution": "hold both raw readings with no preference; the original labels or the order guide decide",
    "subject": "QX60 model codes"
-  },
+  }
+ ],
+ "evidence_counts_rule": "evidence_count is the number of independent observations behind a reading (labels, documents or pages); a count weighs, it does not decide",
+ "issue": 239,
+ "resolved_by_owner": [
   {
    "claims": [],
    "id": "qx60-approach-departure",
+   "owner_resolution": {
+    "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",
+    "basis": "model year and body style: the 2026 QX60 is a new body; 2026-2027 figures apply to the 2027 batch",
+    "comment_id": 7859671657,
+    "issue": 239
+   },
    "readings": [
     {
      "evidence_count": 3,
@@ -507,10 +475,59 @@
    "research_pass_4_explanation": "resolved-candidate explanation (pass 4, not a decision): the OEM figures changed between model years 2025 and 2026 (15 / 22.5 to 14.7 / 21.1), and 22.6 is the departure without the tow hitch",
    "resolution": "hold all readings with no preference; the independent reviewer closes it",
    "subject": "QX60 approach and departure angles"
+  },
+  {
+   "claims": [
+    "65-01",
+    "65-02"
+   ],
+   "id": "qx65-length",
+   "note": "the OEM URL named 2027-infiniti-qx65-brochure-en.pdf serves the 2027 QX65 Owner's Manual (516 pages), not a brochure; its values are counted as owner's-manual readings",
+   "owner_resolution": {
+    "adopted": "198.5 in (5040.8 mm)",
+    "basis": "owner decision: the body figure without the plate bracket",
+    "comment_id": 7859676133,
+    "issue": 239
+   },
+   "readings": [
+    {
+     "evidence_count": 4,
+     "owner_status": "adopted",
+     "refs": [
+      "G4-35",
+      "G4-36",
+      "65-01",
+      "P4-G1-08"
+     ],
+     "source": "2027 QX65 brochure drawing p70, press kit without plate, US QX65 specs, 2027 QX65 owner's manual (5040.8 mm without plate bracket)",
+     "value": "198.5 in"
+    },
+    {
+     "evidence_count": 3,
+     "owner_status": "kept: with-plate-bracket basis",
+     "refs": [
+      "G4-36",
+      "G4-37",
+      "P4-G1-08"
+     ],
+     "source": "press kit with front plate bracket, KBB, 2027 QX65 owner's manual (5052.7 mm with plate bracket)",
+     "value": "198.9 in"
+    },
+    {
+     "evidence_count": 1,
+     "owner_status": "kept: single source, not adopted",
+     "refs": [
+      "G4-39",
+      "65-02"
+     ],
+     "source": "one dealer listing for 5N1AC0FX3VC612338, not re-fetched and uncorroborated",
+     "value": "199.2 in"
+    }
+   ],
+   "resolution": "do not merge; hold all readings with no preference; an OEM document decides",
+   "subject": "QX65 overall length"
   }
  ],
- "evidence_counts_rule": "evidence_count is the number of independent observations behind a reading (labels, documents or pages); a count weighs, it does not decide",
- "issue": 239,
  "rule": "Conflicts are preserved with every raw reading; nothing is merged, aliased or resolved by preference.",
  "running_changes": [
   {

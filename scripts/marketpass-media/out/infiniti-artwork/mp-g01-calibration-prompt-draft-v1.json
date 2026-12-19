@@ -1,5 +1,5 @@
 {
- "draft_sha256": "c9d9ffc3e5e602e959d9a9a1360e05f13e7a03fe4c218be6016d874c286b4225",
+ "draft_sha256": "862455f3c536debc99c80b04da4fa1cfd89536c8e470ad6e0bac1aa9c58bebef",
  "issue": 239,
  "mp_g01": {
   "accepted": false,
@@ -69,11 +69,11 @@
     }
    },
    "building_spec": {
-    "dusk_derived_from": "0a154539c46fbd749573a41bc24f660a2e4d06d942b263232267518166b8ebfd",
-    "dusk_geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
+    "dusk_derived_from": "ea68add3cafa26300425abac1109dae0b6cde1a50f4d327612d947c5be9495e3",
+    "dusk_geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
     "file": "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
-    "master_geometry_sha256": "92b74e9841b6902312ff3022ed3a51c5cf43dc934de00096b67005d659652664",
-    "spec_sha256": "27f208e96346450af21ec8abe6b4cf9ad98361fec53abbcae042f4d500228e6c"
+    "master_geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
+    "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5"
    },
    "camera_targets": {
     "camera_height_m": 0.65,
@@ -115,6 +115,21 @@
    "scene_contract_sha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
    "virtual_calibration_sha256": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701"
   },
+  "logo_constraints": {
+   "branding_instances_in_frame": 1,
+   "colours": [
+    "white",
+    "black"
+   ],
+   "decision": {
+    "comment_id": 7865331244,
+    "issue": 239,
+    "option": 1
+   },
+   "generation": "never generated: every prompt keeps the sign zones blank and names no brand",
+   "retailer_lettering": false,
+   "scope": "Harte INFINITI"
+  },
   "not_inputs": [
    "the owner's reference rendering (referenced, not held)",
    "any historical MarketPASS artwork",
@@ -123,8 +138,8 @@
   ],
   "open_items": [
    {
-    "detail": "prominent emblem and spaced wordmark are owner direction; rights evidence is missing, so the prompt leaves both zones blank and nothing is composited",
-    "id": "emblem-and-lettering-rights",
+    "detail": "the official INFINITI logo file, pinned by sha256; until it exists the sign zones stay blank and nothing is placed; the prompt never asks for the logo",
+    "id": "official-logo-asset",
     "owner": "ken"
    },
    {
@@ -144,6 +159,14 @@
     "id": "ground-surface",
     "resolved_by": {
      "comment_id": 7858510008,
+     "issue": 239
+    }
+   },
+   {
+    "detail": "D8 closed for Harte INFINITI's own marketing (option 1): the prompt keeps the zones blank; the official logo file is placed after generation, unedited, white or black, once, no 'Retailer' lettering",
+    "id": "emblem-and-lettering-rights",
+    "resolved_by": {
+     "comment_id": 7865331244,
      "issue": 239
     }
    },
