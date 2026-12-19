@@ -10,7 +10,9 @@ informational copy identifies its own VIN only. No code is aliased or merged; no
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter
+from pathlib import Path
 
 from common import EVIDENCE, OUT, claims, digest, load, rel, write
 
@@ -30,8 +32,29 @@ PHOTO_ENTRY_KEYS = {"id", "pack", "archive", "member", "owner_recorded_sha256", 
 PHOTO_GRADE_BASES = ("badge visible in this frame: ", "member file name names", "archive name names")
 PHOTO_ORIGINALS = "not held; owner to supply 7 ZIPs; verify member sha256 on receipt"
 PHOTO_FORBIDDEN_KEYS = {"paint_code", "paint", "dimension", "dimensions", "measurement", "measured_mm", "length", "size_in", "epc", "part_number", "part_id"}
-PHOTO_UNITS = re.compile(r"(?i)\b\d+(?:\.\d+)?\s?(?:mm|cm|in|inch|inches|m|ft)\b")
-EPC_LIKE = re.compile(r"\b\d{5}-[A-Z0-9]{4,5}\b")
+PHOTO_UNITS = re.compile(r"\b\d+(?:\.\d+)?\s*-?\s*(?:mm|cm|in|inch|inches|m|metre|metres|meter|meters|ft|foot|feet)\b|\b\d+(?:\.\d+)?\s*(?:\"|''|\u201d|\u2033|\u2032\u2032)"
+                         r"|(?<![a-z0-9])[a-z]?\d{3}\s*/\s*\d{2}(?![0-9])")
+EPC_LIKE = re.compile(r"\b\d{5}\s*-?\s*[a-z0-9]{3,5}\b")
+DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d"), "-")
+PHOTO_UNSCANNED = {"owner_recorded_sha256", "sha256", "inventory_sha256", "entries_lock_sha256", "member", "archive"}
+PHOTO_INVENTORY_LOCK = "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097"
+PHOTO_USE_KEYS = {"generation_input", "reference_image", "background", "production_imagery"}
+PHOTO_GRADES = {"QX60": {"PURE", "LUXE", "SPORT", "AUTOGRAPH"}, "QX65": {"LUXE", "SPORT", "AUTOGRAPH"}, "QX80": {"PURE", "LUXE", "SPORT", "AUTOGRAPH"}}
+PHOTO_BADGES = {"autograph": ("AUTOGRAPH", {"QX60", "QX65", "QX80"}), "qx60 sport": ("SPORT", {"QX60"})}
+PHOTO_COUNT_RULES = {"one bucket per photo": {"appearance_consistent", "conflicting", "possible_conflict", "undetermined", "new_observation"},
+                     "markers among photos": {"markers_observed"}}
+PHOTO_TOP_KEYS = {"schema", "issue", "source", "originals", "use", "use_rule", "packs", "entries", "observations", "never_inferred", "status", "correlations",
+                  "contradictions_with_pinned_sources", "gaps", "count_semantics"}
+PHOTO_SOURCE_KEYS = {"kind", "inventory_sha256", "entries_lock_sha256", "handoff_rules", "review_derivatives_not_committed", "exclusion_limit"}
+PHOTO_ORIGINALS_KEYS = {"status", "held", "member_sha256_standing", "storage_rule"}
+PHOTO_PACK_KEYS = {"id", "archive", "entries", "unique"}
+PHOTO_OBS_KEYS = {"id", "model", "grade", "view", "wheel_visible", "badge_text_visible", "basis"}
+PHOTO_OBS_OPTIONAL = {"notes", "same_as"}
+PHOTO_GRADE_KEYS = {"value", "basis", "status"}
+PHOTO_CORRELATION_KEYS = {"id", "photos", "against", "observed", "counts", "count_rule", "note", "closes"}
+PHOTO_CORRELATION_OPTIONAL = {"grade_basis"}
+PHOTO_GAP_KEYS = {"id", "owner", "need"}
+CORRELATION_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 TWIN_WORDS = ("pathfinder", "platform twin", "platform-twin")
 ADOPTED_STATUS = "owner-adopted platform-twin proxy"
 OWNER_ADOPTION = {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817}
@@ -288,54 +311,209 @@ def _keys(v):
     return set()
 
 
-def check_photos(doc, paint_codes):
-    """Photo evidence is observational: originals not held, metadata limited to the listed fields, every observation with a basis, grade only
-    from a visible badge or a source that names it, and no paint code, dimension or part ID read from a photograph."""
+def _norm_badge(t):
+    return " ".join(re.sub(r"\(.*?\)", "", str(t)).lower().split())
+
+
+def _names(model, grade, text):
+    return re.search(rf"(?<![A-Za-z0-9]){model}[\s_-]+{grade}(?![A-Za-z])", text, re.I) is not None
+
+
+def _count_int(v):
+    return type(v) is int and v >= 0
+
+
+def _norm_text(t):
+    return unicodedata.normalize("NFKC", str(t)).translate(DASHES).lower()
+
+
+def _scan(v, path=""):
+    """Every (path, key-or-string) pair of a photo document, keys lowercased and NFKC-normalised, skipping only digests, member and archive."""
+    out = []
+    if isinstance(v, dict):
+        for k, x in v.items():
+            out.append((f"{path}.{k}", _norm_text(k), True))
+            if k not in PHOTO_UNSCANNED:
+                out += _scan(x, f"{path}.{k}")
+    elif isinstance(v, list):
+        for n, x in enumerate(v):
+            out += _scan(x, f"{path}[{n}]")
+    elif isinstance(v, str):
+        out.append((path, _norm_text(v), False))
+    return out
+
+
+def photo_derivation_problems(doc, paint_codes):
+    """A paint code, dimension, tyre size or part ID anywhere in the photo document (every string except digests, member and archive), or a
+    forbidden key at any depth; case-insensitive after NFKC normalisation and dash mapping."""
+    codes = {c.lower() for c in paint_codes}
     why = []
+    for path, t, is_key in _scan(doc):
+        if is_key and t in PHOTO_FORBIDDEN_KEYS:
+            why.append(f"photo document {path} uses a forbidden key")
+        elif not is_key and (PHOTO_UNITS.search(t) or EPC_LIKE.search(t) or set(re.findall(r"\b[a-z0-9]{3}\b", t)) & codes):
+            why.append(f"photo document {path} derives a paint code, dimension or part ID from a photograph")
+    return why
+
+
+def _extra(name, rec, required, optional=frozenset()):
+    if not isinstance(rec, dict) or not required <= set(rec) <= required | set(optional):
+        got = set(rec) if isinstance(rec, dict) else set()
+        return [f"photo {name} keys are not exactly {sorted(required)} (+ optional {sorted(optional)}): {sorted(got ^ required - set(optional))}"]
+    return []
+
+
+def _photo_grade_problem(x, e):
+    """Why an observation's model or grade is not bound to its stated basis (None when it is)."""
+    m, g = x.get("model") or {}, x.get("grade") or {}
+    model = m.get("value")
+    if model not in PHOTO_GRADES:
+        return "a model outside " + ", ".join(sorted(PHOTO_GRADES))
+    member, archive = e.get("member", ""), e.get("archive", "")
+    if m.get("basis") == "member file name":
+        if re.search(rf"(?<![A-Za-z0-9]){model}", member, re.I) is None or len(set(re.findall(r"QX\d{2}", member.upper()))) != 1:
+            return "a model its member file name does not name"
+    elif m.get("basis") == "archive name":
+        if re.search(rf"(?<![a-z0-9]){model.lower()}(?![0-9])", archive.lower()) is None or re.search(r"QX\d{2}", member, re.I) \
+                or len(set(re.findall(r"qx\d{2}", archive.lower()))) != 1:
+            return "a model its archive name does not name, or one its member name should give"
+    else:
+        return "a model basis other than the member file name or the archive name"
+    value, basis = g.get("value"), g.get("basis", "")
+    if value is None:
+        return None if g.get("status") == "unobserved" else "no grade but not marked unobserved"
+    if not isinstance(value, str) or value not in PHOTO_GRADES[model] or g.get("status") != "observed":
+        return f"a grade outside the closed {model} enum or not marked observed"
+    if basis.startswith(PHOTO_GRADE_BASES[0]):
+        key = _norm_badge(basis[len(PHOTO_GRADE_BASES[0]):])
+        badge = PHOTO_BADGES.get(key)
+        seen = {_norm_badge(t) for t in x.get("badge_text_visible", [])}
+        if not key or badge is None or badge[0] != value or value.lower() not in key or model not in badge[1] or key not in seen:
+            return "a badge basis that does not map to this grade and model or is not among the visible badges"
+        return None
+    if basis == f"member file name names the {value} grade":
+        return None if _names(model, value, member) else "a member file name that does not name this model and grade"
+    if basis == f"archive name names the {value} grade":
+        return None if re.search(rf"(?<![a-z0-9]){model.lower()}-{value.lower()}-grade(?![a-z])", archive.lower()) else \
+            "an archive name that does not name this model and grade"
+    return "a grade basis other than a visible badge or a source that names the grade"
+
+
+LANE_TEXT_SUFFIXES = {".json", ".md", ".svg"}
+BINARY_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"PK\x03\x04", b"PK\x05\x06", b"GIF8", b"RIFF", b"%PDF", b"\x1f\x8b", b"7z\xbc\xaf", b"Rar!", b"II*\x00", b"MM\x00*")
+
+
+def lane_file_problems(files):
+    """Every file of the evidence lane is text: a .json, .md or .svg suffix, valid UTF-8 and no image, archive or PDF magic bytes. Takes
+    (path, bytes) pairs, so staged index content is checked too; applies only to the lane directories it is given (evidence/infiniti-2027/ and
+    out/infiniti-artwork/), never to unrelated repository assets."""
+    why = []
+    for p, raw in sorted(files, key=lambda f: str(f[0])):
+        p = Path(p)
+        if p.suffix.lower() not in LANE_TEXT_SUFFIXES:
+            why.append(f"{p.name}: suffix {p.suffix or '(none)'} is not allowed in the evidence lane")
+        if raw.startswith(BINARY_MAGIC) or b"\x00" in raw:
+            why.append(f"{p.name}: binary, image or archive content")
+        else:
+            try:
+                raw.decode("utf-8")
+            except UnicodeDecodeError:
+                why.append(f"{p.name}: not UTF-8 text")
+    return why
+
+
+def check_photos(doc, paint_codes, refs=None):
+    """Photo evidence is observational: originals not held, closed key sets everywhere, entries locked to the owner's inventory, every
+    observation with a basis, grade only from a visible badge or a source that names it (closed enum, bound to the model), counts tied to the
+    photo list, correlations resolving to known candidates, and no paint code, dimension or part ID read from a photograph."""
+    why = _extra("document", doc, PHOTO_TOP_KEYS) + _extra("source", doc.get("source"), PHOTO_SOURCE_KEYS) \
+        + _extra("originals", doc.get("originals"), PHOTO_ORIGINALS_KEYS)
     o = doc.get("originals") or {}
     if o.get("held") is not False or o.get("status") != PHOTO_ORIGINALS:
         why.append("photo originals must be recorded as not held: " + PHOTO_ORIGINALS)
-    if any(v is not False for k, v in (doc.get("use") or {}).items() if k != "rule") or not doc.get("use"):
-        why.append("photo evidence must never be a generation input, reference, background or production image")
-    entries = {e.get("id"): e for e in doc.get("entries", [])}
-    for e in doc.get("entries", []):
+    use = doc.get("use")
+    if not isinstance(use, dict) or set(use) != PHOTO_USE_KEYS or any(use[k] is not False for k in PHOTO_USE_KEYS):
+        why.append("photo evidence must never be a generation input, reference, background or production image (use: exactly "
+                   + ", ".join(sorted(PHOTO_USE_KEYS)) + ", all false)")
+    packs, entries, obs = doc.get("packs", []), doc.get("entries", []), doc.get("observations", [])
+    for name, rows in (("pack", packs), ("entry", entries), ("observation", obs)):
+        dup = sorted(k for k, n in Counter(r.get("id") for r in rows).items() if n > 1)
+        if dup:
+            why.append(f"duplicate photo {name} ids: {dup}")
+    lock = digest([[e.get("id"), e.get("owner_recorded_sha256"), e.get("width"), e.get("height"), e.get("duplicate_of")] for e in entries])
+    if lock != PHOTO_INVENTORY_LOCK or (doc.get("source") or {}).get("entries_lock_sha256") != PHOTO_INVENTORY_LOCK:
+        why.append("photo entries (id, sha256, width, height, duplicate_of) differ from the locked owner inventory")
+    pack_by = {p.get("id"): p for p in packs}
+    for p in packs:
+        why += _extra(f"pack {p.get('id')}", p, PHOTO_PACK_KEYS)
+    by = {e.get("id"): e for e in entries}
+    for e in entries:
+        i = e.get("id")
         if set(e) != PHOTO_ENTRY_KEYS:
-            why.append(f"photo entry {e.get('id')} carries fields other than the listed metadata: {sorted(set(e) ^ PHOTO_ENTRY_KEYS)}")
+            why.append(f"photo entry {i} carries fields other than the listed metadata: {sorted(set(e) ^ PHOTO_ENTRY_KEYS)}")
         if not SHA.fullmatch(str(e.get("owner_recorded_sha256"))):
-            why.append(f"photo entry {e.get('id')} has no owner-recorded sha256")
-        if e.get("duplicate_of") is not None and e["duplicate_of"] not in entries:
-            why.append(f"photo entry {e.get('id')} duplicates an unknown entry")
-    obs = doc.get("observations", [])
-    if sorted(x.get("id") for x in obs) != sorted(entries):
-        why.append("every photo entry needs exactly one observation")
+            why.append(f"photo entry {i} has no owner-recorded sha256")
+        pk = pack_by.get(e.get("pack"))
+        if pk is None or not str(i).startswith(f"{e.get('pack')}-") or e.get("archive") != pk.get("archive"):
+            why.append(f"photo entry {i} does not match its pack and archive")
+        if not all(type(e.get(k)) is int and e[k] > 0 for k in ("width", "height")):
+            why.append(f"photo entry {i} has dimensions that are not positive integers")
+        t = e.get("duplicate_of")
+        if t is not None:
+            tgt = by.get(t)
+            if tgt is None or t == i or tgt.get("owner_recorded_sha256") != e.get("owner_recorded_sha256") or tgt.get("duplicate_of") is not None:
+                why.append(f"photo entry {i} duplicates {t}, which is missing, itself, a different digest or not canonical")
+    for p in packs:
+        rows = [e for e in entries if e.get("pack") == p.get("id")]
+        if p.get("entries") != len(rows) or p.get("unique") != sum(1 for e in rows if e.get("duplicate_of") is None):
+            why.append(f"photo pack {p.get('id')} counts do not match its entries")
+    if Counter(x.get("id") for x in obs) != Counter(e.get("id") for e in entries):
+        why.append("every photo entry needs exactly one observation and every observation exactly one entry")
     for x in obs:
         i = x.get("id")
+        e = by.get(i, {})
+        why += _extra(f"observation {i}", x, PHOTO_OBS_KEYS, PHOTO_OBS_OPTIONAL) + _extra(f"observation {i} model", x.get("model"), {"value", "basis"}) \
+            + _extra(f"observation {i} grade", x.get("grade"), PHOTO_GRADE_KEYS, {"pack_context"})
         if not x.get("basis") or not (x.get("model") or {}).get("basis") or not (x.get("grade") or {}).get("basis"):
             why.append(f"photo observation {i} lacks a basis")
-        g = x.get("grade") or {}
-        if g.get("value") is not None:
-            b = g.get("basis", "")
-            e = entries.get(i, {})
-            ok = (b.startswith(PHOTO_GRADE_BASES[0]) and any(t.startswith(b[len(PHOTO_GRADE_BASES[0]):]) for t in x.get("badge_text_visible", []))
-                  or b.startswith(PHOTO_GRADE_BASES[1]) and g["value"] in e.get("member", "").upper()
-                  or b.startswith(PHOTO_GRADE_BASES[2]) and g["value"].lower() in e.get("archive", "").lower())
-            if not ok or g.get("status") != "observed":
-                why.append(f"photo observation {i} states a grade without a visible badge or a source that names it")
-        elif g.get("status") != "unobserved":
-            why.append(f"photo observation {i} has no grade but is not marked unobserved")
+        problem = _photo_grade_problem(x, e)
+        if problem:
+            why.append(f"photo observation {i} states {problem}")
+        if x.get("same_as") != e.get("duplicate_of"):
+            why.append(f"photo observation {i} same_as does not match the entry's duplicate_of")
         if not isinstance(x.get("wheel_visible"), bool) or not isinstance(x.get("badge_text_visible"), list) or not x.get("view"):
             why.append(f"photo observation {i} lacks view, wheel visibility or badge text")
-    derived = obs + [{"observed": c.get("observed"), "keys": sorted(_keys(c) - {"against"})} for c in doc.get("correlations", [])]
-    for x in derived:
-        bad = _keys(x) & PHOTO_FORBIDDEN_KEYS | (set(x.get("keys", [])) & PHOTO_FORBIDDEN_KEYS)
-        text = " ".join(_strings({k: v for k, v in x.items() if k != "keys"}))
-        tokens = set(re.findall(r"\b[A-Z0-9]{3}\b", text))
-        if bad or PHOTO_UNITS.search(text) or EPC_LIKE.search(text) or tokens & paint_codes:
-            why.append(f"photo record {x.get('id', x.get('observed'))} derives a paint code, dimension or part ID from a photograph")
-    for c in doc.get("correlations", []):
-        if c.get("closes") is not None or not c.get("counts") or not all(isinstance(v, int) for v in c["counts"].values()):
-            why.append(f"photo correlation {c.get('id')} must keep integer counts and close nothing")
+    why += photo_derivation_problems(doc, paint_codes)
+    cors = doc.get("correlations", [])
+    dup = sorted(k for k, n in Counter(c.get("id") for c in cors).items() if n > 1)
+    if dup:
+        why.append(f"duplicate photo correlation ids: {dup}")
+    for c in cors:
+        cid = c.get("id")
+        why += _extra(f"correlation {cid}", c, PHOTO_CORRELATION_KEYS, PHOTO_CORRELATION_OPTIONAL) + _extra(f"correlation {cid} against", c.get("against"), {"refs"})
+        photos = c.get("photos") or []
+        if not isinstance(cid, str) or not CORRELATION_ID.fullmatch(cid) or not photos or any(p not in by for p in photos) or len(set(photos)) != len(photos):
+            why.append(f"photo correlation {cid} has an invalid id or references a photo that does not exist")
+        against = (c.get("against") or {}).get("refs")
+        if refs is not None and (not against or any(r not in refs for r in against)):
+            why.append(f"photo correlation {cid} is against a candidate, conflict or label that does not exist")
+        counts, rule = c.get("counts"), c.get("count_rule")
+        ok = (c.get("closes") is None and isinstance(counts, dict) and counts and rule in PHOTO_COUNT_RULES and set(counts) <= PHOTO_COUNT_RULES[rule]
+              and all(_count_int(v) for v in counts.values()))
+        if ok and rule == "one bucket per photo":
+            ok = sum(counts.values()) == len(photos)
+        if ok and rule == "markers among photos":
+            ok = counts.get("markers_observed", -1) <= len(photos)
+        if not ok:
+            why.append(f"photo correlation {cid} must close nothing and keep non-negative integer counts tied to its photos by its count rule")
+    for g in doc.get("gaps", []):
+        why += _extra(f"gap {g.get('id')}", g, PHOTO_GAP_KEYS)
     return why
+
+
+def photo_refs(docs):
+    return ({f"trim:{t['model']}:{t['trim']}" for t in docs["trims"]["trims"]} | {"conflict:" + c["id"] for c in docs["conflicts"]["conflicts"]}
+            | {"candidate:" + c["id"] for c in docs["candidates"]["candidates"]} | {"vin-label:" + r["vin"] for r in docs["stickers"]["owner_held"]})
 
 
 def load_all():
@@ -343,7 +521,7 @@ def load_all():
             "dimensions": load(DIMENSIONS), "architecture": load(ARCHITECTURE), "pass3": load(PASS3), "pass4": load(PASS4), "pass5": load(PASS5), "photos": load(PHOTOS)}
     why = check_stickers(docs["stickers"]) + check_candidates(docs["candidates"]) + check_conflicts(docs["conflicts"]) + check_dimensions(docs["dimensions"], platform_twin_ids(docs["pass4"], docs["pass5"])) \
         + check_trims(docs["trims"]) + check_pass3(docs["pass3"]) + check_pass4(docs["pass4"]) + check_pass5(docs["pass5"]) + check_compliance(docs["architecture"]) \
-        + check_photos(docs["photos"], paint_codes(docs)) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
+        + check_photos(docs["photos"], paint_codes(docs), photo_refs(docs)) + [f"{k}: claims {c}" for k, d in docs.items() for c in claims(d)]
     if why:
         raise ValueError("; ".join(why))
     return docs
@@ -408,13 +586,14 @@ def counts(docs):
     rr = Counter(r["independent_reread"]["result"] for r in docs["candidates"]["candidates"])
     conflict_claims = sorted({c for x in docs["conflicts"]["conflicts"] for c in x.get("claims", [])})
     records = (len(docs["candidates"]["candidates"]) + len(docs["pass3"]["records"]) + len(docs["pass4"]["records"]) + len(docs["pass5"]["records"]) + len(docs["stickers"]["owner_held"]) + len(docs["stickers"]["web_indexed"])
-               + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]) + len(docs["photos"]["observations"]))
+               + len(docs["trims"]["trims"]) + len(docs["dimensions"]["facts"]))
     by_model = Counter((r.get("model") or "architecture") for r in docs["candidates"]["candidates"])
     return {"verified": 0, "certified": 0, "candidate_records": records,
             "candidate_records_by_kind": {"public_source": len(docs["candidates"]["candidates"]), "research_pass_3": len(docs["pass3"]["records"]), "research_pass_4": len(docs["pass4"]["records"]), "research_pass_5": len(docs["pass5"]["records"]), "owner_held_copies": len(docs["stickers"]["owner_held"]),
                                           "web_indexed_label_leads": len(docs["stickers"]["web_indexed"]), "trim_mappings": len(docs["trims"]["trims"]),
-                                          "qx60_dimension_facts": len(docs["dimensions"]["facts"]), "photo_observations": len(docs["photos"]["observations"])},
-            "photo_evidence": {"packs": len(docs["photos"]["packs"]), "entries": len(docs["photos"]["entries"]),
+                                          "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
+            "photo_evidence": {"packs": len(docs["photos"]["packs"]), "entries": len(docs["photos"]["entries"]), "observations": len(docs["photos"]["observations"]),
+                               "counted_separately": "photo observations are not candidate records and are not in candidate_records",
                                "correlations": len(docs["photos"]["correlations"]), "originals_held": docs["photos"]["originals"]["held"],
                                "contradictions_with_pinned_sources": len(docs["photos"]["contradictions_with_pinned_sources"]["found"])},
             "public_source_by_model": dict(sorted(by_model.items())),

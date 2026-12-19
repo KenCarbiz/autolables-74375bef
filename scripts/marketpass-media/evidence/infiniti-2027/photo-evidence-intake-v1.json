@@ -1,24 +1,25 @@
 {
  "contradictions_with_pinned_sources": {
-  "basis": "no pinned order guide (D3) or EPC (D5) exists to contradict; the owner-held VIN label readings name no wheel finish except 5N1AL1F83VC332112 ('20-Inch Aluminum-Alloy Wheels', LUXE, not photographed); no photograph contradicts a VIN label reading",
+  "basis": "no pinned order guide (D3) or EPC (D5) exists to contradict; the owner-held VIN label readings name no wheel finish (the only wheel line read, on 5N1AL1F83VC332112, a LUXE that is not photographed, names an aluminium-alloy wheel without a finish); no photograph contradicts a VIN label reading",
   "found": []
  },
  "correlations": [
   {
    "against": {
-    "candidate": "trim:QX60:AUTOGRAPH",
-    "claim": "60-14",
-    "value": "20 in machined tinted clear"
+    "refs": [
+     "trim:QX60:AUTOGRAPH"
+    ]
    },
    "closes": null,
+   "count_rule": "one bucket per photo",
    "counts": {
-    "appearance_consistent": 2,
+    "appearance_consistent": 0,
     "conflicting": 0,
-    "undetermined": 0
+    "undetermined": 2
    },
-   "grade_basis": "pack context only (Autograph badge on P1-01 and P1-04); not visible in these frames",
+   "grade_basis": "unobserved in these frames; pack context only (Autograph badge on P1-01 and P1-04), which is not a naming source",
    "id": "qx60-autograph-wheel",
-   "note": "appearance is consistent with a tinted machined finish; the finish name and the 20 in size are not determinable from a photograph",
+   "note": "the appearance resembles a tinted machined finish, but with the grade unobserved in these frames no count is added (as for P5-27 and P6-18); the finish name and size are not determinable from a photograph",
    "observed": "dark multi-spoke wheel whose spoke faces read lighter than the pockets",
    "photos": [
     "P1-11",
@@ -27,19 +28,20 @@
   },
   {
    "against": {
-    "candidate": "trim:QX60:SPORT",
-    "claim": "60-13",
-    "value": "20 in gloss black (angular)"
+    "refs": [
+     "trim:QX60:SPORT"
+    ]
    },
    "closes": null,
+   "count_rule": "one bucket per photo",
    "counts": {
-    "appearance_consistent": 1,
+    "appearance_consistent": 0,
     "conflicting": 0,
     "possible_conflict": 1
    },
    "grade_basis": "archive and member file name name the SPORT grade",
    "id": "qx60-sport-wheel",
-   "note": "if the bright ring is a machined lip rather than a reflection, 'gloss black' is not the complete finish description; the order guide (D3) or an EPC wheel photograph (D5) decides",
+   "note": "counted once, as a possible conflict: the black angular design agrees, but if the bright ring at the rim lip is machined rather than a reflection, 'gloss black' is not the complete finish description; the order guide (D3) or an EPC wheel photograph (D5) decides",
    "observed": "black angular double-spoke wheel; a thin bright ring is visible at the rim lip",
    "photos": [
     "P3-03"
@@ -47,26 +49,15 @@
   },
   {
    "against": {
-    "candidates": [
-     {
-      "claim": "65-06",
-      "trim": "LUXE",
-      "value": "20 in machined"
-     },
-     {
-      "claim": "65-07",
-      "conflict": "qx65-sport-wheel",
-      "trim": "SPORT",
-      "value": "20 in gloss black"
-     },
-     {
-      "claim": "65-08",
-      "trim": "AUTOGRAPH",
-      "value": "21 in machined"
-     }
+    "refs": [
+     "trim:QX65:LUXE",
+     "trim:QX65:SPORT",
+     "trim:QX65:AUTOGRAPH",
+     "conflict:qx65-sport-wheel"
     ]
    },
    "closes": null,
+   "count_rule": "one bucket per photo",
    "counts": {
     "appearance_consistent": 0,
     "conflicting": 0,
@@ -82,30 +73,15 @@
   },
   {
    "against": {
-    "candidates": [
-     {
-      "claim": "80-06",
-      "trim": "SPORT",
-      "value": "22 in black/machine finished"
-     },
-     {
-      "claim": "80-06",
-      "trim": "LUXE",
-      "value": "22 in machine finished"
-     },
-     {
-      "claim": "80-06",
-      "trim": "AUTOGRAPH",
-      "value": "22 in machined, dark chrome exterior trim"
-     },
-     {
-      "claim": "80-06",
-      "trim": "PURE",
-      "value": "20 in grey"
-     }
+    "refs": [
+     "trim:QX80:PURE",
+     "trim:QX80:LUXE",
+     "trim:QX80:SPORT",
+     "trim:QX80:AUTOGRAPH"
     ]
    },
    "closes": null,
+   "count_rule": "one bucket per photo",
    "counts": {
     "appearance_consistent": 0,
     "conflicting": 0,
@@ -121,17 +97,21 @@
   },
   {
    "against": {
-    "candidates": "trim tyre sizes only (no tyre brand candidate exists)"
+    "refs": [
+     "trim:QX60:AUTOGRAPH",
+     "trim:QX60:SPORT"
+    ]
    },
    "closes": null,
+   "count_rule": "one bucket per photo",
    "counts": {
     "appearance_consistent": 0,
     "conflicting": 0,
     "new_observation": 5
    },
    "id": "tyres",
-   "note": "tyre sizes are not legible in the previews; nothing in the candidates names a brand, so there is nothing to agree or conflict with",
-   "observed": "BRIDGESTONE legible on all five wheel close-ups; ALENZA legible on P1-12, P3-03 and P6-18",
+   "note": "tyre sizes are not legible on the review sheet; no candidate names a tyre brand, so there is nothing to agree or conflict with",
+   "observed": "BRIDGESTONE legible on the review sheet for all five wheel close-ups; ALENZA legible on the review sheet for P1-12, P3-03 and P6-18",
    "photos": [
     "P1-11",
     "P1-12",
@@ -142,29 +122,89 @@
   },
   {
    "against": {
-    "conflict": "revisions-distinct",
-    "value": "owner-held QX65 copies print a 2027 MID-YEAR CHANGE line"
+    "refs": [
+     "conflict:revisions-distinct"
+    ]
    },
    "closes": null,
+   "count_rule": "markers among photos",
    "counts": {
     "markers_observed": 0
    },
    "id": "qx65-mid-year-markers",
-   "note": "absence in press photographs neither confirms nor contradicts the label line; the conflict stays open",
-   "observed": "member names say MY27 (P5-25 to P5-40, P7-01) or 4D-QX65; no '2027.5', 'MY27.5' or mid-year marker in any member name, archive name or visible badge",
+   "note": "the owner-held QX65 copies print a MID-YEAR CHANGE line in the equipment column; absence in press photographs neither confirms nor contradicts it, so the conflict stays open",
+   "observed": "member names say MY27 (P5-25 to P5-40, P7-01) or 4D-QX65; no 2027.5, MY27.5 or mid-year marker in any member name, archive name or visible badge",
    "photos": [
-    "P4-*",
-    "P5-*",
+    "P4-01",
+    "P4-02",
+    "P4-03",
+    "P4-04",
+    "P4-05",
+    "P4-06",
+    "P4-07",
+    "P4-08",
+    "P4-09",
+    "P4-10",
+    "P4-11",
+    "P4-12",
+    "P4-13",
+    "P4-14",
+    "P4-15",
+    "P4-16",
+    "P4-17",
+    "P4-18",
+    "P5-01",
+    "P5-02",
+    "P5-03",
+    "P5-04",
+    "P5-05",
+    "P5-06",
+    "P5-07",
+    "P5-08",
+    "P5-09",
+    "P5-10",
+    "P5-11",
+    "P5-12",
+    "P5-13",
+    "P5-14",
+    "P5-15",
+    "P5-16",
+    "P5-17",
+    "P5-18",
+    "P5-19",
+    "P5-20",
+    "P5-21",
+    "P5-22",
+    "P5-23",
+    "P5-24",
+    "P5-25",
+    "P5-26",
+    "P5-27",
+    "P5-28",
+    "P5-29",
+    "P5-30",
+    "P5-31",
+    "P5-32",
+    "P5-33",
+    "P5-34",
+    "P5-35",
+    "P5-36",
+    "P5-37",
+    "P5-38",
+    "P5-39",
+    "P5-40",
     "P7-01"
    ]
   },
   {
    "against": {
-    "candidate": "cand-60-22",
-    "value": "SPORT Graphite/Dusk Blue TailorFit",
-    "vin_label": "5N1AL1F99VC350574 SPORT interior printed GRAPHITE"
+    "refs": [
+     "candidate:cand-60-22",
+     "vin-label:5N1AL1F99VC350574"
+    ]
    },
    "closes": null,
+   "count_rule": "one bucket per photo",
    "counts": {
     "appearance_consistent": 5,
     "conflicting": 0,
@@ -172,7 +212,7 @@
    },
    "grade_basis": "archive and member file names name the SPORT grade",
    "id": "qx60-sport-interior",
-   "note": "consistent in appearance with a dark Graphite interior; Dusk Blue is not seen in these frames; colour names are not determinable from lit photographs",
+   "note": "consistent in appearance with a dark Graphite interior (cand-60-22 lists SPORT Graphite or Dusk Blue; the 5N1AL1F99VC350574 copy prints GRAPHITE); Dusk Blue is not seen in these frames; colour names are not determinable from lit photographs",
    "observed": "dark upholstery throughout the SPORT interior frames",
    "photos": [
     "P3-08",
@@ -183,6 +223,7 @@
    ]
   }
  ],
+ "count_semantics": "one bucket per photo: every referenced photo is counted in exactly one bucket, so the counts sum to the number of photos; markers among photos: markers_observed counts the referenced photos that show a marker (0 to the number of photos)",
  "entries": [
   {
    "archive": "2027-infiniti-qx60-exterior - Photos.zip",
@@ -4207,6 +4248,8 @@
  ],
  "schema": "mp-infiniti-photo-evidence-intake-v1",
  "source": {
+  "entries_lock_sha256": "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097",
+  "exclusion_limit": "the sha-based exclusion catches byte copies only; a re-encoded or resized copy has new digests and is not caught; no perceptual check is run here",
   "handoff_rules": "photo previews are review-only; no original photos or private metadata in the repository; no paint code, dimension or EPC ID is inferred from a photo; grade is observed only from a visible badge or a source that names it",
   "inventory_sha256": "3848dca7d99e84f2b6d406b16de66f5d7d943527e918cbbfe1ebfa5cc33a82c8",
   "kind": "owner review package (INFINITI photo evidence handoff)",
@@ -4250,7 +4293,7 @@
   "background": false,
   "generation_input": false,
   "production_imagery": false,
-  "reference_image": false,
-  "rule": "observational evidence for review only; never a generation reference, background or production image; no resizing"
- }
+  "reference_image": false
+ },
+ "use_rule": "observational evidence for review only; never a generation reference, background or production image; no resizing"
 }

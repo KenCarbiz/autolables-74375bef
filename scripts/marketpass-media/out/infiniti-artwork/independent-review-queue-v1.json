@@ -1,10 +1,9 @@
 {
  "counts": {
   "basis_notes": 4,
-  "candidate_records": 352,
+  "candidate_records": 211,
   "candidate_records_by_kind": {
    "owner_held_copies": 11,
-   "photo_observations": 141,
    "public_source": 66,
    "qx60_dimension_facts": 11,
    "research_pass_3": 52,
@@ -25,7 +24,9 @@
   "photo_evidence": {
    "contradictions_with_pinned_sources": 0,
    "correlations": 7,
+   "counted_separately": "photo observations are not candidate records and are not in candidate_records",
    "entries": 141,
+   "observations": 141,
    "originals_held": false,
    "packs": 7
   },
@@ -147,7 +148,7 @@
   "pass3": "8232394e48b9919de46e027af38e6480a36c16a011d6c68ed54966be9c82d8c9",
   "pass4": "1493f096b5a99739e96576d575f9bd92599286443c29ede1fb987a7da3d3123c",
   "pass5": "3f8209d25aee6cea3e38f7db946d84f5313d6e4ff40eb8929f4d87e08909b463",
-  "photos": "a55c3edb3791396d8b4ef4fa8378f695cd7d4f11dc4e632b7cb69e2f7a6149bf",
+  "photos": "a796c1e94eb333ec5e3995b4a12c1f0d00209f3e51a5b1156d932b26b508802e",
   "stickers": "c4200ff42212b8bc850d739f54e257bea597df3f8a3a37e6a911cdcbe19fe60d",
   "trims": "b2f1058320eb98df620a90e9f66c5350338e9f5d874d6403cbe0dca0aed84276"
  },
@@ -615,9 +616,9 @@
   },
   {
    "counts": {
-    "appearance_consistent": 2,
+    "appearance_consistent": 0,
     "conflicting": 0,
-    "undetermined": 0
+    "undetermined": 2
    },
    "id": "photo:qx60-autograph-wheel",
    "kind": "photo-evidence-correlation",
@@ -661,7 +662,7 @@
   },
   {
    "counts": {
-    "appearance_consistent": 1,
+    "appearance_consistent": 0,
     "conflicting": 0,
     "possible_conflict": 1
    },
@@ -702,7 +703,7 @@
    ],
    "priority": 1,
    "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
-   "subject": "BRIDGESTONE legible on all five wheel close-ups; ALENZA legible on P1-12, P3-03 and P6-18"
+   "subject": "BRIDGESTONE legible on the review sheet for all five wheel close-ups; ALENZA legible on the review sheet for P1-12, P3-03 and P6-18"
   },
   {
    "id": "photo:originals",
@@ -1305,13 +1306,69 @@
     "D3"
    ],
    "photos": [
-    "P4-*",
-    "P5-*",
+    "P4-01",
+    "P4-02",
+    "P4-03",
+    "P4-04",
+    "P4-05",
+    "P4-06",
+    "P4-07",
+    "P4-08",
+    "P4-09",
+    "P4-10",
+    "P4-11",
+    "P4-12",
+    "P4-13",
+    "P4-14",
+    "P4-15",
+    "P4-16",
+    "P4-17",
+    "P4-18",
+    "P5-01",
+    "P5-02",
+    "P5-03",
+    "P5-04",
+    "P5-05",
+    "P5-06",
+    "P5-07",
+    "P5-08",
+    "P5-09",
+    "P5-10",
+    "P5-11",
+    "P5-12",
+    "P5-13",
+    "P5-14",
+    "P5-15",
+    "P5-16",
+    "P5-17",
+    "P5-18",
+    "P5-19",
+    "P5-20",
+    "P5-21",
+    "P5-22",
+    "P5-23",
+    "P5-24",
+    "P5-25",
+    "P5-26",
+    "P5-27",
+    "P5-28",
+    "P5-29",
+    "P5-30",
+    "P5-31",
+    "P5-32",
+    "P5-33",
+    "P5-34",
+    "P5-35",
+    "P5-36",
+    "P5-37",
+    "P5-38",
+    "P5-39",
+    "P5-40",
     "P7-01"
    ],
    "priority": 3,
    "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
-   "subject": "member names say MY27 (P5-25 to P5-40, P7-01) or 4D-QX65; no '2027.5', 'MY27.5' or mid-year marker in any member name, archive name or visible badge"
+   "subject": "member names say MY27 (P5-25 to P5-40, P7-01) or 4D-QX65; no 2027.5, MY27.5 or mid-year marker in any member name, archive name or visible badge"
   },
   {
    "counts": {
@@ -1471,7 +1528,7 @@
   }
  ],
  "queue_length": 74,
- "queue_sha256": "bab311ed521970ff4e36bd68ad630ed14bdb810f69ebe32b80bfab6f1bdd744a",
+ "queue_sha256": "6ba961c08732e9f94b0684af73d64cc6d1d0a81a74ea899e426db1804bc546f8",
  "resolved_by_owner": [
   {
    "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",
