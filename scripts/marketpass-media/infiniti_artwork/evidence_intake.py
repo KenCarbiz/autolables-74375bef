@@ -25,6 +25,15 @@ ARCHITECTURE = EVIDENCE / "architecture-references-v1.json"
 PASS3 = EVIDENCE / "research-pass-3-v1.json"
 PASS4 = EVIDENCE / "research-pass-4-v1.json"
 TWIN_WORDS = ("pathfinder", "platform twin", "platform-twin")
+ADOPTED_STATUS = "owner-adopted platform-twin proxy"
+OWNER_ADOPTION = {"decision_id": "owner-adopted-platform-twin-qx60-overhang", "issue": 239, "comment_id": 7859667817}
+OWNER_RESOLUTIONS = {"qx60-approach-departure": 7859671657, "qx65-length": 7859676133}
+RISK_ACCEPTANCE = {"infiniti-digital-program-imagery-standard": 7859667817}
+
+
+def adoption_valid(rec):
+    """The owner's adoption of the Pathfinder overhang for the QX60, exactly as recorded on #239; anything else is not an adoption."""
+    return isinstance(rec, dict) and all(rec.get(k) == v for k, v in OWNER_ADOPTION.items()) and "not OEM" in str(rec.get("standing", ""))
 READ_METHODS = {"ocr", "ocr-with-visual-check", "visual", "pdf-metadata", "page-text", "summarizer", "arithmetic", "not-found"}
 REREAD = EVIDENCE / "independent-reread"
 QUEUE_OUT = OUT / "independent-review-queue-v1.json"
@@ -61,8 +70,8 @@ DOCUMENT_STATUS = {
     "D2": "reduced: 320 dealer label copies were read in pass 3; original Monroneys remain needed for independent confirmation; the two batch VINs are "
           "listed at Kelly INFINITI and George Harte INFINITI (pass 4, third-party), so their labels were not read",
     "D3": "largely covered by the brochures and label series found in pass 3; the order guide stays the authority for codes and availability",
-    "D4": "reduced to the overhang split only: wheelbase and both tracks were read from the 2027 brochure drawing (pass 3, both copies in pass 4); "
-          "a Pathfinder platform-twin proxy is recorded but never used for the QX60",
+    "D4": "the overhang split is now an owner-adopted Pathfinder proxy (comment 7859667817): front 982 mm, rear 1146.52 mm as the remainder; an INFINITI drawing "
+          "or a measurement at Harte would replace it; V5 still needs a single pinned OEM document printing every dimension",
     "D5": "open",
     "D6": "open",
     "D7": "largely covered: the QX65 press kit and 2022-23 QX60 newsroom sheets were read in pass 3; the 2023 infinitinews releases were not retrievable",
@@ -129,6 +138,11 @@ def check_candidates(doc, rr=None):
 
 def check_conflicts(doc):
     why = []
+    for c in doc.get("resolved_by_owner", []):
+        r = c.get("owner_resolution") or {}
+        if r.get("comment_id") != OWNER_RESOLUTIONS.get(c.get("id")) or len(c.get("readings", [])) < 2 \
+                or any(type(x.get("evidence_count")) is not int for x in c.get("readings", [])):
+            why.append(f"{c.get('id')}: an owner-resolved conflict cites the owner's comment and keeps every reading with its count")
     for c in doc.get("conflicts", []):
         vals = [x.get("value") for x in c.get("readings", [])]
         if any(type(x.get("evidence_count")) is not int or x["evidence_count"] < 0 for x in c.get("readings", [])):
@@ -154,22 +168,30 @@ def check_dimensions(doc, twins=None):
     twins = platform_twin_ids() if twins is None else twins
     why = []
     for f in doc.get("facts", []):
-        if _mentions_twin(f, twins):
-            why.append(f"{f.get('field')}: platform-twin evidence is never QX60 dimension evidence")
+        adopted = adoption_valid(f.get("owner_adoption")) and f.get("status") == ADOPTED_STATUS
+        if _mentions_twin(f, twins) and not adopted:
+            why.append(f"{f.get('field')}: platform-twin evidence is never QX60 dimension evidence unless the owner adoption (comment 7859667817) is recorded")
+        if f.get("status") == ADOPTED_STATUS and not adoption_valid(f.get("owner_adoption")):
+            why.append(f"{f.get('field')}: an owner-adopted proxy carries the owner adoption record")
     for x in doc.get("platform_twin_proxies", []):
-        if x.get("may_feed") != [] or "NOT the QX60" not in str(x.get("applies_to", "")):
-            why.append(f"{x.get('id')}: a platform-twin proxy feeds nothing and names its vehicle")
+        if "NOT the QX60" not in str(x.get("applies_to", "")) or (x.get("may_feed") != [] and not adoption_valid(x.get("owner_adoption"))):
+            why.append(f"{x.get('id')}: a platform-twin proxy names its vehicle and feeds nothing without the owner adoption")
+        if any(w in str(t) for t in x.get("may_feed", []) for w in ("worst-case", "clear zone", "QX65", "QX80", "V5")):
+            why.append(f"{x.get('id')}: the adopted proxy never feeds V5, the all-model envelope, the clear zone or another model")
     if doc.get("schema") != "mp-oem-dimension-intake-draft-v2" or doc.get("status") != "DRAFT" or doc.get("can_satisfy_v5") is not False:
         why.append("the QX60 dimension draft is a DRAFT that can never satisfy V5")
     fields = {f["field"]: f for f in doc.get("facts", [])}
-    if any(k in fields for k in ("front_overhang", "rear_overhang")):
-        why.append("the overhang is never split")
+    if any(k in fields and not (adoption_valid(fields[k].get("owner_adoption")) and fields[k].get("status") == ADOPTED_STATUS) for k in ("front_overhang", "rear_overhang")):
+        why.append("the overhang is never split except by the recorded owner adoption")
+    if all(k in fields for k in ("front_overhang", "rear_overhang", "total_overhang")):
+        if abs(fields["front_overhang"]["value_m"] + fields["rear_overhang"]["value_m"] - fields["total_overhang"]["value_m"]) > 1e-4:
+            why.append("the adopted front and rear overhangs must add up to the published total")
     if "NOT split" not in str(fields.get("total_overhang", {}).get("note", "")):
         why.append("the total overhang must say it is not split")
     for f in doc.get("facts", []):
         if f.get("value_in") is not None and abs(f["value_in"] * 0.0254 - f["value_m"]) > 5e-7:
             why.append(f"{f['field']}: metre value is not the exact conversion")
-        if (f.get("status"), f.get("review")) != ("candidate", REVIEW):
+        if (f.get("status"), f.get("review")) not in (("candidate", REVIEW), (ADOPTED_STATUS, REVIEW)):
             why.append(f"{f['field']}: candidate and independent review required")
     if len(doc.get("v5_blockers", [])) < 4 or not doc.get("documents_ken_must_download"):
         why.append("the draft lists its V5 blockers and the documents to download")
@@ -205,8 +227,10 @@ def check_pass4(doc):
 def check_compliance(doc):
     why = []
     for c in doc.get("compliance_items", []):
-        if c.get("status") != "open" or c.get("legal_conclusion") is not None or c.get("linked_to") != "D8" or not c.get("quotes"):
-            why.append(f"{c.get('id')}: a compliance item stays open for owner review, quotes its source, links to D8 and draws no legal conclusion")
+        accepted = c.get("status") == "owner-accepted-risk" and (c.get("closed_by") or {}).get("comment_id") == RISK_ACCEPTANCE.get(c.get("id"))
+        if (c.get("status") != "open" and not accepted) or c.get("legal_conclusion") is not None or c.get("linked_to") != "D8" or not c.get("quotes"):
+            why.append(f"{c.get('id')}: a compliance item stays open for owner review or is closed only by the recorded owner acceptance; it keeps its "
+                       "quotes, links to D8 and draws no legal conclusion")
     return why
 
 
@@ -239,6 +263,9 @@ def queue(docs):
                       "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]],
                       "research_pass_3_confidence": c.get("research_pass_3_confidence"), "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
                       "needs": [d["id"] for d in DOCUMENT_REQUESTS if any(s in c["subject"] or s in c["id"] for s in ("paint", "code", "kcn", "yct", "b4317")) and d["id"] in ("D2", "D3")] or ["D1", "D3"]})
+    items.append({"id": "owner-adopted-proxy:qx60-overhang", "kind": "owner-adopted-proxy", "model": "QX60", "priority": 1,
+                  "subject": "QX60 front overhang 982 mm and rear remainder adopted from the 2022 Pathfinder NHTSA test (comment 7859667817)",
+                  "reviewer_task": "review the adoption record and the arithmetic; the proxy is not OEM and predates the 2026 body change", "needs": ["D4"]})
     for c in docs["conflicts"].get("running_changes", []):
         items.append({"id": "running-change:" + c["id"], "kind": "running-change", "model": "QX80", "priority": PRIORITY["QX80"], "subject": c["subject"],
                       "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]],
@@ -280,7 +307,7 @@ def counts(docs):
                                           "qx60_dimension_facts": len(docs["dimensions"]["facts"])},
             "public_source_by_model": dict(sorted(by_model.items())),
             "independent_reread_results": dict(sorted(rr.items())),
-            "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "running_changes": len(docs["conflicts"].get("running_changes", [])),
+            "conflicts_preserved": len(docs["conflicts"]["conflicts"]), "resolved_by_owner": len(docs["conflicts"].get("resolved_by_owner", [])), "running_changes": len(docs["conflicts"].get("running_changes", [])),
             "research_pass_3_records": len(docs["pass3"]["records"]), "research_pass_4_records": len(docs["pass4"]["records"]),
             "platform_twin_records": len(platform_twin_ids(docs["pass4"])), "research_pass_3_label_counts": docs["pass3"]["label_counts"]["code_readings"], "conflicting_claims": len(conflict_claims), "basis_notes": len(docs["conflicts"]["basis_notes"]),
             "rule": "verified counts only records independently reviewed against original documents; none is"}
@@ -292,7 +319,11 @@ def build():
     body = {"schema": SCHEMA, "issue": 239, "inputs": {k: rel(p) for k, p in (("stickers", STICKERS), ("candidates", CANDIDATES), ("conflicts", CONFLICTS),
                                                                              ("trims", TRIMS), ("dimensions", DIMENSIONS), ("architecture", ARCHITECTURE), ("pass3", PASS3), ("pass4", PASS4))},
             "input_digests": {k: digest(d) for k, d in sorted(docs.items())}, "counts": counts(docs), "document_requests": [dict(d, status=DOCUMENT_STATUS[d["id"]]) for d in DOCUMENT_REQUESTS],
-            "owner_review_items": docs["architecture"].get("compliance_items", []),
+            "owner_review_items": [c for c in docs["architecture"].get("compliance_items", []) if c["status"] == "open"],
+            "owner_accepted_risks": [c for c in docs["architecture"].get("compliance_items", []) if c["status"] == "owner-accepted-risk"],
+            "resolved_by_owner": [{"id": c["id"], "comment_id": c["owner_resolution"]["comment_id"], "adopted": c["owner_resolution"]["adopted"],
+                                   "evidence_counts": [{"value": x["value"], "evidence_count": x["evidence_count"]} for x in c["readings"]]}
+                                  for c in docs["conflicts"].get("resolved_by_owner", [])],
             "queue": q, "queue_length": len(q),
             "standing": "candidates for independent review; nothing verified, certified or registered; the reviewer is not the author or the owner"}
     body["queue_sha256"] = digest(body)

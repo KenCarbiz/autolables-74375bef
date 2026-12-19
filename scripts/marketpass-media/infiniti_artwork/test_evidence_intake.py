@@ -28,7 +28,7 @@ class Intake(unittest.TestCase):
         self.assertTrue(claims({"x": {"verified": True}}))
 
     def test_conflicts_keep_every_raw_reading(self):
-        conf = {c["id"]: [r["value"] for r in c["readings"]] for c in self.docs["conflicts"]["conflicts"]}
+        conf = {c["id"]: [r["value"] for r in c["readings"]] for c in self.docs["conflicts"]["conflicts"] + self.docs["conflicts"]["resolved_by_owner"]}
         self.assertTrue({"KCN", "KNC"} <= set(conf["kcn-vs-knc"]))
         self.assertTrue({"YCT", "VCT-G", "VCT-N"} <= set(conf["yct-vs-vct"]))
         self.assertTrue({"B4317", "84317"} <= set(conf["b4317-vs-84317"]))
@@ -51,7 +51,7 @@ class Intake(unittest.TestCase):
         self.assertIn("PURE (provider-decoded grade", json.dumps(next(c for c in self.docs["conflicts"]["conflicts"] if c["id"] == "qx60-pure")))
 
     def test_every_reading_keeps_its_evidence_count(self):
-        conf = {c["id"]: c for c in self.docs["conflicts"]["conflicts"]}
+        conf = {c["id"]: c for c in self.docs["conflicts"]["conflicts"] + self.docs["conflicts"]["resolved_by_owner"]}
         counts = lambda cid: [(r["value"], r["evidence_count"]) for r in conf[cid]["readings"]]  # noqa: E731
         self.assertIn(("KCN", 18), counts("kcn-vs-knc"))
         self.assertIn(("KNC", 1), counts("kcn-vs-knc"))
@@ -104,10 +104,10 @@ class Intake(unittest.TestCase):
         dims = {f["field"]: f for f in self.docs["dimensions"]["facts"]}
         self.assertIn("G1-01", dims["wheelbase"]["research_pass_3"]["records"])
         self.assertEqual(dims["rear_track"]["value_m"], 1.69926)
-        self.assertNotIn("front_overhang", dims)
+        self.assertEqual(dims["front_overhang"]["status"], EI.ADOPTED_STATUS)
         self.assertFalse(self.docs["dimensions"]["can_satisfy_v5"])
         req = {d["id"]: d["status"] for d in self.body["document_requests"]}
-        self.assertIn("overhang split only", req["D4"])
+        self.assertIn("owner-adopted Pathfinder proxy", req["D4"])
         self.assertIn("original Monroneys", req["D2"])
         self.assertTrue(req["D8"].startswith("open"))
         self.assertIn("no legal conclusion", self.docs["architecture"]["emblem_and_lettering"]["standing"])
@@ -126,7 +126,21 @@ class Intake(unittest.TestCase):
             self.assertTrue(any("platform-twin evidence is never QX60" in w for w in EI.check_dimensions(bad, twins)), fact["field"])
         bad = copy.deepcopy(dims)
         bad["platform_twin_proxies"][0]["may_feed"] = ["V5"]
-        self.assertTrue(any("feeds nothing" in w for w in EI.check_dimensions(bad, twins)))
+        self.assertTrue(any("never feeds V5" in w for w in EI.check_dimensions(bad, twins)))
+        bad = copy.deepcopy(dims)
+        bad["platform_twin_proxies"][0].pop("owner_adoption")
+        self.assertTrue(any("feeds nothing without the owner adoption" in w for w in EI.check_dimensions(bad, twins)))
+        bad = copy.deepcopy(dims)
+        bad["platform_twin_proxies"][0]["may_feed"] = ["the all-model worst-case envelope"]
+        self.assertTrue(any("never feeds" in w for w in EI.check_dimensions(bad, twins)))
+        forged = copy.deepcopy(dims)
+        for x in forged["facts"]:
+            if x["field"] in ("front_overhang", "rear_overhang"):
+                x["owner_adoption"] = dict(x["owner_adoption"], comment_id=1)
+        self.assertTrue(any("owner adoption" in w for w in EI.check_dimensions(forged, twins)), "a forged citation is not an adoption")
+        bad = copy.deepcopy(dims)
+        next(x for x in bad["facts"] if x["field"] == "ground_clearance")["status"] = EI.ADOPTED_STATUS
+        self.assertTrue(any("ground_clearance: an owner-adopted proxy carries the owner adoption record" in w for w in EI.check_dimensions(bad, twins)))
         bad = copy.deepcopy(p4)
         next(r for r in bad["records"] if r["id"] == "P4-G1-01")["may_feed"] = ["the worst-case vehicle envelope"]
         self.assertTrue(EI.check_pass4(bad))
@@ -150,19 +164,43 @@ class Intake(unittest.TestCase):
                     EI.load_all()
         self.assertEqual(self.docs["dimensions"]["derived_combined_overhang_in"]["QX60"], 83.8)
         self.assertEqual((p4["derived_combined_overhang_in"]["QX65"]["value"], p4["derived_combined_overhang_in"]["QX80"]["value"]), (84.3, 90.1))
-        self.assertNotIn("front_overhang", {f["field"] for f in self.docs["dimensions"]["facts"]})
+        px = self.docs["dimensions"]["platform_twin_proxies"][0]
+        self.assertIn("7859671657", px["body_change_note"])
+        self.assertIn("2026", px["body_change_note"])
+        self.assertIn("unmeasured", px["body_change_note"])
 
-    def test_imagery_standard_is_an_open_owner_review_item(self):
+    def test_imagery_standard_is_an_owner_accepted_risk(self):
         c = next(x for x in self.docs["architecture"]["compliance_items"] if x["id"] == "infiniti-digital-program-imagery-standard")
-        self.assertEqual((c["status"], c["linked_to"], c["legal_conclusion"], c["needs"]), ("open", "D8", None, "owner review"))
+        self.assertEqual((c["status"], c["closed_by"]["comment_id"], c["linked_to"], c["legal_conclusion"]), ("owner-accepted-risk", 7859667817, "D8", None))
         self.assertEqual(c["source"]["date"], "2025-04-03")
         self.assertTrue(any("only appear once in the background or frame" in q for q in c["quotes"]))
         self.assertTrue(any("No non-INFINITI provided CGI imagery is acceptable" in q for q in c["quotes"]))
-        self.assertIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["owner_review_items"]})
-        for k, v in (("status", "resolved"), ("legal_conclusion", "permitted"), ("linked_to", None)):
+        self.assertNotIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["owner_review_items"]})
+        self.assertIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["owner_accepted_risks"]})
+        self.assertTrue(dict((d["id"], d["status"]) for d in self.body["document_requests"])["D8"].startswith("open"))
+        for k, v in (("status", "resolved"), ("legal_conclusion", "permitted"), ("linked_to", None), ("quotes", [])):
             bad = copy.deepcopy(self.docs["architecture"])
             bad["compliance_items"][0][k] = v
             self.assertTrue(EI.check_compliance(bad), k)
+        bad = copy.deepcopy(self.docs["architecture"])
+        bad["compliance_items"][0]["closed_by"]["comment_id"] = 1
+        self.assertTrue(EI.check_compliance(bad), "closing needs the recorded owner acceptance")
+
+    def test_owner_resolved_conflicts_cite_the_decisions_and_keep_readings(self):
+        res = {c["id"]: c for c in self.docs["conflicts"]["resolved_by_owner"]}
+        self.assertEqual({k: v["owner_resolution"]["comment_id"] for k, v in res.items()}, {"qx60-approach-departure": 7859671657, "qx65-length": 7859676133})
+        self.assertEqual(sorted((r["value"], r["evidence_count"], r["owner_status"]) for r in res["qx65-length"]["readings"]),
+                         [("198.5 in", 4, "adopted"), ("198.9 in", 3, "kept: with-plate-bracket basis"), ("199.2 in", 1, "kept: single source, not adopted")])
+        self.assertIn("body style", res["qx60-approach-departure"]["owner_resolution"]["basis"])
+        self.assertEqual(len(res["qx60-approach-departure"]["readings"]), 4)
+        self.assertNotIn("qx65-length", {c["id"] for c in self.docs["conflicts"]["conflicts"]})
+        f = {x["field"]: x for x in self.docs["dimensions"]["facts"]}
+        self.assertEqual(f["approach_departure_deg"]["owner_resolution"]["values"]["departure_without_tow_hitch_deg"], 22.6)
+        for mutate in (lambda c: c["owner_resolution"].update(comment_id=1), lambda c: c.update(readings=c["readings"][:1])):
+            bad = copy.deepcopy(self.docs["conflicts"])
+            mutate(bad["resolved_by_owner"][0])
+            self.assertTrue(EI.check_conflicts(bad))
+        self.assertIn("owner-adopted-proxy:qx60-overhang", {q["id"] for q in self.body["queue"]})
 
     def test_revisions_stay_distinct(self):
         labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}
@@ -204,13 +242,21 @@ class Intake(unittest.TestCase):
                          (2.90068, 1.69926, 1.9812, 5.0292, 1.77038))
         self.assertEqual(d["tyres"]["standard"]["value"], "P255/50HR20")
         self.assertEqual(d["tyres"]["nominal_unloaded_radius_m"]["P255/50R20"], 0.3815)
-        self.assertNotIn("front_overhang", f)
+        self.assertEqual((f["front_overhang"]["status"], f["front_overhang"]["owner_adoption"]["comment_id"]), (EI.ADOPTED_STATUS, 7859667817))
+        self.assertEqual((f["front_overhang"]["value_mm"], f["rear_overhang"]["value_mm"]), (982.0, 1146.52))
+        self.assertAlmostEqual(f["front_overhang"]["value_m"] + f["rear_overhang"]["value_m"], f["total_overhang"]["value_m"], places=5)
         self.assertEqual(f["wheelbase"]["independent_reread"]["result"].split(":")[0], "not verifiable")
         for k, v in (("can_satisfy_v5", True),):
             self.assertTrue(EI.check_dimensions(dict(d, **{k: v})))
         bad = copy.deepcopy(d)
-        bad["facts"].append({"field": "front_overhang", "value_in": 41.9, "value_m": 41.9 * 0.0254, "status": "candidate", "review": EI.REVIEW})
-        self.assertIn("the overhang is never split", EI.check_dimensions(bad))
+        next(x for x in bad["facts"] if x["field"] == "front_overhang").update(status="candidate", value_in=41.9, value_m=41.9 * 0.0254)
+        self.assertIn("the overhang is never split except by the recorded owner adoption", EI.check_dimensions(bad))
+        bad = copy.deepcopy(d)
+        next(x for x in bad["facts"] if x["field"] == "rear_overhang").pop("owner_adoption")
+        self.assertTrue(any("never split" in w or "owner adoption record" in w for w in EI.check_dimensions(bad)))
+        bad = copy.deepcopy(d)
+        next(x for x in bad["facts"] if x["field"] == "rear_overhang").update(value_m=1.2, value_in=1.2 / 0.0254)
+        self.assertIn("the adopted front and rear overhangs must add up to the published total", EI.check_dimensions(bad))
         self.assertNotIn("oem-dimensions", str(EI.DIMENSIONS))
         self.assertEqual(list((MEDIA / "evidence" / "oem-dimensions").glob("*infiniti-2027*")), [])
 
