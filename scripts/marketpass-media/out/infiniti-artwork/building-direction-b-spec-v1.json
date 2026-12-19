@@ -354,6 +354,41 @@
  "element_problems": [],
  "is_not": "calibration-option-b-resample",
  "issue": 239,
+ "logo_application": {
+  "asset": {
+   "id": "official-logo-asset",
+   "rule": "Ken supplies the official INFINITI logo file (brand site or dealer portal), pinned by sha256; until it exists the zones stay blank",
+   "sha256": null,
+   "status": "open"
+  },
+  "branding_instances_in_frame": 1,
+  "colours": [
+   "white",
+   "black"
+  ],
+  "decision": {
+   "comment_id": 7865331244,
+   "issue": 239,
+   "option": 1
+  },
+  "followup": {
+   "id": "post-generation-logo-placement",
+   "requirements": [
+    "placement inside the reserved sign zones only",
+    "perspective matched to the facade plane of the virtual geometry",
+    "vehicle occlusion respected (the logo sits behind the hero vehicle)",
+    "the placed file is byte-identical to the pinned asset before warping",
+    "white or black only; branding once; no 'Retailer' lettering",
+    "lineage records the asset digest and the placement transform"
+   ],
+   "status": "specify and review before implementation; not implemented"
+  },
+  "generation": "never generated: every prompt keeps the sign zones blank and names no brand",
+  "other_dealers": "any use for another dealer needs a separate owner decision",
+  "placement": "after generation, the official INFINITI logo artwork file is placed into the sign zones unedited",
+  "retailer_lettering": false,
+  "scope": "Harte INFINITI"
+ },
  "master": {
   "direction": "building-direction-b-contemporary-luxury",
   "geometry": {
@@ -697,9 +732,16 @@
  },
  "open_evidence": [
   {
-   "id": "emblem-and-wordmark-rights",
-   "need": "evidence of permitted INFINITI emblem and wordmark use for this artwork (the emblem registry holds no licence); until then the sign zones stay blank",
+   "id": "official-logo-asset",
+   "need": "the official INFINITI logo artwork file, pinned by sha256; until it exists the sign zones stay blank",
    "owner": "ken",
+   "status": "open"
+  },
+  {
+   "id": "post-generation-logo-placement",
+   "kind": "follow-up engineering",
+   "need": "specify and review a perspective-matched, occlusion-respecting placement of the pinned logo file; not implemented",
+   "owner": "claude",
    "status": "open"
   },
   {
@@ -741,6 +783,13 @@
    "created_at": "2026-12-19T01:36:20Z",
    "decision": "one uniform dry light-grey concrete apron for daylight and dusk; dusk adds only the apron sheen lighting term (0.18 dusk, 0.06 daylight); no wet look, no asphalt, no puddle reflections; the MP-G01 record's 'wet-look dark asphalt' is superseded as a design input",
    "issue": 239
+  },
+  "logo_use": {
+   "comment_id": 7865331244,
+   "created_at": "2026-12-19T10:23:04Z",
+   "decision": "D8 closed as an owner-accepted item: the INFINITI emblem and wordmark may appear in MarketPASS dealership backgrounds for Harte INFINITI's own marketing, under Harte's dealer rights; no legal conclusion",
+   "issue": 239,
+   "option": 1
   },
   "sign_zone_visibility": {
    "comment_id": 7858521325,
@@ -899,9 +948,19 @@
  },
  "resolved_owner_items": [
   {
+   "id": "emblem-and-wordmark-rights",
+   "need": "D8 closed as an owner-accepted item for Harte INFINITI's own marketing (option 1); no legal conclusion; see logo_application",
+   "owner": "ken",
+   "resolved_by": {
+    "comment_id": 7865331244,
+    "issue": 239
+   },
+   "status": "resolved"
+  },
+  {
    "id": "infiniti-digital-program-imagery-standard",
    "linked_to": "D8",
-   "need": "closed as an owner-accepted risk ('go past that'); the 2025-04-03 Imagery Standards quotes stay in architecture-references-v1.json for provenance; no legal conclusion; D8 stays open",
+   "need": "closed as an owner-accepted risk ('go past that'); the 2025-04-03 Imagery Standards quotes stay in architecture-references-v1.json for provenance; no legal conclusion; D8 was later closed for Harte INFINITI (comment 7865331244)",
    "owner": "ken",
    "resolved_by": {
     "comment_id": 7859667817,
@@ -1110,6 +1169,6 @@
    "wordmark_zone/right/mp-ref02-desktop-hidpi": 0.12
   }
  },
- "spec_sha256": "eae09daa957cfbf5626bb471c8b6cff319152e3ef7dede73d9954d2ceaa0aba4",
+ "spec_sha256": "9d983d498af9947a107422794637312e8e0238708973c53c26998ef16b12cee5",
  "standing": "proposed design specification for owner review; not artwork, not certified, not a generation input until separately accepted"
 }

@@ -126,11 +126,11 @@
    "settles": [
     "sign zones"
    ],
-   "status": "open: infinitibrand.com core-VI excerpts recorded as candidates (no legal conclusion); the IREDI signage standard was not found publicly"
+   "status": "closed by owner decision (comment 7865331244, option 1) for Harte INFINITI's own marketing; no legal conclusion; the official logo file (official-logo-asset) is still to be supplied and pinned, and the sign zones stay blank until then"
   }
  ],
  "input_digests": {
-  "architecture": "0f5357b64fda114d9ffcd76bcbc16ae3dee1bc1cb15da2deb166d1b01c70306c",
+  "architecture": "93407029ac7e91015bb5de28ff1c94dd80ca0e18a606b25b0add2425024aecd0",
   "candidates": "ff9d5b7d73a2b516344ffca53fdce807d72a862b8db307bc362861c6a24f8711",
   "conflicts": "f68eb01a27de736fbfd00577eccc7621d8385d5faf472130986f88516d07dd72",
   "dimensions": "92bdfddcb2cc5fd7446a7a3e68a03026fdbf075e6c8fe40f1b97b98688252753",
@@ -186,7 +186,7 @@
     "title": "INFINITI Vehicle Inventory Imagery Standards",
     "url": "https://www.infinitidigitalprogram.com/docs/INFINITI_Vehicle_Inventory_Imagery_Standards.pdf"
    },
-   "standing": "closed as an owner-accepted risk; quotes kept for provenance; no legal conclusion; D8 (emblem and wordmark rights) stays open and the sign zones stay blank",
+   "standing": "closed as an owner-accepted risk; quotes kept for provenance; no legal conclusion; D8 was later closed by owner decision 7865331244 (Harte INFINITI only) and the sign zones stay blank until the official logo asset is pinned",
    "status": "owner-accepted-risk"
   }
  ],
@@ -1293,7 +1293,7 @@
   }
  ],
  "queue_length": 66,
- "queue_sha256": "7ca13d50ea4c06914fca2d2e8673d55c62719b1c76e89bd1965a7823a00d9196",
+ "queue_sha256": "638aec4b74f88354bb741924d87a8cd0b9ae11b20e14ba1ed564302cd8dab571",
  "resolved_by_owner": [
   {
    "adopted": "14.7 / 21.1 deg (22.6 without tow hitch), breakover 15.5, ground clearance 6.8 in (2026-2027 body)",

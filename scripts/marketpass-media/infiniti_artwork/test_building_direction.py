@@ -192,6 +192,27 @@ class Contract(unittest.TestCase):
             with self.assertRaises(B.Refused):
                 B.build()
 
+    def test_logo_application_follows_the_d8_decision(self):
+        logo = self.body["logo_application"]
+        self.assertEqual((logo["decision"]["comment_id"], logo["scope"]), (7865331244, "Harte INFINITI"))
+        self.assertEqual(self.body["owner_decisions"]["logo_use"]["comment_id"], 7865331244)
+        self.assertEqual(B.logo_problems(logo), [])
+        opened = {x["id"]: x for x in self.body["open_evidence"]}
+        self.assertEqual(opened["official-logo-asset"]["status"], "open")
+        self.assertIn("not implemented", opened["post-generation-logo-placement"]["need"])
+        self.assertIsNone(logo["asset"]["sha256"])
+        for path, value, words in ((("scope",), "All INFINITI dealers", "Harte INFINITI only"), (("colours",), ["white", "gold"], "white or black"),
+                                   (("retailer_lettering",), True, "Retailer"), (("branding_instances_in_frame",), 2, "branding once"),
+                                   (("generation",), "generated with the brand", "never generated"), (("asset", "status"), "pinned", "pinned by sha256"),
+                                   (("followup", "status"), "implemented", "before it is implemented"), (("decision", "comment_id"), 1, "D8 decision")):
+            bad = mutated(logo, path, value)
+            self.assertTrue(any(words in w for w in B.logo_problems(bad)), path)
+        with mock.patch.dict(B.LOGO_APPLICATION, {"scope": "All INFINITI dealers"}):
+            with self.assertRaises(B.Refused):
+                B.build()
+        for name in self.files:
+            self.assertNotIn("INFINITI", self.files[name].split("<text")[0])
+
     def test_hero_foreground_is_clear(self):
         c = self.body["clearance"]
         self.assertTrue(c["all_elements_beyond_zone"])
@@ -222,9 +243,10 @@ class Contract(unittest.TestCase):
         self.assertEqual(v["framing_problems"], [])
         self.assertEqual(v["clear_facade_window_s_m_at_4m"]["right/mp-ref02-desktop"], [53.0, 53.5])
         resolved = {x["id"]: x["resolved_by"]["comment_id"] for x in self.body["resolved_owner_items"]}
-        self.assertEqual(resolved, {"sign-zone-visibility": 7858521325, "ground-surface": 7858510008, "infiniti-digital-program-imagery-standard": 7859667817})
+        self.assertEqual(resolved, {"sign-zone-visibility": 7858521325, "ground-surface": 7858510008, "infiniti-digital-program-imagery-standard": 7859667817,
+                                    "emblem-and-wordmark-rights": 7865331244})
         self.assertNotIn("sign-zone-visibility", {x["id"] for x in self.body["open_evidence"]})
-        self.assertIn("emblem-and-wordmark-rights", {x["id"] for x in self.body["open_evidence"]})
+        self.assertIn("official-logo-asset", {x["id"] for x in self.body["open_evidence"]})
         self.assertEqual(self.body["owner_decisions"]["sign_zone_visibility"]["quote"], "it's ok if logo is not visible")
         fake = copy.deepcopy(self.master["geometry"])
         fake["vehicle_envelope"] = dict(fake["vehicle_envelope"], reach_m=0.5, half_width_m=0.3, height_m=0.4)

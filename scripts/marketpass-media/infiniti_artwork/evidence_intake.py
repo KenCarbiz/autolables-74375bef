@@ -75,7 +75,8 @@ DOCUMENT_STATUS = {
     "D5": "open",
     "D6": "open",
     "D7": "largely covered: the QX65 press kit and 2022-23 QX60 newsroom sheets were read in pass 3; the 2023 infinitinews releases were not retrievable",
-    "D8": "open: infinitibrand.com core-VI excerpts recorded as candidates (no legal conclusion); the IREDI signage standard was not found publicly",
+    "D8": "closed by owner decision (comment 7865331244, option 1) for Harte INFINITI's own marketing; no legal conclusion; the official logo file "
+          "(official-logo-asset) is still to be supplied and pinned, and the sign zones stay blank until then",
 }
 
 

@@ -109,7 +109,7 @@ class Intake(unittest.TestCase):
         req = {d["id"]: d["status"] for d in self.body["document_requests"]}
         self.assertIn("owner-adopted Pathfinder proxy", req["D4"])
         self.assertIn("original Monroneys", req["D2"])
-        self.assertTrue(req["D8"].startswith("open"))
+        self.assertTrue(req["D8"].startswith("closed by owner decision (comment 7865331244"))
         self.assertIn("no legal conclusion", self.docs["architecture"]["emblem_and_lettering"]["standing"])
 
     def test_platform_twin_evidence_is_never_qx60_dimension_evidence(self):
@@ -177,7 +177,7 @@ class Intake(unittest.TestCase):
         self.assertTrue(any("No non-INFINITI provided CGI imagery is acceptable" in q for q in c["quotes"]))
         self.assertNotIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["owner_review_items"]})
         self.assertIn("infiniti-digital-program-imagery-standard", {x["id"] for x in self.body["owner_accepted_risks"]})
-        self.assertTrue(dict((d["id"], d["status"]) for d in self.body["document_requests"])["D8"].startswith("open"))
+        self.assertIn("Harte INFINITI", dict((d["id"], d["status"]) for d in self.body["document_requests"])["D8"])
         for k, v in (("status", "resolved"), ("legal_conclusion", "permitted"), ("linked_to", None), ("quotes", [])):
             bad = copy.deepcopy(self.docs["architecture"])
             bad["compliance_items"][0][k] = v
@@ -201,6 +201,13 @@ class Intake(unittest.TestCase):
             mutate(bad["resolved_by_owner"][0])
             self.assertTrue(EI.check_conflicts(bad))
         self.assertIn("owner-adopted-proxy:qx60-overhang", {q["id"] for q in self.body["queue"]})
+
+    def test_d8_is_closed_for_harte_only(self):
+        el = self.docs["architecture"]["emblem_and_lettering"]
+        d = el["owner_decision"]
+        self.assertEqual((d["comment_id"], d["option"], d["scope"], d["legal_conclusion"]), (7865331244, 1, "Harte INFINITI's own marketing only", None))
+        self.assertTrue(any("pinned by sha256" in c for c in d["constraints"]))
+        self.assertTrue(any("another dealer needs a separate decision" in c for c in d["constraints"]))
 
     def test_revisions_stay_distinct(self):
         labels = {r["vin"]: r["revision_label"] for r in self.docs["stickers"]["owner_held"]}

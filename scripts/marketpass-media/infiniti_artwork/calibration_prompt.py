@@ -139,13 +139,17 @@ def build(spec_body=None):
         "resolved_owner_items": [
             {"id": "ground-surface", "resolved_by": {"issue": 239, "comment_id": B.DECISIONS["ground_surface"]["comment_id"]},
              "detail": "dry light-grey concrete apron in both lighting states; dusk adds only a soft sheen; the dusk record's wet-look asphalt is superseded"},
+            {"id": "emblem-and-lettering-rights", "resolved_by": {"issue": 239, "comment_id": B.DECISIONS["logo_use"]["comment_id"]},
+             "detail": "D8 closed for Harte INFINITI's own marketing (option 1): the prompt keeps the zones blank; the official logo file is placed after "
+                       "generation, unedited, white or black, once, no 'Retailer' lettering"},
             {"id": "sign-zone-visibility", "resolved_by": {"issue": 239, "comment_id": B.DECISIONS["sign_zone_visibility"]["comment_id"]},
              "detail": "the vehicle may hide the blank sign zones; the zones stay fully in frame and clear of the UI areas"}],
+        "logo_constraints": {k: B.LOGO_APPLICATION[k] for k in ("decision", "scope", "generation", "colours", "retailer_lettering", "branding_instances_in_frame")},
         "not_inputs": ["the owner's reference rendering (referenced, not held)", "any historical MarketPASS artwork", "any IREDI or dealer photograph",
                        "any web-retrieved image"],
         "open_items": [
-            {"id": "emblem-and-lettering-rights", "owner": "ken", "detail": "prominent emblem and spaced wordmark are owner direction; rights evidence is missing, so the "
-                                                                          "prompt leaves both zones blank and nothing is composited"},
+            {"id": "official-logo-asset", "owner": "ken", "detail": "the official INFINITI logo file, pinned by sha256; until it exists the sign zones stay blank "
+                                                                 "and nothing is placed; the prompt never asks for the logo"},
             {"id": "roofline-vs-primary-reference", "owner": "ken", "detail": "the active records derive a 2.67 deg roofline; the daylight sheet prints +10.2 deg "
                                                                             "(non-gating, unresolved annotation reconciliation)"},
 
