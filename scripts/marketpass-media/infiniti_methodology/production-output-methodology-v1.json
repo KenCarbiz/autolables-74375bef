@@ -1,0 +1,257 @@
+{
+ "schema": "mp-production-output-methodology-v1",
+ "issue": 239,
+ "prepared": "2026-12-19",
+ "standing": "A COMPARISON AND RECOMMENDATION ONLY. Nothing is implemented, no provider request is made, no image is transformed and nothing is spent. Option B (0.75 resample of a 2560x1440 original) stays held.",
+ "implemented": false,
+ "spend_cents": 0,
+ "provider_requests": 0,
+ "destination": [
+  1920,
+  1080
+ ],
+ "destination_unchanged": true,
+ "extends": [
+  "N1-native-provider",
+  "N2-deterministic-render"
+ ],
+ "extends_file": "scripts/marketpass-media/out/infiniti-artwork/native-output-alternatives-v1.json (read only; not edited)",
+ "held_for_comparison": {
+  "N3-generate-1920x1088-crop-8": "a crop transformation, not authorised",
+  "N4-generate-3840x2160-half": "an integer downscale, not authorised",
+  "N5-calibration-option-b": "the 0.75 resample",
+  "N6-change-destination": "rejected: approved dimensions are preserved"
+ },
+ "option_b_resample_075": {
+  "status": "held",
+  "note": "not authorised; no implementation or test exists"
+ },
+ "native_rule": "the delivered 1920x1080 pixels must come from rendering or generating at exactly 1920x1080; no resampling, crop or scale of a generated image",
+ "rule_to_define": "whether texture sampling inside a renderer counts as resampling; this proposal treats it as a render input, not a transformation of an output image, and asks the owner to confirm",
+ "criteria": [
+  "visual_quality",
+  "geometry_fidelity",
+  "licensing_and_rights",
+  "cost",
+  "provenance_and_lineage",
+  "performance",
+  "rollback"
+ ],
+ "provider_survey": [
+  {
+   "provider": "OpenAI (gpt-image-2.5 and 2.6 Sunburst and Flare)",
+   "source_url": "https://developers.openai.com/api/reference/resources/images/methods/generate",
+   "page_copy_retrieved_at": "2026-12-18T14:40Z",
+   "size_rule": "custom WIDTHxHEIGHT, both edges multiples of 16, edge at most 3840, aspect 1:3 to 3:1, 655,360 to 8,294,400 pixels; above 2560x1440 experimental on 2.5",
+   "why": "1080 is not a multiple of 16; nearest valid height 1088",
+   "nearest_native": "1920x1088",
+   "accessed_on": "2026-12-19",
+   "exact_1920x1080_pixels_documented": false
+  },
+  {
+   "provider": "Black Forest Labs FLUX.2",
+   "source_url": "https://help.bfl.ai/articles/8916739058-what-aspect-ratios-and-output-dimensions-are-supported",
+   "page_copy_retrieved_at": "2026-12-19T05:29Z",
+   "size_rule": "multiples of 16, minimum 64x64, maximum 4 MP, no aspect restriction; the page's 16:9 example is 1920x1088; FLUX.1 Kontext is about 1 MP with aspect ratio snapped to multiples of 32",
+   "why": "1080 is off the stated 16-pixel grid; the page does not say whether it is rejected or adjusted",
+   "nearest_native": "1920x1088",
+   "accessed_on": "2026-12-19",
+   "exact_1920x1080_pixels_documented": false
+  },
+  {
+   "provider": "Amazon Nova Canvas",
+   "source_url": "https://docs.aws.amazon.com/nova/latest/userguide/image-gen-access.html",
+   "page_copy_retrieved_at": "2026-11-15T07:19Z",
+   "size_rule": "each side 320 to 4096, divisible by 16, aspect 1:4 to 4:1, under 4,194,304 pixels",
+   "why": "height not divisible by 16",
+   "nearest_native": "1920x1088",
+   "accessed_on": "2026-12-19",
+   "exact_1920x1080_pixels_documented": false
+  },
+  {
+   "provider": "Adobe Firefly Image 3 (API V3)",
+   "source_url": "https://developer.adobe.com/firefly-services/docs/firefly-api/guides/api/image_generation/V3",
+   "page_copy_retrieved_at": null,
+   "size_rule": "fixed list: 2048x2048, 2304x1792, 1792x2304, 2688x1536, 1344x768, 1152x896, 896x1152, 1024x1024; the page does not say custom sizes are rejected",
+   "why": "1920x1080 not listed; closest 16:9 is 2688x1536",
+   "nearest_native": "2688x1536 (not an integer divisor of 1920x1080)",
+   "accessed_on": "2026-12-19",
+   "exact_1920x1080_pixels_documented": false,
+   "page_date_note": "the retrieved page carries no publication or revision date and the earlier stored copy had no retrieval time; re-read on the accessed_on date"
+  },
+  {
+   "provider": "Stability AI APIs",
+   "source_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-diffusion-stable-ultra-text-image.html",
+   "page_copy_retrieved_at": "2026-12-12T00:00Z",
+   "size_rule": "aspect_ratio values 16:9, 1:1, 21:9, 2:3, 3:2, 4:5, 5:4, 9:16, 9:21 (16:9 is 1344x768 on the Stability knowledge-base page); width and height 640 to 1536 on the Bedrock page",
+   "why": "1920 exceeds the documented 1536 maximum; 1920x1080 is not among the listed sizes",
+   "nearest_native": "1344x768",
+   "accessed_on": "2026-12-19",
+   "exact_1920x1080_pixels_documented": false
+  },
+  {
+   "provider": "Google Imagen 4 on Vertex AI",
+   "source_url": "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/imagen/4-0-generate",
+   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "size_rule": "fixed sizes by aspect ratio; 16:9 is 1408x768 and 2816x1536 (the fast model only 1408x768); the page states a discontinuation date of June 30, 2026",
+   "why": "1920x1080 not listed; the model is stated as discontinued after June 30, 2026",
+   "nearest_native": "1408x768 or 2816x1536",
+   "accessed_on": "2026-12-19",
+   "exact_1920x1080_pixels_documented": false
+  },
+  {
+   "provider": "Runway gen4_image and gen4_image_turbo (official API and SDK)",
+   "source_url": "https://github.com/runwayml/sdk-python/blob/main/src/runwayml/types/text_to_image_create_params.py",
+   "also_read": [
+    "https://docs.dev.runwayml.com/guides/pricing",
+    "https://dev.runwayml.com/learn/commercial-use",
+    "Runway help centre: Creating with Frames"
+   ],
+   "accessed_on": "2026-12-19",
+   "page_copy_retrieved_at": "2026-11-15T00:00Z",
+   "size_rule": "the SDK lists ratio values including 1920:1080, 1280:720, 1440:1080 and 1360:768 for both models; the help centre names resolutions 1080p and 720p without pixel dimensions",
+   "ratio_value_1920x1080_listed": true,
+   "exact_1920x1080_pixels_documented": false,
+   "why": "a ratio value 1920:1080 is listed, but no page read states that the delivered image is exactly 1920x1080 pixels; a ratio string is not a pixel guarantee",
+   "verification_needed": "one provider generation, read back for pixel size, which needs a distinct owner approval and a spend authorisation; nothing is requested here",
+   "price": "gen4_image 8 credits per 1080p image (5 at 720p), gen4_image_turbo 2 credits; credit price 0.01 USD, so about 0.08 and 0.02 USD per image",
+   "licence": "Runway states it does not claim ownership of inputs or outputs and does not restrict commercial use, subject to its Terms and Usage Policy; outputs may not be unique; trademark and likeness clearance is the user's job",
+   "fit_against_frozen_prompts": {
+    "prompt_limit": "about 1000 characters (UTF-16 code units) in the SDK docstring",
+    "frozen_prompts": "MP-G01 3126 characters, MP-G02 3041 characters",
+    "consequence": "the frozen prompts do not fit and would have to be rewritten, re-reviewed and re-pinned"
+   },
+   "geometry_control": "no camera, lens-shift or geometry parameter found in the documents read; up to three reference images; seed random if unspecified",
+   "model_pin": "no dated snapshot documented in the pages read",
+   "nearest_native": "1920x1080 if the ratio value maps to those pixels (unconfirmed)"
+  },
+  {
+   "provider": "Ideogram (API)",
+   "source_url": "https://docs.ideogram.ai/",
+   "accessed_on": "2026-12-19",
+   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "size_rule": "presets such as 1K 1024x1024 and 2K 2048x2048; custom sizes in multiples of 32 within 256 to 8192 and at most 16,777,216 pixels",
+   "exact_1920x1080_pixels_documented": false,
+   "why": "1080 is not a multiple of 32; 1920x1080 is not listed",
+   "nearest_native": "1920x1088"
+  },
+  {
+   "provider": "Recraft (API)",
+   "source_url": "https://www.recraft.ai/docs",
+   "accessed_on": "2026-12-19",
+   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "size_rule": "fixed size lists per model; 16:9 maps to 1344x768, 2688x1536 or 1820x1024",
+   "exact_1920x1080_pixels_documented": false,
+   "why": "1920x1080 is unsupported",
+   "nearest_native": "1820x1024 or 2688x1536"
+  },
+  {
+   "provider": "Leonardo (API, commonly used values page)",
+   "source_url": "https://docs.leonardo.ai/docs/commonly-used-api-values",
+   "accessed_on": "2026-12-19",
+   "page_copy_retrieved_at": "2026-12-19T00:00Z",
+   "size_rule": "width and height 512 to 1536 in multiples of 8; this may describe legacy models only",
+   "exact_1920x1080_pixels_documented": false,
+   "why": "1920 exceeds the documented maximum",
+   "nearest_native": "1536x864"
+  },
+  {
+   "provider": "Google Gemini image models (Nano Banana)",
+   "source_url": "https://ai.google.dev/gemini-api/docs/image-generation",
+   "accessed_on": "2026-12-19",
+   "page_copy_retrieved_at": "2026-11-01T00:00Z",
+   "size_rule": "aspect ratios with 1K, 2K and 4K tiers; no pixel mapping found in the part of the page read (about 100,000 of 238,043 characters)",
+   "exact_1920x1080_pixels_documented": false,
+   "why": "no exact pixel control documented in the part read; the read was partial",
+   "nearest_native": "undocumented"
+  }
+ ],
+ "survey_result": "none of the eleven providers checked documents that a delivered image is exactly 1920x1080 pixels. Runway lists the ratio value 1920:1080 for gen4_image, which makes it an unconfirmed N1 candidate: a ratio value is not a pixel guarantee, and the frozen 3,000-character prompts exceed its stated 1,000-character limit. The other ten use a 16- or 32-pixel grid, a fixed size list, a smaller maximum or an aspect ratio and tier. The survey is dated, covers official documents only, is not exhaustive and should be repeated when a provider announces exact pixel sizes. The Gemini read was partial.",
+ "options": [
+  {
+   "id": "O1-native-provider",
+   "extends": "N1-native-provider",
+   "status": "no qualifying provider today",
+   "evaluation": {
+    "visual_quality": "would be generative photorealism, the strongest of the options, but unavailable at the exact size",
+    "geometry_fidelity": "weak: a generative model cannot be forced to the locked camera; geometry is checked afterwards by registration QC and can fail",
+    "licensing_and_rights": "depends on each provider's terms and output licence; none reviewed here",
+    "cost": "per image at the provider's rate; no provider publishes a per-image price at 1920x1080 because none accepts it",
+    "provenance_and_lineage": "provider-echoed model and request id, but the image content is not reproducible",
+    "performance": "seconds to a minute per image through a remote API",
+    "rollback": "dispatch is locked; rollback is leaving it locked, no state"
+   }
+  },
+  {
+   "id": "O1b-runway-gen4-image-candidate",
+   "extends": "N1-native-provider-1920x1080",
+   "status": "unconfirmed candidate; needs a provider read-back that this document does not make",
+   "evaluation": {
+    "visual_quality": "unknown for this scene; no sample exists and none is generated here; gen4_image may be photoreal but the existing photographic acceptance checklist is the only judge",
+    "geometry_fidelity": "weak as documented: no camera, lens-shift or pitch parameter was found; up to three reference images could steer layout but cannot guarantee the locked 0.65 m, 70 mm, 38 degree camera with lens shift, so the existing registration QC would reject many frames; identical architecture between MP-G01 and MP-G02 is not controllable by seed (random if unspecified)",
+    "licensing_and_rights": "Runway states it does not claim ownership of outputs and does not restrict commercial use under its Terms; outputs may not be unique; terms and indemnity would need counsel review; generated lettering and logos must stay absent",
+    "cost": "about 0.08 USD per 1080p gen4_image image, 0.02 USD for turbo, from the pricing page read; retries and the registration QC rejection rate are unknown, so total cost is not estimated",
+    "provenance_and_lineage": "weaker than O2b: no dated model snapshot documented in the pages read, and the provider can change the model; request id, prompt and seed would be recorded but the result cannot be regenerated bit-for-bit",
+    "performance": "a few seconds to minutes per image, not benchmarked here",
+    "rollback": "no state is held by us, but the frozen prompts (3126 and 3041 characters) exceed the 1000-character limit, so a prompt rewrite, re-review and re-pin would be needed first, and a paid account and provider dispatch need separate approvals"
+   }
+  },
+  {
+   "id": "O2a-deterministic-proof-renderer",
+   "extends": "N2-deterministic-render",
+   "status": "exists for proofs only",
+   "evaluation": {
+    "visual_quality": "low: the repository's numpy renderer draws flat mock palettes for geometry proofs and is not photoreal",
+    "geometry_fidelity": "exact: it renders from the same virtual scene and camera records at any canvas, including 1920x1080",
+    "licensing_and_rights": "repository code and generated mock palettes; no third-party assets",
+    "cost": "no provider fee; compute only",
+    "provenance_and_lineage": "fully reproducible: pure numpy, encoder-independent pixels, digest of inputs and outputs",
+    "performance": "not benchmarked here; a numpy frame is expected to be fast",
+    "rollback": "delete the outputs; nothing external"
+   }
+  },
+  {
+   "id": "O2b-physically-based-native-render",
+   "extends": "N2-deterministic-render",
+   "status": "proposed prototype; photorealism unproven",
+   "candidate_renderer": "Blender with the Cycles path tracer (a candidate, not a decision)",
+   "evaluation": {
+    "visual_quality": "can approach photographic quality with good materials and lighting but is unproven for this scene; it must pass the existing photographic acceptance checklist before any use; dusk and daylight need separate lighting set-ups from one geometry",
+    "geometry_fidelity": "exact by construction: build the Option B massing and facade from the pinned virtual geometry and set the locked camera (0.65 m, 70 mm, 38 degrees azimuth, pitch 0, the recorded lens shift) and render at exactly 1920x1080; the renderer must support off-axis lens shift, to be confirmed in the prototype; verify with the existing registration and pair-comparison QC",
+    "licensing_and_rights": "Blender is GPL 2 or later and Cycles is Apache 2.0; the official licence page states what you create with Blender is your sole property and may be used commercially; every texture, HDRI and model must be separately licensed or originated, and signs stay blank (no INFINITI marks rendered)",
+    "cost": "no per-image provider fee; engineering time to model and light the scene and compute for rendering; neither is estimated here",
+    "provenance_and_lineage": "strong: pin the renderer version, scene file, every asset digest, seed and denoiser; path-traced noise and GPU nondeterminism mean bit-identical re-renders are not guaranteed, so the output digest is recorded as the artefact and re-render equivalence is judged by QC, not by hash",
+    "performance": "minutes per frame on a workstation, not benchmarked; six layouts times two lighting states is a modest batch",
+    "rollback": "no external state; discard outputs and the pipeline and the locked 2560x1440 calibration path is unaffected"
+   }
+  }
+ ],
+ "comparison_with_held_options": {
+  "N3_N4_N5": "each resamples or crops a generated image and fails the native rule; they are listed only so the owner sees what a provider path would cost in transformations"
+ },
+ "recommendation": {
+  "choice": "O2b-physically-based-native-render, as a no-spend prototype, with O2a as the geometry reference",
+  "reasons": [
+   "it is the only option that delivers exact 1920x1080 pixels by construction with no transformation of a generated image",
+   "geometry fidelity to the locked camera is by construction rather than by luck",
+   "licensing, provenance and rollback are the simplest",
+   "no surveyed provider documents exact 1920x1080 delivered pixels; Runway lists a 1920:1080 ratio value but not a pixel guarantee, and fails the prompt-length and camera-control requirements as documented",
+   "its unproven part is photorealism, which can be tested without spend"
+  ],
+  "keep": "the provider path for the private 2560x1440 calibration only; keep Option B held",
+  "next_step_needs_distinct_owner_approval": "a no-spend prototype of one empty-showroom frame at 1920x1080 for one lighting state, judged by the existing registration QC and the photographic acceptance checklist; this document implements none of it",
+  "exit_criteria": [
+   "the frame registers to the locked camera within the existing QC tolerances",
+   "it passes the photographic acceptance checklist as judged by an independent reviewer",
+   "every input is digest-pinned and every asset licensed",
+   "if photorealism fails, report it and return to the owner with the held options"
+  ],
+  "decision_requested": {
+   "id": "mp-native-1920x1080-method",
+   "choose": "O2b prototype, or another option, or none",
+   "owner": "ken",
+   "not": "spend authorization, prompt acceptance, V7 or a transformation approval"
+  },
+  "conditional_alternative": "if the owner wants provider evidence, one separately authorised, capped Runway generation at gen4_image 1080p could read back the delivered pixel size; it would confirm or refute N1 for Runway only, would not answer geometry or the prompt-length problem, and is not requested here"
+ }
+}
