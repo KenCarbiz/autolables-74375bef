@@ -36,8 +36,15 @@ PHOTO_UNITS = re.compile(r"\b\d+(?:\.\d+)?\s*-?\s*(?:mm|cm|in|inch|inches|m|metr
                          r"|(?<![a-z0-9])[a-z]?\d{3}\s*/\s*\d{2}(?![0-9])")
 EPC_LIKE = re.compile(r"\b\d{5}\s*-?\s*[a-z0-9]{3,5}\b")
 DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d"), "-")
-PHOTO_UNSCANNED = {"owner_recorded_sha256", "sha256", "inventory_sha256", "entries_lock_sha256", "member", "archive"}
+PHOTO_UNSCANNED = re.compile(r"\.entries\[\d+\]\.(?:member|archive|owner_recorded_sha256)|\.packs\[\d+\]\.archive"
+                             r"|\.source\.(?:inventory_sha256|entries_lock_sha256|observations_lock_sha256)|\.source\.review_derivatives_not_committed\[\d+\]\.sha256")
 PHOTO_INVENTORY_LOCK = "b7c260c5a201f69405053b2960a64730270fc7a88b483b6655e130be09053097"
+PHOTO_OBSERVATION_LOCK = "b6167455e897fcba83d4c7f2ea35e204b81bed9cfe74c2c459e06fda97ed026c"
+PHOTO_STORAGE_RULE = "originals stay private; never committed, never a generation input, reference or background"
+PHOTO_CORRELATION_RULES = {"qx60-autograph-wheel": "one bucket per photo", "qx60-sport-wheel": "one bucket per photo", "qx65-wheel": "one bucket per photo",
+                           "qx80-dark-wheel": "one bucket per photo", "tyres": "one bucket per photo", "qx65-mid-year-markers": "markers among photos",
+                           "qx60-sport-interior": "one bucket per photo"}
+PHOTO_COUNTS_PINNED_UNTIL_ORIGINALS = {"qx65-mid-year-markers": {"markers_observed": 0}}
 PHOTO_USE_KEYS = {"generation_input", "reference_image", "background", "production_imagery"}
 PHOTO_GRADES = {"QX60": {"PURE", "LUXE", "SPORT", "AUTOGRAPH"}, "QX65": {"LUXE", "SPORT", "AUTOGRAPH"}, "QX80": {"PURE", "LUXE", "SPORT", "AUTOGRAPH"}}
 PHOTO_BADGES = {"autograph": ("AUTOGRAPH", {"QX60", "QX65", "QX80"}), "qx60 sport": ("SPORT", {"QX60"})}
@@ -45,7 +52,8 @@ PHOTO_COUNT_RULES = {"one bucket per photo": {"appearance_consistent", "conflict
                      "markers among photos": {"markers_observed"}}
 PHOTO_TOP_KEYS = {"schema", "issue", "source", "originals", "use", "use_rule", "packs", "entries", "observations", "never_inferred", "status", "correlations",
                   "contradictions_with_pinned_sources", "gaps", "count_semantics"}
-PHOTO_SOURCE_KEYS = {"kind", "inventory_sha256", "entries_lock_sha256", "handoff_rules", "review_derivatives_not_committed", "exclusion_limit"}
+PHOTO_SOURCE_KEYS = {"kind", "inventory_sha256", "entries_lock_sha256", "observations_lock_sha256", "handoff_rules", "review_derivatives_not_committed",
+                     "exclusion_limit"}
 PHOTO_ORIGINALS_KEYS = {"status", "held", "member_sha256_standing", "storage_rule"}
 PHOTO_PACK_KEYS = {"id", "archive", "entries", "unique"}
 PHOTO_OBS_KEYS = {"id", "model", "grade", "view", "wheel_visible", "badge_text_visible", "basis"}
@@ -324,16 +332,18 @@ def _count_int(v):
 
 
 def _norm_text(t):
-    return unicodedata.normalize("NFKC", str(t)).translate(DASHES).lower()
+    t = "".join(ch for ch in unicodedata.normalize("NFKC", str(t)) if unicodedata.category(ch) != "Cf")
+    return t.translate(DASHES).lower()
 
 
 def _scan(v, path=""):
-    """Every (path, key-or-string) pair of a photo document, keys lowercased and NFKC-normalised, skipping only digests, member and archive."""
+    """Every (path, key-or-string) pair of a photo document, keys lowercased, NFKC-normalised and stripped of format characters; skips only the
+    entries' member, archive and digest, the packs' archive and the source digests (which are validated as sha256)."""
     out = []
     if isinstance(v, dict):
         for k, x in v.items():
             out.append((f"{path}.{k}", _norm_text(k), True))
-            if k not in PHOTO_UNSCANNED:
+            if not PHOTO_UNSCANNED.fullmatch(f"{path}.{k}"):
                 out += _scan(x, f"{path}.{k}")
     elif isinstance(v, list):
         for n, x in enumerate(v):
@@ -440,6 +450,28 @@ def check_photos(doc, paint_codes, refs=None):
         dup = sorted(k for k, n in Counter(r.get("id") for r in rows).items() if n > 1)
         if dup:
             why.append(f"duplicate photo {name} ids: {dup}")
+    src = doc.get("source") or {}
+    digests = [src.get(k) for k in ("inventory_sha256", "entries_lock_sha256", "observations_lock_sha256")]
+    rd = src.get("review_derivatives_not_committed")
+    if not isinstance(rd, list) or not rd or any(_extra("review derivative", r, {"name", "sha256"}) or not isinstance(r.get("name"), str) for r in rd):
+        why.append("photo source review_derivatives_not_committed must list {name, sha256} records only")
+    else:
+        digests += [r["sha256"] for r in rd]
+    if not all(isinstance(x, str) and SHA.fullmatch(x) for x in digests):
+        why.append("photo source digests must be sha256 hex strings")
+    con = doc.get("contradictions_with_pinned_sources")
+    why += _extra("contradictions_with_pinned_sources", con, {"found", "basis"})
+    if not isinstance(con, dict) or not isinstance(con.get("found"), list) or not all(isinstance(x, str) and x for x in con["found"]) \
+            or not isinstance(con.get("basis"), str) or not con["basis"]:
+        why.append("photo contradictions_with_pinned_sources must be {found: [text], basis: text}")
+    for k in ("count_semantics", "use_rule"):
+        if not isinstance(doc.get(k), str) or not doc[k].strip():
+            why.append(f"photo {k} must be non-empty text")
+    if (doc.get("originals") or {}).get("storage_rule") != PHOTO_STORAGE_RULE:
+        why.append("photo originals storage_rule must stay: " + PHOTO_STORAGE_RULE)
+    olock = digest([[x.get("id"), (x.get("model") or {}).get("value"), (x.get("grade") or {}).get("value"), x.get("badge_text_visible")] for x in obs])
+    if olock != PHOTO_OBSERVATION_LOCK or src.get("observations_lock_sha256") != PHOTO_OBSERVATION_LOCK:
+        why.append("photo observations (id, model, grade, badge text) differ from the locked review; a changed reading needs a reviewed lock update")
     lock = digest([[e.get("id"), e.get("owner_recorded_sha256"), e.get("width"), e.get("height"), e.get("duplicate_of")] for e in entries])
     if lock != PHOTO_INVENTORY_LOCK or (doc.get("source") or {}).get("entries_lock_sha256") != PHOTO_INVENTORY_LOCK:
         why.append("photo entries (id, sha256, width, height, duplicate_of) differ from the locked owner inventory")
@@ -498,6 +530,11 @@ def check_photos(doc, paint_codes, refs=None):
         if refs is not None and (not against or any(r not in refs for r in against)):
             why.append(f"photo correlation {cid} is against a candidate, conflict or label that does not exist")
         counts, rule = c.get("counts"), c.get("count_rule")
+        if PHOTO_CORRELATION_RULES.get(cid) != rule:
+            why.append(f"photo correlation {cid} has a count rule other than its pinned one ({PHOTO_CORRELATION_RULES.get(cid)})")
+        pinned = PHOTO_COUNTS_PINNED_UNTIL_ORIGINALS.get(cid)
+        if pinned is not None and (doc.get("originals") or {}).get("held") is not True and counts != pinned:
+            why.append(f"photo correlation {cid} counts stay {pinned} until the originals are verified")
         ok = (c.get("closes") is None and isinstance(counts, dict) and counts and rule in PHOTO_COUNT_RULES and set(counts) <= PHOTO_COUNT_RULES[rule]
               and all(_count_int(v) for v in counts.values()))
         if ok and rule == "one bucket per photo":

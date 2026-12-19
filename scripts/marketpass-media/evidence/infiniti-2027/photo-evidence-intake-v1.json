@@ -4253,6 +4253,7 @@
   "handoff_rules": "photo previews are review-only; no original photos or private metadata in the repository; no paint code, dimension or EPC ID is inferred from a photo; grade is observed only from a visible badge or a source that names it",
   "inventory_sha256": "3848dca7d99e84f2b6d406b16de66f5d7d943527e918cbbfe1ebfa5cc33a82c8",
   "kind": "owner review package (INFINITI photo evidence handoff)",
+  "observations_lock_sha256": "b6167455e897fcba83d4c7f2ea35e204b81bed9cfe74c2c459e06fda97ed026c",
   "review_derivatives_not_committed": [
    {
     "name": "P1.jpg",

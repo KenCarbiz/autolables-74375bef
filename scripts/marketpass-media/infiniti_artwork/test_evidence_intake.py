@@ -706,5 +706,89 @@ class PhotoContracts(unittest.TestCase):
             self.assertIn(name, problems)
         self.assertNotIn("ok.json", problems)
 
+
+class PhotoHardening(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docs = EI.load_all()
+        cls.doc = docs["photos"]
+        cls.codes = EI.paint_codes(docs)
+        cls.refs = EI.photo_refs(docs)
+
+    def check(self, doc):
+        return " | ".join(EI.check_photos(doc, self.codes, self.refs))
+
+    def refused(self, change, expect):
+        bad = copy.deepcopy(self.doc)
+        change(bad)
+        self.assertIn(expect, self.check(bad))
+
+    @staticmethod
+    def obs(doc, i):
+        return next(o for o in doc["observations"] if o["id"] == i)
+
+    @staticmethod
+    def cor(doc, i):
+        return next(c for c in doc["correlations"] if c["id"] == i)
+
+    def test_control(self):
+        self.assertEqual(self.check(self.doc), "")
+        self.assertEqual(self.doc["source"]["observations_lock_sha256"], EI.PHOTO_OBSERVATION_LOCK)
+        self.assertEqual(self.doc["originals"]["storage_rule"], EI.PHOTO_STORAGE_RULE)
+        self.assertEqual({c["id"]: c["count_rule"] for c in self.doc["correlations"]}, EI.PHOTO_CORRELATION_RULES)
+
+    def test_l1_remaining_fields_are_closed_and_typed(self):
+        con = "contradictions_with_pinned_sources"
+        self.refused(lambda d: d[con].update(extra="x"), "contradictions_with_pinned_sources keys are not exactly")
+        self.refused(lambda d: d[con].update(found="none"), "must be {found: [text], basis: text}")
+        self.refused(lambda d: d[con].update(found=[1]), "must be {found: [text], basis: text}")
+        self.refused(lambda d: d[con].update(basis=""), "must be {found: [text], basis: text}")
+        self.refused(lambda d: d["source"]["review_derivatives_not_committed"][0].update(path="/x"), "review_derivatives_not_committed must list")
+        self.refused(lambda d: d["source"]["review_derivatives_not_committed"][0].update(name=3), "review_derivatives_not_committed must list")
+        self.refused(lambda d: d["source"].update(review_derivatives_not_committed=[]), "review_derivatives_not_committed must list")
+        self.refused(lambda d: d["source"]["review_derivatives_not_committed"][0].update(sha256="x"), "digests must be sha256")
+        for k, v in (("count_semantics", ["x"]), ("count_semantics", " "), ("use_rule", {"generation_input": True}), ("use_rule", "")):
+            self.refused(lambda d: d.update({k: v}), f"photo {k} must be non-empty text")
+        self.refused(lambda d: d["originals"].update(storage_rule="originals may be used as references"), "storage_rule must stay")
+
+    def test_l2_skip_is_scoped_to_entry_fields_and_digests_are_validated(self):
+        self.assertTrue(EI.photo_derivation_problems({"gaps": [{"member": "KAD 20 in"}]}, {"KAD"}))
+        self.assertTrue(EI.photo_derivation_problems({"correlations": [{"archive": "20 in"}]}, set()))
+        self.assertTrue(EI.photo_derivation_problems({"source": {"sha256": "KAD"}}, {"KAD"}))
+        self.assertEqual(EI.photo_derivation_problems({"entries": [{"member": "QX60 KAD 20 in.jpg", "owner_recorded_sha256": "x"}],
+                                                       "packs": [{"archive": "on-sale-from-85590 - Photos.zip"}]}, {"KAD"}), [])
+        for k in ("inventory_sha256", "entries_lock_sha256", "observations_lock_sha256"):
+            self.refused(lambda d: d["source"].update({k: "KAD"}), "digests must be sha256")
+
+    def test_l3_format_characters_are_stripped(self):
+        msg = "derives a paint code, dimension or part ID"
+        for text in ("K\u200bAD roof", "q\u200cbe", "20\u200d in wheel", "40300\u2060-6SA0A", "\ufeffKAD"):
+            self.refused(lambda d: self.obs(d, "P1-08").update(notes=text), msg)
+
+    def test_l4_observation_readings_are_locked(self):
+        msg = "differ from the locked review"
+
+        def self_consistent(d):
+            o = self.obs(d, "P1-08")
+            o["badge_text_visible"].append("Autograph")
+            o["grade"] = {"value": "AUTOGRAPH", "basis": "badge visible in this frame: Autograph", "status": "observed"}
+        self.refused(self_consistent, msg)
+        self.refused(lambda d: self.obs(d, "P1-08")["badge_text_visible"].append("QX60"), msg)
+        self.refused(lambda d: d["source"].update(observations_lock_sha256="0" * 64), msg)
+
+    def test_l5_markers_pinned_and_count_rules_cannot_be_swapped(self):
+        self.refused(lambda d: self.cor(d, "qx65-mid-year-markers")["counts"].update(markers_observed=1), "counts stay {'markers_observed': 0}")
+
+        def swap(d):
+            c = self.cor(d, "tyres")
+            c["count_rule"] = "markers among photos"
+            c["counts"] = {"markers_observed": 0}
+        self.refused(swap, "count rule other than its pinned one")
+        self.refused(lambda d: self.cor(d, "qx65-mid-year-markers").update(count_rule="one bucket per photo"), "count rule other than its pinned one")
+
+        def renamed(d):
+            self.cor(d, "tyres")["id"] = "tyres-2"
+        self.refused(renamed, "count rule other than its pinned one")
+
 if __name__ == "__main__":
     unittest.main()
