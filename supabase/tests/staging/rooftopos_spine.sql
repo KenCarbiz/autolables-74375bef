@@ -1,3 +1,7 @@
+-- STAGING KIT ONLY, not a production migration. Production already carries a newer
+-- form of this schema (applied outside git), and running this file there would
+-- replace integration_apply_event and integration_claim_inbox with older versions.
+--
 -- RooftopOS integration spine (Phase 1). Purely additive: new tables only.
 -- Everything is dormant until ROOFTOP_INTEGRATIONS_ENABLED is set on the edge
 -- functions and a tenant's per-direction flag row is switched on.

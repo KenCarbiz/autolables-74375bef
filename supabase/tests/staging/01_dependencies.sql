@@ -1,6 +1,6 @@
 -- RooftopOS staging: the minimal real objects the spine migration depends on.
 -- Apply ONCE as a single migration on a brand-new, EMPTY Supabase/Lovable Cloud
--- project, before 20261030000000_rooftopos_spine.sql. Idempotent: safe to re-run.
+-- project, before rooftopos_spine.sql. Idempotent: safe to re-run.
 -- Paste-safe: plain SQL, no psql meta-commands, no extensions beyond Supabase's
 -- defaults, no cron, no net.http.
 --
@@ -12,7 +12,7 @@
 --
 -- Deliberately NOT included (the spine never touches them):
 --   * public.vehicle_listings: the spine references no vehicle_listings column
---     (grep of 20261030000000_rooftopos_spine.sql), so no listing table is created.
+--     (grep of rooftopos_spine.sql), so no listing table is created.
 --   * Later tenants columns (carfax_dealer_id, autocheck_dealer_id, autocurb_profile,
 --     autocurb_synced_at) and the audit_log hash chain (prev_hash, row_hash and its
 --     trigger): unused by the spine.

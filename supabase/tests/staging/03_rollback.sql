@@ -9,7 +9,7 @@
 --   DELETE FROM vault.secrets WHERE name LIKE 'rooftopos-staging-%';
 --
 -- Re-apply after a rollback, in this order:
---   1. supabase/migrations/20261030000000_rooftopos_spine.sql   (unchanged file)
+--   1. supabase/tests/staging/rooftopos_spine.sql   (unchanged file)
 --   2. supabase/tests/staging/00_isolation_check.sql             (must PASS)
 --   3. supabase/tests/staging/04_verify_schema.sql               (must PASS)
 --   4. supabase/tests/staging/02_seed_synthetic.sql              (recreates the

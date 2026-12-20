@@ -11,7 +11,7 @@
 // ── Exact order ──────────────────────────────────────────────────────
 //  1. supabase/tests/staging/00_isolation_check.sql   read-only, must return PASS
 //  2. supabase/tests/staging/01_dependencies.sql      migration
-//  3. supabase/migrations/20261030000000_rooftopos_spine.sql   migration, unchanged
+//  3. supabase/tests/staging/rooftopos_spine.sql   migration, unchanged
 //  4. supabase/tests/staging/00_isolation_check.sql   read-only, must return PASS again
 //     supabase/tests/staging/04_verify_schema.sql     read-only, must return PASS
 //  5. supabase/tests/staging/02_seed_synthetic.sql    seed (separate migration/paste)

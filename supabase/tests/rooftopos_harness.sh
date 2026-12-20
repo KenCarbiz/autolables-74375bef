@@ -50,7 +50,7 @@ errs=$(grep -c "ERROR:" "$LOGS/history.log")
 tables=$("${PSQL[@]}" -d scratch -Atc "select count(*) from information_schema.tables where table_schema='public'")
 record "real migration history replay ($n files, $errs replay errors, $tables public tables)" "$([ "$tables" -gt 100 ] && echo PASS || echo FAIL)" "$LOGS/history.log"
 
-SPINE="$ROOT/supabase/migrations/20261030000000_rooftopos_spine.sql"
+SPINE="$ROOT/supabase/tests/staging/rooftopos_spine.sql"
 "${SCRATCH[@]}" -f "$SPINE" >"$LOGS/spine1.log" 2>&1
 record "spine migration, first apply" "$([ $? = 0 ] && echo PASS || echo FAIL)" "$LOGS/spine1.log"
 "$PGBIN/pg_dump" -h "$WORK" -p "$PORT" -U postgres -d scratch --schema-only --no-owner >"$LOGS/schema1.sql" 2>/dev/null
