@@ -152,12 +152,15 @@ read the same `onboarding_profiles(tenant_id)` and
 `app_entitlements(tenant_id, app_slug, plan_tier, status)`.
 
 **Sign-in flow** (handled by `EntitlementGate`):
-1. Not signed in → `/login`.
+1. Not signed in → `/login?next=<the gated path>` (the bare
+   `/dashboard` keeps the role-based default), and login returns there.
 2. Signed in but **no local tenant_members** → invoke
    `autocurb-pull` (no-op in shared-project mode; calls Autocurb's
    `/api/v1/dealers/by-email` API in external-project mode). On
    match: tenant + profile + entitlement are bootstrapped locally.
-   On miss: `/onboarding` runs the standalone wizard.
+   On miss: `NoTenantScreen` ("not linked to a dealership yet").
+   Access is invite-only: `/onboarding` runs only for an existing
+   tenant member, an Autocurb handoff token, or a platform admin.
 3. Tenant exists but **no autolabels entitlement**:
    - If tenant came from Autocurb (`source==='autocurb'` OR active
      `autocurb` entitlement), `EntitlementGate` auto-provisions the

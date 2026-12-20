@@ -17,7 +17,8 @@ import { deriveVerificationReport } from "@/lib/passport/verificationSummary";
 import { savingsAgainst, MARKET_METRIC_LABEL, type MarketMetricKey } from "@/lib/passport/vehicleTruth";
 import { readDealerAlternatives } from "@/lib/dealerAlternatives";
 import { readBuildSheet } from "@/lib/buildSheet";
-import { MOCK_LISTING } from "./VehiclePassportV3";
+import { previewFixtureFor } from "./passportPreviewFixtures";
+import { previewQuery, previewScenarioFrom } from "@/lib/passport/previewScenario";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import PassportCtaDock from "@/components/passport/PassportCtaDock";
 import { GREEN, CARD } from "@/lib/passportTokens";
@@ -134,7 +135,7 @@ const VehiclePassportGreatBuy = () => {
   const vehicleSlug = params.vehicleSlug ?? params.slug;
   const navigate = useNavigate();
   const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
-  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: MOCK_LISTING as unknown as VehicleListing });
+  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: previewFixtureFor(previewScenarioFrom(window.location.search)) });
 
   const d = useMemo(() => governedPassportData(listing), [listing]);
 
@@ -156,8 +157,8 @@ const VehiclePassportGreatBuy = () => {
   );
 
   const slug = listing.slug || vehicleSlug;
-  const go = (section: string) => navigate(`/v/${slug}/${section}${isPreview ? "?preview=1" : ""}`);
-  const back = () => navigate(`/v/${slug}${isPreview ? "?preview=1" : ""}`);
+  const go = (section: string) => navigate(`/v/${slug}/${section}${previewQuery(window.location.search, "?")}`);
+  const back = () => navigate(`/v/${slug}${previewQuery(window.location.search, "?")}`);
   const share = async () => {
     try { if (navigator.share) { await navigator.share({ title: "AutoLabels Buying Report", url: window.location.href }); return; } } catch { /* ignore */ }
     try { await navigator.clipboard.writeText(window.location.href); } catch { /* ignore */ }

@@ -22,7 +22,8 @@ import { resolvePassportBack } from "@/lib/passportReturn";
 import { subjectIcon, incompleteIcon, rankActionable, resolveFinding } from "@/lib/passport/verificationFindings";
 import { SourcesShieldIcon, TraceabilityIcon } from "@/lib/passport/verificationIcons";
 import { listingHero } from "@/lib/photos";
-import { MOCK_LISTING } from "./VehiclePassportV3";
+import { previewFixtureFor } from "./passportPreviewFixtures";
+import { asPreviewScenario } from "@/lib/passport/previewScenario";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import VerificationReportDock from "@/components/passport/VerificationReportDock";
 import { CARD } from "@/lib/passportTokens";
@@ -43,21 +44,7 @@ import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 // re-derives a status, count, or finding — it only lays them out.
 // ──────────────────────────────────────────────────────────────
 
-// Preview-only review-state fixture (noindex). Lets the amber "review" layout
-// be rendered locally at /v/:slug/verification?preview=1&scenario=review without
-// polluting the shared MOCK_LISTING (which is the all-verified happy path).
-export const MOCK_REVIEW_LISTING = {
-  ...MOCK_LISTING,
-  condition: "used",
-  mileage: 12480,
-  mc_attributes: { ...MOCK_LISTING.mc_attributes, carfax_clean_title: null, title_brand: "", owner_count: 1, accident_count: 0 },
-  recall_status: "clear",
-  open_recall_count: 1,
-  recall_check: {
-    checked_at: "2026-07-10T00:00:00Z", has_open: true, do_not_drive: false,
-    campaigns: [{ campaignNumber: "25V-118", component: "Rear view camera", summary: "The rearview image may fail to display.", remedy: "Dealers will update the software free of charge." }],
-  },
-};
+export { MOCK_REVIEW_LISTING } from "./passportPreviewFixtures";
 
 const STATUS_UI: Record<VerificationStatus, { label: string; icon: React.ElementType; fg: string; bg: string; ring: string }> = {
   verified:          { label: "Verified",          icon: CircleCheck,   fg: "text-[#16A34A]", bg: "bg-emerald-50", ring: "border-emerald-200" },
@@ -979,7 +966,7 @@ const VehiclePassportVerification = () => {
   const qp = new URLSearchParams(search);
   const isPreview = qp.has("preview");
   const scenario = qp.get("scenario");
-  const previewData = (scenario === "review" ? MOCK_REVIEW_LISTING : MOCK_LISTING) as unknown as VehicleListing;
+  const previewData = previewFixtureFor(asPreviewScenario(scenario));
   const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData });
 
   const d: PassportData | null = useMemo(() => (listing ? derivePassport(listing) : null), [listing]);

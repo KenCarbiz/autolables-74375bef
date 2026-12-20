@@ -14,6 +14,7 @@ import {
   type ReportCheck, type VerificationStatus, type VerificationReport,
 } from "@/lib/passport/verificationSummary";
 import { resolveVehicleTruth, fmtMoney } from "@/lib/passport/vehicleTruth";
+import { isSignedOrDealPaper } from "@/lib/passport/dealPaper";
 import { documentCoverType, resolveDocumentArtwork } from "@/lib/passport/documentArtwork";
 import { DocumentCoverThumbnail } from "@/components/passport/DocumentCoverThumbnail";
 import { CARD } from "./PassportSlideOver";
@@ -339,18 +340,16 @@ function collectDocuments(listing: VehicleListing, d: PassportData): DocRow[] {
     .filter((x) => (x.type === "window_sticker" ? packetVisible(listing, "oemSticker") : packetVisible(listing, "documents")));
 
   for (const doc of stored) {
-    const signed = /sign|addendum|disclosure/i.test(String(doc.type || ""));
+    if (isSignedOrDealPaper(doc.type)) continue;
     rows.push({
       key: `stored:${doc.type}:${doc.name}`,
       title: doc.name as string,
       source: "Dealer-provided",
       scope: "VIN-specific",
-      availability: signed ? "Signed record" : "Available now",
+      availability: "Available now",
       url: doc.url as string,
       external: false,
-      why: signed
-        ? "A record you signed. It is kept with the vehicle so you can retrieve it later."
-        : "The dealership attached this record to this specific vehicle.",
+      why: "The dealership attached this record to this specific vehicle.",
     });
   }
 

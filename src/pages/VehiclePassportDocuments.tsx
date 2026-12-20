@@ -21,9 +21,11 @@ import { trackCustomerCtaClicked } from "@/lib/engagement/customerEngagement";
 import { listingHero } from "@/lib/photos";
 import { documentCoverType, resolveDocumentArtwork, type ArtworkInput } from "@/lib/passport/documentArtwork";
 import { countAvailableDocuments } from "@/lib/passport/documentAvailability";
+import { isSignedOrDealPaper } from "@/lib/passport/dealPaper";
 import { DocumentCoverThumbnail } from "@/components/passport/DocumentCoverThumbnail";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
-import { MOCK_LISTING } from "./VehiclePassportV3";
+import { previewFixtureFor } from "./passportPreviewFixtures";
+import { previewQuery, previewScenarioFrom } from "@/lib/passport/previewScenario";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import { supabase } from "@/integrations/supabase/client";
 import { isSignedUrlUsable } from "@/lib/factorySticker/assets";
@@ -446,7 +448,7 @@ const VehiclePassportDocuments = () => {
 
   const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
 
-  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: MOCK_LISTING as unknown as VehicleListing });
+  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: previewFixtureFor(previewScenarioFrom(window.location.search)) });
   // The real page-1 preview asset filed alongside the published PDF. The card
   // was resolving to a drawn cover only because nothing handed it this URL.
   const { sticker: publishedSticker } = usePublishedWindowSticker(listing?.slug || null, !isPreview);
@@ -457,6 +459,7 @@ const VehiclePassportDocuments = () => {
   // preview/mock data so curation previews stay honest.
   const allDocs = useMemo(() => ((listing?.documents as Doc[] | undefined) || [])
     .filter((x) => x.name && x.url)
+    .filter((x) => !isSignedOrDealPaper(x.type))
     .filter((x) => (x.type === "window_sticker" ? packetVisible(listing, "oemSticker") : packetVisible(listing, "documents"))), [listing]);
   // Real most-recent upload date — never a hardcoded timestamp.
   const lastUpdated = useMemo(() => {
@@ -546,7 +549,7 @@ const VehiclePassportDocuments = () => {
   // Passport ROOT nav (empty section) honors a validated returnTo so a V3-launched
   // Documents visit returns to /v3/:slug; deep-section links stay on /v/:slug.
   const pp = (s: string) =>
-    s ? `/v/${slug}/${s}${isPreview ? "?preview=1" : ""}` : resolvePassportBack(window.location.search, slug || "", isPreview);
+    s ? `/v/${slug}/${s}${previewQuery(window.location.search, "?")}` : resolvePassportBack(window.location.search, slug || "", isPreview);
   const hero = listingHero(listing);
   const coverVehicle = coverVehicleFor(listing);
   const total = allDocs.length;
@@ -618,7 +621,7 @@ const VehiclePassportDocuments = () => {
   const requestSelected = () => {
     trackDoc("request_documents", { selected: [...reqSel] });
     const keys = [...reqSel];
-    const qs = keys.length ? `?req=${encodeURIComponent(keys.join(","))}${isPreview ? "&preview=1" : ""}` : (isPreview ? "?preview=1" : "");
+    const qs = keys.length ? `?req=${encodeURIComponent(keys.join(","))}${previewQuery(window.location.search, "&")}` : previewQuery(window.location.search, "?");
     navigate(`/v/${slug}/check-availability${qs}`);
   };
 
@@ -719,7 +722,7 @@ const VehiclePassportDocuments = () => {
           </div>
           <nav className="mt-4 space-y-0.5 flex-1">
             {PASSPORT_NAV.map((n) => (
-              <button key={n.label} onClick={() => navigate(n.panel ? `/v/${slug}?panel=${n.panel}${isPreview ? "&preview=1" : ""}` : pp(n.to || ""))} className={`w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${n.active ? "bg-blue-50 text-[#2563EB]" : "text-[#64748B] hover:bg-slate-50"}`}>{n.label}</button>
+              <button key={n.label} onClick={() => navigate(n.panel ? `/v/${slug}?panel=${n.panel}${previewQuery(window.location.search, "&")}` : pp(n.to || ""))} className={`w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${n.active ? "bg-blue-50 text-[#2563EB]" : "text-[#64748B] hover:bg-slate-50"}`}>{n.label}</button>
             ))}
           </nav>
           <div className="mt-4 rounded-xl border border-[#E6E8EC] bg-[#fafbfc] p-4">

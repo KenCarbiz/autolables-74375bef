@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, ScanLine, X, Zap, ZapOff } from "lucide-react";
 import { normalizeScannedVin } from "@/lib/vinScan";
+import { cameraErrorCopy, type CameraErrorCopy } from "@/lib/cameraError";
 
 // ──────────────────────────────────────────────────────────────
 // VinBarcodeScanner — in-browser camera VIN scanner.
@@ -48,7 +49,7 @@ export const VinBarcodeScanner = ({
   const pollRef = useRef<number | null>(null);
   const torchSupportedRef = useRef(false);
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CameraErrorCopy | null>(null);
   const [detected, setDetected] = useState<string | null>(null);
   const [manual, setManual] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
@@ -97,8 +98,7 @@ export const VinBarcodeScanner = ({
           setSupported(false);
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "camera unavailable";
-        setError(msg);
+        setError(cameraErrorCopy(err));
       }
     };
 
@@ -193,11 +193,7 @@ export const VinBarcodeScanner = ({
             <div className="max-w-sm text-center space-y-3">
               <CameraOff className="w-10 h-10 text-white/50 mx-auto" />
               <h3 className="text-lg font-bold">Can't open the camera</h3>
-              <p className="text-sm text-white/70">
-                {error}. On iPhone: tap the "aA" icon in the address bar → Website Settings →
-                allow Camera. On desktop: click the camera icon in the address bar and allow
-                it for autolabels.io.
-              </p>
+              <p className="text-sm text-white/70">{error.reason}{error.help ? ` ${error.help}` : ""}</p>
             </div>
           </div>
         ) : (

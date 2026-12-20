@@ -100,7 +100,7 @@ export default function ApplicabilityView() {
   const { tenant } = useTenant();
   const tenantId = tenantIdOf(tenant);
   const productsQuery = useAdminProducts(!fixture);
-  const { rules: liveRules, loading: rulesLoading, addRule, updateRule, deleteRule } = useProductRules();
+  const { rules: liveRules, loading: rulesLoading, addRule, updateRule, deleteRule } = useProductRules(!fixture);
   const products = useMemo(() => fixture?.products ?? productsQuery.data ?? [], [fixture, productsQuery.data]);
   const rules = fixture?.rules ?? liveRules;
   const [draft, setDraft] = useState<RuleDraft | null>(null);

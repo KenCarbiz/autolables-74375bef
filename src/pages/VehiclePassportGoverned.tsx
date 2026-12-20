@@ -411,7 +411,7 @@ export default function VehiclePassportGoverned() {
   // Passport" returns to THIS V3 experience. The full V2 pages/forms are reused
   // unchanged — V3 CTAs never re-implement them as drawers.
   const go = (section: string) =>
-    navigate(buildPassportActionPath(listing.slug || rawSlug, section, location.pathname, isPreview));
+    navigate(buildPassportActionPath(listing.slug || rawSlug, section, location.pathname, isPreview, previewScenario));
   // Normalized passport analytics. Identity fields (tenant, vehicle, VIN,
   // session, campaign) are attached once here; callers pass only the event name
   // and non-personal detail, so no surface can start shipping a shopper's name
@@ -447,7 +447,7 @@ export default function VehiclePassportGoverned() {
   };
   const openFullReport = (section: "verification" | "great-buy") => {
     trackPassportEvent("full_report_opened", { report: section });
-    const url = buildPassportActionPath(listing.slug || rawSlug, section, location.pathname, isPreview);
+    const url = buildPassportActionPath(listing.slug || rawSlug, section, location.pathname, isPreview, previewScenario);
     window.open(url, "_blank", "noopener");
   };
   const closePanel = () => {

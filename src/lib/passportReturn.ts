@@ -13,6 +13,8 @@
 // protocol-relative URL — so the param can never drive an open redirect.
 // ──────────────────────────────────────────────────────────────────────
 
+import { asPreviewScenario, previewScenarioFrom } from "@/lib/passport/previewScenario";
+
 const PASSPORT_PATH_RE = /^\/v(?:3|-next)?\/[A-Za-z0-9._-]+$/;
 
 // A returnTo is safe only when it is a root-relative path to a known passport
@@ -35,10 +37,13 @@ export function buildPassportActionPath(
   section: string,
   originPath?: string | null,
   preview?: boolean,
+  scenario?: string | null,
 ): string {
   const params = new URLSearchParams();
   if (isSafePassportReturnPath(originPath)) params.set("returnTo", originPath);
   if (preview) params.set("preview", "1");
+  const carried = preview ? asPreviewScenario(scenario) : null;
+  if (carried) params.set("scenario", carried);
   const q = params.toString();
   return `/v/${slug}/${section}${q ? `?${q}` : ""}`;
 }
@@ -57,6 +62,8 @@ export function passportForwardPath(
   const params = new URLSearchParams();
   if (isSafePassportReturnPath(rt)) params.set("returnTo", rt);
   if (preview) params.set("preview", "1");
+  const scenario = preview ? previewScenarioFrom(search) : null;
+  if (scenario) params.set("scenario", scenario);
   const q = params.toString();
   return `/v/${slug}/${section}${q ? `?${q}` : ""}`;
 }
@@ -71,11 +78,14 @@ export function resolvePassportBack(
   preview: boolean,
 ): string {
   const rt = new URLSearchParams(search || "").get("returnTo");
+  const scenario = preview ? previewScenarioFrom(search) : null;
+  const withScenario = (path: string) =>
+    scenario && !/[?&]scenario=/.test(path) ? `${path}${path.includes("?") ? "&" : "?"}scenario=${scenario}` : path;
   if (isSafePassportReturnPath(rt)) {
     if (preview && !/[?&]preview=1(?:&|$)/.test(rt)) {
-      return `${rt}${rt.includes("?") ? "&" : "?"}preview=1`;
+      return withScenario(`${rt}${rt.includes("?") ? "&" : "?"}preview=1`);
     }
-    return rt;
+    return preview ? withScenario(rt) : rt;
   }
-  return `/v/${fallbackSlug}${preview ? "?preview=1" : ""}`;
+  return withScenario(`/v/${fallbackSlug}${preview ? "?preview=1" : ""}`);
 }
