@@ -26,3 +26,21 @@ describe("agreement with the market pass document list", () => {
     expect(kept).toEqual(types.filter((t) => !isSignedOrDealPaper(t)));
   });
 });
+
+describe("public listing projection", () => {
+  const documents = [
+    { type: "purchase_agreement", name: "Purchase Agreement", url: "https://x/p.pdf" },
+    { type: "retail_installment", name: "Retail Installment Contract", url: "https://x/r.pdf" },
+    { type: "addendum_signed", name: "Signed Addendum", url: "https://x/s.pdf" },
+    { type: "manufacturer_warranty", name: "Manufacturer Warranty", url: "https://x/w.pdf" },
+    { type: "window_sticker", name: "Window Sticker", url: "https://x/m.pdf" },
+  ];
+
+  it("never ships signed or deal paper to a shopper or a sister-app feed", async () => {
+    const { projectPublicListing } = await import("../../../supabase/functions/_shared/publicListingProjection.ts");
+    for (const opts of [undefined, { forFeed: true }]) {
+      const out = projectPublicListing({ vin: "1HGCM82633A004352", documents }, opts) as { documents?: { type: string }[] };
+      expect((out.documents ?? []).map((d) => d.type)).toEqual(["manufacturer_warranty", "window_sticker"]);
+    }
+  });
+});
