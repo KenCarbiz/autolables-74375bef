@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HelmetProvider } from "react-helmet-async";
 import { AutospySourceProvider } from "@/components/autospy/AutospySource";
 import { NO_CAPABILITIES, type StaffCapabilities } from "@/lib/autospy/contracts";
 import { FIXTURE_CAPS, fixtureCall } from "./fixtures";
@@ -13,13 +14,15 @@ vi.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenant: { id: "
 function mount(path: string, caps: StaffCapabilities, opts: { offer?: string; territory?: string; action?: string; variant?: string } = {}) {
   const call = vi.fn(async (op: string, body: Record<string, unknown>) => fixtureCall(op, body, opts));
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AutospySourceProvider value={{ caps, call }}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes><Route path="/autospy/*" element={<AutospyRoutes />} /></Routes>
-        </MemoryRouter>
-      </AutospySourceProvider>
-    </QueryClientProvider>,
+    <HelmetProvider>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AutospySourceProvider value={{ caps, call }}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes><Route path="/autospy/*" element={<AutospyRoutes />} /></Routes>
+          </MemoryRouter>
+        </AutospySourceProvider>
+      </QueryClientProvider>
+    </HelmetProvider>,
   );
   return call;
 }

@@ -349,7 +349,7 @@ const REQUEST_OPTIONS: { key: string; label: string; icon: typeof FileText; tint
 const DocSkeleton = () => (
   <div className="min-h-[100svh] bg-[#F6F7F9]" style={{ fontFamily: "Inter, -apple-system, sans-serif" }}>
     <div className="bg-white border-b border-[#E6E8EC] h-16" />
-    <div className="lg:grid lg:grid-cols-[280px_1fr]">
+    <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
       <div className="hidden lg:block border-r border-[#E6E8EC] bg-white h-screen p-5">
         <div className="rounded-xl border border-[#E6E8EC] p-3 animate-pulse"><div className="w-full aspect-[16/10] rounded-lg bg-slate-100" /><div className="h-4 bg-slate-100 rounded mt-3 w-3/4" /><div className="h-3 bg-slate-100 rounded mt-2 w-1/2" /></div>
       </div>
@@ -358,7 +358,7 @@ const DocSkeleton = () => (
           <div className="h-7 bg-slate-200 rounded w-72" />
           <div className="h-4 bg-slate-100 rounded w-96 mt-3" />
           <div className="flex gap-2 mt-4">{[0, 1, 2].map((i) => <div key={i} className="h-7 bg-slate-100 rounded-full w-40" />)}</div>
-          <div className="grid lg:grid-cols-[1fr_320px] gap-6 mt-6">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 mt-6">
             <div className="grid sm:grid-cols-2 gap-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-40 bg-white rounded-2xl ring-1 ring-slate-100" />)}</div>
             <div className="h-64 bg-white rounded-2xl ring-1 ring-slate-100" />
           </div>
@@ -705,7 +705,7 @@ const VehiclePassportDocuments = () => {
         </div>
       </header>
 
-      <div className="lg:grid lg:grid-cols-[280px_1fr]">
+      <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* Left sidebar */}
         <aside className="hidden lg:flex flex-col border-r border-[#E6E8EC] bg-white sticky top-0 h-screen overflow-y-auto px-5 py-5">
           <button onClick={() => navigate(pp(""))} className="text-[13px] font-semibold text-[#2563EB] inline-flex items-center gap-1.5 mb-4 self-start"><ChevronLeft className="w-4 h-4" /> Back to Passport</button>
@@ -752,7 +752,7 @@ const VehiclePassportDocuments = () => {
             </div>
 
             {/* Row 1: Available Now + Document Status */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 mt-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 mt-6 items-start">
               <div className={`${CARD} p-5`}>
                 <p className="text-[16px] font-bold text-[#0F172A]">Available Now</p>
                 <p className="text-[13px] text-[#64748B] mt-0.5 mb-4">Documents you can view immediately.</p>

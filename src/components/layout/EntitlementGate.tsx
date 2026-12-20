@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { consumeSessionExpired } from "@/lib/auth/sessionExpiry";
+import { loginPathFor } from "@/lib/auth/loginRedirect";
 import { useEntitlements, type AppSlug } from "@/hooks/useEntitlements";
 import ActivatePaywall from "@/components/layout/ActivatePaywall";
 import NoTenantScreen from "@/components/layout/NoTenantScreen";
@@ -176,18 +177,8 @@ const EntitlementGate = ({ app, children }: Props) => {
 
 
   if (!user) {
-    // A lapsed (vs never-signed-in) session surfaces the "session expired" banner.
-    const params = new URLSearchParams();
-    if (consumeSessionExpired()) params.set("expired", "1");
-    // Service QR scans must return DIRECTLY to the scanned vehicle after login
-    // (Login.tsx safeNext honors same-origin ?next=). VIN check-in opts in for
-    // the same reason: the worker is standing at the car. Every other route
-    // keeps the historic bare /login redirect.
-    if (location.pathname.startsWith("/service/scan/") || location.pathname.startsWith("/check-in")) {
-      params.set("next", location.pathname + location.search);
-    }
-    const qs = params.toString();
-    setTimeout(() => navigate(`/login${qs ? `?${qs}` : ""}`), 0);
+    const target = loginPathFor(location.pathname, location.search, consumeSessionExpired());
+    setTimeout(() => navigate(target), 0);
     return null;
   }
 
