@@ -4,10 +4,10 @@ import real from "../__fixtures__/autofilm_real_events.json";
 import {
   afSign, afVerify, afWithinWindow, decideAutofilmIngest, mapAfVisibility, toAfOutbound, toEpochMs,
   type AfIngestInput,
-} from "../../../../functions/_shared/integrations/adapters/autofilmV1.ts";
-import { planApply } from "../../../../functions/_shared/integrations/applyDecision.ts";
-import type { ConnectionRecord } from "../../../../functions/_shared/integrations/ingestDecision.ts";
-import type { EnvelopeV1 } from "../../../../functions/_shared/integrations/envelope.ts";
+} from "../../../../functions/rooftop-integrations/lib/adapters/autofilmV1.ts";
+import { planApply } from "../../../../functions/rooftop-integrations/lib/applyDecision.ts";
+import type { ConnectionRecord } from "../../../../functions/rooftop-integrations/lib/ingestDecision.ts";
+import type { EnvelopeV1 } from "../../../../functions/rooftop-integrations/lib/envelope.ts";
 
 const SECRET = "af-test-secret-not-real";
 const VIN = "1HGCM82633A004352";

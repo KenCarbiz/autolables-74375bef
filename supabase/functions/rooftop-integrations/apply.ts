@@ -1,4 +1,4 @@
-// integration-apply
+// rooftop-integrations/apply
 //
 // Inbox worker. Leases due received/held rows (FOR UPDATE SKIP LOCKED, only for
 // tenants whose direction flag is on) and applies each through
@@ -7,7 +7,7 @@
 // dead-letter after MAX_ATTEMPTS. Dormant unless ROOFTOP_INTEGRATIONS_ENABLED === "true".
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { handleApply, type ApplyStore, type ClaimedRow } from "../_shared/integrations/handlers/apply.ts";
+import { handleApply, type ApplyStore, type ClaimedRow } from "./lib/handlers/apply.ts";
 import { isServiceOrCron } from "../_shared/supabase.ts";
 
 function supabaseStore(db: SupabaseClient): ApplyStore {
@@ -46,7 +46,7 @@ function supabaseStore(db: SupabaseClient): ApplyStore {
   };
 }
 
-Deno.serve((req: Request) => handleApply(req, {
+export const serveApply = (req: Request) => handleApply(req, {
   enabled: () => Deno.env.get("ROOFTOP_INTEGRATIONS_ENABLED") === "true",
   authorize: isServiceOrCron,
   store: () => {
@@ -55,4 +55,4 @@ Deno.serve((req: Request) => handleApply(req, {
     if (!url || !serviceKey) return null;
     return supabaseStore(createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }));
   },
-}));
+});

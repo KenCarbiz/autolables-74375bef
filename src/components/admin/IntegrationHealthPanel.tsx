@@ -7,7 +7,7 @@ import { AlertTriangle, CircleSlash, Network, RefreshCw } from "lucide-react";
 // ──────────────────────────────────────────────────────────────────────
 // RooftopOS integration health, read-only.
 //
-// PLATFORM-ADMIN ONLY. Shows what the integration-health function reports from
+// PLATFORM-ADMIN ONLY. Shows what the rooftop-integrations/health function reports from
 // the real inbox/outbox/flag tables. It has no controls that change anything,
 // and it never marks a connection as working: empty tables read as Not
 // configured, and a configured connection only shows the facts recorded for it.
@@ -89,7 +89,7 @@ export default function IntegrationHealthPanel() {
   const load = useCallback(async () => {
     setState({ kind: "loading" });
     try {
-      const { data, error } = await supabase.functions.invoke("integration-health", { method: "POST", body: {} });
+      const { data, error } = await supabase.functions.invoke("rooftop-integrations/health", { method: "POST", body: {} });
       if (error) {
         const code = await errorCode(error);
         setState(code === "integrations_disabled" ? { kind: "disabled" } : { kind: "error", code });

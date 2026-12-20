@@ -11,10 +11,10 @@
 // Env: SHIM_PORT, SHIM_DB_URL, SHIM_ANON_KEY, CRON_SHARED_SECRET,
 //      ROOFTOP_INTEGRATIONS_ENABLED, SHIM_DISPATCH_HOST (https host rewritten to this shim).
 
-import { handleApply } from "../../functions/_shared/integrations/handlers/apply.ts";
-import { handleDispatch } from "../../functions/_shared/integrations/handlers/dispatch.ts";
-import { handleHealth } from "../../functions/_shared/integrations/handlers/health.ts";
-import { handleIngest } from "../../functions/_shared/integrations/handlers/ingest.ts";
+import { handleApply } from "../../functions/rooftop-integrations/lib/handlers/apply.ts";
+import { handleDispatch } from "../../functions/rooftop-integrations/lib/handlers/dispatch.ts";
+import { handleHealth } from "../../functions/rooftop-integrations/lib/handlers/health.ts";
+import { handleIngest } from "../../functions/rooftop-integrations/lib/handlers/ingest.ts";
 import { isServiceOrCron } from "../../functions/_shared/supabase.ts";
 import { connect, pgApplyStore, pgDispatchStore, pgHealthStore, pgIngestStore } from "../deno/pgStores.ts";
 
@@ -105,12 +105,12 @@ async function restHandler(req: Request, path: string, url: URL) {
 Deno.serve({ port: PORT, hostname: "127.0.0.1", onListen: () => console.log(`shim listening on ${PORT}`) }, async (req) => {
   const url = new URL(req.url);
   const path = url.pathname;
-  if (path === "/functions/v1/integration-ingest") return handleIngest(req, { enabled, store: () => pgIngestStore(svc) });
-  if (path === "/functions/v1/integration-apply") return handleApply(req, { enabled, authorize: isServiceOrCron, store: () => pgApplyStore(svc) });
-  if (path === "/functions/v1/integration-dispatch") {
+  if (path === "/functions/v1/rooftop-integrations/ingest") return handleIngest(req, { enabled, store: () => pgIngestStore(svc) });
+  if (path === "/functions/v1/rooftop-integrations/apply") return handleApply(req, { enabled, authorize: isServiceOrCron, store: () => pgApplyStore(svc) });
+  if (path === "/functions/v1/rooftop-integrations/dispatch") {
     return handleDispatch(req, { enabled, authorize: isServiceOrCron, store: () => pgDispatchStore(svc), fetcher: localFetch });
   }
-  if (path === "/functions/v1/integration-health") return handleHealth(req, { enabled, store: () => healthStore });
+  if (path === "/functions/v1/rooftop-integrations/health") return handleHealth(req, { enabled, store: () => healthStore });
   if (path === "/auth/v1/token") {
     if (req.headers.get("apikey") !== ANON) return json(401, { message: "Invalid API key" });
     const { email, password } = await req.json() as { email: string; password: string };

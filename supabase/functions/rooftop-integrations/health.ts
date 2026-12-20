@@ -1,4 +1,4 @@
-// integration-health
+// rooftop-integrations/health
 //
 // Read-only aggregates for the Super Admin Integration health view. Platform
 // admin only (user_roles.role = 'admin', the same gate as autocurb-dealer-lookup).
@@ -6,8 +6,8 @@
 // "healthy". Dormant unless ROOFTOP_INTEGRATIONS_ENABLED === "true".
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { DIRECTIONS } from "../_shared/integrations/envelope.ts";
-import { handleHealth, type HealthStore } from "../_shared/integrations/handlers/health.ts";
+import { DIRECTIONS } from "./lib/envelope.ts";
+import { handleHealth, type HealthStore } from "./lib/handlers/health.ts";
 
 type Db = SupabaseClient;
 
@@ -125,7 +125,7 @@ function supabaseStore(db: Db): HealthStore {
   };
 }
 
-Deno.serve((req: Request) => handleHealth(req, {
+export const serveHealth = (req: Request) => handleHealth(req, {
   enabled: () => Deno.env.get("ROOFTOP_INTEGRATIONS_ENABLED") === "true",
   store: () => {
     const url = Deno.env.get("SUPABASE_URL");
@@ -133,4 +133,4 @@ Deno.serve((req: Request) => handleHealth(req, {
     if (!url || !serviceKey) return null;
     return supabaseStore(createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }));
   },
-}));
+});

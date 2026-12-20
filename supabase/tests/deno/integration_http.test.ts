@@ -1,8 +1,8 @@
 // Real-HTTP tests for the four handlers over Deno.serve, against the scratch Postgres.
 // Run via supabase/tests/rooftopos_harness.sh (sets ROOFTOP_TEST_DB_URL).
 
-import { afVerify } from "../../functions/_shared/integrations/adapters/autofilmV1.ts";
-import { verify } from "../../functions/_shared/integrations/signing.ts";
+import { afVerify } from "../../functions/rooftop-integrations/lib/adapters/autofilmV1.ts";
+import { verify } from "../../functions/rooftop-integrations/lib/signing.ts";
 import {
   admin, afBody, afHeaders, assert, envelopeFor, inboxOf, nativeHeaders, runApply, seed, SERVICE_HEADERS, startServer, state, VIN,
 } from "./harness.ts";

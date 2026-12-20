@@ -1,8 +1,8 @@
-// integration-ingest
+// rooftop-integrations/ingest
 //
 // Signed receiver for RooftopOS events from sister apps (AutoFilm, AutoCurb).
 // A 202 means the event is durably in integration_inbox, NOT that it
-// has been applied; integration-apply does that later.
+// has been applied; rooftop-integrations/apply does that later.
 //
 // Dormant unless ROOFTOP_INTEGRATIONS_ENABLED === "true". The tenant is always
 // the one bound to the signing key's connection; envelope.tenant_ref is advisory.
@@ -11,8 +11,8 @@
 // x-af-* HMAC protocol addressed with ?connection=<connection id>.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { handleIngest, type IngestStore } from "../_shared/integrations/handlers/ingest.ts";
-import type { ConnectionRecord, ExistingReceipt, KeyRecord } from "../_shared/integrations/ingestDecision.ts";
+import { handleIngest, type IngestStore } from "./lib/handlers/ingest.ts";
+import type { ConnectionRecord, ExistingReceipt, KeyRecord } from "./lib/ingestDecision.ts";
 
 type Db = SupabaseClient;
 
@@ -94,7 +94,7 @@ function supabaseStore(db: Db): IngestStore {
   };
 }
 
-Deno.serve((req: Request) => handleIngest(req, {
+export const serveIngest = (req: Request) => handleIngest(req, {
   enabled: () => Deno.env.get("ROOFTOP_INTEGRATIONS_ENABLED") === "true",
   store: () => {
     const url = Deno.env.get("SUPABASE_URL");
@@ -102,4 +102,4 @@ Deno.serve((req: Request) => handleIngest(req, {
     if (!url || !serviceKey) return null;
     return supabaseStore(createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }));
   },
-}));
+});

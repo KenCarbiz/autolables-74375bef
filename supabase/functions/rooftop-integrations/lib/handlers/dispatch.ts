@@ -1,4 +1,4 @@
-import { json, preflight } from "../../http.ts";
+import { json, preflight } from "../../../_shared/http.ts";
 import { afSignedHeaders, toAfOutbound } from "../adapters/autofilmV1.ts";
 import { nextRetry } from "../backoff.ts";
 import { outboundDirection, type Direction, type EnvelopeV1 } from "../envelope.ts";

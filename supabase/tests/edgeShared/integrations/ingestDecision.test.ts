@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import filmCompleted from "./__fixtures__/autofilm_inspection_completed.json";
 import curbAppraisal from "./__fixtures__/autocurb_private_appraisal.json";
-import { decideIngest, type ExistingReceipt, type IngestInput, type KeyRecord } from "../../../functions/_shared/integrations/ingestDecision.ts";
-import { payloadChecksum, type EnvelopeV1 } from "../../../functions/_shared/integrations/envelope.ts";
-import { sign } from "../../../functions/_shared/integrations/signing.ts";
+import { decideIngest, type ExistingReceipt, type IngestInput, type KeyRecord } from "../../../functions/rooftop-integrations/lib/ingestDecision.ts";
+import { payloadChecksum, type EnvelopeV1 } from "../../../functions/rooftop-integrations/lib/envelope.ts";
+import { sign } from "../../../functions/rooftop-integrations/lib/signing.ts";
 
 const SECRET = "test-secret-not-real";
 const NOW_MS = Date.parse("2026-10-28T19:02:00Z");

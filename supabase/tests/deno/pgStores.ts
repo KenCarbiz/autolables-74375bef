@@ -3,11 +3,11 @@
 // database behaviour under test is the real migration, not a model of it.
 
 import postgres from "npm:postgres@3.4.9";
-import type { ApplyStore, ClaimedRow } from "../../functions/_shared/integrations/handlers/apply.ts";
-import type { DispatchConnection, DispatchStore, OutboxRow } from "../../functions/_shared/integrations/handlers/dispatch.ts";
-import type { HealthStore } from "../../functions/_shared/integrations/handlers/health.ts";
-import type { IngestStore } from "../../functions/_shared/integrations/handlers/ingest.ts";
-import type { ConnectionRecord, ExistingReceipt, KeyRecord } from "../../functions/_shared/integrations/ingestDecision.ts";
+import type { ApplyStore, ClaimedRow } from "../../functions/rooftop-integrations/lib/handlers/apply.ts";
+import type { DispatchConnection, DispatchStore, OutboxRow } from "../../functions/rooftop-integrations/lib/handlers/dispatch.ts";
+import type { HealthStore } from "../../functions/rooftop-integrations/lib/handlers/health.ts";
+import type { IngestStore } from "../../functions/rooftop-integrations/lib/handlers/ingest.ts";
+import type { ConnectionRecord, ExistingReceipt, KeyRecord } from "../../functions/rooftop-integrations/lib/ingestDecision.ts";
 
 export type Sql = postgres.Sql;
 export type { Row } from "npm:postgres@3.4.9";

@@ -1,4 +1,4 @@
-// integration-dispatch
+// rooftop-integrations/dispatch
 //
 // Outbox sender. Signs pending events with the connection's active key and
 // POSTs them to its endpoint, only while the tenant's matching direction flag is
@@ -9,7 +9,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
   handleDispatch, type DispatchConnection, type DispatchStore, type OutboxRow,
-} from "../_shared/integrations/handlers/dispatch.ts";
+} from "./lib/handlers/dispatch.ts";
 import { isServiceOrCron } from "../_shared/supabase.ts";
 
 function supabaseStore(db: SupabaseClient): DispatchStore {
@@ -72,7 +72,7 @@ function supabaseStore(db: SupabaseClient): DispatchStore {
   };
 }
 
-Deno.serve((req: Request) => handleDispatch(req, {
+export const serveDispatch = (req: Request) => handleDispatch(req, {
   enabled: () => Deno.env.get("ROOFTOP_INTEGRATIONS_ENABLED") === "true",
   authorize: isServiceOrCron,
   store: () => {
@@ -81,4 +81,4 @@ Deno.serve((req: Request) => handleDispatch(req, {
     if (!url || !serviceKey) return null;
     return supabaseStore(createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }));
   },
-}));
+});

@@ -1,4 +1,4 @@
-import { json, preflight } from "../../http.ts";
+import { json, preflight } from "../../../_shared/http.ts";
 import { nextRetry } from "../backoff.ts";
 import { planApply, type ApplyPlan, type InboxRowForApply } from "../applyDecision.ts";
 

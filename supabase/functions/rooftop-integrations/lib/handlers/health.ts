@@ -1,4 +1,4 @@
-import { json, preflight } from "../../http.ts";
+import { json, preflight } from "../../../_shared/http.ts";
 
 export interface HealthStore {
   authenticate(jwt: string): Promise<{ userId: string } | null>;

@@ -3,7 +3,7 @@ import filmCompleted from "./__fixtures__/autofilm_inspection_completed.json";
 import curbAppraisal from "./__fixtures__/autocurb_private_appraisal.json";
 import {
   EVENT_CATALOG, canonicalJson, inboundDirection, outboundDirection, payloadChecksum, requiredScope, validateEnvelope,
-} from "../../../functions/_shared/integrations/envelope.ts";
+} from "../../../functions/rooftop-integrations/lib/envelope.ts";
 
 const FIXTURES: Record<string, unknown> = {
   autofilm_inspection_completed: filmCompleted,

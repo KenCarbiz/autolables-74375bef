@@ -1,4 +1,4 @@
-// RooftopOS staging runner (Deno). Drives the four deployed integration functions
+// RooftopOS staging runner (Deno). Drives the four routes of the deployed rooftop-integrations function
 // over real HTTP on a dedicated, synthetic-only staging project and records every
 // result as JSON and markdown.
 //
@@ -15,7 +15,7 @@
 //  4. supabase/tests/staging/00_isolation_check.sql   read-only, must return PASS again
 //     supabase/tests/staging/04_verify_schema.sql     read-only, must return PASS
 //  5. supabase/tests/staging/02_seed_synthetic.sql    seed (separate migration/paste)
-//  6. Deploy the four functions (file list below) with ROOFTOP_INTEGRATIONS_ENABLED
+//  6. Deploy the rooftop-integrations function (file list below) with ROOFTOP_INTEGRATIONS_ENABLED
 //     unset or "false"; run phase1 (see the two modes below). Expects 503 from
 //     every function and no inbox writes.
 //  7. Ken sets the edge-function secret ROOFTOP_INTEGRATIONS_ENABLED=true.
@@ -51,42 +51,31 @@
 //   CRON_SHARED_SECRET            any long random value; also given to this runner
 //                                 as STAGING_CRON_SECRET (sent as x-cron-secret)
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   provided by the platform
-// All four functions must deploy with verify_jwt = false. The staging
-// supabase/config.toml keeps its own project_id line and appends exactly:
-//   [functions.integration-ingest]
-//   verify_jwt = false
-//
-//   [functions.integration-apply]
-//   verify_jwt = false
-//
-//   [functions.integration-dispatch]
-//   verify_jwt = false
-//
-//   [functions.integration-health]
+// The rooftop-integrations function must deploy with verify_jwt = false. The
+// staging supabase/config.toml keeps its own project_id line and appends exactly:
+//   [functions.rooftop-integrations]
 //   verify_jwt = false
 // (Never copy this repo's config.toml there: its project_id is production.)
 // The runner sends ingest requests with no auth header at all, as AutoFilm does,
 // so a gateway 401 is reported as a verify_jwt problem.
 //
-// ── Files the four functions deploy from (diff each against the branch) ──
-//   supabase/functions/integration-ingest/index.ts
-//   supabase/functions/integration-apply/index.ts
-//   supabase/functions/integration-dispatch/index.ts
-//   supabase/functions/integration-health/index.ts
+// ── Files the function deploys from (diff each against the branch) ──
+//   supabase/functions/rooftop-integrations/index.ts
+//   supabase/functions/rooftop-integrations/{ingest,apply,dispatch,health}.ts
 //   supabase/functions/_shared/supabase.ts
 //   supabase/functions/_shared/http.ts
-//   supabase/functions/_shared/integrations/envelope.ts
-//   supabase/functions/_shared/integrations/signing.ts
-//   supabase/functions/_shared/integrations/vin.ts
-//   supabase/functions/_shared/integrations/backoff.ts
-//   supabase/functions/_shared/integrations/ingestDecision.ts
-//   supabase/functions/_shared/integrations/applyDecision.ts
-//   supabase/functions/_shared/integrations/adapters/autofilmV1.ts
-//   supabase/functions/_shared/integrations/handlers/ingest.ts
-//   supabase/functions/_shared/integrations/handlers/apply.ts
-//   supabase/functions/_shared/integrations/handlers/dispatch.ts
-//   supabase/functions/_shared/integrations/handlers/health.ts
-// Remote imports: https://esm.sh/@supabase/supabase-js@2.45.4 (the four index.ts)
+//   supabase/functions/rooftop-integrations/lib/envelope.ts
+//   supabase/functions/rooftop-integrations/lib/signing.ts
+//   supabase/functions/rooftop-integrations/lib/vin.ts
+//   supabase/functions/rooftop-integrations/lib/backoff.ts
+//   supabase/functions/rooftop-integrations/lib/ingestDecision.ts
+//   supabase/functions/rooftop-integrations/lib/applyDecision.ts
+//   supabase/functions/rooftop-integrations/lib/adapters/autofilmV1.ts
+//   supabase/functions/rooftop-integrations/lib/handlers/ingest.ts
+//   supabase/functions/rooftop-integrations/lib/handlers/apply.ts
+//   supabase/functions/rooftop-integrations/lib/handlers/dispatch.ts
+//   supabase/functions/rooftop-integrations/lib/handlers/health.ts
+// Remote imports: https://esm.sh/@supabase/supabase-js@2.45.4 (the four route files)
 // and https://esm.sh/@supabase/supabase-js@2 (_shared/supabase.ts).
 //
 // ── Runner environment (nothing else is read) ────────────────────────
@@ -287,14 +276,14 @@ const gatewayHint = (r: Res) =>
     : "";
 
 const ingestNative = (body: string, headers: Record<string, string>) =>
-  http(`${FN}/integration-ingest`, { method: "POST", body, headers });
+  http(`${FN}/rooftop-integrations/ingest`, { method: "POST", body, headers });
 const ingestAf = (connId: string, req: { body: string; headers: Record<string, string> }) =>
-  http(`${FN}/integration-ingest?connection=${connId}`, { method: "POST", body: req.body, headers: req.headers });
+  http(`${FN}/rooftop-integrations/ingest?connection=${connId}`, { method: "POST", body: req.body, headers: req.headers });
 const cronHeaders = () => ({ "Content-Type": "application/json", "x-cron-secret": CRON });
 const apply = (limit = 100) =>
-  http(`${FN}/integration-apply`, { method: "POST", body: JSON.stringify({ limit }), headers: cronHeaders() });
+  http(`${FN}/rooftop-integrations/apply`, { method: "POST", body: JSON.stringify({ limit }), headers: cronHeaders() });
 const dispatch = (limit = 25) =>
-  http(`${FN}/integration-dispatch`, { method: "POST", body: JSON.stringify({ limit }), headers: cronHeaders() });
+  http(`${FN}/rooftop-integrations/dispatch`, { method: "POST", body: JSON.stringify({ limit }), headers: cronHeaders() });
 const restHeaders = (token?: string): Record<string, string> => {
   const h: Record<string, string> = { apikey: ANON, Accept: "application/json" };
   if (token) h.Authorization = `Bearer ${token}`;
@@ -404,7 +393,7 @@ async function step(name: string, after: string | null) {
   if (DIRECT) {
     steps[name] = unwrapStep(await runSqlFile(`./steps/${name}.sql`)) ?? {};
     if (name === "p2_20_setup" && DISPATCH_OVERRIDE) {
-      const ingest = `${DISPATCH_OVERRIDE}/functions/v1/integration-ingest`;
+      const ingest = `${DISPATCH_OVERRIDE}/functions/v1/rooftop-integrations/ingest`;
       await sql!`update public.integration_connections set endpoint_url = ${ingest} where id = ${CONN.A_NATIVE}`;
       await sql!`update public.integration_connections set endpoint_url = ${`${ingest}?connection=${CONN.A_AF}`} where id = ${CONN.A_AF}`;
       steps[name].endpoints = { [CONN.A_NATIVE]: ingest, [CONN.A_AF]: `${ingest}?connection=${CONN.A_AF}` };
@@ -489,17 +478,17 @@ async function phase1() {
     note(`tenants ${JSON.stringify(S("p1_10_preflight").tenants)}, inbox rows ${S("p1_10_preflight").inbox_count}`);
   });
   await stage("kill_switch", async () => {
-    await test("kill switch off: all four functions answer 503", async (note) => {
+    await test("kill switch off: all four routes answer 503", async (note) => {
       const n = await sendNative(KEY.A_NATIVE, envelope("stg-killswitch"));
       eq(n.status, 503, `ingest (native) ${gatewayHint(n)}`);
       eq(obj(n).error, "integrations_disabled", "ingest error code");
       const af = await ingestAf(CONN.A_AF, await afRequest(secret(KEY.A_AF), ROOFTOP.A, "mpi.report.published", "stg-evt-ks", { ro_id: RO.A }));
       eq(af.status, 503, `ingest (autofilm) ${gatewayHint(af)}`);
-      const ap = await http(`${FN}/integration-apply`, { method: "POST", body: "{}", headers: cronHeaders() });
+      const ap = await http(`${FN}/rooftop-integrations/apply`, { method: "POST", body: "{}", headers: cronHeaders() });
       eq(ap.status, 503, `apply ${gatewayHint(ap)}`);
-      const dp = await http(`${FN}/integration-dispatch`, { method: "POST", body: "{}", headers: cronHeaders() });
+      const dp = await http(`${FN}/rooftop-integrations/dispatch`, { method: "POST", body: "{}", headers: cronHeaders() });
       eq(dp.status, 503, `dispatch ${gatewayHint(dp)}`);
-      const hp = await http(`${FN}/integration-health`, { method: "GET", headers: { Authorization: `Bearer ${ANON}`, apikey: ANON } });
+      const hp = await http(`${FN}/rooftop-integrations/health`, { method: "GET", headers: { Authorization: `Bearer ${ANON}`, apikey: ANON } });
       eq(hp.status, 503, `health ${gatewayHint(hp)}`);
       note("ingest(native), ingest(autofilm), apply, dispatch, health: 503 integrations_disabled");
     });
@@ -533,7 +522,7 @@ async function phase2() {
     const pw = (S("p2_20_setup").passwords ?? {}) as Record<string, string>;
     eq(Object.keys(pw).sort(), Object.values(USERS).slice().sort(), "synthetic users with fresh passwords");
     const ep = (S("p2_20_setup").endpoints ?? {}) as Record<string, string>;
-    const ingest = `${DISPATCH_BASE}/functions/v1/integration-ingest`;
+    const ingest = `${DISPATCH_BASE}/functions/v1/rooftop-integrations/ingest`;
     eq([ep[CONN.A_NATIVE], ep[CONN.A_AF]], [ingest, `${ingest}?connection=${CONN.A_AF}`], "dispatch endpoints point at this project's ingest");
     eq(S("p2_20_setup").inbox_count, 0, "inbox rows after the reset");
     return Promise.resolve();
@@ -635,9 +624,9 @@ async function stageA() {
   });
 
   await test("A9 apply: x-cron-secret gate; ordering and classification events applied by one worker", async (note) => {
-    const noSecret = await http(`${FN}/integration-apply`, { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } });
+    const noSecret = await http(`${FN}/rooftop-integrations/apply`, { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } });
     eq(noSecret.status, 401, `apply without x-cron-secret${gatewayHint(noSecret)}`);
-    const wrong = await http(`${FN}/integration-apply`, { method: "POST", body: "{}", headers: { "Content-Type": "application/json", "x-cron-secret": "wrong" } });
+    const wrong = await http(`${FN}/rooftop-integrations/apply`, { method: "POST", body: "{}", headers: { "Content-Type": "application/json", "x-cron-secret": "wrong" } });
     eq(wrong.status, 401, "apply with a wrong x-cron-secret");
     for (const v of [2, 1]) {
       eq((await sendNative(KEY.A_NATIVE, envelope("stg-order", { source_version: v, payload: { odometer_miles: 40000 + v, measurements: {}, technician_verified: false } }))).status, 202, `order v${v}`);
@@ -781,7 +770,7 @@ async function stageB() {
     eq((await sendNative(KEY.A_NATIVE, envelope("stg-poison", { payload: { odometer_miles: 3_000_000_000, measurements: {}, technician_verified: false } }))).status, 202, "poison event");
     eq((await sendNative(KEY.B_NATIVE, envelope("stg-dealer-b"))).status, 202, "dealer B native event on the shared VIN");
     eq((await ingestAf(CONN.B_AF, await afRequest(secret(KEY.B_AF), ROOFTOP.B, "mpi.report.published", "stg-evt-b", { ro_id: RO.B }))).status, 202, "dealer B AutoFilm event");
-    const noSecret = await http(`${FN}/integration-dispatch`, { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } });
+    const noSecret = await http(`${FN}/rooftop-integrations/dispatch`, { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } });
     eq(noSecret.status, 401, `dispatch without x-cron-secret${gatewayHint(noSecret)}`);
     const d = await dispatch(25);
     eq(d.status, 200, `dispatch ${d.text.slice(0, 200)}${gatewayHint(d)}`);
@@ -844,11 +833,11 @@ async function stageB() {
 
   await test("B5 health: no token 401, dealer 403, platform admin 200", async (note) => {
     const tokenAdmin = await signIn(USERS.admin);
-    const none = await http(`${FN}/integration-health`, { method: "GET" });
+    const none = await http(`${FN}/rooftop-integrations/health`, { method: "GET" });
     eq(none.status, 401, `no token${gatewayHint(none)}`);
-    const dealer = await http(`${FN}/integration-health`, { method: "GET", headers: { Authorization: `Bearer ${tokenA}`, apikey: ANON } });
+    const dealer = await http(`${FN}/rooftop-integrations/health`, { method: "GET", headers: { Authorization: `Bearer ${tokenA}`, apikey: ANON } });
     eq(dealer.status, 403, "dealer token");
-    const admin = await http(`${FN}/integration-health`, { method: "GET", headers: { Authorization: `Bearer ${tokenAdmin}`, apikey: ANON } });
+    const admin = await http(`${FN}/rooftop-integrations/health`, { method: "GET", headers: { Authorization: `Bearer ${tokenAdmin}`, apikey: ANON } });
     eq(admin.status, 200, `admin token ${admin.text.slice(0, 200)}`);
     eq([obj(admin).ok, obj(admin).state], [true, "configured"], "admin snapshot");
     note(`admin snapshot keys: ${Object.keys(obj(admin)).join(",")}`);

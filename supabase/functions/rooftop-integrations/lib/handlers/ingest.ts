@@ -1,4 +1,4 @@
-import { json, preflight } from "../../http.ts";
+import { json, preflight } from "../../../_shared/http.ts";
 import { decideAutofilmIngest, isAutofilmRequest, type AfIngestDecision, type AfSecret } from "../adapters/autofilmV1.ts";
 import { inboundDirection, type Direction } from "../envelope.ts";
 import {

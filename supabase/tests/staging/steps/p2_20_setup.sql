@@ -51,11 +51,11 @@ BEGIN
   END LOOP;
 
   UPDATE public.integration_connections
-     SET endpoint_url = 'https://oaefdolxpmrexjqkzonw.supabase.co/functions/v1/integration-ingest',
+     SET endpoint_url = 'https://oaefdolxpmrexjqkzonw.supabase.co/functions/v1/rooftop-integrations/ingest',
          last_error_code = NULL, last_error_at = NULL
    WHERE id = '5ea90000-0000-4000-8000-0000000000a1';
   UPDATE public.integration_connections
-     SET endpoint_url = 'https://oaefdolxpmrexjqkzonw.supabase.co/functions/v1/integration-ingest?connection=5ea90000-0000-4000-8000-0000000000a2',
+     SET endpoint_url = 'https://oaefdolxpmrexjqkzonw.supabase.co/functions/v1/rooftop-integrations/ingest?connection=5ea90000-0000-4000-8000-0000000000a2',
          last_error_code = NULL, last_error_at = NULL
    WHERE id = '5ea90000-0000-4000-8000-0000000000a2';
 END $$;

@@ -3,8 +3,8 @@
 
 import { admin, assert, DB_URL, seed, VIN } from "./harness.ts";
 import { connect, pgApplyStore } from "./pgStores.ts";
-import { runApplyBatch } from "../../functions/_shared/integrations/handlers/apply.ts";
-import { planApply } from "../../functions/_shared/integrations/applyDecision.ts";
+import { runApplyBatch } from "../../functions/rooftop-integrations/lib/handlers/apply.ts";
+import { planApply } from "../../functions/rooftop-integrations/lib/applyDecision.ts";
 
 const opts = { sanitizeOps: false, sanitizeResources: false, ignore: !DB_URL };
 const test = (name: string, fn: () => Promise<void>) => Deno.test({ name, fn, ...opts });

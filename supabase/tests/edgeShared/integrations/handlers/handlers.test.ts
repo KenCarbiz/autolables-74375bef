@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { afSign } from "../../../../functions/_shared/integrations/adapters/autofilmV1.ts";
+import { afSign } from "../../../../functions/rooftop-integrations/lib/adapters/autofilmV1.ts";
 import filmCompleted from "../__fixtures__/autofilm_inspection_completed.json";
-import type { ConnectionRecord, InboxInsert, KeyRecord } from "../../../../functions/_shared/integrations/ingestDecision.ts";
-import { sign } from "../../../../functions/_shared/integrations/signing.ts";
-import { handleApply, runApplyBatch, type ApplyStore, type ClaimedRow } from "../../../../functions/_shared/integrations/handlers/apply.ts";
-import { handleHealth } from "../../../../functions/_shared/integrations/handlers/health.ts";
-import { handleIngest, type IngestStore } from "../../../../functions/_shared/integrations/handlers/ingest.ts";
+import type { ConnectionRecord, InboxInsert, KeyRecord } from "../../../../functions/rooftop-integrations/lib/ingestDecision.ts";
+import { sign } from "../../../../functions/rooftop-integrations/lib/signing.ts";
+import { handleApply, runApplyBatch, type ApplyStore, type ClaimedRow } from "../../../../functions/rooftop-integrations/lib/handlers/apply.ts";
+import { handleHealth } from "../../../../functions/rooftop-integrations/lib/handlers/health.ts";
+import { handleIngest, type IngestStore } from "../../../../functions/rooftop-integrations/lib/handlers/ingest.ts";
 
 const SECRET = "memory-store-secret";
 const TENANT = "11111111-1111-4111-8111-111111111111";

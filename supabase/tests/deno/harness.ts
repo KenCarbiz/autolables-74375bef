@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { afSign } from "../../functions/_shared/integrations/adapters/autofilmV1.ts";
-import { handleApply } from "../../functions/_shared/integrations/handlers/apply.ts";
-import { handleDispatch } from "../../functions/_shared/integrations/handlers/dispatch.ts";
-import { handleHealth } from "../../functions/_shared/integrations/handlers/health.ts";
-import { handleIngest } from "../../functions/_shared/integrations/handlers/ingest.ts";
-import { sign } from "../../functions/_shared/integrations/signing.ts";
+import { afSign } from "../../functions/rooftop-integrations/lib/adapters/autofilmV1.ts";
+import { handleApply } from "../../functions/rooftop-integrations/lib/handlers/apply.ts";
+import { handleDispatch } from "../../functions/rooftop-integrations/lib/handlers/dispatch.ts";
+import { handleHealth } from "../../functions/rooftop-integrations/lib/handlers/health.ts";
+import { handleIngest } from "../../functions/rooftop-integrations/lib/handlers/ingest.ts";
+import { sign } from "../../functions/rooftop-integrations/lib/signing.ts";
 import { connect, pgApplyStore, pgDispatchStore, pgHealthStore, pgIngestStore, type Sql } from "./pgStores.ts";
 
 export { assert };

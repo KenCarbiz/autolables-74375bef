@@ -28,7 +28,7 @@ beforeEach(() => resetSupabaseSpy());
 
 describe("IntegrationHealthPanel", () => {
   it("OPS-01 shows Not configured, never healthy, when there is no data", async () => {
-    spyResponses.functions["integration-health"] = { data: health() };
+    spyResponses.functions["rooftop-integrations/health"] = { data: health() };
     const { container } = render(<IntegrationHealthPanel />);
     await waitFor(() => expect(screen.getAllByText(/Not configured/).length).toBeGreaterThan(0));
     expect(container.textContent?.toLowerCase()).not.toMatch(/healthy|all good|operational/);
@@ -37,17 +37,17 @@ describe("IntegrationHealthPanel", () => {
     expect(screen.getByText("Off")).toBeTruthy();
   });
 
-  it("reads only: one integration-health call and no table or RPC writes", async () => {
-    spyResponses.functions["integration-health"] = { data: health() };
+  it("reads only: one rooftop-integrations/health call and no table or RPC writes", async () => {
+    spyResponses.functions["rooftop-integrations/health"] = { data: health() };
     render(<IntegrationHealthPanel />);
     await waitFor(() => expect(screen.getAllByText(/Not configured/).length).toBeGreaterThan(0));
-    expect(functionCalls()).toEqual(["integration-health"]);
+    expect(functionCalls()).toEqual(["rooftop-integrations/health"]);
     expect(writeCalls()).toEqual([]);
     expect(screen.queryAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Refresh"]);
   });
 
   it("shows connection facts and unmatched and dead counts when configured", async () => {
-    spyResponses.functions["integration-health"] = {
+    spyResponses.functions["rooftop-integrations/health"] = {
       data: health({
         state: "configured",
         apps: {
@@ -68,7 +68,7 @@ describe("IntegrationHealthPanel", () => {
   });
 
   it("reports a deployment with integrations switched off as Not configured", async () => {
-    spyResponses.functions["integration-health"] = {
+    spyResponses.functions["rooftop-integrations/health"] = {
       error: { message: "503", context: new Response(JSON.stringify({ error: "integrations_disabled" }), { status: 503 }) } as unknown as { message: string },
     };
     render(<IntegrationHealthPanel />);
